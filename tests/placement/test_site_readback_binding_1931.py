@@ -404,6 +404,38 @@ def test_pre_r1_result_without_a_verified_receipt_is_historical():
     assert site.ground_offset_evidence(gin) == "historical_unverified"
 
 
+def test_probe_receipt_is_recorded_exactly_when_complete(tmp_path):
+    """Probe (seed 19311, 200 cases): load_placement is 'recorded' <=> no mutation was applied to a complete
+    byte-bound receipt; every mutation (drop / extra key, other path, other digest, unknown CRS, relation not True,
+    non-finite or partial xyz) gives 'invalid' with a reason."""
+    rnd = random.Random(19311)
+    fbx = tmp_path / "SM_X_Ground.fbx"
+    fbx.write_bytes(b"synthetic ground bytes")
+    pl = Path(str(fbx) + ".placement.json")
+    rel = "mesh_xyz = msk77_xyz - origin_msk77_xyz"
+    mutations = [
+        lambda r: r.pop(rnd.choice(sorted(r))), lambda r: r.update(extra=1),
+        lambda r: r.update(fbx=str(tmp_path / "other.fbx")), lambda r: r.update(fbx_sha256="f" * 64),
+        lambda r: r.update(crs=rnd.choice(["WGS84", "", None, "msk-77"])),
+        lambda r: r.update({rel: rnd.choice([False, 1, "true", None])}),
+        lambda r: r.update(origin_msk77_xyz=rnd.choice([[1.0, 2.0], [1.0, float("inf"), 0.0], [True, 0, 0]])),
+        lambda r: r.update(object_location=[0.0, float("nan"), 0.0]),
+    ]
+    passed = 0
+    for _ in range(200):
+        off = [rnd.choice([0.0, rnd.uniform(-1e6, 1e6)]) for _ in range(3)]
+        rec = tj.placement_receipt(fbx, off)
+        k = rnd.choice([0, 0, 1, 2])
+        for m in rnd.sample(mutations, k):
+            m(rec)
+        pl.write_text(json.dumps(rec), encoding="utf-8")
+        got = match.load_placement(str(pl), sha(fbx), str(fbx))
+        ok = (got["status"] == "recorded" and got["offset"] == off) if k == 0 else (
+            got["status"] == "invalid" and got["offset"] is None and bool(got["reason"]))
+        passed += ok
+    assert passed == 200
+
+
 # ---------------------------------------------------------------- generated probe
 def test_probe_binding_accepts_exactly_the_matching_recorded_pairs(tmp_path):
     """Probe (seed 1931, 120 cases): accepted <=> report digest == chosen FBX bytes AND placement recorded."""
