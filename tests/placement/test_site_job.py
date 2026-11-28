@@ -13,6 +13,7 @@ itself, not only on the helpers. Regression rows of PR #344 review round 1:
 - report triangles are the placed (post bottom-deletion) scene triangles, not the library triangles.
 """
 import copy
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -60,6 +61,30 @@ def box_facts(lo, hi, bottom):
             "bottom_faces": [{"index": 0, "points": pts}] if bottom else []}
 
 
+def bound_readback(fbx, offset, status="recorded", receipt=True):
+    """A Ground readback report as tools/blender/ground_json_to_fbx.py readback writes it (#1921, #1931): the hash
+    of the FBX bytes it imported, the placement record status and the recorded offset (None unless recorded).
+    ``receipt`` also writes the complete #1922 byte-bound placement receipt beside a recorded FBX, which
+    `dt place site` re-verifies."""
+    off = [float(c) for c in offset] if status == "recorded" else None
+    digest = hashlib.sha256(Path(fbx).read_bytes()).hexdigest()
+    if receipt and status == "recorded":
+        Path(str(fbx) + ".placement.json").write_text(json.dumps(placement_receipt(fbx, off)), encoding="utf-8")
+    return {"fbx": str(fbx), "fbx_sha256": digest,
+            "placement": {"status": status, "path": str(fbx) + ".placement.json", "offset": off,
+                          "reason": None if status == "recorded" else "no placement record beside the FBX"},
+            "placement_offset": off}
+
+
+def placement_receipt(fbx, offset, **over):
+    """The #1922 byte-bound placement receipt of ``fbx`` (tools/blender/ground_fbx_provenance.py contract)."""
+    rec = {"fbx": str(fbx), "crs": "SYNTHETIC_LOCAL", "origin_msk77_xyz": list(offset),
+           "mesh_xyz = msk77_xyz - origin_msk77_xyz": True, "object_location": [0.0, 0.0, 0.0],
+           "fbx_sha256": hashlib.sha256(Path(fbx).read_bytes()).hexdigest()}
+    rec.update(over)
+    return {k: v for k, v in rec.items() if v is not None}
+
+
 def make_inputs(tmp, hole=False):
     """Synthetic job inputs: 6 bushes + 3 benches + the bench point over the hole; one outside point."""
     tmp.mkdir(parents=True, exist_ok=True)
@@ -97,7 +122,8 @@ def make_inputs(tmp, hole=False):
         (g / var).mkdir(parents=True)
         (g / var / "SM_Vatutino_Ground.fbx").write_bytes(b"synthetic ground " + var.encode())
         (g / f"ground_master_{var}.json").write_text(json.dumps(ground(hole)), encoding="utf-8")
-        (g / f"readback_{var}.json").write_text(json.dumps({"placement_offset": OFFSET}), encoding="utf-8")
+        (g / f"readback_{var}.json").write_text(json.dumps(bound_readback(g / var / "SM_Vatutino_Ground.fbx", OFFSET)),
+                                                encoding="utf-8")
     return {"adapter": tmp / "adapter.json", "ground": g, "flora_fbx": fl, "site_parts": tmp / "parts.json",
             "maf_set": tmp / "maf_set.json", "exceptions": tmp / "ground-exceptions.json",
             "flora_library": "synthetic"}

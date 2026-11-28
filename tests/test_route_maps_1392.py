@@ -740,6 +740,30 @@ def test_1946_sintez_points_to_canonical_manual_sequence():
     assert "без взаимной сверки хешей" in board
 
 
+# ---------------------------------------------------------------- #1968: three open gaps marked and reported
+def test_1968_three_open_gaps_marked_open_and_agree_with_report():
+    events = _routes()["ground-route"]
+    hotspots = {h["id"]: h for h in events["hotspots"]}
+    report = REPORT.read_text(encoding="utf-8")
+    for hid in ("pairing", "ground-atlas", "obj-to-export"):
+        assert hotspots[hid]["status"] == "open", hid
+        assert "owner" not in hotspots[hid], hid
+        row = next(line for line in report.splitlines() if line.startswith(f"| `{hid}` |"))
+        assert "| открыта |" in row, (hid, row)
+    # Only these three gaps are open; no other hotspot gained an open/decided/closed status.
+    open_ids = {hid for hid, h in hotspots.items() if h.get("status") == "open"}
+    assert open_ids == {"pairing", "ground-atlas", "obj-to-export"}
+
+
+def test_1968_pairing_reason_is_the_missing_shared_pre_relief_quad_stage():
+    pairing = next(h for h in _routes()["ground-route"]["hotspots"] if h["id"] == "pairing")
+    assert "дорельеф" in pairing["ru"] and "общий дорельефный этап quads" in pairing["ru"]
+    row = next(line for line in REPORT.read_text(encoding="utf-8").splitlines()
+               if line.startswith("| `pairing` |"))
+    assert "Общий дорельефный этап не закрыт" in row
+    assert "D157 — допуск только для Ватутино v015" in row
+
+
 # ---------------------------------------------------------------- #1900 Ground export, validate --master, ZIP, sintez
 def test_1900_export_distinguishes_surface_helper_site_export_and_d366_work_fbx():
     events, maps = _routes()["ground-route"], _maps()

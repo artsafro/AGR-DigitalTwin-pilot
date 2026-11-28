@@ -330,6 +330,7 @@ hotspots:
       - tools/ground/project_zero.py
   - id: pairing
     stage: quads
+    status: open
     ru: "agr ground site выдаёт треугольники в OBJ, не рабочий FBX с квадами (D366). Историческая agr ground v015 / dt ground v015 (build_ground_v015.py) спаривает треугольники Ватутино v014→v015 после рельефа, не закрывая общий дорельефный этап quads. Только для Ватутино v015: D157 (≤ 35 % остаточных треугольников) и маршрут A с исключением texel_ready (D193). D192 заменено D157 и сохранено только как историческая справка."
     rules:
       - D157
@@ -398,6 +399,7 @@ hotspots:
       - jobs/VATUTINO-SITE/placement-report.md
   - id: ground-atlas
     stage: npm
+    status: open
     ru: "agr vpm-to-npm не конвертирует Ground. Числа треугольников v015 показывают бюджет, но не доказывают совпадение поверхности. npm_atlas_udim.py — job-specific обход atlas_core; переход мастер→атлас→НПМ FBX не доказан, не измерен. Атлас МАФ / Флоры (atlas_groundel / atlas_flora в 3ds Max) принимает узлы сцены Max, не .blend от dt place site: общий автоматический мост не установлен, ручной перенос не исключён; какие инструменты дали исторические сдачи, не утверждается."
     evidence:
       - src/dt_ai/cli/agr.py
@@ -423,6 +425,7 @@ hotspots:
       - jobs/KPP1/package-1278/latest/REPORT.md
   - id: obj-to-export
     stage: export
+    status: open
     ru: "Blender Ground JSON-to-FBX (ground_json_to_fbx.py) — helper только поверхности Ground: принимает JSON-мастер, не OBJ сборщика, и не делает сводный экспорт участка после расстановки Ground, МАФ и Флоры. Прямого перехода от сборщика нет в общем маршруте; это не выпуск отдельного рабочего FBX без триангуляции рядом с пакетом (вне ZIP) по D366. Исторический jobs/VATUTINO-SITE/assemble_delivery.py (use_triangles=True) — только историческое свидетельство триангулированного FBX сдачи Ватутино, не канонический маршрут и не реализация D366. Опциональный readback helper (#1876) сверяет VPM UDIM поверхности Ground по материалам с переданным JSON-эталоном и явным export_meta.json — это не валидация итогового сводного FBX участка (agr validate --scene)."
     rules:
       - D293

@@ -333,21 +333,27 @@
 <tspan x="1750.0" dy="17.5">сводный FBX</tspan>
 <tspan x="1750.0" dy="17.5">участка</tspan>
 </text>
-<rect x="1465.0" y="1578.75" width="60" height="262.5" fill="#ffffff" opacity="0.9"/>
-<text x="1495.0" y="1578.75" font-size="14" text-anchor="middle" fill="#1e1e1e">
+<rect x="1465.0" y="1526.25" width="60" height="367.5" fill="#ffffff" opacity="0.9"/>
+<text x="1495.0" y="1526.25" font-size="14" text-anchor="middle" fill="#1e1e1e">
 <tspan x="1495.0" dy="14">опционально:</tspan>
 <tspan x="1495.0" dy="17.5">FBX поверхности</tspan>
 <tspan x="1495.0" dy="17.5">+ readback.json</tspan>
 <tspan x="1495.0" dy="17.5">(placement_offs</tspan>
 <tspan x="1495.0" dy="17.5">et) вместе с</tspan>
 <tspan x="1495.0" dy="17.5">JSON-мастером;</tspan>
-<tspan x="1495.0" dy="17.5">хеши мастера и</tspan>
-<tspan x="1495.0" dy="17.5">FBX пишутся,</tspan>
-<tspan x="1495.0" dy="17.5">файл readback</tspan>
-<tspan x="1495.0" dy="17.5">не хешируется и</tspan>
-<tspan x="1495.0" dy="17.5">не сверяется с</tspan>
-<tspan x="1495.0" dy="17.5">FBX; OBJ</tspan>
-<tspan x="1495.0" dy="17.5">сборщика</tspan>
+<tspan x="1495.0" dy="17.5">readback</tspan>
+<tspan x="1495.0" dy="17.5">принимается</tspan>
+<tspan x="1495.0" dy="17.5">только при</tspan>
+<tspan x="1495.0" dy="17.5">fbx_sha256 =</tspan>
+<tspan x="1495.0" dy="17.5">байты</tspan>
+<tspan x="1495.0" dy="17.5">выбранного FBX</tspan>
+<tspan x="1495.0" dy="17.5">и placement</tspan>
+<tspan x="1495.0" dy="17.5">recorded; хеши</tspan>
+<tspan x="1495.0" dy="17.5">мастера, FBX и</tspan>
+<tspan x="1495.0" dy="17.5">readback</tspan>
+<tspan x="1495.0" dy="17.5">пишутся в</tspan>
+<tspan x="1495.0" dy="17.5">results.json;</tspan>
+<tspan x="1495.0" dy="17.5">OBJ сборщика</tspan>
 <tspan x="1495.0" dy="17.5">JSON-мастер не</tspan>
 <tspan x="1495.0" dy="17.5">пишет</tspan>
 </text>
