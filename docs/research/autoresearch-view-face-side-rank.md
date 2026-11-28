@@ -1,5 +1,18 @@
 # Autoresearch #172 — ELV side rank on abstention (OBSERVE)
 
+## Кратко для Артёма
+
+**Гипотеза опровергнута.** На шести отказах ЭЛВ правильная сторона вошла в список двух лучших сторон только
+в **1 из 6** случаев (нужно ≥5/6; прежний список стен — 2/6). Даже без ограничения длины списка оценка отделки дала
+положительный балл правильной стороне только в **2 из 6**. На фрагменте `p24 8-9` правильная сторона третья, а у
+четырёх других отказов её вообще нет среди положительных оценок. Ответы системы не менялись: **4/4 верных из
+данных, 6/10 отказов**. Это оценка направления на одном альбоме, не привязка конкретной стены.
+
+Для `view<->face map sheet` при отказе не сужать вопрос по баллам отделки. Показывать лист и рамку вида и задавать
+открытый вопрос. Если есть независимо привязанная метка ключевого плана, её можно показать как подсказку о стороне,
+но не переносить по ней отделку на стену без подтверждения. До внедрения нужна независимая разметка реальных
+фрагментов по стене и участку между осями. #2001 открыт; Сокольники и STOP 04 не проверялись.
+
 ## Frozen contract (before implementation or scoring)
 
 H172: collapsing the existing D′ finish scores by model side can turn #171's misleading wall shortlist into a small, useful question. This probes side information, not a wall assignment.
@@ -21,3 +34,32 @@ H172: collapsing the existing D′ finish scores by model side can turn #171's m
 | Scores -1, 0, NaN | Open question, null rank | `test_missing_evidence_is_not_ranked` |
 | Reverse candidate order | Exact same rank and options | `test_distinct_sides_not_top_walls` and native receipt |
 | Fresh ELV changed states, clean controls and all six clean abstentions | Exact #171 parity; separately grade native clean and injected rows | 3 paired payloads and receipt |
+
+## Observed result
+
+- `finished`; H172 **refuted**. Measured head `6a4397626030a71487553d078937e0640e8934dd`, runner
+  SHA-256 `b34fd34ee3ced0d5d69e61637c01dedf5f00ca68e0ceeb359c585304c1aa0856`.
+  Three pairs: 21.334 / 21.490 / 20.850 s, median 21.334 s, spread 0.640 s, elapsed 63.675 s (no budget stop).
+  All three A digests matched #171 exactly (30/30 states each); all three B payloads were byte-identical.
+  All 124 manifest members and the pinned PDF verified before and after. See [receipt](autoresearch-view-face-side-rank/receipt.json),
+  SHA-256 `5796bd02a6ff801413a7937c1dd55f2ac0868bba36f127890d4ee81666cdaab6`.
+- Clean: 4 correct / 0 wrong / 6 abstain (unchanged), or 4/10 correct over all views. A hit 2/6; B hit 1/6
+  (only recall bound failed). Removing the size cap could at most recover the two positive-rank rows within this score definition.
+
+| Clean refusal | Truth azimuth | B options | Truth rank |
+|---|---:|---|---|
+| `p18 1-10` | 270 | open | absent |
+| `p19 10-1` | 90 | open | absent |
+| `p19 A-I` | 180 | 90, 270 | absent |
+| `p21 1-12` | 270 | 90 | absent |
+| `p24 frag 8-9` | 270 | 180, 90 | 3 |
+| `p20 frag 9-10` | 270 | 270, 180 | 1 |
+
+- Injected: ten exercised blanks, all open; ten exercised mirrors, of which five abstained (0/5 truth-side
+  inclusions), four answered correctly and the original wrong `p24 frag 8-9` remained wrong (2,608 finish and 178
+  glass cells changed). Glass-only perturbation for `p21 1-12` was not exercised (0 changed glass cells in each injected
+  state); finish was exercised. Per-state counts are in the receipt. Reversal changed 34 input positions per row,
+  30/30 row-states, with zero rank or shortlist changes.
+- Not measured: independent album, physical walls/bays, DWG, fresh Blender readback, human effort and Sokolniki STOP 04.
+  The rejected example here is a wrong prediction under reflection, not a customer-rejected delivery.
+- Review scope: branch-only OBSERVE receipt, no production change, no PR. Replay requires the pinned mounted evidence.

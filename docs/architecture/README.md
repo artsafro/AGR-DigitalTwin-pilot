@@ -434,6 +434,10 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/autoresearch-view-face-material/run-py | [research/autoresearch-view-face-material/run.py](../research/autoresearch-view-face-material/run.py) |  |
 | research/autoresearch-view-face-material/score-py | [research/autoresearch-view-face-material/score.py](../research/autoresearch-view-face-material/score.py) |  |
 | research/autoresearch-view-face-material/test-score-py | [research/autoresearch-view-face-material/test_score.py](../research/autoresearch-view-face-material/test_score.py) |  |
+| research/autoresearch-view-face-side-rank | [research/autoresearch-view-face-side-rank.md](../research/autoresearch-view-face-side-rank.md) |  |
+| research/autoresearch-view-face-side-rank/receipt-json | [research/autoresearch-view-face-side-rank/receipt.json](../research/autoresearch-view-face-side-rank/receipt.json) |  |
+| research/autoresearch-view-face-side-rank/run-side-rank-py | [research/autoresearch-view-face-side-rank/run_side_rank.py](../research/autoresearch-view-face-side-rank/run_side_rank.py) |  |
+| research/autoresearch-view-face-side-rank/test-side-rank-py | [research/autoresearch-view-face-side-rank/test_side_rank.py](../research/autoresearch-view-face-side-rank/test_side_rank.py) |  |
 | research/bench-npm-derivation | [research/bench-npm-derivation.md](../research/bench-npm-derivation.md) |  |
 | research/bim-3dsmax-agr | [research/bim-3dsmax-agr.md](../research/bim-3dsmax-agr.md) |  |
 | research/bim-blender-agr | [research/bim-blender-agr.md](../research/bim-blender-agr.md) |  |

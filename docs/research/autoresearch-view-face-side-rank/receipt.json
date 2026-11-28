@@ -1,0 +1,1271 @@
+{
+  "baseline_sha256": [
+    "2c85a6970d6a873837d4a1bf62a6129cc737ad2523522d3be767534c84600592",
+    "2c85a6970d6a873837d4a1bf62a6129cc737ad2523522d3be767534c84600592",
+    "2c85a6970d6a873837d4a1bf62a6129cc737ad2523522d3be767534c84600592"
+  ],
+  "budget_seconds": 360,
+  "checks": {
+    "blanks": true,
+    "collateral": true,
+    "mirror": true,
+    "positive": true,
+    "recall": false,
+    "reversal": true,
+    "size": true
+  },
+  "counts": {
+    "a_hits": 2,
+    "abstained": 6,
+    "b_hits": 1,
+    "blank_exercised": 10,
+    "clean": 10,
+    "correct": 4,
+    "positive_truth": 2,
+    "reversal_exercised": 30
+  },
+  "elapsed_seconds": 63.67538559999957,
+  "hypothesis": "refuted",
+  "inputs": {
+    "candidate_sha256": "78c1856beb0a11d6d6953ac64a3a41ee45b0dc615796c1fbde01d96a206d74c2",
+    "extraction": {
+      "145/fixture.json": "b1b892b914d034beda0b28c00da733403af2c5c516410bf4745062cf60f75940",
+      "145/run.py": "49d852790d062298766882449948e3adf4c708dd6b82e774caa5f8efc399e2f0"
+    },
+    "lock_sha256": "ba1bb998b19d50e1a066042e6362a9ec581949f0fe928433af2008060df4d5ea",
+    "manifest_sha256": "e82a82807a4f45ac9aa75c9e5f2dc7940b73ace7cf5000dab809834187f3bc02",
+    "original_sha256": "4a125268b8c495f15680efe9e8ecf34ae1733de1354403f32f5887d140e2ed24",
+    "pdf_sha256": "49c105275ea56f16f9f281b3586876818215d99544d82644a5aab8e1cfba9545",
+    "r170": "799f5c0c966bf8bf0614d6491d99a9241d87b816",
+    "r170_receipt_sha256": "30bfded746790d98c743d448924032ba18a5213efa3a2ec80f39602f50cb4b5f",
+    "r170_runner_sha256": "5c6dd256519559ef5e8f4f4166362616a0ace0bde8934162f1eae9b3ddaef1f7",
+    "revisions": [
+      "71fe3bd57764e10c34807d1596c38629baf6a050",
+      "92155ba32505b71a2616f816da1d1e84e9754688"
+    ],
+    "upstream": {
+      "149/rays_type.py": "c24e6d0abd84f0d5bf707831739ee4da259bc4f4acdeb4e5a791464c983ce422",
+      "149/run.py": "a6ac3463f33b3daaaed7ad259994ddbc13be3b7d8dad130d616f0eec45de60dd",
+      "149/score.py": "4a125268b8c495f15680efe9e8ecf34ae1733de1354403f32f5887d140e2ed24",
+      "167/blender_elv.py": "1fed14287f753b3441aff4afa49ba421f546978358432f95d7efc19135057fce",
+      "167/params.json": "dc8ab77bb8feef9cb0476df66d33dea631042808c4a40db667ae6d743aeaa85a",
+      "167/run.py": "ee621f3d5c4835914343b06c2c87aa2891dde6b0b3d6e31c594fcdc07692d124",
+      "168/label_tail.py": "800f8de0029e13bd32e5d7e9892f9db8ca8c7d864c6d8efbf4952fa08f869cfb",
+      "168/run.py": "1aa51f79d44c4c59e9898906a348ddc9909c8cc03cafc044d0db021474c801ef"
+    }
+  },
+  "manifest_members": 124,
+  "measured_head": "6a4397626030a71487553d078937e0640e8934dd",
+  "median_seconds": 21.3337647999997,
+  "pair_seconds": [
+    21.3337647999997,
+    21.489888599999176,
+    20.849649300000237
+  ],
+  "pair_sha256": [
+    "43e9e51d969847483db1e72bcf94cb4b646efcfd1efc81144385882aced53cd3",
+    "43e9e51d969847483db1e72bcf94cb4b646efcfd1efc81144385882aced53cd3",
+    "43e9e51d969847483db1e72bcf94cb4b646efcfd1efc81144385882aced53cd3"
+  ],
+  "r171_receipt_sha256": "3a15abb15b2efbd7fd6c165e541d062989486b09313fc9fc56ee1402fda69737",
+  "r171_revision": "0722e6af7c0ebc077fc0d7f47a2fb4a9dddb0f7d",
+  "r171_runner_revision": "ce0825cfa6bbcf1e3d73f99e1f2659c0f0531c70",
+  "r171_runner_sha256": "8f5b52dda024a735913a871c8d894d2b39e467ecd3995863a3f04236ef80ad6b",
+  "rows": [
+    {
+      "changed": {
+        "finish": 0,
+        "glass": 0
+      },
+      "exercised": true,
+      "f": "W08",
+      "glass": "W08",
+      "kind": "full",
+      "options": [],
+      "outcome": "correct",
+      "rank": null,
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "glass_only",
+      "scores": {
+        "90": 0.170553082,
+        "270": 0.194699456
+      },
+      "side_hit": false,
+      "state": "clean",
+      "truth": 0,
+      "view": "p18 I-A"
+    },
+    {
+      "ask": [],
+      "ask_grade": {
+        "hit": false,
+        "sides": 0,
+        "size": 0
+      },
+      "ask_scores": [],
+      "best": -1.0,
+      "changed": {
+        "finish": 20659,
+        "glass": 6979
+      },
+      "exercised": true,
+      "f": null,
+      "glass": null,
+      "kind": "full",
+      "options": [],
+      "outcome": "abstain",
+      "rank": null,
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "neither",
+      "scores": {},
+      "side_hit": false,
+      "state": "blank",
+      "support": [],
+      "top3": [
+        "W00",
+        "W01",
+        "W02"
+      ],
+      "top3_grade": {
+        "hit": true,
+        "sides": 1,
+        "size": 3
+      },
+      "truth": 0,
+      "view": "p18 I-A"
+    },
+    {
+      "changed": {
+        "finish": 5282,
+        "glass": 6722
+      },
+      "exercised": true,
+      "f": "W08",
+      "glass": "W08",
+      "kind": "full",
+      "options": [],
+      "outcome": "correct",
+      "rank": null,
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "glass_only",
+      "scores": {
+        "90": 0.164503663,
+        "270": 0.209402652
+      },
+      "side_hit": false,
+      "state": "mirror",
+      "truth": 0,
+      "view": "p18 I-A"
+    },
+    {
+      "ask": [],
+      "ask_grade": {
+        "hit": false,
+        "sides": 0,
+        "size": 0
+      },
+      "ask_scores": [],
+      "best": -1.0,
+      "changed": {
+        "finish": 0,
+        "glass": 0
+      },
+      "exercised": true,
+      "f": null,
+      "glass": null,
+      "kind": "full",
+      "options": [],
+      "outcome": "abstain",
+      "rank": null,
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "neither",
+      "scores": {},
+      "side_hit": false,
+      "state": "clean",
+      "support": [],
+      "top3": [
+        "W00",
+        "W01",
+        "W02"
+      ],
+      "top3_grade": {
+        "hit": false,
+        "sides": 1,
+        "size": 3
+      },
+      "truth": 270,
+      "view": "p18 1-10"
+    },
+    {
+      "ask": [],
+      "ask_grade": {
+        "hit": false,
+        "sides": 0,
+        "size": 0
+      },
+      "ask_scores": [],
+      "best": -1.0,
+      "changed": {
+        "finish": 32188,
+        "glass": 485
+      },
+      "exercised": true,
+      "f": null,
+      "glass": null,
+      "kind": "full",
+      "options": [],
+      "outcome": "abstain",
+      "rank": null,
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "neither",
+      "scores": {},
+      "side_hit": false,
+      "state": "blank",
+      "support": [],
+      "top3": [
+        "W00",
+        "W01",
+        "W02"
+      ],
+      "top3_grade": {
+        "hit": false,
+        "sides": 1,
+        "size": 3
+      },
+      "truth": 270,
+      "view": "p18 1-10"
+    },
+    {
+      "ask": [],
+      "ask_grade": {
+        "hit": false,
+        "sides": 0,
+        "size": 0
+      },
+      "ask_scores": [],
+      "best": -1.0,
+      "changed": {
+        "finish": 26972,
+        "glass": 944
+      },
+      "exercised": true,
+      "f": null,
+      "glass": null,
+      "kind": "full",
+      "options": [],
+      "outcome": "abstain",
+      "rank": null,
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "neither",
+      "scores": {},
+      "side_hit": false,
+      "state": "mirror",
+      "support": [],
+      "top3": [
+        "W00",
+        "W01",
+        "W02"
+      ],
+      "top3_grade": {
+        "hit": false,
+        "sides": 1,
+        "size": 3
+      },
+      "truth": 270,
+      "view": "p18 1-10"
+    },
+    {
+      "ask": [],
+      "ask_grade": {
+        "hit": false,
+        "sides": 0,
+        "size": 0
+      },
+      "ask_scores": [],
+      "best": -1.0,
+      "changed": {
+        "finish": 0,
+        "glass": 0
+      },
+      "exercised": true,
+      "f": null,
+      "glass": null,
+      "kind": "full",
+      "options": [],
+      "outcome": "abstain",
+      "rank": null,
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "neither",
+      "scores": {},
+      "side_hit": false,
+      "state": "clean",
+      "support": [],
+      "top3": [
+        "W00",
+        "W01",
+        "W02"
+      ],
+      "top3_grade": {
+        "hit": false,
+        "sides": 1,
+        "size": 3
+      },
+      "truth": 90,
+      "view": "p19 10-1"
+    },
+    {
+      "ask": [],
+      "ask_grade": {
+        "hit": false,
+        "sides": 0,
+        "size": 0
+      },
+      "ask_scores": [],
+      "best": -1.0,
+      "changed": {
+        "finish": 31892,
+        "glass": 220
+      },
+      "exercised": true,
+      "f": null,
+      "glass": null,
+      "kind": "full",
+      "options": [],
+      "outcome": "abstain",
+      "rank": null,
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "neither",
+      "scores": {},
+      "side_hit": false,
+      "state": "blank",
+      "support": [],
+      "top3": [
+        "W00",
+        "W01",
+        "W02"
+      ],
+      "top3_grade": {
+        "hit": false,
+        "sides": 1,
+        "size": 3
+      },
+      "truth": 90,
+      "view": "p19 10-1"
+    },
+    {
+      "ask": [],
+      "ask_grade": {
+        "hit": false,
+        "sides": 0,
+        "size": 0
+      },
+      "ask_scores": [],
+      "best": -1.0,
+      "changed": {
+        "finish": 14864,
+        "glass": 440
+      },
+      "exercised": true,
+      "f": null,
+      "glass": null,
+      "kind": "full",
+      "options": [],
+      "outcome": "abstain",
+      "rank": null,
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "neither",
+      "scores": {},
+      "side_hit": false,
+      "state": "mirror",
+      "support": [],
+      "top3": [
+        "W00",
+        "W01",
+        "W02"
+      ],
+      "top3_grade": {
+        "hit": false,
+        "sides": 1,
+        "size": 3
+      },
+      "truth": 90,
+      "view": "p19 10-1"
+    },
+    {
+      "ask": [
+        "W11",
+        "W27"
+      ],
+      "ask_grade": {
+        "hit": false,
+        "sides": 2,
+        "size": 2
+      },
+      "ask_scores": [
+        0.395734021,
+        0.335343653
+      ],
+      "best": 0.395734021,
+      "changed": {
+        "finish": 0,
+        "glass": 0
+      },
+      "exercised": true,
+      "f": null,
+      "glass": null,
+      "kind": "full",
+      "options": [
+        90,
+        270
+      ],
+      "outcome": "abstain",
+      "rank": null,
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "neither",
+      "scores": {
+        "90": 0.395734021,
+        "270": 0.335343653
+      },
+      "side_hit": false,
+      "state": "clean",
+      "support": [
+        9,
+        8
+      ],
+      "top3": [
+        "W11",
+        "W27",
+        "W33"
+      ],
+      "top3_grade": {
+        "hit": false,
+        "sides": 2,
+        "size": 3
+      },
+      "truth": 180,
+      "view": "p19 A-I"
+    },
+    {
+      "ask": [],
+      "ask_grade": {
+        "hit": false,
+        "sides": 0,
+        "size": 0
+      },
+      "ask_scores": [],
+      "best": -1.0,
+      "changed": {
+        "finish": 20211,
+        "glass": 175
+      },
+      "exercised": true,
+      "f": null,
+      "glass": null,
+      "kind": "full",
+      "options": [],
+      "outcome": "abstain",
+      "rank": null,
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "neither",
+      "scores": {},
+      "side_hit": false,
+      "state": "blank",
+      "support": [],
+      "top3": [
+        "W00",
+        "W01",
+        "W02"
+      ],
+      "top3_grade": {
+        "hit": false,
+        "sides": 1,
+        "size": 3
+      },
+      "truth": 180,
+      "view": "p19 A-I"
+    },
+    {
+      "ask": [
+        "W11",
+        "W27"
+      ],
+      "ask_grade": {
+        "hit": false,
+        "sides": 2,
+        "size": 2
+      },
+      "ask_scores": [
+        0.311944712,
+        0.3059706
+      ],
+      "best": 0.311944712,
+      "changed": {
+        "finish": 5108,
+        "glass": 350
+      },
+      "exercised": true,
+      "f": null,
+      "glass": null,
+      "kind": "full",
+      "options": [
+        90,
+        270
+      ],
+      "outcome": "abstain",
+      "rank": null,
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "neither",
+      "scores": {
+        "90": 0.311944712,
+        "270": 0.3059706
+      },
+      "side_hit": false,
+      "state": "mirror",
+      "support": [
+        9,
+        9
+      ],
+      "top3": [
+        "W11",
+        "W27",
+        "W33"
+      ],
+      "top3_grade": {
+        "hit": false,
+        "sides": 2,
+        "size": 3
+      },
+      "truth": 180,
+      "view": "p19 A-I"
+    },
+    {
+      "changed": {
+        "finish": 0,
+        "glass": 0
+      },
+      "exercised": true,
+      "f": "W16",
+      "glass": null,
+      "kind": "full",
+      "options": [],
+      "outcome": "correct",
+      "rank": [
+        1,
+        1
+      ],
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "finish_only",
+      "scores": {
+        "0": 0.194781662,
+        "90": 0.891336646,
+        "270": 0.744951938
+      },
+      "side_hit": false,
+      "state": "clean",
+      "truth": 90,
+      "view": "p19 6-1"
+    },
+    {
+      "ask": [],
+      "ask_grade": {
+        "hit": false,
+        "sides": 0,
+        "size": 0
+      },
+      "ask_scores": [],
+      "best": -1.0,
+      "changed": {
+        "finish": 18622,
+        "glass": 58
+      },
+      "exercised": true,
+      "f": null,
+      "glass": null,
+      "kind": "full",
+      "options": [],
+      "outcome": "abstain",
+      "rank": null,
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "neither",
+      "scores": {},
+      "side_hit": false,
+      "state": "blank",
+      "support": [],
+      "top3": [
+        "W00",
+        "W01",
+        "W02"
+      ],
+      "top3_grade": {
+        "hit": false,
+        "sides": 1,
+        "size": 3
+      },
+      "truth": 90,
+      "view": "p19 6-1"
+    },
+    {
+      "changed": {
+        "finish": 460,
+        "glass": 116
+      },
+      "exercised": true,
+      "f": "W16",
+      "glass": null,
+      "kind": "full",
+      "options": [],
+      "outcome": "correct",
+      "rank": [
+        1,
+        1
+      ],
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "finish_only",
+      "scores": {
+        "0": 0.229422336,
+        "90": 0.877739502,
+        "270": 0.703484495
+      },
+      "side_hit": false,
+      "state": "mirror",
+      "truth": 90,
+      "view": "p19 6-1"
+    },
+    {
+      "changed": {
+        "finish": 0,
+        "glass": 0
+      },
+      "exercised": true,
+      "f": "W08",
+      "glass": "W08",
+      "kind": "full",
+      "options": [],
+      "outcome": "correct",
+      "rank": null,
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "glass_only",
+      "scores": {
+        "90": 0.177258779,
+        "270": 0.177874714
+      },
+      "side_hit": false,
+      "state": "clean",
+      "truth": 0,
+      "view": "p21 I-A"
+    },
+    {
+      "ask": [],
+      "ask_grade": {
+        "hit": false,
+        "sides": 0,
+        "size": 0
+      },
+      "ask_scores": [],
+      "best": -1.0,
+      "changed": {
+        "finish": 20681,
+        "glass": 3261
+      },
+      "exercised": true,
+      "f": null,
+      "glass": null,
+      "kind": "full",
+      "options": [],
+      "outcome": "abstain",
+      "rank": null,
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "neither",
+      "scores": {},
+      "side_hit": false,
+      "state": "blank",
+      "support": [],
+      "top3": [
+        "W00",
+        "W01",
+        "W02"
+      ],
+      "top3_grade": {
+        "hit": true,
+        "sides": 1,
+        "size": 3
+      },
+      "truth": 0,
+      "view": "p21 I-A"
+    },
+    {
+      "changed": {
+        "finish": 5250,
+        "glass": 3176
+      },
+      "exercised": true,
+      "f": "W08",
+      "glass": "W08",
+      "kind": "full",
+      "options": [],
+      "outcome": "correct",
+      "rank": null,
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "glass_only",
+      "scores": {
+        "90": 0.183942381,
+        "270": 0.185734654
+      },
+      "side_hit": false,
+      "state": "mirror",
+      "truth": 0,
+      "view": "p21 I-A"
+    },
+    {
+      "ask": [],
+      "ask_grade": {
+        "hit": false,
+        "sides": 0,
+        "size": 0
+      },
+      "ask_scores": [],
+      "best": 0.134794134,
+      "changed": {
+        "finish": 0,
+        "glass": 0
+      },
+      "exercised": true,
+      "f": null,
+      "glass": null,
+      "kind": "full",
+      "options": [
+        90
+      ],
+      "outcome": "abstain",
+      "rank": null,
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "neither",
+      "scores": {
+        "90": 0.134794134
+      },
+      "side_hit": false,
+      "state": "clean",
+      "support": [],
+      "top3": [
+        "W16",
+        "W00",
+        "W01"
+      ],
+      "top3_grade": {
+        "hit": false,
+        "sides": 2,
+        "size": 3
+      },
+      "truth": 270,
+      "view": "p21 1-12"
+    },
+    {
+      "ask": [],
+      "ask_grade": {
+        "hit": false,
+        "sides": 0,
+        "size": 0
+      },
+      "ask_scores": [],
+      "best": -1.0,
+      "changed": {
+        "finish": 31785,
+        "glass": 0
+      },
+      "exercised": true,
+      "f": null,
+      "glass": null,
+      "kind": "full",
+      "options": [],
+      "outcome": "abstain",
+      "rank": null,
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "neither",
+      "scores": {},
+      "side_hit": false,
+      "state": "blank",
+      "support": [],
+      "top3": [
+        "W00",
+        "W01",
+        "W02"
+      ],
+      "top3_grade": {
+        "hit": false,
+        "sides": 1,
+        "size": 3
+      },
+      "truth": 270,
+      "view": "p21 1-12"
+    },
+    {
+      "ask": [],
+      "ask_grade": {
+        "hit": false,
+        "sides": 0,
+        "size": 0
+      },
+      "ask_scores": [],
+      "best": 0.292858384,
+      "changed": {
+        "finish": 26474,
+        "glass": 0
+      },
+      "exercised": true,
+      "f": null,
+      "glass": null,
+      "kind": "full",
+      "options": [
+        90
+      ],
+      "outcome": "abstain",
+      "rank": null,
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "neither",
+      "scores": {
+        "90": 0.292858384
+      },
+      "side_hit": false,
+      "state": "mirror",
+      "support": [],
+      "top3": [
+        "W16",
+        "W00",
+        "W01"
+      ],
+      "top3_grade": {
+        "hit": false,
+        "sides": 2,
+        "size": 3
+      },
+      "truth": 270,
+      "view": "p21 1-12"
+    },
+    {
+      "changed": {
+        "finish": 0,
+        "glass": 0
+      },
+      "exercised": true,
+      "f": "W08",
+      "glass": "W08",
+      "kind": "fragment",
+      "options": [],
+      "outcome": "correct",
+      "rank": [
+        1,
+        1
+      ],
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "glass_only",
+      "scores": {
+        "0": 0.402510806,
+        "90": 0.283505003,
+        "180": 0.400236994,
+        "270": 0.2416084
+      },
+      "side_hit": false,
+      "state": "clean",
+      "truth": 0,
+      "view": "p23 frag D-G"
+    },
+    {
+      "ask": [],
+      "ask_grade": {
+        "hit": false,
+        "sides": 0,
+        "size": 0
+      },
+      "ask_scores": [],
+      "best": -1.0,
+      "changed": {
+        "finish": 7276,
+        "glass": 3162
+      },
+      "exercised": true,
+      "f": null,
+      "glass": null,
+      "kind": "fragment",
+      "options": [],
+      "outcome": "abstain",
+      "rank": null,
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "neither",
+      "scores": {},
+      "side_hit": false,
+      "state": "blank",
+      "support": [],
+      "top3": [
+        "W00",
+        "W01",
+        "W02"
+      ],
+      "top3_grade": {
+        "hit": true,
+        "sides": 1,
+        "size": 3
+      },
+      "truth": 0,
+      "view": "p23 frag D-G"
+    },
+    {
+      "changed": {
+        "finish": 2622,
+        "glass": 2978
+      },
+      "exercised": true,
+      "f": "W08",
+      "glass": "W08",
+      "kind": "fragment",
+      "options": [],
+      "outcome": "correct",
+      "rank": [
+        1,
+        1
+      ],
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "glass_only",
+      "scores": {
+        "0": 0.421674961,
+        "90": 0.280615768,
+        "180": 0.398934771,
+        "270": 0.239421651
+      },
+      "side_hit": false,
+      "state": "mirror",
+      "truth": 0,
+      "view": "p23 frag D-G"
+    },
+    {
+      "ask": [
+        "W19",
+        "W20",
+        "W11",
+        "W33"
+      ],
+      "ask_grade": {
+        "hit": true,
+        "sides": 3,
+        "size": 4
+      },
+      "ask_scores": [
+        0.642745001,
+        0.594040452,
+        0.548545146,
+        0.546137394
+      ],
+      "best": 0.642745001,
+      "changed": {
+        "finish": 0,
+        "glass": 0
+      },
+      "exercised": true,
+      "f": null,
+      "glass": null,
+      "kind": "fragment",
+      "options": [
+        180,
+        90
+      ],
+      "outcome": "abstain",
+      "rank": [
+        3,
+        3
+      ],
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "neither",
+      "scores": {
+        "0": 0.486184039,
+        "90": 0.548545146,
+        "180": 0.642745001,
+        "270": 0.546137394
+      },
+      "side_hit": false,
+      "state": "clean",
+      "support": [
+        5,
+        4,
+        5,
+        5
+      ],
+      "top3": [
+        "W19",
+        "W20",
+        "W11"
+      ],
+      "top3_grade": {
+        "hit": false,
+        "sides": 2,
+        "size": 3
+      },
+      "truth": 270,
+      "view": "p24 frag 8-9"
+    },
+    {
+      "ask": [],
+      "ask_grade": {
+        "hit": false,
+        "sides": 0,
+        "size": 0
+      },
+      "ask_scores": [],
+      "best": -1.0,
+      "changed": {
+        "finish": 5668,
+        "glass": 89
+      },
+      "exercised": true,
+      "f": null,
+      "glass": null,
+      "kind": "fragment",
+      "options": [],
+      "outcome": "abstain",
+      "rank": null,
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "neither",
+      "scores": {},
+      "side_hit": false,
+      "state": "blank",
+      "support": [],
+      "top3": [
+        "W00",
+        "W01",
+        "W02"
+      ],
+      "top3_grade": {
+        "hit": false,
+        "sides": 1,
+        "size": 3
+      },
+      "truth": 270,
+      "view": "p24 frag 8-9"
+    },
+    {
+      "changed": {
+        "finish": 2608,
+        "glass": 178
+      },
+      "exercised": true,
+      "f": "W16",
+      "glass": null,
+      "kind": "fragment",
+      "options": [],
+      "outcome": "wrong",
+      "rank": [
+        4,
+        4
+      ],
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "finish_only",
+      "scores": {
+        "0": 0.47911811,
+        "90": 0.809860729,
+        "180": 0.654445362,
+        "270": 0.396779629
+      },
+      "side_hit": false,
+      "state": "mirror",
+      "truth": 270,
+      "view": "p24 frag 8-9"
+    },
+    {
+      "ask": [
+        "W30",
+        "W21",
+        "W12",
+        "W16"
+      ],
+      "ask_grade": {
+        "hit": true,
+        "sides": 3,
+        "size": 4
+      },
+      "ask_scores": [
+        0.914632687,
+        0.910225956,
+        0.866486762,
+        0.827088743
+      ],
+      "best": 0.914632687,
+      "changed": {
+        "finish": 0,
+        "glass": 0
+      },
+      "exercised": true,
+      "f": null,
+      "glass": null,
+      "kind": "fragment_top_cut",
+      "options": [
+        270,
+        180
+      ],
+      "outcome": "abstain",
+      "rank": [
+        1,
+        1
+      ],
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "neither",
+      "scores": {
+        "0": 0.753451654,
+        "90": 0.866486762,
+        "180": 0.910225956,
+        "270": 0.914632687
+      },
+      "side_hit": true,
+      "state": "clean",
+      "support": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "top3": [
+        "W30",
+        "W21",
+        "W12"
+      ],
+      "top3_grade": {
+        "hit": true,
+        "sides": 3,
+        "size": 3
+      },
+      "truth": 270,
+      "view": "p20 frag 9-10"
+    },
+    {
+      "ask": [],
+      "ask_grade": {
+        "hit": false,
+        "sides": 0,
+        "size": 0
+      },
+      "ask_scores": [],
+      "best": -1.0,
+      "changed": {
+        "finish": 267,
+        "glass": 29
+      },
+      "exercised": true,
+      "f": null,
+      "glass": null,
+      "kind": "fragment_top_cut",
+      "options": [],
+      "outcome": "abstain",
+      "rank": null,
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "neither",
+      "scores": {},
+      "side_hit": false,
+      "state": "blank",
+      "support": [],
+      "top3": [
+        "W00",
+        "W01",
+        "W02"
+      ],
+      "top3_grade": {
+        "hit": false,
+        "sides": 1,
+        "size": 3
+      },
+      "truth": 270,
+      "view": "p20 frag 9-10"
+    },
+    {
+      "ask": [
+        "W12",
+        "W04",
+        "W05"
+      ],
+      "ask_grade": {
+        "hit": false,
+        "sides": 2,
+        "size": 3
+      },
+      "ask_scores": [
+        0.895476205,
+        0.801964921,
+        0.797173757
+      ],
+      "best": 0.895476205,
+      "changed": {
+        "finish": 200,
+        "glass": 58
+      },
+      "exercised": true,
+      "f": null,
+      "glass": null,
+      "kind": "fragment_top_cut",
+      "options": [
+        90,
+        0
+      ],
+      "outcome": "abstain",
+      "rank": [
+        4,
+        4
+      ],
+      "reversal_changed": 34,
+      "reversal_parity": true,
+      "route": "neither",
+      "scores": {
+        "0": 0.801964921,
+        "90": 0.895476205,
+        "180": 0.728080279,
+        "270": 0.695142801
+      },
+      "side_hit": false,
+      "state": "mirror",
+      "support": [
+        2,
+        2,
+        2
+      ],
+      "top3": [
+        "W12",
+        "W04",
+        "W05"
+      ],
+      "top3_grade": {
+        "hit": false,
+        "sides": 2,
+        "size": 3
+      },
+      "truth": 270,
+      "view": "p20 frag 9-10"
+    }
+  ],
+  "runner_sha256": "b34fd34ee3ced0d5d69e61637c01dedf5f00ca68e0ceeb359c585304c1aa0856",
+  "spread_seconds": 0.6402392999989388,
+  "status": "finished"
+}
