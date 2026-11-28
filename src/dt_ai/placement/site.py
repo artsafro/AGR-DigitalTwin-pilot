@@ -16,7 +16,13 @@ Fail-closed spec (``SpecError`` naming the key, raised before the output folder 
 set other than exactly npm + vpm, a library key without an npm AND a vpm model (strict), an assignment to an
 unknown library key, an inside point whose label is not assigned (strict; ``null`` = excluded on purpose), an
 unused library (strict), one model id for two different files, unknown kind, non-finite / non-positive bands,
-heights, dims or offsets, missing files, empty points, unsafe ``job`` / ``version`` names.
+heights, dims or offsets, missing files, empty points, unsafe ``job`` / ``version`` names, both ``offset`` and
+``readback`` for one Ground, and a Ground readback not bound to the chosen FBX (#1931: its ``fbx_sha256`` must equal
+the FBX bytes and its placement record must be ``recorded``; a missing / invalid record, a historical report without
+the hash or a readback of other bytes is refused; the bound FBX and readback are re-hashed before any DCC call).
+results.json ``inputs.ground_<var>`` keeps ``offset_source`` (``explicit`` / ``readback``) and, for a readback,
+its path, sha256, fbx_sha256 and placement status; ``ground_offset_evidence`` reads older reports as
+``historical_unverified``.
 
 Program choice: Blender headless (``tools/blender/placement_instance.py`` via ``blender_runner``) for facts and
 instancing - the existing readback-verified instancer. The core takes any ``dcc`` callable with the same
@@ -111,6 +117,63 @@ def _json_list(base: Path, v: Any, key: str, where: str) -> list:
     return v
 
 
+SHA256_HEX = re.compile(r"[0-9a-f]{64}")
+READBACK_PLACEMENT = "recorded"     # ground_readback_match.load_placement: the only status that carries an offset
+
+
+def bound_readback(rb: Path, fbx: Path, where: str) -> dict:
+    """#1931: the offset of a Ground readback (tools/blender/ground_json_to_fbx.py readback) only when the report is
+    bound to the chosen FBX bytes (``fbx_sha256``) and its placement record is ``recorded`` with the same three
+    finite numbers as ``placement_offset``. A recorded zero is an offset; a missing / invalid record, a historical
+    report without ``fbx_sha256`` or a report of other FBX bytes is a SpecError naming the reason. The binding is by
+    bytes, never by the report's ``fbx`` path. Returns {offset, offset_source, readback{path, sha256, fbx_sha256,
+    placement_status, placement_path}}."""
+    raw = rb.read_bytes()
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError) as exc:
+        raise SpecError(f"{where}: unreadable readback {rb}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise SpecError(f"{where}: needs a readback report object, got {type(data).__name__}")
+    digest = data.get("fbx_sha256")
+    if not isinstance(digest, str) or not SHA256_HEX.fullmatch(digest):
+        raise SpecError(f"{where}.fbx_sha256: not bound to FBX bytes (needs 64 lowercase hex digits, got {digest!r}); "
+                        f"a historical readback is evidence only - rerun the readback on the chosen FBX")
+    actual = sha(fbx)
+    if digest != actual:
+        raise SpecError(f"{where}: stale readback - it measured FBX bytes {digest}, the chosen FBX {fbx} is {actual}")
+    pl = data.get("placement")
+    if not isinstance(pl, dict):
+        raise SpecError(f"{where}.placement: no placement record status in the readback; the offset is not verified")
+    if pl.get("status") != READBACK_PLACEMENT:
+        raise SpecError(f"{where}.placement: status {pl.get('status')!r} ({pl.get('reason')}); "
+                        f"only a {READBACK_PLACEMENT!r} placement record gives a verified offset")
+    off = pl.get("offset")
+    if not (isinstance(off, list) and len(off) == 3 and all(_fin(x) for x in off)):
+        raise SpecError(f"{where}.placement.offset: needs 3 finite numbers, got {off!r}")
+    if data.get("placement_offset") != off:
+        raise SpecError(f"{where}.placement_offset {data.get('placement_offset')!r} differs from the recorded "
+                        f"placement offset {off!r}")
+    return {"offset": [float(x) for x in off], "offset_source": "readback",
+            "readback": {"path": str(rb), "sha256": hashlib.sha256(raw).hexdigest(), "fbx_sha256": digest,
+                         "placement_status": pl["status"], "placement_path": pl.get("path")}}
+
+
+def ground_offset_evidence(gin: dict) -> str:
+    """Classify a results.json ``inputs.ground_<var>`` record: ``readback_verified`` (#1931 binding recorded),
+    ``explicit`` (spec offset, no provenance claimed) or ``historical_unverified`` (older reports stay readable as
+    evidence but never count as a verified offset for a new placement)."""
+    src = gin.get("offset_source") if isinstance(gin, dict) else None
+    if src == "explicit":
+        return "explicit"
+    rb = gin.get("readback") if isinstance(gin, dict) else None
+    if (src == "readback" and isinstance(rb, dict) and rb.get("placement_status") == READBACK_PLACEMENT
+            and all(isinstance(rb.get(k), str) and SHA256_HEX.fullmatch(rb[k]) for k in ("sha256", "fbx_sha256"))
+            and rb["fbx_sha256"] == gin.get("fbx_sha256")):
+        return "readback_verified"
+    return "historical_unverified"
+
+
 def normalize(spec: dict, base: Path, *, strict: bool = True) -> dict:
     """Spec -> run order {job, version, issue, points, exceptions, variants{var: {ground, assign, libraries,
     missing}}}. Raises SpecError naming the offending key; reads only."""
@@ -154,14 +217,19 @@ def normalize(spec: dict, base: Path, *, strict: bool = True) -> dict:
         if not isinstance(g, dict):
             raise SpecError(f"{where}: needs {{master, offset|readback, fbx|mesh}}")
         master = _file(base, g.get("master"), f"{where}.master")
+        if "offset" in g and "readback" in g:
+            raise SpecError(f"{where}: both offset and readback given - one offset owner only (#1931)")
         if "offset" in g:
             offset = g["offset"]
+            if not (isinstance(offset, list) and len(offset) == 3 and all(_fin(x) for x in offset)):
+                raise SpecError(f"{where}.offset: needs 3 finite numbers, got {offset!r}")
+            gv = {"master": master, "offset": [float(x) for x in offset], "offset_source": "explicit"}
         else:
+            if "fbx" not in g:
+                raise SpecError(f"{where}.readback: needs the fbx it was measured on (a mesh has no FBX bytes)")
+            fbx = _file(base, g.get("fbx"), f"{where}.fbx")
             rb = _file(base, g.get("readback"), f"{where}.readback (or offset)")
-            offset = json.loads(rb.read_text(encoding="utf-8")).get("placement_offset")
-        if not (isinstance(offset, list) and len(offset) == 3 and all(_fin(x) for x in offset)):
-            raise SpecError(f"{where}.offset: needs 3 finite numbers, got {offset!r}")
-        gv = {"master": master, "offset": [float(x) for x in offset]}
+            gv = {"master": master, **bound_readback(rb, fbx, f"{where}.readback")}
         if "mesh" in g:
             gv["mesh"] = g["mesh"]
         else:
@@ -258,11 +326,23 @@ def run(order: dict, out: Path, seed: int, dcc: Callable = blender, *, strict: b
         v = order["variants"][var]
         g = v["ground"]
         gm = json.loads(Path(g["master"]).read_text(encoding="utf-8"))
-        gin = {"master": str(g["master"]), "master_sha256": sha(g["master"]), "offset": g["offset"]}
+        gin = {"master": str(g["master"]), "master_sha256": sha(g["master"]), "offset": g["offset"],
+               "offset_source": g["offset_source"]}
         if "fbx" in g:
             gin.update(fbx=str(g["fbx"]), fbx_sha256=sha(g["fbx"]))
         else:
             gin["mesh_sha256"] = hashlib.sha256(json.dumps(g["mesh"], sort_keys=True).encode()).hexdigest()
+        if "readback" in g:
+            # #1931: the bytes bound at the spec check are re-hashed here, before any DCC call
+            rbk = dict(g["readback"])
+            gin["readback"] = rbk
+            changed = [f"{name} {path} changed after the spec check: {was} -> {now}" for name, path, was, now in (
+                ("FBX", gin.get("fbx"), rbk["fbx_sha256"], gin.get("fbx_sha256")),
+                ("readback", rbk["path"], rbk["sha256"], sha(rbk["path"]))) if was != now]
+            if changed:
+                inputs[f"ground_{var}"] = gin
+                results["stopped"] = [f"ground[{var}]: {c}" for c in changed]
+                return stop("stopped", f"{var}: STOPPED {results['stopped']}", 1)
         inputs[f"ground_{var}"] = gin
         libs, meta, kind_of = [], {}, {}
         for e in v["libraries"]:

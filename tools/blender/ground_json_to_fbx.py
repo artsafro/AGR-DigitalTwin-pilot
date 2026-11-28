@@ -31,6 +31,8 @@ export record, else the SM_<Address>_Ground mask); UCX, GroundGlass and other ob
 ground_selection.excluded with a reason, independent of import order. No single Ground (missing / ambiguous) writes
 the report without surface measurements and exits 1. A missing or invalid <in.fbx>.placement.json is reported as
 placement.status and the MSK-77 centre comparison is not_measured (never a zero offset); a recorded zero is used.
+The report records fbx_sha256 of the imported bytes (refused if they change during the import); `dt place site`
+accepts a readback offset only for that exact FBX and a `recorded` placement (#1931).
 --strict-udim (opt-in): after writing the report, `strict_udim` and the exit code give the VPM UDIM verdict from
 ground_selection and udim_assignment.status only: measured_pass 0, measured_fail 1, insufficient_evidence 2 (no
 single Ground, not_measured, NPM, unknown status). Without it the legacy diagnostic exits 0 on every measured status.
@@ -265,14 +267,16 @@ def _readback_facts(fbx, src, pl, meta_path, tex):
     placement = _match.load_placement(pl)
     clean()
     meta, profile_reason = _readback_profile(fbx, meta_path)
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from adapters.max.agr_tools.export_meta import _sha256
+    imported_sha = _sha256(fbx)  # #1931: the report is bound to the bytes it imports (placement checks this hash)
     bpy.ops.import_scene.fbx(filepath=fbx)
-    if meta:
-        from adapters.max.agr_tools.export_meta import _sha256
-        if meta['exported_sha256'][Path(fbx).name] != _sha256(fbx):
-            raise ValueError(f'FBX changed during Ground readback: {fbx}')
+    if _sha256(fbx) != imported_sha or (meta and meta['exported_sha256'][Path(fbx).name] != imported_sha):
+        raise ValueError(f'FBX changed during Ground readback: {fbx}')
     scene = list(bpy.context.scene.objects)
     obs = [o for o in scene if o.type == "MESH"]
-    out = {"fbx": fbx, "objects": [o.name for o in obs], "unit_scale_length": bpy.context.scene.unit_settings.scale_length}
+    out = {"fbx": fbx, "fbx_sha256": imported_sha, "objects": [o.name for o in obs],
+           "unit_scale_length": bpy.context.scene.unit_settings.scale_length}
     # #1921: one Ground surface by name (UCX, GroundGlass and other objects excluded with a reason), never obs[0].
     selection = _match.select_ground([(o.name, o.type) for o in scene], meta.get('address'))
     out["ground_selection"] = selection

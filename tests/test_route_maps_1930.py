@@ -213,4 +213,4 @@ def test_code_evidence_package_and_placement_inputs():
     site = _src("src/dt_ai/placement/site.py")
     assert '"placement_offset"' in site and '"fbx_sha256"' in site and '"placement_status"' in site
     assert '"offset_source"' in site   # #1931: the readback is bound to the FBX bytes and kept in results.json
-    assert 'out["fbx_sha256"]' in build   # #1931: the readback producer records the imported FBX bytes
+    assert '"fbx_sha256": imported_sha' in build   # #1931: the readback producer records the imported FBX bytes
