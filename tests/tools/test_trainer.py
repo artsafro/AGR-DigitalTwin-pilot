@@ -432,7 +432,7 @@ def test_practice_archive_drains_pipe_after_tar_end_marker(tmp_path, monkeypatch
             except subprocess.TimeoutExpired:
                 child.kill()
                 native_wait(timeout=4)
-                pytest.fail("archive producer blocked on unread tar padding")
+                raise AssertionError("archive producer blocked on unread tar padding") from None
 
         child.wait = bounded_wait
         return child
