@@ -16,7 +16,7 @@ from unittest.mock import patch
 
 REV = "226d08fce6895cf3c2f5adf5879704e3339de572"
 SOURCE = "docs/research/autoresearch-view-face-pointreg/run.py"
-SOURCE_HASH = "536ee3ddb6cae8b3c13144480c54048ee5f454291a68d6d9d925a03fab5efd73"
+SOURCE_HASH = "536ee3ddb6cae8b3c13144480c54048ee5f454291a68d6c9d925a03fab5efd73"
 PV_HASH = "db475443bd0c0d8cc2ebe01ed6083839d60044d56bd42b09091df5e4b1a7fecb"
 EVIDENCE = Path("G:/Мой диск/AGR-evidence")
 FILES = {

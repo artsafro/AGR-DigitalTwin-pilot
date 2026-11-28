@@ -7,6 +7,11 @@ assert spec and spec.loader
 R = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(R)
 
+
+def test_published_predecessor_blob_matches_pin():
+    assert R.load_baseline().VARIANT == "PV"
+
+
 FRONT = ("openings", (0, 200, 200, 100, 900, 1000))
 BACK = ("openings", (-1000, 200, 200, -900, 900, 1000))
 WALL = ("walls_ext", (300, 0, 0, 500, 2000, 3000))
