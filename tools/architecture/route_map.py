@@ -104,7 +104,9 @@ class SchemaError(ValueError):
 
 
 HOTSPOT_KEYS = {"id", "stage", "ru", "rules", "evidence", "status", "guard_rule", "owner", "decision"}
-HOTSPOT_DECISION = re.compile(r"(D[0-9]{3})\([1-9][0-9]*\)")
+HOTSPOT_DECISION = re.compile(r"(D[0-9]{3})\(([1-9][0-9]*)\)")
+STAGE_KEYS = {"id", "event_ru", "actor", "context", "commands", "rules", "evidence", "branches"}
+DECISION_ITEM = re.compile(r"\(([1-9][0-9]*)\)")
 
 
 # ---------------------------------------------------------------- schema
@@ -219,6 +221,9 @@ def _check_stages(events, ctx_ids):
         if sid in stage_ids:
             raise SchemaError(f"{where}: duplicate stage id {sid!r}")
         stage_ids.append(sid)
+        for key in s:
+            if key not in STAGE_KEYS:
+                raise SchemaError(f"{where}: stage {sid!r} has unknown key {key!r}")
         _ru(_need(s, "event_ru", where), where + ".event_ru")
         if _need(s, "actor", where) not in actors:
             raise SchemaError(f"{where}: unknown actor {s['actor']!r}")
@@ -392,12 +397,33 @@ def _hotspot_guard_problems(events, contexts):
     return problems
 
 
+def decision_items(text):
+    """Numbered items of one decision row's text, per the docs/decisions.md convention.
+
+    Items are `(1)`, `(2)`, ..., `(N)` markers forming a contiguous sequence starting at `(1)`. A lone `(1)`
+    (e.g. inside a filename) or isolated markers are incidental parentheses, not numbered items, so a row is
+    numbered only when it carries at least two consecutive markers from `(1)`; the audit of the current log
+    (D152/D238/D292/D293/D378 vs the incidental `(1)` of D171 and `(406)` of D242) matches this rule.
+    """
+    found = {int(m) for m in DECISION_ITEM.findall(text)}
+    count = 1
+    while count in found:
+        count += 1
+    return set(range(1, count)) if count - 1 >= 2 else set()
+
+
 def verify_references(root, events, contexts):
     """Return a list of problems: unknown command, D-row, path, owner function, or a path:line without its match."""
     root = Path(root)
     problems = _hotspot_guard_problems(events, contexts)
     decisions = (root / "docs/decisions.md").read_text(encoding="utf-8")
     known_d = set(re.findall(r"^\| (D[0-9]{3}) \|", decisions, re.M))
+    items_of = {}
+    for line in decisions.splitlines():
+        if line.startswith("| D"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if D_ROW.match(cells[0]):
+                items_of[cells[0]] = decision_items(cells[2])
 
     def d_row(d, where):
         if not D_ROW.match(d) or d not in known_d:
@@ -431,6 +457,9 @@ def verify_references(root, events, contexts):
                 problems.append(f"hotspot {h['id']}: expected a D-row and item in decision")
             else:
                 d_row(decision[1], f"hotspot {h['id']}")
+                item = int(decision[2])
+                if decision[1] in items_of and item not in items_of[decision[1]]:
+                    problems.append(f"hotspot {h['id']}: {decision[1]} has no numbered item ({item})")
         for d in h.get("rules", []):
             d_row(d, f"hotspot {h['id']}")
         for p in h["evidence"]:

@@ -178,6 +178,36 @@ def test_1664_hotspot_references(fields, diagnostic):
                for p in route_map.verify_references(ROOT, events, contexts))
 
 
+# ---------------------------------------------------------------- #1968: decision item existence and stage key audit
+@pytest.mark.parametrize("decision,valid", [
+    ("D293(1)", True), ("D292(4)", True), ("D292(5)", True),   # current accepted citations
+    ("D104(1)", False),   # D104 is an unnumbered row
+    ("D293(7)", False),   # nonexistent item in a real numbered row (D293 has items 1..6)
+])
+def test_1968_decision_item_citation(decision, valid):
+    events, contexts = _hotspot(status="decided", decision=decision)
+    route_map.check_schema(events, contexts)   # all are well-formed Dxxx(n)
+    problems = route_map.verify_references(ROOT, events, contexts)
+    if valid:
+        assert problems == [], problems
+    else:
+        assert any("status-probe" in p and "no numbered item" in p for p in problems), problems
+
+
+def test_1968_stage_unknown_key_is_rejected():
+    events, contexts = _loaded()
+    sid = events["stages"][0]["id"]
+    events["stages"][0]["issue"] = "#123"
+    with pytest.raises(route_map.SchemaError, match=f"stage '{sid}' has unknown key 'issue'"):
+        route_map.check_schema(events, contexts)
+
+
+def test_1968_supported_stage_keys_still_pass():
+    events, contexts = _loaded()
+    stage = next(s for s in events["stages"] if s.get("commands") and s.get("branches"))
+    route_map.check_schema(events, contexts)   # optional commands/branches stay accepted
+
+
 def test_1664_closed_hotspot_registry():
     events, contexts = _hotspot(status="closed", guard_rule="udim-tile", owner="UDIM team")
     route_map.check_schema(events, contexts)

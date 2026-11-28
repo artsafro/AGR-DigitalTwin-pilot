@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 -30 3800 1812" width="3800" height="1812" font-family="Segoe UI, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 -30 3800 1828" width="3800" height="1828" font-family="Segoe UI, Arial, sans-serif">
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e1e1e"/></marker></defs>
-<rect x="10" y="-30" width="3800" height="1812" fill="#ffffff"/>
+<rect x="10" y="-30" width="3800" height="1828" fill="#ffffff"/>
 <rect x="80" y="100" width="150" height="38.75" rx="8" fill="#fff3bf" stroke="#1e1e1e"/>
 <rect x="40" y="170" width="230" height="126.25" rx="8" fill="#ffc078" stroke="#1e1e1e"/>
 <rect x="40" y="582.5" width="230" height="90" rx="8" fill="#a5d8ff" stroke="#1e1e1e"/>
@@ -74,15 +74,15 @@
 <rect x="2470" y="872.5" width="230" height="182.5" rx="8" fill="#c3fae8" stroke="#1e1e1e"/>
 <rect x="2470" y="1071.0" width="230" height="85.0" rx="8" fill="#c3fae8" stroke="#1e1e1e"/>
 <rect x="2470" y="1172.0" width="230" height="101.25" rx="8" fill="#c3fae8" stroke="#1e1e1e"/>
-<rect x="2470" y="1289.25" width="230" height="328.75" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
-<rect x="2470" y="1634.0" width="230" height="117.5" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
+<rect x="2470" y="1289.25" width="230" height="345.0" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
+<rect x="2470" y="1650.25" width="230" height="117.5" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
 <rect x="2750" y="100" width="210" height="57.5" rx="8" fill="#fff3bf" stroke="#1e1e1e"/>
 <rect x="2740" y="170" width="230" height="296.25" rx="8" fill="#ffc078" stroke="#1e1e1e"/>
 <line x1="2700" y1="225.0" x2="2740" y2="318.12" stroke="#1e1e1e" marker-end="url(#arrow)"/>
 <rect x="2740" y="582.5" width="230" height="90" rx="8" fill="#a5d8ff" stroke="#1e1e1e" stroke-dasharray="6 4"/>
 <rect x="2740" y="702.5" width="230" height="60" rx="8" fill="#d0bfff" stroke="#1e1e1e"/>
 <rect x="2740" y="782.5" width="230" height="90.0" rx="8" fill="#e9ecef" stroke="#1e1e1e"/>
-<rect x="2740" y="872.5" width="230" height="507.5" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
+<rect x="2740" y="872.5" width="230" height="523.75" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
 <rect x="3050" y="100" width="150" height="38.75" rx="8" fill="#fff3bf" stroke="#1e1e1e"/>
 <rect x="3010" y="170" width="230" height="296.25" rx="8" fill="#ffc078" stroke="#1e1e1e"/>
 <line x1="2970" y1="318.12" x2="3010" y2="318.12" stroke="#1e1e1e" marker-end="url(#arrow)"/>
@@ -263,8 +263,8 @@
 <tspan x="965.0" dy="16.25">исключением texel_ready</tspan>
 <tspan x="965.0" dy="16.25">(D193). D192 заменено D157 и</tspan>
 <tspan x="965.0" dy="16.25">сохранено только как</tspan>
-<tspan x="965.0" dy="16.25">историческая справка. [D157,</tspan>
-<tspan x="965.0" dy="16.25">D193]</tspan>
+<tspan x="965.0" dy="16.25">историческая справка.</tspan>
+<tspan x="965.0" dy="16.25">Открыто [D157, D193]</tspan>
 </text>
 <text x="1235.0" y="110.0" font-size="15" text-anchor="middle" fill="#1e1e1e">
 <tspan x="1235.0" dy="15">Агент: Blender / Max /</tspan>
@@ -574,8 +574,9 @@
 <tspan x="2585.0" dy="16.25">исключён; какие инструменты</tspan>
 <tspan x="2585.0" dy="16.25">дали исторические сдачи, не</tspan>
 <tspan x="2585.0" dy="16.25">утверждается.</tspan>
+<tspan x="2585.0" dy="16.25">Открыто</tspan>
 </text>
-<text x="2585.0" y="1644.0" font-size="13" text-anchor="middle" fill="#1e1e1e">
+<text x="2585.0" y="1660.25" font-size="13" text-anchor="middle" fill="#1e1e1e">
 <tspan x="2585.0" dy="13">⚠ Бюджет НПМ 180 000</tspan>
 <tspan x="2585.0" dy="16.25">(GND-04): Ground 46 479 + МАФ</tspan>
 <tspan x="2585.0" dy="16.25">55 403 + Флора 64 454 = 166</tspan>
@@ -644,7 +645,8 @@
 <tspan x="2855.0" dy="16.25">export_meta.json — это не</tspan>
 <tspan x="2855.0" dy="16.25">валидация итогового сводного</tspan>
 <tspan x="2855.0" dy="16.25">FBX участка (agr validate</tspan>
-<tspan x="2855.0" dy="16.25">--scene). [D293, D366]</tspan>
+<tspan x="2855.0" dy="16.25">--scene).</tspan>
+<tspan x="2855.0" dy="16.25">Открыто [D293, D366]</tspan>
 </text>
 <text x="3125.0" y="110.0" font-size="15" text-anchor="middle" fill="#1e1e1e">
 <tspan x="3125.0" dy="15">Агент</tspan>
