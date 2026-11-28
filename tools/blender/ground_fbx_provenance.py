@@ -16,7 +16,9 @@ from adapters.max.agr_tools import export_meta
 
 PLACEMENT = '.placement.json'
 EXPORT = '.export_meta.json'
-CRS_LABELS = {'MSK-77', 'SYNTHETIC_LOCAL', 'DWG WCS metres; CRS unspecified by user, no transform'}
+EXPLICIT_CRS = frozenset({'MSK-77', 'SYNTHETIC_LOCAL'})
+UNVERIFIED_CRS = 'UNVERIFIED'
+CRS_LABELS = EXPLICIT_CRS | {UNVERIFIED_CRS, 'DWG WCS metres; CRS unspecified by user, no transform'}
 RELATION = 'mesh_xyz = msk77_xyz - origin_msk77_xyz'
 # Readback noise allowance, not a production placement or modelling tolerance.
 FRAME_EPS = 0.0001
@@ -61,11 +63,23 @@ def require_finished(result, operation):
 
 
 def _finite(x):
-    return type(x) in (int, float) and math.isfinite(x)
+    try:
+        return type(x) in (int, float) and math.isfinite(x)
+    except OverflowError:
+        return False
 
 
 def _xyz(xyz):
     return isinstance(xyz, list) and len(xyz) == 3 and all(_finite(x) for x in xyz)
+
+
+def has_declared_frame(place):
+    """Classify a checked receipt, not a survey. Legacy MSK-77 was also the exporter default.
+
+    A binding hash only verifies the numeric offset's receipt, not how the CRS label was chosen.
+    SYNTHETIC_LOCAL was never the default and remains usable in the synthetic frame.
+    """
+    return place['crs'] == 'SYNTHETIC_LOCAL' or (place['crs'] == 'MSK-77' and place.get('crs_explicit') is True)
 
 
 def _close(left, right):
@@ -170,7 +184,7 @@ class GroundEvidence:
         """The receipt fields of the #1922 placement contract: the exact key set, ``fbx`` names this FBX, a byte-bound
         ``fbx_sha256`` names these bytes, a known CRS label, the mesh relation True and finite xyz. Raises ValueError."""
         keys = {'fbx', 'crs', 'origin_msk77_xyz', RELATION, 'object_location'}
-        if not isinstance(place, dict) or set(place) not in (keys, keys | {'fbx_sha256'}):
+        if not isinstance(place, dict) or not keys <= set(place) <= keys | {'fbx_sha256', 'crs_explicit'}:
             raise ValueError('unsupported placement fields')
         if not isinstance(place['fbx'], str) or Path(place['fbx']).resolve() != self.source.resolve():
             raise ValueError('placement receipt names another FBX')
@@ -179,6 +193,8 @@ class GroundEvidence:
         if (not isinstance(place['crs'], str) or place['crs'] not in CRS_LABELS or place[RELATION] is not True
                 or not _xyz(place['origin_msk77_xyz']) or not _xyz(place['object_location'])):
             raise ValueError('unsupported or non-finite placement')
+        if 'crs_explicit' in place and (place['crs_explicit'] is not True or place['crs'] not in EXPLICIT_CRS):
+            raise ValueError('unsupported explicit CRS assertion in placement receipt')
 
     def verify_receipt(self, place):
         """#1931: the offset evidence of a receipt read without a Blender scene: check_receipt, then a legacy receipt

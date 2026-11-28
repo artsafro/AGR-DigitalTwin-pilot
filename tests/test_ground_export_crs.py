@@ -5,6 +5,7 @@ import os
 import runpy
 import subprocess
 import sys
+from collections import namedtuple
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -25,6 +26,7 @@ PIVOT = [11, 21, 0]
 LOCAL = [[-1, -1, 169.65], [1, -1, 171.05], [-1, 1, 170.0]]
 UNKNOWN = 'UNVERIFIED'
 REL = 'mesh_xyz = msk77_xyz - origin_msk77_xyz'
+Point = namedtuple('Point', 'x y z')
 
 
 def _json(path, data):
@@ -40,6 +42,34 @@ def _side(fbx):
 def launch(monkeypatch):
     """Run the real script and CLI, replacing just DCC modules and FBX serialization."""
     bpy = MagicMock()
+    matrix = MagicMock()
+
+    def translation(offset):
+        transform = MagicMock()
+
+        transform.to_3x3.return_value = matrix
+        transform.__matmul__.side_effect = lambda value: (
+            Point(*(a + b for a, b in zip(value, offset))) if isinstance(value, Point) else transform)
+        return transform
+
+    matrix.__matmul__.side_effect = lambda value: value
+
+    def import_fbx(filepath):
+        points = json.loads(Path(filepath).read_text())
+        face = SimpleNamespace(vertices=[0, 1, 2], center=Point(*(sum(col) / 3 for col in zip(*points))),
+                               normal=Point(0, 0, 1), material_index=0)
+        polygons = MagicMock()
+        polygons.__iter__.return_value = [face]
+        polygons.__len__.return_value = 1
+        mesh = SimpleNamespace(polygons=polygons, materials=[SimpleNamespace(name='M_X_Ground_Tile')],
+                               vertices=[SimpleNamespace(co=Point(*v)) for v in points], uv_layers=MagicMock())
+        mesh.uv_layers.active = None
+        obj = SimpleNamespace(name='SM_X_Ground', type='MESH', data=mesh, matrix_world=matrix,
+                              scale=[1, 1, 1], location=[0, 0, 0], rotation_euler=[0, 0, 0])
+        bpy.context.scene.objects = [obj]
+
+        bpy.data.objects.__getitem__.return_value = obj
+        return {'FINISHED'}
 
     def export(filepath, **_):
         points, _, _ = bpy.data.meshes.new.return_value.from_pydata.call_args.args
@@ -47,12 +77,14 @@ def launch(monkeypatch):
         return {'FINISHED'}
 
     bpy.ops.export_scene.fbx.side_effect = export
+    bpy.ops.import_scene.fbx.side_effect = import_fbx
 
     def invoke(*args):
         with monkeypatch.context() as m:
             m.setitem(sys.modules, 'bpy', bpy)
             m.setitem(sys.modules, 'bmesh', MagicMock())
-            m.setitem(sys.modules, 'mathutils', SimpleNamespace(Vector=tuple))
+            m.setitem(sys.modules, 'mathutils', SimpleNamespace(Vector=tuple,
+                      Matrix=SimpleNamespace(Translation=translation)))
             m.setattr(sys, 'argv', ['blender', '--', *map(str, args)])
             m.setattr(sys, 'path', list(sys.path))
             runpy.run_path(str(EXPORTER), run_name='__main__')
@@ -86,8 +118,19 @@ def test_ground_export_coordinate_label(tmp_path, launch, args, label, status):
     assert record.get('crs_explicit') is (True if args else None)
     facts = _placement(target)
     assert facts['status'] == status
+    report = tmp_path / 'readback.json'
+    launch('readback', target, source, report)
+    measured = json.loads(report.read_text())
+    assert measured['centre_match']['complete'] is True
     if args:
-        assert bound_readback(_report(tmp_path, target, facts), target, 'test')['offset'] == PIVOT
+        assert measured['world_bbox'] == {'x': [10, 12], 'z': [169.65, 171.05]}
+        assert bound_readback(report, target, 'test')['offset'] == PIVOT
+    else:
+        assert measured['placement_offset'] is None and measured['world_bbox'] is None
+        assert measured['comparison_frame'] == 'unverified_source'
+        assert measured['source_bbox'] == {'x': [10, 12], 'z': [169.65, 171.05]}
+        with pytest.raises(SpecError, match='unverified_crs'):
+            bound_readback(report, target, 'test')
 
 
 @pytest.mark.parametrize('label', ['DWG WCS metres; CRS unspecified', '', 'msk-77', 'WGS84', UNKNOWN])
@@ -200,3 +243,20 @@ def test_export_protects_input_and_partial(tmp_path, launch, collision):
     with pytest.raises((ValueError, SystemExit), match='alias|already exists|is the input mesh JSON|overwrite'):
         launch('build', source, target, 'X')
     assert {p: p.read_bytes() for p in tmp_path.iterdir()} == before
+
+
+def test_changed_fbx_during_import_cannot_produce_readback(tmp_path, launch):
+    src = _json(tmp_path / 'mesh.json', MESH)
+    fbx, report = tmp_path / 'mesh.fbx', tmp_path / 'readback.json'
+    bpy = launch('build', src, fbx, 'X', 'MSK-77')
+    original_import = bpy.ops.import_scene.fbx.side_effect
+
+    def change(filepath):
+        result = original_import(filepath)
+        Path(filepath).write_bytes(b'changed FBX during import')
+        return result
+
+    bpy.ops.import_scene.fbx.side_effect = change
+    with pytest.raises(ValueError, match='FBX changed during Ground readback'):
+        launch('readback', fbx, src, report)
+    assert not report.exists()
