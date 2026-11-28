@@ -114,3 +114,139 @@ def test_blender_scene_equals_engine_output(tmp_path):
                         str(tmp_path / "plan.json"), str(blend), str(tmp_path / "rb2.json")],
                        capture_output=True, text=True, timeout=600)
     assert r.returncode != 0 and not (tmp_path / "rb2.json").exists()
+
+
+# --- #2094: Ground height under the pivot in scene coordinates for a transformed FBX Ground -------------------
+
+GEN_FBX = r"""
+import bpy, json, sys
+cases = json.loads(sys.argv[sys.argv.index("--") + 1])
+for c in cases:
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    h = c["half"]
+    me = bpy.data.meshes.new("Ground")
+    me.from_pydata([(-h, -h, 0.0), (h, -h, 0.0), (h, h, 0.0), (-h, h, 0.0)], [], [(0, 1, 2, 3)])
+    ob = bpy.data.objects.new("Ground", me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.location = c["location"]
+    ob.rotation_euler = c["rotation"]
+    ob.scale = c["scale"]
+    bpy.ops.export_scene.fbx(filepath=c["fbx"], use_selection=False, object_types={"MESH"})
+"""
+
+READ_BLEND = r"""
+import bpy, json, sys
+g = bpy.data.objects["Ground"]
+print("GROUND_JSON=" + json.dumps({"matrix": [list(r) for r in g.matrix_world],
+                                   "vertices": [list(v.co) for v in g.data.vertices]}))
+"""
+
+
+def _plane_z(case, x, y):
+    """Known scene Z of the generated plane (local z = 0) under (x, y): R = Rz Ry Rx, Ry = 0 here."""
+    import math
+    ax, ay, az = case["rotation"]
+    assert ay == 0.0
+    n = (math.sin(az) * math.sin(ax), -math.cos(az) * math.sin(ax), math.cos(ax))
+    lx, ly, lz = case["location"]
+    return lz - (n[0] * (x - lx) + n[1] * (y - ly)) / n[2]
+
+
+def _probe_plan(points, z_of):
+    """One unit box per probe pivot, its bottom placed 10 cm below the expected Ground z (a miss: at 0)."""
+    inst = []
+    for k, (x, y) in enumerate(points):
+        z = z_of(x, y)
+        base = (z if z is not None else 0.0) - 0.1
+        inst.append({"name": f"I{k:02d}", "handle": f"H{k:02d}", "library_id": "BOX", "delete_polygons": [],
+                     "scene_pivot": [x, y, base + 0.1],
+                     "matrix": [[1, 0, 0, x], [0, 1, 0, y], [0, 0, 1, base], [0, 0, 0, 1]]})
+    return {"seed": 1, "engine_schema": "test", "instances": inst}
+
+
+def _run_instance(tmp_path, tag, ground, plan):
+    spec = {"libraries": [{"id": "BOX", "mesh": box([-0.5, -0.5, 0.0], [0.5, 0.5, 1.0])}], "ground": ground}
+    sp, pp = tmp_path / f"{tag}_spec.json", tmp_path / f"{tag}_plan.json"
+    sp.write_text(json.dumps(spec), encoding="utf-8")
+    pp.write_text(json.dumps(plan), encoding="utf-8")
+    blend, rb = tmp_path / f"{tag}_v001.blend", tmp_path / f"{tag}_rb.json"
+    blender("instance", sp, pp, blend, rb)
+    return blend, json.loads(rb.read_text(encoding="utf-8"))
+
+
+def _blend_ground(blend):
+    exe = find_blender()
+    assert exe is not None
+    r = subprocess.run([exe, "--background", str(blend), "--python-exit-code", "1",
+                        "--python-expr", READ_BLEND], capture_output=True, text=True, timeout=600)
+    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
+    line = next(x for x in r.stdout.splitlines() if x.startswith("GROUND_JSON="))
+    return json.loads(line[len("GROUND_JSON="):])
+
+
+TRANSFORMED = [
+    # XY shift (main: the scene-space ray misses the object-space plane -> None)
+    {"tag": "xy", "location": [20.0, 0.0, 5.0], "rotation": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0],
+     "half": 5.0, "inside": [(20.0, 0.0), (23.0, -2.5), (16.0, 4.0)], "outside": [(0.0, 0.0), (26.0, 0.0)]},
+    # Z shift only (main: local hit z 0 reported as scene z instead of 5)
+    {"tag": "z", "location": [0.0, 0.0, 5.0], "rotation": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0],
+     "half": 5.0, "inside": [(0.0, 0.0), (3.0, -4.0)], "outside": [(7.0, 7.0)]},
+    # rotated about Z, tilted about X, scaled: the scene Z varies across the footprint
+    {"tag": "rot", "location": [-30.0, 10.0, 3.0], "rotation": [0.2, 0.0, 0.5], "scale": [2.0, 2.0, 2.0],
+     "half": 5.0, "inside": [(-30.0, 10.0), (-25.0, 12.0), (-33.0, 4.0)], "outside": [(-30.0, 25.0)]},
+]
+
+
+def test_ground_height_in_scene_coordinates_for_transformed_fbx(tmp_path):
+    """#2094: ground_z_at_pivot is the scene Z of the Ground hit, whatever the imported FBX node transform;
+    a pivot outside the footprint stays a miss; Ground geometry and transform are kept."""
+    cases = [{**c, "fbx": str(tmp_path / f"ground_{c['tag']}.fbx")} for c in TRANSFORMED]
+    exe = find_blender()
+    if exe is None:
+        pytest.skip("Blender not installed")
+    r = subprocess.run([exe, "--background", "--factory-startup", "--python-exit-code", "1", "--python-expr",
+                        GEN_FBX, "--", json.dumps(cases)], capture_output=True, text=True, timeout=600)
+    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
+    report, bad, runs = [], [], []
+    for c in cases:
+        pts = c["inside"] + c["outside"]
+        n_in = len(c["inside"])
+        plan = _probe_plan(pts, lambda x, y, c=c: _plane_z(c, x, y) if (x, y) in c["inside"] else None)
+        blend, rb = _run_instance(tmp_path, c["tag"], {"fbx": c["fbx"]}, plan)
+        by = {row["name"]: row for row in rb["instances"]}
+        runs.append((c, n_in, blend, rb, by))
+        for k, (x, y) in enumerate(pts):
+            got = by[f"I{k:02d}"]["ground_z_at_pivot"]
+            want = _plane_z(c, x, y) if k < n_in else None
+            ok = got is None if want is None else (got is not None and abs(got - want) <= 1e-4)
+            report.append(f"{c['tag']} ({x}, {y}): actual {got} expected {want} {'ok' if ok else 'WRONG'}")
+            if not ok:
+                bad.append(report[-1])
+    print("\n".join(report))
+    assert not bad, "\n".join(bad)
+    for c, n_in, blend, rb, by in runs:
+        # the known scene height feeds the unchanged sinking comparison: 10 cm at every inside pivot
+        inside = {**rb, "instances": [by[f"I{k:02d}"] for k in range(n_in)]}
+        s = ps.sinking(inside)
+        assert s["ok"] and s["measured"] == n_in, s
+        # a miss stays a miss: fail-closed, never a measured sink
+        s_all = ps.sinking(rb)
+        assert not s_all["ok"] and s_all["measured"] == n_in
+        assert [b["sink_m"] for b in s_all["out_of_tol"]] == [None] * len(c["outside"])
+        # Ground geometry and its non-identity transform are preserved in the saved scene
+        g = _blend_ground(blend)
+        ident = [[float(i == j) for j in range(4)] for i in range(4)]
+        assert max(abs(g["matrix"][i][j] - ident[i][j]) for i in range(4) for j in range(4)) > 0.1
+        assert len(g["vertices"]) == 4 and all(abs(v[2]) < 1e-5 for v in g["vertices"])
+
+
+def test_ground_height_inline_identity_unchanged(tmp_path):
+    """Control: inline Ground mesh (identity) at a known height keeps its scene z; outside is a miss."""
+    vs = [[-5.0, -5.0, 2.0], [5.0, -5.0, 2.0], [5.0, 5.0, 3.0], [-5.0, 5.0, 3.0]]
+    pts = [(0.0, 0.0), (2.0, -5.0 + 1.0), (9.0, 0.0)]
+    z_of = {pts[0]: 2.5, pts[1]: 2.1, pts[2]: None}
+    _blend, rb = _run_instance(tmp_path, "inline", {"mesh": {"vertices": vs, "faces": [[0, 1, 2, 3]]}},
+                               _probe_plan(pts, lambda x, y: z_of[(x, y)]))
+    got = [row["ground_z_at_pivot"] for row in sorted(rb["instances"], key=lambda r: r["name"])]
+    assert got[0] == pytest.approx(2.5, abs=1e-5) and got[1] == pytest.approx(2.1, abs=1e-5) and got[2] is None
+    print(f"inline: actual {got} expected [2.5, 2.1, None]")
