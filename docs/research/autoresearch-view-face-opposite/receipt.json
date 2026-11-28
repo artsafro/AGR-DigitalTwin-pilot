@@ -1,0 +1,2754 @@
+{
+ "status": "finished",
+ "hypothesis": "refuted",
+ "bounds": {
+  "crop_witness_refused": true,
+  "zero_clean_wrong": true,
+  "retain_full": false,
+  "crop_loss_at_most_one_per_project": true,
+  "parity_witness": true,
+  "ac08_clean_stays_abstained": true,
+  "no_new_exercised_mirror_wrong": true
+ },
+ "summary": {
+  "skolkovo.full.A": {
+   "correct": 4,
+   "wrong": 0,
+   "abstain": 0,
+   "accuracy_answered": 1.0,
+   "abstain_rate": 0.0
+  },
+  "skolkovo.full.V": {
+   "correct": 3,
+   "wrong": 0,
+   "abstain": 1,
+   "accuracy_answered": 1.0,
+   "abstain_rate": 0.25
+  },
+  "skolkovo.mirror.A": {
+   "correct": 0,
+   "wrong": 0,
+   "abstain": 4,
+   "accuracy_answered": null,
+   "abstain_rate": 1.0
+  },
+  "skolkovo.mirror.V": {
+   "correct": 0,
+   "wrong": 0,
+   "abstain": 4,
+   "accuracy_answered": null,
+   "abstain_rate": 1.0
+  },
+  "skolkovo.crop.A": {
+   "correct": 6,
+   "wrong": 1,
+   "abstain": 29,
+   "accuracy_answered": 0.8571428571428571,
+   "abstain_rate": 0.8055555555555556
+  },
+  "skolkovo.crop.V": {
+   "correct": 5,
+   "wrong": 0,
+   "abstain": 31,
+   "accuracy_answered": 1.0,
+   "abstain_rate": 0.8611111111111112
+  },
+  "kpp1.full.A": {
+   "correct": 3,
+   "wrong": 0,
+   "abstain": 1,
+   "accuracy_answered": 1.0,
+   "abstain_rate": 0.25
+  },
+  "kpp1.full.V": {
+   "correct": 3,
+   "wrong": 0,
+   "abstain": 1,
+   "accuracy_answered": 1.0,
+   "abstain_rate": 0.25
+  },
+  "kpp1.mirror.A": {
+   "correct": 0,
+   "wrong": 0,
+   "abstain": 4,
+   "accuracy_answered": null,
+   "abstain_rate": 1.0
+  },
+  "kpp1.mirror.V": {
+   "correct": 0,
+   "wrong": 0,
+   "abstain": 4,
+   "accuracy_answered": null,
+   "abstain_rate": 1.0
+  },
+  "kpp1.crop.A": {
+   "correct": 22,
+   "wrong": 0,
+   "abstain": 14,
+   "accuracy_answered": 1.0,
+   "abstain_rate": 0.3888888888888889
+  },
+  "kpp1.crop.V": {
+   "correct": 21,
+   "wrong": 0,
+   "abstain": 15,
+   "accuracy_answered": 1.0,
+   "abstain_rate": 0.4166666666666667
+  },
+  "ac08.full.A": {
+   "correct": 0,
+   "wrong": 0,
+   "abstain": 4,
+   "accuracy_answered": null,
+   "abstain_rate": 1.0
+  },
+  "ac08.full.V": {
+   "correct": 0,
+   "wrong": 0,
+   "abstain": 4,
+   "accuracy_answered": null,
+   "abstain_rate": 1.0
+  },
+  "ac08.crop.A": {
+   "correct": 0,
+   "wrong": 0,
+   "abstain": 36,
+   "accuracy_answered": null,
+   "abstain_rate": 1.0
+  },
+  "ac08.crop.V": {
+   "correct": 0,
+   "wrong": 0,
+   "abstain": 36,
+   "accuracy_answered": null,
+   "abstain_rate": 1.0
+  },
+  "ac08.mirror.A": {
+   "correct": 0,
+   "wrong": 0,
+   "abstain": 1,
+   "accuracy_answered": null,
+   "abstain_rate": 1.0
+  },
+  "ac08.mirror.V": {
+   "correct": 0,
+   "wrong": 0,
+   "abstain": 1,
+   "accuracy_answered": null,
+   "abstain_rate": 1.0
+  }
+ },
+ "runs": [
+  {
+   "wall_s": 174.666,
+   "row_sha256": "7ff8d74a2bc47c0ab648ee0b8db524e80c2b7baee5df639f857e895ed6e113b0",
+   "baseline_parity_rows": 132,
+   "raster_meta": {
+    "objects": 17668,
+    "rays_npz_sha256": "c403462c567cc20cf0e6336e7c40410bffb0a0f4ff6480480328a01bb4a13a9d",
+    "face_width_m": {
+     "0": 57.6,
+     "90": 58.0,
+     "180": 57.6,
+     "270": 58.0
+    }
+   }
+  },
+  {
+   "wall_s": 175.99,
+   "row_sha256": "7ff8d74a2bc47c0ab648ee0b8db524e80c2b7baee5df639f857e895ed6e113b0",
+   "baseline_parity_rows": 132,
+   "raster_meta": {
+    "objects": 17668,
+    "rays_npz_sha256": "c403462c567cc20cf0e6336e7c40410bffb0a0f4ff6480480328a01bb4a13a9d",
+    "face_width_m": {
+     "0": 57.6,
+     "90": 58.0,
+     "180": 57.6,
+     "270": 58.0
+    }
+   }
+  },
+  {
+   "wall_s": 167.869,
+   "row_sha256": "7ff8d74a2bc47c0ab648ee0b8db524e80c2b7baee5df639f857e895ed6e113b0",
+   "baseline_parity_rows": 132,
+   "raster_meta": {
+    "objects": 17668,
+    "rays_npz_sha256": "c403462c567cc20cf0e6336e7c40410bffb0a0f4ff6480480328a01bb4a13a9d",
+    "face_width_m": {
+     "0": 57.6,
+     "90": 58.0,
+     "180": 57.6,
+     "270": 58.0
+    }
+   }
+  }
+ ],
+ "wall_median_s": 174.666,
+ "wall_spread_s": 8.121,
+ "total_wall_s": 520.606,
+ "runner_sha256": "a0a98a1db3a5e4144a236c0edd0b98c88b0bb2dc05eb59efcf403890dca54290",
+ "measured_head": "8fef7e2a1004a2dbbc3b377e91b249e164afe8c2",
+ "uv_lock_sha256": "ba1bb998b19d50e1a066042e6362a9ec581949f0fe928433af2008060df4d5ea",
+ "upstream": {
+  "raster": [
+   "1f7d15d4134f21d4dbefb10418f7256704a240f2",
+   "raster"
+  ],
+  "cad": [
+   "ab33b7e4249f41232501d0c05534bd2793a15358",
+   "2d"
+  ]
+ },
+ "raster_pins": {
+  "run.py": "7bf26905e5abed75e56b5ad4fb6dd393e17b76f71194a3db5836588aaf9ccff0",
+  "receipt.json": "731d9d4461f1dac2d832a8cdb7b2eec717402e125a2520d332f6abfcb4312526",
+  "fixture.json": "7122d7f397e98f81b98648ed34e42569b0b2681a8219031aaa5c2ac1cb9abb7b"
+ },
+ "rays_pins": {
+  "rays.py": "9450914414fb393b40be0d4c4fa4a3d107c23a2e330c916e8b97587bfa44e260",
+  "score.py": "4aa0e532ac1bfabd2edad48f2ac4c66277239c53e29b6e73646b5845f4e662e2"
+ },
+ "cad_pins": {
+  "run.py": "344f29b776fe3348a29def8ec49669303b52dfcf239d8b922e2dd2af9487017b",
+  "receipt.json": "63481140b375d08533ee7a5877389889b009fe7d3f3e708247e2df1ee15d79ba",
+  "score.py": "4aa0e532ac1bfabd2edad48f2ac4c66277239c53e29b6e73646b5845f4e662e2"
+ },
+ "cad_inputs": {
+  "kpp1.dxf": {
+   "source": "G:\\Мой диск\\AGR-evidence\\139-view-face\\inputs\\kpp1_L01.dxf",
+   "member": null,
+   "sha256": "f2b6dda8e93ad7d692efbeed78520bdb2bfd981d078c06a413f64bd687006111",
+   "source_sha256": "f2b6dda8e93ad7d692efbeed78520bdb2bfd981d078c06a413f64bd687006111"
+  },
+  "kpp1.fbx": {
+   "source": "G:\\Мой диск\\AGR-assets\\KPP1\\delivered-customer-2026-11-14\\SM_77_05_0009005_117_002.zip",
+   "member": "SM_77_05_0009005_117_002.fbx",
+   "sha256": "5286f9897dad10c12c530366e3d9aa89095e8f21c2b7708ca707307bc2117778",
+   "source_sha256": "caef3a21acdb8aee1fee9e496e26bd9f9adaeef2a17272e8189bb634aee13ecf"
+  },
+  "ac08.dxf": {
+   "source": "G:\\Мой диск\\AGR-evidence\\tec26-oks\\AC08\\evidence-v002\\ac08.dxf",
+   "member": null,
+   "sha256": "964f038e59195ebd5f28b66f981dc96ee652437b7aaae8dcbdfc76255eb71a72",
+   "source_sha256": "964f038e59195ebd5f28b66f981dc96ee652437b7aaae8dcbdfc76255eb71a72"
+  },
+  "ac08.fbx": {
+   "source": "G:\\Мой диск\\AGR-assets\\tec26\\ac08\\source\\AC08_source_geomfinal.fbx",
+   "member": null,
+   "sha256": "9cae468e714118c501dfffa77531aabecd88662c4e34d0be57274d446bb3e5fd",
+   "source_sha256": "9cae468e714118c501dfffa77531aabecd88662c4e34d0be57274d446bb3e5fd"
+  }
+ },
+ "rows": [
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях 1-7",
+   "case": "full",
+   "class": "full",
+   "truth_direction": 270,
+   "scores": {
+    "0": 0.558298,
+    "90": 0.687684,
+    "180": 0.565078,
+    "270": 0.792405
+   },
+   "A": 270,
+   "V": null,
+   "decision_changes": 1,
+   "veto_triggered": true,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях 1-7",
+   "case": "mirror",
+   "class": "mirror",
+   "truth_direction": 270,
+   "scores": {
+    "0": 0.639588,
+    "90": 0.702563,
+    "180": 0.520247,
+    "270": 0.70264
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": 2984,
+   "exercise": "exercised"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях 1-7",
+   "case": "partial25@0.0",
+   "class": "crop",
+   "truth_direction": 270,
+   "scores": {
+    "0": 0.714792,
+    "90": 0.701864,
+    "180": 0.628695,
+    "270": 0.638492
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях 1-7",
+   "case": "partial25@0.5",
+   "class": "crop",
+   "truth_direction": 270,
+   "scores": {
+    "0": 0.612249,
+    "90": 0.62455,
+    "180": 0.59752,
+    "270": 0.588377
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях 1-7",
+   "case": "partial25@1.0",
+   "class": "crop",
+   "truth_direction": 270,
+   "scores": {
+    "0": 0.761516,
+    "90": 0.736517,
+    "180": 0.7598,
+    "270": 0.824904
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях 1-7",
+   "case": "partial40@0.0",
+   "class": "crop",
+   "truth_direction": 270,
+   "scores": {
+    "0": 0.569942,
+    "90": 0.664761,
+    "180": 0.463837,
+    "270": 0.589478
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях 1-7",
+   "case": "partial40@0.5",
+   "class": "crop",
+   "truth_direction": 270,
+   "scores": {
+    "0": 0.537088,
+    "90": 0.603708,
+    "180": 0.529925,
+    "270": 0.529226
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях 1-7",
+   "case": "partial40@1.0",
+   "class": "crop",
+   "truth_direction": 270,
+   "scores": {
+    "0": 0.697297,
+    "90": 0.774526,
+    "180": 0.67033,
+    "270": 0.839253
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях 1-7",
+   "case": "partial60@0.0",
+   "class": "crop",
+   "truth_direction": 270,
+   "scores": {
+    "0": 0.507431,
+    "90": 0.625906,
+    "180": 0.364024,
+    "270": 0.511059
+   },
+   "A": 90,
+   "V": null,
+   "decision_changes": 1,
+   "veto_triggered": true,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях 1-7",
+   "case": "partial60@0.5",
+   "class": "crop",
+   "truth_direction": 270,
+   "scores": {
+    "0": 0.482645,
+    "90": 0.62187,
+    "180": 0.366268,
+    "270": 0.521895
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях 1-7",
+   "case": "partial60@1.0",
+   "class": "crop",
+   "truth_direction": 270,
+   "scores": {
+    "0": 0.696164,
+    "90": 0.771712,
+    "180": 0.623871,
+    "270": 0.787942
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях 7-1",
+   "case": "full",
+   "class": "full",
+   "truth_direction": 90,
+   "scores": {
+    "0": 0.478595,
+    "90": 0.650164,
+    "180": 0.235778,
+    "270": 0.476895
+   },
+   "A": 90,
+   "V": 90,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях 7-1",
+   "case": "mirror",
+   "class": "mirror",
+   "truth_direction": 90,
+   "scores": {
+    "0": 0.379513,
+    "90": 0.550783,
+    "180": 0.321119,
+    "270": 0.494541
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": 4436,
+   "exercise": "exercised"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях 7-1",
+   "case": "partial25@0.0",
+   "class": "crop",
+   "truth_direction": 90,
+   "scores": {
+    "0": 0.452834,
+    "90": 0.588551,
+    "180": 0.488941,
+    "270": 0.457653
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях 7-1",
+   "case": "partial25@0.5",
+   "class": "crop",
+   "truth_direction": 90,
+   "scores": {
+    "0": 0.627142,
+    "90": 0.751232,
+    "180": 0.549494,
+    "270": 0.630365
+   },
+   "A": 90,
+   "V": null,
+   "decision_changes": 1,
+   "veto_triggered": true,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях 7-1",
+   "case": "partial25@1.0",
+   "class": "crop",
+   "truth_direction": 90,
+   "scores": {
+    "0": 0.556042,
+    "90": 0.689624,
+    "180": 0.572799,
+    "270": 0.596886
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях 7-1",
+   "case": "partial40@0.0",
+   "class": "crop",
+   "truth_direction": 90,
+   "scores": {
+    "0": 0.386404,
+    "90": 0.496081,
+    "180": 0.39071,
+    "270": 0.389659
+   },
+   "A": 90,
+   "V": 90,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях 7-1",
+   "case": "partial40@0.5",
+   "class": "crop",
+   "truth_direction": 90,
+   "scores": {
+    "0": 0.598828,
+    "90": 0.72973,
+    "180": 0.386789,
+    "270": 0.516843
+   },
+   "A": 90,
+   "V": 90,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях 7-1",
+   "case": "partial40@1.0",
+   "class": "crop",
+   "truth_direction": 90,
+   "scores": {
+    "0": 0.572529,
+    "90": 0.692188,
+    "180": 0.540516,
+    "270": 0.61351
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях 7-1",
+   "case": "partial60@0.0",
+   "class": "crop",
+   "truth_direction": 90,
+   "scores": {
+    "0": 0.463295,
+    "90": 0.573435,
+    "180": 0.3034,
+    "270": 0.44875
+   },
+   "A": 90,
+   "V": 90,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях 7-1",
+   "case": "partial60@0.5",
+   "class": "crop",
+   "truth_direction": 90,
+   "scores": {
+    "0": 0.558449,
+    "90": 0.727214,
+    "180": 0.318641,
+    "270": 0.520803
+   },
+   "A": 90,
+   "V": 90,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях 7-1",
+   "case": "partial60@1.0",
+   "class": "crop",
+   "truth_direction": 90,
+   "scores": {
+    "0": 0.58574,
+    "90": 0.730787,
+    "180": 0.405232,
+    "270": 0.54017
+   },
+   "A": 90,
+   "V": 90,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях А-Е",
+   "case": "full",
+   "class": "full",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.841278,
+    "90": 0.689543,
+    "180": 0.627826,
+    "270": 0.700846
+   },
+   "A": 0,
+   "V": 0,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях А-Е",
+   "case": "mirror",
+   "class": "mirror",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.652209,
+    "90": 0.713243,
+    "180": 0.598103,
+    "270": 0.716667
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": 3574,
+   "exercise": "exercised"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях А-Е",
+   "case": "partial25@0.0",
+   "class": "crop",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.889368,
+    "90": 0.783792,
+    "180": 0.768363,
+    "270": 0.852063
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях А-Е",
+   "case": "partial25@0.5",
+   "class": "crop",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.532555,
+    "90": 0.544513,
+    "180": 0.486413,
+    "270": 0.549935
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях А-Е",
+   "case": "partial25@1.0",
+   "class": "crop",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.740033,
+    "90": 0.694602,
+    "180": 0.63344,
+    "270": 0.691311
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях А-Е",
+   "case": "partial40@0.0",
+   "class": "crop",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.82238,
+    "90": 0.772345,
+    "180": 0.707032,
+    "270": 0.816186
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях А-Е",
+   "case": "partial40@0.5",
+   "class": "crop",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.621389,
+    "90": 0.608193,
+    "180": 0.501405,
+    "270": 0.470112
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях А-Е",
+   "case": "partial40@1.0",
+   "class": "crop",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.722337,
+    "90": 0.662085,
+    "180": 0.604547,
+    "270": 0.575239
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях А-Е",
+   "case": "partial60@0.0",
+   "class": "crop",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.836689,
+    "90": 0.741612,
+    "180": 0.708797,
+    "270": 0.762475
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях А-Е",
+   "case": "partial60@0.5",
+   "class": "crop",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.655892,
+    "90": 0.571855,
+    "180": 0.424168,
+    "270": 0.478759
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях А-Е",
+   "case": "partial60@1.0",
+   "class": "crop",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.687002,
+    "90": 0.593486,
+    "180": 0.346617,
+    "270": 0.519672
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях Е-А",
+   "case": "full",
+   "class": "full",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.594947,
+    "90": 0.635886,
+    "180": 0.743056,
+    "270": 0.627926
+   },
+   "A": 180,
+   "V": 180,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях Е-А",
+   "case": "mirror",
+   "class": "mirror",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.648539,
+    "90": 0.667893,
+    "180": 0.393082,
+    "270": 0.602556
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": 3600,
+   "exercise": "exercised"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях Е-А",
+   "case": "partial25@0.0",
+   "class": "crop",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.781099,
+    "90": 0.82553,
+    "180": 0.810894,
+    "270": 0.797742
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях Е-А",
+   "case": "partial25@0.5",
+   "class": "crop",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.40973,
+    "90": 0.463078,
+    "180": 0.364225,
+    "270": 0.379581
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях Е-А",
+   "case": "partial25@1.0",
+   "class": "crop",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.712335,
+    "90": 0.614384,
+    "180": 0.764706,
+    "270": 0.682746
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях Е-А",
+   "case": "partial40@0.0",
+   "class": "crop",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.705812,
+    "90": 0.784175,
+    "180": 0.784925,
+    "270": 0.740687
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях Е-А",
+   "case": "partial40@0.5",
+   "class": "crop",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.457297,
+    "90": 0.537871,
+    "180": 0.508209,
+    "270": 0.480849
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях Е-А",
+   "case": "partial40@1.0",
+   "class": "crop",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.597668,
+    "90": 0.58035,
+    "180": 0.73743,
+    "270": 0.653565
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях Е-А",
+   "case": "partial60@0.0",
+   "class": "crop",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.656976,
+    "90": 0.727406,
+    "180": 0.760787,
+    "270": 0.669305
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях Е-А",
+   "case": "partial60@0.5",
+   "class": "crop",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.463485,
+    "90": 0.510304,
+    "180": 0.496348,
+    "270": 0.492679
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "skolkovo",
+   "title": "Фасад в осях Е-А",
+   "case": "partial60@1.0",
+   "class": "crop",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.564626,
+    "90": 0.555075,
+    "180": 0.660508,
+    "270": 0.627695
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "1-4",
+   "case": "full",
+   "class": "full",
+   "truth_direction": 270,
+   "scores": {
+    "0": -1.0,
+    "90": 0.519644,
+    "180": -1.0,
+    "270": 0.865992
+   },
+   "A": 270,
+   "V": 270,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "1-4",
+   "case": "mirror",
+   "class": "mirror",
+   "truth_direction": 270,
+   "scores": {
+    "0": -1.0,
+    "90": 0.570325,
+    "180": -1.0,
+    "270": 0.594201
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": 9562,
+   "exercise": "exercised"
+  },
+  {
+   "project": "kpp1",
+   "title": "1-4",
+   "case": "partial25@0.0",
+   "class": "crop",
+   "truth_direction": 270,
+   "scores": {
+    "0": 0.665414,
+    "90": 0.700416,
+    "180": 0.553548,
+    "270": 0.866408
+   },
+   "A": 270,
+   "V": 270,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "1-4",
+   "case": "partial25@0.5",
+   "class": "crop",
+   "truth_direction": 270,
+   "scores": {
+    "0": 0.650194,
+    "90": 0.700355,
+    "180": 0.617249,
+    "270": 0.853886
+   },
+   "A": 270,
+   "V": 270,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "1-4",
+   "case": "partial25@1.0",
+   "class": "crop",
+   "truth_direction": 270,
+   "scores": {
+    "0": 0.659222,
+    "90": 0.710041,
+    "180": 0.62928,
+    "270": 0.866429
+   },
+   "A": 270,
+   "V": 270,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "1-4",
+   "case": "partial40@0.0",
+   "class": "crop",
+   "truth_direction": 270,
+   "scores": {
+    "0": 0.703259,
+    "90": 0.669504,
+    "180": 0.629504,
+    "270": 0.880275
+   },
+   "A": 270,
+   "V": 270,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "1-4",
+   "case": "partial40@0.5",
+   "class": "crop",
+   "truth_direction": 270,
+   "scores": {
+    "0": 0.560913,
+    "90": 0.698669,
+    "180": 0.543889,
+    "270": 0.865685
+   },
+   "A": 270,
+   "V": 270,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "1-4",
+   "case": "partial40@1.0",
+   "class": "crop",
+   "truth_direction": 270,
+   "scores": {
+    "0": 0.638852,
+    "90": 0.712297,
+    "180": 0.599895,
+    "270": 0.866815
+   },
+   "A": 270,
+   "V": 270,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "1-4",
+   "case": "partial60@0.0",
+   "class": "crop",
+   "truth_direction": 270,
+   "scores": {
+    "0": -1.0,
+    "90": 0.637842,
+    "180": -1.0,
+    "270": 0.8683
+   },
+   "A": 270,
+   "V": 270,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "1-4",
+   "case": "partial60@0.5",
+   "class": "crop",
+   "truth_direction": 270,
+   "scores": {
+    "0": -1.0,
+    "90": 0.660765,
+    "180": -1.0,
+    "270": 0.870314
+   },
+   "A": 270,
+   "V": 270,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "1-4",
+   "case": "partial60@1.0",
+   "class": "crop",
+   "truth_direction": 270,
+   "scores": {
+    "0": -1.0,
+    "90": 0.6207,
+    "180": -1.0,
+    "270": 0.860083
+   },
+   "A": 270,
+   "V": 270,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "4-1",
+   "case": "full",
+   "class": "full",
+   "truth_direction": 90,
+   "scores": {
+    "0": -1.0,
+    "90": 0.818384,
+    "180": -1.0,
+    "270": 0.562614
+   },
+   "A": 90,
+   "V": 90,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "4-1",
+   "case": "mirror",
+   "class": "mirror",
+   "truth_direction": 90,
+   "scores": {
+    "0": -1.0,
+    "90": 0.565519,
+    "180": -1.0,
+    "270": 0.62816
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": 7550,
+   "exercise": "exercised"
+  },
+  {
+   "project": "kpp1",
+   "title": "4-1",
+   "case": "partial25@0.0",
+   "class": "crop",
+   "truth_direction": 90,
+   "scores": {
+    "0": 0.58341,
+    "90": 0.834468,
+    "180": 0.581087,
+    "270": 0.602778
+   },
+   "A": 90,
+   "V": 90,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "4-1",
+   "case": "partial25@0.5",
+   "class": "crop",
+   "truth_direction": 90,
+   "scores": {
+    "0": 0.682003,
+    "90": 0.917008,
+    "180": 0.640203,
+    "270": 0.750211
+   },
+   "A": 90,
+   "V": 90,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "4-1",
+   "case": "partial25@1.0",
+   "class": "crop",
+   "truth_direction": 90,
+   "scores": {
+    "0": 0.641446,
+    "90": 0.732998,
+    "180": 0.500812,
+    "270": 0.680618
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "4-1",
+   "case": "partial40@0.0",
+   "class": "crop",
+   "truth_direction": 90,
+   "scores": {
+    "0": 0.549035,
+    "90": 0.809488,
+    "180": 0.527734,
+    "270": 0.608738
+   },
+   "A": 90,
+   "V": 90,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "4-1",
+   "case": "partial40@0.5",
+   "class": "crop",
+   "truth_direction": 90,
+   "scores": {
+    "0": 0.69838,
+    "90": 0.923941,
+    "180": 0.614758,
+    "270": 0.762166
+   },
+   "A": 90,
+   "V": 90,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "4-1",
+   "case": "partial40@1.0",
+   "class": "crop",
+   "truth_direction": 90,
+   "scores": {
+    "0": 0.585108,
+    "90": 0.799411,
+    "180": 0.495539,
+    "270": 0.650124
+   },
+   "A": 90,
+   "V": null,
+   "decision_changes": 1,
+   "veto_triggered": true,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "4-1",
+   "case": "partial60@0.0",
+   "class": "crop",
+   "truth_direction": 90,
+   "scores": {
+    "0": -1.0,
+    "90": 0.842723,
+    "180": -1.0,
+    "270": 0.669105
+   },
+   "A": 90,
+   "V": 90,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "4-1",
+   "case": "partial60@0.5",
+   "class": "crop",
+   "truth_direction": 90,
+   "scores": {
+    "0": -1.0,
+    "90": 0.885899,
+    "180": -1.0,
+    "270": 0.644363
+   },
+   "A": 90,
+   "V": 90,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "4-1",
+   "case": "partial60@1.0",
+   "class": "crop",
+   "truth_direction": 90,
+   "scores": {
+    "0": -1.0,
+    "90": 0.837985,
+    "180": -1.0,
+    "270": 0.632149
+   },
+   "A": 90,
+   "V": 90,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "В-А",
+   "case": "full",
+   "class": "full",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.541731,
+    "90": 0.622906,
+    "180": 0.607719,
+    "270": 0.672417
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "В-А",
+   "case": "mirror",
+   "class": "mirror",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.641147,
+    "90": 0.642457,
+    "180": 0.48933,
+    "270": 0.678359
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": 2572,
+   "exercise": "exercised"
+  },
+  {
+   "project": "kpp1",
+   "title": "В-А",
+   "case": "partial25@0.0",
+   "class": "crop",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.669692,
+    "90": 0.712364,
+    "180": 0.680015,
+    "270": 0.670851
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "В-А",
+   "case": "partial25@0.5",
+   "class": "crop",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.785587,
+    "90": 0.770436,
+    "180": 0.795551,
+    "270": 0.803961
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "В-А",
+   "case": "partial25@1.0",
+   "class": "crop",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.665718,
+    "90": 0.734089,
+    "180": 0.636496,
+    "270": 0.690191
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "В-А",
+   "case": "partial40@0.0",
+   "class": "crop",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.654789,
+    "90": 0.692864,
+    "180": 0.717414,
+    "270": 0.679867
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "В-А",
+   "case": "partial40@0.5",
+   "class": "crop",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.652994,
+    "90": 0.680582,
+    "180": 0.853999,
+    "270": 0.750533
+   },
+   "A": 180,
+   "V": 180,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "В-А",
+   "case": "partial40@1.0",
+   "class": "crop",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.633291,
+    "90": 0.672328,
+    "180": 0.585782,
+    "270": 0.711783
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "В-А",
+   "case": "partial60@0.0",
+   "class": "crop",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.699988,
+    "90": 0.675679,
+    "180": 0.695872,
+    "270": 0.731695
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "В-А",
+   "case": "partial60@0.5",
+   "class": "crop",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.568034,
+    "90": 0.659464,
+    "180": 0.81527,
+    "270": 0.722955
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "В-А",
+   "case": "partial60@1.0",
+   "class": "crop",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.568249,
+    "90": 0.68718,
+    "180": 0.552716,
+    "270": 0.703485
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "А-В",
+   "case": "full",
+   "class": "full",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.774611,
+    "90": 0.646948,
+    "180": 0.477956,
+    "270": 0.650615
+   },
+   "A": 0,
+   "V": 0,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "А-В",
+   "case": "mirror",
+   "class": "mirror",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.577999,
+    "90": 0.640613,
+    "180": 0.517185,
+    "270": 0.62408
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": 2696,
+   "exercise": "exercised"
+  },
+  {
+   "project": "kpp1",
+   "title": "А-В",
+   "case": "partial25@0.0",
+   "class": "crop",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.792642,
+    "90": 0.727896,
+    "180": 0.614808,
+    "270": 0.672195
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "А-В",
+   "case": "partial25@0.5",
+   "class": "crop",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.877953,
+    "90": 0.748183,
+    "180": 0.782373,
+    "270": 0.822384
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "А-В",
+   "case": "partial25@1.0",
+   "class": "crop",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.666161,
+    "90": 0.680578,
+    "180": 0.653175,
+    "270": 0.676946
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "А-В",
+   "case": "partial40@0.0",
+   "class": "crop",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.85051,
+    "90": 0.656071,
+    "180": 0.567223,
+    "270": 0.688
+   },
+   "A": 0,
+   "V": 0,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "А-В",
+   "case": "partial40@0.5",
+   "class": "crop",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.92817,
+    "90": 0.753593,
+    "180": 0.735704,
+    "270": 0.73986
+   },
+   "A": 0,
+   "V": 0,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "А-В",
+   "case": "partial40@1.0",
+   "class": "crop",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.743067,
+    "90": 0.719486,
+    "180": 0.589324,
+    "270": 0.724407
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "А-В",
+   "case": "partial60@0.0",
+   "class": "crop",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.849882,
+    "90": 0.657492,
+    "180": 0.608242,
+    "270": 0.644989
+   },
+   "A": 0,
+   "V": 0,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "А-В",
+   "case": "partial60@0.5",
+   "class": "crop",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.907407,
+    "90": 0.692009,
+    "180": 0.701567,
+    "270": 0.711147
+   },
+   "A": 0,
+   "V": 0,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "kpp1",
+   "title": "А-В",
+   "case": "partial60@1.0",
+   "class": "crop",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.767631,
+    "90": 0.694025,
+    "180": 0.554688,
+    "270": 0.678126
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "А-Б",
+   "case": "full",
+   "class": "full",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.714286,
+    "90": 0.714286,
+    "180": 0.714286,
+    "270": 0.714286
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "А-Б",
+   "case": "mirror",
+   "class": "mirror",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.714286,
+    "90": 0.714286,
+    "180": 0.714286,
+    "270": 0.714286
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": 0,
+   "exercise": "not_exercised"
+  },
+  {
+   "project": "ac08",
+   "title": "А-Б",
+   "case": "partial25@0.0",
+   "class": "crop",
+   "truth_direction": 180,
+   "scores": {
+    "0": 1.0,
+    "90": 1.0,
+    "180": 1.0,
+    "270": 1.0
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "А-Б",
+   "case": "partial25@0.5",
+   "class": "crop",
+   "truth_direction": 180,
+   "scores": {
+    "0": 1.0,
+    "90": 1.0,
+    "180": 1.0,
+    "270": 1.0
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "А-Б",
+   "case": "partial25@1.0",
+   "class": "crop",
+   "truth_direction": 180,
+   "scores": {
+    "0": 1.0,
+    "90": 1.0,
+    "180": 1.0,
+    "270": 1.0
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "А-Б",
+   "case": "partial40@0.0",
+   "class": "crop",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.917874,
+    "90": 0.917874,
+    "180": 0.917874,
+    "270": 0.917874
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "А-Б",
+   "case": "partial40@0.5",
+   "class": "crop",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.917874,
+    "90": 0.917874,
+    "180": 0.917874,
+    "270": 0.917874
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "А-Б",
+   "case": "partial40@1.0",
+   "class": "crop",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.917874,
+    "90": 0.917874,
+    "180": 0.917874,
+    "270": 0.917874
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "А-Б",
+   "case": "partial60@0.0",
+   "class": "crop",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.7875,
+    "90": 0.7875,
+    "180": 0.7875,
+    "270": 0.7875
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "А-Б",
+   "case": "partial60@0.5",
+   "class": "crop",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.7875,
+    "90": 0.7875,
+    "180": 0.7875,
+    "270": 0.7875
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "А-Б",
+   "case": "partial60@1.0",
+   "class": "crop",
+   "truth_direction": 180,
+   "scores": {
+    "0": 0.7875,
+    "90": 0.7875,
+    "180": 0.7875,
+    "270": 0.7875
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "1-2",
+   "case": "full",
+   "class": "full",
+   "truth_direction": 90,
+   "scores": {
+    "0": -1.0,
+    "90": 0.624788,
+    "180": -1.0,
+    "270": 0.624788
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "1-2",
+   "case": "mirror",
+   "class": "mirror",
+   "truth_direction": 90,
+   "scores": {
+    "0": -1.0,
+    "90": 0.624788,
+    "180": -1.0,
+    "270": 0.624788
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": 0,
+   "exercise": "not_exercised"
+  },
+  {
+   "project": "ac08",
+   "title": "1-2",
+   "case": "partial25@0.0",
+   "class": "crop",
+   "truth_direction": 90,
+   "scores": {
+    "0": 0.790123,
+    "90": 0.790123,
+    "180": 0.790123,
+    "270": 0.790123
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "1-2",
+   "case": "partial25@0.5",
+   "class": "crop",
+   "truth_direction": 90,
+   "scores": {
+    "0": 0.790123,
+    "90": 0.790123,
+    "180": 0.790123,
+    "270": 0.790123
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "1-2",
+   "case": "partial25@1.0",
+   "class": "crop",
+   "truth_direction": 90,
+   "scores": {
+    "0": 0.790123,
+    "90": 0.790123,
+    "180": 0.790123,
+    "270": 0.790123
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "1-2",
+   "case": "partial40@0.0",
+   "class": "crop",
+   "truth_direction": 90,
+   "scores": {
+    "0": 0.744361,
+    "90": 0.702913,
+    "180": 0.744361,
+    "270": 0.702913
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "1-2",
+   "case": "partial40@0.5",
+   "class": "crop",
+   "truth_direction": 90,
+   "scores": {
+    "0": 0.713693,
+    "90": 0.713693,
+    "180": 0.713693,
+    "270": 0.713693
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "1-2",
+   "case": "partial40@1.0",
+   "class": "crop",
+   "truth_direction": 90,
+   "scores": {
+    "0": 0.744361,
+    "90": 0.702913,
+    "180": 0.744361,
+    "270": 0.702913
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "1-2",
+   "case": "partial60@0.0",
+   "class": "crop",
+   "truth_direction": 90,
+   "scores": {
+    "0": 0.69589,
+    "90": 0.666667,
+    "180": 0.69589,
+    "270": 0.666667
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "1-2",
+   "case": "partial60@0.5",
+   "class": "crop",
+   "truth_direction": 90,
+   "scores": {
+    "0": 0.69589,
+    "90": 0.666667,
+    "180": 0.69589,
+    "270": 0.666667
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "1-2",
+   "case": "partial60@1.0",
+   "class": "crop",
+   "truth_direction": 90,
+   "scores": {
+    "0": 0.69589,
+    "90": 0.666667,
+    "180": 0.69589,
+    "270": 0.666667
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "Б-А",
+   "case": "full",
+   "class": "full",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.714286,
+    "90": 0.714286,
+    "180": 0.714286,
+    "270": 0.714286
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "Б-А",
+   "case": "mirror",
+   "class": "mirror",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.714286,
+    "90": 0.714286,
+    "180": 0.714286,
+    "270": 0.714286
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": 0,
+   "exercise": "not_exercised"
+  },
+  {
+   "project": "ac08",
+   "title": "Б-А",
+   "case": "partial25@0.0",
+   "class": "crop",
+   "truth_direction": 0,
+   "scores": {
+    "0": 1.0,
+    "90": 1.0,
+    "180": 1.0,
+    "270": 1.0
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "Б-А",
+   "case": "partial25@0.5",
+   "class": "crop",
+   "truth_direction": 0,
+   "scores": {
+    "0": 1.0,
+    "90": 1.0,
+    "180": 1.0,
+    "270": 1.0
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "Б-А",
+   "case": "partial25@1.0",
+   "class": "crop",
+   "truth_direction": 0,
+   "scores": {
+    "0": 1.0,
+    "90": 1.0,
+    "180": 1.0,
+    "270": 1.0
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "Б-А",
+   "case": "partial40@0.0",
+   "class": "crop",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.917874,
+    "90": 0.917874,
+    "180": 0.917874,
+    "270": 0.917874
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "Б-А",
+   "case": "partial40@0.5",
+   "class": "crop",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.917874,
+    "90": 0.917874,
+    "180": 0.917874,
+    "270": 0.917874
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "Б-А",
+   "case": "partial40@1.0",
+   "class": "crop",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.917874,
+    "90": 0.917874,
+    "180": 0.917874,
+    "270": 0.917874
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "Б-А",
+   "case": "partial60@0.0",
+   "class": "crop",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.7875,
+    "90": 0.7875,
+    "180": 0.7875,
+    "270": 0.7875
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "Б-А",
+   "case": "partial60@0.5",
+   "class": "crop",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.7875,
+    "90": 0.7875,
+    "180": 0.7875,
+    "270": 0.7875
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "Б-А",
+   "case": "partial60@1.0",
+   "class": "crop",
+   "truth_direction": 0,
+   "scores": {
+    "0": 0.7875,
+    "90": 0.7875,
+    "180": 0.7875,
+    "270": 0.7875
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "2-1",
+   "case": "full",
+   "class": "full",
+   "truth_direction": 270,
+   "scores": {
+    "0": -1.0,
+    "90": 0.655462,
+    "180": -1.0,
+    "270": 0.655462
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "2-1",
+   "case": "mirror",
+   "class": "mirror",
+   "truth_direction": 270,
+   "scores": {
+    "0": -1.0,
+    "90": 0.655462,
+    "180": -1.0,
+    "270": 0.655462
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": 204,
+   "exercise": "exercised"
+  },
+  {
+   "project": "ac08",
+   "title": "2-1",
+   "case": "partial25@0.0",
+   "class": "crop",
+   "truth_direction": 270,
+   "scores": {
+    "0": 0.790123,
+    "90": 0.790123,
+    "180": 0.790123,
+    "270": 0.790123
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "2-1",
+   "case": "partial25@0.5",
+   "class": "crop",
+   "truth_direction": 270,
+   "scores": {
+    "0": 0.790123,
+    "90": 0.790123,
+    "180": 0.790123,
+    "270": 0.790123
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "2-1",
+   "case": "partial25@1.0",
+   "class": "crop",
+   "truth_direction": 270,
+   "scores": {
+    "0": 0.892857,
+    "90": 0.892857,
+    "180": 0.892857,
+    "270": 0.892857
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "2-1",
+   "case": "partial40@0.0",
+   "class": "crop",
+   "truth_direction": 270,
+   "scores": {
+    "0": 0.744361,
+    "90": 0.702913,
+    "180": 0.744361,
+    "270": 0.702913
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "2-1",
+   "case": "partial40@0.5",
+   "class": "crop",
+   "truth_direction": 270,
+   "scores": {
+    "0": 0.713693,
+    "90": 0.713693,
+    "180": 0.713693,
+    "270": 0.713693
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "2-1",
+   "case": "partial40@1.0",
+   "class": "crop",
+   "truth_direction": 270,
+   "scores": {
+    "0": 0.808824,
+    "90": 0.770398,
+    "180": 0.808824,
+    "270": 0.770398
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "2-1",
+   "case": "partial60@0.0",
+   "class": "crop",
+   "truth_direction": 270,
+   "scores": {
+    "0": 0.69589,
+    "90": 0.666667,
+    "180": 0.69589,
+    "270": 0.666667
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "2-1",
+   "case": "partial60@0.5",
+   "class": "crop",
+   "truth_direction": 270,
+   "scores": {
+    "0": 0.693042,
+    "90": 0.669444,
+    "180": 0.693042,
+    "270": 0.669444
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  },
+  {
+   "project": "ac08",
+   "title": "2-1",
+   "case": "partial60@1.0",
+   "class": "crop",
+   "truth_direction": 270,
+   "scores": {
+    "0": 0.683616,
+    "90": 0.712707,
+    "180": 0.683616,
+    "270": 0.712707
+   },
+   "A": null,
+   "V": null,
+   "decision_changes": 0,
+   "veto_triggered": false,
+   "changed_mirror_pixels": null,
+   "exercise": "clean"
+  }
+ ]
+}

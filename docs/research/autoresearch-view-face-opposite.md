@@ -1,5 +1,33 @@
 # Autoresearch #174 — Opposite-face refusal (OBSERVE)
 
+## Кратко для Артёма
+
+**Не включать отказ по близкой противоположной грани как общее правило.** На Сколково он убрал единственную ошибку на искусственной обрезке, но отверг и один верный полный вид. Разрыв оценок у верного полного вида **0,104721**, у ошибки **0,114847**: никакой верхний порог на этом разрыве не уберёт ошибку, сохранив верный вид. Для листа привязки OKS сохранять эту близость как предупреждение, а не как решающий критерий. Для неоднозначной врезки нужна независимая привязка по плану/разрезу или открытый вопрос; отделку сразу не переносить.
+
+## Result — H174 refuted; evidence ready for review, no adoption or PR
+
+Three fresh paired native runs (`finished`, exit 0) on `8fef7e2a1004a2dbbc3b377e91b249e164afe8c2`: 174.666 / 175.990 / 167.869 s, median **174.666 s**, spread **8.121 s**, total **520.606 s**. In each pair all 132 original rows (44 PDF, 88 DXF) matched their historical ledgers exactly, including scores. The new row payload was byte-identical across all three pairs (`7ff8d74a2bc47c0ab648ee0b8db524e80c2b7baee5df639f857e895ed6e113b0`). The [receipt](autoresearch-view-face-opposite/receipt.json) records input pins, per-row decisions and mirror activation; SHA-256 `3d9c7fe3eb32f944edbde5de574386741583c144efc30aaa1fdd20745f082cc0`. Measured runner file SHA-256: `a0a98a1db3a5e4144a236c0edd0b98c88b0bb2dc05eb59efcf403890dca54290`. No candidate/threshold change after measurement.
+
+| Clean group | A: correct / wrong / abstain | V: correct / wrong / abstain |
+|---|---:|---:|
+| Skolkovo full | 4 / 0 / 0 | 3 / 0 / 1 |
+| Skolkovo synthetic crop | 6 / 1 / 29 | 5 / 0 / 31 |
+| KPP1 full | 3 / 0 / 1 | 3 / 0 / 1 |
+| KPP1 synthetic crop | 22 / 0 / 14 | 21 / 0 / 15 |
+| AC08 full + crop | 0 / 0 / 40 | 0 / 0 / 40 |
+
+Skolkovo crop answered accuracy 6/7 → 5/5, with abstention 29/36 → 31/36; full answered accuracy stays 100% but drops from 4 to 3 answers. Four clean decisions changed: known wrong Skolkovo `1-7 partial60@0.0`, correct Skolkovo `1-7 full` (the failed retention bound), correct Skolkovo `7-1 partial25@0.5`, correct KPP1 `4-1 partial40@1.0`. The `7-1 full` parity witness is retained. All other bounds passed. Injected: all 9 exercised mirrors already abstained and stayed abstained (no active veto); 3 unchanged AC08 mirrors were not exercised and are **not measured**. No real untitled/inner-corner fragment, physical wall/bay assignment, accepted-vs-rejected delivery quality, or STOP 04 transfer measured. Sokolniki outputs were not accessed.
+
+| Acceptance check | Input → expected | Verification |
+|---|---|---|
+| Gate and score grid | Unique opposite at 0.150000 → abstain; at 0.150001 → preserve | `test_only_unique_close_opposite_refuses` |
+| No hidden ordering/default | Reordered scores, adjacent runner, tied runners, prior abstention → contract outcomes | Same parametrized test |
+| Preserve baseline and prove trigger | Three fresh native paired readbacks → exact row parity; both wrong and correct controls exercise the gate | Receipt `runs`, `rows`, `bounds` |
+
+Affected tests: `env -u PYTEST_ADDOPTS uv run --offline --locked --extra pdf-review --extra cad pytest -q --basetemp tmp/ar174-green docs/research/autoresearch-view-face-opposite/test_opposite.py tests/test_blender_exit_code_guard.py` — 43 passed (repository fixture redirected basetemp, one warning). Test-first baseline: 2 expected assertion failures, 4 passes. `bash C:/Users/artsafro/hermes_kanban/scripts/repo_guards.sh` — GREEN, 572 passed, 1 warning; initial 75 s tool window expired, rerun with a longer window completed.
+
+Full suite: deferred to merge batch (rule 68).
+
 ## Frozen protocol (before implementation and scoring)
 
 **H174.** The #173 recommendation to abstain when a baseline answer has an opposite runner-up within 0.15 can remove the known Skolkovo synthetic-crop error without sacrificing any correct full-view answer and with at most one correct crop lost per project. This is a calibration/confirmation of a proposed gate, not a search for a new threshold. Prior #173 evidence predicts a hard trade-off: full `1-7` itself is a closely contested correct assignment, so the gate may not separate it from the wrong crop. Do not tune on these cases.
