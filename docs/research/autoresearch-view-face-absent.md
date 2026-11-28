@@ -91,8 +91,9 @@ import + ray cast + scoring each), row JSON byte-identical (`3a90d1f0...b931` x3
 median 35.429 s, spread 1.690 s. Objects L = 3, R = 2 (checks passed); rays npz L `65a6d344...e22d`, R
 `eed715a3...f841`. Model faces (occupied): L000/L180 28.6 m, L090/L270 35.6 m (tower + 11 m base extension),
 R025/R205 28.6 m, R115/R295 24.6 m; heights L 70.4 m, R 61.4 m. Receipt:
-[`receipt.json`](autoresearch-view-face-absent/receipt.json) (SHA-256
-`0314af5b67e90b5a0810b47be112c1c2abd77b1856643ea4a2a6ab81a552f68e`); evidence
+[`receipt.json`](autoresearch-view-face-absent/receipt.json) (runner-written SHA-256
+`0314af5b67e90b5a0810b47be112c1c2abd77b1856643ea4a2a6ab81a552f68e`; Git LF
+`fbf04eb8c9c054f0729bca392269a92e70f7e456412df99bcca6fb5f3693faa4`); evidence
 `G:/Мой диск/AGR-evidence/175-view-face-absent/` + `SHA256SUMS.txt` (38 files incl. the 16 PDFs and 2 FBX, manifest
 `f2a20ee4484fc2e7831a56aa8ffc3428196162027e9a25eb0ebc3f4aeb18e312`).
 
