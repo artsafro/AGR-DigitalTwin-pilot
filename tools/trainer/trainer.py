@@ -290,7 +290,8 @@ def prepare_practice_python(wt):
 
 def task_text(e, inputs_dir, out_dir, proxy=None):
     """The only prompt a practice agent receives. proxy = RUN/proxy dir when the User Proxy [#2066] answers."""
-    lines = [e["task"].strip(), "", f"Inputs (verified source copies, read-only): {inputs_dir}"]
+    input_label = "verified source copies" if e.get("prepare_python") else "copies of the customer sources"
+    lines = [e["task"].strip(), "", f"Inputs ({input_label}, read-only): {inputs_dir}"]
     lines += [f"- {Path(s['path']).name}  sha256 {s['sha256']}" for s in e["sources"]]
     lines += ["", f"Write every result into {out_dir} (new files only).",
               f"Deliverable: {e.get('deliverable', 'one FBX of the result')} in that folder."]
@@ -779,9 +780,9 @@ def cmd_run(a, bank):
     head = getattr(a, "head", None) or origin_main_head()
     # archive -> scrub -> git init + one commit: no shared index/history/refs with ROOT, no origin
     scrubbed = practice_tree(ROOT, head, wt, e)
+    overlay = apply_overlay(wt, a.overlay, e) if getattr(a, "overlay", None) else None
     if e.get("prepare_python"):
         prepare_practice_python(wt)
-    overlay = apply_overlay(wt, a.overlay, e) if getattr(a, "overlay", None) else None
     if use_proxy:
         install_proxy(out, e)
     (out / "prompt.txt").write_text(text, encoding="utf-8")
