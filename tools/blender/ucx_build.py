@@ -25,13 +25,14 @@ import importlib.util
 import json
 import sys
 from pathlib import Path
-from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 if str(ROOT / "src") not in sys.path:  # ucx_build imports the stdlib [D012] owner twinqa.geometry.ucx_audit (#1962)
     sys.path.insert(0, str(ROOT / "src"))
+
+from dt_ai.core.blender_runner import temporary_workspace  # noqa: E402
 
 
 def _load(name, rel):
@@ -204,7 +205,7 @@ def main():
         for o in model + kept_ucx + objs:
             o.select_set(True)
         out.parent.mkdir(parents=True, exist_ok=True)
-        with TemporaryDirectory(prefix='.ucx-build-', dir=out.parent) as folder:
+        with temporary_workspace('ucx-build-', directory=out.parent) as folder:
             staged = Path(folder) / out.name
             status = bpy.ops.export_scene.fbx(
                 filepath=str(staged), use_selection=True, object_types={"MESH"},

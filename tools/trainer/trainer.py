@@ -755,9 +755,19 @@ def _run_windows_codex(cmd, *, input, stdout, stderr, timeout, env):
 
 def practice_temp_env(run_dir):
     """Create this run's scratch and return its child-only environment overrides."""
+    from dt_ai.core.blender_runner import PRACTICE_TMP_ENV
+
     scratch = Path(run_dir).resolve() / "tmp"
     scratch.mkdir()
-    return dict.fromkeys(("TMP", "TEMP", "TMPDIR"), str(scratch))
+    return dict.fromkeys(("TMP", "TEMP", "TMPDIR", PRACTICE_TMP_ENV), str(scratch))
+
+
+def leftover_temp_paths(run_dir):
+    """Report managed scratch entries without following links or inspecting their contents."""
+    from dt_ai.core.blender_runner import SCRATCH_PREFIX
+
+    root = Path(run_dir)
+    return sorted(p.relative_to(root).as_posix() for p in (root / "tmp").glob(SCRATCH_PREFIX + "*"))
 
 
 def cmd_run(a, bank):
@@ -845,6 +855,7 @@ def cmd_run(a, bank):
            "questions": questions, "stages_used": used, "stages_bypassed": bypassed,
            "new_code_lines_outside_hooks": code, "new_code_files": code_files,
            "built_files": sorted(p.name for p in built.iterdir()), "hidden_repo_paths": e.get("hidden_repo_paths", []),
+           "leftover_temp_paths": leftover_temp_paths(out),
            "scrubbed_files": scrubbed,
            "harness_variant": None if overlay is None else {"dir": str(a.overlay).replace("\\", "/"), "files": overlay},
            "last_message": (out / "last.txt").read_text(encoding="utf-8", errors="replace")[-2000:]
