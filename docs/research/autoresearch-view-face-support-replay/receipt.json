@@ -1,0 +1,726 @@
+{
+  "status": "finished",
+  "error": null,
+  "measured_head": "9dedba580eeb7d28ce7a5ef8185235366ac32806",
+  "runner_sha256": "5c6dd256519559ef5e8f4f4166362616a0ace0bde8934162f1eae9b3ddaef1f7",
+  "inputs": {
+    "pdf_sha256": "49c105275ea56f16f9f281b3586876818215d99544d82644a5aab8e1cfba9545",
+    "original_sha256": "4a125268b8c495f15680efe9e8ecf34ae1733de1354403f32f5887d140e2ed24",
+    "candidate_sha256": "78c1856beb0a11d6d6953ac64a3a41ee45b0dc615796c1fbde01d96a206d74c2",
+    "revisions": [
+      "71fe3bd57764e10c34807d1596c38629baf6a050",
+      "92155ba32505b71a2616f816da1d1e84e9754688"
+    ],
+    "upstream": {
+      "167/run.py": "ee621f3d5c4835914343b06c2c87aa2891dde6b0b3d6e31c594fcdc07692d124",
+      "167/params.json": "dc8ab77bb8feef9cb0476df66d33dea631042808c4a40db667ae6d743aeaa85a",
+      "167/blender_elv.py": "1fed14287f753b3441aff4afa49ba421f546978358432f95d7efc19135057fce",
+      "149/run.py": "a6ac3463f33b3daaaed7ad259994ddbc13be3b7d8dad130d616f0eec45de60dd",
+      "149/score.py": "4a125268b8c495f15680efe9e8ecf34ae1733de1354403f32f5887d140e2ed24",
+      "149/rays_type.py": "c24e6d0abd84f0d5bf707831739ee4da259bc4f4acdeb4e5a791464c983ce422",
+      "168/run.py": "1aa51f79d44c4c59e9898906a348ddc9909c8cc03cafc044d0db021474c801ef",
+      "168/label_tail.py": "800f8de0029e13bd32e5d7e9892f9db8ca8c7d864c6d8efbf4952fa08f869cfb"
+    },
+    "extraction": {
+      "145/run.py": "49d852790d062298766882449948e3adf4c708dd6b82e774caa5f8efc399e2f0",
+      "145/fixture.json": "b1b892b914d034beda0b28c00da733403af2c5c516410bf4745062cf60f75940"
+    },
+    "manifest_sha256": "e82a82807a4f45ac9aa75c9e5f2dc7940b73ace7cf5000dab809834187f3bc02",
+    "lock_sha256": "ba1bb998b19d50e1a066042e6362a9ec581949f0fe928433af2008060df4d5ea",
+    "evidence_members": {
+      "pair-1/body.json": "9355a8c728aa40305caaf1b9a74046b283d2aeabc98aabfc52cc5bbdcef6c3a7",
+      "pair-1/wall_types.npz": "3da0b6463174dff4dc0d31945e9203057da8d6e65a05e473a2724da2edb43a34",
+      "pair-1/walls.json": "d69e106151d2f95fb5523e8de18cde35a8313db4ba6c1a640beab4764ba6ad67",
+      "pair-2/body.json": "9355a8c728aa40305caaf1b9a74046b283d2aeabc98aabfc52cc5bbdcef6c3a7",
+      "pair-2/wall_types.npz": "3da0b6463174dff4dc0d31945e9203057da8d6e65a05e473a2724da2edb43a34",
+      "pair-2/walls.json": "d69e106151d2f95fb5523e8de18cde35a8313db4ba6c1a640beab4764ba6ad67",
+      "pair-3/body.json": "9355a8c728aa40305caaf1b9a74046b283d2aeabc98aabfc52cc5bbdcef6c3a7",
+      "pair-3/wall_types.npz": "3da0b6463174dff4dc0d31945e9203057da8d6e65a05e473a2724da2edb43a34",
+      "pair-3/walls.json": "d69e106151d2f95fb5523e8de18cde35a8313db4ba6c1a640beab4764ba6ad67"
+    }
+  },
+  "runtime": {
+    "numpy": "2.5.3",
+    "pymupdf": "1.28.2",
+    "Pillow": "12.3.0"
+  },
+  "pair_seconds": [
+    51.345568299999286,
+    51.41049229999953,
+    56.46201409999958
+  ],
+  "pair_sha256": [
+    "e36762dc83b1b2c5980cabb5fa77328905c978f48f4cf782b4caa5df32b64a1a",
+    "e36762dc83b1b2c5980cabb5fa77328905c978f48f4cf782b4caa5df32b64a1a",
+    "e36762dc83b1b2c5980cabb5fa77328905c978f48f4cf782b4caa5df32b64a1a"
+  ],
+  "elapsed_seconds": 159.24053970000023,
+  "median_seconds": 51.41049229999953,
+  "spread_seconds": 5.116445800000292,
+  "hypothesis": "confirmed",
+  "counts": {
+    "clean": {
+      "full": {
+        "old": {
+          "correct": 3,
+          "wrong": 0,
+          "abstain": 4
+        },
+        "new": {
+          "correct": 3,
+          "wrong": 0,
+          "abstain": 4
+        }
+      },
+      "fragments": {
+        "old": {
+          "correct": 1,
+          "wrong": 0,
+          "abstain": 2
+        },
+        "new": {
+          "correct": 1,
+          "wrong": 0,
+          "abstain": 2
+        }
+      }
+    },
+    "blank": {
+      "full": {
+        "old": {
+          "correct": 0,
+          "wrong": 0,
+          "abstain": 7
+        },
+        "new": {
+          "correct": 0,
+          "wrong": 0,
+          "abstain": 7
+        }
+      },
+      "fragments": {
+        "old": {
+          "correct": 0,
+          "wrong": 0,
+          "abstain": 3
+        },
+        "new": {
+          "correct": 0,
+          "wrong": 0,
+          "abstain": 3
+        }
+      }
+    },
+    "mirror": {
+      "full": {
+        "old": {
+          "correct": 3,
+          "wrong": 0,
+          "abstain": 4
+        },
+        "new": {
+          "correct": 3,
+          "wrong": 0,
+          "abstain": 4
+        }
+      },
+      "fragments": {
+        "old": {
+          "correct": 1,
+          "wrong": 2,
+          "abstain": 0
+        },
+        "new": {
+          "correct": 1,
+          "wrong": 1,
+          "abstain": 1
+        }
+      }
+    }
+  },
+  "checks": {
+    "clean": true,
+    "coverage": true,
+    "control": true,
+    "witness": true,
+    "mirror": true,
+    "blanks": true,
+    "changes": true
+  },
+  "payload": {
+    "ledger": [
+      {
+        "view": "p18 I-A",
+        "kind": "full",
+        "state": "clean",
+        "truth": 0,
+        "changed": {
+          "glass": 0,
+          "finish": 0
+        },
+        "exercised": true,
+        "f": "W08",
+        "f_prime": "W08",
+        "old": "correct",
+        "new": "correct",
+        "witness": false,
+        "support": null,
+        "support_prime": null
+      },
+      {
+        "view": "p18 I-A",
+        "kind": "full",
+        "state": "blank",
+        "truth": 0,
+        "changed": {
+          "glass": 6979,
+          "finish": 20659
+        },
+        "exercised": true,
+        "f": null,
+        "f_prime": null,
+        "old": "abstain",
+        "new": "abstain",
+        "witness": false,
+        "support": null,
+        "support_prime": null
+      },
+      {
+        "view": "p18 I-A",
+        "kind": "full",
+        "state": "mirror",
+        "truth": 0,
+        "changed": {
+          "glass": 6722,
+          "finish": 5282
+        },
+        "exercised": true,
+        "f": "W08",
+        "f_prime": "W08",
+        "old": "correct",
+        "new": "correct",
+        "witness": false,
+        "support": null,
+        "support_prime": null
+      },
+      {
+        "view": "p18 1-10",
+        "kind": "full",
+        "state": "clean",
+        "truth": 270,
+        "changed": {
+          "glass": 0,
+          "finish": 0
+        },
+        "exercised": true,
+        "f": null,
+        "f_prime": null,
+        "old": "abstain",
+        "new": "abstain",
+        "witness": false,
+        "support": null,
+        "support_prime": null
+      },
+      {
+        "view": "p18 1-10",
+        "kind": "full",
+        "state": "blank",
+        "truth": 270,
+        "changed": {
+          "glass": 485,
+          "finish": 32188
+        },
+        "exercised": true,
+        "f": null,
+        "f_prime": null,
+        "old": "abstain",
+        "new": "abstain",
+        "witness": false,
+        "support": null,
+        "support_prime": null
+      },
+      {
+        "view": "p18 1-10",
+        "kind": "full",
+        "state": "mirror",
+        "truth": 270,
+        "changed": {
+          "glass": 944,
+          "finish": 26972
+        },
+        "exercised": true,
+        "f": null,
+        "f_prime": null,
+        "old": "abstain",
+        "new": "abstain",
+        "witness": false,
+        "support": null,
+        "support_prime": null
+      },
+      {
+        "view": "p19 10-1",
+        "kind": "full",
+        "state": "clean",
+        "truth": 90,
+        "changed": {
+          "glass": 0,
+          "finish": 0
+        },
+        "exercised": true,
+        "f": null,
+        "f_prime": null,
+        "old": "abstain",
+        "new": "abstain",
+        "witness": false,
+        "support": null,
+        "support_prime": null
+      },
+      {
+        "view": "p19 10-1",
+        "kind": "full",
+        "state": "blank",
+        "truth": 90,
+        "changed": {
+          "glass": 220,
+          "finish": 31892
+        },
+        "exercised": true,
+        "f": null,
+        "f_prime": null,
+        "old": "abstain",
+        "new": "abstain",
+        "witness": false,
+        "support": null,
+        "support_prime": null
+      },
+      {
+        "view": "p19 10-1",
+        "kind": "full",
+        "state": "mirror",
+        "truth": 90,
+        "changed": {
+          "glass": 440,
+          "finish": 14864
+        },
+        "exercised": true,
+        "f": null,
+        "f_prime": null,
+        "old": "abstain",
+        "new": "abstain",
+        "witness": false,
+        "support": null,
+        "support_prime": null
+      },
+      {
+        "view": "p19 A-I",
+        "kind": "full",
+        "state": "clean",
+        "truth": 180,
+        "changed": {
+          "glass": 0,
+          "finish": 0
+        },
+        "exercised": true,
+        "f": null,
+        "f_prime": null,
+        "old": "abstain",
+        "new": "abstain",
+        "witness": false,
+        "support": null,
+        "support_prime": null
+      },
+      {
+        "view": "p19 A-I",
+        "kind": "full",
+        "state": "blank",
+        "truth": 180,
+        "changed": {
+          "glass": 175,
+          "finish": 20211
+        },
+        "exercised": true,
+        "f": null,
+        "f_prime": null,
+        "old": "abstain",
+        "new": "abstain",
+        "witness": false,
+        "support": null,
+        "support_prime": null
+      },
+      {
+        "view": "p19 A-I",
+        "kind": "full",
+        "state": "mirror",
+        "truth": 180,
+        "changed": {
+          "glass": 350,
+          "finish": 5108
+        },
+        "exercised": true,
+        "f": null,
+        "f_prime": null,
+        "old": "abstain",
+        "new": "abstain",
+        "witness": false,
+        "support": null,
+        "support_prime": null
+      },
+      {
+        "view": "p19 6-1",
+        "kind": "full",
+        "state": "clean",
+        "truth": 90,
+        "changed": {
+          "glass": 0,
+          "finish": 0
+        },
+        "exercised": true,
+        "f": "W16",
+        "f_prime": "W16",
+        "old": "correct",
+        "new": "correct",
+        "witness": false,
+        "support": 1,
+        "support_prime": 2
+      },
+      {
+        "view": "p19 6-1",
+        "kind": "full",
+        "state": "blank",
+        "truth": 90,
+        "changed": {
+          "glass": 58,
+          "finish": 18622
+        },
+        "exercised": true,
+        "f": null,
+        "f_prime": null,
+        "old": "abstain",
+        "new": "abstain",
+        "witness": false,
+        "support": null,
+        "support_prime": null
+      },
+      {
+        "view": "p19 6-1",
+        "kind": "full",
+        "state": "mirror",
+        "truth": 90,
+        "changed": {
+          "glass": 116,
+          "finish": 460
+        },
+        "exercised": true,
+        "f": "W16",
+        "f_prime": "W16",
+        "old": "correct",
+        "new": "correct",
+        "witness": false,
+        "support": 1,
+        "support_prime": 2
+      },
+      {
+        "view": "p21 I-A",
+        "kind": "full",
+        "state": "clean",
+        "truth": 0,
+        "changed": {
+          "glass": 0,
+          "finish": 0
+        },
+        "exercised": true,
+        "f": "W08",
+        "f_prime": "W08",
+        "old": "correct",
+        "new": "correct",
+        "witness": false,
+        "support": null,
+        "support_prime": null
+      },
+      {
+        "view": "p21 I-A",
+        "kind": "full",
+        "state": "blank",
+        "truth": 0,
+        "changed": {
+          "glass": 3261,
+          "finish": 20681
+        },
+        "exercised": true,
+        "f": null,
+        "f_prime": null,
+        "old": "abstain",
+        "new": "abstain",
+        "witness": false,
+        "support": null,
+        "support_prime": null
+      },
+      {
+        "view": "p21 I-A",
+        "kind": "full",
+        "state": "mirror",
+        "truth": 0,
+        "changed": {
+          "glass": 3176,
+          "finish": 5250
+        },
+        "exercised": true,
+        "f": "W08",
+        "f_prime": "W08",
+        "old": "correct",
+        "new": "correct",
+        "witness": false,
+        "support": null,
+        "support_prime": null
+      },
+      {
+        "view": "p21 1-12",
+        "kind": "full",
+        "state": "clean",
+        "truth": 270,
+        "changed": {
+          "glass": 0,
+          "finish": 0
+        },
+        "exercised": true,
+        "f": null,
+        "f_prime": null,
+        "old": "abstain",
+        "new": "abstain",
+        "witness": false,
+        "support": null,
+        "support_prime": null
+      },
+      {
+        "view": "p21 1-12",
+        "kind": "full",
+        "state": "blank",
+        "truth": 270,
+        "changed": {
+          "glass": 0,
+          "finish": 31785
+        },
+        "exercised": true,
+        "f": null,
+        "f_prime": null,
+        "old": "abstain",
+        "new": "abstain",
+        "witness": false,
+        "support": null,
+        "support_prime": null
+      },
+      {
+        "view": "p21 1-12",
+        "kind": "full",
+        "state": "mirror",
+        "truth": 270,
+        "changed": {
+          "glass": 0,
+          "finish": 26474
+        },
+        "exercised": true,
+        "f": null,
+        "f_prime": null,
+        "old": "abstain",
+        "new": "abstain",
+        "witness": false,
+        "support": null,
+        "support_prime": null
+      },
+      {
+        "view": "p23 frag D-G",
+        "kind": "fragment",
+        "state": "clean",
+        "truth": 0,
+        "changed": {
+          "glass": 0,
+          "finish": 0
+        },
+        "exercised": true,
+        "f": "W08",
+        "f_prime": "W08",
+        "old": "correct",
+        "new": "correct",
+        "witness": false,
+        "support": null,
+        "support_prime": null
+      },
+      {
+        "view": "p23 frag D-G",
+        "kind": "fragment",
+        "state": "blank",
+        "truth": 0,
+        "changed": {
+          "glass": 3162,
+          "finish": 7276
+        },
+        "exercised": true,
+        "f": null,
+        "f_prime": null,
+        "old": "abstain",
+        "new": "abstain",
+        "witness": false,
+        "support": null,
+        "support_prime": null
+      },
+      {
+        "view": "p23 frag D-G",
+        "kind": "fragment",
+        "state": "mirror",
+        "truth": 0,
+        "changed": {
+          "glass": 2978,
+          "finish": 2622
+        },
+        "exercised": true,
+        "f": "W08",
+        "f_prime": "W08",
+        "old": "correct",
+        "new": "correct",
+        "witness": false,
+        "support": null,
+        "support_prime": null
+      },
+      {
+        "view": "p24 frag 8-9",
+        "kind": "fragment",
+        "state": "clean",
+        "truth": 270,
+        "changed": {
+          "glass": 0,
+          "finish": 0
+        },
+        "exercised": true,
+        "f": null,
+        "f_prime": null,
+        "old": "abstain",
+        "new": "abstain",
+        "witness": false,
+        "support": null,
+        "support_prime": null
+      },
+      {
+        "view": "p24 frag 8-9",
+        "kind": "fragment",
+        "state": "blank",
+        "truth": 270,
+        "changed": {
+          "glass": 89,
+          "finish": 5668
+        },
+        "exercised": true,
+        "f": null,
+        "f_prime": null,
+        "old": "abstain",
+        "new": "abstain",
+        "witness": false,
+        "support": null,
+        "support_prime": null
+      },
+      {
+        "view": "p24 frag 8-9",
+        "kind": "fragment",
+        "state": "mirror",
+        "truth": 270,
+        "changed": {
+          "glass": 178,
+          "finish": 2608
+        },
+        "exercised": true,
+        "f": "W16",
+        "f_prime": "W16",
+        "old": "wrong",
+        "new": "wrong",
+        "witness": false,
+        "support": 5,
+        "support_prime": 5
+      },
+      {
+        "view": "p20 frag 9-10",
+        "kind": "fragment_top_cut",
+        "state": "clean",
+        "truth": 270,
+        "changed": {
+          "glass": 0,
+          "finish": 0
+        },
+        "exercised": true,
+        "f": null,
+        "f_prime": null,
+        "old": "abstain",
+        "new": "abstain",
+        "witness": false,
+        "support": null,
+        "support_prime": null
+      },
+      {
+        "view": "p20 frag 9-10",
+        "kind": "fragment_top_cut",
+        "state": "blank",
+        "truth": 270,
+        "changed": {
+          "glass": 29,
+          "finish": 267
+        },
+        "exercised": true,
+        "f": null,
+        "f_prime": null,
+        "old": "abstain",
+        "new": "abstain",
+        "witness": false,
+        "support": null,
+        "support_prime": null
+      },
+      {
+        "view": "p20 frag 9-10",
+        "kind": "fragment_top_cut",
+        "state": "mirror",
+        "truth": 270,
+        "changed": {
+          "glass": 58,
+          "finish": 200
+        },
+        "exercised": true,
+        "f": "W12",
+        "f_prime": null,
+        "old": "wrong",
+        "new": "abstain",
+        "witness": true,
+        "support": 1,
+        "support_prime": null
+      }
+    ],
+    "deltas": [
+      {
+        "view": "p19 6-1",
+        "state": "clean",
+        "wall": "W16",
+        "score": 1.0,
+        "score_prime": 0.891336646,
+        "labels": 1,
+        "labels_prime": 2
+      },
+      {
+        "view": "p19 6-1",
+        "state": "mirror",
+        "wall": "W16",
+        "score": 1.0,
+        "score_prime": 0.877739502,
+        "labels": 1,
+        "labels_prime": 2
+      },
+      {
+        "view": "p20 frag 9-10",
+        "state": "mirror",
+        "wall": "W12",
+        "score": 1.0,
+        "score_prime": 0.895476205,
+        "labels": 1,
+        "labels_prime": 2
+      }
+    ],
+    "baseline_sha256": "9355a8c728aa40305caaf1b9a74046b283d2aeabc98aabfc52cc5bbdcef6c3a7",
+    "score_pairs": 1020,
+    "candidate_sha256": "000a1feabae747cdf3b7975cfabca59d9274e3ed688b73ddd4a02fad6519a97a"
+  }
+}

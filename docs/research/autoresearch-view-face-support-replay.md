@@ -1,5 +1,11 @@
 # Autoresearch #170 — finish-score support replay (OBSERVE)
 
+## Кратко для Артёма
+
+**H170 подтверждена на ЭЛВ; автоматический перенос отделки пока не рекомендую.** Из 10 исходных видов метод правильно определил сторону у всех четырёх, на которые ответил; на остальных шести отказался. Эта точность (4/4) и доля отказов (6/10) не изменились. При зеркальном искажении осталось 1 ошибочное назначение вместо 2: защита устранила сбой оценки по одной метке отделки, но не решает задачу «лево/право». Проверена сторона здания, не конкретная стена или пролёт. Сокольники не открывались (#2001 открыт), STOP 04 не проверен.
+
+Для будущего шага `view<->face map sheet` предлагаю отбрасывать именно вырожденное перекрытие (менее двух меток отделки), но разрешать той же стене победить на другом перекрытии. Для частичных видов без независимой привязки по плану или разрезу показывать варианты и запрашивать ориентир; не переносить отделку по одной оценке. Следующий замер — независимая альбомная пара с разметкой конкретных стен и пролётов, затем слепой перенос после закрытия #2001.
+
 ## Frozen contract (before scoring)
 
 Confirm only the narrow #169 numerical guard; no candidate search. H169 remains refuted under its original check. H170 asks whether D′ (identical to #169: refuse overlaps with fewer than two drawing labels) preserves clean side assignments and removes the known one-label false answer when checked against the *actual D′ maximizing overlap*. Primary metric: correct / answered on the ten title-masked native ELV views (side truth only); report abstain / total and full/fragment splits. The original score D and #168 fusion are unchanged baselines.
@@ -16,3 +22,13 @@ Confirm only the narrow #169 numerical guard; no candidate search. H169 remains 
 | Fail closed on non-oracle trace | Stub whose public score disagrees with trace score | Refuse (`test_trace_mismatch_fails_closed`) |
 | Bound mirror evidence | Baseline mirror already abstains or input unchanged | Do not count as witness (`test_mirror_witness_requires_changed_input_and_wrong_to_abstain`) |
 | Preserve missing/replaced input semantics | Wrong member bytes or missing manifest row | Refuse (`test_manifest_refuses_drift_or_missing_row`) |
+
+## Round log and result
+
+- Measured head `9dedba580eeb7d28ce7a5ef8185235366ac32806`. `finished`, exit 0. Fresh PDF extraction in each arm of each pair, with sealed previously generated projections and glass results. Three identical paired ledgers (`e36762dc83b1b2c5980cabb5fa77328905c978f48f4cf782b4caa5df32b64a1a`); D fusion byte-identical to #168 in all pairs. Times: 51.346 / 51.410 / 56.462 s; median 51.410 s, spread 5.116 s, total 159.241 s. All seven frozen checks passed. H169's historical result is unchanged.
+- Clean full: 3 correct / 0 wrong / 4 abstain; clean fragments: 1 / 0 / 2, both arms. Mirror full: 3 / 0 / 4 unchanged; mirror fragments: 1 / 2 / 0 -> 1 / 1 / 1. All ten blank inputs abstained in both arms. All ten mirrors and all ten blanks altered input cells (both channels recorded per view); no perturbation was counted from a no-op.
+- 3/1,020 per-wall scores changed, each from an original maximum with one drawing label. `p19 6-1` clean W16 stayed correct: 1.0 at one label -> 0.891336646 at two labels. Its mirror changed score but not answer. `p20 frag 9-10` mirror changed 200 finish and 58 glass cells; wrong W12 became abstain. `p24 frag 8-9` mirror changed 2,608 finish and 178 glass cells; its five-label wrong answer remained.
+- [Receipt](autoresearch-view-face-support-replay/receipt.json) SHA-256 `30bfded746790d98c743d448924032ba18a5213efa3a2ec80f39602f50cb4b5f`. If the original PDF path is unavailable, append `--pdf "G:/Мой диск/AGR-evidence/145-view-face-elv/run1/elv.pdf"` to the replay command; that copy was verified to match the fixture hash. Existing mounted evidence was only read. Unmeasured checks listed in the contract remain unmeasured.
+- Affected tests: `env -u PYTEST_ADDOPTS uv run --offline --locked --extra pdf-review pytest -q -p no:cacheprovider --basetemp C:/x/pt_t_f58a1b67_green docs/research/autoresearch-view-face-support-replay/test_support_replay.py` — 4 passed, after 4 expected pre-implementation failures. Repository guards: `env -u PYTEST_ADDOPTS -u MSYS_NO_PATHCONV -u MSYS2_ARG_CONV_EXCL bash C:/Users/artsafro/hermes_kanban/scripts/repo_guards.sh` — GREEN, 572 passed on the measured head. Full suite: deferred to merge batch (rule 68).
+
+Research conclusion: **confirmed** on ELV for the tested numerical guard; **not adoption-ready** for physical-wall assignment. Review scope: branch-only OBSERVE receipt, no production change retained, no PR.
