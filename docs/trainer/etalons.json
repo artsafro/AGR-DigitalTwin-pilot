@@ -38,7 +38,7 @@
    "target": "body",
    "form_check_pair": "G22 k2",
    "prepare_python": true,
-   "task": "Object G22 korpus 2 (OKS). Build stage 1 of the VPM body: the outer facade envelope with the window/door openings (no windows, glass, capsules or roof equipment), quad grid per the body rules (docs/research/body-modelling.md BM rules, [D336], [D341], [D344]), world metres in the source coordinates. Inspect the Revit FBX triangle crop (NPZ) for geometry. Its material names are blank: use the accompanying g22_k2_finish_zones.json for the typical facade finish-zone locations in the crop frame, not as an openings schedule or build plan. Deliverable: one body FBX.",
+   "task": "Object G22 korpus 2 (OKS). Build stage 1 of the VPM body for the nine typical floors only (3.00 m per floor; Z 5.30 to 32.30 m in the source coordinates). Exclude the non-typical base and top. Build the outer facade envelope with the window/door openings (no windows, glass, capsules or roof equipment), quad grid per the body rules (docs/research/body-modelling.md BM rules, [D336], [D341], [D344]), world metres in the source coordinates. Inspect the Revit FBX triangle crop (NPZ) for geometry. Its material names are blank: use the accompanying g22_k2_finish_zones.json for the typical facade finish-zone locations in the crop frame, not as an openings schedule or build plan. Deliverable: one body FBX.",
    "deliverable": "one body FBX (stage 1: body with openings)",
    "sources": [
     {"path": "G:/Мой диск/AGR-evidence/1855-trainer-v0/bank/g22-k2-stage1/g22_k2_src.npz", "sha256": "5eee4ac6911acb6c79e4d9d9871136d2eeb482fb5f8848f11ca179b397fc4622", "role": "Revit FBX triangle crop of korpus 2"},
