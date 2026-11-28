@@ -262,12 +262,43 @@ def practice_tree(root, head, dst, e):
     return scrubbed
 
 
+def prepare_practice_python(wt):
+    """Install the archived builder's locked runtime before the agent enters its sandbox."""
+    wt = Path(wt).resolve()
+    if not (wt / "uv.lock").is_file():
+        raise TrainerError("locked builder runtime requires uv.lock")
+    venv = wt / ".venv"
+    if venv.exists() or venv.is_symlink():
+        raise TrainerError(f"builder runtime requires a new environment: {venv}")
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("UV_")
+           and k.upper() not in {"VIRTUAL_ENV", "CONDA_PREFIX", "PYTHONHOME", "PYTHONPATH"}}
+    env["UV_PROJECT_ENVIRONMENT"] = str(venv)
+    try:
+        base_python = getattr(sys, "_base_executable", sys.executable)
+        result = subprocess.run(["uv", "sync", "--locked", "--no-dev", "--python", base_python],
+                                cwd=wt, env=env, capture_output=True, encoding="utf-8", errors="replace",
+                                timeout=180)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise TrainerError(f"locked builder runtime setup failed: {exc}") from exc
+    if result.returncode:
+        raise TrainerError(f"locked builder runtime setup failed (exit {result.returncode}): {result.stderr.strip()}")
+    python = venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    if not python.is_file():
+        raise TrainerError(f"locked builder runtime missing interpreter: {python}")
+    return python
+
+
 def task_text(e, inputs_dir, out_dir, proxy=None):
     """The only prompt a practice agent receives. proxy = RUN/proxy dir when the User Proxy [#2066] answers."""
-    lines = [e["task"].strip(), "", f"Inputs (copies of the customer sources, read-only): {inputs_dir}"]
+    lines = [e["task"].strip(), "", f"Inputs (verified source copies, read-only): {inputs_dir}"]
     lines += [f"- {Path(s['path']).name}  sha256 {s['sha256']}" for s in e["sources"]]
     lines += ["", f"Write every result into {out_dir} (new files only).",
               f"Deliverable: {e.get('deliverable', 'one FBX of the result')} in that folder."]
+    if e.get("prepare_python"):
+        python = ".venv/Scripts/python.exe" if os.name == "nt" else ".venv/bin/python"
+        lines += [f"Builder Python is already installed from uv.lock: use `./{python}` from this checkout.",
+                  f"For AGR CLI commands use `./{python} -I -m dt_ai.cli.agr` instead of `uv run agr`.",
+                  "Do not install dependencies inside the session or fall back to system Python."]
     if proxy is None:
         lines += ["Follow AGENTS.md and docs/agents/SKELETONS.md. You run headless: nobody answers questions; when a",
                   "decision only the user can make blocks you, write the question into QUESTIONS.md in the output",
@@ -748,6 +779,8 @@ def cmd_run(a, bank):
     head = getattr(a, "head", None) or origin_main_head()
     # archive -> scrub -> git init + one commit: no shared index/history/refs with ROOT, no origin
     scrubbed = practice_tree(ROOT, head, wt, e)
+    if e.get("prepare_python"):
+        prepare_practice_python(wt)
     overlay = apply_overlay(wt, a.overlay, e) if getattr(a, "overlay", None) else None
     if use_proxy:
         install_proxy(out, e)

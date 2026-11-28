@@ -37,10 +37,12 @@
    "split": "tuning",
    "target": "body",
    "form_check_pair": "G22 k2",
-   "task": "Object G22 korpus 2 (OKS). Build stage 1 of the VPM body: the outer facade envelope with the window/door openings (no windows, glass, capsules or roof equipment), quad grid per the body rules (docs/research/body-modelling.md BM rules, [D336], [D341], [D344]), world metres in the source coordinates. Source: the Revit FBX triangle crop of this building saved as NPZ (arrays of the source mesh; inspect it first). Deliverable: one body FBX.",
+   "prepare_python": true,
+   "task": "Object G22 korpus 2 (OKS). Build stage 1 of the VPM body: the outer facade envelope with the window/door openings (no windows, glass, capsules or roof equipment), quad grid per the body rules (docs/research/body-modelling.md BM rules, [D336], [D341], [D344]), world metres in the source coordinates. Inspect the Revit FBX triangle crop (NPZ) for geometry. Its material names are blank: use the accompanying g22_k2_finish_zones.json for the typical facade finish-zone locations in the crop frame, not as an openings schedule or build plan. Deliverable: one body FBX.",
    "deliverable": "one body FBX (stage 1: body with openings)",
    "sources": [
-    {"path": "G:/Мой диск/AGR-evidence/1855-trainer-v0/bank/g22-k2-stage1/g22_k2_src.npz", "sha256": "5eee4ac6911acb6c79e4d9d9871136d2eeb482fb5f8848f11ca179b397fc4622", "role": "Revit FBX triangle crop of korpus 2"}
+    {"path": "G:/Мой диск/AGR-evidence/1855-trainer-v0/bank/g22-k2-stage1/g22_k2_src.npz", "sha256": "5eee4ac6911acb6c79e4d9d9871136d2eeb482fb5f8848f11ca179b397fc4622", "role": "Revit FBX triangle crop of korpus 2"},
+    {"path": "G:/Мой диск/AGR-evidence/2114-trainer-inputs-v001/g22_k2_finish_zones.json", "sha256": "aad6961a0eec679ca2c355f86122b890b09a42fd10e387f72933e3d2b7195cc8", "role": "Typical facade finish-zone reference measured from the separate delivered NPM texture in #1619"}
    ],
    "key": {"path": "G:/Мой диск/AGR-evidence/1855-trainer-v0/bank/g22-k2-stage1/k2_v002r1_body_quad.fbx", "sha256": "5b1e8d76c81de07dd62a94a1419a1f0bb6f5c82bd069592c2453f21b94f0f200", "accepted": "Artem 2026-11-18 «все норм кроме b корпуса» (#1619)"},
    "rejected": [
@@ -182,7 +184,8 @@
    "split": "tuning",
    "target": "ucx",
    "profile": "vpm",
-   "task": "Object KPP1 (checkpoint building, OKS). The input FBX is the accepted quad master of the building: final geometry, do not change its shape. Build its UCX collision set per the regulation (docs/domain/areas/ucx.md, reg p.36-37) and export the VPM main FBX of the building: the triangulated body meshes plus the UCX_ meshes, same pivot and frame as the master.",
+   "prepare_python": true,
+   "task": "Object KPP1 (checkpoint building, OKS). The input FBX is the accepted quad master of the building: final geometry, do not change its shape. Build its UCX collision set per the regulation (docs/domain/areas/ucx.md, reg p.36-37) and export the VPM main FBX of the building: the triangulated body meshes plus the UCX_ meshes, same pivot and frame as the master. Run the complete agr ucx command from the prepared builder Python; use the repository-pinned Blender 5.1, not Blender 4.4 (its FBX exporter does not support SMOOTH_GROUP).",
    "deliverable": "one VPM main FBX (body meshes + UCX_ meshes)",
    "built_fbx_glob": "*.fbx",
    "sources": [
