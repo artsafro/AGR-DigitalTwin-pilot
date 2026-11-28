@@ -76,11 +76,12 @@ Print To PDF») и Сколково (PowerPoint) — без закладок и 
   ArchiCAD/Revit source view definitions; DWG sheets; Sokolniki (#2001 OPEN, not opened).
 - Evidence: `G:/Мой диск/AGR-evidence/177-view-face-metadata/` (run1–3, 9 files) + `SHA256SUMS.txt`
   (manifest SHA-256 `dac0348bbc4fb4ab492edde5dd6fba177be8b65b9d9ea4528a66d15b40a87c82`). Receipt of run1:
-  [receipt.json](autoresearch-view-face-metadata/receipt.json), summary copy
+  [receipt.json](autoresearch-view-face-metadata/receipt.json) (runner-written SHA-256 `80828aeb89e17a1bb2beb18400962b2a32e2e64a93251576df4b10e71aacf0ab`; Git LF `40ea13679dfd4860801a25cc6630359535a55dd4b6535aa21b3c28b8a27ffc7a`), summary copy
   [summary.json](autoresearch-view-face-metadata/summary.json). Replay limited to the pilot host (inputs on the
   owner's PC; Olimpijsky copy in the #151 evidence folder).
 - Affected tests: `env -u PYTEST_ADDOPTS uv run --offline --locked --extra pdf-review pytest -q -p no:cacheprovider
   --basetemp C:/x/pt_t_e9feb3b3 docs/research/autoresearch-view-face-metadata/test_run.py` — 3 passed.
+  Affected tests: `tests/test_architecture_map_1359.py` + this `test_run.py` — 255 passed; `repo_guards.sh` GREEN (572 passed); `search_noise --check-docs` 0 problems.
   Full suite: deferred to merge batch (rule 68).
 
 ## Next targets
