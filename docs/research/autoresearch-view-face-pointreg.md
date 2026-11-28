@@ -138,7 +138,7 @@ before any KPP1 run:
 - Not measured: ElementId 3D join (above); real untitled fragments (KPP1 has none; Sokolniki held out, #2001 OPEN);
   PDF albums (no inserts); live Revit viewports (`revit_exec.py --ping` exit 2).
 - Receipts: `receipt_PV.json` SHA-256 `07c69a9e417425d2dd90eb8b1c220c25377eeefff0c64aa6d83bfd049385b4f2`,
-  `receipt_P.json` `8d366fd3eb9333d9cbf6469604ea372f1b8cf486755e5939f58fa5b3b86e66fe` (runner-written; harness
+  `receipt_P.json` `8d366fd3eb9333d9cbf6469604ea372f1b8cf486755e5939f58fa5b3b86e66fe` (runner-written CRLF bytes; Git LF blobs PV `77f8add38d6cfca1fdad6cb24d1ce4b1457f9b426973bd51168ae3a2470f2107`, P `63e76ca36402c7fb4f1a29229dcc43cdf990cc599be243822d73835ef7edf555`; harness
   SHA-256 `536ee3ddb6cae8b3c13144480c54048ee5f454291a68d6c9d925a03fab5efd73`); payloads PV `db475443bd0c0d8c…`,
   P `09ea83be20154e30…`; rows `rows_PV.json`, `rows_P.json` (run 1; runs 2–3 identical).
 - Evidence `G:/Мой диск/AGR-evidence/181-view-face-pointreg/` + `SHA256SUMS.txt` (19 files, manifest SHA-256
