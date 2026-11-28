@@ -25,7 +25,7 @@ INPUTS = {
 CENSUS_DIR = "C:/Users/artsafro/AGR-DigitalTwin/.claude/worktrees/laughing-hawking-e62961/jobs/KPP1/outputs/census-v001"
 CENSUS = {  # <group>.objects.json SHA-256; walls_int excluded (interior)
     "curtain": "c486ee9f10963a590409affe440a4ee9c8906cbcb708765a3ac005e12425d0e3",
-    "floors": "2426a468684d00a8f07d56d8bb565ae1ff2514559f1e27d403dc1f6eacd1286f",
+    "floors": "2426a468687d00a8f07d56d8bb565ae1ff2514559f1e27d403dc1f6eacd1286f",
     "generic": "6eb1537c1d62d6ff18b449041e1f03c36f215de4a84cece66c59aada909fc7b3",
     "openings": "5cdf48050ca844cff05c2af8ede7ad11c6b9107d912745f9fc4900b430293af8",
     "roofs": "9ef357449fc28d71cc81944ae6b5bc2a75e347a4db06c5f1410a33241f1746df",
