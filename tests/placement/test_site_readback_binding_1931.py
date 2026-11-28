@@ -5,7 +5,9 @@ fake DCC; no user files, no live DCC).
 
 A readback is the report of ``tools/blender/ground_json_to_fbx.py readback`` (#1921): ``fbx_sha256`` of the bytes it
 imported, ``placement`` {status, path, offset, reason} and ``placement_offset``. Only a report whose ``fbx_sha256``
-equals the chosen FBX bytes AND whose placement record is ``recorded`` gives the offset; results.json keeps the
+equals the chosen FBX bytes AND whose placement record is ``recorded`` gives the offset, and only when the #1922
+receipt beside the chosen FBX re-verifies (review r1 P1: three finite numbers alone, a receipt naming another FBX, an
+unknown CRS or a false relation are refused); results.json keeps the
 offset source and the readback path / hash. Explicit offsets and the synthetic mesh path are unchanged.
 """
 import copy
@@ -75,7 +77,9 @@ def test_bound_readback_is_accepted_and_results_keep_its_identity(tmp_path):
         assert gin["fbx_sha256"] == sha(fbx)
         assert gin["readback"] == {"path": str(rb), "sha256": sha(rb), "fbx_sha256": sha(fbx),
                                    "placement_status": "recorded",
-                                   "placement_path": str(fbx) + ".placement.json"}
+                                   "placement_path": str(fbx) + ".placement.json",
+                                   "placement_sha256": sha(str(fbx) + ".placement.json"),
+                                   "placement_receipt": "byte_bound"}
         assert site.ground_offset_evidence(gin) == "readback_verified"
 
 
@@ -162,6 +166,118 @@ def test_historical_offset_only_readback_is_refused_even_with_a_matching_digest(
     refused(path, tmp_path, "placement")
 
 
+# ---------------------------------------------------------------- the receipt beside the FBX (review r1 P1)
+def _receipt_case(tmp, case):
+    """Rewrite the npm placement receipt beside the chosen FBX; the report keeps status 'recorded' (a pre-r1 report
+    that trusted any three finite numbers)."""
+    fbx = tmp / "ground/npm/ground.fbx"
+    pl = Path(str(fbx) + ".placement.json")
+    good = tj.placement_receipt(fbx, OFFSET)
+    body = {
+        "a-legacy-other-fbx": {**tj.placement_receipt(fbx, OFFSET, fbx_sha256=None), "fbx": "C:/elsewhere/SM_X_Ground.fbx"},
+        "b-origin-only": {"origin_msk77_xyz": [1000, 2000, 150]},
+        "c-wgs84-relation-false": {**good, "crs": "WGS84", "mesh_xyz = msk77_xyz - origin_msk77_xyz": False},
+        "crs-wgs84": {**good, "crs": "WGS84"},
+        "relation-false": {**good, "mesh_xyz = msk77_xyz - origin_msk77_xyz": False},
+        "extra-key": {**good, "datum": "guess"},
+        "missing-crs": {k: v for k, v in good.items() if k != "crs"},
+        "other-fbx-path": {**good, "fbx": "C:/elsewhere/SM_X_Ground.fbx"},
+        "legacy-no-derivation": tj.placement_receipt(fbx, OFFSET, fbx_sha256=None),
+        "nan-location": {**good, "object_location": [0.0, float("nan"), 0.0]},
+        "crs-list": {**good, "crs": ["MSK-77"]},
+    }[case]
+    if case == "b-origin-only":
+        rb = json.loads((tmp / "ground/npm/readback.json").read_text(encoding="utf-8"))
+        rb["placement"]["offset"] = rb["placement_offset"] = [1000.0, 2000.0, 150.0]
+        (tmp / "ground/npm/readback.json").write_text(json.dumps(rb), encoding="utf-8")
+    pl.write_text(json.dumps(body), encoding="utf-8")
+    return pl
+
+
+@pytest.mark.parametrize("case,reason", [
+    ("a-legacy-other-fbx", "names another FBX"), ("b-origin-only", "unsupported placement fields"),
+    ("c-wgs84-relation-false", "unsupported or non-finite"), ("crs-wgs84", "unsupported or non-finite"),
+    ("relation-false", "unsupported or non-finite"), ("extra-key", "unsupported placement fields"),
+    ("missing-crs", "unsupported placement fields"), ("other-fbx-path", "names another FBX"),
+    ("legacy-no-derivation", "legacy placement derivation"), ("nan-location", "unsupported or non-finite"),
+    ("crs-list", "unsupported or non-finite"),
+])
+def test_unsupported_placement_receipt_is_not_recorded_and_refused_before_dcc(tmp_path, case, reason):
+    """A digest-matched readback whose receipt fails the #1922 receipt checks gives no verified offset."""
+    tmp = tmp_path / "in"
+    path = readback_spec(tmp)
+    pl = _receipt_case(tmp, case)
+    fbx = tmp / "ground/npm/ground.fbx"
+    got = match.load_placement(str(pl), sha(fbx), str(fbx))
+    assert got["status"] == "invalid" and got["offset"] is None and reason in got["reason"], got
+    msg = refused(path, tmp_path, "ground[npm].readback.placement")
+    assert "not verified" in msg and reason in msg, msg
+
+
+def test_receipt_offset_must_equal_the_report_offset(tmp_path):
+    tmp = tmp_path / "in"
+    path = readback_spec(tmp)
+    fbx = tmp / "ground/npm/ground.fbx"
+    Path(str(fbx) + ".placement.json").write_text(json.dumps(tj.placement_receipt(fbx, [1.0, 2.0, 0.0])), "utf-8")
+    refused(path, tmp_path, "differs from the receipt")
+
+
+def test_missing_receipt_beside_the_fbx_is_refused(tmp_path):
+    tmp = tmp_path / "in"
+    path = readback_spec(tmp)
+    Path(str(tmp / "ground/npm/ground.fbx") + ".placement.json").unlink()
+    assert "'missing'" in refused(path, tmp_path, "ground[npm].readback.placement")
+
+
+def _legacy(tmp, origin):
+    """A legacy (path-bound) receipt with the hash-bound Ground master and derivation record (#1922)."""
+    from adapters.max.agr_tools.build_manifest import write_export_derivation
+    fbx = tmp / "ground/npm/ground.fbx"
+    cx, cy = OFFSET[0], OFFSET[1]
+    master = tmp / "ground/npm/mesh.json"
+    master.write_text(json.dumps({"verts": [[cx - 1, cy - 2, 3.0], [cx + 1, cy + 2, 4.0], [cx, cy, 5.0]]}), "utf-8")
+    write_export_derivation([fbx], master, fbx.parent, role="ground")
+    Path(str(fbx) + ".placement.json").write_text(
+        json.dumps(tj.placement_receipt(fbx, origin, fbx_sha256=None)), "utf-8")
+    return fbx, master
+
+
+def test_verified_legacy_receipt_is_accepted(tmp_path):
+    tmp = tmp_path / "in"
+    path = readback_spec(tmp)
+    _legacy(tmp, OFFSET)
+    g = site.normalize(json.loads(path.read_text(encoding="utf-8")), tmp)["variants"]["npm"]["ground"]
+    assert g["offset"] == OFFSET and g["readback"]["placement_receipt"] == "legacy_verified"
+
+
+@pytest.mark.parametrize("bad", ["stale-origin", "stale-master"])
+def test_unverified_legacy_receipt_is_refused(tmp_path, bad):
+    tmp = tmp_path / "in"
+    path = readback_spec(tmp)
+    _, master = _legacy(tmp, [OFFSET[0] + 0.5, OFFSET[1], 0.0] if bad == "stale-origin" else OFFSET)
+    if bad == "stale-master":
+        master.write_text(json.dumps({"verts": [[2, 3, 4]]}), "utf-8")
+    else:
+        rb = json.loads((tmp / "ground/npm/readback.json").read_text(encoding="utf-8"))
+        rb["placement"]["offset"] = rb["placement_offset"] = [OFFSET[0] + 0.5, OFFSET[1], 0.0]
+        (tmp / "ground/npm/readback.json").write_text(json.dumps(rb), encoding="utf-8")
+    refused(path, tmp_path, "legacy")
+
+
+@pytest.mark.parametrize("offset", [[0.0, 0.0, 0.0], [1254.25, -362.5, 17.0]])
+def test_complete_byte_bound_receipt_zero_and_nonzero_are_accepted(tmp_path, offset):
+    tmp = tmp_path / "in"
+    path = cmd.make_spec(tmp)
+    spec = json.loads(path.read_text(encoding="utf-8"))
+    for v in site.VARIANTS:
+        fbx = tmp / "ground" / v / "ground.fbx"
+        (tmp / "ground" / v / "readback.json").write_text(json.dumps(tj.bound_readback(fbx, offset)), "utf-8")
+        spec["ground"][v] = {"master": f"ground/{v}/master.json", "readback": f"ground/{v}/readback.json",
+                             "fbx": f"ground/{v}/ground.fbx"}
+    for v, g in ((v, site.normalize(spec, tmp)["variants"][v]["ground"]) for v in site.VARIANTS):
+        assert g["offset"] == offset and g["readback"]["placement_receipt"] == "byte_bound", v
+
+
 @pytest.mark.parametrize("body", ["", "[1, 2, 3]", "{not json"])
 def test_empty_or_non_object_readback_is_refused(tmp_path, body):
     tmp = tmp_path / "in"
@@ -189,13 +305,14 @@ def test_readback_with_a_mesh_has_no_fbx_to_bind(tmp_path):
     refused(path, tmp_path, "fbx")
 
 
-@pytest.mark.parametrize("changed", ["fbx", "readback"])
+@pytest.mark.parametrize("changed", ["fbx", "readback", "placement"])
 def test_input_changed_after_the_spec_check_stops_before_dcc(tmp_path, changed):
     """State changing during the run: the bound bytes are re-hashed in phase A; a change stops before any DCC."""
     tmp = tmp_path / "in"
     path = readback_spec(tmp)
     order = site.normalize(json.loads(path.read_text(encoding="utf-8")), tmp)
-    target = tmp / "ground/vpm" / ("ground.fbx" if changed == "fbx" else "readback.json")
+    target = tmp / "ground/vpm" / {"fbx": "ground.fbx", "readback": "readback.json",
+                                   "placement": "ground.fbx.placement.json"}[changed]
     target.write_bytes(target.read_bytes() + b" ")
     dcc = tj.FakeDCC()
     assert site.run(order, tmp_path / "out", 1, dcc) == 1
@@ -244,25 +361,47 @@ def test_old_reports_stay_readable_but_are_not_verified(gin, verdict):
 match = _load("ground_readback_match_1931", "tools/blender/ground_readback_match.py")
 
 
-@pytest.mark.parametrize("record,status", [
-    ({"origin_msk77_xyz": [1.0, 2.0, 0.0]}, "recorded"),                      # legacy build receipt (path-bound)
-    ({"origin_msk77_xyz": [0, 0, 0], "fbx_sha256": "SELF"}, "recorded"),      # #1922 byte-bound receipt, recorded 0
-    ({"origin_msk77_xyz": [1.0, 2.0, 0.0], "fbx_sha256": "0" * 64}, "invalid"),   # receipt of other FBX bytes
-    ({"origin_msk77_xyz": [1.0, 2.0, 0.0], "fbx_sha256": None}, "invalid"),       # unsupported digest
-    (None, "missing"),
+@pytest.mark.parametrize("record,status,why", [
+    ({"fbx_sha256": None}, "invalid", "legacy placement derivation"),     # legacy receipt, origin not replayable
+    ({"origin_msk77_xyz": [0, 0, 0]}, "recorded", None),                   # #1922 byte-bound receipt, recorded 0
+    ({"fbx_sha256": "0" * 64}, "invalid", "fbx_sha256"),                   # receipt of other FBX bytes
+    ({"fbx_sha256": "SELF", "datum": 1}, "invalid", "unsupported placement fields"),
+    (None, "missing", "no placement record"),
 ])
-def test_placement_record_digest_must_match_the_imported_fbx(tmp_path, record, status):
+def test_placement_record_digest_must_match_the_imported_fbx(tmp_path, record, status, why):
     fbx = tmp_path / "SM_X_Ground.fbx"
     fbx.write_bytes(b"synthetic ground bytes")
     pl = tmp_path / "SM_X_Ground.fbx.placement.json"
     if record is not None:
-        rec = {k: (sha(fbx) if v == "SELF" else v) for k, v in record.items()}
-        pl.write_text(json.dumps(rec), encoding="utf-8")
-    got = match.load_placement(str(pl), sha(fbx))
+        rec = tj.placement_receipt(fbx, [1.0, 2.0, 0.0])
+        rec.update({k: (sha(fbx) if v == "SELF" else v) for k, v in record.items()})
+        pl.write_text(json.dumps({k: v for k, v in rec.items() if v is not None}), encoding="utf-8")
+    got = match.load_placement(str(pl), sha(fbx), str(fbx))
     assert got["status"] == status, got
     assert (got["offset"] is None) == (status != "recorded")
-    if status == "invalid":
-        assert "fbx_sha256" in got["reason"]
+    assert why is None or why in got["reason"], got
+    if status == "recorded":
+        assert got["receipt"] == "byte_bound" and got["sha256"] == sha(pl) and got["offset"] == [0.0, 0.0, 0.0]
+
+
+def test_placement_without_the_imported_fbx_is_not_verified(tmp_path):
+    fbx = tmp_path / "SM_X_Ground.fbx"
+    fbx.write_bytes(b"synthetic ground bytes")
+    pl = tmp_path / "SM_X_Ground.fbx.placement.json"
+    pl.write_text(json.dumps(tj.placement_receipt(fbx, [1.0, 2.0, 0.0])), encoding="utf-8")
+    got = match.load_placement(str(pl), sha(fbx))
+    assert got["status"] == "invalid" and "no imported FBX" in got["reason"]
+
+
+def test_pre_r1_result_without_a_verified_receipt_is_historical():
+    gin = {"offset": OFFSET, "offset_source": "readback", "fbx_sha256": "1" * 64,
+           "readback": {"path": "r", "sha256": "2" * 64, "fbx_sha256": "1" * 64, "placement_status": "recorded",
+                        "placement_path": "p"}}
+    assert site.ground_offset_evidence(gin) == "historical_unverified"
+    gin["readback"].update(placement_sha256="3" * 64, placement_receipt="byte_bound")
+    assert site.ground_offset_evidence(gin) == "readback_verified"
+    gin["readback"]["placement_receipt"] = "path_bound"
+    assert site.ground_offset_evidence(gin) == "historical_unverified"
 
 
 # ---------------------------------------------------------------- generated probe
