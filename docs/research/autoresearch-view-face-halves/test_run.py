@@ -1,7 +1,7 @@
 """Contracts for the split-view research diagnostic."""
 
-from runpy import run_path
 from pathlib import Path
+from runpy import run_path
 
 import numpy as np
 
@@ -17,7 +17,7 @@ def test_split_keeps_native_pixel_grid_and_counts_each_loss():
     assert subject['split'](np.zeros((2, 4), bool))[2] == [0, 0]
 
 
-def test_corrobation_pools_faces_by_building_and_never_invents_an_answer():
+def test_corroboration_pools_faces_by_building_and_never_invents_an_answer():
     pool = subject['pool']
     keep = subject['retain']
     assert pool({'L090': 0.8, 'L270': 0.79, 'R025': 0.6}) == {'L': 0.8, 'R': 0.6}
