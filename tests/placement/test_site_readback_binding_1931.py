@@ -240,6 +240,31 @@ def test_old_reports_stay_readable_but_are_not_verified(gin, verdict):
     assert site.ground_offset_evidence(gin) == verdict
 
 
+# ---------------------------------------------------------------- producer: placement record digest (#1922 receipts)
+match = _load("ground_readback_match_1931", "tools/blender/ground_readback_match.py")
+
+
+@pytest.mark.parametrize("record,status", [
+    ({"origin_msk77_xyz": [1.0, 2.0, 0.0]}, "recorded"),                      # legacy build receipt (path-bound)
+    ({"origin_msk77_xyz": [0, 0, 0], "fbx_sha256": "SELF"}, "recorded"),      # #1922 byte-bound receipt, recorded 0
+    ({"origin_msk77_xyz": [1.0, 2.0, 0.0], "fbx_sha256": "0" * 64}, "invalid"),   # receipt of other FBX bytes
+    ({"origin_msk77_xyz": [1.0, 2.0, 0.0], "fbx_sha256": None}, "invalid"),       # unsupported digest
+    (None, "missing"),
+])
+def test_placement_record_digest_must_match_the_imported_fbx(tmp_path, record, status):
+    fbx = tmp_path / "SM_X_Ground.fbx"
+    fbx.write_bytes(b"synthetic ground bytes")
+    pl = tmp_path / "SM_X_Ground.fbx.placement.json"
+    if record is not None:
+        rec = {k: (sha(fbx) if v == "SELF" else v) for k, v in record.items()}
+        pl.write_text(json.dumps(rec), encoding="utf-8")
+    got = match.load_placement(str(pl), sha(fbx))
+    assert got["status"] == status, got
+    assert (got["offset"] is None) == (status != "recorded")
+    if status == "invalid":
+        assert "fbx_sha256" in got["reason"]
+
+
 # ---------------------------------------------------------------- generated probe
 def test_probe_binding_accepts_exactly_the_matching_recorded_pairs(tmp_path):
     """Probe (seed 1931, 120 cases): accepted <=> report digest == chosen FBX bytes AND placement recorded."""
