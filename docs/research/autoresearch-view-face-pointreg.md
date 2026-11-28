@@ -71,6 +71,21 @@ delivered model) by using element-level points with height and size, and from #1
 - **Replay:** `uv run --offline --extra cad python docs/research/autoresearch-view-face-pointreg/run.py <new dir>`
   (pilot host: DXF + census paths above; replay limited elsewhere — census copies on Drive, edit `CENSUS_DIR`).
 
+## Amendment A (registered before any scoring, after the synthetic test only)
+
+Writing `test_run.py` showed a structural property of P: the census bboxes are projected **x-ray** (no occlusion),
+so the projection on face az+180 is exactly the mirror of the projection on az; an injected `mirror` of a view of az
+therefore registers on the opposite face with share 1.0 (`test_xray_projection_reads_a_mirror_as_the_opposite_face`).
+That is the front/back ambiguity of facing walls (inner corners, courtyards) - the case the card is about. Decision,
+before any KPP1 run:
+- **Primary variant PV** = P + visibility: for face az a census box is dropped when its projected centre (u, z) lies
+  inside the projected rectangle of another box whose back depth (min of `c . n`, `n = (cos az, sin az)`) exceeds
+  its front depth (max of `c . n`) by more than 100 mm (`OCCLUDE_MM`). Occluders = the same exterior groups.
+  H181 is judged on PV. Everything else (gates, cases, fixture, metric, 3 runs) unchanged.
+- **P** (as frozen above) runs once as a 3-run registered diagnostic (`--variant P`); its mirror rows are expected
+  to be wrong; P is not a keep basis.
+- Budget: 3 runs PV + 3 runs P; no further variant on this card.
+
 ## Result
 
 _Not yet measured._
