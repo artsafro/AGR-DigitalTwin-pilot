@@ -307,7 +307,7 @@ def test_legacy_readback_exit_zero_on_measured_mismatch(tile_exports, tmp_path):
     assert 'strict_udim' not in report
 
 
-@pytest.mark.parametrize('placement', ['missing', 'zero', 'invalid'])
+@pytest.mark.parametrize('placement', ['missing', 'zero', 'invalid', 'stale'])
 def test_missing_placement_is_not_a_zero_offset(tile_exports, tmp_path, placement):
     _, data, fbx, _ = tile_exports
     dst = tmp_path / fbx.name
@@ -315,10 +315,12 @@ def test_missing_placement_is_not_a_zero_offset(tile_exports, tmp_path, placemen
     Path(str(dst) + '.export_meta.json').write_bytes(Path(str(fbx) + '.export_meta.json').read_bytes())
     if placement != 'missing':
         Path(str(dst) + '.placement.json').write_text(
-            '{"origin_msk77_xyz": [0, 0, 0]}' if placement == 'zero' else '{"origin_msk77_xyz": [0, 0]}')
+            {'zero': '{"origin_msk77_xyz": [0, 0, 0]}', 'invalid': '{"origin_msk77_xyz": [0, 0]}',
+             # #1931: a byte-bound receipt (#1922) of other FBX bytes is not a recorded offset
+             'stale': '{"origin_msk77_xyz": [0, 0, 0], "fbx_sha256": "' + '0' * 64 + '"}'}[placement])
     report = _readback(tmp_path, dst, placement, data)
     assert report['fbx_sha256'] == hashlib.sha256(dst.read_bytes()).hexdigest()  # #1931: binds the FBX bytes
-    assert report['placement']['status'] == ('recorded' if placement == 'zero' else placement)
+    assert report['placement']['status'] == {'zero': 'recorded', 'stale': 'invalid'}.get(placement, placement)
     if placement == 'zero':  # a recorded zero is used as recorded: the off-origin source does not match
         assert report['placement_offset'] == [0.0, 0.0, 0.0]
         assert report['centre_match']['complete'] is False and report['material_by_centre'] == 'incomplete'

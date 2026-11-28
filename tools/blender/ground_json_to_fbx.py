@@ -263,13 +263,14 @@ def _readback_uv(o, d, meta, profile_reason, tex, unexpected):
 
 def _readback_facts(fbx, src, pl, meta_path, tex):
     d = json.load(open(src, encoding="utf-8"))
-    # #1921: a missing or invalid placement record is reported, never replaced by a zero offset.
-    placement = _match.load_placement(pl)
     clean()
     meta, profile_reason = _readback_profile(fbx, meta_path)
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from adapters.max.agr_tools.export_meta import _sha256
     imported_sha = _sha256(fbx)  # #1931: the report is bound to the bytes it imports (placement checks this hash)
+    # #1921: a missing or invalid placement record is reported, never replaced by a zero offset; #1931: a byte-bound
+    # receipt of other FBX bytes is invalid.
+    placement = _match.load_placement(pl, imported_sha)
     bpy.ops.import_scene.fbx(filepath=fbx)
     if _sha256(fbx) != imported_sha or (meta and meta['exported_sha256'][Path(fbx).name] != imported_sha):
         raise ValueError(f'FBX changed during Ground readback: {fbx}')

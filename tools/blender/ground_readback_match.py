@@ -12,7 +12,8 @@ face and every imported polygon matched exactly once; otherwise the status is `i
 select_ground picks the single Ground surface by the GND-11 / V012 naming owner (src/twinqa/naming.py: is_ucx,
 address_from_fbx; mirrored here because Blender's Python cannot import twinqa (it needs yaml); parity is pinned by
 tests/test_ground_readback_select_1921.py), independent of import order, and lists every other object with a
-reason. load_placement tells a missing or invalid <fbx>.placement.json from a recorded (possibly zero) offset.
+reason. load_placement tells a missing or invalid <fbx>.placement.json from a recorded (possibly zero) offset; a
+byte-bound receipt naming other FBX bytes is invalid (#1931).
 strict_udim_result maps only the selection status and udim_assignment.status to measured pass / measured failure /
 insufficient evidence; informational fields never become thresholds.
 """
@@ -62,16 +63,22 @@ def select_ground(objects, address=None):
             'unexpected_surface_meshes': unexpected}
 
 
-def load_placement(path):
-    """The recorded MSK-77 offset of the FBX origin; a missing or invalid record is never replaced by zero."""
+def load_placement(path, fbx_sha256=None):
+    """The recorded MSK-77 offset of the FBX origin; a missing or invalid record is never replaced by zero.
+    #1931: a byte-bound receipt (#1922 ``fbx_sha256``) must name the imported FBX bytes ``fbx_sha256``, else the
+    record is invalid (a receipt of other bytes); a legacy receipt without the field stays path-bound."""
     out = {'status': 'invalid', 'path': path, 'offset': None, 'reason': None}
     if not os.path.exists(path):
         return {**out, 'status': 'missing', 'reason': 'no placement record beside the FBX'}
     try:
         with open(path, encoding='utf-8') as stream:
-            off = json.load(stream)['origin_msk77_xyz']
+            record = json.load(stream)
+        off = record['origin_msk77_xyz']
     except (OSError, ValueError, KeyError, TypeError) as exc:
         return {**out, 'reason': f'unreadable placement record: {type(exc).__name__}: {exc}'}
+    if 'fbx_sha256' in record and (fbx_sha256 is None or record['fbx_sha256'] != fbx_sha256):
+        return {**out, 'reason': f"placement record fbx_sha256 {record['fbx_sha256']!r} is not the imported FBX "
+                                 f"bytes {fbx_sha256!r}"}
     if (not isinstance(off, list) or len(off) != 3
             or any(type(c) not in (int, float) or not math.isfinite(c) for c in off)):
         return {**out, 'reason': f'origin_msk77_xyz must be three finite numbers, got {off!r}'}
