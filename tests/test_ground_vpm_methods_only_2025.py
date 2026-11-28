@@ -107,7 +107,8 @@ def test_ground_package_has_maps_but_not_the_helper_sidecars(tmp_path):
 def test_other_json_and_alternate_names_stay_members(tmp_path):
     """Only the two exact companions of the packed FBX are skipped; other JSON is not silently dropped."""
     folder, tex, _ = _package(tmp_path)
-    kept = ['notes.json', 'SM_Other_Ground.fbx.placement.json', FBX + '.placement.json.bak']
+    kept = ['notes.json', 'SM_Other_Ground.fbx.placement.json', FBX + '.placement.json.bak',
+            FBX + '.derivation.json.partial', 'SM_X_Ground.placement.json']
     for name in kept:
         (folder / name).write_text('{}', encoding='utf-8')
     run = _run(folder, tex)
@@ -115,6 +116,29 @@ def test_other_json_and_alternate_names_stay_members(tmp_path):
     with zipfile.ZipFile(tmp_path / 'SM_X_Ground.zip') as packed:
         names = set(packed.namelist())
     assert set(kept) <= names and not set(HELPER) & names
+
+
+def test_case_variant_helper_names_are_the_same_companions(tmp_path):
+    folder, tex, _ = _package(tmp_path, helper=False)
+    upper = [n.replace('placement', 'PLACEMENT').replace('derivation', 'Derivation') for n in HELPER]
+    for name in upper:
+        (folder / name).write_text('{}', encoding='utf-8')
+    assert _run(folder, tex).returncode == 0
+    with zipfile.ZipFile(tmp_path / 'SM_X_Ground.zip') as packed:
+        assert not {n.casefold() for n in packed.namelist()} & {n.casefold() for n in HELPER}
+    assert all((folder / n).read_text(encoding='utf-8') == '{}' for n in upper)
+
+
+def test_marker_for_an_fbx_outside_the_archive_does_not_refuse(tmp_path):
+    """The marker binds by the FBX a record claims; a marked record of another FBX is not this package's FBX."""
+    folder, tex, record = _package(tmp_path)
+    other = tmp_path / 'other'
+    other.mkdir()
+    (other / 'SM_Y_Ground.fbx').write_bytes(b'other')
+    marked = em.load_meta(em.record_export(other / 'SM_Y_Ground.fbx', source='m.json', profile='vpm', delivery=False,
+                                           delivery_provenance=MARK_WHY))
+    assert em.non_delivery_problems([{'name': FBX}], [('other', marked)]) == []
+    assert em.non_delivery_problems([{'name': 'sm_y_ground.FBX'}], [('other', marked)])  # case alias still refused
 
 
 def test_legitimate_vpm_ground_export_without_sidecars_is_accepted(tmp_path):
@@ -149,7 +173,9 @@ def test_historical_legacy_records_stay_readable():
     assert em.validate_meta({'address': 'X_Ground', 'h_otn_model_max_z_m': 0.2, 'thumbnail': 'unknown'})
 
 
-@pytest.mark.parametrize('kw', [{'delivery': True}, {'delivery': False}, {'delivery_provenance': 'x'}])
+@pytest.mark.parametrize('kw', [{'delivery': True}, {'delivery': False}, {'delivery_provenance': 'x'},
+                                {'delivery': 0, 'delivery_provenance': 'x'},
+                                {'delivery': False, 'delivery_provenance': ' '}])
 def test_record_export_refuses_an_incomplete_or_positive_marker(tmp_path, kw):
     fbx = tmp_path / FBX
     fbx.write_bytes(b'synthetic')
