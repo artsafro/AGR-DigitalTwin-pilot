@@ -64,6 +64,16 @@ enough identified elements.
 - **Replay:** `uv run --offline --extra cad python docs/research/autoresearch-view-face-elementid/run.py <out dir>`
   (inputs on the pilot host; replay limited elsewhere).
 
+## Diagnostic D1 (registered after the E series, before running D1; not a KEEP basis)
+
+The E series (below) abstains mostly at `fit_gate`: the free 3-parameter RANSAC fit accepts degenerate 3-point
+consensus sets (scale 0.03-1.58) while the true face fits the inliers at scale 1.00. D1 removes the free scale and
+angle: for each face az in {0, 90, 180, 270}, residuals `e_i = x_i - P_i . right(az)`, offset `b = median(e)`,
+inliers `|e_i - b| <= 600 mm`; answer the face with the highest inlier share only if inlier distinct points >= 4,
+share >= 0.6, share minus runner-up share >= 0.2, and the same side gate; else abstain. Same views, cases,
+perturbations and inputs; 3 fresh runs; `--variant D1`. D1 is a diagnostic for the next card's contract — a
+positive D1 is `inconclusive` for H179, not a keep.
+
 ## Result
 
 _Pending._
