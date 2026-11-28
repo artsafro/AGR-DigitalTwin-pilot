@@ -410,6 +410,49 @@ def test_cmd_run_does_not_use_git_worktree():
     assert '"worktree", "add"' not in src and "practice_tree(ROOT" in src
 
 
+def test_g22_practice_lists_verified_finish_reference(tmp_path):
+    task = T.etalon(T.load_bank(), "g22-k2-stage1")
+    text = T.task_text(task, tmp_path / "inputs", tmp_path / "built", proxy=tmp_path / "proxy")
+    supplement = next((s for s in task["sources"] if s["path"].endswith("g22_k2_finish_zones.json")), None)
+    assert supplement is not None, "G22 must supply the missing facade finish zones"
+    source = T.ROOT / supplement["path"]
+    assert T.sha256(source) == supplement["sha256"]
+    assert f"{source.name}  sha256 {supplement['sha256']}" in text
+    assert "gate1=practice-self" in text and "bm12=practice-self" in text
+    assert T.proxy_pack(task)["answers"] == []
+    zones = json.loads(source.read_text(encoding="utf-8"))
+    assert zones["revit_crop_sha256"] == task["sources"][0]["sha256"]
+    assert len(zones["zones_by_chainage_m"]) == 23
+    assert {z[2] for z in zones["zones_by_chainage_m"]} == {"WALL_BRICK", "WALL_LIGHT", "WALL_DARK"}
+    assert all(a[1] == b[0] for a, b in zip(zones["zones_by_chainage_m"], zones["zones_by_chainage_m"][1:]))
+
+
+def test_practice_provisions_locked_python_in_builder(tmp_path, monkeypatch):
+    import shutil
+
+    uv = shutil.which("uv")
+    if uv is None:
+        pytest.skip("uv is required for the native runtime probe")
+    wt = tmp_path / "new builder"
+    wt.mkdir()
+    (wt / "pyproject.toml").write_text(
+        '[project]\nname = "synthetic-builder"\nversion = "0.0.1"\nrequires-python = ">=3.12"\n', encoding="utf-8"
+    )
+    parent_env = tmp_path / "must not be used"
+    monkeypatch.setenv("UV_PROJECT_ENVIRONMENT", str(parent_env))
+    monkeypatch.setenv("UV_PYTHON", str(parent_env / "bad-python"))
+    with pytest.raises(T.TrainerError, match="locked.*uv.lock"):
+        T.prepare_practice_python(wt)
+    assert not parent_env.exists()
+    assert not (wt / ".venv").exists()
+    subprocess.run([uv, "lock", "--offline", "--python", sys.executable], cwd=wt, check=True)
+    py = T.prepare_practice_python(wt)
+    probe = subprocess.run([str(py), "-I", "-c", "import sys; print(sys.prefix)"], cwd=wt,
+                           text=True, capture_output=True, check=True)
+    assert Path(probe.stdout.strip()).resolve() == (wt / ".venv").resolve()
+    assert not parent_env.exists()
+
+
 def test_practice_child_discovers_only_repository_skills(tmp_path, monkeypatch):
     """Synthetic child observes the discovery roots, not the parent's env or argv alone."""
     skill = ".agents/skills/repo-skill/SKILL.md"
