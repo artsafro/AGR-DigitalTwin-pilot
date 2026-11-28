@@ -434,6 +434,13 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/autoresearch-view-face-material/run-py | [research/autoresearch-view-face-material/run.py](../research/autoresearch-view-face-material/run.py) |  |
 | research/autoresearch-view-face-material/score-py | [research/autoresearch-view-face-material/score.py](../research/autoresearch-view-face-material/score.py) |  |
 | research/autoresearch-view-face-material/test-score-py | [research/autoresearch-view-face-material/test_score.py](../research/autoresearch-view-face-material/test_score.py) |  |
+| research/autoresearch-view-face-pointreg | [research/autoresearch-view-face-pointreg.md](../research/autoresearch-view-face-pointreg.md) |  |
+| research/autoresearch-view-face-pointreg/receipt-p-json | [research/autoresearch-view-face-pointreg/receipt_P.json](../research/autoresearch-view-face-pointreg/receipt_P.json) |  |
+| research/autoresearch-view-face-pointreg/receipt-pv-json | [research/autoresearch-view-face-pointreg/receipt_PV.json](../research/autoresearch-view-face-pointreg/receipt_PV.json) |  |
+| research/autoresearch-view-face-pointreg/rows-p-json | [research/autoresearch-view-face-pointreg/rows_P.json](../research/autoresearch-view-face-pointreg/rows_P.json) |  |
+| research/autoresearch-view-face-pointreg/rows-pv-json | [research/autoresearch-view-face-pointreg/rows_PV.json](../research/autoresearch-view-face-pointreg/rows_PV.json) |  |
+| research/autoresearch-view-face-pointreg/run-py | [research/autoresearch-view-face-pointreg/run.py](../research/autoresearch-view-face-pointreg/run.py) |  |
+| research/autoresearch-view-face-pointreg/test-run-py | [research/autoresearch-view-face-pointreg/test_run.py](../research/autoresearch-view-face-pointreg/test_run.py) |  |
 | research/autoresearch-view-face-transfer | [research/autoresearch-view-face-transfer.md](../research/autoresearch-view-face-transfer.md) |  |
 | research/autoresearch-view-face-transfer/fixture-json | [research/autoresearch-view-face-transfer/fixture.json](../research/autoresearch-view-face-transfer/fixture.json) |  |
 | research/autoresearch-view-face-transfer/receipt-json | [research/autoresearch-view-face-transfer/receipt.json](../research/autoresearch-view-face-transfer/receipt.json) |  |

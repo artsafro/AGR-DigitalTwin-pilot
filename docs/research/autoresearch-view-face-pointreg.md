@@ -4,7 +4,32 @@ Card t_6cb2d7d1 (standing #181), OBSERVE. Focus 0 (view <-> face map sheet). #20
 
 ## Резюме (по-русски)
 
-_Заполняется после замера (см. «Result»)._
+**Гипотеза H181 опровергнута (OBSERVE, ничего не принимается).** Сначала проверено следующее по списку (#179/#180 next 1):
+соединить ElementId элементов на фасадах DWG с 3D-источником, где есть ElementId. Единственная пара на этой машине —
+KPP1: перепись Revit-FBX `census-v001` (1306 элементов с 3D-габаритами) и альбом АС.03 R1 (L01/L02/L03). Общих
+ElementId **0** (L01 0/138, L02 0/138, L03 0/83): альбом выгружен из другой версии модели, чем наш RVT. Значит,
+соединение по id на KPP1 невозможно — это измеренный факт, а не догадка.
+
+Вместо этого замерен метод без id: центры и размеры блоков на фасаде сопоставляются с 3D-габаритами элементов,
+спроецированными на каждую из 4 сторон (масштаб 1, свободный сдвиг, голосование). Синтетический тест до замера
+показал: проекция «насквозь» не отличает сторону от противоположной (зеркальный вид = вид с обратной стороны),
+поэтому основным вариантом сделан PV — с отсечением элементов, закрытых другими (поправка A, до замера).
+На KPP1 (10 полных видов, 90 обрезков, 20 возмущений; 3 свежих прогона, результаты побайтно совпали):
+- **PV (основной):** полные 1 верно / 0 ошибок / 9 отказов, обрезки 26/0/64, все 20 возмущений — отказ. Порог
+  (≥ 8/10 и ≥ 50/90) не достигнут. Медиана 12.0 с, разброс 0.4 с.
+- **P (без отсечения, диагностика):** полные 6/0/4, обрезки 37/0/53, но зеркала 6/10 — ошибка (ожидаемо).
+- Для сравнения на тех же видах: #179 E/D1 — 2/10 и 1/90.
+
+Почему PV отказывается: верная сторона побеждает с запасом 0.35–0.51 почти везде, но доля совпавших блоков
+0.47–0.62 — ниже порога 0.6: отсечение по габаритам выбрасывает и окна лицевой стороны — их закрывают габариты
+наружных слоёв стен («Наружная…», вентфасад, утеплитель, перфорированные панели: в габарите проёмов нет;
+из 1040 элементов на стороне остаётся 89–229). Подбор порога после замера (доля ≥ 0.4) дал бы 6/10, 51/90 и 0 ошибок — но это подгонка на
+тех же данных, принимать нельзя; это готовый контракт для следующей карточки на новом объекте.
+
+Рекомендация для шага «view↔face map sheet»: для DWG из Revit с 3D-моделью сопоставление «блоки фасада ↔ габариты
+элементов» с отсечением закрытых — рабочий кандидат для **подтверждения стороны** (0 ошибок, верный победитель),
+но пока не для ответа без вопроса; номер версии модели и альбома надо сверять первым (здесь id не совпали ни один).
+Неотмеченные фрагменты Сокольников — по-прежнему главный тест после закрытия #2001.
 
 ## Why this cue (qualification, before the contract)
 
@@ -86,6 +111,47 @@ before any KPP1 run:
   to be wrong; P is not a keep basis.
 - Budget: 3 runs PV + 3 runs P; no further variant on this card.
 
-## Result
+## Result (3 fresh runs per variant, byte-identical payloads)
 
-_Not yet measured._
+| variant | full c/w/a | crops c/w/a | mirror / flip answers | exercised (s > 0) | wall median, spread |
+|---|---|---|---|---|---|
+| **PV (primary)** | 1 / 0 / 9 | 26 / 0 / 64 | 0/10, 0/10 | full 10/10, crops 85/90, pert. 20/20 | 12.003 s, 0.405 s |
+| P (diagnostic) | 6 / 0 / 4 | 37 / 0 / 53 | **6/10 wrong**, 0/10 | full 10/10, crops 85/90, pert. 20/20 | 15.481 s, 0.151 s |
+| #179 E / D1 (same views) | 2 / 0 / 8 | 1 / 0 / 89 | 0 | — | — |
+
+- **H181: refuted** (bound >= 8/10 full and >= 50/90 crops with 0 wrong; PV got 1/10 and 26/90, 0 wrong).
+- **Qualification (measured, not a method score):** ElementId join to the 3D census is impossible on KPP1 —
+  0 common ids (L01 0/138, L02 0/138, L03 0/83 vs 1306 census bbox ids / 1766 `elements.json` ids).
+- Frame preflight (no elevation truth): rot0 0.8719 vs next rot180m 0.7355 (margin 0.136 >= 0.1), identical in all
+  6 runs. Census 1,040 exterior boxes; L03 plan cluster 242 points.
+- PV failure mode: the truth face is the strict argmax on 8/10 full views (margins 0.35–0.51; the two small `А-В`
+  halves of 17/19 inserts are the misses) but share 0.47–0.62 < 0.6. Post-hoc diagnostic
+  (`diag_occl.py` in evidence, no scoring): PV keeps only 114 / 189 / 89 / 229 of 1,040 boxes on faces
+  0 / 90 / 180 / 270; the front occluder is mostly an outer wall layer `walls_ext:Наружная…` (485–722 hits per
+  face), then perforated curtain panels, `Вент фасад`, `Утепление` — layered walls whose bboxes are solid (hosted
+  openings are not cut out of a bbox), so front-face windows are dropped together with the back face. Mirrors
+  under PV: margins 0.00–0.19, all refused — the visibility filter does remove the front/back
+  ambiguity that P shows (6/10 mirrors answered as the opposite face).
+- **Post-hoc only (not a keep, tuned on this fixture):** PV with share >= 0.4 (+ margin 0.2, matched >= 4) would give
+  full 6/10, crops 51/90, 0 wrong, 0/20 perturbations; share >= 0.3 lets 1 flip through. Margin-only gate: 8/10,
+  53/90, flip 2/10 wrong. This is the contract for the next fixture, not a result.
+- Not measured: ElementId 3D join (above); real untitled fragments (KPP1 has none; Sokolniki held out, #2001 OPEN);
+  PDF albums (no inserts); live Revit viewports (`revit_exec.py --ping` exit 2).
+- Receipts: `receipt_PV.json` SHA-256 `07c69a9e417425d2dd90eb8b1c220c25377eeefff0c64aa6d83bfd049385b4f2`,
+  `receipt_P.json` `8d366fd3eb9333d9cbf6469604ea372f1b8cf486755e5939f58fa5b3b86e66fe` (runner-written; harness
+  SHA-256 `536ee3ddb6cae8b3c13144480c54048ee5f454291a68d6c9d925a03fab5efd73`); payloads PV `db475443bd0c0d8c…`,
+  P `09ea83be20154e30…`; rows `rows_PV.json`, `rows_P.json` (run 1; runs 2–3 identical).
+- Evidence `G:/Мой диск/AGR-evidence/181-view-face-pointreg/` + `SHA256SUMS.txt` (19 files, manifest SHA-256
+  `7adb5d67083f6245c25dbe8b538e527685abd7fe85e8c2543268f6c96b0ca3d7`): the 7 census objects files, both run
+  dirs, id-overlap probes, `diag_occl.py`. DXF inputs: #179/#180 evidence dirs.
+- Replay: `uv run --offline --extra cad python docs/research/autoresearch-view-face-pointreg/run.py <new dir> --variant PV|P`
+  (add `--census-dir "G:/Мой диск/AGR-evidence/181-view-face-pointreg/census-v001"` off this host; DXF paths are
+  pinned to `C:/x/...`, so replay elsewhere is limited to hosts with those files).
+
+## Next
+
+1. PV with share >= 0.4 / margin >= 0.2 as a frozen contract on a **new** Revit-DWG + Revit-3D pair whose album and
+   model are the same version (check id overlap first — it is the cheapest qualification).
+2. Opening-aware occlusion (subtract hosted openings from cladding/wall boxes, or use the FBX mesh instead of bboxes)
+   — the measured PV loss is cladding over windows.
+3. Sokolniki blind STOP 04 transfer after #2001 closes.

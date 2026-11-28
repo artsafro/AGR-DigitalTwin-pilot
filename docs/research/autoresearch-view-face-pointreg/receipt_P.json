@@ -1,0 +1,487 @@
+{
+ "schema": "view-face-pointreg-receipt/1",
+ "card": "t_6cb2d7d1 (#181)",
+ "variant": "P",
+ "harness_sha256": "536ee3ddb6cae8b3c13144480c54048ee5f454291a68d6c9d925a03fab5efd73",
+ "census_dir": "C:/Users/artsafro/AGR-DigitalTwin/.claude/worktrees/laughing-hawking-e62961/jobs/KPP1/outputs/census-v001",
+ "inputs": {
+  "L01": {
+   "path": "C:/x/kpp1/r1209/dxf/L01.dxf",
+   "sha256": "f2b6dda8e93ad7d692efbeed78520bdb2bfd981d078c06a413f64bd687006111"
+  },
+  "L02": {
+   "path": "C:/x/ev_t_12b1fbb1/dxf/L02.dxf",
+   "sha256": "59977aea4a5fa4f4433e2531ca0fca4208020e6d34ea63587d5e21e5663e2c9d"
+  },
+  "L03": {
+   "path": "C:/x/kpp1/r1209/dxf/L03.dxf",
+   "sha256": "72f9397e6d924c0595379464ff70505208730952f94fbcbe13e9751af8910406"
+  }
+ },
+ "census": {
+  "curtain": "c486ee9f10963a590409affe440a4ee9c8906cbcb708765a3ac005e12425d0e3",
+  "floors": "2426a468687d00a8f07d56d8bb565ae1ff2514559f1e27d403dc1f6eacd1286f",
+  "generic": "6eb1537c1d62d6ff18b449041e1f03c36f215de4a84cece66c59aada909fc7b3",
+  "openings": "5cdf48050ca844cff05c2af8ede7ad11c6b9107d912745f9fc4900b430293af8",
+  "roofs": "9ef357449fc28d71cc81944ae6b5bc2a75e347a4db06c5f1410a33241f1746df",
+  "stairs_rails_equip": "bbb77703146c82e5081472c169a5cff57d0005123443bd0f7e47ebaa14599aa4",
+  "walls_ext": "46c328dabf0f5bedb00d6fca251a8fd7fc21454a192d8cdaa8ced41cd8f6824a"
+ },
+ "identical_payloads": true,
+ "wall_s": {
+  "median": 15.481,
+  "spread": 0.151
+ },
+ "series": [
+  {
+   "run": 1,
+   "payload_sha256": "09ea83be20154e30478c28e1be622b494e4bfe5e1612e998a295fa3fc2482af4",
+   "parse_s": 8.568,
+   "census_boxes": 1040,
+   "plan_points": 242,
+   "frame_ok": true,
+   "frame_scores": {
+    "rot0": 0.8719,
+    "rot0m": 0.7231,
+    "rot90": 0.4091,
+    "rot90m": 0.3926,
+    "rot180": 0.7149,
+    "rot180m": 0.7355,
+    "rot270": 0.4174,
+    "rot270m": 0.3802
+   },
+   "total_s": 15.481,
+   "views": [
+    {
+     "sheet": "L01",
+     "label": "1-4",
+     "truth": 270,
+     "purity": 1.0,
+     "n": 212
+    },
+    {
+     "sheet": "L01",
+     "label": "4-1",
+     "truth": 90,
+     "purity": 1.0,
+     "n": 154
+    },
+    {
+     "sheet": "L01",
+     "label": "В-А",
+     "truth": 180,
+     "purity": 1.0,
+     "n": 88
+    },
+    {
+     "sheet": "L01",
+     "label": "А-В",
+     "truth": 0,
+     "purity": 1.0,
+     "n": 21
+    },
+    {
+     "sheet": "L01",
+     "label": "А-В",
+     "truth": 0,
+     "purity": 1.0,
+     "n": 60
+    },
+    {
+     "sheet": "L02",
+     "label": "1-4",
+     "truth": 270,
+     "purity": 1.0,
+     "n": 210
+    },
+    {
+     "sheet": "L02",
+     "label": "4-1",
+     "truth": 90,
+     "purity": 1.0,
+     "n": 156
+    },
+    {
+     "sheet": "L02",
+     "label": "А-В",
+     "truth": 0,
+     "purity": 1.0,
+     "n": 23
+    },
+    {
+     "sheet": "L02",
+     "label": "А-В",
+     "truth": 0,
+     "purity": 1.0,
+     "n": 57
+    },
+    {
+     "sheet": "L02",
+     "label": "В-А",
+     "truth": 180,
+     "purity": 1.0,
+     "n": 88
+    }
+   ],
+   "summary": {
+    "L01.crop": {
+     "correct": 19,
+     "exercised": 42,
+     "abstain": 26
+    },
+    "L01.flip": {
+     "abstain": 5,
+     "exercised": 5
+    },
+    "L01.full": {
+     "correct": 3,
+     "exercised": 5,
+     "abstain": 2
+    },
+    "L01.mirror": {
+     "wrong": 3,
+     "exercised": 5,
+     "abstain": 2
+    },
+    "L02.crop": {
+     "abstain": 27,
+     "exercised": 43,
+     "correct": 18
+    },
+    "L02.flip": {
+     "abstain": 5,
+     "exercised": 5
+    },
+    "L02.full": {
+     "correct": 3,
+     "exercised": 5,
+     "abstain": 2
+    },
+    "L02.mirror": {
+     "wrong": 3,
+     "exercised": 5,
+     "abstain": 2
+    },
+    "all.crop": {
+     "correct": 37,
+     "exercised": 85,
+     "abstain": 53
+    },
+    "all.flip": {
+     "abstain": 10,
+     "exercised": 10
+    },
+    "all.full": {
+     "correct": 6,
+     "exercised": 10,
+     "abstain": 4
+    },
+    "all.mirror": {
+     "wrong": 6,
+     "exercised": 10,
+     "abstain": 4
+    }
+   }
+  },
+  {
+   "run": 2,
+   "payload_sha256": "09ea83be20154e30478c28e1be622b494e4bfe5e1612e998a295fa3fc2482af4",
+   "parse_s": 8.443,
+   "census_boxes": 1040,
+   "plan_points": 242,
+   "frame_ok": true,
+   "frame_scores": {
+    "rot0": 0.8719,
+    "rot0m": 0.7231,
+    "rot90": 0.4091,
+    "rot90m": 0.3926,
+    "rot180": 0.7149,
+    "rot180m": 0.7355,
+    "rot270": 0.4174,
+    "rot270m": 0.3802
+   },
+   "total_s": 15.376,
+   "views": [
+    {
+     "sheet": "L01",
+     "label": "1-4",
+     "truth": 270,
+     "purity": 1.0,
+     "n": 212
+    },
+    {
+     "sheet": "L01",
+     "label": "4-1",
+     "truth": 90,
+     "purity": 1.0,
+     "n": 154
+    },
+    {
+     "sheet": "L01",
+     "label": "В-А",
+     "truth": 180,
+     "purity": 1.0,
+     "n": 88
+    },
+    {
+     "sheet": "L01",
+     "label": "А-В",
+     "truth": 0,
+     "purity": 1.0,
+     "n": 21
+    },
+    {
+     "sheet": "L01",
+     "label": "А-В",
+     "truth": 0,
+     "purity": 1.0,
+     "n": 60
+    },
+    {
+     "sheet": "L02",
+     "label": "1-4",
+     "truth": 270,
+     "purity": 1.0,
+     "n": 210
+    },
+    {
+     "sheet": "L02",
+     "label": "4-1",
+     "truth": 90,
+     "purity": 1.0,
+     "n": 156
+    },
+    {
+     "sheet": "L02",
+     "label": "А-В",
+     "truth": 0,
+     "purity": 1.0,
+     "n": 23
+    },
+    {
+     "sheet": "L02",
+     "label": "А-В",
+     "truth": 0,
+     "purity": 1.0,
+     "n": 57
+    },
+    {
+     "sheet": "L02",
+     "label": "В-А",
+     "truth": 180,
+     "purity": 1.0,
+     "n": 88
+    }
+   ],
+   "summary": {
+    "L01.crop": {
+     "correct": 19,
+     "exercised": 42,
+     "abstain": 26
+    },
+    "L01.flip": {
+     "abstain": 5,
+     "exercised": 5
+    },
+    "L01.full": {
+     "correct": 3,
+     "exercised": 5,
+     "abstain": 2
+    },
+    "L01.mirror": {
+     "wrong": 3,
+     "exercised": 5,
+     "abstain": 2
+    },
+    "L02.crop": {
+     "abstain": 27,
+     "exercised": 43,
+     "correct": 18
+    },
+    "L02.flip": {
+     "abstain": 5,
+     "exercised": 5
+    },
+    "L02.full": {
+     "correct": 3,
+     "exercised": 5,
+     "abstain": 2
+    },
+    "L02.mirror": {
+     "wrong": 3,
+     "exercised": 5,
+     "abstain": 2
+    },
+    "all.crop": {
+     "correct": 37,
+     "exercised": 85,
+     "abstain": 53
+    },
+    "all.flip": {
+     "abstain": 10,
+     "exercised": 10
+    },
+    "all.full": {
+     "correct": 6,
+     "exercised": 10,
+     "abstain": 4
+    },
+    "all.mirror": {
+     "wrong": 6,
+     "exercised": 10,
+     "abstain": 4
+    }
+   }
+  },
+  {
+   "run": 3,
+   "payload_sha256": "09ea83be20154e30478c28e1be622b494e4bfe5e1612e998a295fa3fc2482af4",
+   "parse_s": 8.486,
+   "census_boxes": 1040,
+   "plan_points": 242,
+   "frame_ok": true,
+   "frame_scores": {
+    "rot0": 0.8719,
+    "rot0m": 0.7231,
+    "rot90": 0.4091,
+    "rot90m": 0.3926,
+    "rot180": 0.7149,
+    "rot180m": 0.7355,
+    "rot270": 0.4174,
+    "rot270m": 0.3802
+   },
+   "total_s": 15.527,
+   "views": [
+    {
+     "sheet": "L01",
+     "label": "1-4",
+     "truth": 270,
+     "purity": 1.0,
+     "n": 212
+    },
+    {
+     "sheet": "L01",
+     "label": "4-1",
+     "truth": 90,
+     "purity": 1.0,
+     "n": 154
+    },
+    {
+     "sheet": "L01",
+     "label": "В-А",
+     "truth": 180,
+     "purity": 1.0,
+     "n": 88
+    },
+    {
+     "sheet": "L01",
+     "label": "А-В",
+     "truth": 0,
+     "purity": 1.0,
+     "n": 21
+    },
+    {
+     "sheet": "L01",
+     "label": "А-В",
+     "truth": 0,
+     "purity": 1.0,
+     "n": 60
+    },
+    {
+     "sheet": "L02",
+     "label": "1-4",
+     "truth": 270,
+     "purity": 1.0,
+     "n": 210
+    },
+    {
+     "sheet": "L02",
+     "label": "4-1",
+     "truth": 90,
+     "purity": 1.0,
+     "n": 156
+    },
+    {
+     "sheet": "L02",
+     "label": "А-В",
+     "truth": 0,
+     "purity": 1.0,
+     "n": 23
+    },
+    {
+     "sheet": "L02",
+     "label": "А-В",
+     "truth": 0,
+     "purity": 1.0,
+     "n": 57
+    },
+    {
+     "sheet": "L02",
+     "label": "В-А",
+     "truth": 180,
+     "purity": 1.0,
+     "n": 88
+    }
+   ],
+   "summary": {
+    "L01.crop": {
+     "correct": 19,
+     "exercised": 42,
+     "abstain": 26
+    },
+    "L01.flip": {
+     "abstain": 5,
+     "exercised": 5
+    },
+    "L01.full": {
+     "correct": 3,
+     "exercised": 5,
+     "abstain": 2
+    },
+    "L01.mirror": {
+     "wrong": 3,
+     "exercised": 5,
+     "abstain": 2
+    },
+    "L02.crop": {
+     "abstain": 27,
+     "exercised": 43,
+     "correct": 18
+    },
+    "L02.flip": {
+     "abstain": 5,
+     "exercised": 5
+    },
+    "L02.full": {
+     "correct": 3,
+     "exercised": 5,
+     "abstain": 2
+    },
+    "L02.mirror": {
+     "wrong": 3,
+     "exercised": 5,
+     "abstain": 2
+    },
+    "all.crop": {
+     "correct": 37,
+     "exercised": 85,
+     "abstain": 53
+    },
+    "all.flip": {
+     "abstain": 10,
+     "exercised": 10
+    },
+    "all.full": {
+     "correct": 6,
+     "exercised": 10,
+     "abstain": 4
+    },
+    "all.mirror": {
+     "wrong": 6,
+     "exercised": 10,
+     "abstain": 4
+    }
+   }
+  }
+ ]
+}
