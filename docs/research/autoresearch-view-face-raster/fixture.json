@@ -1,0 +1,39 @@
+{
+  "card": "t_a85cba8b (standing #173)",
+  "pdf": {
+    "path": "C:/Users/artsafro/Desktop/!3D viz/NTR/14_Skolkovo/for ai/02_album/20226-АГК_Инженерный центр ПАО Сбербанк.pdf",
+    "sha256": "ad37ebc67ec5b819075943cefc26da64c3e0a383ba6dad7efaab9ce2ea405c29"
+  },
+  "fbx": {
+    "path": "C:/Users/artsafro/Desktop/!3D viz/NTR/14_Skolkovo/for ai/01_source/01_initial_2026-05-26/СК_ИЦ_ЦОД02_П_АР_3DView(Navisworks)forAGR(fbx).fbx",
+    "sha256": "caa89dc0b1ca4effa269dbd7b26f5cd10acbcc00fe5c2c0942d251b1dbb57203"
+  },
+  "blender": {
+    "path": "C:/Program Files/Blender Foundation/Blender 4.4/blender.exe",
+    "sha256": "fd21f4b9f9e7ae317d5bb7f27eada83aab3952cb27e245d0e3f8ab810eb277b5"
+  },
+  "upstream": {
+    "rays.py": {"rev": "38f7d95ee54a677ac744c0148fb1fce33b06d9d3", "path": "docs/research/autoresearch-view-face-harness/rays.py", "sha256": "7d9e96b4565607132b0cdb656d417e0673ef25eb6cd7926f62c4a9b5b9df74b0"},
+    "score.py": {"rev": "ab33b7e4249f41232501d0c05534bd2793a15358", "path": "docs/research/autoresearch-view-face-2d/score.py", "sha256": "4aa0e532ac1bfabd2edad48f2ac4c66277239c53e29b6e73646b5845f4e662e2"}
+  },
+  "rays_patch": {
+    "why": "skip the 42 site members ('210_Прямоугольного сечения ...', world bbox min x > 10 m) found by the top-view probe before any elevation score; the building incl. the +X canopy ends at x 9.4 m",
+    "old": "if ob.type != \"MESH\" or ob.name.upper().startswith((\"UCX_\", \"UBX_\", \"USP_\", \"UCP_\", \"COLIZ\")):",
+    "new": "if ob.type != \"MESH\" or ob.name.upper().startswith((\"UCX_\", \"UBX_\", \"USP_\", \"UCP_\", \"COLIZ\")) or min((ob.matrix_world @ Vector(c)).x for c in ob.bound_box) > 10.0:",
+    "expected_objects": 17668
+  },
+  "res_m": 0.2,
+  "slack_m": 0.6,
+  "decision": {"min_score": 0.30, "margin": 0.10},
+  "faces_az": [0, 90, 180, 270],
+  "view_height_m": 17.5,
+  "edge_rule": "luma (PIL 'L') of the box, resampled with Image.BOX to res_m; Sobel magnitude (3x3, /8); edge = magnitude > 85th percentile of the view's magnitudes",
+  "silhouette_rule": "diagnostic S: mask = resampled luma < 0.93; edge = mask pixels with a 4-neighbour outside the mask (image border excluded); model = occupancy boundary",
+  "partials": {"fractions": [0.25, 0.4, 0.6], "positions": [0.0, 0.5, 1.0]},
+  "views": [
+    {"title": "Фасад в осях 1-7", "page": 15, "xref": 341, "samples_sha256": "010e9a2cc83a839ca9136080b4381dc7d6bd916833d4a0ce1a073149fb9319bb", "x0": 368, "x1": 2351, "ground_y": 918, "px_per_m": 41.73, "gt_az": 270},
+    {"title": "Фасад в осях 7-1", "page": 15, "xref": 341, "samples_sha256": "010e9a2cc83a839ca9136080b4381dc7d6bd916833d4a0ce1a073149fb9319bb", "x0": 365, "x1": 2349, "ground_y": 1972, "px_per_m": 41.73, "gt_az": 90},
+    {"title": "Фасад в осях А-Е", "page": 16, "xref": 348, "samples_sha256": "e32b7524f706996c25cf64ea07e867538ff0fcb4d41021eb0daccfa57c50ba10", "x0": 257, "x1": 1430, "ground_y": 626, "px_per_m": 31.08, "gt_az": 0},
+    {"title": "Фасад в осях Е-А", "page": 16, "xref": 348, "samples_sha256": "e32b7524f706996c25cf64ea07e867538ff0fcb4d41021eb0daccfa57c50ba10", "x0": 250, "x1": 1423, "ground_y": 1396, "px_per_m": 31.08, "gt_az": 180}
+  ]
+}
