@@ -176,7 +176,7 @@ def test_ground_export_to_package_is_not_a_complete_package_input():
 def test_ground_export_to_placement_names_readback_and_its_limits():
     cmap = _ground()
     label = _rel(cmap, "ground-export", "placement")
-    for need in ("JSON-мастер", "readback", "placement_offset", "не хешируется", "OBJ"):
+    for need in ("JSON-мастер", "readback", "placement_offset", "fbx_sha256", "recorded", "OBJ"):
         assert need in label, need
     # the OBJ path of ground_site never reaches the JSON master: no ground -> ground-export / placement handoff
     assert not [r for r in cmap["relations"] if r["from"] == "ground" and r["to"] in ("ground-export", "placement")]
@@ -211,5 +211,6 @@ def test_code_evidence_package_and_placement_inputs():
     call = build[build.index("record_export(out"):]
     assert "thumbnail" not in call[:call.index(")\n")]   # helper records thumbnail 'unknown'
     site = _src("src/dt_ai/placement/site.py")
-    assert '.get("placement_offset")' in site
-    assert "readback_sha256" not in site and '"readback":' not in site   # readback file is neither hashed nor kept
+    assert '"placement_offset"' in site and '"fbx_sha256"' in site and '"placement_status"' in site
+    assert '"offset_source"' in site   # #1931: the readback is bound to the FBX bytes and kept in results.json
+    assert 'out["fbx_sha256"]' in build   # #1931: the readback producer records the imported FBX bytes

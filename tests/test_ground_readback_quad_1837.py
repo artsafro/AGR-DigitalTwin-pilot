@@ -317,6 +317,7 @@ def test_missing_placement_is_not_a_zero_offset(tile_exports, tmp_path, placemen
         Path(str(dst) + '.placement.json').write_text(
             '{"origin_msk77_xyz": [0, 0, 0]}' if placement == 'zero' else '{"origin_msk77_xyz": [0, 0]}')
     report = _readback(tmp_path, dst, placement, data)
+    assert report['fbx_sha256'] == hashlib.sha256(dst.read_bytes()).hexdigest()  # #1931: binds the FBX bytes
     assert report['placement']['status'] == ('recorded' if placement == 'zero' else placement)
     if placement == 'zero':  # a recorded zero is used as recorded: the off-origin source does not match
         assert report['placement_offset'] == [0.0, 0.0, 0.0]
