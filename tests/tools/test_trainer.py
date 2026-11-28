@@ -520,6 +520,69 @@ def test_practice_runtime_is_not_committed_as_overlay(tmp_path, monkeypatch):
     assert ".venv/sentinel" not in tracked
 
 
+def test_practice_child_uses_run_local_temp(tmp_path, monkeypatch):
+    import os
+
+    src = _repo(tmp_path, {"docs/agents/skeletons.json": '{"cells": {}}'})
+    _git(src, "-c", "user.name=test", "-c", "user.email=t@t", "commit", "-qm", "fixture")
+    monkeypatch.setattr(T, "ROOT", src)
+    monkeypatch.setattr(T, "_windows_profile", lambda: None)
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "no-auth"))
+    inherited = tmp_path / "outside temp"
+    inherited.mkdir()
+    keys = ("TMP", "TEMP", "TMPDIR")
+    for key in keys:
+        monkeypatch.setenv(key, str(inherited))
+
+    probe = """
+import os, sys, tempfile
+from pathlib import Path
+expected = Path(sys.argv[1])
+assert {os.environ[k] for k in ('TMP', 'TEMP', 'TMPDIR')} == {str(expected)}, os.environ['TMP']
+assert Path(tempfile.gettempdir()) == expected
+with tempfile.TemporaryDirectory() as path:
+    child = Path(path)
+    assert child.parent == expected
+    (child / 'marker').write_bytes(b'written')
+    assert (child / 'marker').read_bytes() == b'written'
+assert not child.exists()
+"""
+    real_run = subprocess.run
+
+    def run(cmd, **kwargs):
+        if len(cmd) > 1 and cmd[1] == "exec":
+            expected = str(Path(cmd[cmd.index("--add-dir") + 1]) / "tmp")
+            grandchild = repr([sys.executable, "-I", "-c", probe, expected])
+            return real_run([sys.executable, "-I", "-c",
+                             f"import subprocess; subprocess.run({grandchild}, check=True)"], **kwargs)
+        return real_run(cmd, **kwargs)
+
+    monkeypatch.setattr(T.subprocess, "run", run)
+    monkeypatch.setattr(T, "_run_windows_codex",
+                        lambda cmd, **kwargs: run(cmd, text=True, encoding="utf-8", **kwargs).returncode)
+    entry = {**_E, "id": "synthetic", "practice_ready": True, "scenario": "fixture", "sources": [],
+             "task": "Synthetic temp inheritance probe."}
+    bank = {"etalons": [entry]}
+    args = SimpleNamespace(etalon="synthetic", lane="codex", head="HEAD", dry_run=False, timeout_s=30)
+    for name in ("run with spaces", "independent run"):
+        args.out = tmp_path / name
+        assert T.cmd_run(args, bank) == 0
+        stderr = (args.out / "stderr.txt").read_text(encoding="utf-8")
+        assert json.loads((args.out / "run.json").read_bytes())["exit"] == 0, stderr
+        assert not list((args.out / "tmp").iterdir())
+    assert {os.environ[k] for k in keys} == {str(inherited)}
+    assert not list(inherited.iterdir())
+
+    args.out = tmp_path / "existing run"
+    args.out.mkdir()
+    marker = args.out / "marker"
+    marker.write_bytes(b"unchanged")
+    with pytest.raises(T.TrainerError, match="NEW folder"):
+        T.cmd_run(args, bank)
+    assert list(args.out.iterdir()) == [marker]
+    assert marker.read_bytes() == b"unchanged"
+
+
 def test_practice_child_discovers_only_repository_skills(tmp_path, monkeypatch):
     """Synthetic child observes the discovery roots, not the parent's env or argv alone."""
     skill = ".agents/skills/repo-skill/SKILL.md"
