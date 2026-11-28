@@ -245,11 +245,15 @@ def practice_tree(root, head, dst, e):
     if dst.exists():
         raise TrainerError(f"{dst} exists; a practice tree is a NEW folder")
     dst.mkdir(parents=True)
-    p = subprocess.Popen(["git", "-C", str(root), "archive", "--format=tar", head], stdout=subprocess.PIPE)
-    with tarfile.open(fileobj=p.stdout, mode="r|") as tar:
-        tar.extractall(dst, filter="data")
-    if p.wait() != 0:
-        raise TrainerError(f"git archive {head} failed in {root}")
+    with subprocess.Popen(["git", "-C", str(root), "archive", "--format=tar", head], stdout=subprocess.PIPE) as p:
+        assert p.stdout is not None
+        with tarfile.open(fileobj=p.stdout, mode="r|") as tar:
+            tar.extractall(dst, filter="data")
+        # Tar stops at its end marker, which can leave Git blocked writing the padded tail to the pipe.
+        while p.stdout.read(64 * 1024):
+            pass
+        if p.wait() != 0:
+            raise TrainerError(f"git archive {head} failed in {root}")
     scrubbed = scrub_worktree(dst, e)
     env = {**os.environ, "GIT_AUTHOR_NAME": "trainer", "GIT_AUTHOR_EMAIL": "trainer@local",
            "GIT_COMMITTER_NAME": "trainer", "GIT_COMMITTER_EMAIL": "trainer@local"}

@@ -426,9 +426,9 @@ def test_practice_archive_drains_pipe_after_tar_end_marker(tmp_path, monkeypatch
                                   str(archive)], **kwargs)
         native_wait = child.wait
 
-        def bounded_wait(timeout=4):
+        def bounded_wait(timeout: float | None = None) -> int:
             try:
-                return native_wait(timeout=timeout)
+                return native_wait(timeout=4 if timeout is None else timeout)
             except subprocess.TimeoutExpired:
                 child.kill()
                 native_wait(timeout=4)
