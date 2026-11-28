@@ -236,7 +236,7 @@ def test_driver_parse_method_and_seat():
 def test_budget_ratio_is_reported_never_a_ceiling():
     rep = uc.budget_d012(70678, 10_000)  # TOW02: limit 3 534
     assert rep["within_D012"] is False and rep["ratio_to_D012"] == round(10_000 / rep["limit_D012"], 3)
-    assert rep["ratio_to_D012"] > 3  # far over budget: still a report line, no refusal [D442]
+    assert rep["ratio_to_D012"] > 2.5  # far over budget: still a report line, no refusal [D442]
     assert uc.budget_d012(None, 5)["within_D012"] is None
 
 
