@@ -1,4 +1,4 @@
-"""#2025: Methods-only Ground output carries a non-delivery marker; `agr package-vpm` refuses it and keeps the
+"""new-case: #2025 Methods-only Ground output carries a non-delivery marker; `agr package-vpm` refuses it and keeps the
 Ground FBX helper's `.placement.json` / `.derivation.json` beside the FBX, outside the ZIP.
 
 Generated fixtures only (the binary Ground FBX of tests/max_tools/test_agr_tools_package.py). No DCC: the Blender
