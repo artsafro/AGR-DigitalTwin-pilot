@@ -1,0 +1,30 @@
+{
+ "card": "#177 t_e9feb3b3",
+ "inputs": {
+  "ELV": {
+   "path": "C:\\Users\\artsafro\\Desktop\\!3D viz\\Dima_Andrew\\3_sreda\\for_ai\\ЭЛВ_ИД_АГР_45-4-25-С_Буклет АГР от 27.01.2025 (1) (1).pdf",
+   "sha256": "49c105275ea56f16f9f281b3586876818215d99544d82644a5aab8e1cfba9545"
+  },
+  "OLY": {
+   "path": "G:\\Мой диск\\AGR-evidence\\151-view-face-transfer\\inputs\\АР.2_ Фасады_29.07.2026.pdf",
+   "sha256": "cdf938e88f3333d4b7e8750f02e424bc02355479613057d48abe38d10f3e6aa0"
+  },
+  "SLK": {
+   "path": "C:\\Users\\artsafro\\Desktop\\!3D viz\\!Weltbau\\Silikatniy_UVK\\Задание на визы Силикатный\\Альбом АГР_Силикатный_ корр. Гранель 08.04.25 (2).pdf",
+   "sha256": "785e4015993482945b704de3ab2fdbfe40307300d222abded319808e3a069131"
+  },
+  "SKO": {
+   "path": "C:\\Users\\artsafro\\Desktop\\!3D viz\\NTR\\14_Skolkovo\\for ai\\02_album\\20226-АГК_Инженерный центр ПАО Сбербанк.pdf",
+   "sha256": "ad37ebc67ec5b819075943cefc26da64c3e0a383ba6dad7efaab9ce2ea405c29"
+  }
+ },
+ "fixture_sha256": "9d58fe728dc8b615f74c7cc18909b1a34a0bacffeb1a71cf4ba577c865352ecb",
+ "runner_sha256": "00fe16ed1a2977eb1be1d995a12ac57354c6768984711014b26666891b6143ba",
+ "pymupdf": "1.28.2",
+ "outputs": {
+  "rows.json": "0195eff069242c80d34a5af712faed13d187bc5f1dcfc0b170e2f05ee00ad449",
+  "summary.json": "fce1e7b231da0de21df593a3b50ac896eb93176e02f320ee675af4972ce79cc0"
+ },
+ "wall_s": 3.488,
+ "status": "finished"
+}

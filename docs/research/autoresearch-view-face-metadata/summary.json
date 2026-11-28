@@ -1,0 +1,135 @@
+{
+ "clean": {
+  "all": {
+   "abstain": 23,
+   "correct": 0,
+   "wrong": 0
+  },
+  "by_pdf": {
+   "ELV": {
+    "abstain": 10,
+    "correct": 0,
+    "wrong": 0
+   },
+   "OLY": {
+    "abstain": 4,
+    "correct": 0,
+    "wrong": 0
+   },
+   "SKO": {
+    "abstain": 4,
+    "correct": 0,
+    "wrong": 0
+   },
+   "SLK": {
+    "abstain": 5,
+    "correct": 0,
+    "wrong": 0
+   }
+  },
+  "coverage_any_record": 7,
+  "coverage_view_name": 1,
+  "reasons": {
+   "name_without_face_token": 1,
+   "no_view_name_record": 22
+  },
+  "scored": 23,
+  "untitled": {
+   "abstain": 5,
+   "correct": 0,
+   "wrong": 0
+  }
+ },
+ "injected": {
+  "all": {
+   "abstain": 21,
+   "correct": 1,
+   "wrong": 1
+  },
+  "by_pdf": {
+   "ELV": {
+    "abstain": 8,
+    "correct": 1,
+    "wrong": 1
+   },
+   "OLY": {
+    "abstain": 4,
+    "correct": 0,
+    "wrong": 0
+   },
+   "SKO": {
+    "abstain": 4,
+    "correct": 0,
+    "wrong": 0
+   },
+   "SLK": {
+    "abstain": 5,
+    "correct": 0,
+    "wrong": 0
+   }
+  },
+  "coverage_any_record": 9,
+  "coverage_view_name": 3,
+  "reasons": {
+   "axis_pair_match": 1,
+   "axis_pair_mismatch": 1,
+   "name_without_face_token": 1,
+   "no_view_name_record": 20
+  },
+  "scored": 23,
+  "untitled": {
+   "abstain": 3,
+   "correct": 1,
+   "wrong": 1
+  }
+ },
+ "injected_check": {
+  "changed_rows": [
+   "p23 frag D-G",
+   "p24 frag 8-9"
+  ],
+  "expected": {
+   "p23 frag D-G": "correct",
+   "p24 frag 8-9": "wrong"
+  },
+  "got": {
+   "p23 frag D-G": "correct",
+   "p24 frag 8-9": "wrong"
+  },
+  "pass": true
+ },
+ "meta": {
+  "ELV": {
+   "creator": "",
+   "ocg": 0,
+   "pages": 42,
+   "producer": "Microsoft: Print To PDF",
+   "tagged": false,
+   "toc": 0
+  },
+  "OLY": {
+   "creator": "PDF24",
+   "ocg": 1877,
+   "pages": 21,
+   "producer": "PDF24",
+   "tagged": true,
+   "toc": 24
+  },
+  "SKO": {
+   "creator": "Microsoft® PowerPoint® LTSC",
+   "ocg": 0,
+   "pages": 26,
+   "producer": "Microsoft® PowerPoint® LTSC",
+   "tagged": true,
+   "toc": 0
+  },
+  "SLK": {
+   "creator": "",
+   "ocg": 2163,
+   "pages": 35,
+   "producer": "PDFTron PDFNet, V9.11787\n",
+   "tagged": false,
+   "toc": 40
+  }
+ }
+}
