@@ -170,6 +170,16 @@ def test_point_a_hair_outside_the_box_does_not_break_the_depth_map():
     assert (nlo >= lo - 1e-12).all() and (nhi <= hi + 1e-12).all()
 
 
+def test_seating_never_writes_its_inputs():
+    boxes = _wall(0.2)
+    lo, hi = _outer(boxes)
+    p = _pts(*boxes)
+    lo0, hi0, p0 = lo.copy(), hi.copy(), p.copy()
+    nlo, _, rep = us.seat_boxes(lo, hi, p, ground_z=0.0)
+    assert rep["moved"] >= 1 and not np.array_equal(nlo, lo0)
+    assert np.array_equal(lo, lo0) and np.array_equal(hi, hi0) and np.array_equal(p, p0)
+
+
 def test_probe_grid_lookup_equals_brute_force():
     """Probe: the bucket lookup returns exactly the points inside the query box (seed 2115, 300 queries)."""
     rng = np.random.default_rng(2115)
