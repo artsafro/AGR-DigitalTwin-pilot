@@ -41,7 +41,9 @@ Card t_12b1fbb1 (standing #179), OBSERVE. Focus 0 (view <-> face map sheet). #20
   AC08 (`ac08.dxf` exploded, 1 insert); a join to a 3D model with ElementIds (no Revit FBX/IFC with ids for KPP1).
 - Receipts: `receipt_E.json` SHA-256 `8f71fe7c4885cd4752ef711ab43e785282a83bda87ee563b9e5c8d18409ac25b`,
   `receipt_D1.json` SHA-256 `a7082f04f0bf549c4c52bada704d937886f6e5d00b55cf700b8b289b379b41a2`
-  (harness SHA-256 prefix `9e120831c76c5dd9`); rows `rows_E.json`, `rows_D1.json` (run 1; runs 2–3 identical).
+  (harness SHA-256 prefix `9e120831c76c5dd9`; runner-written CRLF bytes — Git LF blobs: E
+  `b82e9d34ac8e060695ca21f04750a669c94aa0e00632b1df9ac56bd2625d2942`, D1
+  `a5481a8ce11b488b51ae8943b7fb18cb43d7ae800be964e3e4e5d0eb3fa79844`); rows `rows_E.json`, `rows_D1.json` (run 1; runs 2–3 identical).
   Evidence `G:/Мой диск/AGR-evidence/179-view-face-elementid/` + `SHA256SUMS.txt` (11 files, manifest
   `d2255554b544067d4a950092dfee9d7585e824f38d691f96df5ee788cd443bd0`), incl. the L02 DXF.
 - Replay: `uv run --offline --extra cad python docs/research/autoresearch-view-face-elementid/run.py <new dir> --runs 3 --variant E|D1`
