@@ -546,6 +546,10 @@ with tempfile.TemporaryDirectory() as path:
     (child / 'marker').write_bytes(b'written')
     assert (child / 'marker').read_bytes() == b'written'
 assert not child.exists()
+assert os.environ['AGR_PRACTICE_TMP'] == str(expected)
+if expected.parent.name == 'run with spaces':
+    (expected / 'agr-scratch-config-denied').mkdir()
+    (expected / 'twinqa').mkdir()  # logs are not managed temporary workspaces
 """
     real_run = subprocess.run
 
@@ -568,8 +572,10 @@ assert not child.exists()
         args.out = tmp_path / name
         assert T.cmd_run(args, bank) == 0
         stderr = (args.out / "stderr.txt").read_text(encoding="utf-8")
-        assert json.loads((args.out / "run.json").read_bytes())["exit"] == 0, stderr
-        assert not list((args.out / "tmp").iterdir())
+        receipt = json.loads((args.out / "run.json").read_bytes())
+        assert receipt["exit"] == 0, stderr
+        expected = ["tmp/agr-scratch-config-denied"] if name == "run with spaces" else []
+        assert receipt["leftover_temp_paths"] == expected
     assert {os.environ[k] for k in keys} == {str(inherited)}
     assert not list(inherited.iterdir())
 
