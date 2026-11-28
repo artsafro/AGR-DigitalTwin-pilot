@@ -29,6 +29,7 @@ MARGIN_M = 0.01  # >= the later gap/2 shrink (sqrt(3) * 2 mm) plus float32 read-
 BIN_M = 0.02  # candidate plane bin
 COL_M = 0.1  # depth-map column
 CONTACT_M = 0.02  # ucx_audit contact rule: another piece within 2 cm
+GRID_M = 1.0  # point bucket for the per-box neighbourhood lookup (#2115 case 10)
 FACES = ((0, 1), (0, -1), (1, 1), (1, -1), (2, 1))  # (axis, outward sign); bottoms stay
 
 
@@ -62,6 +63,50 @@ def _contacts(lo: np.ndarray, hi: np.ndarray, contact: float) -> np.ndarray:
     return out
 
 
+class _Grid:
+    """Points bucketed in `cell` m cubes, sorted by bucket: `near(lo, hi)` gives the indices inside [lo, hi]."""
+
+    def __init__(self, pts: np.ndarray, cell: float):
+        self.cell = float(cell)
+        self.org = pts.min(axis=0)
+        ijk = np.floor((pts - self.org) / self.cell).astype(np.int64)
+        self.n = ijk.max(axis=0) + 1
+        key = (ijk[:, 0] * self.n[1] + ijk[:, 1]) * self.n[2] + ijk[:, 2]
+        del ijk
+        order = np.argsort(key, kind="stable")
+        self.key, self.pts = key[order], pts[order]
+
+    def near(self, lo: np.ndarray, hi: np.ndarray) -> np.ndarray:
+        a = np.clip(np.floor((lo - self.org) / self.cell).astype(np.int64), 0, self.n - 1)
+        b = np.clip(np.floor((hi - self.org) / self.cell).astype(np.int64), 0, self.n - 1)
+        ii, jj = np.meshgrid(np.arange(a[0], b[0] + 1), np.arange(a[1], b[1] + 1), indexing="ij")
+        col = (ii.ravel() * self.n[1] + jj.ravel()) * self.n[2]
+        s = np.searchsorted(self.key, col + a[2], side="left")
+        e = np.searchsorted(self.key, col + b[2], side="right")
+        if not (e > s).any():
+            return np.zeros(0, np.int64)
+        idx = np.concatenate([np.arange(x, y) for x, y in zip(s, e) if y > x])
+        p = self.pts[idx]
+        return idx[np.all((p >= lo) & (p <= hi), axis=1)]
+
+
+def _keeps(p, pl, old, new, lo, hi, nb, lo_i, hi_i) -> bool:
+    """True when every point keeps min(new, other) <= max(pl, min(d_i, other)), other = nearest neighbour box.
+
+    `old` = max(pl, d_i): a point with new <= old always keeps it, so neighbour distances are computed only for the
+    rest (#2115: the all-points neighbour loop made case 10 take 19 min).
+    """
+    bad = new > old + 1e-9
+    if not bad.any():
+        return True
+    q, dn = p[bad], new[bad]
+    di = box_distance(q, lo_i, hi_i)
+    other = np.full(len(q), np.inf)
+    for j in nb:
+        other = np.minimum(other, box_distance(q, lo[j], hi[j]))
+    return bool((np.minimum(dn, other) <= np.maximum(pl[bad], np.minimum(di, other)) + 1e-9).all())
+
+
 def _check(lo, hi, pts, ground_z):
     lo, hi, pts = (np.array(x, float) for x in (lo, hi, pts))
     if lo.ndim != 2 or lo.shape[1:] != (3,) or hi.shape != lo.shape or not len(lo):
@@ -81,27 +126,22 @@ def seat_boxes(lo, hi, pts, *, ground_z: float, margin: float = MARGIN_M, min_si
                contact: float = CONTACT_M, tries: int = 4) -> tuple[np.ndarray, np.ndarray, dict]:
     """Seated copies of `lo`, `hi` and a report {faces, moved, contact, refused, max_move_m, moves}."""
     lo, hi, pts = _check(lo, hi, pts, ground_z)
-    lim = limit_m(pts[:, 2], ground_z) - margin
     reach = TOL_M + 2 * margin
-    order = np.argsort(pts[:, 0], kind="stable")
-    xs, ps, ls = pts[order, 0], pts[order], lim[order]
+    grid = _Grid(pts, GRID_M)
+    lim_all = limit_m(grid.pts[:, 2], ground_z) - margin
     touch = _contacts(lo, hi, contact)
     rep = {"faces": 0, "moved": 0, "contact": int(touch.sum()), "refused": 0, "max_move_m": 0.0,
            "rule": "D441: exposed side / top faces onto the main plane; model may stand out <= R12 0.3 m "
                    f"(< {PED_H_M:g} m above the model bottom) / R13 1 m"}
     for i in range(len(lo)):
-        a0, a1 = np.searchsorted(xs, [lo[i, 0] - reach, hi[i, 0] + reach])
-        p, pl = ps[a0:a1], ls[a0:a1]
-        if not len(p):
+        idx = grid.near(lo[i] - reach, hi[i] + reach)
+        if not len(idx):
             continue
-        keep = np.all((p >= lo[i] - reach) & (p <= hi[i] + reach), axis=1)
-        p, pl = p[keep], pl[keep]
+        p, pl = grid.pts[idx], lim_all[idx]
         # the other boxes near this one: a point covered by them does not depend on this box
         nb = np.all((lo <= hi[i] + 2 * reach) & (hi >= lo[i] - 2 * reach), axis=1)
         nb[i] = False
-        other = np.full(len(p), np.inf)
-        for j in np.flatnonzero(nb):
-            other = np.minimum(other, box_distance(p, lo[j], hi[j]))
+        nb = np.flatnonzero(nb)
         for f, (a, s) in enumerate(FACES):
             if touch[i, f]:
                 continue
@@ -113,8 +153,9 @@ def seat_boxes(lo, hi, pts, *, ground_z: float, margin: float = MARGIN_M, min_si
             face = hi[i, a] if s > 0 else lo[i, a]
             depth = np.maximum(0.0, s * (face - q[:, a]))
             u, w = [x for x in range(3) if x != a]
-            cu = np.floor((q[:, u] - lo[i, u]) / COL_M).astype(np.int64)
-            cw = np.floor((q[:, w] - lo[i, w]) / COL_M).astype(np.int64)
+            # a point up to 1e-6 outside the box counts as inside: clip its column to 0 (case 04 IndexError)
+            cu = np.maximum(np.floor((q[:, u] - lo[i, u]) / COL_M).astype(np.int64), 0)
+            cw = np.maximum(np.floor((q[:, w] - lo[i, w]) / COL_M).astype(np.int64), 0)
             col = cu * (int(cw.max()) + 1) + cw
             front = np.full(int(col.max()) + 1, np.inf)
             np.minimum.at(front, col, depth)
@@ -124,8 +165,7 @@ def seat_boxes(lo, hi, pts, *, ground_z: float, margin: float = MARGIN_M, min_si
             here = counts[0]
             room = (hi[i, a] - lo[i, a]) - min_side
             cands = [b for b in np.argsort(-counts[1:], kind="stable") + 1 if counts[b] > here][:tries]
-            before = np.minimum(box_distance(p, lo[i], hi[i]), other)
-            bound = np.maximum(pl, before)
+            old = np.maximum(pl, box_distance(p, lo[i], hi[i])) if cands else None
             for b in cands:
                 d = float(front[k == b].min())  # the plane through the plane's front-most column
                 if not 0 < d <= room:
@@ -135,7 +175,7 @@ def seat_boxes(lo, hi, pts, *, ground_z: float, margin: float = MARGIN_M, min_si
                     nhi[a] -= d
                 else:
                     nlo[a] += d
-                if (np.minimum(box_distance(p, nlo, nhi), other) <= bound + 1e-9).all():
+                if _keeps(p, pl, old, box_distance(p, nlo, nhi), lo, hi, nb, lo[i], hi[i]):
                     lo[i], hi[i] = nlo, nhi
                     rep["moved"] += 1
                     rep["max_move_m"] = max(rep["max_move_m"], round(d, 4))

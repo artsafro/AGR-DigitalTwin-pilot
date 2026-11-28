@@ -158,6 +158,28 @@ def test_probe_seating_only_shrinks_and_keeps_r12_r13_brute_force():
         assert (after <= np.maximum(lim, before) + 1e-9).all()
 
 
+def test_point_a_hair_outside_the_box_does_not_break_the_depth_map():
+    """Case 04 regression: a point up to 1e-6 outside a thin box counted as inside gave column -1
+    (`IndexError: index -3 is out of bounds`) or silently wrapped to another column."""
+    lo, hi = np.array([[0.0, 0.0, 0.0]]), np.array([[0.08, 0.08, 1.0]])
+    p = np.vstack([_pts(((0, 0, 0), (0.08, 0.08, 1.0)), spacing=0.02), [[-5e-7, -5e-7, 0.5]]])
+    nlo, nhi, _ = us.seat_boxes(lo, hi, p, ground_z=0.0)
+    assert (nlo >= lo - 1e-12).all() and (nhi <= hi + 1e-12).all()
+
+
+def test_probe_grid_lookup_equals_brute_force():
+    """Probe: the bucket lookup returns exactly the points inside the query box (seed 2115, 300 queries)."""
+    rng = np.random.default_rng(2115)
+    pts = rng.uniform(-3, 7, (20000, 3))
+    g = us._Grid(pts, us.GRID_M)
+    for _ in range(300):
+        a = rng.uniform(-5, 8, 3)
+        b = a + rng.uniform(0, 4, 3)
+        got = np.sort(g.pts[g.near(a, b)], axis=0)
+        want = np.sort(pts[np.all((pts >= a) & (pts <= b), axis=1)], axis=0)
+        assert np.array_equal(got, want)
+
+
 @pytest.mark.parametrize("bad", ["empty", "nan_pt", "nan_box", "flat_box", "shape", "ground_inf"])
 def test_seat_fails_closed(bad):
     lo, hi = np.array([[0.0, 0, 0]]), np.array([[1.0, 1, 1]])
