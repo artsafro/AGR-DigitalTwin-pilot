@@ -1,42 +1,202 @@
-"""new-case: Ground exporter must preserve an explicit source CRS label, without numeric transforms."""
+"""new-case: Ground CRS declarations do not change geometry or promote a relative frame."""
+import itertools
 import json
+import os
+import runpy
 import subprocess
+import sys
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 import pytest
 
+from adapters.max.agr_tools import export_meta
+from dt_ai.placement.site import SpecError, bound_readback
+from tools.blender import ground_readback_match as match
+from tools.methods import methods_metrics
+from tools.methods.ground import build_variant as driver
 
-@pytest.mark.parametrize('crs', ['DWG WCS metres; CRS unspecified', 'SYNTHETIC_LOCAL', 'MSK-77', None])
-def test_ground_export_coordinate_label(tmp_path, crs):
-    blender = Path('C:/Program Files/Blender Foundation/Blender 5.1/blender.exe')
-    if not blender.exists():
-        pytest.skip('Blender 5.1.2 required')
-    mesh = dict(verts=[[10, 20, 169.65], [12, 20, 171.05], [10, 22, 170.0]], faces=[[0, 1, 2]],
-                slots=['Tile'], mat=[0], level=[0], uv=[[[0, 0], [1, 0], [0, 1]]])
-    source, target = tmp_path/'mesh.json', tmp_path/'mesh.fbx'
-    source.write_text(json.dumps(mesh))
-    args = [str(blender), '--background', '--factory-startup', '--threads', '1',
-            '--python-exit-code', '1', '--python', 'tools/blender/ground_json_to_fbx.py',
-            '--', 'build', str(source), str(target), 'Synthetic']
-    if crs:
-        args.append(crs)
-    run = subprocess.run(args, capture_output=True, text=True)
-    if crs == 'DWG WCS metres; CRS unspecified':
-        assert run.returncode != 0
-        assert not target.exists() and not Path(str(target)+'.placement.json').exists()
-        return
-    assert run.returncode == 0, run.stdout + run.stderr
-    shared = Path(str(target) + '.export_meta.json')
-    assert shared.is_file(), 'shared Ground exporter metadata missing'
-    exported_meta = json.loads(shared.read_text(encoding='utf-8'))
-    assert exported_meta['h_otn_model_max_z_m'] == pytest.approx(171.05)
-    meta = json.loads(Path(str(target)+'.placement.json').read_text())
-    assert meta['crs'] == (crs or 'MSK-77')
-    assert meta['origin_msk77_xyz'] == [11, 21, 0]
-    assert json.loads(source.read_text()) == mesh
-    report = tmp_path / 'readback.json'
-    check = subprocess.run(args[:args.index('--') + 1] +
-        ['readback', str(target), str(source), str(report)], capture_output=True, text=True)
-    assert check.returncode == 0, check.stdout + check.stderr
-    facts = json.loads(report.read_text())
-    assert facts['world_bbox']['z'] == pytest.approx([169.65, 171.05], abs=0.0001)
+ROOT = Path(__file__).resolve().parents[1]
+EXPORTER = ROOT / 'tools/blender/ground_json_to_fbx.py'
+MESH = dict(verts=[[10, 20, 169.65], [12, 20, 171.05], [10, 22, 170.0]], faces=[[0, 1, 2]],
+            slots=['Tile'], mat=[0], level=[0], uv=[[[0, 0], [1, 0], [0, 1]]])
+PIVOT = [11, 21, 0]
+LOCAL = [[-1, -1, 169.65], [1, -1, 171.05], [-1, 1, 170.0]]
+UNKNOWN = 'UNVERIFIED'
+REL = 'mesh_xyz = msk77_xyz - origin_msk77_xyz'
+
+
+def _json(path, data):
+    path.write_text(json.dumps(data), encoding='utf-8')
+    return path
+
+
+def _side(fbx):
+    return fbx.with_suffix('.fbx.placement.json')
+
+
+@pytest.fixture
+def launch(monkeypatch):
+    """Run the real script and CLI, replacing just DCC modules and FBX serialization."""
+    bpy = MagicMock()
+
+    def export(filepath, **_):
+        points, _, _ = bpy.data.meshes.new.return_value.from_pydata.call_args.args
+        _json(Path(filepath), points)
+        return {'FINISHED'}
+
+    bpy.ops.export_scene.fbx.side_effect = export
+
+    def invoke(*args):
+        with monkeypatch.context() as m:
+            m.setitem(sys.modules, 'bpy', bpy)
+            m.setitem(sys.modules, 'bmesh', MagicMock())
+            m.setitem(sys.modules, 'mathutils', SimpleNamespace(Vector=tuple))
+            m.setattr(sys, 'argv', ['blender', '--', *map(str, args)])
+            m.setattr(sys, 'path', list(sys.path))
+            runpy.run_path(str(EXPORTER), run_name='__main__')
+        return bpy
+
+    return invoke
+
+
+def _placement(target):
+    return match.load_placement(str(_side(target)), export_meta._sha256(target), str(target))
+
+
+def _report(tmp_path, target, placement):
+    return _json(tmp_path / 'readback.json', {'fbx_sha256': export_meta._sha256(target), 'placement': placement,
+                                             'placement_offset': placement['offset']})
+
+
+@pytest.mark.parametrize('args, label, status', [
+    ((), UNKNOWN, 'unverified_crs'), (('SYNTHETIC_LOCAL',), 'SYNTHETIC_LOCAL', 'recorded'),
+    (('MSK-77',), 'MSK-77', 'recorded'),
+])
+def test_ground_export_coordinate_label(tmp_path, launch, args, label, status):
+    source, target = _json(tmp_path / 'mesh.json', MESH), tmp_path / 'SM_X_Ground.fbx'
+    launch('build', source, target, 'X', *args)
+    record = json.loads(_side(target).read_text())
+    print(f'argv=build <mesh> <fbx> X {" ".join(args)}; crs={record["crs"]}; '
+          f'origin={record["origin_msk77_xyz"]}; crs_explicit={record.get("crs_explicit")}')
+    assert record['crs'] == label and record['origin_msk77_xyz'] == PIVOT
+    assert json.loads(target.read_text()) == LOCAL and json.loads(source.read_text()) == MESH
+    assert export_meta.load_meta(str(target) + '.export_meta.json')['h_otn_model_max_z_m'] == 171.05
+    assert record.get('crs_explicit') is (True if args else None)
+    facts = _placement(target)
+    assert facts['status'] == status
+    if args:
+        assert bound_readback(_report(tmp_path, target, facts), target, 'test')['offset'] == PIVOT
+
+
+@pytest.mark.parametrize('label', ['DWG WCS metres; CRS unspecified', '', 'msk-77', 'WGS84', UNKNOWN])
+def test_export_refuses_unsupported_explicit_label(tmp_path, launch, label):
+    src = _json(tmp_path / 'mesh.json', MESH)
+    with pytest.raises(ValueError, match='unsupported crs'):
+        launch('build', src, tmp_path / 'mesh.fbx', 'X', label)
+    assert list(tmp_path.iterdir()) == [src]
+
+
+@pytest.mark.parametrize('variant', ['builder', 'builder-methods-only', 'cdt', 'bgrid'])
+def test_methods_build_without_crs_evidence(tmp_path, monkeypatch, launch, variant):
+    adapter = _json(tmp_path / 'adapter.json', {})
+    out = tmp_path / 'out'
+    target = out / 'SM_X_Ground.fbx'
+    calls = []
+
+    def blender(script, *argv):
+        assert script == EXPORTER
+        calls.append(argv)
+        launch(*argv)
+        return subprocess.CompletedProcess(argv, 0, '', '')
+
+    monkeypatch.setattr(driver, '_blender', blender)
+    monkeypatch.setattr(driver, 'build_mesh', lambda *args: (_json(args[-1] / 'mesh.json', MESH), {}))
+    assert driver.main([variant, str(adapter), '--cell', '1', '--out', str(out), '--address', 'X']) == 0
+    methods_only = variant == 'builder-methods-only'
+    flags = ['--methods-only'] if methods_only else []
+    assert calls == [('build', str(out / 'work/mesh.json'), str(target), 'X', *flags)]
+    record = json.loads(_side(target).read_text())
+    print(f'Methods {variant}: build <mesh> <fbx> X {flags}; crs={record["crs"]}; origin={record["origin_msk77_xyz"]}')
+    assert record['crs'] == UNKNOWN
+    assert (export_meta.load_meta(str(target) + '.export_meta.json').get('delivery') is False) is methods_only
+    offset, reason = methods_metrics.placement_offset(target)
+    assert offset.tolist() == PIVOT and reason is None
+    assert (json.loads(target.read_text()) + offset).tolist() == MESH['verts']
+    readback = _placement(target)
+    assert readback['status'] == 'unverified_crs' and readback['offset'] is None
+    with pytest.raises(SpecError, match='unverified_crs'):
+        bound_readback(_report(tmp_path, target, readback), target, 'test')
+
+
+@pytest.mark.parametrize('case', ['origin-only', 'old-msk-77', 'old-msk-77-bound', 'old-dwg'])
+def test_legacy_placement_is_not_crs_evidence(tmp_path, launch, case):
+    source, target = _json(tmp_path / 'mesh.json', MESH), tmp_path / 'SM_X_Ground.fbx'
+    launch('build', source, target, 'X', 'MSK-77')
+    path = _side(target)
+    record = json.loads(path.read_text())
+    record.pop('crs_explicit', None)
+    if case == 'origin-only':
+        record = {'origin_msk77_xyz': PIVOT, REL: True, 'note': 'old MSK-77 export'}
+    elif case == 'old-dwg':
+        record['crs'] = 'DWG WCS metres; CRS unspecified by user, no transform'
+    elif case == 'old-msk-77-bound':
+        record['fbx_sha256'] = export_meta._sha256(target)
+    _json(path, record)
+    original = path.read_bytes()
+    readback = _placement(target)
+    assert readback['status'] == ('invalid' if case == 'origin-only' else 'unverified_crs')
+    assert readback['offset'] is None
+    assert methods_metrics.placement_offset(target)[0].tolist() == PIVOT
+    report = _report(tmp_path, target, {'status': 'recorded', 'offset': PIVOT})  # old/forged status
+    with pytest.raises(SpecError, match='receipt beside the chosen FBX'):
+        bound_readback(report, target, 'test')
+    assert path.read_bytes() == original
+
+
+def test_crs_receipt_matrix(tmp_path):
+    """Exhaust 60 cases, interleaving refusals with valid rows."""
+    target = tmp_path / 'SM_X_Ground.fbx'
+    target.write_bytes(b'stub FBX')
+    digest = export_meta._sha256(target)
+    labels = ['MSK-77', 'SYNTHETIC_LOCAL', UNKNOWN, '', 'WGS84', 'msk-77']
+    accepted = {('MSK-77', True), ('SYNTHETIC_LOCAL', True), ('SYNTHETIC_LOCAL', None)}
+    relative = {('MSK-77', None), (UNKNOWN, None)}
+    for label, marker, sha in itertools.product(labels, [None, True, False, 1, 'true'], [digest, 'f' * 64]):
+        payload = {'fbx': str(target), 'crs': label, REL: True, 'origin_msk77_xyz': PIVOT,
+                   'object_location': [0, 0, 0], 'fbx_sha256': sha}
+        if marker is not None:
+            payload['crs_explicit'] = marker
+        _json(_side(target), payload)
+        facts = _placement(target)
+        key = (label, marker)
+        expected = 'invalid'
+        if sha == digest and type(marker) is not int:
+            expected = 'recorded' if key in accepted else 'unverified_crs' if key in relative else 'invalid'
+        assert facts['status'] == expected, (payload, facts)
+        assert facts['offset'] == (PIVOT if expected == 'recorded' else None)
+
+
+@pytest.mark.parametrize('verts', [[], [[0, 0]], [[0, 0, float('nan')]], [[float('inf'), 0, 0]],
+                                   [[1e308, 0, 0], [1.1e308, 0, 0], [1e308, 1, 0]]])
+def test_invalid_vertices_refused_before_export(tmp_path, launch, verts):
+    source = _json(tmp_path / 'mesh.json', dict(MESH, verts=verts))
+    with pytest.raises(ValueError, match='finite'):
+        launch('build', source, tmp_path / 'mesh.fbx', 'X')
+    assert list(tmp_path.iterdir()) == [source]
+
+
+@pytest.mark.parametrize('collision', ['same', 'fbx-link', 'placement-link', 'metadata-link', 'partial'])
+def test_export_protects_input_and_partial(tmp_path, launch, collision):
+    target = tmp_path / 'mesh.fbx'
+    source = _json(target if collision == 'same' else tmp_path / 'mesh.json', MESH)
+    if collision in ('fbx-link', 'placement-link', 'metadata-link'):
+        os.link(source, {'fbx-link': target, 'placement-link': _side(target),
+                         'metadata-link': Path(str(target) + '.export_meta.json')}[collision])
+    if collision == 'partial':
+        Path(str(target) + '.derivation.json.partial').write_bytes(b'foreign partial')
+    before = {p: p.read_bytes() for p in tmp_path.iterdir()}
+    with pytest.raises((ValueError, SystemExit), match='alias|already exists|is the input mesh JSON|overwrite'):
+        launch('build', source, target, 'X')
+    assert {p: p.read_bytes() for p in tmp_path.iterdir()} == before
