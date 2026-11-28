@@ -1,0 +1,59 @@
+{
+  "card": "t_0a823f24 (standing #175)",
+  "pdf_dir": "C:/Users/artsafro/Desktop/!3D viz/!А101/54_shelkovskaya/Щелковская НПМ",
+  "pdfs_sha256": {
+    "1": "267395814b56f4322c8cabd7bddef095f9949555e7ad6a1159c5f42e2b29d565",
+    "2": "304aa3ec170a79d4df2eb634debcd796c02b99226f6f194c781ffb82fce9b563",
+    "3": "d0bf10194128f61e5dbbaddb7cda930ffac9a511e91f2b0f16229daf7d304a43",
+    "4": "8ab03a87b3ea0bf180513943f8caba1a6fd3e04182899e1b1b8cb747081a3956",
+    "5": "260459fae56a5630325000bda954f91d94ff6fb75770ec580b89836fa7e029f9",
+    "6": "f0e717bf4f332c9868ec1510f56d8b89af14fb457582ca05ff7d1c0b16e09d7f",
+    "7": "e736487f7c9930db6db754a1bd4f879bbb008940452ed0e8c7e74594b878fe6f",
+    "8": "817a2528a9781046078aba6ab16a433087b12930f7f5d15f75e4f3ea99db1abe",
+    "A": "32807b922763eff94869a10f9f99334fbb71e491c26fd8fcc4ddf5c7f6047d7a",
+    "B": "72a6d5ffea64f57c162fd8bafc23add9d74556c765ebbba09833bb517f0fd6cf",
+    "C": "11a4fb02344cfeeedde3896e8b6f9310c6faee02898c5b4d45aefe21384612c0",
+    "D": "1fc7e4fa98f8509c84e3fe000ffb2d58f86292ec6a19731b835fd4dc982c6ce8",
+    "E": "685f7409958615ac394879c8551ffb8e00061c3ef34cd15400b66135608f2871",
+    "F": "a6d5ebb43aaa84ba4e1f433b90cb721a51941f183c27e6febc6ea6b9119632ee",
+    "G": "0ed39454250f83f87b718fd904c42f7d05ba7d95480eb3bb2959e8586b734c35",
+    "H": "8470228a052e335805fe93919b58a4650b7603134d37a2432b200baee030b82d"
+  },
+  "models": {
+    "L": {"path": "C:/Users/artsafro/Desktop/!3D viz/!А101/54_shelkovskaya/Blender/0406_ShelkovskoeShosse_Vl_17_19/0406_ShelkovskoeShosse_Vl_17_19_01.fbx",
+          "sha256": "c18066a846d944fa9624180252aa1be8590d98381c6cce2dfafb6efe02b79393", "expected_objects": 3,
+          "faces_az": [0, 90, 180, 270]},
+    "R": {"path": "C:/Users/artsafro/Desktop/!3D viz/!А101/54_shelkovskaya/Blender/0406_ShelkovskoeShosse_Vl_17_19/0406_ShelkovskoeShosse_Vl_17_19_02.fbx",
+          "sha256": "ed15c9edb4bb4a7981d428d6c2dce9e0ba979f0cae9dc44d30486e1fc1593d0c", "expected_objects": 2,
+          "faces_az": [24.8, 114.8, 204.8, 294.8]}
+  },
+  "blender": {
+    "path": "C:/Program Files/Blender Foundation/Blender 4.4/blender.exe",
+    "sha256": "fd21f4b9f9e7ae317d5bb7f27eada83aab3952cb27e245d0e3f8ab810eb277b5"
+  },
+  "upstream": {
+    "rays.py": {"rev": "38f7d95ee54a677ac744c0148fb1fce33b06d9d3", "path": "docs/research/autoresearch-view-face-harness/rays.py", "sha256": "7d9e96b4565607132b0cdb656d417e0673ef25eb6cd7926f62c4a9b5b9df74b0"},
+    "score.py": {"rev": "ab33b7e4249f41232501d0c05534bd2793a15358", "path": "docs/research/autoresearch-view-face-2d/score.py", "sha256": "4aa0e532ac1bfabd2edad48f2ac4c66277239c53e29b6e73646b5845f4e662e2"}
+  },
+  "res_m": 0.2,
+  "slack_m": 0.6,
+  "decision": {"min_score": 0.30, "margin": 0.10},
+  "white_luma": 0.93,
+  "edge_rule": "per candidate: box = all pixels with luma/255 < 0.93 (bbox); scale px/m = box height / candidate occupied model height; luma resampled with Image.BOX to res_m; Sobel magnitude (3x3, /8); edge = magnitude > 85th percentile of the view's magnitudes",
+  "partials": {"fractions": [0.4], "positions": [0.0, 0.5, 1.0]},
+  "gt": {
+    "rule": "tower identity from storey count (window-row period) and footprint aspect; exact face only where the podium side decides it; frozen before any score",
+    "views": {
+      "1": {"in_model": false}, "2": {"in_model": false}, "3": {"in_model": false}, "4": {"in_model": false},
+      "5": {"in_model": false}, "6": {"in_model": false}, "7": {"in_model": false}, "8": {"in_model": false},
+      "A": {"in_model": true, "pair": ["L090", "L270"], "exact": "L270"},
+      "B": {"in_model": true, "pair": ["L000", "L180"], "exact": null},
+      "C": {"in_model": true, "pair": ["L090", "L270"], "exact": "L090"},
+      "D": {"in_model": true, "pair": ["L000", "L180"], "exact": null},
+      "E": {"in_model": true, "pair": ["R115", "R295"], "exact": null},
+      "F": {"in_model": true, "pair": ["R025", "R205"], "exact": null},
+      "G": {"in_model": true, "pair": ["R115", "R295"], "exact": null},
+      "H": {"in_model": true, "pair": ["R025", "R205"], "exact": null}
+    }
+  }
+}
