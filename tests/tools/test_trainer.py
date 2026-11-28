@@ -451,6 +451,8 @@ def test_g22_practice_lists_verified_finish_reference(tmp_path):
     source = Path(supplement["path"])
     assert supplement["sha256"] == "aad6961a0eec679ca2c355f86122b890b09a42fd10e387f72933e3d2b7195cc8"
     assert f"{source.name}  sha256 {supplement['sha256']}" in text
+    assert "nine typical floors" in text and "5.30 to 32.30 m" in text
+    assert "Exclude the non-typical base and top" in text
     assert "gate1=practice-self" in text and "bm12=practice-self" in text
     assert T.proxy_pack(task)["answers"] == []
 
