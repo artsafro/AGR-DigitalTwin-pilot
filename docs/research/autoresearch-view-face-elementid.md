@@ -4,7 +4,57 @@ Card t_12b1fbb1 (standing #179), OBSERVE. Focus 0 (view <-> face map sheet). #20
 
 ## Резюме (по-русски)
 
-_Заполняется после замера (раздел «Результат»)._
+**Гипотеза H179 опровергнута (OBSERVE, ничего не принимается).** Новый, ранее не замеренный признак: при экспорте
+листов Revit в DWG каждый блок называется `<семейство>-<ElementId>-<имя вида>`. Имя вида (= заголовок) скрыто;
+метод соединяет ElementId элементов на фасаде с теми же ElementId на плане (L03) и по паре «x на фасаде ↔ точка
+на плане» восстанавливает направление вида. На КПП1 (L01 + L02, 10 кластеров видов, 90 обрезков) замороженный
+метод E: полные виды 2/10 верно, 0 ошибок, 8 отказов; обрезки 1/90 верно, 0 ошибок; все 30 возмущений
+(зеркало / перемешанные id / чужие id) — отказ. Порог гипотезы (≥ 7/8 полных и ≥ 50/72 обрезков) не достигнут.
+Диагностика D1 (фиксированный масштаб, голосование по 4 граням) даёт те же 2/10 и 1/90 при 0 ошибок, но на всех
+6 полных видах с явным победителем побеждает верная грань; мешает шум: план показывает символ элемента, а не его
+фасадную проекцию (≈ 40 % пар вне полосы 600 мм), а в обрезках победитель неверен в 14 из 35 случаев.
+Попутное наблюдение (не замер метода): во всех 10 кластерах суффикс имени блока даёт имя вида Revit
+(L02 — с осями «Ф_1-4»), то есть для DWG из Revit заголовок вида восстанавливается даже без подписи на листе.
+Рекомендация для шага «view↔face map sheet»: для DWG из Revit сначала читать имя вида из суффиксов блоков
+(детерминированно, отказ при отсутствии осевого/сторонного токена); соединение по ElementId — только как
+подтверждение направления полного вида, не для фрагментов; для фрагментов нужен 3D-источник с ElementId
+(Revit FBX/IFC), а не символы плана.
+
+## Result (3 fresh runs per variant, byte-identical payloads)
+
+| variant | full correct/wrong/abstain | crops c/w/a | mirror / shuffle / foreign | wall median, spread |
+|---|---|---|---|---|
+| E (frozen) | 2 / 0 / 8 | 1 / 0 / 89 | 10/10, 10/10, 10/10 abstain (side gate exercised 3) | 9.127 s, 0.518 s |
+| D1 (diagnostic) | 2 / 0 / 8 | 1 / 0 / 89 | 10/10, 10/10, 10/10 abstain (side gate exercised 2) | 8.686 s, 1.304 s |
+
+- **H179: refuted** (bound >= 7/8 full and >= 50/72 crops; got 2/10 and 1/90). 0 wrong on all clean cases.
+- Views: the 3000 mm gap rule split `А-В` into two clusters on both sheets (21+60 and 23+57 inserts), so 10 full
+  views instead of 8; purity 1.0 everywhere. Plan join: 80 numeric ids on the main L03 plan view; 15–27 joined pairs
+  on the long views, 3–6 on `А-В`.
+- E failure mode: free 3-parameter RANSAC accepts degenerate consensus sets (scale 0.03–1.58) — `fit_gate` 6/8.
+  Where it answers (`1-4` on both sheets) scale 1.0003–1.0056, median residual 12–25 mm.
+- D1 diagnostic (post-hoc counts on its rows, not a keep): strict argmax = truth on 6/6 full views with a winner
+  (margins 0.27–0.52), 3 ties (`А-В`), 1 without pairs; crops strict argmax 21 truth / 14 other / 22 ties /
+  33 no vote. Mirrors put the argmax on the opposite face in 7/10 (side gate refuses); the `foreign` control is not
+  clean — ElementId+1 is often a sibling element created next to it (3/10 strict winners).
+- **Not measured:** real untitled fragments (KPP1 has none; Sokolniki held out, #2001 OPEN); PDF albums (no ids);
+  AC08 (`ac08.dxf` exploded, 1 insert); a join to a 3D model with ElementIds (no Revit FBX/IFC with ids for KPP1).
+- Receipts: `receipt_E.json` SHA-256 `8f71fe7c4885cd4752ef711ab43e785282a83bda87ee563b9e5c8d18409ac25b`,
+  `receipt_D1.json` SHA-256 `a7082f04f0bf549c4c52bada704d937886f6e5d00b55cf700b8b289b379b41a2`
+  (harness SHA-256 prefix `9e120831c76c5dd9`); rows `rows_E.json`, `rows_D1.json` (run 1; runs 2–3 identical).
+  Evidence `G:/Мой диск/AGR-evidence/179-view-face-elementid/` + `SHA256SUMS.txt` (11 files, manifest
+  `d2255554b544067d4a950092dfee9d7585e824f38d691f96df5ee788cd443bd0`), incl. the L02 DXF.
+- Replay: `uv run --offline --extra cad python docs/research/autoresearch-view-face-elementid/run.py <new dir> --runs 3 --variant E|D1`
+  (preflight checks the three DXF hashes; replay limited off the pilot host). A first E series before the D1 code was
+  added (`C:/x/ev_t_12b1fbb1/r1`) gave the same payload `05f6ce595c142c14…` x3.
+
+## Next
+
+1. Join DWG ElementIds to a **3D** source with ElementIds (Revit FBX/IFC of a project that also has a Revit DWG
+   elevation sheet) and use the element's 3D bbox centre — removes the plan-symbol noise that sank crops.
+2. Measure the DWG block-suffix view name as a cue on a second Revit-DWG album with untitled fragments
+   (coverage + axis/side token rate), with a swapped-name control (#177 showed names are not self-verifying).
+3. Sokolniki blind STOP 04 transfer after #2001 closes.
 
 ## Why this cue
 
@@ -74,6 +124,6 @@ share >= 0.6, share minus runner-up share >= 0.2, and the same side gate; else a
 perturbations and inputs; 3 fresh runs; `--variant D1`. D1 is a diagnostic for the next card's contract — a
 positive D1 is `inconclusive` for H179, not a keep.
 
-## Result
+## Result details
 
-_Pending._
+See «Result (3 fresh runs per variant …)» above.

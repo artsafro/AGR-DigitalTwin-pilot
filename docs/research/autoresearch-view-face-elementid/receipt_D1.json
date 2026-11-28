@@ -1,0 +1,435 @@
+{
+ "schema": "view-face-elementid-receipt/1",
+ "card": "t_12b1fbb1 (#179)",
+ "variant": "D1",
+ "harness_sha256": "9e120831c76c5dd9652b11e84a9558f65d23482482b68c70914cd1a265a58a72",
+ "inputs": {
+  "L01": {
+   "path": "C:/x/kpp1/r1209/dxf/L01.dxf",
+   "sha256": "f2b6dda8e93ad7d692efbeed78520bdb2bfd981d078c06a413f64bd687006111"
+  },
+  "L02": {
+   "path": "C:/x/ev_t_12b1fbb1/dxf/L02.dxf",
+   "sha256": "59977aea4a5fa4f4433e2531ca0fca4208020e6d34ea63587d5e21e5663e2c9d"
+  },
+  "L03": {
+   "path": "C:/x/kpp1/r1209/dxf/L03.dxf",
+   "sha256": "72f9397e6d924c0595379464ff70505208730952f94fbcbe13e9751af8910406"
+  }
+ },
+ "identical_payloads": true,
+ "wall_s": {
+  "median": 8.686,
+  "spread": 1.304
+ },
+ "series": [
+  {
+   "run": 1,
+   "payload_sha256": "2f3da7168c2d9e8229e686fbafbfbcbbcabbe31b454eb750d079f76948093f0e",
+   "parse_s": 8.153,
+   "total_s": 8.159,
+   "plan_ids": 80,
+   "plan_centre": [
+    41745.6,
+    2442.4
+   ],
+   "views": [
+    {
+     "sheet": "L01",
+     "label": "1-4",
+     "truth": 270,
+     "purity": 1.0,
+     "n": 212
+    },
+    {
+     "sheet": "L01",
+     "label": "4-1",
+     "truth": 90,
+     "purity": 1.0,
+     "n": 154
+    },
+    {
+     "sheet": "L01",
+     "label": "В-А",
+     "truth": 180,
+     "purity": 1.0,
+     "n": 88
+    },
+    {
+     "sheet": "L01",
+     "label": "А-В",
+     "truth": 0,
+     "purity": 1.0,
+     "n": 21
+    },
+    {
+     "sheet": "L01",
+     "label": "А-В",
+     "truth": 0,
+     "purity": 1.0,
+     "n": 60
+    },
+    {
+     "sheet": "L02",
+     "label": "1-4",
+     "truth": 270,
+     "purity": 1.0,
+     "n": 210
+    },
+    {
+     "sheet": "L02",
+     "label": "4-1",
+     "truth": 90,
+     "purity": 1.0,
+     "n": 156
+    },
+    {
+     "sheet": "L02",
+     "label": "А-В",
+     "truth": 0,
+     "purity": 1.0,
+     "n": 23
+    },
+    {
+     "sheet": "L02",
+     "label": "А-В",
+     "truth": 0,
+     "purity": 1.0,
+     "n": 57
+    },
+    {
+     "sheet": "L02",
+     "label": "В-А",
+     "truth": 180,
+     "purity": 1.0,
+     "n": 88
+    }
+   ],
+   "summary": {
+    "L01.crop": {
+     "abstain": 45
+    },
+    "L01.foreign": {
+     "abstain": 5
+    },
+    "L01.full": {
+     "correct": 1,
+     "abstain": 4
+    },
+    "L01.mirror": {
+     "abstain": 5
+    },
+    "L01.shuffle": {
+     "abstain": 5
+    },
+    "L02.crop": {
+     "abstain": 44,
+     "correct": 1
+    },
+    "L02.foreign": {
+     "abstain": 5
+    },
+    "L02.full": {
+     "correct": 1,
+     "abstain": 4
+    },
+    "L02.mirror": {
+     "abstain": 5
+    },
+    "L02.shuffle": {
+     "abstain": 5
+    },
+    "all.crop": {
+     "abstain": 89,
+     "correct": 1
+    },
+    "all.foreign": {
+     "abstain": 10
+    },
+    "all.full": {
+     "correct": 2,
+     "abstain": 8
+    },
+    "all.mirror": {
+     "abstain": 10,
+     "exercised_side_gate": 2
+    },
+    "all.shuffle": {
+     "abstain": 10
+    }
+   }
+  },
+  {
+   "run": 2,
+   "payload_sha256": "2f3da7168c2d9e8229e686fbafbfbcbbcabbe31b454eb750d079f76948093f0e",
+   "parse_s": 8.681,
+   "total_s": 8.686,
+   "plan_ids": 80,
+   "plan_centre": [
+    41745.6,
+    2442.4
+   ],
+   "views": [
+    {
+     "sheet": "L01",
+     "label": "1-4",
+     "truth": 270,
+     "purity": 1.0,
+     "n": 212
+    },
+    {
+     "sheet": "L01",
+     "label": "4-1",
+     "truth": 90,
+     "purity": 1.0,
+     "n": 154
+    },
+    {
+     "sheet": "L01",
+     "label": "В-А",
+     "truth": 180,
+     "purity": 1.0,
+     "n": 88
+    },
+    {
+     "sheet": "L01",
+     "label": "А-В",
+     "truth": 0,
+     "purity": 1.0,
+     "n": 21
+    },
+    {
+     "sheet": "L01",
+     "label": "А-В",
+     "truth": 0,
+     "purity": 1.0,
+     "n": 60
+    },
+    {
+     "sheet": "L02",
+     "label": "1-4",
+     "truth": 270,
+     "purity": 1.0,
+     "n": 210
+    },
+    {
+     "sheet": "L02",
+     "label": "4-1",
+     "truth": 90,
+     "purity": 1.0,
+     "n": 156
+    },
+    {
+     "sheet": "L02",
+     "label": "А-В",
+     "truth": 0,
+     "purity": 1.0,
+     "n": 23
+    },
+    {
+     "sheet": "L02",
+     "label": "А-В",
+     "truth": 0,
+     "purity": 1.0,
+     "n": 57
+    },
+    {
+     "sheet": "L02",
+     "label": "В-А",
+     "truth": 180,
+     "purity": 1.0,
+     "n": 88
+    }
+   ],
+   "summary": {
+    "L01.crop": {
+     "abstain": 45
+    },
+    "L01.foreign": {
+     "abstain": 5
+    },
+    "L01.full": {
+     "correct": 1,
+     "abstain": 4
+    },
+    "L01.mirror": {
+     "abstain": 5
+    },
+    "L01.shuffle": {
+     "abstain": 5
+    },
+    "L02.crop": {
+     "abstain": 44,
+     "correct": 1
+    },
+    "L02.foreign": {
+     "abstain": 5
+    },
+    "L02.full": {
+     "correct": 1,
+     "abstain": 4
+    },
+    "L02.mirror": {
+     "abstain": 5
+    },
+    "L02.shuffle": {
+     "abstain": 5
+    },
+    "all.crop": {
+     "abstain": 89,
+     "correct": 1
+    },
+    "all.foreign": {
+     "abstain": 10
+    },
+    "all.full": {
+     "correct": 2,
+     "abstain": 8
+    },
+    "all.mirror": {
+     "abstain": 10,
+     "exercised_side_gate": 2
+    },
+    "all.shuffle": {
+     "abstain": 10
+    }
+   }
+  },
+  {
+   "run": 3,
+   "payload_sha256": "2f3da7168c2d9e8229e686fbafbfbcbbcabbe31b454eb750d079f76948093f0e",
+   "parse_s": 9.455,
+   "total_s": 9.463,
+   "plan_ids": 80,
+   "plan_centre": [
+    41745.6,
+    2442.4
+   ],
+   "views": [
+    {
+     "sheet": "L01",
+     "label": "1-4",
+     "truth": 270,
+     "purity": 1.0,
+     "n": 212
+    },
+    {
+     "sheet": "L01",
+     "label": "4-1",
+     "truth": 90,
+     "purity": 1.0,
+     "n": 154
+    },
+    {
+     "sheet": "L01",
+     "label": "В-А",
+     "truth": 180,
+     "purity": 1.0,
+     "n": 88
+    },
+    {
+     "sheet": "L01",
+     "label": "А-В",
+     "truth": 0,
+     "purity": 1.0,
+     "n": 21
+    },
+    {
+     "sheet": "L01",
+     "label": "А-В",
+     "truth": 0,
+     "purity": 1.0,
+     "n": 60
+    },
+    {
+     "sheet": "L02",
+     "label": "1-4",
+     "truth": 270,
+     "purity": 1.0,
+     "n": 210
+    },
+    {
+     "sheet": "L02",
+     "label": "4-1",
+     "truth": 90,
+     "purity": 1.0,
+     "n": 156
+    },
+    {
+     "sheet": "L02",
+     "label": "А-В",
+     "truth": 0,
+     "purity": 1.0,
+     "n": 23
+    },
+    {
+     "sheet": "L02",
+     "label": "А-В",
+     "truth": 0,
+     "purity": 1.0,
+     "n": 57
+    },
+    {
+     "sheet": "L02",
+     "label": "В-А",
+     "truth": 180,
+     "purity": 1.0,
+     "n": 88
+    }
+   ],
+   "summary": {
+    "L01.crop": {
+     "abstain": 45
+    },
+    "L01.foreign": {
+     "abstain": 5
+    },
+    "L01.full": {
+     "correct": 1,
+     "abstain": 4
+    },
+    "L01.mirror": {
+     "abstain": 5
+    },
+    "L01.shuffle": {
+     "abstain": 5
+    },
+    "L02.crop": {
+     "abstain": 44,
+     "correct": 1
+    },
+    "L02.foreign": {
+     "abstain": 5
+    },
+    "L02.full": {
+     "correct": 1,
+     "abstain": 4
+    },
+    "L02.mirror": {
+     "abstain": 5
+    },
+    "L02.shuffle": {
+     "abstain": 5
+    },
+    "all.crop": {
+     "abstain": 89,
+     "correct": 1
+    },
+    "all.foreign": {
+     "abstain": 10
+    },
+    "all.full": {
+     "correct": 2,
+     "abstain": 8
+    },
+    "all.mirror": {
+     "abstain": 10,
+     "exercised_side_gate": 2
+    },
+    "all.shuffle": {
+     "abstain": 10
+    }
+   }
+  }
+ ]
+}
