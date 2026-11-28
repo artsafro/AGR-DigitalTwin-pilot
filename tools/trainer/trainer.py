@@ -753,6 +753,13 @@ def _run_windows_codex(cmd, *, input, stdout, stderr, timeout, env):
                 raise
 
 
+def practice_temp_env(run_dir):
+    """Create this run's scratch and return its child-only environment overrides."""
+    scratch = Path(run_dir).resolve() / "tmp"
+    scratch.mkdir()
+    return dict.fromkeys(("TMP", "TEMP", "TMPDIR"), str(scratch))
+
+
 def cmd_run(a, bank):
     e = etalon(bank, a.etalon)
     if not e["practice_ready"]:
@@ -790,6 +797,7 @@ def cmd_run(a, bank):
     if use_proxy:
         install_proxy(out, e)
     (out / "prompt.txt").write_text(text, encoding="utf-8")
+    temp_env = practice_temp_env(out)
     cmd = ["codex", "exec", "--ephemeral", "--ignore-user-config", "--disable", "memories", "-m",
            LANES[a.lane]["model"], "-c", "model_reasoning_effort=high", "--dangerously-bypass-approvals-and-sandbox",
            "--skip-git-repo-check", "-C", str(wt), "--add-dir", str(out), "--json", "-o", str(out / "last.txt"),
@@ -806,7 +814,7 @@ def cmd_run(a, bank):
         if auth.is_file():
             # Preserve file-backed login, not user config, skills or session data. Keep it out of the run evidence.
             shutil.copyfile(auth, codex_home / "auth.json")
-        env = {**os.environ, "HOME": str(home), "USERPROFILE": str(home), "CODEX_HOME": str(codex_home)}
+        env = {**os.environ, **temp_env, "HOME": str(home), "USERPROFILE": str(home), "CODEX_HOME": str(codex_home)}
         with (out / "events.jsonl").open("w", encoding="utf-8") as ev, \
                 (out / "stderr.txt").open("w", encoding="utf-8") as er:
             try:
