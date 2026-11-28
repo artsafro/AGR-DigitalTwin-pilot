@@ -166,6 +166,30 @@ class GroundEvidence:
             raise ValueError('legacy placement origin differs from the verified Ground master')
         self.legacy = path, raw, master, digest
 
+    def check_receipt(self, place):
+        """The receipt fields of the #1922 placement contract: the exact key set, ``fbx`` names this FBX, a byte-bound
+        ``fbx_sha256`` names these bytes, a known CRS label, the mesh relation True and finite xyz. Raises ValueError."""
+        keys = {'fbx', 'crs', 'origin_msk77_xyz', RELATION, 'object_location'}
+        if not isinstance(place, dict) or set(place) not in (keys, keys | {'fbx_sha256'}):
+            raise ValueError('unsupported placement fields')
+        if not isinstance(place['fbx'], str) or Path(place['fbx']).resolve() != self.source.resolve():
+            raise ValueError('placement receipt names another FBX')
+        if 'fbx_sha256' in place and place['fbx_sha256'] != self.digest:
+            raise ValueError('stale placement FBX digest')
+        if (not isinstance(place['crs'], str) or place['crs'] not in CRS_LABELS or place[RELATION] is not True
+                or not _xyz(place['origin_msk77_xyz']) or not _xyz(place['object_location'])):
+            raise ValueError('unsupported or non-finite placement')
+
+    def verify_receipt(self, place):
+        """#1931: the offset evidence of a receipt read without a Blender scene: check_receipt, then a legacy receipt
+        (no ``fbx_sha256``) must replay its origin from the hash-bound Ground master (_verify_legacy_origin).
+        Returns 'byte_bound' or 'legacy_verified'; raises ValueError otherwise."""
+        self.check_receipt(place)
+        if 'fbx_sha256' in place:
+            return 'byte_bound'
+        self._verify_legacy_origin(place['origin_msk77_xyz'])
+        return 'legacy_verified'
+
     def capture(self, ground, top):
         """Placement and measured input frame, or an explicit reason to omit them."""
         if ground is None:
@@ -179,16 +203,7 @@ class GroundEvidence:
             return None, 'missing placement receipt'
         try:
             place = _json(raw)
-            keys = {'fbx', 'crs', 'origin_msk77_xyz', RELATION, 'object_location'}
-            if not isinstance(place, dict) or set(place) not in (keys, keys | {'fbx_sha256'}):
-                raise ValueError('unsupported placement fields')
-            if not isinstance(place['fbx'], str) or Path(place['fbx']).resolve() != self.source.resolve():
-                raise ValueError('placement receipt names another FBX')
-            if 'fbx_sha256' in place and place['fbx_sha256'] != self.digest:
-                raise ValueError('stale placement FBX digest')
-            if (place['crs'] not in CRS_LABELS or place[RELATION] is not True
-                    or not _xyz(place['origin_msk77_xyz']) or not _xyz(place['object_location'])):
-                raise ValueError('unsupported or non-finite placement')
+            self.check_receipt(place)
             measured = _frame(ground)
             if not _close(place['object_location'], measured[1]) or not _close(place['object_location'], measured[0][3:12:4]):
                 raise ValueError('placement pivot differs from the imported Ground')

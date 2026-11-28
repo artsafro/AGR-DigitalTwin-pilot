@@ -18,11 +18,13 @@ unknown library key, an inside point whose label is not assigned (strict; ``null
 unused library (strict), one model id for two different files, unknown kind, non-finite / non-positive bands,
 heights, dims or offsets, missing files, empty points, unsafe ``job`` / ``version`` names, both ``offset`` and
 ``readback`` for one Ground, and a Ground readback not bound to the chosen FBX (#1931: its ``fbx_sha256`` must equal
-the FBX bytes and its placement record must be ``recorded``; a missing / invalid record, a historical report without
-the hash or a readback of other bytes is refused; the bound FBX and readback are re-hashed before any DCC call).
+the FBX bytes and its placement record must be ``recorded``; the receipt beside the chosen FBX is re-verified with the
+#1922 receipt checks (ground_readback_match.load_placement) and must give the same offset; a missing / invalid /
+unsupported receipt, a historical report without the hash or a readback of other bytes is refused; the bound FBX,
+readback and receipt are re-hashed before any DCC call).
 results.json ``inputs.ground_<var>`` keeps ``offset_source`` (``explicit`` / ``readback``) and, for a readback,
-its path, sha256, fbx_sha256 and placement status; ``ground_offset_evidence`` reads older reports as
-``historical_unverified``.
+its path, sha256, fbx_sha256, placement status and the receipt path / sha256 / kind; ``ground_offset_evidence`` reads
+older reports as ``historical_unverified``.
 
 Program choice: Blender headless (``tools/blender/placement_instance.py`` via ``blender_runner``) for facts and
 instancing - the existing readback-verified instancer. The core takes any ``dcc`` callable with the same
@@ -37,6 +39,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import math
 import re
@@ -154,9 +157,30 @@ def bound_readback(rb: Path, fbx: Path, where: str) -> dict:
     if data.get("placement_offset") != off:
         raise SpecError(f"{where}.placement_offset {data.get('placement_offset')!r} differs from the recorded "
                         f"placement offset {off!r}")
+    # the report's own "recorded" is not trusted: the receipt beside the chosen FBX is re-verified here with the
+    # #1922 receipt checks (ground_readback_match.load_placement -> ground_fbx_provenance.verify_receipt)
+    receipt = _readback_match().load_placement(str(fbx) + ".placement.json", actual, str(fbx))
+    if receipt["status"] != READBACK_PLACEMENT:
+        raise SpecError(f"{where}.placement: the receipt beside the chosen FBX is {receipt['status']!r} "
+                        f"({receipt['reason']}); the offset is not verified")
+    if receipt["offset"] != [float(x) for x in off]:
+        raise SpecError(f"{where}.placement.offset {off!r} differs from the receipt beside the chosen FBX "
+                        f"{receipt['offset']!r}")
     return {"offset": [float(x) for x in off], "offset_source": "readback",
             "readback": {"path": str(rb), "sha256": hashlib.sha256(raw).hexdigest(), "fbx_sha256": digest,
-                         "placement_status": pl["status"], "placement_path": pl.get("path")}}
+                         "placement_status": pl["status"], "placement_path": receipt["path"],
+                         "placement_sha256": receipt["sha256"], "placement_receipt": receipt["receipt"]}}
+
+
+def _readback_match():
+    """tools/blender/ground_readback_match.py, the single placement-receipt reader shared with the producer."""
+    name = "ground_readback_match"
+    if name not in sys.modules:
+        spec = importlib.util.spec_from_file_location(name, ROOT / "tools" / "blender" / "ground_readback_match.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        sys.modules[name] = mod
+    return sys.modules[name]
 
 
 def ground_offset_evidence(gin: dict) -> str:
@@ -168,7 +192,9 @@ def ground_offset_evidence(gin: dict) -> str:
         return "explicit"
     rb = gin.get("readback") if isinstance(gin, dict) else None
     if (src == "readback" and isinstance(rb, dict) and rb.get("placement_status") == READBACK_PLACEMENT
-            and all(isinstance(rb.get(k), str) and SHA256_HEX.fullmatch(rb[k]) for k in ("sha256", "fbx_sha256"))
+            and rb.get("placement_receipt") in ("byte_bound", "legacy_verified")
+            and all(isinstance(rb.get(k), str) and SHA256_HEX.fullmatch(rb[k])
+                    for k in ("sha256", "fbx_sha256", "placement_sha256"))
             and rb["fbx_sha256"] == gin.get("fbx_sha256")):
         return "readback_verified"
     return "historical_unverified"
@@ -338,7 +364,9 @@ def run(order: dict, out: Path, seed: int, dcc: Callable = blender, *, strict: b
             gin["readback"] = rbk
             changed = [f"{name} {path} changed after the spec check: {was} -> {now}" for name, path, was, now in (
                 ("FBX", gin.get("fbx"), rbk["fbx_sha256"], gin.get("fbx_sha256")),
-                ("readback", rbk["path"], rbk["sha256"], sha(rbk["path"]))) if was != now]
+                ("readback", rbk["path"], rbk["sha256"], sha(rbk["path"])),
+                ("placement receipt", rbk["placement_path"], rbk["placement_sha256"],
+                 sha(rbk["placement_path"]) if Path(rbk["placement_path"]).is_file() else None)) if was != now]
             if changed:
                 inputs[f"ground_{var}"] = gin
                 results["stopped"] = [f"ground[{var}]: {c}" for c in changed]
