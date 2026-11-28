@@ -65,7 +65,10 @@ def _mutate(fbx, dst, body, *, placement=True):
     meta.update(exported_files=[dst.name], exported_sha256={dst.name: hashlib.sha256(dst.read_bytes()).hexdigest()})
     Path(str(dst) + '.export_meta.json').write_text(json.dumps(meta), encoding='utf-8')
     if placement:
-        Path(str(dst) + '.placement.json').write_bytes(Path(str(fbx) + '.placement.json').read_bytes())
+        # #1931: the mutated bytes get a #1922 byte-bound receipt of their own (as the UCX / bind producers write it)
+        rec = json.loads(Path(str(fbx) + '.placement.json').read_text(encoding='utf-8'))
+        rec.update(fbx=str(dst), fbx_sha256=hashlib.sha256(dst.read_bytes()).hexdigest())
+        Path(str(dst) + '.placement.json').write_text(json.dumps(rec), encoding='utf-8')
     return dst
 
 
@@ -307,17 +310,27 @@ def test_legacy_readback_exit_zero_on_measured_mismatch(tile_exports, tmp_path):
     assert 'strict_udim' not in report
 
 
-@pytest.mark.parametrize('placement', ['missing', 'zero', 'invalid'])
+@pytest.mark.parametrize('placement', ['missing', 'zero', 'invalid', 'stale', 'origin_only', 'copied_legacy'])
 def test_missing_placement_is_not_a_zero_offset(tile_exports, tmp_path, placement):
     _, data, fbx, _ = tile_exports
     dst = tmp_path / fbx.name
     dst.write_bytes(fbx.read_bytes())
     Path(str(dst) + '.export_meta.json').write_bytes(Path(str(fbx) + '.export_meta.json').read_bytes())
+    digest = hashlib.sha256(dst.read_bytes()).hexdigest()
+    receipt = {'fbx': str(dst), 'crs': 'SYNTHETIC_LOCAL', 'origin_msk77_xyz': [0, 0, 0],
+               'mesh_xyz = msk77_xyz - origin_msk77_xyz': True, 'object_location': [0.0, 0.0, 0.0],
+               'fbx_sha256': digest}
     if placement != 'missing':
         Path(str(dst) + '.placement.json').write_text(
-            '{"origin_msk77_xyz": [0, 0, 0]}' if placement == 'zero' else '{"origin_msk77_xyz": [0, 0]}')
+            {'zero': json.dumps(receipt), 'invalid': '{"origin_msk77_xyz": [0, 0]}',
+             # #1931: a byte-bound receipt (#1922) of other FBX bytes is not a recorded offset
+             'stale': json.dumps({**receipt, 'fbx_sha256': '0' * 64}),
+             # #1931 r1: three finite numbers alone, or a legacy receipt naming another FBX, are not a receipt
+             'origin_only': '{"origin_msk77_xyz": [1000, 2000, 150]}',
+             'copied_legacy': Path(str(fbx) + '.placement.json').read_text(encoding='utf-8')}[placement])
     report = _readback(tmp_path, dst, placement, data)
-    assert report['placement']['status'] == ('recorded' if placement == 'zero' else placement)
+    assert report['fbx_sha256'] == digest  # #1931: binds the FBX bytes
+    assert report['placement']['status'] == {'zero': 'recorded', 'missing': 'missing'}.get(placement, 'invalid')
     if placement == 'zero':  # a recorded zero is used as recorded: the off-origin source does not match
         assert report['placement_offset'] == [0.0, 0.0, 0.0]
         assert report['centre_match']['complete'] is False and report['material_by_centre'] == 'incomplete'
