@@ -2,7 +2,7 @@
 
 Pattern: n/a | new-case: Ground master JSON to FBX with GND-11 names and GND-12 pivot (issue #295).
 
-  blender --background --factory-startup --python tools/blender/ground_json_to_fbx.py -- build <mesh.json> <out.fbx> <Address> [<crs> [<source_id>]] [--profile npm|vpm]
+  blender --background --factory-startup --python tools/blender/ground_json_to_fbx.py -- build <mesh.json> <out.fbx> <Address> [<crs> [<source_id>]] [--profile npm|vpm] [--methods-only]
   blender --background --factory-startup --python tools/blender/ground_json_to_fbx.py -- readback <in.fbx> <mesh.json> <report.json> [<tex_px> <lo> <hi>] [--strict-udim]
   blender --background --factory-startup --python tools/blender/ground_json_to_fbx.py -- render <in.fbx> <out_dir> <report.json>
 
@@ -18,6 +18,7 @@ Profile (#1844): `--profile npm|vpm` is recorded in <out.fbx>.export_meta.json (
 its SHA-256; nothing is embedded in the FBX). A declared npm/vpm in <out dir>/export_meta.json that differs is
 refused before any write. Legacy calls without --profile keep the previous 'vpm' and its provenance says it is a
 legacy default; the NPM ZIP (tools/derive/package_npm.py) never binds such a record, so NPM needs --profile npm.
+--methods-only (#2025) adds `delivery: false` (reason in provenance.delivery) to that record; package-vpm refuses it.
 readback: in a clean process, imports the FBX and compares triangles, per-face material index (raw
 material_index layer mapped through slot names; by face order and, via ground_readback_match.py, by the face centre
 over the face's own degree with explicit match coverage, #1837), world vertex positions (sorted), unit scale, open edges
@@ -68,7 +69,7 @@ def clean():
     s.unit_settings.scale_length = 1.0
 
 
-def build(src, out, address, crs="MSK-77", source_id=None, *, profile=None):
+def build(src, out, address, crs="MSK-77", source_id=None, *, profile=None, methods_only=False):
     if crs not in ("SYNTHETIC_LOCAL", "MSK-77"):
         raise ValueError(f"unsupported crs {crs!r}; expected SYNTHETIC_LOCAL or MSK-77")
     import os
@@ -115,8 +116,12 @@ def build(src, out, address, crs="MSK-77", source_id=None, *, profile=None):
                              apply_scale_options="FBX_SCALE_UNITS", axis_forward="Y", axis_up="Z",
                              mesh_smooth_type="SMOOTH_GROUP", use_mesh_modifiers=False, bake_space_transform=False,
                              add_leaf_bones=False, path_mode="AUTO")
+    # #2025: a Methods-only caller (tools/methods/ground/build_variant.py) marks the record as never a delivery.
+    marker = ({'delivery': False, 'delivery_provenance': f'{src}: --methods-only exporter argument (Methods-only '
+               'Ground build, gates recorded not enforced; never a delivery, Artem 2026-11-02)'}
+              if methods_only else {})
     record_export(out, source=str(src), top=float(max(v[2] for v in vs)), address=address + '_Ground', profile=profile,
-                  profile_provenance=profile_why)
+                  profile_provenance=profile_why, **marker)
     record = bm.write_export_derivation([out], src, os.path.dirname(os.path.abspath(out)), bm.git_commit(root),
                                         master_sha256=src_sha, inputs=[src], role="ground",
                                         source_id=address + '.ground.mesh' if source_id is None else source_id)
@@ -422,12 +427,13 @@ def render(fbx, out_dir, rep):
 
 if args[0] == "build":
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-    from adapters.max.agr_tools.export_meta import pop_profile_option
+    from adapters.max.agr_tools.export_meta import pop_methods_only_option, pop_profile_option
     try:
         _rest, _profile = pop_profile_option(args[1:])
+        _rest, _methods_only = pop_methods_only_option(_rest)
     except ValueError as exc:
         raise SystemExit(f"refused: {exc}")
-    build(*_rest, profile=_profile)
+    build(*_rest, profile=_profile, methods_only=_methods_only)
 elif args[0] == "readback":
     readback(*[a for a in args[1:] if a != "--strict-udim"], strict_udim="--strict-udim" in args[1:])
 elif args[0] == "render":
