@@ -1,5 +1,9 @@
 # #182 — Aperture-aware AABB occlusion for view-to-face assignment (OBSERVE)
 
+## Кратко для Артёма
+
+На KPP1 локальное исключение для проёмов дало **30 точных назначений из 100 вместо 27**: 2/10 целых видов и 28/90 синтетических фрагментов. Неверных назначений не было, но в 70 случаях метод всё ещё спрашивает, а порог был 56/100. Гипотеза **опровергнута**. Для шага `view<->face map sheet` это не основание переносить отделку автоматически: сравнивать дальше стоит с видимостью по исходному мешу, а при неоднозначности сохранять вопрос. Физическая стена и пролёт не измерялись; Сокольники (#2001 открыт) не вскрывались.
+
 ## Frozen contract (before implementation and scoring)
 
 - **H182:** with the #181 translation vote and its thresholds unchanged, exposing locally attached opening boxes restores correct assignments on the KPP1 DWG/3D pair without wrong answers. Primary metric: exact outward-side assignments out of 100 clean views (10 full, 90 crops). Keep as a recommendation for new-project validation only if >= 56/100 (>= 6 full and >= 50 crops), the baseline's correct full witness survives, zero clean wrongs, and all 20 invalid perturbations abstain. Abstention is not a correct assignment. No production change.
@@ -9,3 +13,24 @@
 - **Witnesses:** synthetic attached front opening must be restored, depth-unrelated back opening, edge-on opening, partial containment and non-wall blocker remain hidden. Native exercise must include at least one formerly hidden opening actually restored and at least one farther/other-family-blocked opening left hidden. Keep the historical full correct answer as native collateral control, log whether its true-side candidates actually change (otherwise that control is `not_exercised` for active collateral). Log bbox changes per face by source row and decision changes per case/state. Record reflection/flip changes per view; no-op states are `not_exercised`. Expected invalid-state result is refusal, not recovered handedness. No tuning on any of the 120 cases.
 - **Budget and stop:** 3 paired fresh replays, 1 candidate, no tuning/second candidate; after first pair, estimate remaining budget from its wall time. Stop at 8 minutes from runner start or if projected time for remaining pairs exceeds that limit: `inconclusive`, not a shortened keep. Exact rows and candidate point-set deltas must repeat; log per-pair and per-arm elapsed seconds, median and max-minus-min. No edits to deliveries, Sokolniki (#2001 open), other cards, existing scorer thresholds or fixture scope. No measured true partial inner-corner, wall segment or bay placement, or cross-project transfer; these remain separate required gates.
 - **Replay:** `uv run --offline --locked --extra cad python docs/research/autoresearch-view-face-aperture/run.py <fresh-output-dir>`; the runner reads the Git-pinned harness, checks the baseline payload against the digest pinned from its receipt, and verifies native file hashes before each arm. Published branch plus predecessor branch are needed. Default fixture from Drive; specify `--evidence-root` for an exact copy elsewhere. Repo `uv.lock` is the dependency pin. Path erratum (pre-score): #180 has its DXFs at the evidence-folder root, not in `dxf/`.
+
+## Result (OBSERVE; no retained implementation)
+
+| State | PV: correct / wrong / abstain | OA: correct / wrong / abstain |
+|---|---:|---:|
+| Full | 1 / 0 / 9 | 2 / 0 / 8 |
+| Synthetic horizontal crops | 26 / 0 / 64 | 28 / 0 / 62 |
+| Injected x reflections | 0 / 0 / 10 | 0 / 0 / 10 |
+| Injected z flips | 0 / 0 / 10 | 0 / 0 / 10 |
+
+- **Hypothesis: refuted.** Series status `complete`; all three fresh pairs yielded the exact historical PV payload and byte-identical OA canonical payload and trace. Pair wall median 26.151 s, spread 1.236 s; PV/OA arm medians 13.115/13.035 s; paired OA−PV median −0.172 s, spread 0.237 s (diagnostic, not a speed claim). Reviewed scope is the experiment/report only, not a readiness claim for the trail step.
+- Restored openings by azimuth 0/90/180/270: **0 / 2 / 2 / 10** (azimuth 0 `not_exercised` for restoration); still hidden **85 / 81 / 85 / 69**. Trace uses zero-based rows in lexicographically sorted census bbox order with ties in original group/source order. On 0°, `openings` row 13 is hidden by `openings` row 118, gap 930 mm. Exact point multiset parity except for these restored occurrences. Both x and z perturbations actually changed `[168,134,73,17,41,182,141,19,39,78]` scored points by view; none changed the final refusal.
+- Three new answers: L01 `4-1` full (share 0.5970 → 0.6119); L01 `1-4` middle 25% crop (0.4857 → 0.6000); L02 `В-А` middle 25% crop (0.5714 → 0.6429). The previously correct L02 `4-1` full is an active collateral control: two opening points restored on its true side, share 0.6170 → 0.6312, still correct.
+- **Not measured:** same-version source transfer; rejected native building assignment (negative views here were injected, not independently rejected packages); PDF/DWG genuine untitled fragments; physical wall segment/bay; transfer of finish callouts; Sokolniki. A 0/20 error result on injected changes is not a field error rate.
+- **Next:** compare true mesh visibility at the same unchanged gate on a same-version DWG/3D pair (preflight ElementId overlap); independently label genuine untitled partials by wall and bay; transfer blind to Sokolniki only after #2001 closes. #2075's separate wall-level scoring issue and the atlas/form/trainer lines were not revisited.
+
+## Evidence and gates
+
+- Measured runner head `4ea45b2c`; the initial launch refused before scoring because of a one-character source-digest transcription error. A new regression reproduced that failure, verified the immutable blob digest and preserved the existing parity gates. Four visibility tests also failed before implementation and passed after.
+- Mounted Drive evidence `G:/Мой диск/AGR-evidence/182-view-face-aperture/`: read back all four JSON copies against local hashes; `SHA256SUMS.txt` SHA-256 `bca7c186d969e2f599f2091d5bbb35aef31785f15851c3762cffe1fd1262e758`, `receipt.json` SHA-256 `f1e2306e0d0d66908f9126e27fe95b9220bddaac6e0993d9d4e2f2577aa41dac`. Replay requires these source fixture copies from the predecessor folders (not packaged in this receipt folder); limited to readers with access. No claim of cloud sync.
+- Affected tests: `uv run --offline --locked --extra cad python -m pytest -q docs/research/autoresearch-view-face-aperture/test_run.py` — 5 passed. Pilot guards: `UV_OFFLINE=1 bash C:/Users/artsafro/hermes_kanban/scripts/repo_guards.sh` — 581 passed, 1 warning, GREEN (initial foreground invocation timed out at 60 s). Full suite: deferred to merge batch (rule 68). No PR requested for the observation.
