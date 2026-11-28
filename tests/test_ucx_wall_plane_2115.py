@@ -1,5 +1,8 @@
 """#2115: section-boxes is the default Main UCX method [D440]; wall-plane seating within R12 / R13 [D441];
-the [D012] ratio is reported, no ceiling [D442]."""
+the [D012] ratio is reported, no ceiling [D442].
+
+Pattern: n/a | new-case: regression and probe tests of the #2115 wall-plane seating and the Main method switch.
+"""
 from __future__ import annotations
 
 import importlib.util
