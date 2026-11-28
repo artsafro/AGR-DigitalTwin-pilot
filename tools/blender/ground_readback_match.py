@@ -12,14 +12,19 @@ face and every imported polygon matched exactly once; otherwise the status is `i
 select_ground picks the single Ground surface by the GND-11 / V012 naming owner (src/twinqa/naming.py: is_ucx,
 address_from_fbx; mirrored here because Blender's Python cannot import twinqa (it needs yaml); parity is pinned by
 tests/test_ground_readback_select_1921.py), independent of import order, and lists every other object with a
-reason. load_placement tells a missing or invalid <fbx>.placement.json from a recorded (possibly zero) offset.
+reason. load_placement tells a missing or invalid <fbx>.placement.json from a recorded (possibly zero) offset; a
+byte-bound receipt naming other FBX bytes is invalid (#1931).
 strict_udim_result maps only the selection status and udim_assignment.status to measured pass / measured failure /
 insufficient evidence; informational fields never become thresholds.
 """
+import hashlib
+import importlib.util
 import json
 import math
 import os
 import re
+import sys
+from pathlib import Path
 
 NDIGITS = 3
 STRICT_EXIT = {'measured_pass': 0, 'measured_fail': 1, 'insufficient_evidence': 2}
@@ -62,20 +67,55 @@ def select_ground(objects, address=None):
             'unexpected_surface_meshes': unexpected}
 
 
-def load_placement(path):
-    """The recorded MSK-77 offset of the FBX origin; a missing or invalid record is never replaced by zero."""
-    out = {'status': 'invalid', 'path': path, 'offset': None, 'reason': None}
+def _provenance():
+    """tools/blender/ground_fbx_provenance.py (#1922 receipt checks), loaded by path once per process."""
+    name = 'ground_fbx_provenance'
+    if name not in sys.modules:
+        root = str(Path(__file__).resolve().parents[2])
+        if root not in sys.path:
+            sys.path.insert(0, root)  # the module imports adapters.max.agr_tools.export_meta
+        spec = importlib.util.spec_from_file_location(name, Path(__file__).resolve().with_name(name + '.py'))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        sys.modules[name] = mod
+    return sys.modules[name]
+
+
+def load_placement(path, fbx_sha256=None, fbx=None):
+    """The recorded MSK-77 offset of the FBX origin; a missing or invalid record is never replaced by zero.
+    #1931: ``recorded`` only when the receipt passes the #1922 receipt checks against the imported FBX ``fbx``
+    (ground_fbx_provenance.GroundEvidence.verify_receipt: exact key set, ``fbx`` names that FBX, a byte-bound
+    ``fbx_sha256`` equals its bytes, a known CRS, relation True, finite xyz; a legacy receipt without ``fbx_sha256``
+    must replay its origin from the hash-bound Ground master). ``receipt`` says which ('byte_bound' |
+    'legacy_verified'), ``sha256`` is the receipt bytes. Without ``fbx`` nothing is verified: invalid."""
+    out = {'status': 'invalid', 'path': path, 'offset': None, 'reason': None, 'receipt': None, 'sha256': None}
     if not os.path.exists(path):
         return {**out, 'status': 'missing', 'reason': 'no placement record beside the FBX'}
     try:
-        with open(path, encoding='utf-8') as stream:
-            off = json.load(stream)['origin_msk77_xyz']
+        with open(path, 'rb') as stream:
+            raw = stream.read()
+        record = json.loads(raw.decode('utf-8'))
+        off = record['origin_msk77_xyz']
     except (OSError, ValueError, KeyError, TypeError) as exc:
         return {**out, 'reason': f'unreadable placement record: {type(exc).__name__}: {exc}'}
+    out['sha256'] = hashlib.sha256(raw).hexdigest()
+    if 'fbx_sha256' in record and (fbx_sha256 is None or record['fbx_sha256'] != fbx_sha256):
+        return {**out, 'reason': f"placement record fbx_sha256 {record['fbx_sha256']!r} is not the imported FBX "
+                                 f"bytes {fbx_sha256!r}"}
     if (not isinstance(off, list) or len(off) != 3
             or any(type(c) not in (int, float) or not math.isfinite(c) for c in off)):
         return {**out, 'reason': f'origin_msk77_xyz must be three finite numbers, got {off!r}'}
-    return {**out, 'status': 'recorded', 'offset': [float(c) for c in off]}
+    if fbx is None:
+        return {**out, 'reason': 'no imported FBX to verify the placement receipt against'}
+    prov = _provenance()
+    try:
+        evidence = prov.GroundEvidence(Path(fbx))
+        if fbx_sha256 is not None and evidence.digest != fbx_sha256:
+            raise ValueError(f'FBX bytes {evidence.digest} are not the imported bytes {fbx_sha256}')
+        kind = evidence.verify_receipt(prov._json(raw))
+    except (OSError, ValueError, TypeError, KeyError, OverflowError) as exc:
+        return {**out, 'reason': f'placement receipt not verified for {fbx}: {exc}'}
+    return {**out, 'status': 'recorded', 'offset': [float(c) for c in off], 'receipt': kind}
 
 
 def strict_udim_result(report):

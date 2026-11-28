@@ -3,6 +3,7 @@
 Pure-Python tests of tools/blender/ground_readback_match.py (no bpy). The native Blender cases are in
 tests/test_ground_readback_quad_1837.py.
 """
+import hashlib
 import importlib.util
 import itertools
 import json
@@ -82,15 +83,28 @@ def test_selection_independent_of_order_random_probe():
         assert match.select_ground(objects, ADDR)['status'] == 'missing'
 
 
+def _receipt(fbx, origin):
+    """The complete #1922 byte-bound placement receipt of ``fbx`` (#1931: anything less is not recorded)."""
+    return {'fbx': str(fbx), 'crs': 'SYNTHETIC_LOCAL', 'origin_msk77_xyz': origin,
+            'mesh_xyz = msk77_xyz - origin_msk77_xyz': True, 'object_location': [0.0, 0.0, 0.0],
+            'fbx_sha256': hashlib.sha256(fbx.read_bytes()).hexdigest()}
+
+
 def test_placement_missing_is_not_recorded_zero(tmp_path):
+    fbx = tmp_path / 'g.fbx'
+    fbx.write_bytes(b'synthetic ground')
+    digest = hashlib.sha256(fbx.read_bytes()).hexdigest()
     p = tmp_path / 'g.fbx.placement.json'
-    missing = match.load_placement(str(p))
+    missing = match.load_placement(str(p), digest, str(fbx))
     assert missing['status'] == 'missing' and missing['offset'] is None
-    p.write_text(json.dumps({'origin_msk77_xyz': [0.0, 0.0, 0.0]}))
-    assert match.load_placement(str(p)) == {'status': 'recorded', 'path': str(p), 'offset': [0.0, 0.0, 0.0],
-                                            'reason': None}
-    p.write_text(json.dumps({'origin_msk77_xyz': [1002.5, 2001.25, 0]}))
-    assert match.load_placement(str(p))['offset'] == [1002.5, 2001.25, 0.0]
+    p.write_text(json.dumps(_receipt(fbx, [0.0, 0.0, 0.0])))
+    got = match.load_placement(str(p), digest, str(fbx))
+    assert {k: got[k] for k in ('status', 'path', 'offset', 'reason', 'receipt')} == {
+        'status': 'recorded', 'path': str(p), 'offset': [0.0, 0.0, 0.0], 'reason': None, 'receipt': 'byte_bound'}
+    p.write_text(json.dumps(_receipt(fbx, [1002.5, 2001.25, 0])))
+    assert match.load_placement(str(p), digest, str(fbx))['offset'] == [1002.5, 2001.25, 0.0]
+    p.write_text(json.dumps({'origin_msk77_xyz': [0.0, 0.0, 0.0]}))        # #1931: three numbers alone are not a receipt
+    assert match.load_placement(str(p), digest, str(fbx))['status'] == 'invalid'
 
 
 @pytest.mark.parametrize('body', ['', '{', '[]', '{}', '{"origin_msk77_xyz": [1, 2]}',

@@ -13,7 +13,8 @@ plan written by ``tools/placement_site.py`` out of ``dt_ai.placement.engine.plac
   bottom faces the plan marks ``delete`` (single-user mesh copy), stores the seed and the run record in the
   scene (Text ``placement_run.json`` + scene custom properties), saves a NEW .blend and writes a readback:
   per instance the matrix, polygon and triangle count (after the deletion), lowest world z and the Ground
-  height under the pivot (ray cast); per library the polygon and triangle count before deletion.
+  height under the pivot (vertical scene-space ray, hit z in scene metres for any Ground node transform);
+  per library the polygon and triangle count before deletion.
 
 Usage:
   blender --background --factory-startup --python-exit-code 1 --python tools/blender/placement_instance.py --
@@ -104,9 +105,27 @@ def cmd_facts(spec_path, out_path):
     print(f"facts: {len(out)} libraries -> {out_path}")
 
 
+def _ground_top(ground):
+    """Ray start z: 100 m above the highest Ground vertex in scene coordinates (any node transform)."""
+    M = ground.matrix_world
+    return max(((M @ v.co).z for v in ground.data.vertices), default=M.translation.z) + 100.0
+
+
 def _ground_height(ground, x, y, top):
-    ok, loc, _n, _i = ground.ray_cast(Vector((x, y, top)), Vector((0.0, 0.0, -1.0)))
-    return loc.z if ok else None
+    """Scene z of the Ground under the scene point (x, y), cast vertically down from scene z `top`.
+
+    ``Object.ray_cast`` works in object space: the scene ray is taken into the Ground's local frame by the
+    inverse world matrix (origin as a point, direction by the linear part) and the hit goes back to the scene
+    by the world matrix (#2094). A miss stays None; a singular Ground transform stops the run."""
+    M = ground.matrix_world
+    try:
+        Mi = M.inverted()
+    except ValueError:
+        raise SystemExit(f"{ground.name}: singular world matrix, Ground height not measurable")
+    origin = Mi @ Vector((x, y, top))
+    direction = (Mi.to_3x3() @ Vector((0.0, 0.0, -1.0))).normalized()
+    ok, loc, _n, _i = ground.ray_cast(origin, direction)
+    return (M @ loc).z if ok else None
 
 
 def cmd_instance(spec_path, plan_path, blend_path, readback_path):
@@ -156,8 +175,7 @@ def cmd_instance(spec_path, plan_path, blend_path, readback_path):
     sc["placement_seed"] = int(plan["seed"])
     sc["placement_engine_schema"] = str(plan.get("engine_schema", ""))
     sc["placement_report_sha256"] = str(rec.get("engine_report_sha256", ""))
-    top = max((v.co.z for v in ground.data.vertices), default=0.0)
-    top = (ground.matrix_world @ Vector((0, 0, top))).z + 100.0
+    top = _ground_top(ground)
     rows = []
     for ob in col_inst.objects:
         M = ob.matrix_world

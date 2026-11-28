@@ -192,7 +192,7 @@ relations:
     ru: "FBX поверхности — лишь часть входа agr package-vpm: ещё export_meta (адрес, Z, SHA-256) и T_<A>_*.png; GeoJSON — с --object и источниковым превью (helper пишет thumbnail unknown); --no-geojson — без GeoJSON; не сводный FBX участка"
   - from: ground-export
     to: placement
-    ru: "опционально: FBX поверхности + readback.json (placement_offset) вместе с JSON-мастером; хеши мастера и FBX пишутся, файл readback не хешируется и не сверяется с FBX; OBJ сборщика JSON-мастер не пишет"
+    ru: "опционально: FBX поверхности + readback.json (placement_offset) вместе с JSON-мастером; readback принимается только при fbx_sha256 = байты выбранного FBX и placement recorded; хеши мастера, FBX и readback пишутся в results.json; OBJ сборщика JSON-мастер не пишет"
   - from: package
     to: validation
     ru: "ZIP / FBX сдачи"
