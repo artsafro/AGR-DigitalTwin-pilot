@@ -449,6 +449,42 @@ def test_practice_provisions_locked_python_in_builder(tmp_path, monkeypatch):
     assert not parent_env.exists()
 
 
+def test_practice_runtime_is_not_committed_as_overlay(tmp_path, monkeypatch):
+    src = _repo(tmp_path, {"docs/agents/skeletons.json": '{"cells": {}}'})
+    _git(src, "-c", "user.name=test", "-c", "user.email=t@t", "commit", "-qm", "fixture")
+    monkeypatch.setattr(T, "ROOT", src)
+    monkeypatch.setattr(T, "_windows_profile", lambda: None)
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "no-auth"))
+    variant = tmp_path / "variant"
+    variant.mkdir()
+    (variant / "AGENTS.md").write_text("Synthetic overlay instructions.\n", encoding="utf-8")
+
+    def prepare(wt):
+        (wt / ".venv").mkdir()
+        (wt / ".venv" / "sentinel").touch()
+
+    monkeypatch.setattr(T, "prepare_practice_python", prepare)
+    real_run = subprocess.run
+
+    def run(cmd, **kwargs):
+        if len(cmd) > 1 and cmd[1] == "exec":
+            return subprocess.CompletedProcess(cmd, 0)
+        return real_run(cmd, **kwargs)
+
+    monkeypatch.setattr(T.subprocess, "run", run)
+    monkeypatch.setattr(T, "_run_windows_codex", lambda cmd, **kwargs: run(cmd, **kwargs).returncode)
+    entry = {**_E, "id": "synthetic", "practice_ready": True, "scenario": "fixture", "sources": [],
+             "task": "Synthetic runtime probe.", "prepare_python": True}
+    out = tmp_path / "run"
+    args = SimpleNamespace(etalon="synthetic", lane="codex", out=out, head="HEAD", dry_run=False,
+                           timeout_s=30, overlay=variant)
+    assert T.cmd_run(args, {"etalons": [entry]}) == 0
+    assert (out / "wt/.venv/sentinel").exists()
+    tracked = subprocess.check_output(["git", "ls-files"], cwd=out / "wt", text=True).splitlines()
+    assert "AGENTS.md" in tracked
+    assert ".venv/sentinel" not in tracked
+
+
 def test_practice_child_discovers_only_repository_skills(tmp_path, monkeypatch):
     """Synthetic child observes the discovery roots, not the parent's env or argv alone."""
     skill = ".agents/skills/repo-skill/SKILL.md"
