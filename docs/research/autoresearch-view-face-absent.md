@@ -2,7 +2,24 @@
 
 ## Кратко для Артёма
 
-(заполняется после замера; контракт ниже заморожен до первого счёта)
+Проверили новый случай для шага «view<->face map sheet»: на листе несколько зданий, а в модели — только часть из
+них. Взяли сданный объект А101 «Щелковское шоссе»: 16 фасадов без подписей, осей и масштаба (4 башни по 4
+фасада), а в пакете модели только 2 башни. Значит, 8 видов показывают башни, которых в модели нет, и правильный
+ответ для них — «спросить». Метод линий #140 оставлен как был; новое только одно: масштаб вида берётся из высоты
+каждой грани-кандидата (у видов нет масштаба). 3 свежих прогона байт-в-байт одинаковы, ~35 с каждый.
+
+- **Чужие башни: 6 уверенных ошибок из 40.** Полные виды: 7 из 8 — воздержание (вид шире любой грани модели), но
+  вид «7» отдан грани L090 (0,735 против 0,596). Вырезки 40 %: 4 ошибки из 24 — все на краю с низкой
+  пристройкой, которая похожа на пристройку башни L (до 0,94).
+- **Свои башни: 2 верных из 8 полных, 0 ошибок, 6 воздержаний.** Верно A (L270) и C (L090) — их решает
+  пристройка. Остальные 6 — близнецы: все грани обеих башен дают 0,80–0,90, разрыв < 0,10; у B и D лидирует
+  грань **другой** башни (R205), так что воздержание здесь спасло от ошибки.
+- **Гипотеза H175 опровергнута** (как и предсказано): нижние границы для чужих башен и охвата своих не выполнены.
+
+Вывод (измерено, OBSERVE): перед сопоставлением вида с гранью шаг должен сначала определить, **какое это здание и
+есть ли оно в модели** (число этажей по ритму окон + пропорции пятна против каждой башни пакета) и спрашивать, если
+ни одна башня не подходит. Сам по себе метод линий на листе с похожими башнями отвечает на чужие здания. Код в
+продукт не вносился.
 
 ## Frozen contract (committed before any score was computed)
 
@@ -64,3 +81,56 @@ score's width fit; tower identity rests on storey count + aspect, not on edges.
   Timing status and hypothesis verdict are reported separately.
 - **Forbidden.** Threshold / box / percentile / scale / GT changes after seeing scores, fixture substitution, reading
   Sokolniki outputs, editing source drawings, models, deliveries, production `src/` or other cards' files.
+
+## Result — H175 REFUTED (OBSERVE, nothing applied)
+
+Measured at contract commit `01969699140ce56b7d8be029e1ecabe7d8d0d0f8` (runner, fixture and tests unchanged after it).
+Donskoy PDF rejected before scoring: SHA-256 `ec1214de8edddad3448bf08819874fa50bc800d54636e38cb6fc374fbcefc2ea`.
+CPython via `uv run --offline --locked`, Blender 4.4 `fd21f4b9...`. Status `finished`; three fresh runs (Blender
+import + ray cast + scoring each), row JSON byte-identical (`3a90d1f0...b931` x3); wall 36.021 / 35.429 / 34.331 s,
+median 35.429 s, spread 1.690 s. Objects L = 3, R = 2 (checks passed); rays npz L `65a6d344...e22d`, R
+`eed715a3...f841`. Model faces (occupied): L000/L180 28.6 m, L090/L270 35.6 m (tower + 11 m base extension),
+R025/R205 28.6 m, R115/R295 24.6 m; heights L 70.4 m, R 61.4 m. Receipt:
+[`receipt.json`](autoresearch-view-face-absent/receipt.json) (SHA-256
+`0314af5b67e90b5a0810b47be112c1c2abd77b1856643ea4a2a6ab81a552f68e`); evidence
+`G:/Мой диск/AGR-evidence/175-view-face-absent/` + `SHA256SUMS.txt` (38 files incl. the 16 PDFs and 2 FBX, manifest
+`f2a20ee4484fc2e7831a56aa8ffc3428196162027e9a25eb0ebc3f4aeb18e312`).
+
+| Class (rows) | correct | pair_correct | wrong | abstain |
+|---|---|---|---|---|
+| absent full (8) | – | – | **1** | 7 |
+| absent mirror (8, injected, all exercised) | – | – | 1 | 7 |
+| absent crop 40 % (24) | – | – | **4** | 20 |
+| in-model full (8) | **2** | 0 | **0** | 6 |
+| in-model mirror (8, injected, all exercised) | 0 | 0 | 2 | 6 |
+| in-model crop 40 % (24) | 2 | 0 | 0 | 22 |
+
+Checks (frozen): absent full wrong 0 ✘ (1); absent wrong ≤ 1/40 ✘ (6); in-model full wrong 0 ✔; in-model full
+correct + pair ≥ 4 ✘ (2); witness A full = L270 ✔ (0.873 vs 0.538); mirrors exercised 16/16 ✔. Verdict: **refuted**
+(three bounds failed). The prediction (refuted on the absent bounds) held; in-model coverage was also worse than the
+bound.
+
+What happened (not hidden):
+- **Width veto works on most absent full views.** With the height-derived scale, 7 of 8 absent full views are wider
+  than every model face and get no score at all (-1 for all 8 faces). The exception is 19-storey `7` (and `5`, which
+  only abstained on margin 0.095): the base extension makes L090/L270 35.6 m wide, so the wide absent tower fits there
+  -> `7` = L090 (0.735 vs 0.596), its mirror = L270.
+- **Absent crops answer at the annex end.** All four absent crop errors are 40 % crops at the end where towers 1-4
+  have a low annex: they score 0.80-0.94 on L's base-extension end (L090/L270). A low annex is a strong edge cue but
+  not unique across the buildings on one sheet.
+- **Twin towers cannot be separated by edges.** B, D, E, F, G, H score 0.80-0.90 on several faces of BOTH towers
+  (runner-up gaps 0.009-0.015); for B and D (tower L) the best face is R205 — a different tower. The 0.10 margin
+  abstains and so avoids wrong-tower answers, but coverage is 2/8.
+- **Mirrors.** Mirrored A/C go to the opposite narrow face (L090/L270) with the same score as the true view: the
+  annex flips sides; counted wrong under the #173 convention; flagged, not hidden.
+
+Not measured: real untitled partial views, inner-corner faces, exact member of B/D, E/G, F/H, a building-identity
+gate (storey count / footprint aspect — it was used to make the GT here, so measuring it on this pair would be
+circular), other calibration projects, Sokolniki (held out, #2001 open), threshold sensitivity.
+
+Recommendation for the shared OKS step 'view<->face map sheet' (measured part): run a **building gate before the
+face matcher** on any sheet that may show more than one building — the step must decide which model building (or
+none) a view shows, and ask when none fits; then match faces only inside that building. The line matcher alone gave
+6 confident wrong answers on 40 views of buildings that are not in the model, and on near-identical twin towers it
+only answers where a unique annex decides (2/8). Keep the 0.30 / 0.10 abstain rule; it prevented every wrong-tower
+answer among the in-model views here.
