@@ -422,6 +422,9 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/autoresearch-view-face-arrow/receipt-json | [research/autoresearch-view-face-arrow/receipt.json](../research/autoresearch-view-face-arrow/receipt.json) |  |
 | research/autoresearch-view-face-arrow/run-py | [research/autoresearch-view-face-arrow/run.py](../research/autoresearch-view-face-arrow/run.py) |  |
 | research/autoresearch-view-face-arrow/test-run-py | [research/autoresearch-view-face-arrow/test_run.py](../research/autoresearch-view-face-arrow/test_run.py) |  |
+| research/autoresearch-view-face-dwg-suffix | [research/autoresearch-view-face-dwg-suffix.md](../research/autoresearch-view-face-dwg-suffix.md) |  |
+| research/autoresearch-view-face-dwg-suffix/run-py | [research/autoresearch-view-face-dwg-suffix/run.py](../research/autoresearch-view-face-dwg-suffix/run.py) |  |
+| research/autoresearch-view-face-dwg-suffix/test-suffix-probe-py | [research/autoresearch-view-face-dwg-suffix/test_suffix_probe.py](../research/autoresearch-view-face-dwg-suffix/test_suffix_probe.py) |  |
 | research/autoresearch-view-face-elv | [research/autoresearch-view-face-elv.md](../research/autoresearch-view-face-elv.md) |  |
 | research/autoresearch-view-face-elv/fixture-json | [research/autoresearch-view-face-elv/fixture.json](../research/autoresearch-view-face-elv/fixture.json) |  |
 | research/autoresearch-view-face-elv/posthoc-py | [research/autoresearch-view-face-elv/posthoc.py](../research/autoresearch-view-face-elv/posthoc.py) |  |
