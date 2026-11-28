@@ -1,0 +1,46 @@
+{
+  "card": "#177 t_e9feb3b3",
+  "note": "Views copied from the #145 (ELV, main), #151 (Olimpijsky, main transfer), #161 (Silikatny, standing-161 glass) and #173 (Skolkovo, standing-173 raster) fixtures. Boxes in PyMuPDF page points (top-left origin). Skolkovo boxes are page-wide halves (views are raster renders, x0/x1 in image px in #173).",
+  "pdfs": {
+    "ELV": {"path": "C:/Users/artsafro/Desktop/!3D viz/Dima_Andrew/3_sreda/for_ai/ЭЛВ_ИД_АГР_45-4-25-С_Буклет АГР от 27.01.2025 (1) (1).pdf",
+            "sha256": "49c105275ea56f16f9f281b3586876818215d99544d82644a5aab8e1cfba9545"},
+    "OLY": {"path": "G:/Мой диск/AGR-evidence/151-view-face-transfer/inputs/АР.2_ Фасады_29.07.2026.pdf",
+            "sha256": "cdf938e88f3333d4b7e8750f02e424bc02355479613057d48abe38d10f3e6aa0"},
+    "SLK": {"path": "C:/Users/artsafro/Desktop/!3D viz/!Weltbau/Silikatniy_UVK/Задание на визы Силикатный/Альбом АГР_Силикатный_ корр. Гранель 08.04.25 (2).pdf",
+            "sha256": "785e4015993482945b704de3ab2fdbfe40307300d222abded319808e3a069131"},
+    "SKO": {"path": "C:/Users/artsafro/Desktop/!3D viz/NTR/14_Skolkovo/for ai/02_album/20226-АГК_Инженерный центр ПАО Сбербанк.pdf",
+            "sha256": "ad37ebc67ec5b819075943cefc26da64c3e0a383ba6dad7efaab9ce2ea405c29"}
+  },
+  "views": [
+    {"pdf": "ELV", "id": "p18 I-A", "page": 18, "box": [362, 44, 880, 228], "gt_az": 0, "kind": "full", "axes": "И-А"},
+    {"pdf": "ELV", "id": "p18 1-10", "page": 18, "box": [148, 320, 989, 480], "gt_az": 270, "kind": "full", "axes": "1-10"},
+    {"pdf": "ELV", "id": "p19 10-1", "page": 19, "box": [204, 64, 1042, 222], "gt_az": 90, "kind": "full", "axes": "10-1"},
+    {"pdf": "ELV", "id": "p19 A-I", "page": 19, "box": [96, 300, 616, 466], "gt_az": 180, "kind": "full", "axes": "А-И"},
+    {"pdf": "ELV", "id": "p19 6-1", "page": 19, "box": [626, 316, 1122, 466], "gt_az": 90, "kind": "full", "axes": "6-1"},
+    {"pdf": "ELV", "id": "p21 I-A", "page": 21, "box": [354, 90, 870, 254], "gt_az": 0, "kind": "full", "axes": "И-А"},
+    {"pdf": "ELV", "id": "p21 1-12", "page": 21, "box": [164, 420, 998, 574], "gt_az": 270, "kind": "full", "axes": "1-12"},
+    {"pdf": "ELV", "id": "p23 frag D-G", "page": 23, "box": [98, 112, 674, 572], "gt_az": 0, "kind": "fragment", "axes": "D-G"},
+    {"pdf": "ELV", "id": "p24 frag 8-9", "page": 24, "box": [136, 116, 558, 574], "gt_az": 270, "kind": "fragment", "axes": "8-9"},
+    {"pdf": "ELV", "id": "p20 frag 9-10", "page": 20, "box": [300, 120, 632, 446], "gt_az": 270, "kind": "fragment", "axes": "9-10"},
+    {"pdf": "OLY", "id": "p5 228.8-86.8", "page": 5, "box": [555, 95, 3480, 920], "gt_az": 90, "kind": "full", "axes": null},
+    {"pdf": "OLY", "id": "p6 86.8-228.8", "page": 6, "box": [510, 95, 3480, 1000], "gt_az": 270, "kind": "full", "axes": null},
+    {"pdf": "OLY", "id": "p7 952.9-890", "page": 7, "box": [335, 296, 1850, 1158], "gt_az": 180, "kind": "full", "axes": null},
+    {"pdf": "OLY", "id": "p8 890-952.9", "page": 8, "box": [380, 236, 1850, 1150], "gt_az": 0, "kind": "full", "axes": null},
+    {"pdf": "SLK", "id": "p15 A'-K (7 boxes)", "page": 15, "box": [160, 295, 700, 400], "gt_az": [330], "kind": "full", "axes": "A'-K"},
+    {"pdf": "SLK", "id": "p14 4'-1 (truss glazed block)", "page": 14, "box": [105, 315, 775, 420], "gt_az": [90], "kind": "full", "axes": "4'-1"},
+    {"pdf": "SLK", "id": "p14 1-4' (courtyard, developed)", "page": 14, "box": [140, 110, 750, 215], "gt_az": [240, 270], "kind": "full", "axes": "1-4'"},
+    {"pdf": "SLK", "id": "p16 fragment 1 (box bay)", "page": 16, "box": [345, 75, 565, 340], "gt_az": [330], "kind": "fragment", "axes": null},
+    {"pdf": "SLK", "id": "p17 fragment 2 (curved stair)", "page": 17, "box": [300, 68, 525, 330], "gt_az": [240, 270], "kind": "fragment", "axes": null},
+    {"pdf": "SLK", "id": "p15 K-A", "page": 15, "box": [110, 95, 515, 200], "gt_az": null, "kind": "full", "axes": "K-A"},
+    {"pdf": "SLK", "id": "p15 A-G", "page": 15, "box": [560, 95, 760, 200], "gt_az": null, "kind": "full", "axes": "A-G"},
+    {"pdf": "SKO", "id": "Фасад в осях 1-7", "page": 15, "box": null, "half": "top", "gt_az": 270, "kind": "full", "axes": "1-7"},
+    {"pdf": "SKO", "id": "Фасад в осях 7-1", "page": 15, "box": null, "half": "bottom", "gt_az": 90, "kind": "full", "axes": "7-1"},
+    {"pdf": "SKO", "id": "Фасад в осях А-Е", "page": 16, "box": null, "half": "top", "gt_az": 0, "kind": "full", "axes": "А-Е"},
+    {"pdf": "SKO", "id": "Фасад в осях Е-А", "page": 16, "box": null, "half": "bottom", "gt_az": 180, "kind": "full", "axes": "Е-А"}
+  ],
+  "injected": [
+    {"pdf": "ELV", "title": "Фасад в осях D-G", "page": 23, "at": "centre:p23 frag D-G", "expect": {"p23 frag D-G": "correct"}},
+    {"pdf": "ELV", "title": "Фасад в осях 9-8", "page": 24, "at": "centre:p24 frag 8-9", "expect": {"p24 frag 8-9": "wrong"}},
+    {"pdf": "ELV", "title": "Фасад в осях 1-12", "page": 23, "at": [20, 20], "expect": {}}
+  ]
+}
