@@ -88,7 +88,11 @@ Budget and convexity [D433] [D436] (#2050): the [D012] budget is a reported numb
 the resolve driver and the command write `budget_D012` / `budget_line` ("over D012 budget by N tris, allowed by
 [D433] when form needs it" or "within D012 budget (u / limit tris)") and `agr ucx` prints it as `AGR_UCX budget:`;
 an over-budget file does not fail any step (in `agr ucx` the V010 "UCX triangle budget" finding is that line; the
-delivery validator keeps it until the render mesh is raised). Builder option `budget=fit|form` (Main): `fit` (default) grows the cell
+delivery validator keeps it until the render mesh is raised). Main method [D440] (#2115): `method=section-boxes`
+(default; level sections, faces seated on the main wall / roof plane so protrusions stand out of the collision by
+at most R12 0.3 m / R13 1 m [D441], `seat=none` disables the seating) or `method=kernel-boxes` (voxel boxes, strict
+budget). Check the job's mandatory passages (R01) before relying on the default. No triangle ceiling triggers a
+fallback: `budget_D012.ratio_to_D012` is reported [D442]. Builder option `budget=fit|form` (kernel-boxes): `fit` (default) grows the cell
 toward the budget and keeps the coarsest attempt when none fits; `form` keeps the given cell. Only the 999-piece cap
 refuses. The gap check and V010 count a body within 1 mm of its face planes as convex; the frozen AGR Tools core
 [D393] keeps 0.1 mm, so `agr ucx` measures such a body's gaps on the hull of its vertices and lists it in
