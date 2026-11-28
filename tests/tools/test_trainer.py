@@ -410,6 +410,39 @@ def test_cmd_run_does_not_use_git_worktree():
     assert '"worktree", "add"' not in src and "practice_tree(ROOT" in src
 
 
+def test_practice_archive_drains_pipe_after_tar_end_marker(tmp_path, monkeypatch):
+    import tarfile
+
+    source = tmp_path / "source.txt"
+    source.write_bytes(b"synthetic builder file")
+    archive = tmp_path / "fixture.tar"
+    with tarfile.open(archive, "w") as tar:
+        tar.add(source, arcname="source.txt")
+
+    def popen(argv, **kwargs):
+        assert "archive" in argv
+        child = subprocess.Popen([sys.executable, "-c", "import sys; from pathlib import Path; "
+                                  "sys.stdout.buffer.write(Path(sys.argv[1]).read_bytes() + bytes(262144))",
+                                  str(archive)], **kwargs)
+        native_wait = child.wait
+
+        def bounded_wait(timeout=4):
+            try:
+                return native_wait(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                child.kill()
+                native_wait(timeout=4)
+                pytest.fail("archive producer blocked on unread tar padding")
+
+        child.wait = bounded_wait
+        return child
+
+    monkeypatch.setattr(T, "subprocess", SimpleNamespace(Popen=popen, PIPE=subprocess.PIPE, run=subprocess.run))
+    builder = tmp_path / "wt"
+    assert T.practice_tree(tmp_path, "HEAD", builder, _E) == []
+    assert (builder / "source.txt").read_bytes() == source.read_bytes()
+
+
 def test_g22_practice_lists_verified_finish_reference(tmp_path):
     task = T.etalon(T.load_bank(), "g22-k2-stage1")
     text = T.task_text(task, tmp_path / "inputs", tmp_path / "built", proxy=tmp_path / "proxy")
