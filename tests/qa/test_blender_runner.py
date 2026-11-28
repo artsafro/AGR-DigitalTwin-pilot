@@ -3,6 +3,7 @@ import importlib
 import itertools
 import json
 import os
+from contextlib import contextmanager
 from pathlib import Path
 import shutil
 import subprocess
@@ -283,27 +284,24 @@ def test_reading_future_dated_report_does_not_make_it_fresh(runner, monkeypatch,
 
 
 @pytest.mark.parametrize('preexisting', [False, True])
-def test_report_written_during_config_setup_is_still_stale(runner, monkeypatch, tmp_path, preexisting):
+@pytest.mark.parametrize('practice', [False, True])
+def test_report_written_during_config_setup_is_still_stale(runner, monkeypatch, tmp_path, preexisting, practice):
     """Evidence must be produced by the child, not during pre-launch setup."""
     out = tmp_path / 'report.json'
     if preexisting:
         out.write_text('{"old": true}')
         os.utime(out, (1, 1))
-    temporary_directory = runner.tempfile.TemporaryDirectory
+    if practice:
+        monkeypatch.setenv('AGR_PRACTICE_TMP', str(tmp_path))
+    workspace = runner.temporary_workspace
 
-    class SetupWritesReport:
-        def __init__(self, *args, **kwargs):
-            self.directory = temporary_directory(*args, **kwargs)
-
-        def __enter__(self):
-            directory = self.directory.__enter__()
+    @contextmanager
+    def setup_writes_report(*args, **kwargs):
+        with workspace(*args, **kwargs) as directory:
             out.write_text('{"synthetic": true}')
-            return directory
+            yield directory
 
-        def __exit__(self, *args):
-            return self.directory.__exit__(*args)
-
-    monkeypatch.setattr(runner.tempfile, 'TemporaryDirectory', SetupWritesReport)
+    monkeypatch.setattr(runner, 'temporary_workspace', setup_writes_report)
     monkeypatch.setattr(subprocess, 'run', lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, '', ''))
     with pytest.raises(runner.BlenderRunError) as caught:
         runner.run_blender('probe.py', output_json=out, log_path=tmp_path / 'setup.log')
