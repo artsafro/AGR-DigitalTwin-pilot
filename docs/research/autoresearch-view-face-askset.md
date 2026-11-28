@@ -2,7 +2,17 @@
 
 ## Кратко для Артёма
 
-(Заполняется после замера; контракт ниже заморожен до запуска.)
+**H171 опровергнута: список кандидатов из оценки отделки не годится как вопрос пользователю.** На ЭЛВ метод отказался
+на 6 из 10 видов. Если вместо отказа показать стены с оценкой не ниже лучшей минус 0,10, правильная сторона попала в
+список только в 2 из 6 случаев (нужно было не меньше 5), и оба раза в длинный список: 4 стены на 3 сторонах. На трёх
+видах список пуст: у двух нет нанесённых меток отделки, у третьего все оценки ниже 0,30. Это правильный «открытый вопрос», но без подсказки. На `p19 A-I` список из
+двух стен (W11, W27) вообще не содержит правильной стороны: такой вопрос подталкивает к ошибке. Три лучшие по оценке
+стены (контрольный вариант) содержат ответ в 1 из 6. Пустые входы дали 10 из 10 пустых списков; ответы на 4 вида не
+изменились (сверка с #170 — 30 из 30).
+
+Рекомендация для шага `view<->face map sheet`: при отказе не показывать варианты по оценке отделки. Нужен вопрос по
+стороне здания: метка ключевого плана (#152) или открытый вопрос «какой стороне соответствует вид». Сокольники не открывались (#2001
+открыт), STOP 04 не проверялся.
 
 ## Frozen contract (before scoring)
 
@@ -46,4 +56,23 @@ Diagnostic arm B = the top 3 walls by D′ score, no thresholds (bound not appli
 
 ## Round log and result
 
-(after measurement)
+- Measured head `ce0825cfa6bbcf1e3d73f99e1f2659c0f0531c70` (contract + runner frozen before the run). Status `finished`,
+  3 pairs, byte-identical payload `2c85a6970d6a873837d4a1bf62a6129cc737ad2523522d3be767534c84600592`; 20.828 / 20.420 /
+  20.605 s, median 20.605 s, spread 0.408 s, elapsed 61.854 s (budget 360 s not approached).
+- Checks: parity True (30/30 fused answers = #170 ledger), witness True, **recall False (2/6)**, size True (median 1, sizes
+  0/0/2/0/4/4), blanks True (10/10 empty). Hypothesis **refuted**. Note: the frozen size bound counts empty sets as 0,
+  so it passes on emptiness; over non-empty sets only, sizes are 2/4/4 (median 4 > 3). The bound is reported as frozen.
+- Per clean abstain (truth az -> arm A set): p18 1-10 (270) and p19 10-1 (90) -> `[]` (all D′ scores −1: no drawn finish
+  labels); p21 1-12 (270) -> `[]` (best 0.135 < 0.30); p19 A-I (180) -> W11, W27 (0.396 / 0.335, 2 sides, **truth absent**);
+  p24 frag 8-9 (270) -> W19, W20, W11, W33 (4 walls / 3 sides, hit); p20 frag 9-10 (270) -> W30, W21, W12, W16 (4 / 3, hit).
+- Arm B top-3 (diagnostic): 1/6 hit. Mirrors (exercised abstains, no bound): arm A 0/5, arm B 0/5.
+- Receipt [autoresearch-view-face-askset/receipt.json](autoresearch-view-face-askset/receipt.json) SHA-256
+  `3a15abb15b2efbd7fd6c165e541d062989486b09313fc9fc56ee1402fda69737`; mounted copy + pairs
+  `G:/Мой диск/AGR-evidence/171-view-face-askset/` + `SHA256SUMS.txt` (4 files, manifest
+  `96cf9fb5a787edf9bc11385a8c9fd0d98805eaf7838081ea06cb690bebf1501f`).
+- Tests: the six acceptance tests were written together with the runner, not before it (no separate red phase is
+  recorded). No product code changed.
+- Not measured: rank of the best true-side wall below the top 3, Silikatny, independent albums, physical-wall truth,
+  Sokolniki STOP 04.
+
+Research conclusion: **refuted**. Review scope: branch-only OBSERVE receipt, no production change retained, no PR.

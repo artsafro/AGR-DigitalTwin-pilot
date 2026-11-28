@@ -1,0 +1,960 @@
+{
+  "status": "finished",
+  "error": null,
+  "measured_head": "ce0825cfa6bbcf1e3d73f99e1f2659c0f0531c70",
+  "runner_sha256": "8f5b52dda024a735913a871c8d894d2b39e467ecd3995863a3f04236ef80ad6b",
+  "inputs": {
+    "pdf_sha256": "49c105275ea56f16f9f281b3586876818215d99544d82644a5aab8e1cfba9545",
+    "original_sha256": "4a125268b8c495f15680efe9e8ecf34ae1733de1354403f32f5887d140e2ed24",
+    "candidate_sha256": "78c1856beb0a11d6d6953ac64a3a41ee45b0dc615796c1fbde01d96a206d74c2",
+    "revisions": [
+      "71fe3bd57764e10c34807d1596c38629baf6a050",
+      "92155ba32505b71a2616f816da1d1e84e9754688"
+    ],
+    "upstream": {
+      "167/run.py": "ee621f3d5c4835914343b06c2c87aa2891dde6b0b3d6e31c594fcdc07692d124",
+      "167/params.json": "dc8ab77bb8feef9cb0476df66d33dea631042808c4a40db667ae6d743aeaa85a",
+      "167/blender_elv.py": "1fed14287f753b3441aff4afa49ba421f546978358432f95d7efc19135057fce",
+      "149/run.py": "a6ac3463f33b3daaaed7ad259994ddbc13be3b7d8dad130d616f0eec45de60dd",
+      "149/score.py": "4a125268b8c495f15680efe9e8ecf34ae1733de1354403f32f5887d140e2ed24",
+      "149/rays_type.py": "c24e6d0abd84f0d5bf707831739ee4da259bc4f4acdeb4e5a791464c983ce422",
+      "168/run.py": "1aa51f79d44c4c59e9898906a348ddc9909c8cc03cafc044d0db021474c801ef",
+      "168/label_tail.py": "800f8de0029e13bd32e5d7e9892f9db8ca8c7d864c6d8efbf4952fa08f869cfb"
+    },
+    "extraction": {
+      "145/run.py": "49d852790d062298766882449948e3adf4c708dd6b82e774caa5f8efc399e2f0",
+      "145/fixture.json": "b1b892b914d034beda0b28c00da733403af2c5c516410bf4745062cf60f75940"
+    },
+    "manifest_sha256": "e82a82807a4f45ac9aa75c9e5f2dc7940b73ace7cf5000dab809834187f3bc02",
+    "r170": "799f5c0c966bf8bf0614d6491d99a9241d87b816",
+    "r170_runner_sha256": "5c6dd256519559ef5e8f4f4166362616a0ace0bde8934162f1eae9b3ddaef1f7",
+    "r170_receipt_sha256": "30bfded746790d98c743d448924032ba18a5213efa3a2ec80f39602f50cb4b5f",
+    "lock_sha256": "ba1bb998b19d50e1a066042e6362a9ec581949f0fe928433af2008060df4d5ea"
+  },
+  "constants": {
+    "delta": 0.1,
+    "floor": 0.3,
+    "k": 3
+  },
+  "pair_seconds": [
+    20.827585300001374,
+    20.419703300000037,
+    20.605147099999158
+  ],
+  "pair_sha256": [
+    "2c85a6970d6a873837d4a1bf62a6129cc737ad2523522d3be767534c84600592",
+    "2c85a6970d6a873837d4a1bf62a6129cc737ad2523522d3be767534c84600592",
+    "2c85a6970d6a873837d4a1bf62a6129cc737ad2523522d3be767534c84600592"
+  ],
+  "elapsed_seconds": 61.854381700000886,
+  "median_seconds": 20.605147099999158,
+  "spread_seconds": 0.40788200000133656,
+  "hypothesis": "refuted",
+  "counts": {
+    "clean_ask": {
+      "n": 6,
+      "hit": 2,
+      "sizes": [
+        0,
+        0,
+        2,
+        0,
+        4,
+        4
+      ],
+      "sides": [
+        0,
+        0,
+        2,
+        0,
+        3,
+        3
+      ]
+    },
+    "clean_top3": {
+      "n": 6,
+      "hit": 1,
+      "sizes": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "sides": [
+        1,
+        1,
+        2,
+        2,
+        2,
+        3
+      ]
+    },
+    "mirror_ask": {
+      "n": 5,
+      "hit": 0,
+      "sizes": [
+        0,
+        0,
+        2,
+        0,
+        3
+      ],
+      "sides": [
+        0,
+        0,
+        2,
+        0,
+        2
+      ]
+    },
+    "mirror_top3": {
+      "n": 5,
+      "hit": 0,
+      "sizes": [
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "sides": [
+        1,
+        1,
+        2,
+        2,
+        2
+      ]
+    },
+    "blank_ask": {
+      "n": 10,
+      "hit": 0,
+      "sizes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "sides": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "checks": {
+    "parity": true,
+    "witness": true,
+    "recall": false,
+    "size": true,
+    "blanks": true
+  },
+  "payload": {
+    "rows": [
+      {
+        "view": "p18 I-A",
+        "kind": "full",
+        "state": "clean",
+        "truth": 0,
+        "f": "W08",
+        "outcome": "correct",
+        "route": "glass_only",
+        "glass": "W08",
+        "exercised": true
+      },
+      {
+        "view": "p18 I-A",
+        "kind": "full",
+        "state": "blank",
+        "truth": 0,
+        "f": null,
+        "outcome": "abstain",
+        "route": "neither",
+        "glass": null,
+        "exercised": true,
+        "best": -1.0,
+        "ask": [],
+        "ask_grade": {
+          "size": 0,
+          "sides": 0,
+          "hit": false
+        },
+        "ask_scores": [],
+        "top3": [
+          "W00",
+          "W01",
+          "W02"
+        ],
+        "top3_grade": {
+          "size": 3,
+          "sides": 1,
+          "hit": true
+        },
+        "support": []
+      },
+      {
+        "view": "p18 I-A",
+        "kind": "full",
+        "state": "mirror",
+        "truth": 0,
+        "f": "W08",
+        "outcome": "correct",
+        "route": "glass_only",
+        "glass": "W08",
+        "exercised": true
+      },
+      {
+        "view": "p18 1-10",
+        "kind": "full",
+        "state": "clean",
+        "truth": 270,
+        "f": null,
+        "outcome": "abstain",
+        "route": "neither",
+        "glass": null,
+        "exercised": true,
+        "best": -1.0,
+        "ask": [],
+        "ask_grade": {
+          "size": 0,
+          "sides": 0,
+          "hit": false
+        },
+        "ask_scores": [],
+        "top3": [
+          "W00",
+          "W01",
+          "W02"
+        ],
+        "top3_grade": {
+          "size": 3,
+          "sides": 1,
+          "hit": false
+        },
+        "support": []
+      },
+      {
+        "view": "p18 1-10",
+        "kind": "full",
+        "state": "blank",
+        "truth": 270,
+        "f": null,
+        "outcome": "abstain",
+        "route": "neither",
+        "glass": null,
+        "exercised": true,
+        "best": -1.0,
+        "ask": [],
+        "ask_grade": {
+          "size": 0,
+          "sides": 0,
+          "hit": false
+        },
+        "ask_scores": [],
+        "top3": [
+          "W00",
+          "W01",
+          "W02"
+        ],
+        "top3_grade": {
+          "size": 3,
+          "sides": 1,
+          "hit": false
+        },
+        "support": []
+      },
+      {
+        "view": "p18 1-10",
+        "kind": "full",
+        "state": "mirror",
+        "truth": 270,
+        "f": null,
+        "outcome": "abstain",
+        "route": "neither",
+        "glass": null,
+        "exercised": true,
+        "best": -1.0,
+        "ask": [],
+        "ask_grade": {
+          "size": 0,
+          "sides": 0,
+          "hit": false
+        },
+        "ask_scores": [],
+        "top3": [
+          "W00",
+          "W01",
+          "W02"
+        ],
+        "top3_grade": {
+          "size": 3,
+          "sides": 1,
+          "hit": false
+        },
+        "support": []
+      },
+      {
+        "view": "p19 10-1",
+        "kind": "full",
+        "state": "clean",
+        "truth": 90,
+        "f": null,
+        "outcome": "abstain",
+        "route": "neither",
+        "glass": null,
+        "exercised": true,
+        "best": -1.0,
+        "ask": [],
+        "ask_grade": {
+          "size": 0,
+          "sides": 0,
+          "hit": false
+        },
+        "ask_scores": [],
+        "top3": [
+          "W00",
+          "W01",
+          "W02"
+        ],
+        "top3_grade": {
+          "size": 3,
+          "sides": 1,
+          "hit": false
+        },
+        "support": []
+      },
+      {
+        "view": "p19 10-1",
+        "kind": "full",
+        "state": "blank",
+        "truth": 90,
+        "f": null,
+        "outcome": "abstain",
+        "route": "neither",
+        "glass": null,
+        "exercised": true,
+        "best": -1.0,
+        "ask": [],
+        "ask_grade": {
+          "size": 0,
+          "sides": 0,
+          "hit": false
+        },
+        "ask_scores": [],
+        "top3": [
+          "W00",
+          "W01",
+          "W02"
+        ],
+        "top3_grade": {
+          "size": 3,
+          "sides": 1,
+          "hit": false
+        },
+        "support": []
+      },
+      {
+        "view": "p19 10-1",
+        "kind": "full",
+        "state": "mirror",
+        "truth": 90,
+        "f": null,
+        "outcome": "abstain",
+        "route": "neither",
+        "glass": null,
+        "exercised": true,
+        "best": -1.0,
+        "ask": [],
+        "ask_grade": {
+          "size": 0,
+          "sides": 0,
+          "hit": false
+        },
+        "ask_scores": [],
+        "top3": [
+          "W00",
+          "W01",
+          "W02"
+        ],
+        "top3_grade": {
+          "size": 3,
+          "sides": 1,
+          "hit": false
+        },
+        "support": []
+      },
+      {
+        "view": "p19 A-I",
+        "kind": "full",
+        "state": "clean",
+        "truth": 180,
+        "f": null,
+        "outcome": "abstain",
+        "route": "neither",
+        "glass": null,
+        "exercised": true,
+        "best": 0.395734021,
+        "ask": [
+          "W11",
+          "W27"
+        ],
+        "ask_grade": {
+          "size": 2,
+          "sides": 2,
+          "hit": false
+        },
+        "ask_scores": [
+          0.395734021,
+          0.335343653
+        ],
+        "top3": [
+          "W11",
+          "W27",
+          "W33"
+        ],
+        "top3_grade": {
+          "size": 3,
+          "sides": 2,
+          "hit": false
+        },
+        "support": [
+          9,
+          8
+        ]
+      },
+      {
+        "view": "p19 A-I",
+        "kind": "full",
+        "state": "blank",
+        "truth": 180,
+        "f": null,
+        "outcome": "abstain",
+        "route": "neither",
+        "glass": null,
+        "exercised": true,
+        "best": -1.0,
+        "ask": [],
+        "ask_grade": {
+          "size": 0,
+          "sides": 0,
+          "hit": false
+        },
+        "ask_scores": [],
+        "top3": [
+          "W00",
+          "W01",
+          "W02"
+        ],
+        "top3_grade": {
+          "size": 3,
+          "sides": 1,
+          "hit": false
+        },
+        "support": []
+      },
+      {
+        "view": "p19 A-I",
+        "kind": "full",
+        "state": "mirror",
+        "truth": 180,
+        "f": null,
+        "outcome": "abstain",
+        "route": "neither",
+        "glass": null,
+        "exercised": true,
+        "best": 0.311944712,
+        "ask": [
+          "W11",
+          "W27"
+        ],
+        "ask_grade": {
+          "size": 2,
+          "sides": 2,
+          "hit": false
+        },
+        "ask_scores": [
+          0.311944712,
+          0.3059706
+        ],
+        "top3": [
+          "W11",
+          "W27",
+          "W33"
+        ],
+        "top3_grade": {
+          "size": 3,
+          "sides": 2,
+          "hit": false
+        },
+        "support": [
+          9,
+          9
+        ]
+      },
+      {
+        "view": "p19 6-1",
+        "kind": "full",
+        "state": "clean",
+        "truth": 90,
+        "f": "W16",
+        "outcome": "correct",
+        "route": "finish_only",
+        "glass": null,
+        "exercised": true
+      },
+      {
+        "view": "p19 6-1",
+        "kind": "full",
+        "state": "blank",
+        "truth": 90,
+        "f": null,
+        "outcome": "abstain",
+        "route": "neither",
+        "glass": null,
+        "exercised": true,
+        "best": -1.0,
+        "ask": [],
+        "ask_grade": {
+          "size": 0,
+          "sides": 0,
+          "hit": false
+        },
+        "ask_scores": [],
+        "top3": [
+          "W00",
+          "W01",
+          "W02"
+        ],
+        "top3_grade": {
+          "size": 3,
+          "sides": 1,
+          "hit": false
+        },
+        "support": []
+      },
+      {
+        "view": "p19 6-1",
+        "kind": "full",
+        "state": "mirror",
+        "truth": 90,
+        "f": "W16",
+        "outcome": "correct",
+        "route": "finish_only",
+        "glass": null,
+        "exercised": true
+      },
+      {
+        "view": "p21 I-A",
+        "kind": "full",
+        "state": "clean",
+        "truth": 0,
+        "f": "W08",
+        "outcome": "correct",
+        "route": "glass_only",
+        "glass": "W08",
+        "exercised": true
+      },
+      {
+        "view": "p21 I-A",
+        "kind": "full",
+        "state": "blank",
+        "truth": 0,
+        "f": null,
+        "outcome": "abstain",
+        "route": "neither",
+        "glass": null,
+        "exercised": true,
+        "best": -1.0,
+        "ask": [],
+        "ask_grade": {
+          "size": 0,
+          "sides": 0,
+          "hit": false
+        },
+        "ask_scores": [],
+        "top3": [
+          "W00",
+          "W01",
+          "W02"
+        ],
+        "top3_grade": {
+          "size": 3,
+          "sides": 1,
+          "hit": true
+        },
+        "support": []
+      },
+      {
+        "view": "p21 I-A",
+        "kind": "full",
+        "state": "mirror",
+        "truth": 0,
+        "f": "W08",
+        "outcome": "correct",
+        "route": "glass_only",
+        "glass": "W08",
+        "exercised": true
+      },
+      {
+        "view": "p21 1-12",
+        "kind": "full",
+        "state": "clean",
+        "truth": 270,
+        "f": null,
+        "outcome": "abstain",
+        "route": "neither",
+        "glass": null,
+        "exercised": true,
+        "best": 0.134794134,
+        "ask": [],
+        "ask_grade": {
+          "size": 0,
+          "sides": 0,
+          "hit": false
+        },
+        "ask_scores": [],
+        "top3": [
+          "W16",
+          "W00",
+          "W01"
+        ],
+        "top3_grade": {
+          "size": 3,
+          "sides": 2,
+          "hit": false
+        },
+        "support": []
+      },
+      {
+        "view": "p21 1-12",
+        "kind": "full",
+        "state": "blank",
+        "truth": 270,
+        "f": null,
+        "outcome": "abstain",
+        "route": "neither",
+        "glass": null,
+        "exercised": true,
+        "best": -1.0,
+        "ask": [],
+        "ask_grade": {
+          "size": 0,
+          "sides": 0,
+          "hit": false
+        },
+        "ask_scores": [],
+        "top3": [
+          "W00",
+          "W01",
+          "W02"
+        ],
+        "top3_grade": {
+          "size": 3,
+          "sides": 1,
+          "hit": false
+        },
+        "support": []
+      },
+      {
+        "view": "p21 1-12",
+        "kind": "full",
+        "state": "mirror",
+        "truth": 270,
+        "f": null,
+        "outcome": "abstain",
+        "route": "neither",
+        "glass": null,
+        "exercised": true,
+        "best": 0.292858384,
+        "ask": [],
+        "ask_grade": {
+          "size": 0,
+          "sides": 0,
+          "hit": false
+        },
+        "ask_scores": [],
+        "top3": [
+          "W16",
+          "W00",
+          "W01"
+        ],
+        "top3_grade": {
+          "size": 3,
+          "sides": 2,
+          "hit": false
+        },
+        "support": []
+      },
+      {
+        "view": "p23 frag D-G",
+        "kind": "fragment",
+        "state": "clean",
+        "truth": 0,
+        "f": "W08",
+        "outcome": "correct",
+        "route": "glass_only",
+        "glass": "W08",
+        "exercised": true
+      },
+      {
+        "view": "p23 frag D-G",
+        "kind": "fragment",
+        "state": "blank",
+        "truth": 0,
+        "f": null,
+        "outcome": "abstain",
+        "route": "neither",
+        "glass": null,
+        "exercised": true,
+        "best": -1.0,
+        "ask": [],
+        "ask_grade": {
+          "size": 0,
+          "sides": 0,
+          "hit": false
+        },
+        "ask_scores": [],
+        "top3": [
+          "W00",
+          "W01",
+          "W02"
+        ],
+        "top3_grade": {
+          "size": 3,
+          "sides": 1,
+          "hit": true
+        },
+        "support": []
+      },
+      {
+        "view": "p23 frag D-G",
+        "kind": "fragment",
+        "state": "mirror",
+        "truth": 0,
+        "f": "W08",
+        "outcome": "correct",
+        "route": "glass_only",
+        "glass": "W08",
+        "exercised": true
+      },
+      {
+        "view": "p24 frag 8-9",
+        "kind": "fragment",
+        "state": "clean",
+        "truth": 270,
+        "f": null,
+        "outcome": "abstain",
+        "route": "neither",
+        "glass": null,
+        "exercised": true,
+        "best": 0.642745001,
+        "ask": [
+          "W19",
+          "W20",
+          "W11",
+          "W33"
+        ],
+        "ask_grade": {
+          "size": 4,
+          "sides": 3,
+          "hit": true
+        },
+        "ask_scores": [
+          0.642745001,
+          0.594040452,
+          0.548545146,
+          0.546137394
+        ],
+        "top3": [
+          "W19",
+          "W20",
+          "W11"
+        ],
+        "top3_grade": {
+          "size": 3,
+          "sides": 2,
+          "hit": false
+        },
+        "support": [
+          5,
+          4,
+          5,
+          5
+        ]
+      },
+      {
+        "view": "p24 frag 8-9",
+        "kind": "fragment",
+        "state": "blank",
+        "truth": 270,
+        "f": null,
+        "outcome": "abstain",
+        "route": "neither",
+        "glass": null,
+        "exercised": true,
+        "best": -1.0,
+        "ask": [],
+        "ask_grade": {
+          "size": 0,
+          "sides": 0,
+          "hit": false
+        },
+        "ask_scores": [],
+        "top3": [
+          "W00",
+          "W01",
+          "W02"
+        ],
+        "top3_grade": {
+          "size": 3,
+          "sides": 1,
+          "hit": false
+        },
+        "support": []
+      },
+      {
+        "view": "p24 frag 8-9",
+        "kind": "fragment",
+        "state": "mirror",
+        "truth": 270,
+        "f": "W16",
+        "outcome": "wrong",
+        "route": "finish_only",
+        "glass": null,
+        "exercised": true
+      },
+      {
+        "view": "p20 frag 9-10",
+        "kind": "fragment_top_cut",
+        "state": "clean",
+        "truth": 270,
+        "f": null,
+        "outcome": "abstain",
+        "route": "neither",
+        "glass": null,
+        "exercised": true,
+        "best": 0.914632687,
+        "ask": [
+          "W30",
+          "W21",
+          "W12",
+          "W16"
+        ],
+        "ask_grade": {
+          "size": 4,
+          "sides": 3,
+          "hit": true
+        },
+        "ask_scores": [
+          0.914632687,
+          0.910225956,
+          0.866486762,
+          0.827088743
+        ],
+        "top3": [
+          "W30",
+          "W21",
+          "W12"
+        ],
+        "top3_grade": {
+          "size": 3,
+          "sides": 3,
+          "hit": true
+        },
+        "support": [
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "view": "p20 frag 9-10",
+        "kind": "fragment_top_cut",
+        "state": "blank",
+        "truth": 270,
+        "f": null,
+        "outcome": "abstain",
+        "route": "neither",
+        "glass": null,
+        "exercised": true,
+        "best": -1.0,
+        "ask": [],
+        "ask_grade": {
+          "size": 0,
+          "sides": 0,
+          "hit": false
+        },
+        "ask_scores": [],
+        "top3": [
+          "W00",
+          "W01",
+          "W02"
+        ],
+        "top3_grade": {
+          "size": 3,
+          "sides": 1,
+          "hit": false
+        },
+        "support": []
+      },
+      {
+        "view": "p20 frag 9-10",
+        "kind": "fragment_top_cut",
+        "state": "mirror",
+        "truth": 270,
+        "f": null,
+        "outcome": "abstain",
+        "route": "neither",
+        "glass": null,
+        "exercised": true,
+        "best": 0.895476205,
+        "ask": [
+          "W12",
+          "W04",
+          "W05"
+        ],
+        "ask_grade": {
+          "size": 3,
+          "sides": 2,
+          "hit": false
+        },
+        "ask_scores": [
+          0.895476205,
+          0.801964921,
+          0.797173757
+        ],
+        "top3": [
+          "W12",
+          "W04",
+          "W05"
+        ],
+        "top3_grade": {
+          "size": 3,
+          "sides": 2,
+          "hit": false
+        },
+        "support": [
+          2,
+          2,
+          2
+        ]
+      }
+    ],
+    "candidate_sha256": "000a1feabae747cdf3b7975cfabca59d9274e3ed688b73ddd4a02fad6519a97a"
+  }
+}
