@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 
 import numpy as np
 import pytest
@@ -268,3 +269,91 @@ def test_agr_ucx_simplify_report_refuses_existing_output(tmp_path):
     out.write_text("{}")
     assert ucx_command.main([str(fbx), str(out), "Main", "--simplify-report"]) == 4
     assert out.read_text() == "{}"
+
+
+@pytest.mark.parametrize("count", range(5))
+def test_no_render_triangles_never_yield_simplification_candidates(count):
+    bodies = [body(f"UCX_{i}", box((2 * i, 0, 0), (2 * i + 1, 1, 1))) for i in range(count)]
+    # A render object may have vertices but no faces; neither case provides a surface.
+    report = us.simplify_report(np.zeros((count, 3)), np.empty((0, 3), int), bodies)
+    assert report["status"] == "not_measured"
+    assert report["lists"]["delete"] == report["lists"]["absorb_rebuild"] == []
+    assert [row["name"] for row in report["lists"]["keep_with_reason"]] == [b["name"] for b in bodies]
+    assert all(row["decision"] == "keep" and row["covered_m2"] is None for row in report["bodies"])
+
+
+@pytest.mark.parametrize("render", [False, True], ids=["ucx_only", "split_glass"])
+def test_simplify_cli_reports_source_scope(tmp_path, monkeypatch, render):
+    from dt_ai.geometry import ucx_command
+
+    fbx = tmp_path / "SM_Test_Main.fbx"
+    glass = tmp_path / "SM_Test_Glass.fbx"
+    fbx.write_bytes(b"main")
+    glass.write_bytes(b"glass")
+    out = tmp_path / "report.json"
+    names = ["SM_Test_Main"] if render else []
+    verts = np.array([(10, 0, 0), (10, 1, 0), (10, 0, 1)], float)
+    tris = np.array([(0, 1, 2)], int) if render else np.empty((0, 3), int)
+    # Stub only the native import boundary. The glazing body has no support in Main.
+    inputs = []
+
+    def dump(args, _work):
+        inputs.append(args["fbx"])
+        return ({"model_meshes": names, "model_triangles": len(tris)}, verts, tris,
+                [body("UCX_glazing", box((0, 0, 0), (1, 1, 1)))])
+
+    monkeypatch.setattr(us, "_dump", dump)
+    code = ucx_command.main([str(fbx), str(out), "Main", "--simplify-report"])
+    report = json.loads(out.read_text(encoding="utf-8"))
+    assert code == report["exit"] == (0 if render else 2)
+    assert report["source_meshes"] == report["model_meshes"] == names
+    assert report["status"] == ("observe" if render else "not_measured")
+    assert report["lists"]["delete"] == (["UCX_glazing"] if render else [])
+    assert any("excludes" in warning and "Glass" in warning for warning in report["warnings"])
+    assert inputs == [fbx] and fbx.read_bytes() == b"main" and glass.read_bytes() == b"glass"
+
+
+def test_simplify_cli_preserves_report_alias(tmp_path):
+    fbx = tmp_path / "m.fbx"
+    fbx.write_bytes(b"input")
+    out = tmp_path / "alias.json"
+    os.link(fbx, out)
+    assert us.main([str(fbx), str(out), "Main"]) == 4
+    assert fbx.read_bytes() == out.read_bytes() == b"input"
+
+
+def test_simplify_cli_never_overwrites_report_created_during_dump(tmp_path, monkeypatch):
+    fbx = tmp_path / "m.fbx"
+    fbx.write_bytes(b"input")
+    out = tmp_path / "alias.json"
+
+    def dump(_args, _work):
+        os.link(fbx, out)
+        return ({"model_meshes": [], "model_triangles": 0}, np.empty((0, 3)), np.empty((0, 3), int), [])
+
+    monkeypatch.setattr(us, "_dump", dump)
+    assert us.main([str(fbx), str(out), "Main"]) == 4
+    assert fbx.read_bytes() == out.read_bytes() == b"input"
+
+
+@pytest.mark.parametrize("defect", ["partial", "missing_names", "nan", "inf"])
+def test_simplify_cli_rejects_invalid_source_dump(tmp_path, monkeypatch, defect):
+    fbx = tmp_path / "m.fbx"
+    fbx.write_bytes(b"input")
+    out = tmp_path / "report.json"
+    verts = np.array([(10, 0, 0), (10, 1, 0), (10, 0, 1)], float)
+    tris = np.array([(0, 1, 2)], int)
+    names = ["Main"]
+    if defect == "partial":
+        tris = tris[:0]
+    elif defect == "missing_names":
+        names = []
+    else:
+        verts[0, 0] = float(defect)
+
+    monkeypatch.setattr(us, "_dump", lambda *_: ({"model_meshes": names, "model_triangles": 1},
+                                                  verts, tris, [body("UCX_a", box((0, 0, 0), (1, 1, 1)))]))
+    assert us.main([str(fbx), str(out), "Main"]) == 2
+    report = json.loads(out.read_text(encoding="utf-8"))
+    assert report["status"] == "error" and report["exit"] == 2 and "lists" not in report
+    assert fbx.read_bytes() == b"input"

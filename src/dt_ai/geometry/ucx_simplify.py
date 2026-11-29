@@ -5,8 +5,9 @@ Pattern: n/a | new-case: exact triangle-halfspace coverage per convex UCX body +
 
     agr ucx FBX REPORT.json Main|Ground --simplify-report [--blender EXE] [--margin-m M] [--absorb-m M]
 
-FBX holds the render mesh and its UCX (e.g. an `agr ucx` OUT, a delivered VPM file). Blender (headless,
-`tools/blender/ucx_mesh_dump.py`) only dumps world-space triangles; this module measures in CPython (numpy).
+Only render meshes in the supplied FBX are considered; separate files (such as an OKS Glass FBX) are
+excluded. Blender (headless, `tools/blender/ucx_mesh_dump.py`) only dumps world-space triangles; this module
+measures in CPython (numpy).
 
 Coverage is exact on FULL source triangles (not vertices or centres): each triangle is clipped by the half-spaces
 of a convex body; `covered_m2` is the clipped area. The control margin `--margin-m` (default 10 mm, the pack's
@@ -25,7 +26,8 @@ Pass B (useful but over-split), on the kept convex bodies:
 Everything else is `keep` with the measured reason. Ported checks (`twinqa.geometry.ucx_seams`): seam gap over
 the whole facing face, winding/outward normals, slivers.
 
-Exit 0 measured (findings included); 2 the dump failed; 4 refused before any write.
+Exit 0 measured (findings included); 2 not measured (no render triangles) or invalid/unavailable dump;
+4 refused without overwriting any file.
 """
 from __future__ import annotations
 
@@ -294,6 +296,17 @@ def _face_area(body, k):
 def simplify_report(model_verts, model_tris, bodies, margin_m=MARGIN_M, tight_m=TIGHT_M, absorb_m=0.30,
                     seam_m=SEAM_M):
     parts = split_bodies(bodies)
+    params = {"margin_m": margin_m, "tight_m": tight_m, "absorb_m": absorb_m, "seam_m": seam_m}
+    if not len(model_tris):
+        reason = "No render triangles in the input FBX; simplification was not measured."
+        keep = [{"name": b["name"], "reason": reason} for b in parts]
+        rows = [dict(k, triangles=len(b["tris"]), decision="keep", covered_m2=None,
+                     covered_tight_m2=None, unique_m2=None) for k, b in zip(keep, parts)]
+        return {"status": "not_measured", "reason": reason, "issue": "#2097", "params": params,
+                "summary": {"bodies": len(parts), "triangles": sum(len(b["tris"]) for b in parts),
+                            "model_area_m2": 0.0, "delete": 0, "keep": len(keep)},
+                "lists": {"delete": [], "absorb_rebuild": [], "keep_with_reason": keep},
+                "bodies": rows, "ported_checks": None}
     bs = [_Body(b) for b in parts]
     model = _Model(model_verts, model_tris)
     n = len(bs)
@@ -430,8 +443,7 @@ def simplify_report(model_verts, model_tris, bodies, margin_m=MARGIN_M, tight_m=
                "absorb_triangles_saved_upper": int(sum(a["triangles_saved"] for a in absorb)),
                "keep": len(lists["keep_with_reason"]), "not_convex": sum(1 for b in bs if not b.convex),
                "model_area_m2": round(float(model.area.sum()), 4)}
-    return {"status": "observe", "issue": "#2097", "params": {"margin_m": margin_m, "tight_m": tight_m,
-                                                              "absorb_m": absorb_m, "seam_m": seam_m},
+    return {"status": "observe", "issue": "#2097", "params": params,
             "summary": summary, "lists": lists, "bodies": rows,
             "ported_checks": {
                 "seams": {"classes": seam_classes,
@@ -523,15 +535,27 @@ def main(argv=None) -> int:
     with tempfile.TemporaryDirectory(prefix="agr-ucx-simplify-") as tmp:
         try:
             meta, mv, mt, meshes = _dump(a, Path(tmp))
-        except Exception as exc:  # the dump failed: report it, exit 2
-            report.update(exit=2, error=f"mesh dump failed: {exc}")
-            a["out"].write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
-            print(f"AGR_UCX_SIMPLIFY 2 {a['out']}")
-            return 2
-    report["model_meshes"] = meta["model_meshes"]
-    report["model_triangles"] = meta["model_triangles"]
-    report.update(simplify_report(mv, mt, meshes, margin_m=a["margin_m"], absorb_m=a["absorb_m"]))
-    report["exit"] = 0
-    a["out"].write_text(json.dumps(report, ensure_ascii=False, indent=1, allow_nan=False), encoding="utf-8")
-    print(f"AGR_UCX_SIMPLIFY 0 {a['out']}")
-    return 0
+            names, count = meta["model_meshes"], meta["model_triangles"]
+            if (type(count) is not int or count != len(mt) or not isinstance(names, list)
+                    or any(not isinstance(name, str) or not name for name in names) or (count and not names)):
+                raise ValueError("render mesh inventory does not match the triangle dump")
+            if (mv.shape != (len(mv), 3) or mt.shape != (count, 3) or not np.isfinite(mv).all()
+                    or mt.dtype.kind not in "iu" or (count and (mt.min() < 0 or mt.max() >= len(mv)))):
+                raise ValueError("invalid render triangle arrays")
+        except Exception as exc:  # the dump failed or is invalid
+            report.update(status="error", exit=2, error=f"mesh dump failed: {exc}")
+        else:
+            report.update(model_meshes=names, source_meshes=names, model_triangles=count, warnings=[
+                "Coverage excludes meshes outside the input FBX, including a separate OKS Glass FBX. "
+                "Check those meshes before acting on delete or rebuild candidates."])
+            report.update(simplify_report(mv, mt, meshes, margin_m=a["margin_m"], absorb_m=a["absorb_m"]))
+            report["exit"] = 2 if report["status"] == "not_measured" else 0
+    text = json.dumps(report, ensure_ascii=False, indent=1, allow_nan=False)
+    try:
+        with a["out"].open("x", encoding="utf-8") as stream:
+            stream.write(text)
+    except FileExistsError:
+        print(f"ERROR: report {a['out']} exists; nothing overwritten", file=sys.stderr)
+        return 4
+    print(f"AGR_UCX_SIMPLIFY {report['exit']} {a['out']}")
+    return report["exit"]
