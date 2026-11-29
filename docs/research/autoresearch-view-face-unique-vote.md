@@ -1,5 +1,9 @@
 # #184 — Distinct drawing support for elevation translation (OBSERVE)
 
+## Кратко для Артёма
+
+На KPP1 учёт каждой точки чертежа не более одного раза меняет найденные сдвиги, но **не меняет ни одного назначения**: было и осталось **55/100 точных, 0 неверных, 45 отказов**. Четыре части фасада `А–В` по-прежнему требуют уточнения. Гипотеза **опровергнута**; способ голосования не меняем. Для шага `view<->face map sheet` оставляем лучи по мешу как проверенный на KPP1 способ построить кандидатов, но не переносим отделку по одному направлению: нужно отдельно подтвердить стену и пролёт. Сокольники не открывали (#2001 открыт).
+
 ## Frozen contract
 
 - **H184:** #183 mesh visibility (MV) stays fixed; only replace the elevation translation-bin vote (UV). Raise exact clean outward-side answers from 55 to **≥56/100**, retain each of the 55 exact answers, make zero wrong clean assignments and refuse all 20 injected orientations. The exact-answer denominator includes abstentions. Report full, 90 synthetic horizontal crops and both injected states separately. No threshold tuning. No rollout on this calibration alone.
@@ -9,3 +13,27 @@
 - **Budget:** one new candidate, 3 fresh MV/UV paired executions, no second variant and no adaptive threshold. Budget 600 s from runner start; forecast after first pair at 1.15× first-pair duration per remaining pair, stop inconclusive if it cannot fit, otherwise enforce remaining hard time per pair. Record samples, median and max–min; distinguish timing stop/parity error from a refuted hypothesis.
 - **Forbidden:** fixture substitutions, changing truth, tolerances, or gates; skipping views; modifying delivered assets or other cards’ files; applying an assignment to a model. #2001 OPEN: no Sokolniki key/outputs. #2075 is a separate scorer issue, atlas/trainer/form not in scope. Real unlabeled fragments, actual wall/bay, same-version transfer (KPP1 has zero shared ElementIds), and finish transfer are not measured.
 - **Replay (mounted Drive access required):** `git fetch origin research/autoresearch-standing-183 research/autoresearch-standing-181`; then `uv run --offline --locked --extra cad python docs/research/autoresearch-view-face-unique-vote/run.py <fresh-output-dir>` (optional `--evidence-root` and `--blender`); the authoritative input paths are in pinned #183 constants. Writes are confined to the new output directory. No shared OKS command or production rule is implemented.
+
+## Round log — H184 refuted; no production candidate retained
+
+| State | MV correct / wrong / abstain | UV correct / wrong / abstain | Cases with an exact offset or matched-index change |
+|---|---:|---:|---:|
+| Full | 6 / 0 / 4 | 6 / 0 / 4 | 8 / 10 |
+| Synthetic horizontal crops | 49 / 0 / 41 | 49 / 0 / 41 | 66 / 90 |
+| Injected X reflections | 0 / 0 / 10 | 0 / 0 / 10 | 8 / 10 |
+| Injected Z flips | 0 / 0 / 10 | 0 / 0 / 10 | 9 / 10 |
+
+- **Clean outcome:** 55/100 < 56/100, no lost answers and all 120 verdicts and picks unchanged. The L02 `4-1` collateral control (90°) retained 107 matched points and its assignment; its sole exact offset change is floating-point only (Z offset `-2.27e-13 → 0 mm`), not a material witness. Of the four `А-В` full clusters, two changed in at least one candidate registration, two were `not_exercised`. The true-side match shares stayed 0.2353, 0.4878, 0.2105 and 0.4872 respectively, all below 0.6. No evidence that de-duplication closes this gap.
+- **Injection outcome:** all 20 actually transformed (17–182 altered drawn coordinates per case), all refused. Three of those have no changed registration under UV (`not_exercised` for the candidate); this separates mutation of the observation from activation of the treatment. See `pair-1/pair.json` for every per-case count and `votes.json` for X/Z offsets and matched drawing indices.
+- **Runtime/provenance:** series complete in 90.220 s at measured head `f3e06ae491324aaf7333d03c20c3ff1d275e4a7d`; the pair samples were 29.552, 30.399 and 29.430 s (median 29.552 s, max–min 0.969 s); Blender 4.4.0 median 3.822 s. Historical MV exact parity and repeat UV, trace and native visibility parity across 3/3 pairs. The earlier #183's PV 27/100 is context, not rerun here.
+- **Not measured:** independent real rejected assignments, wall/bay or finish-callout transfer, a same-version second project, real unlabeled fragments, Sokolniki STOP 04. Do not use the synthetic refusals as a field-error estimate. Before choosing a winner on weak data, return `ask` and list the competing walls and the missing cue.
+- **Next:** qualify a second project's same-revision DWG/FBX pair (ElementId overlap, matching scope, independent labels) before another vote variant. For split elevations, separately test whether an independent level/axis cue establishes which sheet pieces share a physical wall; do not merge solely on proximity. Transfer to `#2001` blind only after closure.
+
+## Review receipts
+
+- [Canonical receipt](autoresearch-view-face-unique-vote/receipt.json), SHA-256 `b9e5b634d13dd846b5b66cc67486c3131232d11956b8d13567fe9be5e2c2749c`.
+- Raw 13-file bundle at `G:/Мой диск/AGR-evidence/184-view-face-unique-vote/`; mounted readback 13/13, `SHA256SUMS.txt` SHA-256 `9200656c3bb943ef5466f3e57a0a112fd629ae0b2a503ec95843927859d2febd`. Raw native inputs stay in their pinned #179/#180/#181/#183 folders. Replay access is limited to the mounted dataset.
+- Affected tests: `uv run --offline --locked --extra cad python -m pytest -q -p no:cacheprovider docs/research/autoresearch-view-face-unique-vote/test_vote.py` — RED 1 failed at offset/indices (legacy `(10000, 0), {0}`); GREEN 1 passed (UV `(20, 30), {0,1,2,3}`), also clean, permuted, empty and frame controls.
+- `bash C:/Users/artsafro/hermes_kanban/scripts/repo_guards.sh` — 581 passed, 1 warning; `repo_guards: GREEN`.
+- Full suite: deferred to merge batch (rule 68).
+- Review readiness: evidence-only branch, no PR, no change to the OKS trail or production.
