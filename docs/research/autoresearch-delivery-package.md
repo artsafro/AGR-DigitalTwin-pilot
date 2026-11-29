@@ -160,3 +160,91 @@ standard; writing to fixtures; counting `not_run`/`review` as pass.
 Outcome labels: H197 `confirmed` if every failing render mesh with parity has
 `total - intra > 100`; `refuted` if a component-local repair could bring at
 least one failing mesh to ≤ 100; otherwise `inconclusive`.
+
+## Round 197 — observed result
+
+**Кратко (для Артёма).** На 5 сданных архивах (KPP1 NPM/VPM v004, ЭЛВ VPM,
+AC08 v010 NPM/VPM) официальный валидатор `--scene` даёт 2/1/1/1/2 проваленных
+стадий V001–V007 (медиана 1). Провал V004 «topology defects» есть в двух
+архивах (KPP1 NPM — Flora/Ground/GroundEl, ЭЛВ — Main), и он почти целиком
+состоит из пересечений **между отдельными кусками** одного меша (деревья друг
+с другом, МАФ и куски в рельефе, элементы Revit друг в друге): 99,2–100 %.
+Поэтому общий шаг «починить пакет» вида «сварить/триангулировать/почистить
+каждый кусок» V004 не проходит ни на одном провальном меше (лучший
+достижимый счёт 15 976…150 455 при пороге 100). Это решение пользователя
+(конфликт #44, исключения [D313]) или изменяющий геометрию шаг
+объединения/разведения кусков с листом приёмки — не автоматика. Гипотеза
+H197 **подтверждена**; кода в продукт не внесено, принятые файлы не тронуты.
+
+H197 **confirmed** (receipt summary). Fresh: one official `--scene` run per
+archive (deterministic validator; walls 86.4 / 8.7 / 84.0 / 2.0 / 2.4 s) and
+three split runs per archive, 3/3 identical counts, median walls 111.5 /
+11.5 / 46.7 / 1.5 / 1.3 s (machine loaded: the first, discarded-label series
+had 75.7 / 8.0 / 35.7 / 1.1 / 1.0 s with the same counts). Parity 9/9 render
+meshes: split `total` equals the official Blender readback count exactly.
+
+| Archive (SHA-256 prefix) | Failed V001–V007 | Failing stage findings |
+|---|---:|---|
+| KPP1 NPM `0ee309e7` | 2 | V003 ground skirt «broken face geometry»; V004 topology + co-directional clearance |
+| KPP1 VPM `d84d1df0` | 1 | V001 GeoJSON missing |
+| ELV VPM `23aac6a5` | 1 | V004 topology + co-directional clearance |
+| AC08 NPM `8f0cb8b7` | 1 | V001 FBX count / Ground FBX |
+| AC08 VPM `2fe98379` | 2 | V001 GeoJSON; V003 `triangulated`: `UCX_SM_Nku_1_Main_001` not triangulated |
+
+| Render mesh | Polygons | Pieces | Official | Inter (between pieces) | Intra | Best per-piece repair | Left if only inter removed |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| KPP1 `SM_Kpp_1_Flora` | 109 327 | 10 895 | 150 567 | 150 455 | 112 | 150 455 (fail) | 112 (fail) |
+| KPP1 `SM_Kpp_1_Ground` | 18 891 | 241 | 15 976 | 15 976 | 0 | 15 976 (fail) | 0 |
+| KPP1 `SM_Kpp_1_GroundEl` | 51 598 | 4 202 | 63 537 | 63 537 | 0 | 63 537 (fail) | 0 |
+| ELV `SM_Elevatornaya_1_Main` | 131 384 | 1 211 | 66 182 | 65 675 | 507 | 65 675 (fail) | 507 (fail) |
+| KPP1 `SM_Kpp_1_(001_)Main` (pass control) | 22 592 | 20 | 74 | 28 | 5 (+41 dup. vertices) | 28 | 46 |
+| AC08 `SM_Nku_1_(001_)Main` (pass control) | 386 | 3 | 44 | 44 | 0 | 44 | 0 |
+| ELV `MainGlass` / KPP1 `MainGlass` | 1 280 / 524 | 462 / 42 | 11 / 0 | 11 / 0 | 0 | — | — |
+
+Controls. Accepted pass controls (KPP1 Main 74, AC08 Main 44) stay ≤ 100 and
+their split is exact. Positive witness (`--inject`, in memory): total and
+inter rose on every exercised mesh (e.g. Ground 15 976 → 19 382, AC08 44 →
+119). On the two OKS Mains (KPP1, ELV) the shifted copy also welded to the
+original through coincident vertices, so part of its crossings counted as
+intra (KPP1 5 → 1 069, ELV 507 → 1 010): the conservative piece rule merges
+touching pieces, which can only move pairs from inter to intra, never the
+other way, so the «best per-piece repair» bound above is a lower bound. The
+contract's «intra unchanged» expectation held on 7/9 meshes only; recorded,
+not re-tuned. `SM_Elevatornaya_1_Light.fbx` (lights only) is **not measured**
+(Blender FBX light import ZeroDivisionError). Not measured: V004
+co-directional clearance split, V001 placement/MSK-77, V006 atlas padding,
+pixel diff and vertex move (no candidate archive exists: 0 by construction),
+Staropetrovskiy (no bound archive), Sokolniki (#2001 open).
+
+Side finding for a separate card (not changed here): the only V003 n-gon fail
+in this set is a **collision** hull, `UCX_SM_Nku_1_Main_001` in AC08 v010 VPM;
+triangulating UCX hulls is invisible in the render and component-local, so it
+is the one clean package-fix candidate; it needs a native re-export plus
+V003/V004/UCX readback, not a Blender re-export of the whole FBX.
+
+Recommendation for a shared package-fix step: do **not** build a per-piece
+cleanup for V004; build a report-only `agr` step (core = `decompose.py` logic)
+that prints, per failing mesh, official / inter / intra / best per-piece bound
+before any repair attempt, so the agent stops at once with exact numbers and
+routes inter-piece crossings to the user (conflict #44, [D313]-style
+exception) instead of spending repair rounds. Repairs worth a measured card:
+UCX triangulation (AC08 V003) and the intra remainder only where
+`inter ≤ 100` (none in this set).
+
+Replay (Drive mount needed, otherwise limited): copy the five ZIPs above
+(original names) to `<dir>/in/...` as in `official.sh`/`series2.sh` from
+`G:/Мой диск/AGR-evidence/197-v004-topology-split/` (SHA256SUMS.txt
+`dbdcb86c953ffb552010673580e0714f5442f1649291ccdbc85417cb689a64b2`, 29 files);
+official topology per archive: `uv run --offline --locked python
+docs/research/autoresearch-delivery-package/topo_breakdown.py <zip> <topo.json>`;
+split: `uv run --offline --locked python
+docs/research/autoresearch-delivery-package/decompose.py <zip> <out.json>
+--official <topo.json> --inject`; stages: `uv run --offline --locked python
+tools/qa/validate_package.py <zip> --scene --profile {npm,vpm} --json`;
+receipt: `python docs/research/autoresearch-delivery-package/receipt_r197.py <dir>`.
+Receipt `autoresearch-delivery-package/receipt_r197.json`, script hashes inside.
+Attempt log: (1) pure-Python split via `tools/qa/archive_diff.py` and the
+counter's own broad phase — > 6 min on KPP1 NPM, no output, killed; cannot
+share the readback's BVH candidates; (2) first Blender series mislabelled the
+bound (`best_component_local_total` = duplicates + intra); fixed, whole series
+re-run, only the re-run is reported.

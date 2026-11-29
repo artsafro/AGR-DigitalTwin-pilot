@@ -1,0 +1,488 @@
+{
+ "round": 197,
+ "card": "t_d3b6c6b6",
+ "scripts": {
+  "decompose.py": "bf214496c789149629dbd8eb8a8c31fbf1f19175823f1a397fe7a9534f0de852",
+  "decompose_blender.py": "0aaede91e1b34d959c47a207530a1ac5e5ac627e18a648441c44eb88a7ecfb15",
+  "topo_breakdown.py": "f05eb647b4f0e3996c19aa73cc8f8afb10ffaff32835207097050f4129293931"
+ },
+ "archives": {
+  "kpp1npm": {
+   "drive_path": "1609-kpp1-package-v004/draft-b25-r1/npm/0000_Kpp_1.zip",
+   "role": "D382 accepted; Ground/Flora V004 accepted per package by D313",
+   "zip_sha256": "0ee309e7a6c5e51b297a38a1b9be255e4e73e986ca353b2b39a1bb6d7e228bfe",
+   "profile": "npm",
+   "official": {
+    "stages_v001_v007": {
+     "V001": "not_run",
+     "V002": "pass",
+     "V003": "fail",
+     "V004": "fail",
+     "V005": "pass",
+     "V006": "not_run"
+    },
+    "failed_count": 2,
+    "passed": false,
+    "exit_code": 1,
+    "code_commit": "2258ff14e5bd783a7e1dafa13dde47cc226253f8",
+    "wall_s": 86.435,
+    "report_sha256": "577dd6124b81d45e816407d8e50c37563eaa07603de4053bb5f882594ff5dba6"
+   },
+   "split": {
+    "deterministic_3of3": true,
+    "wall_s": [
+     155.398,
+     111.48,
+     106.233
+    ],
+    "median_wall_s": 111.48,
+    "report_sha256": [
+     "4dd41396197254476e768440b37ec1c1b0f072f92e1341d1eb64279678d66358",
+     "c16a6b0bf8d396020b2b36db8b6235314358b4a476c6a6ade5e01132525f58be",
+     "f502feaa99375de1f7729d0958d898cfc9b568d2bdbe487c6fa230517cccc5f2"
+    ]
+   },
+   "meshes": [
+    {
+     "member": "0000_Kpp_1_01.fbx",
+     "mesh": "SM_Kpp_1_001_Main",
+     "polygons": 22592,
+     "components": 20,
+     "total": 74,
+     "official_total": 74,
+     "parity": true,
+     "duplicate_vertices": 41,
+     "intra_si": 5,
+     "inter_si": 28,
+     "inter_share": 0.848485,
+     "best_component_local_total": 28,
+     "remaining_if_only_inter_removed": 46,
+     "fails_limit": false,
+     "component_local_can_pass": true,
+     "inter_only_fix_can_pass": true,
+     "inject": {
+      "total": 1265,
+      "inter_si": 108,
+      "intra_si": 1069
+     }
+    },
+    {
+     "member": "0000_Kpp_1_01.fbx",
+     "mesh": "SM_Kpp_1_001_MainGlass",
+     "polygons": 524,
+     "components": 42,
+     "total": 0,
+     "official_total": 0,
+     "parity": true,
+     "duplicate_vertices": 0,
+     "intra_si": 0,
+     "inter_si": 0,
+     "inter_share": null,
+     "best_component_local_total": 0,
+     "remaining_if_only_inter_removed": 0,
+     "fails_limit": false,
+     "component_local_can_pass": true,
+     "inter_only_fix_can_pass": true,
+     "inject": {
+      "total": 0,
+      "inter_si": 0,
+      "intra_si": 0
+     }
+    },
+    {
+     "member": "0000_Kpp_1_Ground.fbx",
+     "mesh": "SM_Kpp_1_Flora",
+     "polygons": 109327,
+     "components": 10895,
+     "total": 150567,
+     "official_total": 150567,
+     "parity": true,
+     "duplicate_vertices": 0,
+     "intra_si": 112,
+     "inter_si": 150455,
+     "inter_share": 0.999256,
+     "best_component_local_total": 150455,
+     "remaining_if_only_inter_removed": 112,
+     "fails_limit": true,
+     "component_local_can_pass": false,
+     "inter_only_fix_can_pass": false,
+     "inject": {
+      "total": 150805,
+      "inter_si": 150693,
+      "intra_si": 112
+     }
+    },
+    {
+     "member": "0000_Kpp_1_Ground.fbx",
+     "mesh": "SM_Kpp_1_Ground",
+     "polygons": 18891,
+     "components": 241,
+     "total": 15976,
+     "official_total": 15976,
+     "parity": true,
+     "duplicate_vertices": 0,
+     "intra_si": 0,
+     "inter_si": 15976,
+     "inter_share": 1.0,
+     "best_component_local_total": 15976,
+     "remaining_if_only_inter_removed": 0,
+     "fails_limit": true,
+     "component_local_can_pass": false,
+     "inter_only_fix_can_pass": true,
+     "inject": {
+      "total": 19382,
+      "inter_si": 19382,
+      "intra_si": 0
+     }
+    },
+    {
+     "member": "0000_Kpp_1_Ground.fbx",
+     "mesh": "SM_Kpp_1_GroundEl",
+     "polygons": 51598,
+     "components": 4202,
+     "total": 63537,
+     "official_total": 63537,
+     "parity": true,
+     "duplicate_vertices": 0,
+     "intra_si": 0,
+     "inter_si": 63537,
+     "inter_share": 1.0,
+     "best_component_local_total": 63537,
+     "remaining_if_only_inter_removed": 0,
+     "fails_limit": true,
+     "component_local_can_pass": false,
+     "inter_only_fix_can_pass": true,
+     "inject": {
+      "total": 63800,
+      "inter_si": 63800,
+      "intra_si": 0
+     }
+    }
+   ],
+   "not_measured": []
+  },
+  "kpp1vpm": {
+   "drive_path": "1609-kpp1-package-v004/draft-b25-r1/vpm/SM_Kpp_1.zip",
+   "role": "D382 accepted",
+   "zip_sha256": "d84d1df0adc2b80e35bc5c5eaecc47ea9fb5ec95553ac3756635848b12ce1bf9",
+   "profile": "vpm",
+   "official": {
+    "stages_v001_v007": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "not_run",
+     "V004": "review",
+     "V005": "pass",
+     "V007": "review"
+    },
+    "failed_count": 1,
+    "passed": false,
+    "exit_code": 1,
+    "code_commit": "2258ff14e5bd783a7e1dafa13dde47cc226253f8",
+    "wall_s": 8.72,
+    "report_sha256": "196cd0fa8bbf3c5a9b1afdf5901df51dcfc4b7bdb16e150485793929a2505087"
+   },
+   "split": {
+    "deterministic_3of3": true,
+    "wall_s": [
+     11.521,
+     11.987,
+     9.901
+    ],
+    "median_wall_s": 11.521,
+    "report_sha256": [
+     "b6dd3fd4f080cdcd2fad3f2428903e18a86be3069c89e71392b295eb986e453f",
+     "8a0c04c3efdcb7c82c15750fc3b41e0e2418b2f524c1bbe4d6f20fcc28905884",
+     "8171287886eff1a7bc15995b4b9630e36a922eb513ac7e947e401f095312cf8f"
+    ]
+   },
+   "meshes": [
+    {
+     "member": "SM_Kpp_1.fbx",
+     "mesh": "SM_Kpp_1_Main",
+     "polygons": 22592,
+     "components": 20,
+     "total": 74,
+     "official_total": 74,
+     "parity": true,
+     "duplicate_vertices": 41,
+     "intra_si": 5,
+     "inter_si": 28,
+     "inter_share": 0.848485,
+     "best_component_local_total": 28,
+     "remaining_if_only_inter_removed": 46,
+     "fails_limit": false,
+     "component_local_can_pass": true,
+     "inter_only_fix_can_pass": true,
+     "inject": {
+      "total": 1265,
+      "inter_si": 108,
+      "intra_si": 1069
+     }
+    },
+    {
+     "member": "SM_Kpp_1.fbx",
+     "mesh": "SM_Kpp_1_MainGlass",
+     "polygons": 524,
+     "components": 42,
+     "total": 0,
+     "official_total": 0,
+     "parity": true,
+     "duplicate_vertices": 0,
+     "intra_si": 0,
+     "inter_si": 0,
+     "inter_share": null,
+     "best_component_local_total": 0,
+     "remaining_if_only_inter_removed": 0,
+     "fails_limit": false,
+     "component_local_can_pass": true,
+     "inter_only_fix_can_pass": true,
+     "inject": {
+      "total": 0,
+      "inter_si": 0,
+      "intra_si": 0
+     }
+    }
+   ],
+   "not_measured": []
+  },
+  "elv": {
+   "drive_path": "1104-elv-delivered/SM_Elevatornaya_1.zip",
+   "role": "delivered ELV",
+   "zip_sha256": "23aac6a5f42579e8d30ce64dcaab275f2cfabf16b51aa5141d7f6a75113b2dc9",
+   "profile": "vpm",
+   "official": {
+    "stages_v001_v007": {
+     "V001": "not_run",
+     "V002": "not_run",
+     "V003": "not_run",
+     "V004": "fail",
+     "V005": "not_run",
+     "V007": "review"
+    },
+    "failed_count": 1,
+    "passed": false,
+    "exit_code": 1,
+    "code_commit": "2258ff14e5bd783a7e1dafa13dde47cc226253f8",
+    "wall_s": 84.022,
+    "report_sha256": "2c05a01f1e30936ea967fcd24d68178f68035aa308377d27f53b1b418a6c38d1"
+   },
+   "split": {
+    "deterministic_3of3": true,
+    "wall_s": [
+     46.65,
+     48.511,
+     44.982
+    ],
+    "median_wall_s": 46.65,
+    "report_sha256": [
+     "14031748cc9fff1f42482eed48949ef09e9bb1cf9a0892d13f8f2d5165489119",
+     "26a0cab426edae894be4d6ef50f69365c51df2a934d452427c3a1a590f5d8fdd",
+     "8006ebb9f6d8914c74b45710059862297492ab3dd468a429779603b88f765337"
+    ]
+   },
+   "meshes": [
+    {
+     "member": "SM_Elevatornaya_1.fbx",
+     "mesh": "SM_Elevatornaya_1_Main",
+     "polygons": 131384,
+     "components": 1211,
+     "total": 66182,
+     "official_total": 66182,
+     "parity": true,
+     "duplicate_vertices": 0,
+     "intra_si": 507,
+     "inter_si": 65675,
+     "inter_share": 0.992339,
+     "best_component_local_total": 65675,
+     "remaining_if_only_inter_removed": 507,
+     "fails_limit": true,
+     "component_local_can_pass": false,
+     "inter_only_fix_can_pass": false,
+     "inject": {
+      "total": 76513,
+      "inter_si": 75503,
+      "intra_si": 1010
+     }
+    },
+    {
+     "member": "SM_Elevatornaya_1.fbx",
+     "mesh": "SM_Elevatornaya_1_MainGlass",
+     "polygons": 1280,
+     "components": 462,
+     "total": 11,
+     "official_total": 11,
+     "parity": true,
+     "duplicate_vertices": 0,
+     "intra_si": 0,
+     "inter_si": 11,
+     "inter_share": 1.0,
+     "best_component_local_total": 11,
+     "remaining_if_only_inter_removed": 0,
+     "fails_limit": false,
+     "component_local_can_pass": true,
+     "inter_only_fix_can_pass": true,
+     "inject": {
+      "total": 29,
+      "inter_si": 29,
+      "intra_si": 0
+     }
+    }
+   ],
+   "not_measured": [
+    {
+     "member": "SM_Elevatornaya_1_Light.fbx",
+     "reason": "RuntimeError: Error: Python: Traceback (most recent call last):\n  File \"C:\\Program Files\\Blender Foundation\\Blender 5.1\\"
+    }
+   ]
+  },
+  "ac08npm": {
+   "drive_path": "559-tec26-oks-ac08-pilot-v010/0000_Nku_1.zip",
+   "role": "AC08 accepted pilot",
+   "zip_sha256": "8f0cb8b7e922850eab15198d0bd40cf2ca1e2bfed12e9c4912173b4aef565ab3",
+   "profile": "npm",
+   "official": {
+    "stages_v001_v007": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "not_run",
+     "V004": "review",
+     "V005": "pass",
+     "V006": "not_run"
+    },
+    "failed_count": 1,
+    "passed": false,
+    "exit_code": 1,
+    "code_commit": "2258ff14e5bd783a7e1dafa13dde47cc226253f8",
+    "wall_s": 1.969,
+    "report_sha256": "a9b2326c392ad82d151b56351307904bad27350382689bbe621ab20d066380a1"
+   },
+   "split": {
+    "deterministic_3of3": true,
+    "wall_s": [
+     1.513,
+     1.285,
+     1.53
+    ],
+    "median_wall_s": 1.513,
+    "report_sha256": [
+     "10f018872621298f0725cd281f235ef87b549d4497a8be65e6b5675a77a0f50e",
+     "2c3b868ce6de9a542ce24556445f7c7423f036d3b584bc24e3d60e20184f456b",
+     "95f88018899a94da76a0e464e60bc57b2e27a85fd488e174f3196e9e42726257"
+    ]
+   },
+   "meshes": [
+    {
+     "member": "0000_Nku_1_01.fbx",
+     "mesh": "SM_Nku_1_001_Main",
+     "polygons": 386,
+     "components": 3,
+     "total": 44,
+     "official_total": 44,
+     "parity": true,
+     "duplicate_vertices": 0,
+     "intra_si": 0,
+     "inter_si": 44,
+     "inter_share": 1.0,
+     "best_component_local_total": 44,
+     "remaining_if_only_inter_removed": 0,
+     "fails_limit": false,
+     "component_local_can_pass": true,
+     "inter_only_fix_can_pass": true,
+     "inject": {
+      "total": 119,
+      "inter_si": 119,
+      "intra_si": 0
+     }
+    }
+   ],
+   "not_measured": []
+  },
+  "ac08vpm": {
+   "drive_path": "559-tec26-oks-ac08-pilot-v010/SM_Nku_1.zip",
+   "role": "AC08 accepted pilot",
+   "zip_sha256": "2fe983791566477e297aeefa09f04a1b7d176312c3fce1a8c9f1cf26138013bb",
+   "profile": "vpm",
+   "official": {
+    "stages_v001_v007": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "fail",
+     "V004": "review",
+     "V005": "pass",
+     "V007": "review"
+    },
+    "failed_count": 2,
+    "passed": false,
+    "exit_code": 1,
+    "code_commit": "2258ff14e5bd783a7e1dafa13dde47cc226253f8",
+    "wall_s": 2.375,
+    "report_sha256": "eb8b17a86b2a0c68bd6e7efff2e79357d13a24d77a99fe50e9b63598a8009d12"
+   },
+   "split": {
+    "deterministic_3of3": true,
+    "wall_s": [
+     1.638,
+     1.14,
+     1.283
+    ],
+    "median_wall_s": 1.283,
+    "report_sha256": [
+     "af3bc165c8ac502efc95f73a178b0e5eb0bbea7041b2342050efae139d001f45",
+     "c92dd4de421763b6447686db7d4bf8f34e018b20704fc7433a3054736b55e772",
+     "78431749e6f78cf3da5516331c94bc9ccf4fc4cabb0940cad5f21cb69539c355"
+    ]
+   },
+   "meshes": [
+    {
+     "member": "SM_Nku_1.fbx",
+     "mesh": "SM_Nku_1_Main",
+     "polygons": 386,
+     "components": 3,
+     "total": 44,
+     "official_total": 44,
+     "parity": true,
+     "duplicate_vertices": 0,
+     "intra_si": 0,
+     "inter_si": 44,
+     "inter_share": 1.0,
+     "best_component_local_total": 44,
+     "remaining_if_only_inter_removed": 0,
+     "fails_limit": false,
+     "component_local_can_pass": true,
+     "inter_only_fix_can_pass": true,
+     "inject": {
+      "total": 119,
+      "inter_si": 119,
+      "intra_si": 0
+     }
+    }
+   ],
+   "not_measured": []
+  }
+ },
+ "summary": {
+  "primary_failed_stage_counts": {
+   "kpp1npm": 2,
+   "kpp1vpm": 1,
+   "elv": 1,
+   "ac08npm": 1,
+   "ac08vpm": 2
+  },
+  "primary_median": 1,
+  "failing_meshes": [
+   "kpp1npm:SM_Kpp_1_Flora",
+   "kpp1npm:SM_Kpp_1_Ground",
+   "kpp1npm:SM_Kpp_1_GroundEl",
+   "elv:SM_Elevatornaya_1_Main"
+  ],
+  "parity_all": true,
+  "deterministic_all": true,
+  "failing_meshes_component_local_can_pass": [],
+  "failing_meshes_inter_only_fix_can_pass": [
+   "kpp1npm:SM_Kpp_1_Ground",
+   "kpp1npm:SM_Kpp_1_GroundEl"
+  ],
+  "H197": "confirmed"
+ }
+}
