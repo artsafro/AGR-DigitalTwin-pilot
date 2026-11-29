@@ -63,7 +63,15 @@ variant here and is measured on the #2042 replay cases, not in `results.jsonl`.
   the grid); the same rectangle in consecutive bands is one taller box; a new bottom stands on its lowest
   sample, a top on its highest. Boxes shrink by gap/2 (4 mm gap, as kernel-boxes).
 - Tool: our code, numpy (`section_boxes`), the shared `sample_surface` / `greedy_boxes` / `facade_angle` of
-  `ucx_build`. Flag: variant name `section-boxes` (the default `agr ucx` path is unchanged).
+  `ucx_build`. Flag: variant name `section-boxes`; since [D440] (#2115) it is the default `agr ucx` Main method
+  (`method=kernel-boxes` for strict budgets). Wall-plane seating [D441] (`seat=wall`, default; `seat=none` = the
+  #2053 faces): exposed side / top faces move onto the main plane of their depth map
+  (`src/dt_ai/geometry/ucx_seat.py`); protrusions stand out by at most R12 0.3 m (< 6 m above the model bottom) /
+  R13 1 m, a point already further out never gets worse; faces in contact and bottoms never move.
+  Measured (#2115, #2053 chain, `G:/Мой диск/AGR-evidence/2115-ucx-wall-plane/` + `SHA256SUMS.txt`), seat none -> wall, facade p50 m: 01 0.452 ->
+  0.452, 02 0.153 -> 0.139, 03 0.118 -> 0.106, 04 0.228 -> 0.213, 10 0.177 -> 0.174; roof p50 m: 01/02/03 equal,
+  04 0.023 -> 0.045, 10 0.088 -> 0.120; model -> UCX max <= 0.252 m below 6 m and <= 0.955 m above; passages 0
+  blocked on all five; bodies and triangles unchanged; build 15-132 s per case.
 - Limits: no triangle budget (Q1 of #2047: the form wins); no parapet rule (K12: the parapet ring gets its
   own thin boxes); a curved or diagonal facade becomes a 0.25 m staircase of boxes; an atrium inside an
   enclosed band is filled when the band is roofed. The passage heuristic depends on down-facing winding,

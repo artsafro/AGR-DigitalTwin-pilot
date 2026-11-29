@@ -104,6 +104,14 @@ def _parse(argv):
             if argv[2] != "Main" or val not in ub.BUDGET_MODES:
                 return None, f"budget= is for Main and must be one of {ub.BUDGET_MODES}"
             opts["budget_mode"] = val
+        elif k == "method":  # [D440]: section-boxes (default) | kernel-boxes; Main only
+            if argv[2] != "Main" or val not in ub.MAIN_METHODS:
+                return None, f"method= is for Main and must be one of {ub.MAIN_METHODS}"
+            opts[k] = val
+        elif k == "seat":  # [D441]: wall (default) | none; section-boxes only
+            if argv[2] != "Main" or val not in ub.SEAT_MODES:
+                return None, f"seat= is for Main section-boxes and must be one of {ub.SEAT_MODES}"
+            opts[k] = val
         elif k == "object":
             if not val:
                 return None, "object= needs a name"
@@ -117,6 +125,12 @@ def _parse(argv):
             return None, f"unknown option {k!r}"
     if not argv[1].lower().endswith(".fbx"):
         return None, "output must be an .fbx path"
+    if argv[2] == "Main":
+        method = opts.setdefault("method", ub.DEFAULT_MAIN_METHOD)  # [D440] the report names the method used
+        if method == "section-boxes" and opts.get("budget_mode") == "fit":
+            return None, "budget=fit needs method=kernel-boxes: section-boxes has no budget fit [D442]"
+        if method == "kernel-boxes" and "seat" in opts:
+            return None, "seat= is for method=section-boxes only"
     return opts, None
 
 
@@ -209,6 +223,8 @@ def main():
             pts = ub.sample_surface(*world_arrays([main_obj] + extra), max(res.cell_m / 2, 0.1))
             dev = ub.main_deviation(pts, res)
             report["main_to_ucx_max_m"] = round(float(dev.max()), 4)
+            report["method"], report["seat_report"] = res.method, res.seat_report  # [D440] [D441]
+            report["main_to_ucx_R12_R13"] = ub.main_tolerance_report(pts, dev)  # [D134] one-sided, reported
         bpy.ops.object.select_all(action="DESELECT")
         for o in model + kept_ucx + objs:
             o.select_set(True)

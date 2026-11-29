@@ -9,16 +9,17 @@ Print a fenced ``CI-RECEIPT v1`` block for the PR body, or check a pasted block:
 
 Agreed commands, each started with PYTHONPATH, PYTHONHOME and VIRTUAL_ENV removed:
 ``uv run -q pytest -q -rf --tb=long``, ``uv run dt profiles check``,
-``uv run dt schemas --check``. Pytest always receives ``-rf --tb=long``.
-``--pytest-log PATH`` writes that command's full stdout and stderr once; the
-path is not a receipt field. On Windows, pytest receives ``--basetemp`` under
+``uv run dt schemas --check``. With ``--pytest-log PATH``, pytest instead uses
+``-rfEs --tb=long`` to include skip locations and reasons in its short summary.
+The log retains full stdout and stderr once; the path is not a receipt field.
+On Windows, pytest receives ``--basetemp`` under
 ``C:/x/ci-receipt-<sha>/<12 hex>`` (kept short: tests embed tmp paths in capped messages)
 unless ``--basetemp`` is set. Missing ancestors of that default path are created
 before pytest; the leaf itself is left for pytest. Other platforms keep pytest's
 own basetemp unless ``--basetemp`` is set. With ``--issue N`` the ready-gate
 command is also run;
 without it that command is ``not_run``. When pytest fails, the receipt repeats
-each pytest ``-rf`` short-summary line (``FAILED`` or ``ERROR`` plus node id) as
+each pytest failure/error short-summary line (``FAILED`` or ``ERROR`` plus node id) as
 ``failure:``. Lines are taken once, from the short-summary section. A missing or
 non-finite id is ``failure: unknown``. A partial or extra list is printed and
 marked incomplete. Both are FAIL, never a silent omission. PASS only when every
@@ -152,8 +153,8 @@ def _ensure_default_basetemp_parent(basetemp):
     return None
 
 
-def _pytest_command(basetemp):
-    argv = ["uv", "run", "-q", "pytest", "-q", "-rf", "--tb=long"]
+def _pytest_command(basetemp, *, report_skips=False):
+    argv = ["uv", "run", "-q", "pytest", "-q", "-rfEs" if report_skips else "-rf", "--tb=long"]
     if basetemp is not None:
         argv.extend(["--basetemp", basetemp])
     return shlex.join(argv)
@@ -167,7 +168,7 @@ def _classify_pytest(command, sha):
     if argv[:5] != ["uv", "run", "-q", "pytest", "-q"]:
         return "not-pytest"
     rest = argv[5:]
-    if rest[:2] == ["-rf", "--tb=long"]:
+    if rest[:2] in (["-rf", "--tb=long"], ["-rfEs", "--tb=long"]):
         rest = rest[2:]
     if not rest:
         return "ok"
@@ -599,7 +600,7 @@ def produce(issue, runner, cwd, basetemp=None, pytest_log=None):
                 continue
             is_pytest_cmd = command == PYTEST_CMD
             if is_pytest_cmd:
-                command = _pytest_command(effective)
+                command = _pytest_command(effective, report_skips=pytest_log is not None)
             records.append(_run_command(
                 command, runner, cwd, pytest_log=pytest_log if is_pytest_cmd else None,
             ))

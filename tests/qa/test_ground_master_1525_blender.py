@@ -35,7 +35,8 @@ def blender_exe():
 
 def ground_build(src, out):
     cmd = [blender_exe(), '--background', '--factory-startup', '--disable-autoexec', '--python-exit-code', '1',
-           '--python', str(ROOT / 'tools/blender/ground_json_to_fbx.py'), '--', 'build', str(src), str(out), 'Syn']
+           '--python', str(ROOT / 'tools/blender/ground_json_to_fbx.py'), '--', 'build', str(src), str(out), 'Syn',
+           'SYNTHETIC_LOCAL']
     return subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=300,
                           cwd=str(ROOT))
 

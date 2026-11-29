@@ -3,7 +3,7 @@
 Pattern: n/a | new-case: degree-aware source-face centre keys and transparent match coverage for Ground readback.
 
 No bpy here, so the matching is testable without Blender. A face centre key is the mean of its vertex coordinates
-over the face's own degree (triangle /3, quad /4, n-gon /n), rounded to `ndigits` in source (world/MSK-77) metres.
+over the face's own degree (triangle /3, quad /4, n-gon /n), rounded to `ndigits` in source-frame metres.
 The readback passes one (key, slot, normal_z) per imported polygon, already transformed back to source coordinates
 with the placement offset. Coverage is reported explicitly: a zero mismatch count is only `pass` when every source
 face and every imported polygon matched exactly once; otherwise the status is `incomplete` (or `fail` on a mismatch).
@@ -82,12 +82,13 @@ def _provenance():
 
 
 def load_placement(path, fbx_sha256=None, fbx=None):
-    """The recorded MSK-77 offset of the FBX origin; a missing or invalid record is never replaced by zero.
-    #1931: ``recorded`` only when the receipt passes the #1922 receipt checks against the imported FBX ``fbx``
+    """The FBX origin in a declared frame; a missing or invalid record is never replaced by zero.
+    #1931: the receipt must pass the #1922 receipt checks against the imported FBX ``fbx``
     (ground_fbx_provenance.GroundEvidence.verify_receipt: exact key set, ``fbx`` names that FBX, a byte-bound
     ``fbx_sha256`` equals its bytes, a known CRS, relation True, finite xyz; a legacy receipt without ``fbx_sha256``
-    must replay its origin from the hash-bound Ground master). ``receipt`` says which ('byte_bound' |
-    'legacy_verified'), ``sha256`` is the receipt bytes. Without ``fbx`` nothing is verified: invalid."""
+    must replay its origin from the hash-bound Ground master). A trusted numeric pivot without a declared
+    frame is ``unverified_crs`` and has only a ``relative_offset`` for comparisons, never a placement offset.
+    ``receipt`` says which binding ('byte_bound' | 'legacy_verified'), ``sha256`` hashes the receipt bytes."""
     out = {'status': 'invalid', 'path': path, 'offset': None, 'reason': None, 'receipt': None, 'sha256': None}
     if not os.path.exists(path):
         return {**out, 'status': 'missing', 'reason': 'no placement record beside the FBX'}
@@ -102,19 +103,23 @@ def load_placement(path, fbx_sha256=None, fbx=None):
     if 'fbx_sha256' in record and (fbx_sha256 is None or record['fbx_sha256'] != fbx_sha256):
         return {**out, 'reason': f"placement record fbx_sha256 {record['fbx_sha256']!r} is not the imported FBX "
                                  f"bytes {fbx_sha256!r}"}
-    if (not isinstance(off, list) or len(off) != 3
-            or any(type(c) not in (int, float) or not math.isfinite(c) for c in off)):
+    prov = _provenance()
+    if not prov._xyz(off):
         return {**out, 'reason': f'origin_msk77_xyz must be three finite numbers, got {off!r}'}
     if fbx is None:
         return {**out, 'reason': 'no imported FBX to verify the placement receipt against'}
-    prov = _provenance()
     try:
         evidence = prov.GroundEvidence(Path(fbx))
         if fbx_sha256 is not None and evidence.digest != fbx_sha256:
             raise ValueError(f'FBX bytes {evidence.digest} are not the imported bytes {fbx_sha256}')
-        kind = evidence.verify_receipt(prov._json(raw))
+        record = prov._json(raw)
+        kind = evidence.verify_receipt(record)
     except (OSError, ValueError, TypeError, KeyError, OverflowError) as exc:
         return {**out, 'reason': f'placement receipt not verified for {fbx}: {exc}'}
+    if not prov.has_declared_frame(record):
+        return {**out, 'status': 'unverified_crs', 'relative_offset': [float(c) for c in off], 'receipt': kind,
+                'reason': f"CRS {record['crs']!r} is not a verified frame declaration; "
+                          "provide a sourced CRS at export or use a caller-supplied explicit placement offset"}
     return {**out, 'status': 'recorded', 'offset': [float(c) for c in off], 'receipt': kind}
 
 

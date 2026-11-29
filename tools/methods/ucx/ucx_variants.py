@@ -46,6 +46,8 @@ SECTION_Q_M = 0.5  # section-boxes: cells whose bottom / top differ by less than
 SECTION_LEVEL_SHARE = 0.2  # section-boxes: a level needs this share of the largest level's horizontal area
 SECTION_GROW = 1.25  # section-boxes: cell growth while the pieces exceed the 999 names
 SECTION_MIN_M = 0.05  # section-boxes: R04 thin-element limit, the thinnest box side
+SEAT_MODES = ("wall", "none")  # section-boxes [D441]: wall-plane seating on (default) / off (#2053 faces)
+SEAT_SPACING_M = 0.1  # section-boxes seating: coverage sample spacing (plus every mesh vertex)
 GROUND_TOL_M = 0.08  # ground-coarse-faces: = ucx_build.build_ground default tol (max |surface z - top|)
 GROUND_MIN_NZ = 0.05  # ground-coarse-faces: steeper faces (|n_z| < this) get no own prism
 GROUND_FIX_ROUNDS = 6  # ground-coarse-faces: shrink rounds for a slope prism too close to another piece
@@ -595,8 +597,22 @@ def _section_stacks(vf, t, zs, cell, q):
     return stacks
 
 
+def _load_seat():
+    name = "dt_ai_ucx_seat_for_methods"
+    if name not in sys.modules:
+        spec = importlib.util.spec_from_file_location(name, ROOT / "src/dt_ai/geometry/ucx_seat.py")
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[name] = mod
+        spec.loader.exec_module(mod)
+    return sys.modules[name]
+
+
 def section_boxes(verts, tris, cell: float = SECTION_CELL_M, gap: float | None = None, q: float = SECTION_Q_M,
-                  share: float = SECTION_LEVEL_SHARE):
+                  share: float = SECTION_LEVEL_SHARE, seat: str = "wall"):
+    """`seat` [D441]: "wall" (default) seats exposed side / top faces on the main plane (`dt_ai.geometry.ucx_seat`),
+    "none" keeps the #2053 faces on the outermost samples."""
+    if seat not in SEAT_MODES:
+        raise VariantError(f"section-boxes: seat must be one of {SEAT_MODES}, got {seat!r}")
     ub = _load_builder()
     v, t = _check(verts, tris)
     gap = float(ub.GAP_M if gap is None else gap)
@@ -616,7 +632,7 @@ def section_boxes(verts, tris, cell: float = SECTION_CELL_M, gap: float | None =
         cell *= SECTION_GROW  # reg p.34 §4.2: names 001..999 cap the piece count, not the triangle budget
     back = ub._rot(angle)
     h = gap / 2
-    pieces = []
+    los, his = [], []
     for s in stacks:
         lo, hi = s["lo"].copy(), s["hi"].copy()
         if s["pz_top"] is not None:  # the top of a stack is its highest sample
@@ -625,9 +641,22 @@ def section_boxes(verts, tris, cell: float = SECTION_CELL_M, gap: float | None =
             mid = (hi[2] + lo[2]) / 2
             lo[2] = max(s["band_lo"], min(mid - SECTION_MIN_M / 2, s["band_hi"] - SECTION_MIN_M))
             hi[2] = min(s["band_hi"], lo[2] + SECTION_MIN_M)
-        pieces.append(box_piece(lo + h, hi - h, back))
-    return pieces, {"angle_deg": angle, "cell_m": cell, "levels_m": [round(z, 3) for z in zs],
-                    "bands": len(zs) - 1, "gap_m": gap, "q_m": q, "attempts": attempts}
+        los.append(lo)
+        his.append(hi)
+    los, his = np.array(los, float).reshape(-1, 3), np.array(his, float).reshape(-1, 3)
+    info = {"angle_deg": angle, "cell_m": cell, "levels_m": [round(z, 3) for z in zs],
+            "bands": len(zs) - 1, "gap_m": gap, "q_m": q, "attempts": attempts, "seat": seat}
+    if seat == "wall" and len(los):  # [D441] (#2115): faces on the main wall / roof plane within R12 / R13
+        sm = _load_seat()
+        cover = np.vstack([ub.sample_surface(vf, t, min(cell / 2, SEAT_SPACING_M)), vf])
+        try:
+            los, his, info["seat_report"] = sm.seat_boxes(los, his, cover, ground_z=float(vf[:, 2].min()),
+                                                         min_side=SECTION_MIN_M)
+        except ValueError as exc:
+            raise VariantError(str(exc)) from exc
+    pieces = [box_piece(lo + h, hi - h, back) for lo, hi in zip(los, his)]
+    info["boxes_frame"] = np.stack([los + h, his - h], axis=1)
+    return pieces, info
 
 
 # ---- ground-coarse-faces (#2053, Codex K16) ----------------------------------------------------------------------
@@ -827,6 +856,7 @@ def build(variant: str, verts, tris, *, model_triangles: int, hull_fn=None, **kw
         pieces, info = part_hulls(verts, tris, hull_fn, **kw)
     elif variant == "section-boxes":
         pieces, info = section_boxes(verts, tris, **kw)
+        info.pop("boxes_frame", None)  # numpy, for ucx_build only; the catalog report stays JSON
     elif variant == "ground-coarse-faces":
         pieces, info = ground_coarse_faces(verts, tris, model_triangles=model_triangles, **kw)
     else:

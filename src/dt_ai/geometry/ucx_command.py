@@ -7,7 +7,11 @@ Pattern: n/a | new-case: CLI chain over the two UCX cores (build, then readback 
 One core per function [D330]:
 1. BUILD - `src/dt_ai/geometry/ucx_build.py::build` through its Blender driver `tools/blender/ucx_build.py`
    (program: Blender, headless; why: the builder's driver imports/exports FBX with bpy, numpy core, no Max needed).
-   key=value options are the driver's (cell, gap, min_cell, tol, depth, object, with) and pass unchanged.
+   key=value options are the driver's (cell, gap, min_cell, tol, depth, object, with, budget, method, seat) and pass
+   unchanged. Main `method=section-boxes` is the default [D440] (faces seated on the main wall / roof plane, model
+   protrusions out of the collision within R12 0.3 m / R13 1 m [D441]; `seat=none` keeps the outermost faces);
+   `method=kernel-boxes` stays for strict-budget jobs. No triangle ceiling, no automatic fallback: the [D012]
+   ratio is the reported `budget_D012` line [D442].
 2. READBACK - a fresh Blender process imports OUT (`twinqa.scene.readback`, tools/blender/fbx_readback.py).
 3. GAP CHECK - `adapters/max/agr_tools/ucx10_core.py::plan` (the AGR Tools `ucx.gap` core, stdlib; the same code
    runs inside 3ds Max) on the read-back UCX pieces. The command only MEASURES: a same-family pair under the gap
@@ -215,7 +219,10 @@ def budget_d012(model_triangles, ucx_triangles) -> dict:
 
     if not all(isinstance(n, int) and not isinstance(n, bool) and n >= 0 for n in (model_triangles, ucx_triangles)):
         return {"within_D012": None, "line": "D012 budget not measured (no triangle counts in the step report)"}
-    return d012_budget_report(model_triangles, ucx_triangles)
+    rep = d012_budget_report(model_triangles, ucx_triangles)
+    limit = rep["limit_D012"]
+    rep["ratio_to_D012"] = round(ucx_triangles / limit, 3) if limit > 0 else None  # [D442]: reported, no ceiling
+    return rep
 
 
 def _resolve(a: dict, report: dict):
@@ -278,7 +285,9 @@ def run(a: dict) -> tuple[int, dict]:
             return 2, report
     report["steps"]["build"] = {"ok": build.get("ok") is True, "exit": build_code, "pieces": build.get("pieces"),
                                 "triangles": build.get("triangles"), "gap_m": build.get("gap_m"),
-                                "within_tol": build.get("within_tol"), "report": str(a["build_report"])}
+                                "within_tol": build.get("within_tol"), "report": str(a["build_report"]),
+                                "method": build.get("method"), "seat_report": build.get("seat_report"),
+                                "main_to_ucx_R12_R13": build.get("main_to_ucx_R12_R13")}  # [D440] [D441]
     report["budget_D012"] = budget_d012(build.get("model_triangles_excl_ucx"), build.get("file_ucx_triangles"))
     if build.get("ok") is not True:
         return 2, report
@@ -327,7 +336,9 @@ def main(argv=None) -> int:
     report["exit"] = code
     a["report"].write_text(json.dumps(report, ensure_ascii=False, indent=1, allow_nan=False), encoding="utf-8")
     if report.get("budget_D012"):
-        print(f"AGR_UCX budget: {report['budget_D012']['line']}")
+        b = report["budget_D012"]
+        ratio = f" (ratio {b['ratio_to_D012']} of the D012 limit, no ceiling [D442])" if b.get("ratio_to_D012") else ""
+        print(f"AGR_UCX budget: {b['line']}{ratio}")
     print(f"AGR_UCX {code} {a['report']}")
     return code
 

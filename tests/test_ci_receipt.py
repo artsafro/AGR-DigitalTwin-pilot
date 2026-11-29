@@ -15,6 +15,7 @@ import importlib.util
 import os
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -633,7 +634,8 @@ def test_nonfinite_count_tokens_never_verify(tmp_path):
 
 
 def _pytest_invocation(argv):
-    if argv[:7] != ["uv", "run", "-q", "pytest", "-q", "-rf", "--tb=long"]:
+    if (argv[:5] != ["uv", "run", "-q", "pytest", "-q"]
+            or argv[5:7] not in (["-rf", "--tb=long"], ["-rfEs", "--tb=long"])):
         return False
     rest = argv[7:]
     if not rest:
@@ -1184,8 +1186,120 @@ def test_failure_ids_fail_closed_when_missing_partial_or_nonfinite(tmp_path, mon
     assert hits == 15
 
 
+def test_real_pytest_log_retains_skip_evidence(tmp_path, monkeypatch):
+    mod = load()
+    repo = tmp_path / "repo"
+    sha, _ = init_repo(repo)
+    sample = tmp_path / "test_sample.py"
+    sample.write_text(
+        "import pytest\n\n"
+        "@pytest.fixture\n"
+        "def unavailable():\n"
+        "    pytest.skip('synthetic readback prerequisite unavailable')\n\n"
+        "@pytest.mark.parametrize('case', [1, 2])\n"
+        "def test_readback(case, unavailable): pass\n\n"
+        "def test_passing_control(): pass\n\n"
+        "def test_assertion():\n"
+        "    raise AssertionError('synthetic failure')\n\n"
+        "@pytest.fixture\n"
+        "def broken():\n"
+        "    raise RuntimeError('synthetic setup error')\n\n"
+        "def test_setup(broken): pass\n",
+        encoding="utf-8",
+    )
+
+    def run_sample(mixed):
+        def runner(argv, env, cwd):
+            if argv[:5] != ["uv", "run", "-q", "pytest", "-q"]:
+                return make_runner()(argv, env, cwd)
+            selection = [] if mixed else ["-k", "readback or passing_control"]
+            return mod.default_runner(
+                [sys.executable, "-m", "pytest", *argv[4:],
+                 "-p", "no:cacheprovider", *selection, str(sample)],
+                {**env, "PYTEST_ADDOPTS": "", "PYTEST_PLUGINS": "",
+                 "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1"}, cwd,
+            )
+        return runner
+
+    for index, mixed in enumerate((False, True, False)):
+        log_path = tmp_path / f"pytest-{index}.log"
+        code, text = _capture(
+            mod, repo, ["--pytest-log", str(log_path),
+                        "--basetemp", str(tmp_path / f"child-{index}")],
+            run_sample(mixed), monkeypatch,
+        )
+        saved = log_path.read_text(encoding="utf-8")
+        skips = [line for line in saved.splitlines() if line.startswith("SKIPPED ")]
+        assert len(skips) == 1, saved
+        assert re.fullmatch(
+            r"SKIPPED \[2\] .*test_sample\.py:7: synthetic readback prerequisite unavailable", skips[0],
+        ), skips
+        assert "test_passing_control" not in skips[0]
+        assert "test_readback" not in skips[0]  # a source location, not a test ID
+
+        assert f"command: {PYTEST_CMD} -rfEs --tb=long --basetemp " in text
+        assert field(text, "passed") == "1"
+        assert field(text, "skipped") == "2"
+        assert field(text, "failed") == field(text, "errors") == str(int(mixed))
+        assert "synthetic readback prerequisite unavailable" not in text
+        assert (code, field(text, "result")) == ((1, "FAIL") if mixed else (0, "PASS"))
+        verify_code, reason = mod.verify_text(text, sha)
+        assert (verify_code == 0) == (not mixed), reason
+        if mixed:
+            assert "AssertionError: synthetic failure" in saved
+            assert "RuntimeError: synthetic setup error" in saved
+            assert "1 failed, 1 passed, 2 skipped, 1 error" in saved
+            failures = failure_lines(text)
+            assert len(failures) == 2
+            for status, name in (("FAILED", "test_assertion"), ("ERROR", "test_setup")):
+                assert any(line.startswith(f"{status} ") and f"test_sample.py::{name}" in line
+                           for line in failures), failures
+        else:
+            assert "1 passed, 2 skipped, 2 deselected" in saved
+            assert not failure_lines(text)
+
+
+def test_pytest_report_forms_verify_without_widening_receipt_gate():
+    mod = load()
+    base = valid_receipt()
+    for report in ("", " -rf --tb=long", " -rfEs --tb=long"):
+        for basetemp in ("", " --basetemp 'C:/x/receipt space/leaf'"):
+            command = f"command: {PYTEST_CMD}{report}{basetemp}\n"
+            good = base.replace(f"command: {PYTEST_CMD}\n", command, 1)
+            code, reason = mod.verify_text(good, SHA)
+            assert code == 0, reason
+            assert mod.verify_text(good, "b" * 40)[0] != 0
+            for report_input in ("", " -rf --tb=long", " -rfEs --tb=long", " -rfEs"):
+                duplicate_or_alternate = f"command: {PYTEST_CMD}{report_input}\n"
+                pytest_record = good.split(command, 1)[1].split(f"command: {PROFILES_CMD}", 1)[0]
+                mixed = good.replace(
+                    f"command: {PROFILES_CMD}",
+                    f"{duplicate_or_alternate}{pytest_record}command: {PROFILES_CMD}", 1,
+                )
+                assert mod.verify_text(mixed, SHA)[0] != 0, (report, basetemp, report_input)
+
+    for suffix in (
+        "-rfEs", "-rfEs --tb=short", "--tb=long -rfEs", "-rsfE --tb=long", "-rfEs --tb=long -rfEs",
+        "-rfEs --tb=long --basetemp", "-rfEs --tb=long --basetemp ''",
+        "-rfEs --tb=long --basetemp ' leaf'", "-rfEs --tb=long --basetemp nan",
+        "-rfEs --tb=long --basetemp inf", "-rfEs --tb=long --basetemp C:/x",
+        f"-rfEs --tb=long --basetemp C:/x/ci-receipt-{SHA}",
+        "-rfEs --tb=long --basetemp leaf extra",
+    ):
+        bad = base.replace(f"command: {PYTEST_CMD}\n", f"command: {PYTEST_CMD} {suffix}\n", 1)
+        assert mod.verify_text(bad, SHA)[0] != 0, suffix
+
+
+def test_workflow_distinguishes_suite_success_from_dcc_coverage():
+    workflow = WORKFLOW_MD.read_text(encoding="utf-8")
+    assert "Aggregate suite success does not attest native DCC test coverage." in workflow
+    assert "grouped source locations, not exact test IDs" in workflow
+    assert "per-test outcome" in workflow
+    assert "native readback evidence" in workflow
+
+
 def test_pytest_log_saves_streams_and_requests_long_tracebacks(tmp_path, monkeypatch):
-    """--pytest-log stores full pytest stdout and stderr once; pytest gets -rf --tb=long once."""
+    """--pytest-log stores both streams once; pytest gets -rfEs --tb=long once."""
     mod = load()
     repo = tmp_path / "repo"
     sha, _branch = init_repo(repo)
@@ -1225,10 +1339,10 @@ def test_pytest_log_saves_streams_and_requests_long_tracebacks(tmp_path, monkeyp
         "FAILED tests/test_agent_trace.py::test_torn_tail - assert 0",
     ]
     assert len(seen) == 1
-    assert seen[0].count("-rf") == 1
+    assert seen[0].count("-rfEs") == 1
     assert seen[0].count("--tb=long") == 1
-    assert seen[0][5:7] == ["-rf", "--tb=long"]
-    assert "command: uv run -q pytest -q -rf --tb=long" in text
+    assert seen[0][5:7] == ["-rfEs", "--tb=long"]
+    assert "command: uv run -q pytest -q -rfEs --tb=long" in text
 
     seen.clear()
     pass_log = tmp_path / "logs" / "pass.txt"
@@ -1236,10 +1350,9 @@ def test_pytest_log_saves_streams_and_requests_long_tracebacks(tmp_path, monkeyp
     assert code == 0, text
     assert field(text, "result") == "PASS"
     assert pass_log.read_text(encoding="utf-8").count("4 passed, 1 deselected in 0.02s") == 1
-    assert len(seen) == 1 or any(argv[:7] == ["uv", "run", "-q", "pytest", "-q", "-rf", "--tb=long"] for argv, _env, _cwd in seen)
     pytest_argv = _pytest_argvs(seen)
     assert len(pytest_argv) == 1
-    assert pytest_argv[0].count("-rf") == 1
+    assert pytest_argv[0][5:7] == ["-rfEs", "--tb=long"]
     assert pytest_argv[0].count("--tb=long") == 1
     verify_code, reason = mod.verify_text(text, sha)
     assert verify_code == 0, reason

@@ -181,6 +181,7 @@ def main(argv=None) -> int:
     try:
         mesh, facts = build_mesh(a.variant, a.adapter, data, a.cell, work)
         methods_only = a.variant == "builder-methods-only"
+        # The adapter supplies no CRS evidence. Let the shared exporter record an unverified source frame.
         proc = _blender(FBX_WRITER, "build", str(mesh), str(fbx), a.address, *(["--methods-only"] if methods_only else []))
         if proc.returncode != 0 or not fbx.is_file():
             raise RuntimeError(f"ground_json_to_fbx build exit {proc.returncode}: {proc.stderr.strip()[-300:]}")
