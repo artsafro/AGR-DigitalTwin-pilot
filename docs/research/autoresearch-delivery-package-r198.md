@@ -66,3 +66,62 @@ present and unchanged, and the rest of V003 unchanged. NPM must remain
 `not_run` with passing `triangulated`. Any other drift still stops. Replay with
 `uv run --offline --locked python docs/research/autoresearch-delivery-package/r198.py tmp/ar198-confirm --finding-only`.
 Do not introduce unbound masters just to claim `pass`.
+
+## Result — no PR, no production change
+
+**Кратко.** На реальном AC08 VPM триангуляция одного UCX убрала один из двух
+провалов в каждой из трёх проверок. Но V003 не зачтён: без рабочего FBX
+проверка квадов осталась `not_run`. Изменились только 6 четырёхугольников UCX
+(стало 12 треугольников); смещение вершин 0 м. V004 и проверенные поля V010
+не изменились; V001 всё ещё падает из-за отсутствующего GeoJSON. Лист приёмки
+не сравнивался. Автоматическое исправление пакетов пока не рекомендовано.
+
+Strict-stage H198 **refuted** in archive-only context; reduction and named
+triangulation correction **confirmed**. Shared-step adoption **inconclusive**.
+Fresh Blender 5.1.2 readbacks, validator stamp
+`e69e3a87ce7e2b8174b89214764402db2c28965b`; unchanged checker and lock from
+`ada59f665a60e84bedbd58a1efbafdd083c14894`. Standards SHA-256:
+`533991c8de3a319f46f7da08d1d23ccf79dd9e910fa4a376513d46a474d44058`.
+
+| Arm | V001 | V002 | V003 | V004 | V005 | V006 | V007 | Median failed |
+|---|---|---|---|---|---|---|---|---:|
+| Pilot VPM | fail | pass | fail | review | pass | n/a | review | 2 |
+| #1016 VPM | fail | pass | not_run | review | pass | n/a | review | 1 |
+| Pilot NPM, untouched | fail | pass | not_run | review | pass | not_run | n/a | 1 |
+
+Pair times 7.280767 / 7.817401 / 7.138388 s (median 7.280767 s, spread
+0.679013 s). The failed-stage delta was −1 in every pair (spread 0). The named
+UCX was the only changed object and `SM_Nku_1.fbx` the only changed ZIP member;
+all other members stayed byte-identical. `SM_Nku_1_Main` (213 vertices, 386
+faces) had zero changed geometry, transforms, UV or material assignments under
+the raw comparator. Both objects had 0/213 and 0/8 vertices moved (indexed,
+exact max 0 m; official units finding passed at 1 file unit = 1 m). NPM:
+0 changed archives/members, operation `not_exercised`. All source/copy hashes
+matched postflight. Both VPM variants have 7 passing measured V010 findings;
+`UCX coverage and offsets` stays `not_run`. No whole-package compliance claim.
+
+Not measured: acceptance-sheet pixel delta, architectural UCX coverage, an
+operator-rejected package vs a passing accepted control exercised by the same
+operation, native injected V001/V002/V004–V007 or Ground/MSK-77 placement. No
+transfer to Moskovsky, Staropetrovskiy or Sokolniki. #196 seeded archive
+composition and #197 seeded inter-piece topology are previous findings, not
+new controls. Untouched V004 checker evidence in this run is collateral parity,
+not proof that V004 is calibrated or solved.
+
+**Recommendation.** A future core + `agr` step should start with report-only
+classification: propose UCX triangulation only for named non-triangular hulls,
+show missing master/placement separately, and refuse broad render-mesh repair.
+For any future versioned publication, require exact protected-object and
+member parity, an unchanged hull vertex set, closed/convex and independent
+coverage readback, matching work masters, and same-camera acceptance-sheet
+pixels. Then rerun official validation and report unmeasured states, not a pass.
+Do not address V004 inter-piece conflict #44 or MSK-77 by changing tolerances.
+
+Receipts (raw LF SHA-256, Drive read access required for replay):
+
+- `autoresearch-delivery-package/receipt_r198.json`: `61440e5822f690c41aefb5dea73217645fa177e7286f821c4f10ff8f6265876b`.
+- `autoresearch-delivery-package/receipt_r198_strict_stop.json`: `7669ecb67bd4cae7112be51f283ab7c136e51d1146b5cc54150c817053419ade`.
+
+Affected tests: `uv run --offline --locked pytest -q -o addopts='' --basetemp=C:/x/ar198-tests-final docs/research/autoresearch-delivery-package/test_r198.py tests/qa/test_archive_diff.py tests/qa/test_scene.py tests/qa/test_validator.py tests/test_tec26_ac08_ucx_tri.py -m 'not blender and not max'` — 778 passed, 18 DCC deselected. RED: 1 collection error before research driver existed. Repository guards: `PYTEST_ADDOPTS='--basetemp=C:/x/ar198-guards' bash C:/Users/artsafro/hermes_kanban/scripts/repo_guards.sh` — GREEN, 582 passed.
+
+Full suite: deferred to merge batch (rule 68)

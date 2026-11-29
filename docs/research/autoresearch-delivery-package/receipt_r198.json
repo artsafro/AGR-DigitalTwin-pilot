@@ -1,0 +1,880 @@
+{
+  "first_pair": {
+    "cases": {
+      "baseline": {
+        "states": {
+          "V001": "fail",
+          "V002": "pass",
+          "V003": "fail",
+          "V004": "review",
+          "V005": "pass",
+          "V007": "review"
+        },
+        "failed": 2,
+        "triangulated": {
+          "name": "triangulated",
+          "status": "fail",
+          "observed": "SM_Nku_1.fbx: ['UCX_SM_Nku_1_Main_001']",
+          "expected": "triangulated on export",
+          "source_pdf_pages": [
+            7,
+            28
+          ],
+          "evidence": "SM_Nku_1.fbx",
+          "conflicts": [],
+          "measured": null,
+          "threshold": null,
+          "margin": null
+        },
+        "V003_other": [
+          {
+            "name": "triangle count",
+            "status": "pass",
+            "observed": "SM_Nku_1.fbx: 386",
+            "expected": "<= 150000 project target (reuse as NPM; else windows as atlas planes), 1000000 regulation limit",
+            "source_pdf_pages": [
+              7,
+              28,
+              29
+            ],
+            "evidence": "SM_Nku_1.fbx",
+            "conflicts": [],
+            "measured": 386,
+            "threshold": 150000,
+            "margin": 0.9974266666666667
+          },
+          {
+            "name": "master quads",
+            "status": "not_run",
+            "observed": "quad work FBX not given (--master)",
+            "expected": "quad master; VPM faces <= 4 m [D021]",
+            "source_pdf_pages": [
+              8,
+              29
+            ],
+            "evidence": "DER-03",
+            "conflicts": [],
+            "measured": null,
+            "threshold": null,
+            "margin": null
+          }
+        ],
+        "V004": [
+          {
+            "name": "applied transforms",
+            "status": "pass",
+            "observed": "SM_Nku_1.fbx: rotation 0, scale 1",
+            "expected": "rotation 0, scale 1 after reset",
+            "source_pdf_pages": [
+              8,
+              29,
+              33
+            ],
+            "evidence": "SM_Nku_1.fbx",
+            "conflicts": [],
+            "measured": null,
+            "threshold": null,
+            "margin": null
+          },
+          {
+            "name": "topology defects",
+            "status": "pass",
+            "observed": "SM_Nku_1.fbx: max 44 duplicates/self-intersections, no isolated or zero-length elements",
+            "expected": "<= 100 duplicates/self-intersections at 0.002 m per mesh; 0 isolated vertices/edges/polygons; 0 zero-length edges",
+            "source_pdf_pages": [
+              8,
+              29
+            ],
+            "evidence": "SM_Nku_1.fbx",
+            "conflicts": [],
+            "measured": null,
+            "threshold": null,
+            "margin": null
+          },
+          {
+            "name": "co-directional clearance",
+            "status": "review",
+            "observed": "SM_Nku_1.fbx: 171 co-directional overlapping pairs: 0 < 5 mm, 12 in band, 159 > 20 mm; distance mm min/median/max 16.9625/2334.692/5959.3201; histogram {'0-1': 0, '1-5': 0, '5-10': 0, '10-20': 12, '20-50': 25, '50-100': 6, '100-1000': 18, '1000+': 110}; worst: ['SM_Nku_1_Main#76/SM_Nku_1_Main#333 d=5959.3 mm', 'SM_Nku_1_Main#79/SM_Nku_1_Main#125 d=5959.3 mm', 'SM_Nku_1_Main#79/SM_Nku_1_Main#324 d=5959.3 mm', 'SM_Nku_1_Main#91/SM_Nku_1_Main#334 d=5959.3 mm', 'SM_Nku_1_Main#94/SM_Nku_1_Main#124 d=5959.3 mm']",
+            "expected": "co-directional overlapping faces 5-20 mm apart (pairs beyond 20 mm: review)",
+            "source_pdf_pages": [
+              8,
+              29
+            ],
+            "evidence": "SM_Nku_1.fbx",
+            "conflicts": [
+              30
+            ],
+            "measured": 5.959320068359375,
+            "threshold": 0.02,
+            "margin": -296.96600341796875
+          }
+        ],
+        "V010": [
+          [
+            {
+              "name": "UCX present",
+              "status": "pass",
+              "observed": "SM_Nku_1.fbx: 1 UCX mesh(es)",
+              "expected": "own UCX_ collision in each non-lighting geometry FBX",
+              "source_pdf_pages": [
+                36
+              ],
+              "evidence": "SM_Nku_1.fbx",
+              "conflicts": [],
+              "measured": null,
+              "threshold": null,
+              "margin": null
+            },
+            {
+              "name": "UCX material slots",
+              "status": "pass",
+              "observed": "SM_Nku_1.fbx: no slots",
+              "expected": "no material slots on UCX meshes",
+              "source_pdf_pages": [
+                36
+              ],
+              "evidence": "SM_Nku_1.fbx",
+              "conflicts": [],
+              "measured": null,
+              "threshold": null,
+              "margin": null
+            },
+            {
+              "name": "UCX triangle budget",
+              "status": "pass",
+              "observed": "SM_Nku_1.fbx: 12 UCX for 386 model triangles",
+              "expected": "<= 15000",
+              "source_pdf_pages": [
+                36,
+                37
+              ],
+              "evidence": "SM_Nku_1.fbx",
+              "conflicts": [],
+              "measured": null,
+              "threshold": null,
+              "margin": null
+            },
+            {
+              "name": "UCX intersections",
+              "status": "pass",
+              "observed": "SM_Nku_1.fbx: no overlapping pairs among 1 pieces",
+              "expected": "no two UCX pieces intersect (reg p.36 §13.4)",
+              "source_pdf_pages": [
+                36
+              ],
+              "evidence": "SM_Nku_1.fbx",
+              "conflicts": [],
+              "measured": null,
+              "threshold": null,
+              "margin": null
+            },
+            {
+              "name": "UCX intersections coverage",
+              "status": "pass",
+              "observed": "SM_Nku_1.fbx: every neighbour pair evaluated",
+              "expected": "every neighbour pair evaluated: closed convex non-degenerate hulls (SAT) or bounding boxes apart",
+              "source_pdf_pages": [
+                36
+              ],
+              "evidence": "SM_Nku_1.fbx",
+              "conflicts": [],
+              "measured": null,
+              "threshold": null,
+              "margin": null
+            },
+            {
+              "name": "UCX piece gap (advisory)",
+              "status": "pass",
+              "observed": "SM_Nku_1.fbx: touch=0 below_band=0 in_band=0 wide=0 unmeasured=0; []",
+              "expected": "neighbour gap 2 mm - 1 cm inclusive [D098] (advisory, never a failure)",
+              "source_pdf_pages": [
+                36
+              ],
+              "evidence": "SM_Nku_1.fbx",
+              "conflicts": [
+                15
+              ],
+              "measured": null,
+              "threshold": null,
+              "margin": null
+            },
+            {
+              "name": "UCX shape",
+              "status": "pass",
+              "observed": "SM_Nku_1.fbx: 1 closed convex piece(s)",
+              "expected": "closed, convex, non-degenerate UCX pieces",
+              "source_pdf_pages": [
+                34,
+                36
+              ],
+              "evidence": "SM_Nku_1.fbx",
+              "conflicts": [],
+              "measured": null,
+              "threshold": null,
+              "margin": null
+            },
+            {
+              "name": "UCX coverage and offsets",
+              "status": "not_run",
+              "observed": "coverage of the model, offsets",
+              "expected": "reg p.34-37",
+              "source_pdf_pages": [
+                34,
+                37
+              ],
+              "evidence": "SM_Nku_1.fbx",
+              "conflicts": [],
+              "measured": null,
+              "threshold": null,
+              "margin": null
+            }
+          ]
+        ],
+        "units": [
+          {
+            "name": "system units",
+            "status": "pass",
+            "observed": "SM_Nku_1.fbx: 1 unit = 100 cm (UnitScaleFactor 100, OriginalUnitScaleFactor 100.0)",
+            "expected": "1 unit = 1 m (UnitScaleFactor 100)",
+            "source_pdf_pages": [
+              4,
+              24
+            ],
+            "evidence": "SM_Nku_1.fbx",
+            "conflicts": [],
+            "measured": null,
+            "threshold": null,
+            "margin": null
+          }
+        ],
+        "validator_seconds": 2.35041,
+        "archive_sha256": "2fe983791566477e297aeefa09f04a1b7d176312c3fce1a8c9f1cf26138013bb",
+        "stdout_sha256": "a086beaabb83b840d928afbdcc52f3b373f4b231c97578b7587621c5ac261b11"
+      },
+      "candidate": {
+        "states": {
+          "V001": "fail",
+          "V002": "pass",
+          "V003": "not_run",
+          "V004": "review",
+          "V005": "pass",
+          "V007": "review"
+        },
+        "failed": 1,
+        "triangulated": {
+          "name": "triangulated",
+          "status": "pass",
+          "observed": "SM_Nku_1.fbx: all triangles",
+          "expected": "triangulated on export",
+          "source_pdf_pages": [
+            7,
+            28
+          ],
+          "evidence": "SM_Nku_1.fbx",
+          "conflicts": [],
+          "measured": null,
+          "threshold": null,
+          "margin": null
+        },
+        "V003_other": [
+          {
+            "name": "triangle count",
+            "status": "pass",
+            "observed": "SM_Nku_1.fbx: 386",
+            "expected": "<= 150000 project target (reuse as NPM; else windows as atlas planes), 1000000 regulation limit",
+            "source_pdf_pages": [
+              7,
+              28,
+              29
+            ],
+            "evidence": "SM_Nku_1.fbx",
+            "conflicts": [],
+            "measured": 386,
+            "threshold": 150000,
+            "margin": 0.9974266666666667
+          },
+          {
+            "name": "master quads",
+            "status": "not_run",
+            "observed": "quad work FBX not given (--master)",
+            "expected": "quad master; VPM faces <= 4 m [D021]",
+            "source_pdf_pages": [
+              8,
+              29
+            ],
+            "evidence": "DER-03",
+            "conflicts": [],
+            "measured": null,
+            "threshold": null,
+            "margin": null
+          }
+        ],
+        "V004": [
+          {
+            "name": "applied transforms",
+            "status": "pass",
+            "observed": "SM_Nku_1.fbx: rotation 0, scale 1",
+            "expected": "rotation 0, scale 1 after reset",
+            "source_pdf_pages": [
+              8,
+              29,
+              33
+            ],
+            "evidence": "SM_Nku_1.fbx",
+            "conflicts": [],
+            "measured": null,
+            "threshold": null,
+            "margin": null
+          },
+          {
+            "name": "topology defects",
+            "status": "pass",
+            "observed": "SM_Nku_1.fbx: max 44 duplicates/self-intersections, no isolated or zero-length elements",
+            "expected": "<= 100 duplicates/self-intersections at 0.002 m per mesh; 0 isolated vertices/edges/polygons; 0 zero-length edges",
+            "source_pdf_pages": [
+              8,
+              29
+            ],
+            "evidence": "SM_Nku_1.fbx",
+            "conflicts": [],
+            "measured": null,
+            "threshold": null,
+            "margin": null
+          },
+          {
+            "name": "co-directional clearance",
+            "status": "review",
+            "observed": "SM_Nku_1.fbx: 171 co-directional overlapping pairs: 0 < 5 mm, 12 in band, 159 > 20 mm; distance mm min/median/max 16.9625/2334.692/5959.3201; histogram {'0-1': 0, '1-5': 0, '5-10': 0, '10-20': 12, '20-50': 25, '50-100': 6, '100-1000': 18, '1000+': 110}; worst: ['SM_Nku_1_Main#76/SM_Nku_1_Main#333 d=5959.3 mm', 'SM_Nku_1_Main#79/SM_Nku_1_Main#125 d=5959.3 mm', 'SM_Nku_1_Main#79/SM_Nku_1_Main#324 d=5959.3 mm', 'SM_Nku_1_Main#91/SM_Nku_1_Main#334 d=5959.3 mm', 'SM_Nku_1_Main#94/SM_Nku_1_Main#124 d=5959.3 mm']",
+            "expected": "co-directional overlapping faces 5-20 mm apart (pairs beyond 20 mm: review)",
+            "source_pdf_pages": [
+              8,
+              29
+            ],
+            "evidence": "SM_Nku_1.fbx",
+            "conflicts": [
+              30
+            ],
+            "measured": 5.959320068359375,
+            "threshold": 0.02,
+            "margin": -296.96600341796875
+          }
+        ],
+        "V010": [
+          [
+            {
+              "name": "UCX present",
+              "status": "pass",
+              "observed": "SM_Nku_1.fbx: 1 UCX mesh(es)",
+              "expected": "own UCX_ collision in each non-lighting geometry FBX",
+              "source_pdf_pages": [
+                36
+              ],
+              "evidence": "SM_Nku_1.fbx",
+              "conflicts": [],
+              "measured": null,
+              "threshold": null,
+              "margin": null
+            },
+            {
+              "name": "UCX material slots",
+              "status": "pass",
+              "observed": "SM_Nku_1.fbx: no slots",
+              "expected": "no material slots on UCX meshes",
+              "source_pdf_pages": [
+                36
+              ],
+              "evidence": "SM_Nku_1.fbx",
+              "conflicts": [],
+              "measured": null,
+              "threshold": null,
+              "margin": null
+            },
+            {
+              "name": "UCX triangle budget",
+              "status": "pass",
+              "observed": "SM_Nku_1.fbx: 12 UCX for 386 model triangles",
+              "expected": "<= 15000",
+              "source_pdf_pages": [
+                36,
+                37
+              ],
+              "evidence": "SM_Nku_1.fbx",
+              "conflicts": [],
+              "measured": null,
+              "threshold": null,
+              "margin": null
+            },
+            {
+              "name": "UCX intersections",
+              "status": "pass",
+              "observed": "SM_Nku_1.fbx: no overlapping pairs among 1 pieces",
+              "expected": "no two UCX pieces intersect (reg p.36 §13.4)",
+              "source_pdf_pages": [
+                36
+              ],
+              "evidence": "SM_Nku_1.fbx",
+              "conflicts": [],
+              "measured": null,
+              "threshold": null,
+              "margin": null
+            },
+            {
+              "name": "UCX intersections coverage",
+              "status": "pass",
+              "observed": "SM_Nku_1.fbx: every neighbour pair evaluated",
+              "expected": "every neighbour pair evaluated: closed convex non-degenerate hulls (SAT) or bounding boxes apart",
+              "source_pdf_pages": [
+                36
+              ],
+              "evidence": "SM_Nku_1.fbx",
+              "conflicts": [],
+              "measured": null,
+              "threshold": null,
+              "margin": null
+            },
+            {
+              "name": "UCX piece gap (advisory)",
+              "status": "pass",
+              "observed": "SM_Nku_1.fbx: touch=0 below_band=0 in_band=0 wide=0 unmeasured=0; []",
+              "expected": "neighbour gap 2 mm - 1 cm inclusive [D098] (advisory, never a failure)",
+              "source_pdf_pages": [
+                36
+              ],
+              "evidence": "SM_Nku_1.fbx",
+              "conflicts": [
+                15
+              ],
+              "measured": null,
+              "threshold": null,
+              "margin": null
+            },
+            {
+              "name": "UCX shape",
+              "status": "pass",
+              "observed": "SM_Nku_1.fbx: 1 closed convex piece(s)",
+              "expected": "closed, convex, non-degenerate UCX pieces",
+              "source_pdf_pages": [
+                34,
+                36
+              ],
+              "evidence": "SM_Nku_1.fbx",
+              "conflicts": [],
+              "measured": null,
+              "threshold": null,
+              "margin": null
+            },
+            {
+              "name": "UCX coverage and offsets",
+              "status": "not_run",
+              "observed": "coverage of the model, offsets",
+              "expected": "reg p.34-37",
+              "source_pdf_pages": [
+                34,
+                37
+              ],
+              "evidence": "SM_Nku_1.fbx",
+              "conflicts": [],
+              "measured": null,
+              "threshold": null,
+              "margin": null
+            }
+          ]
+        ],
+        "units": [
+          {
+            "name": "system units",
+            "status": "pass",
+            "observed": "SM_Nku_1.fbx: 1 unit = 100 cm (UnitScaleFactor 100, OriginalUnitScaleFactor 100.0)",
+            "expected": "1 unit = 1 m (UnitScaleFactor 100)",
+            "source_pdf_pages": [
+              4,
+              24
+            ],
+            "evidence": "SM_Nku_1.fbx",
+            "conflicts": [],
+            "measured": null,
+            "threshold": null,
+            "margin": null
+          }
+        ],
+        "validator_seconds": 2.508463,
+        "archive_sha256": "f550a44f2da8a7a6d6bf3f3929e88d986b483ecb1db12dfedc483183ecf6a717",
+        "stdout_sha256": "0a85f1aa4d081ec48cf43950088a43a2b26d711aa35cc4cebc4315ef59a85613"
+      },
+      "control": {
+        "states": {
+          "V001": "fail",
+          "V002": "pass",
+          "V003": "not_run",
+          "V004": "review",
+          "V005": "pass",
+          "V006": "not_run"
+        },
+        "failed": 1,
+        "triangulated": {
+          "name": "triangulated",
+          "status": "pass",
+          "observed": "0000_Nku_1_01.fbx: all triangles",
+          "expected": "triangulated on export",
+          "source_pdf_pages": [
+            7,
+            28
+          ],
+          "evidence": "0000_Nku_1_01.fbx",
+          "conflicts": [],
+          "measured": null,
+          "threshold": null,
+          "margin": null
+        },
+        "V003_other": [
+          {
+            "name": "triangle count",
+            "status": "pass",
+            "observed": "0000_Nku_1_01.fbx: 386",
+            "expected": "<= 150000",
+            "source_pdf_pages": [
+              7,
+              28,
+              29
+            ],
+            "evidence": "0000_Nku_1_01.fbx",
+            "conflicts": [],
+            "measured": 386,
+            "threshold": 150000,
+            "margin": 0.9974266666666667
+          },
+          {
+            "name": "master quads",
+            "status": "not_run",
+            "observed": "quad work FBX not given (--master)",
+            "expected": "quad master; VPM faces <= 4 m [D021]",
+            "source_pdf_pages": [
+              8,
+              29
+            ],
+            "evidence": "DER-03",
+            "conflicts": [],
+            "measured": null,
+            "threshold": null,
+            "margin": null
+          }
+        ],
+        "V004": [
+          {
+            "name": "applied transforms",
+            "status": "pass",
+            "observed": "0000_Nku_1_01.fbx: rotation 0, scale 1",
+            "expected": "rotation 0, scale 1 after reset",
+            "source_pdf_pages": [
+              8,
+              29,
+              33
+            ],
+            "evidence": "0000_Nku_1_01.fbx",
+            "conflicts": [],
+            "measured": null,
+            "threshold": null,
+            "margin": null
+          },
+          {
+            "name": "topology defects",
+            "status": "pass",
+            "observed": "0000_Nku_1_01.fbx: max 44 duplicates/self-intersections, no isolated or zero-length elements",
+            "expected": "<= 100 duplicates/self-intersections at 0.002 m per mesh; 0 isolated vertices/edges/polygons; 0 zero-length edges",
+            "source_pdf_pages": [
+              8,
+              29
+            ],
+            "evidence": "0000_Nku_1_01.fbx",
+            "conflicts": [],
+            "measured": null,
+            "threshold": null,
+            "margin": null
+          },
+          {
+            "name": "co-directional clearance",
+            "status": "review",
+            "observed": "0000_Nku_1_01.fbx: 171 co-directional overlapping pairs: 0 < 5 mm, 12 in band, 159 > 20 mm; distance mm min/median/max 16.9625/2334.692/5959.3201; histogram {'0-1': 0, '1-5': 0, '5-10': 0, '10-20': 12, '20-50': 25, '50-100': 6, '100-1000': 18, '1000+': 110}; worst: ['SM_Nku_1_001_Main#76/SM_Nku_1_001_Main#333 d=5959.3 mm', 'SM_Nku_1_001_Main#79/SM_Nku_1_001_Main#125 d=5959.3 mm', 'SM_Nku_1_001_Main#79/SM_Nku_1_001_Main#324 d=5959.3 mm', 'SM_Nku_1_001_Main#91/SM_Nku_1_001_Main#334 d=5959.3 mm', 'SM_Nku_1_001_Main#94/SM_Nku_1_001_Main#124 d=5959.3 mm']",
+            "expected": "co-directional overlapping faces 5-20 mm apart (pairs beyond 20 mm: review)",
+            "source_pdf_pages": [
+              8,
+              29
+            ],
+            "evidence": "0000_Nku_1_01.fbx",
+            "conflicts": [
+              30
+            ],
+            "measured": 5.959320068359375,
+            "threshold": 0.02,
+            "margin": -296.96600341796875
+          },
+          {
+            "name": "unwrapped UV polygons",
+            "status": "pass",
+            "observed": "0000_Nku_1_01.fbx: none",
+            "expected": "no polygon with UV collapsed to a point/line or zero 3D area (SINTEZ 4.1.3 recommendation; fix it)",
+            "source_pdf_pages": [
+              8
+            ],
+            "evidence": "sintez_uv 1.6.1",
+            "conflicts": [],
+            "measured": 0,
+            "threshold": 0,
+            "margin": null,
+            "data": {
+              "sintez_req": "4.1.3",
+              "sintez_group": "lp_uv",
+              "sintez_severity": "recommendation",
+              "sintez_version": "1.6.1",
+              "counts": {},
+              "faces": {},
+              "per_issue": {
+                "uv_zero": {},
+                "geo_zero": {}
+              }
+            }
+          },
+          {
+            "name": "duplicate vertices",
+            "status": "pass",
+            "observed": "0000_Nku_1_01.fbx: none",
+            "expected": "0 duplicate vertices at 0.002 m per mesh (SINTEZ 2.3.7: 1..100 recommendation, > 100 error)",
+            "source_pdf_pages": [
+              8
+            ],
+            "evidence": "sintez_uv 1.6.1",
+            "conflicts": [],
+            "measured": 0,
+            "threshold": 0,
+            "margin": null,
+            "data": {
+              "sintez_req": "2.3.7",
+              "sintez_group": "lp_duplicates",
+              "sintez_version": "1.6.1",
+              "recommendation": {},
+              "error": {},
+              "blocked": []
+            }
+          }
+        ],
+        "V010": [],
+        "units": [
+          {
+            "name": "system units",
+            "status": "pass",
+            "observed": "0000_Nku_1_01.fbx: 1 unit = 100 cm (UnitScaleFactor 100, OriginalUnitScaleFactor 100.0)",
+            "expected": "1 unit = 1 m (UnitScaleFactor 100)",
+            "source_pdf_pages": [
+              4,
+              24
+            ],
+            "evidence": "0000_Nku_1_01.fbx",
+            "conflicts": [],
+            "measured": null,
+            "threshold": null,
+            "margin": null
+          }
+        ],
+        "validator_seconds": 2.235082,
+        "archive_sha256": "8f0cb8b7e922850eab15198d0bd40cf2ca1e2bfed12e9c4912173b4aef565ab3",
+        "stdout_sha256": "25d9445ef5fba43dc65647c8c5579c478f51d0243fb0b291502ddfe0151f7967"
+      }
+    },
+    "archive_diff_status": 0,
+    "archive_diff": {
+      "status": "pass",
+      "tolerance": 1e-06,
+      "expected": [
+        "UCX_SM_Nku_1_Main_001:geometry"
+      ],
+      "objects": {
+        "SM_Nku_1_Main": {
+          "before": {
+            "vertex_count": 213,
+            "face_count": 386,
+            "uv_layers": [
+              "UVMap"
+            ],
+            "materials": [
+              "M_Nku_1_Main_1"
+            ],
+            "scene_metadata_sha256": "4d9d1e88b9c54569ee5cf8ad8b700dc394c8ec0f61b601536d5614371ecd5265",
+            "uv_sha256": "67669aaaac7f2f011c91b43abc6aa518aa466f66ef4b7c82199b2202f369a4cc",
+            "bbox": [
+              [
+                -3.029376983642578,
+                -1.2190001010894775,
+                -2.0465455055236816
+              ],
+              [
+                3.029376983642578,
+                1.2190001010894775,
+                2.550208568572998
+              ]
+            ]
+          },
+          "after": {
+            "vertex_count": 213,
+            "face_count": 386,
+            "uv_layers": [
+              "UVMap"
+            ],
+            "materials": [
+              "M_Nku_1_Main_1"
+            ],
+            "scene_metadata_sha256": "4d9d1e88b9c54569ee5cf8ad8b700dc394c8ec0f61b601536d5614371ecd5265",
+            "uv_sha256": "67669aaaac7f2f011c91b43abc6aa518aa466f66ef4b7c82199b2202f369a4cc",
+            "bbox": [
+              [
+                -3.029376983642578,
+                -1.2190001010894775,
+                -2.0465455055236816
+              ],
+              [
+                3.029376983642578,
+                1.2190001010894775,
+                2.550208568572998
+              ]
+            ]
+          },
+          "moved_count": 0,
+          "above_tolerance_count": 0,
+          "max_displacement": 0.0,
+          "uv_changed": false,
+          "displacement_status": "index_corresponding",
+          "changes": []
+        },
+        "UCX_SM_Nku_1_Main_001": {
+          "before": {
+            "vertex_count": 8,
+            "face_count": 6,
+            "uv_layers": [],
+            "materials": [],
+            "scene_metadata_sha256": "4d9d1e88b9c54569ee5cf8ad8b700dc394c8ec0f61b601536d5614371ecd5265",
+            "uv_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "bbox": [
+              [
+                -3.029376983642578,
+                -1.2190004587173462,
+                -0.04079270362854004
+              ],
+              [
+                3.0293807983398438,
+                1.2189961671829224,
+                2.55020809173584
+              ]
+            ]
+          },
+          "after": {
+            "vertex_count": 8,
+            "face_count": 12,
+            "uv_layers": [],
+            "materials": [],
+            "scene_metadata_sha256": "4d9d1e88b9c54569ee5cf8ad8b700dc394c8ec0f61b601536d5614371ecd5265",
+            "uv_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "bbox": [
+              [
+                -3.029376983642578,
+                -1.2190004587173462,
+                -0.04079270362854004
+              ],
+              [
+                3.0293807983398438,
+                1.2189961671829224,
+                2.55020809173584
+              ]
+            ]
+          },
+          "moved_count": 0,
+          "above_tolerance_count": 0,
+          "max_displacement": 0.0,
+          "uv_changed": false,
+          "displacement_status": "index_corresponding",
+          "changes": [
+            "geometry"
+          ]
+        }
+      },
+      "errors": [],
+      "members": {
+        "before": {
+          "SM_Nku_1.fbx": "ca4715a446db660d2c82766d4be8547fac954c4fab1363ef171bde4b99a4277b",
+          "T_Nku_1_Diffuse_1.1001.png": "c356199df61a2fc67001296b9bad469efcd4699d5bb44418dd3362b5d1d092a3",
+          "T_Nku_1_Diffuse_1.1002.png": "0b3c7e3b9dd1a45fe1bf228222431f5ec21d061a8aaa0d398232d775c6e52879",
+          "T_Nku_1_Diffuse_1.1003.png": "765b8504bfb70793698a541cfd88cf839a0c5bbf6cb3cb3b76cb52bacd382969",
+          "T_Nku_1_Diffuse_1.1004.png": "1d978c478b119565a77a2b503ce8b1f09d95425156ccd83c90021459dc14c4a2",
+          "T_Nku_1_Diffuse_1.1005.png": "765b8504bfb70793698a541cfd88cf839a0c5bbf6cb3cb3b76cb52bacd382969",
+          "T_Nku_1_ERM_1.1001.png": "3f272369ec17df44c25e6a4a32ddaf598342c9f6d46561fc4e1a5e4e7d4bc41c",
+          "T_Nku_1_ERM_1.1002.png": "5857f277740d4fae6656748a432a84716ac0a55149ae6dcb3b83561d5591f23b",
+          "T_Nku_1_ERM_1.1003.png": "b2a0e8cfac427c45c7dd81953b8fb25d957706ddbd9184012b1a113bdd153921",
+          "T_Nku_1_ERM_1.1004.png": "b2a0e8cfac427c45c7dd81953b8fb25d957706ddbd9184012b1a113bdd153921",
+          "T_Nku_1_ERM_1.1005.png": "b2a0e8cfac427c45c7dd81953b8fb25d957706ddbd9184012b1a113bdd153921",
+          "T_Nku_1_Normal_1.1001.png": "ac607fb10c6af8f976ffe94090990177dddbd53ab8b4c1176db24b845d088ba1",
+          "T_Nku_1_Normal_1.1002.png": "b8c353401651291411bb5ceae32fc609df7780a09e9c7ebedd143248da328596",
+          "T_Nku_1_Normal_1.1003.png": "7617614592a2c8fb502a2bfaa43d4450b63f84171d6c3b6e2c6871742624644c",
+          "T_Nku_1_Normal_1.1004.png": "7617614592a2c8fb502a2bfaa43d4450b63f84171d6c3b6e2c6871742624644c",
+          "T_Nku_1_Normal_1.1005.png": "7617614592a2c8fb502a2bfaa43d4450b63f84171d6c3b6e2c6871742624644c"
+        },
+        "after": {
+          "SM_Nku_1.fbx": "296f1a98679682018ea895eefe6af2cd0abc938b30d06c353d62e57adc3adda1",
+          "T_Nku_1_Diffuse_1.1001.png": "c356199df61a2fc67001296b9bad469efcd4699d5bb44418dd3362b5d1d092a3",
+          "T_Nku_1_Diffuse_1.1002.png": "0b3c7e3b9dd1a45fe1bf228222431f5ec21d061a8aaa0d398232d775c6e52879",
+          "T_Nku_1_Diffuse_1.1003.png": "765b8504bfb70793698a541cfd88cf839a0c5bbf6cb3cb3b76cb52bacd382969",
+          "T_Nku_1_Diffuse_1.1004.png": "1d978c478b119565a77a2b503ce8b1f09d95425156ccd83c90021459dc14c4a2",
+          "T_Nku_1_Diffuse_1.1005.png": "765b8504bfb70793698a541cfd88cf839a0c5bbf6cb3cb3b76cb52bacd382969",
+          "T_Nku_1_ERM_1.1001.png": "3f272369ec17df44c25e6a4a32ddaf598342c9f6d46561fc4e1a5e4e7d4bc41c",
+          "T_Nku_1_ERM_1.1002.png": "5857f277740d4fae6656748a432a84716ac0a55149ae6dcb3b83561d5591f23b",
+          "T_Nku_1_ERM_1.1003.png": "b2a0e8cfac427c45c7dd81953b8fb25d957706ddbd9184012b1a113bdd153921",
+          "T_Nku_1_ERM_1.1004.png": "b2a0e8cfac427c45c7dd81953b8fb25d957706ddbd9184012b1a113bdd153921",
+          "T_Nku_1_ERM_1.1005.png": "b2a0e8cfac427c45c7dd81953b8fb25d957706ddbd9184012b1a113bdd153921",
+          "T_Nku_1_Normal_1.1001.png": "ac607fb10c6af8f976ffe94090990177dddbd53ab8b4c1176db24b845d088ba1",
+          "T_Nku_1_Normal_1.1002.png": "b8c353401651291411bb5ceae32fc609df7780a09e9c7ebedd143248da328596",
+          "T_Nku_1_Normal_1.1003.png": "7617614592a2c8fb502a2bfaa43d4450b63f84171d6c3b6e2c6871742624644c",
+          "T_Nku_1_Normal_1.1004.png": "7617614592a2c8fb502a2bfaa43d4450b63f84171d6c3b6e2c6871742624644c",
+          "T_Nku_1_Normal_1.1005.png": "7617614592a2c8fb502a2bfaa43d4450b63f84171d6c3b6e2c6871742624644c"
+        }
+      },
+      "inputs": {
+        "previous": {
+          "path": "C:\\Users\\artsafro\\agr-pilot\\AGR-DigitalTwin\\.worktrees\\t_c4ef6d4c\\tmp\\ar198-confirm\\baseline\\SM_Nku_1.zip",
+          "sha256": "2fe983791566477e297aeefa09f04a1b7d176312c3fce1a8c9f1cf26138013bb"
+        },
+        "new": {
+          "path": "C:\\Users\\artsafro\\agr-pilot\\AGR-DigitalTwin\\.worktrees\\t_c4ef6d4c\\tmp\\ar198-confirm\\candidate\\SM_Nku_1.zip",
+          "sha256": "f550a44f2da8a7a6d6bf3f3929e88d986b483ecb1db12dfedc483183ecf6a717"
+        }
+      }
+    },
+    "archive_diff_seconds": 0.185278,
+    "seconds": 7.280767
+  },
+  "pair_seconds": [
+    7.280767,
+    7.817401,
+    7.138388
+  ],
+  "median_seconds": 7.280767,
+  "spread_seconds": 0.6790130000000003,
+  "fresh_pairs_with_exact_finding_and_diff_parity": 3,
+  "report_sha256_by_pair": [
+    {
+      "baseline": "a086beaabb83b840d928afbdcc52f3b373f4b231c97578b7587621c5ac261b11",
+      "candidate": "0a85f1aa4d081ec48cf43950088a43a2b26d711aa35cc4cebc4315ef59a85613",
+      "control": "25d9445ef5fba43dc65647c8c5579c478f51d0243fb0b291502ddfe0151f7967"
+    },
+    {
+      "baseline": "a086beaabb83b840d928afbdcc52f3b373f4b231c97578b7587621c5ac261b11",
+      "candidate": "0a85f1aa4d081ec48cf43950088a43a2b26d711aa35cc4cebc4315ef59a85613",
+      "control": "25d9445ef5fba43dc65647c8c5579c478f51d0243fb0b291502ddfe0151f7967"
+    },
+    {
+      "baseline": "a086beaabb83b840d928afbdcc52f3b373f4b231c97578b7587621c5ac261b11",
+      "candidate": "0a85f1aa4d081ec48cf43950088a43a2b26d711aa35cc4cebc4315ef59a85613",
+      "control": "25d9445ef5fba43dc65647c8c5579c478f51d0243fb0b291502ddfe0151f7967"
+    }
+  ],
+  "mode": "finding-only",
+  "originals_and_copies_unchanged": true,
+  "npm_operation": "not_exercised",
+  "visual_and_independent_coverage": "not_measured"
+}
