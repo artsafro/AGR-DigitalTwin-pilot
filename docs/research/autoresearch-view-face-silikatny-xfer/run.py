@@ -37,7 +37,7 @@ def git_blob(rev, path):
 
 
 def load(rev, path, name):
-    ns: dict[str, Any] = {'__name__': name}
+    ns: dict[str, Any] = {'__name__': name, '__file__': path}
     exec(compile(git_blob(rev, path), path, 'exec'), ns)
     return ns
 
