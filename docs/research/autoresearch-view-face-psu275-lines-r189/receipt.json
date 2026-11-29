@@ -1,0 +1,533 @@
+{
+  "blender_sha256": "fd21f4b9f9e7ae317d5bb7f27eada83aab3952cb27e245d0e3f8ab810eb277b5",
+  "budget": {
+    "forecast": 1.5,
+    "pair_limit_s": 900,
+    "total_s": 3600
+  },
+  "durations_s": [
+    220.32,
+    221.125,
+    221.544
+  ],
+  "engineering_sha256": {
+    "rays.py": "7d9e96b4565607132b0cdb656d417e0673ef25eb6cd7926f62c4a9b5b9df74b0",
+    "score.py": "4aa0e532ac1bfabd2edad48f2ac4c66277239c53e29b6e73646b5845f4e662e2",
+    "view_face.py": "f8a256ad453cfd5c293d5efea2b78d4c5c53bb4aeffdf2e9671c3a6344a3aa3b"
+  },
+  "error": null,
+  "hypothesis": "inconclusive",
+  "input_sha256": {
+    "fasady_noobj.dxf": "0df0b811aecde04e6334c85979f9ed8101d38168393c8376d7584a1e1fed4baf",
+    "psu275.fbx": "79cfa836412c461549b40175cd85211a0e6af2705c5b3f2014fe7ab42673e727"
+  },
+  "lock_sha256": "ba1bb998b19d50e1a066042e6362a9ec581949f0fe928433af2008060df4d5ea",
+  "median_s": 221.125,
+  "pair": {
+    "native": {
+      "0": {
+        "depth": "e5948bfe2a7fe6cb24e8c6cbebe78b4a541842e14247519abd49cfb13b0e0113",
+        "edges": 54774,
+        "hits": 569557,
+        "normal": "f79086e63c1df77f5ef45a2285b8a7cf2bb614ab0d07bf219d88a7d717fbaa3e",
+        "shape": [
+          711,
+          1189
+        ],
+        "width_px": 1132
+      },
+      "180": {
+        "depth": "4628c697075cacdd766dae06d7e9568540334abb09c64cbd9751710c691e816b",
+        "edges": 47376,
+        "hits": 570067,
+        "normal": "ef109b376c8c0dabec43e0c1b5bb609032bbe6f114888fb430d1440569064b4b",
+        "shape": [
+          711,
+          1189
+        ],
+        "width_px": 1133
+      },
+      "270": {
+        "depth": "e7173f35555efad4455d50f3566463f79240b74beb99a3637bc844f3d23844e3",
+        "edges": 41025,
+        "hits": 644984,
+        "normal": "19a39ee13cd641ac025b171e5c57dcfd3f734f75d419be816215dfa815694003",
+        "shape": [
+          711,
+          1263
+        ],
+        "width_px": 1170
+      },
+      "90": {
+        "depth": "d046826413570ad972f997188102671eba43317f4c226f6fbb64f2f43ca791ac",
+        "edges": 62369,
+        "hits": 644770,
+        "normal": "f5f884730c07ce7f087d134889e762e4b648138dc36716f0c7e311ca7f30b476",
+        "shape": [
+          711,
+          1263
+        ],
+        "width_px": 1170
+      }
+    },
+    "rows": [
+      {
+        "A": null,
+        "B": null,
+        "changed": null,
+        "ink": 135128,
+        "ink_sha256": "50ae595594b5b884fbe69ec6b3ee1947f187a97dae249418b43e302bd8eae19b",
+        "kind": "clean",
+        "scores_A": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": -1.0,
+          "90": -1.0
+        },
+        "scores_B": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": -1.0,
+          "90": -1.0
+        },
+        "segments": 285657,
+        "shape": [
+          778,
+          1350
+        ],
+        "title": "1'-9",
+        "truth": 270
+      },
+      {
+        "A": null,
+        "B": null,
+        "changed": 188488,
+        "ink": 135128,
+        "ink_sha256": "5b844b7c27333d2773ee6a7ea26a79fe79443465ad2930b284b47c6ed6beeacd",
+        "kind": "mirror",
+        "scores_A": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": -1.0,
+          "90": -1.0
+        },
+        "scores_B": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": -1.0,
+          "90": -1.0
+        },
+        "segments": 285657,
+        "shape": [
+          778,
+          1350
+        ],
+        "title": "1'-9",
+        "truth": 270
+      },
+      {
+        "A": null,
+        "B": null,
+        "changed": 184300,
+        "ink": 135128,
+        "ink_sha256": "c12314f068fc508e1117d67881902b6b85ae60e3ff32269b58ff88dd23adba19",
+        "kind": "flip",
+        "scores_A": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": -1.0,
+          "90": -1.0
+        },
+        "scores_B": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": -1.0,
+          "90": -1.0
+        },
+        "segments": 285657,
+        "shape": [
+          778,
+          1350
+        ],
+        "title": "1'-9",
+        "truth": 270
+      },
+      {
+        "A": null,
+        "B": null,
+        "changed": null,
+        "ink": 170474,
+        "ink_sha256": "32615727a6669a5d37d299c769784c80c7bec6e34cc3b9dd419051b76a7e3179",
+        "kind": "clean",
+        "scores_A": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": -1.0,
+          "90": -1.0
+        },
+        "scores_B": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": -1.0,
+          "90": -1.0
+        },
+        "segments": 890360,
+        "shape": [
+          676,
+          1221
+        ],
+        "title": "Г-А",
+        "truth": 180
+      },
+      {
+        "A": null,
+        "B": null,
+        "changed": 245964,
+        "ink": 170474,
+        "ink_sha256": "385d86a20025b90033d82f5523e0f8357da67874484d7e58b0529d7c22f23a4f",
+        "kind": "mirror",
+        "scores_A": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": -1.0,
+          "90": -1.0
+        },
+        "scores_B": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": -1.0,
+          "90": -1.0
+        },
+        "segments": 890360,
+        "shape": [
+          676,
+          1221
+        ],
+        "title": "Г-А",
+        "truth": 180
+      },
+      {
+        "A": null,
+        "B": null,
+        "changed": 247468,
+        "ink": 170474,
+        "ink_sha256": "6ca5c5fbb3f875b6d922788f95977d4c24f8584940850238b078d04f5dbf18fc",
+        "kind": "flip",
+        "scores_A": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": -1.0,
+          "90": -1.0
+        },
+        "scores_B": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": -1.0,
+          "90": -1.0
+        },
+        "segments": 890360,
+        "shape": [
+          676,
+          1221
+        ],
+        "title": "Г-А",
+        "truth": 180
+      },
+      {
+        "A": null,
+        "B": null,
+        "changed": null,
+        "ink": 163082,
+        "ink_sha256": "4d8fe22dd85388213fa2930d09d3113ae0d47def370188fb6a9350a148e8e5e2",
+        "kind": "clean",
+        "scores_A": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": -1.0,
+          "90": -1.0
+        },
+        "scores_B": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": -1.0,
+          "90": -1.0
+        },
+        "segments": 667119,
+        "shape": [
+          770,
+          1275
+        ],
+        "title": "А-Г",
+        "truth": 0
+      },
+      {
+        "A": null,
+        "B": null,
+        "changed": 250134,
+        "ink": 163082,
+        "ink_sha256": "48093453e19ff7fa98f5d1e459d02af86feff1c93c287e5b268041ad5fc6ad65",
+        "kind": "mirror",
+        "scores_A": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": -1.0,
+          "90": -1.0
+        },
+        "scores_B": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": -1.0,
+          "90": -1.0
+        },
+        "segments": 667119,
+        "shape": [
+          770,
+          1275
+        ],
+        "title": "А-Г",
+        "truth": 0
+      },
+      {
+        "A": null,
+        "B": null,
+        "changed": 237448,
+        "ink": 163082,
+        "ink_sha256": "0a334cec7638831da34d55ba982759449586052127157a52280bc60e5d55cb00",
+        "kind": "flip",
+        "scores_A": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": -1.0,
+          "90": -1.0
+        },
+        "scores_B": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": -1.0,
+          "90": -1.0
+        },
+        "segments": 667119,
+        "shape": [
+          770,
+          1275
+        ],
+        "title": "А-Г",
+        "truth": 0
+      },
+      {
+        "A": null,
+        "B": null,
+        "changed": null,
+        "ink": 131151,
+        "ink_sha256": "f1938f9c745a5c311433503d1b4abdebabf0ff8e1daf5a16a85e47d99d60bae8",
+        "kind": "clean",
+        "scores_A": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": -1.0,
+          "90": -1.0
+        },
+        "scores_B": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": -1.0,
+          "90": -1.0
+        },
+        "segments": 518360,
+        "shape": [
+          778,
+          1321
+        ],
+        "title": "9-1'",
+        "truth": 90
+      },
+      {
+        "A": null,
+        "B": null,
+        "changed": 202754,
+        "ink": 131151,
+        "ink_sha256": "0a9e2a981d6e93369033749f2c9916b70d030280a82bfdb83ebec341de39d93a",
+        "kind": "mirror",
+        "scores_A": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": -1.0,
+          "90": -1.0
+        },
+        "scores_B": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": -1.0,
+          "90": -1.0
+        },
+        "segments": 518360,
+        "shape": [
+          778,
+          1321
+        ],
+        "title": "9-1'",
+        "truth": 90
+      },
+      {
+        "A": null,
+        "B": null,
+        "changed": 173882,
+        "ink": 131151,
+        "ink_sha256": "9ac886311e4fe2111d9f5e5bcaaddacbe912f008235695639ca30afab5cef614",
+        "kind": "flip",
+        "scores_A": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": -1.0,
+          "90": -1.0
+        },
+        "scores_B": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": -1.0,
+          "90": -1.0
+        },
+        "segments": 518360,
+        "shape": [
+          778,
+          1321
+        ],
+        "title": "9-1'",
+        "truth": 90
+      }
+    ],
+    "total_segments": 2363958
+  },
+  "pair_sha256": [
+    "0a41e9dd0720fd952ce3a5844ccdc8ce974c01a0d87843dcbf360b33e1826dc0",
+    "0a41e9dd0720fd952ce3a5844ccdc8ce974c01a0d87843dcbf360b33e1826dc0",
+    "0a41e9dd0720fd952ce3a5844ccdc8ce974c01a0d87843dcbf360b33e1826dc0"
+  ],
+  "r188_runner_sha256": "6aa5fc5a3f1025319f6b3f9611b31c2016a0da95e86771ed1723d6b7c2ecbab2",
+  "revisions": {
+    "measured": "29fa8bd61a4fb445684a4ba501f80307ba7f3cc4",
+    "scorer": "a5ad84a4f5a6301a6893cbbec0d75a50a35aa572",
+    "upstream": "38f7d95ee54a677ac744c0148fb1fce33b06d9d3"
+  },
+  "runner_sha256": "c3318232cfa66334cb351a193bc8e7f331053658df7494a6c6ba7cdbe600f617",
+  "source": "G:\\Мой диск\\AGR-evidence\\187-view-face-psu275",
+  "source_manifest_sha256": "dd473b1fdc2ad249c99ae72a050e62b9e4f541571c36b2dfa573b5f6a2442fa3",
+  "spread_s": 1.224,
+  "stages": [
+    {
+      "blender_s": [
+        90.135
+      ],
+      "downstream_s": 128.697,
+      "measure_s": 218.832
+    },
+    {
+      "blender_s": [
+        89.519
+      ],
+      "downstream_s": 129.962,
+      "measure_s": 219.481
+    },
+    {
+      "blender_s": [
+        91.129
+      ],
+      "downstream_s": 128.92,
+      "measure_s": 220.049
+    }
+  ],
+  "status": "primary_not_exercised",
+  "summaries": [
+    {
+      "A": {
+        "clean": {
+          "abstain": 4,
+          "abstain_rate": 1.0,
+          "accuracy": null,
+          "correct": 0,
+          "wrong": 0
+        },
+        "injected": {
+          "answered": 0,
+          "not_exercised": 0,
+          "refused": 8
+        }
+      },
+      "B": {
+        "clean": {
+          "abstain": 4,
+          "abstain_rate": 1.0,
+          "accuracy": null,
+          "correct": 0,
+          "wrong": 0
+        },
+        "injected": {
+          "answered": 0,
+          "not_exercised": 0,
+          "refused": 8
+        }
+      }
+    },
+    {
+      "A": {
+        "clean": {
+          "abstain": 4,
+          "abstain_rate": 1.0,
+          "accuracy": null,
+          "correct": 0,
+          "wrong": 0
+        },
+        "injected": {
+          "answered": 0,
+          "not_exercised": 0,
+          "refused": 8
+        }
+      },
+      "B": {
+        "clean": {
+          "abstain": 4,
+          "abstain_rate": 1.0,
+          "accuracy": null,
+          "correct": 0,
+          "wrong": 0
+        },
+        "injected": {
+          "answered": 0,
+          "not_exercised": 0,
+          "refused": 8
+        }
+      }
+    },
+    {
+      "A": {
+        "clean": {
+          "abstain": 4,
+          "abstain_rate": 1.0,
+          "accuracy": null,
+          "correct": 0,
+          "wrong": 0
+        },
+        "injected": {
+          "answered": 0,
+          "not_exercised": 0,
+          "refused": 8
+        }
+      },
+      "B": {
+        "clean": {
+          "abstain": 4,
+          "abstain_rate": 1.0,
+          "accuracy": null,
+          "correct": 0,
+          "wrong": 0
+        },
+        "injected": {
+          "answered": 0,
+          "not_exercised": 0,
+          "refused": 8
+        }
+      }
+    }
+  ],
+  "total_s": 664.327
+}

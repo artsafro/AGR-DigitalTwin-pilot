@@ -1,0 +1,33 @@
+{
+  "blender_sha256": "fd21f4b9f9e7ae317d5bb7f27eada83aab3952cb27e245d0e3f8ab810eb277b5",
+  "durations_s": [
+    150.014
+  ],
+  "engineering_sha256": {
+    "rays.py": "7d9e96b4565607132b0cdb656d417e0673ef25eb6cd7926f62c4a9b5b9df74b0",
+    "score.py": "4aa0e532ac1bfabd2edad48f2ac4c66277239c53e29b6e73646b5845f4e662e2",
+    "view_face.py": "f8a256ad453cfd5c293d5efea2b78d4c5c53bb4aeffdf2e9671c3a6344a3aa3b"
+  },
+  "error": null,
+  "hypothesis": "inconclusive",
+  "input_sha256": {
+    "fasady_noobj.dxf": "0df0b811aecde04e6334c85979f9ed8101d38168393c8376d7584a1e1fed4baf",
+    "psu275.fbx": "79cfa836412c461549b40175cd85211a0e6af2705c5b3f2014fe7ab42673e727"
+  },
+  "lock_sha256": "ba1bb998b19d50e1a066042e6362a9ec581949f0fe928433af2008060df4d5ea",
+  "median_s": 150.014,
+  "pair": null,
+  "pair_sha256": [],
+  "revisions": {
+    "measured": "29fa8bd61a4fb445684a4ba501f80307ba7f3cc4",
+    "scorer": "a5ad84a4f5a6301a6893cbbec0d75a50a35aa572",
+    "upstream": "38f7d95ee54a677ac744c0148fb1fce33b06d9d3"
+  },
+  "runner_sha256": "6aa5fc5a3f1025319f6b3f9611b31c2016a0da95e86771ed1723d6b7c2ecbab2",
+  "source": "G:\\Мой диск\\AGR-evidence\\187-view-face-psu275",
+  "source_manifest_sha256": "dd473b1fdc2ad249c99ae72a050e62b9e4f541571c36b2dfa573b5f6a2442fa3",
+  "spread_s": null,
+  "status": "pair_timeout",
+  "summaries": [],
+  "total_s": 151.298
+}
