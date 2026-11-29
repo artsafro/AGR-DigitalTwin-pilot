@@ -370,7 +370,7 @@ def test_package_v006_member_pairing(binding_case, reverse, ambiguous):
 @pytest.mark.parametrize("case, reason", [
     ("absent", "no explicit OKS master"), ("ground", "no explicit OKS master"),
     ("several", "multiple OKS masters"), ("duplicate", "multiple OKS masters"),
-    ("self", "aliases the validation target"), ("hardlink", "aliases the validation target"),
+    ("self", "OKS master aliases the validation target"), ("hardlink", "OKS master aliases the validation target"),
     ("legacy", "legacy layout has no master binding"),
 ])
 def test_package_v006_unverified_binding(binding_case, case, reason):
