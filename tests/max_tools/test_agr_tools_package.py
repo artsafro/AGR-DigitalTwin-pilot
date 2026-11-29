@@ -178,6 +178,8 @@ def _ground_area_inputs(tmp_path):
     (folder / 'export_meta.json').write_text(json.dumps({
         'address': 'X_Ground', 'h_otn_model_max_z_m': 0.2, 'thumbnail': str(thumbnail),
         'exported_files': [fbx], 'exported_sha256': {fbx: _sha(folder / fbx)},
+    }), encoding='utf-8')
+    (folder / f'{fbx}.derivation.json').write_text(json.dumps({
         'surface_m2': 4321, 'boundary_m2': 1234,
     }), encoding='utf-8')
     obj = tmp_path / 'object.json'
@@ -256,8 +258,13 @@ def test_ground_parcel_area_never_changes_decimal_input(tmp_path, number):
     assert {p: _sha(p) for p in tmp_path.rglob('*') if p.is_file()} == before
 
 
-def test_ground_parcel_area_no_geojson_is_deferral(tmp_path):
-    args, _, _ = _ground_area_inputs(tmp_path)
+@pytest.mark.parametrize('with_object', [False, True])
+def test_ground_parcel_area_no_geojson_is_deferral(tmp_path, with_object):
+    args, obj, data = _ground_area_inputs(tmp_path)
+    if with_object:
+        data['parcel_area'] = {'value': 6.4882, 'unit': 'ha', 'source': 'synthetic'}
+        obj.write_text(json.dumps(data), encoding='utf-8')
+        args += ['--object', str(obj)]
     result = subprocess.run([*args, '--no-geojson'], capture_output=True, cwd=tmp_path)
     assert result.returncode == 0, result.stderr.decode(errors='replace')
     with zipfile.ZipFile(tmp_path / 'SM_X_Ground.zip') as packed:
@@ -267,6 +274,25 @@ def test_ground_parcel_area_no_geojson_is_deferral(tmp_path):
     assert 'GeoJSON deferred' in report['geojson_blockers_unknown_in_source'][0]
     assert report['passed'] is False and report['status'] == 'packaged_not_validated'
     print(json.dumps({'status': report['status'], 'blockers': report['geojson_blockers_unknown_in_source']}))
+
+
+@pytest.mark.parametrize('location', ['duplicate-value', 'zip', 'geojson', 'report-partial'])
+def test_ground_parcel_area_rejects_duplicate_or_aliased_input(tmp_path, location):
+    args, obj, data = _ground_area_inputs(tmp_path)
+    data['parcel_area'] = {'value': 6.4882, 'unit': 'ha', 'source': 'synthetic'}
+    text = json.dumps(data)
+    if location == 'duplicate-value':
+        text = text.replace('"value": 6.4882', '"value": 6.4882, "value": 0')
+    obj.write_text(text, encoding='utf-8')
+    if location != 'duplicate-value':
+        output = {'zip': 'SM_X_Ground.zip', 'geojson': 'source/SM_X_Ground.geojson',
+                  'report-partial': 'SM_X_Ground.zip.delivery.json.partial'}[location]
+        os.link(obj, tmp_path / output)
+    before = {p: _sha(p) for p in tmp_path.rglob('*') if p.is_file()}
+    result = subprocess.run([*args, '--object', str(obj)], capture_output=True, cwd=tmp_path)
+    diagnostic = b"duplicate JSON key 'value'" if location == 'duplicate-value' else b'already exists'
+    assert result.returncode != 0 and diagnostic in result.stderr, result.stderr
+    assert {p: _sha(p) for p in tmp_path.rglob('*') if p.is_file()} == before
 
 
 def test_ground_cli_replaces_neither_input_tables_nor_their_contents(tmp_path):
