@@ -18,6 +18,15 @@ import route_map  # noqa: E402
 YAMLS = [ROOT / route_map.EVENTS, ROOT / route_map.CONTEXTS]
 
 
+def test_2089_tile_scale_cites_current_vpm_decisions():
+    events = mini_yaml.load(ROOT / route_map.EVENTS)
+    hotspot = next(h for h in events["hotspots"] if h["id"] == "tile-scale")
+    assert hotspot["stage"] == "uv"
+    assert hotspot["rules"] == ["D320", "D400"]
+    assert hotspot["ru"].startswith("ВПМ:")
+    assert "не универсальный лимит НПМ ОКС" in hotspot["ru"]
+
+
 # ---------------------------------------------------------------- #1636: source-backed route wording, not delivery certification
 @pytest.mark.parametrize("item", ["context", "npm", "sources", "readback", "sintez", "delivered"])
 def test_1636_npm_route_matches_current_tools(item):
