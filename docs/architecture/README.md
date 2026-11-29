@@ -440,7 +440,6 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/autoresearch-view-face-psu275-lines/test-run-py | [research/autoresearch-view-face-psu275-lines/test_run.py](../research/autoresearch-view-face-psu275-lines/test_run.py) |  |
 | research/autoresearch-view-face-psu275-lines-r189 | [research/autoresearch-view-face-psu275-lines-r189.md](../research/autoresearch-view-face-psu275-lines-r189.md) |  |
 | research/autoresearch-view-face-psu275-lines-r189/receipt-json | [research/autoresearch-view-face-psu275-lines-r189/receipt.json](../research/autoresearch-view-face-psu275-lines-r189/receipt.json) |  |
-| research/autoresearch-view-face-psu275-lines-r189/receipt-r0-json | [research/autoresearch-view-face-psu275-lines-r189/receipt-r0.json](../research/autoresearch-view-face-psu275-lines-r189/receipt-r0.json) |  |
 | research/autoresearch-view-face-psu275-lines-r189/run-py | [research/autoresearch-view-face-psu275-lines-r189/run.py](../research/autoresearch-view-face-psu275-lines-r189/run.py) |  |
 | research/autoresearch-view-face-psu275-lines-r189/test-run-r189-py | [research/autoresearch-view-face-psu275-lines-r189/test_run_r189.py](../research/autoresearch-view-face-psu275-lines-r189/test_run_r189.py) |  |
 | research/autoresearch-view-face-transfer | [research/autoresearch-view-face-transfer.md](../research/autoresearch-view-face-transfer.md) |  |

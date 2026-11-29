@@ -52,7 +52,7 @@ pre-/postflight passed in both runs. Evidence: `G:/Мой диск/AGR-evidence/
 receipts, pair/timing JSON, Blender and driver logs).
 
 - **R0 (exact #188 replay):** `pair_timeout` again, pair 1 150.014 s, total 151.298 s, 0/3 pairs. Machine was not
-  the cause: R1 shows a pair needs ~221 s. Receipt [`receipt-r0.json`](autoresearch-view-face-psu275-lines-r189/receipt-r0.json)
+  the cause: R1 shows a pair needs ~221 s. Receipt `r0/receipt.json` in the evidence folder (not committed: search-noise allowance)
   SHA-256 `25f671cc3abf45a6c289f162c096239db8225279d0993a699535200799c5ca65`.
 - **R1 (re-frozen budget):** status `finished` for the series, 3/3 pairs, pair JSON byte-identical
   (`0a41e9dd0720fd952ce3a5844ccdc8ce974c01a0d87843dcbf360b33e1826dc0` x3), wall 220.320 / 221.125 / 221.544 s,
@@ -88,6 +88,9 @@ receipts, pair/timing JSON, Blender and driver logs).
 - Runner tests written with the runner (not RED-first; the runner only wraps the SHA-pinned #188 `measure`).
 - Affected tests: `env -u PYTEST_ADDOPTS uv run --offline --locked --extra cad pytest -q -p no:cacheprovider
   --basetemp C:/x/pt_t_1fce7536 docs/research/autoresearch-view-face-psu275-lines-r189/test_run_r189.py
-  docs/research/autoresearch-view-face-psu275-lines/test_run.py` → 7 passed. Pilot guards:
-  `bash C:/Users/artsafro/hermes_kanban/scripts/repo_guards.sh`.
+  docs/research/autoresearch-view-face-psu275-lines/test_run.py tests/test_search_noise_1614.py
+  tests/test_scratch_input_guard.py tests/test_blender_exit_code_guard.py` → 209 passed. Pilot guards:
+  `bash C:/Users/artsafro/hermes_kanban/scripts/repo_guards.sh` → GREEN.
+- `test_real_repo_measure_dropped_against_the_cut` failed by one file (2293 vs 2292) while the R0 receipt was
+  committed; origin/main passes. R0 receipt kept in the evidence folder only, test green after.
 - Full suite: deferred to merge batch (rule 68).
