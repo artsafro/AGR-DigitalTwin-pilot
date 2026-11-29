@@ -257,4 +257,66 @@ run RED first). No product code changed. Repository guards:
 `PYTEST_ADDOPTS='--basetemp=C:/x/ar197-guards' bash
 C:/Users/artsafro/hermes_kanban/scripts/repo_guards.sh` — GREEN, 581 passed.
 
+# Round 199 — V004 co-directional clearance split (OBSERVE)
+
+## Frozen contract (written before any round-199 measurement)
+
+Question (#197 next 2, #198 next 3): the second V004 failure, `co-directional
+clearance` (any co-directional overlapping face pair closer than the 5 mm band
+minimum fails; threshold 0 pairs), on the same delivered archives — are its
+below-band pairs inside one connected piece (a per-piece package fix could
+remove them), between separate pieces of one mesh, or between different
+meshes of the FBX (an assembly/placement question: MAF on terrain, Flora on
+Ground, Revit elements sharing a plane)?
+
+Primary number (card): failed official stages V001–V007 per archive, unchanged
+from round 197 (no candidate archive is built). Diagnostic number: per FBX,
+the official below-band pairs split into `cross_object` (pair faces in
+different meshes), `inter_piece` (same mesh, different 0.002 m
+tolerance-connected component, the round-197 piece rule) and `intra_piece`.
+Bounds: best per-piece repair leaves `cross_object + inter_piece`; best
+per-mesh repair (anything that edits one mesh, incl. moving its own pieces
+apart) leaves `cross_object`. The check passes only at 0, so H199 `confirmed`
+if every failing FBX with parity keeps `cross_object + inter_piece > 0`;
+`refuted` if at least one failing FBX has all its below-band pairs intra-piece;
+otherwise `inconclusive`. The per-mesh bound is reported, not part of H199.
+
+Command (`clearance_split.py`): official `twinqa.scene.readback` of every FBX
+member, faces built exactly as `_clearance_finding`, unchanged
+`co_directional_pairs` + `co_directional_distribution`, then the
+classification. Parity: the script calls the unchanged `_clearance_finding`
+on the same readback and its `status` / `observed` text must equal the
+recomputed numbers, and its below-band count must equal the round-197
+official `--scene` JSON (ELV 46, KPP1 NPM Ground 406, others 0). An FBX
+without parity is **not measured**. Three fresh runs per archive (fresh
+readback each), counts must be identical; median and spread of wall time.
+
+Controls. Pass controls = the three archives whose clearance is `review`
+(KPP1 VPM, AC08 NPM, AC08 VPM; 0 below band): must stay 0 below band; their
+in-band/above-band pairs are classified too, so the classifier is exercised on
+accepted geometry. Positive witnesses (in memory, per FBX, on the mesh with
+most polygons, its largest component copied and moved +3 mm in Z; 3 mm >
+0.002 m piece tolerance, < 5 mm band): W1 copy appended to the same mesh —
+expected `inter_piece` rises, `intra_piece` and `cross_object` unchanged; W2
+copy as a separate mesh — expected `cross_object` rises, the other two
+unchanged. Intra-piece path: a unit test (two parallel faces 3 mm apart joined
+by a strip = one piece); no delivered control, so on packages it is
+**not measured** if no real intra pair exists. Pixel diff and vertex move:
+**not measured** (0 by construction, no bytes written).
+
+| Fixture (local copy of the round-197 Drive fixtures) | SHA-256 | Official clearance |
+|---|---|---|
+| `C:/x/ar197/in/0000_Kpp_1.zip` (KPP1 NPM v004) | `0ee309e7…6e228bfe` | Ground FBX fail 406, `_01` review |
+| `C:/x/ar197/in/kpp1vpm/SM_Kpp_1.zip` | `d84d1df0…b12ce1bf9` | review |
+| `C:/x/ar197/in/SM_Elevatornaya_1.zip` (ELV VPM) | `23aac6a5…75113b2dc9` | fail 46 |
+| `C:/x/ar197/in/ac08v010/0000_Nku_1.zip` | `8f0cb8b7…4aef565ab3` | review |
+| `C:/x/ar197/in/ac08v010/SM_Nku_1.zip` | `2fe98379…cb38013bb` | review |
+
+Excluded: Sokolniki (#2001 open), Staropetrovskiy (no bound archive),
+Moskovsky (no OKS package). Budget: 5 archives × 3 runs ≤ 60 min wall;
+stop on parity failure, count drift or budget (then `inconclusive`).
+Forbidden: changing any validator, tolerance, band, limit or standard;
+writing to fixtures; counting `review`/`not_run` as pass; re-tuning the piece
+tolerance after seeing results.
+
 Full suite: deferred to merge batch (rule 68)
