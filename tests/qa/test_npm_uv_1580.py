@@ -7,13 +7,18 @@ import importlib
 import importlib.util
 import json
 import math
+import os
 import random
+import subprocess
+import sys
 from pathlib import Path
 from unittest.mock import Mock
+from zipfile import ZipFile
 
 import pytest
 
 import validate_package as vp
+from adapters.max.agr_tools.build_manifest import atlas_master_binding
 from test_scene import PROFILES, mesh, rb
 from twinqa import npm_uv
 
@@ -235,8 +240,7 @@ def run_validate(tmp_path, monkeypatch, capsys, faces, extra=()):
     code = vp.main([str(fbx), "--profile", "npm", "--scene", "--json", *extra])
     out = capsys.readouterr()
     report = json.loads(out.out) if out.out.strip() else None
-    padding = None if report is None else [f["status"] for s in report["stages"] for f in s["findings"]
-                                           if f["name"] == "UV atlas padding"]
+    padding = None if report is None else [f["status"] for f in padding_by_member(report).values()]
     return code, padding, out.err
 
 
@@ -274,6 +278,199 @@ def test_validate_package_atlas_given_twice_is_an_error(tmp_path, monkeypatch, c
     code, _, err = run_validate(tmp_path, monkeypatch, capsys, clean_faces(layout()),
                                 ["--npm-atlas", str(good), "--npm-atlas", f"{OKS}={good}"])
     assert code == 2 and "twice" in err
+
+
+# ---- #1947: package-side pairing is independent of the V003 readback --------------------------------------
+def padding_by_member(report):
+    v006 = next(s for s in report["stages"] if s["id"] == "V006")
+    rows = [f for f in v006["findings"] if f["name"] == "UV atlas padding"]
+    by_member = {f["evidence"]: f for f in rows}
+    assert len(by_member) == len(rows)
+    return by_member
+
+
+@pytest.fixture
+def binding_case(tmp_path, monkeypatch):
+    fbx, master = tmp_path / OKS, tmp_path / "work.fbx"
+    fbx.write_bytes(b"synthetic delivery")
+    master.write_bytes(b"current work revision")
+    atlas = layout()
+    atlas["master"] = atlas_master_binding(master, atlas["finishes"])
+    readback = npm_rb(npm_mesh(clean_faces(atlas)))
+
+    def read(path):
+        if Path(path).parent == tmp_path:  # no V003 work-file readback available
+            raise RuntimeError("synthetic unavailable work readback")
+        return readback
+
+    monkeypatch.setattr(vp, "readback", read)
+    return fbx, master, atlas, readback
+
+
+def write_atlas(path, atlas):
+    path.write_text(json.dumps(atlas), encoding="utf-8")
+    return path
+
+
+def expect_binding(row, status, binding, reason):
+    assert row["status"] == status, row
+    assert row["data"]["atlas_master"]["status"] == binding, row
+    assert reason in row["observed"], row
+
+
+@pytest.mark.parametrize("keyed", [False, True])
+def test_package_v006_master_binding(binding_case, capsys, keyed):
+    fbx, master, atlas, _ = binding_case
+    stale = master.with_name("older.fbx")
+    stale.write_bytes(b"previous work revision")
+    stale_binding = atlas_master_binding(stale, atlas["finishes"])
+    # Keep even the declared basename identical: only the SHA differs.
+    stale_binding["name"] = master.name
+    for binding, expected in [(atlas["master"], "pass"), (stale_binding, "fail")]:
+        sidecar = write_atlas(fbx.with_suffix(".json"), dict(atlas, master=binding))
+        vp.main([str(fbx), "--scene", "--json", "--master", f"oks={master}" if keyed else str(master),
+                 "--npm-atlas", str(sidecar)])
+        report = json.loads(capsys.readouterr().out)
+        stage = next(s for s in report["stages"] if s["id"] == "V006")
+        row = padding_by_member(report)[OKS]
+        assert stage["status"] == expected, row
+        expect_binding(row, expected, "verified" if expected == "pass" else "rejected",
+                       "3 faces" if expected == "pass" else "atlas_master_mismatch")
+        if expected == "pass":
+            assert row["measured"] == PAD
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("ambiguous", [False, True])
+def test_package_v006_member_pairing(binding_case, reverse, ambiguous):
+    fbx, master, atlas, _ = binding_case
+    ground = "0000_Test_K_1_Ground.fbx"
+    sibling = "0000_Test_K_1_02.fbx"
+    names = [OKS, ground] + ([sibling] if ambiguous else [])
+    package = fbx.with_name("0000_Test_K_1.zip")
+    with ZipFile(package, "w") as zf:
+        for name in names[::-1] if reverse else names:
+            zf.writestr(name, name.encode())
+    ground_master = master.with_name("ground.fbx")
+    ground_master.write_bytes(b"Ground work source")
+    other = write_atlas(fbx.with_name("stale.json"), dict(atlas, master=dict(atlas["master"], sha256="0" * 64)))
+    current = write_atlas(fbx.with_name("current.json"), atlas)
+    rows = padding_by_member(vp.validate(package, "npm", PROFILES, scene=True,
+                                         master={"oks": master, "ground": ground_master},
+                                         npm_atlas={name: current if name == OKS else other for name in names}).to_dict())
+    assert set(rows) == set(names)
+    expect_binding(rows[ground], "pass", "unverified", "not an OKS FBX")
+    if ambiguous:
+        for name in (OKS, sibling):
+            expect_binding(rows[name], "pass", "unverified", "multiple OKS FBX members")
+    else:
+        expect_binding(rows[OKS], "pass", "verified", "3 faces")
+
+
+@pytest.mark.parametrize("case, reason", [
+    ("absent", "no explicit OKS master"), ("ground", "no explicit OKS master"),
+    ("several", "multiple OKS masters"), ("duplicate", "multiple OKS masters"),
+    ("self", "aliases the validation target"), ("hardlink", "aliases the validation target"),
+    ("legacy", "no master binding"),
+])
+def test_package_v006_unverified_binding(binding_case, case, reason):
+    fbx, master, atlas, _ = binding_case
+    source = master
+    if case == "absent":
+        source = None
+    elif case == "ground":
+        source = {"ground": master}
+    elif case in ("several", "duplicate"):
+        other = master.with_name("other.fbx")
+        if case == "duplicate":
+            os.link(master, other)
+        else:
+            other.write_bytes(b"other master")
+        source = {"oks": [master, other]}
+    elif case == "self":
+        source = fbx
+    elif case == "hardlink":
+        source = master.with_name("alias.fbx")
+        os.link(fbx, source)
+    else:
+        del atlas["master"]
+    path = write_atlas(fbx.with_suffix(".json"), atlas)
+    row = padding_by_member(vp.validate(fbx, "npm", PROFILES, scene=True, master=source,
+                                        npm_atlas={OKS: path}).to_dict())[OKS]
+    expect_binding(row, "pass", "unverified", reason)
+    assert "geometry only" in row["observed"] and row["measured"] == PAD
+
+
+@pytest.mark.parametrize("case", ["empty", "partial", "unsupported", "nonfinite", "udims"])
+def test_package_v006_invalid_binding(binding_case, case):
+    fbx, master, atlas, _ = binding_case
+    atlas["master"] = {"empty": {}, "partial": {"sha256": atlas["master"]["sha256"]}, "unsupported": [],
+                       "nonfinite": dict(atlas["master"], udims=[math.inf]),
+                       "udims": dict(atlas["master"], udims=[1100])}[case]
+    path = write_atlas(fbx.with_suffix(".json"), atlas)
+    row = padding_by_member(vp.validate(fbx, "npm", PROFILES, scene=True, master=master,
+                                        npm_atlas={OKS: path}).to_dict())[OKS]
+    expect_binding(row, "fail", "rejected", "atlas_udim_mismatch" if case in ("nonfinite", "udims") else "atlas_unbound")
+
+
+def test_package_v006_stale_before_readback_and_reset(binding_case, monkeypatch):
+    fbx, master, atlas, readback = binding_case
+    path = write_atlas(fbx.with_suffix(".json"), atlas)
+
+    def check():
+        return padding_by_member(vp.validate(fbx, "npm", PROFILES, scene=True, master=master,
+                                            npm_atlas={OKS: path}).to_dict())[OKS]
+
+    expect_binding(check(), "pass", "verified", "3 faces")
+    original = master.read_bytes()
+    master.write_bytes(b"same path, new bytes")
+
+    def unavailable(_):
+        raise RuntimeError("synthetic readback failure")
+
+    monkeypatch.setattr(vp, "readback", unavailable)
+    for _ in range(2):
+        expect_binding(check(), "fail", "rejected", "atlas_master_mismatch")
+    master.write_bytes(original)
+    monkeypatch.setattr(vp, "readback", lambda _: readback)
+    expect_binding(check(), "pass", "verified", "3 faces")
+
+
+def test_package_v006_every_stale_digest_position_fails(binding_case):
+    fbx, master, atlas, _ = binding_case
+    sha = atlas["master"]["sha256"]
+    for i, char in enumerate(sha):
+        other = sha[:i] + ("1" if char == "0" else "0") + sha[i + 1:]
+        path = write_atlas(fbx.with_suffix(".json"), dict(atlas, master=dict(atlas["master"], sha256=other)))
+        row = padding_by_member(vp.validate(fbx, "npm", PROFILES, scene=True, master=master,
+                                            npm_atlas={OKS: path}).to_dict())[OKS]
+        expect_binding(row, "fail", "rejected", "atlas_master_mismatch")
+
+
+def test_package_v006_fresh_dispatch(binding_case):
+    fbx, master, atlas, readback = binding_case
+    sidecar = write_atlas(fbx.with_suffix(".json"), atlas)
+    validator = ROOT / "tools/qa/validate_package.py"
+    boot = ("import json, runpy, sys; import twinqa.scene; "
+            "rb = json.load(sys.stdin); twinqa.scene.readback = lambda _: rb; "
+            "sys.argv.pop(0); runpy.run_path(sys.argv[0], run_name='__main__')")
+    args = [str(fbx), "--scene", "--json", "--master", str(master), "--npm-atlas", str(sidecar)]
+    statuses = []
+    for revision in ("matching", "stale"):
+        run = subprocess.run([sys.executable, "-c", boot, str(validator), *args], input=json.dumps(readback),
+                             capture_output=True, encoding="utf-8", cwd=fbx.parent, check=False)
+        assert run.returncode == 1, run.stderr  # the synthetic FBX header fails independently
+        row = padding_by_member(json.loads(run.stdout))[OKS]
+        print(f"{revision}: V006 {row['status']} {row['observed']}")
+        statuses.append(row["status"])
+        if revision == "matching":
+            master.write_bytes(b"new master")
+    assert statuses == ["pass", "fail"]
+    preserved = {path: path.read_bytes() for path in (fbx, master, sidecar)}
+    run = subprocess.run([sys.executable, "-m", "dt_ai.cli.agr", "validate", *args, "--output", str(sidecar)],
+                         cwd=fbx.parent, capture_output=True, text=True, check=False)
+    assert run.returncode == 2 and "--output is only for --recheck" in run.stderr
+    assert {path: path.read_bytes() for path in preserved} == preserved
 
 
 # ---- agr vpm-to-npm: readback after export_npm -----------------------------------------------------------------
