@@ -7,7 +7,9 @@ Pattern: new-case: methods-catalog driver for the ground-terrain class (builder 
 
 Variants (docs/methods/ground-terrain/VARIANTS.md):
 - builder-methods-only: the same build through builder_methods_only.py: Ground gate recorded, not enforced, failed
-  gates listed in the report's `methods_only` block; never a delivery (Artem 2026-11-02, option (b)).
+  gates listed in the report's `methods_only` block; never a delivery (Artem 2026-11-02, option (b)). Its FBX is
+  exported with `--methods-only`, so <FBX>.export_meta.json carries `delivery: false` and `agr package-vpm` refuses
+  it (#2025); the build fails when that marker is missing.
 - builder: jobs/VATUTINO-SITE/build_ground.py run unchanged in a fresh process with the v014 arguments
   (--snap 0.003 --gap-exceptions jobs/VATUTINO-SITE/ground-gap-exceptions.json) and the given --cell; its VPM master.
 - cdt: plan polygon from the same method-C planner, constrained Delaunay per grid cell (shapely / GEOS), Z from the
@@ -36,6 +38,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(HERE))
+sys.path.append(str(ROOT))  # adapters.max.agr_tools.export_meta (#2025)
 
 import ground_variants as gv  # noqa: E402
 
@@ -177,9 +180,15 @@ def main(argv=None) -> int:
     t0 = time.perf_counter()
     try:
         mesh, facts = build_mesh(a.variant, a.adapter, data, a.cell, work)
-        proc = _blender(FBX_WRITER, "build", str(mesh), str(fbx), a.address)
+        methods_only = a.variant == "builder-methods-only"
+        # The adapter supplies no CRS evidence. Let the shared exporter record an unverified source frame.
+        proc = _blender(FBX_WRITER, "build", str(mesh), str(fbx), a.address, *(["--methods-only"] if methods_only else []))
         if proc.returncode != 0 or not fbx.is_file():
             raise RuntimeError(f"ground_json_to_fbx build exit {proc.returncode}: {proc.stderr.strip()[-300:]}")
+        if methods_only:  # #2025: the FBX handoff itself must say it is never a delivery
+            from adapters.max.agr_tools.export_meta import load_meta
+            if load_meta(Path(str(fbx) + ".export_meta.json")).get("delivery") is not False:
+                raise RuntimeError(f"{fbx.name}.export_meta.json lacks the non-delivery marker (delivery: false)")
         if a.adapter.read_bytes() != data:
             raise RuntimeError("adapter changed during the build")
         report.update(ok=True, wall_time_s=round(time.perf_counter() - t0, 3), facts=facts)

@@ -15,6 +15,8 @@ object.json: {"name": str, "placement": Placement, "glasses": {material: {...}} 
 clear-glass proposal)}. The ZIP and <zip>.delivery.json must not exist yet (new version, no overwrite).
 Ground VPM also reserves ground-udim.json and ground-udim.md next to the ZIP; use a separate output
 directory per Ground package. The tables come from the packed FBX and map names, not input tables.
+The Ground FBX helper's SM_<A>.fbx.placement.json / .derivation.json stay beside the FBX, outside the ZIP, and an
+export record marking a packed FBX `delivery: false` (Methods-only, #2025) is refused before any write.
 """
 import argparse
 import base64
@@ -30,7 +32,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from adapters.max.agr_tools import package_core
-from adapters.max.agr_tools.export_meta import address_meta_path, export_binding, export_records, load_meta
+from adapters.max.agr_tools.export_meta import (address_meta_path, export_binding, export_records, load_meta,
+                                                non_delivery_problems)
 
 DEFAULT_NOTE = "GeoJSON deferred by the user (2026-10-07) [D224]"
 
@@ -102,6 +105,12 @@ def main(argv=None):
     stem = f"SM_{A}"
     if not os.path.isfile(os.path.join(pkg, f"{stem}.fbx")):
         raise ValueError(f"{stem}.fbx missing in {pkg}")
+    pkg_names = sorted(os.listdir(pkg))
+    # Match the full package stem (including a Ground suffix), not a filename prefix.
+    for name in pkg_names:
+        if (match := package_core.VPM_TEX.fullmatch(name)) and match['stem'] != A:
+            raise ValueError(f"foreign VPM texture {name}: expected texture stem T_{A}")
+
     zpath = os.path.join(pkg, "..", f"{stem}.zip")
     rpath = zpath + ".delivery.json"  # per archive, never a parent-wide report (#1682)
     gpath = os.path.join(pkg, f"{stem}.geojson")
@@ -116,24 +125,41 @@ def main(argv=None):
     obj = load_object(a.object) if a.object else None
     heights = obj["placement"].heights(meta["h_otn_model_max_z_m"]) if not a.no_geojson else None
 
-    pngs = [f for f in sorted(os.listdir(tex)) if f.startswith(f"T_{A}_") and f.endswith(".png")]
+    pngs = []
+    for name in sorted(os.listdir(tex)):
+        match = package_core.VPM_TEX.fullmatch(name)
+        if match:
+            if match['stem'] == A:
+                pngs.append(name)
+        elif name.startswith(f'T_{A}_') and name.endswith('.png'):
+            # Preserve the legacy local candidates so V007 can diagnose malformed names.
+            pngs.append(name)
     if not pngs:
         raise ValueError(f"no T_{A}_*.png textures in {tex}")
     for target in [gpath, *(os.path.join(pkg, f) for f in pngs)]:
         if os.path.lexists(target):
             raise FileExistsError(f"output {target} already exists; choose a new version")
 
-    pkg_names = sorted(os.listdir(pkg))
     table_names = {*package_core.GROUND_UDIM_FILES, *(n + '.partial' for n in package_core.GROUND_UDIM_FILES)}
     skipped_tables = [{'item': f, 'reason': 'Ground UDIM tables are package sidecars, not ZIP members'}
                       for f in pkg_names if f.casefold() in table_names]
+    # #2025: the Ground FBX helper (tools/blender/ground_json_to_fbx.py) writes exactly these two companions of the
+    # packed FBX; they stay beside it, never in the ZIP. Other JSON is untouched.
+    helper_names = {f'{stem}.fbx.placement.json'.casefold(), f'{stem}.fbx.derivation.json'.casefold()} if udim else set()
+    skipped_tables += [{'item': f, 'reason': 'Ground FBX helper sidecar (placement / derivation record), kept beside '
+                        'the FBX, not a ZIP member (#2025)'} for f in pkg_names if f.casefold() in helper_names]
     existing = [f for f in pkg_names if f != 'export_meta.json' and not f.endswith('.fbx.export_meta.json')
-                and f.casefold() not in table_names]
+                and f.casefold() not in table_names and f.casefold() not in helper_names]
     generated = pngs if a.no_geojson else [*pngs, os.path.basename(gpath)]
     members = sorted(existing + generated)
     archive = {'name': os.path.basename(zpath), 'members': [{'name': f} for f in members],
                'limit': package_core.LIMITS['vpm_ground' if udim else 'vpm_oks']}
-    binding, problems = export_binding(pkg, archive['members'], export_records(pkg, meta_path, include_lights=True))
+    records = export_records(pkg, meta_path, include_lights=True)
+    # #2025: a record marking a packed FBX `delivery: false` (Methods-only) refuses it even when its hash matches.
+    refused = non_delivery_problems(archive['members'], records)
+    if refused:
+        raise ValueError('; '.join(refused))
+    binding, problems = export_binding(pkg, archive['members'], records)
     if problems:
         raise ValueError('; '.join(problems))
     expected = {row['name']: row['zip_sha256'] for row in binding['members']}

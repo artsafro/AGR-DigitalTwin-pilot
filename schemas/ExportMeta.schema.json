@@ -30,6 +30,8 @@
     "h_otn_model_max_z_m": {"oneOf": [{"type": "number"}, {"const": "unknown"}]},
     "thumbnail": {"type": "string", "minLength": 1, "pattern": "\\S"},
     "profile": {"enum": ["npm", "vpm", "unknown"]},
+    "delivery": {"description": "#2025: non-delivery marker (Methods-only output); only false, its reason in provenance.delivery; package-vpm refuses every FBX such a record claims.",
+      "const": false},
     "exported_files": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Za-z0-9_]+\\.fbx$", "not": {"pattern": "\\s"}}},
     "provenance": {"type": "object", "additionalProperties": false, "properties": {
       "fbx": {"type": "string", "pattern": "\\S"},
@@ -45,7 +47,8 @@
       "thumbnail": {"type": "string", "pattern": "\\S"},
       "profile": {"type": "string", "pattern": "\\S"},
       "exported_files": {"type": "string", "pattern": "\\S"},
-      "exported_sha256": {"type": "string", "pattern": "\\S"}
+      "exported_sha256": {"type": "string", "pattern": "\\S"},
+      "delivery": {"type": "string", "pattern": "\\S"}
     }, "required": ["address", "h_otn_model_max_z_m", "thumbnail"]}
   }
 }
