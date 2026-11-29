@@ -395,7 +395,8 @@ def test_cli_export_skirt_measures_only_exteriors(tmp_path, monkeypatch, case):
     from shapely.geometry import mapping
 
     main, hole, island = box(0, 0, 18, 18), box(6, 6, 9, 9), box(24, 0, 27, 3)
-    boundary = unary_union([main, island])
+    # The input plot is one polygon; removing uncovered land leaves two Ground components.
+    boundary = box(0, 0, 27, 18)
     surface = unary_union([main.difference(hole), island])
     adapter = tmp_path / "adapter.json"
     adapter.write_text(json.dumps({
