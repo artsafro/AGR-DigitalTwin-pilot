@@ -392,6 +392,55 @@ def test_default_dcc_stages_copies_only_inside_output_root(tmp_path, monkeypatch
     assert source.read_bytes() == b"source"
 
 
+@pytest.mark.parametrize("failed_step", [0, 1, 2, 3])
+@pytest.mark.parametrize("outcome", ["missing", "stale", "timeout", "empty", "fresh"])
+def test_default_dcc_checks_each_requested_output(tmp_path, monkeypatch, failed_step, outcome):
+    import subprocess
+
+    from dt_ai.core import blender_runner
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("TWINQA_BLENDER", "synthetic-blender.exe")
+    source = tmp_path / "source.fbx"
+    source.write_bytes(b"source")
+    delivery = tmp_path / "delivery"
+    delivery.mkdir()
+    destination = delivery / "bound.fbx"
+    unrelated = delivery / "unrelated.fbx"
+    unrelated.write_bytes(b"unrelated")
+    calls = []
+
+    def run(command, **kwargs):
+        step = len(calls)
+        calls.append((command, kwargs.get("timeout")))
+        target = Path(command[-1])
+        payload = b"synthetic FBX" if step == 1 else json.dumps({"step": step}).encode()
+        case = outcome if step == failed_step else "fresh"
+        if case != "missing":
+            target.write_bytes(b"" if case == "empty" else payload)
+        if case == "timeout":
+            raise subprocess.TimeoutExpired(command, kwargs.get("timeout", 0), stderr=b"synthetic timeout")
+        if case == "stale":
+            os.utime(target, (1, 1))
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(blender_runner.subprocess, "run", run)
+    if outcome == "fresh":
+        receipts = bind.default_dcc("npm", source, tmp_path, [], destination)
+        assert [json.loads(Path(receipts[k]).read_bytes())["step"] for k in ("before", "after", "readback")] == [0, 2, 3]
+        assert destination.read_bytes() == b"synthetic FBX"
+        assert len(calls) == 4
+    else:
+        diagnostic = {"missing": "missing_", "stale": "stale_", "timeout": "timed out", "empty": "empty evidence"}[outcome]
+        with pytest.raises(bind.BindError, match=diagnostic):
+            bind.default_dcc("npm", source, tmp_path, [], destination)
+        assert len(calls) == failed_step + 1
+        assert list(delivery.iterdir()) == [unrelated]
+    assert all(cmd[0] == "synthetic-blender.exe" and 0 < timeout < float("inf") for cmd, timeout in calls)
+    assert unrelated.read_bytes() == b"unrelated"
+    assert source.read_bytes() == b"source"
+
+
 def test_case_alias_of_an_input_is_refused(tmp_path):
     source = tmp_path / "SM_Vatutino_Ground.fbx"
     source.write_bytes(b"fbx")
