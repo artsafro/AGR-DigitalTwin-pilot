@@ -226,7 +226,7 @@ def test_ground_atlas_maps_distinguish_lineage_from_shared_route():
     path, number = anchor.groups()
     assert '"unwrap-atlas":' in _src(path).splitlines()[int(number) - 1]
     rows = [line for line in _src("docs/architecture/ground-route-owners.md").splitlines()
-            if f"[{duplicate['at']}]" in line]
+            if f"[`{duplicate['at']}`]" in line]
     row, = rows
     assert f"подсказка agr unwrap-atlas в {path}:{number}, не исполняемый алиас" in row
     assert "| live-bypass |" in row
