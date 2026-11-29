@@ -160,7 +160,7 @@ def run(spec_path: Path, out: Path) -> int:
     back = gs.read_obj(partial / f"{prefix}.obj")
     rep["readback"] = {k: v for k, v in back.items() if k not in ("z_values", "points")}
     skirt_m = float(params.get("skirt_m", 1.0))
-    rep["skirt_export_check"] = gs.skirt_check_export(partial / f"{prefix}.obj", skirt_m)
+    rep["skirt_export_check"] = gs.skirt_check_export(partial / f"{prefix}.obj", skirt_m, rings="outer")  # [D251]
     fails = rep["geometry_failures"]
     if rep["skirt_export_check"]["status"] != "pass":
         fails.append(f"export skirt: {rep['skirt_export_check']['gap_count']} outer edges without a "
