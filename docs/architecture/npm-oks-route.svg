@@ -39,9 +39,9 @@
 <rect x="1120" y="591.25" width="230" height="60" rx="8" fill="#e9ecef" stroke="#1e1e1e"/>
 <rect x="1120" y="681.25" width="230" height="117.5" rx="8" fill="#c3fae8" stroke="#1e1e1e"/>
 <rect x="1120" y="814.75" width="230" height="198.75" rx="8" fill="#c3fae8" stroke="#1e1e1e"/>
-<rect x="1120" y="1029.5" width="230" height="133.75" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
-<rect x="1120" y="1179.25" width="230" height="231.25" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
-<rect x="1120" y="1426.5" width="230" height="182.5" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
+<rect x="1120" y="1029.5" width="230" height="101.25" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
+<rect x="1120" y="1146.75" width="230" height="231.25" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
+<rect x="1120" y="1394.0" width="230" height="182.5" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
 <rect x="1400" y="100" width="210" height="57.5" rx="8" fill="#fff3bf" stroke="#1e1e1e"/>
 <rect x="1390" y="170" width="230" height="110" rx="8" fill="#ffc078" stroke="#1e1e1e"/>
 <line x1="1350" y1="225.0" x2="1390" y2="225.0" stroke="#1e1e1e" marker-end="url(#arrow)"/>
@@ -281,15 +281,13 @@
 <tspan x="1235.0" dy="16.25">[D292, D278]</tspan>
 </text>
 <text x="1235.0" y="1039.5" font-size="13" text-anchor="middle" fill="#1e1e1e">
-<tspan x="1235.0" dy="13">⚠ 4096 tile: сторона квада</tspan>
-<tspan x="1235.0" dy="16.25">3.8–4 m; UV-острова могут</tspan>
-<tspan x="1235.0" dy="16.25">перекрываться / stack (Артём</tspan>
-<tspan x="1235.0" dy="16.25">2026-11-15, #1380</tspan>
-<tspan x="1235.0" dy="16.25">comment-6893094521); это не</tspan>
-<tspan x="1235.0" dy="16.25">универсальный лимит НПМ ОКС</tspan>
-<tspan x="1235.0" dy="16.25">[D021]</tspan>
+<tspan x="1235.0" dy="13">⚠ ВПМ: сторона квада 3.8–4 м</tspan>
+<tspan x="1235.0" dy="16.25">для тайла 4096; тайловые</tspan>
+<tspan x="1235.0" dy="16.25">UV-острова можно накладывать</tspan>
+<tspan x="1235.0" dy="16.25">(stack); это не универсальный</tspan>
+<tspan x="1235.0" dy="16.25">лимит НПМ ОКС [D320, D400]</tspan>
 </text>
-<text x="1235.0" y="1189.25" font-size="13" text-anchor="middle" fill="#1e1e1e">
+<text x="1235.0" y="1156.75" font-size="13" text-anchor="middle" fill="#1e1e1e">
 <tspan x="1235.0" dy="13">⚠ Номер тайла (#1376): живой</tspan>
 <tspan x="1235.0" dy="16.25">маршрут НПМ использует</tspan>
 <tspan x="1235.0" dy="16.25">udimtile_core. Исторические</tspan>
@@ -304,7 +302,7 @@
 <tspan x="1235.0" dy="16.25">test_duplicate_status_1424</tspan>
 <tspan x="1235.0" dy="16.25">[D209, D221]</tspan>
 </text>
-<text x="1235.0" y="1436.5" font-size="13" text-anchor="middle" fill="#1e1e1e">
+<text x="1235.0" y="1404.0" font-size="13" text-anchor="middle" fill="#1e1e1e">
 <tspan x="1235.0" dy="13">⚠ Два пути атласа: Max</tspan>
 <tspan x="1235.0" dy="16.25">atlas_core — порт</tspan>
 <tspan x="1235.0" dy="16.25">npm_atlas_udim (путь А по</tspan>
