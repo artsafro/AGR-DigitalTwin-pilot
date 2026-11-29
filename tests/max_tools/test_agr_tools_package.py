@@ -165,6 +165,144 @@ def test_ground_zip_refuses_racing_writer_without_clobber(tmp_path, monkeypatch,
         assert target.with_suffix('.zip.partial').samefile(fbx)
 
 
+def _ground_area_inputs(tmp_path):
+    folder = ground_package(tmp_path / 'source')
+    tex = tmp_path / 'textures'
+    tex.mkdir()
+    for path in folder.glob('*.png'):
+        path.rename(tex / path.name)
+    (folder / 'SM_X_Ground.geojson').unlink()
+    thumbnail = tmp_path / 'thumb.jpg'
+    Image.new('RGB', (256, 256)).save(thumbnail)
+    fbx = 'SM_X_Ground.fbx'
+    (folder / 'export_meta.json').write_text(json.dumps({
+        'address': 'X_Ground', 'h_otn_model_max_z_m': 0.2, 'thumbnail': str(thumbnail),
+        'exported_files': [fbx], 'exported_sha256': {fbx: _sha(folder / fbx)},
+    }), encoding='utf-8')
+    (folder / f'{fbx}.derivation.json').write_text(json.dumps({
+        'surface_m2': 4321, 'boundary_m2': 1234,
+    }), encoding='utf-8')
+    obj = tmp_path / 'object.json'
+    data = {'name': 'Synthetic Ground', 'placement': {
+        'coordinate_system': 'SYNTHETIC_LOCAL', 'project_zero_m': 170.5,
+        'height_system': 'unknown', 'height_source': {'file': 'synthetic', 'locator': 'test datum'},
+        'project_zero_fbx_z_m': 0, 'project_zero_fbx_source': {'file': 'synthetic', 'locator': 'FBX origin'},
+        'source': {'kind': 'synthetic', 'reference': 'test'}, 'status': 'proposed',
+    }}
+    args = [PY, str(ROOT / 'tools/derive/package_vpm.py'), str(folder), str(tex)]
+    return args, obj, data
+
+
+@pytest.mark.parametrize('value', [6.4882, 0.0001, None, *(1.0 + 10 ** -n for n in range(5))])
+def test_ground_parcel_area_reaches_zip_and_v011(tmp_path, value):
+    from twinqa.geojson import geojson_findings
+    from twinqa.profiles import load_profiles
+
+    args, obj, data = _ground_area_inputs(tmp_path)
+    area = {'value': value, 'unit': 'ha', 'source': 'Synthetic parcel schedule, row 1'}
+    if value is not None:
+        data['parcel_area'] = area
+    obj.write_text(json.dumps(data), encoding='utf-8')
+    result = subprocess.run([*args, '--object', str(obj)], capture_output=True, cwd=tmp_path)
+    assert result.returncode == 0, result.stderr.decode(errors='replace')
+    member = 'SM_X_Ground.geojson'
+    with zipfile.ZipFile(tmp_path / 'SM_X_Ground.zip') as packed:
+        geojson = packed.read(member)
+    report = json.loads((tmp_path / 'SM_X_Ground.zip.delivery.json').read_text(encoding='utf-8'))
+    findings = geojson_findings(geojson, load_profiles().vpm, ground=True, source_name=member)
+    props = json.loads(geojson)['features'][0]['properties']
+    assert props['ZU_area'] == ('' if value is None else value)
+    assert report.get('parcel_area') == (None if value is None else area)
+    assert ('ZU_area' in report['geojson_blockers_unknown_in_source']) == (value is None)
+    failures = {finding.name for finding in findings if finding.status == 'fail'}
+    assert ('ZU_area empty' in failures) == (value is None)
+    assert {'coordinates', 'address empty'} <= failures
+    assert report['passed'] is False and report['status'] == 'packaged_not_validated'
+    print(json.dumps({'ZU_area': props['ZU_area'], 'evidence': report.get('parcel_area'),
+                      'V011 failures': sorted(failures), 'status': report['status']}))
+    if value == 6.4882:
+        # A rejected replay must not rewrite or present a stale receipt as new output.
+        data['parcel_area']['value'] = 0
+        obj.write_text(json.dumps(data), encoding='utf-8')
+        before = {p: _sha(p) for p in tmp_path.rglob('*') if p.is_file()}
+        retry = subprocess.run([*args, '--object', str(obj)], capture_output=True, cwd=tmp_path)
+        assert retry.returncode != 0 and b'already exists' in retry.stderr and not retry.stdout
+        assert {p: _sha(p) for p in tmp_path.rglob('*') if p.is_file()} == before
+
+
+@pytest.mark.parametrize('patch', [
+    pytest.param({}, id='empty'),
+    pytest.param({'value': 1.0, 'source': 'synthetic'}, id='unspecified-unit'),
+    pytest.param({'value': 1.0, 'unit': 'ha'}, id='missing-source'),
+    pytest.param({'value': 1.0, 'unit': 'ha', 'source': ' '}, id='blank-source'),
+    pytest.param({'value': 1234, 'unit': 'm2', 'source': 'synthetic'}, id='unsupported-unit'),
+    pytest.param({'value': 1.0, 'unit': 'ha', 'source': 'synthetic', 'surface_m2': 1234}, id='unmapped-key'),
+    *(pytest.param({'value': value, 'unit': 'ha', 'source': 'synthetic'}, id=label)
+      for label, value in [('nan', float('nan')), ('inf', float('inf')), ('zero', 0), ('negative', -1),
+                           ('overprecision', 1.23456), ('below-resolution', 0.00001), ('bool', True),
+                           ('string', '1.0'), ('null', None)]),
+])
+def test_ground_parcel_area_invalid_refuses_before_writes(tmp_path, patch):
+    args, obj, data = _ground_area_inputs(tmp_path)
+    data['parcel_area'] = patch
+    obj.write_text(json.dumps(data), encoding='utf-8')
+    before = {p: _sha(p) for p in tmp_path.rglob('*') if p.is_file()}
+    result = subprocess.run([*args, '--object', str(obj)], capture_output=True, cwd=tmp_path)
+    assert result.returncode != 0 and b'ZU_area' in result.stderr, result.stderr
+    if 'surface_m2' in patch:
+        assert b'surface_m2' in result.stderr
+    assert {p: _sha(p) for p in tmp_path.rglob('*') if p.is_file()} == before
+    print(result.stderr.decode(errors='replace').strip())
+
+
+@pytest.mark.parametrize('number', ['1.23450000000000001', '12345678901234.0001', '1e-400', '1e400'])
+def test_ground_parcel_area_never_changes_decimal_input(tmp_path, number):
+    args, obj, data = _ground_area_inputs(tmp_path)
+    data['parcel_area'] = {'value': 'NUMBER', 'unit': 'ha', 'source': 'synthetic'}
+    obj.write_text(json.dumps(data).replace('"NUMBER"', number), encoding='utf-8')
+    before = {p: _sha(p) for p in tmp_path.rglob('*') if p.is_file()}
+    result = subprocess.run([*args, '--object', str(obj)], capture_output=True, cwd=tmp_path)
+    assert result.returncode != 0 and b'ZU_area' in result.stderr, result.stderr
+    assert {p: _sha(p) for p in tmp_path.rglob('*') if p.is_file()} == before
+
+
+@pytest.mark.parametrize('with_object', [False, True])
+def test_ground_parcel_area_no_geojson_is_deferral(tmp_path, with_object):
+    args, obj, data = _ground_area_inputs(tmp_path)
+    if with_object:
+        data['parcel_area'] = {'value': 6.4882, 'unit': 'ha', 'source': 'synthetic'}
+        obj.write_text(json.dumps(data), encoding='utf-8')
+        args += ['--object', str(obj)]
+    result = subprocess.run([*args, '--no-geojson'], capture_output=True, cwd=tmp_path)
+    assert result.returncode == 0, result.stderr.decode(errors='replace')
+    with zipfile.ZipFile(tmp_path / 'SM_X_Ground.zip') as packed:
+        assert not any(name.endswith('.geojson') for name in packed.namelist())
+    report = json.loads((tmp_path / 'SM_X_Ground.zip.delivery.json').read_text(encoding='utf-8'))
+    assert 'parcel_area' not in report
+    assert 'GeoJSON deferred' in report['geojson_blockers_unknown_in_source'][0]
+    assert report['passed'] is False and report['status'] == 'packaged_not_validated'
+    print(json.dumps({'status': report['status'], 'blockers': report['geojson_blockers_unknown_in_source']}))
+
+
+@pytest.mark.parametrize('location', ['duplicate-value', 'zip', 'geojson', 'report-partial'])
+def test_ground_parcel_area_rejects_duplicate_or_aliased_input(tmp_path, location):
+    args, obj, data = _ground_area_inputs(tmp_path)
+    data['parcel_area'] = {'value': 6.4882, 'unit': 'ha', 'source': 'synthetic'}
+    text = json.dumps(data)
+    if location == 'duplicate-value':
+        text = text.replace('"value": 6.4882', '"value": 6.4882, "value": 0')
+    obj.write_text(text, encoding='utf-8')
+    if location != 'duplicate-value':
+        output = {'zip': 'SM_X_Ground.zip', 'geojson': 'source/SM_X_Ground.geojson',
+                  'report-partial': 'SM_X_Ground.zip.delivery.json.partial'}[location]
+        os.link(obj, tmp_path / output)
+    before = {p: _sha(p) for p in tmp_path.rglob('*') if p.is_file()}
+    result = subprocess.run([*args, '--object', str(obj)], capture_output=True, cwd=tmp_path)
+    diagnostic = b"duplicate JSON key 'value'" if location == 'duplicate-value' else b'already exists'
+    assert result.returncode != 0 and diagnostic in result.stderr, result.stderr
+    assert {p: _sha(p) for p in tmp_path.rglob('*') if p.is_file()} == before
+
+
 def test_ground_cli_replaces_neither_input_tables_nor_their_contents(tmp_path):
     folder = ground_package(tmp_path / 'source')
     tex = tmp_path / 'textures'
