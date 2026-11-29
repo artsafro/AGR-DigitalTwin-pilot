@@ -547,6 +547,33 @@ def test_island_inside_hole_moat_is_a_hole_and_island_places_1918():
     assert inst[0]["ground_z"] == pytest.approx(0.1 * 3.5 + 0.05 * 3.5, abs=1e-9)
 
 
+@pytest.mark.parametrize("seed", range(40))
+def test_random_missing_cells_match_flood_fill_1918(seed):
+    """Brute force: a missing cell is a hole iff it is not 4-connected to the outside of the 6 x 6 grid
+    (a shared corner vertex is covered by the two other cells); every covered cell centre places."""
+    rng = random.Random(seed)
+    n = 6
+    miss = {(i, j) for i in range(n) for j in range(n) if rng.random() < 0.3}
+    if len(miss) == n * n:
+        miss.pop()
+    out, todo = set(), [(i, j) for (i, j) in miss if i in (0, n - 1) or j in (0, n - 1)]
+    while todo:
+        c = todo.pop()
+        if c in out:
+            continue
+        out.add(c)
+        i, j = c
+        todo += [d for d in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)) if d in miss and d not in out]
+    V, T = grid(n=n, skip=lambda i, j: (i, j) in miss)
+    pts = [Pt(i + 0.5, j + 0.5, 0, "PL", "B1", "B1", f"c{i}_{j}", True) for i in range(n) for j in range(n)]
+    rep = place(pts, V, T, [flora_entry()], seed=1)
+    want = {f"c{i}_{j}": ("point_outside_ground" if (i, j) in out else "point_over_ground_hole") for (i, j) in miss}
+    assert failed_codes(rep) == want
+    assert len(rep["instances"]) == n * n - len(miss)
+    assert all(i["ground_z"] == pytest.approx(0.1 * i["pivot_x"] + 0.05 * i["pivot_y"], abs=1e-9)
+               for i in rep["instances"])
+
+
 def test_unresolved_footprint_is_reported_not_guessed_1918(monkeypatch):
     import dt_ai.placement.engine as eng
 

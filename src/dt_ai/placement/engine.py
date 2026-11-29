@@ -23,6 +23,9 @@ Rules implemented
 
 Ground heights: vertical downward ray, topmost hit (stacked plates 6 mm apart: the top plate wins). Triangles
 with zero XY area (vertical or degenerate) are not hit by a vertical ray and are skipped (counted in the report).
+A point with no height is ``point_outside_ground`` outside the XY extent or outside the projected cover footprint
+(concave notches included), ``point_over_ground_hole`` inside a bounded face enclosed by covered Ground edges, and
+``point_off_ground_unresolved`` when that footprint cannot be built (GEOS error, invalid ring) (#1918).
 
 CLI: ``uv run python -m dt_ai.placement.engine --input in.json --output out.json``; exit 0 pass, 3 review,
 1 fail, 2 bad invocation (unreadable input, output path or existing output file identity (hard link) equal to
@@ -141,6 +144,70 @@ class GroundIndex:
         self.W = W
         self.edge_tri = tri_of_edge
         self.edge_segs = segs
+        self._footprint: tuple[np.ndarray | None, str] | None = None
+
+    def _cover_lines(self) -> np.ndarray:
+        """Welded XY segments that can bound an uncovered region of the projected cover.
+
+        A welded edge bounds uncovered space only if its triangles do not lie on both sides of it: edges used once,
+        edges used three or more times, and two-use edges whose triangles lie on the same side (a fold) are kept;
+        a two-use edge with a triangle on each side is interior and dropped. Every kept segment is a triangle edge,
+        so it is itself covered."""
+        W = self.W
+        e = np.concatenate([W[:, [0, 1]], W[:, [1, 2]], W[:, [2, 0]]])
+        e.sort(axis=1)
+        third = np.concatenate([self.T[:, 2], self.T[:, 0], self.T[:, 1]])
+        _, inv, cnt = np.unique(e, axis=0, return_inverse=True, return_counts=True)
+        inv = inv.ravel()
+        keep = cnt[inv] != 2
+        two = np.flatnonzero(cnt[inv] == 2)
+        if len(two):
+            order = two[np.argsort(inv[two], kind="stable")]
+            a, b = order[0::2], order[1::2]
+            S = self.edge_segs
+            d = S[a, 1] - S[a, 0]
+            qa = self.V[third[a], :2] - S[a, 0]
+            qb = self.V[third[b], :2] - S[a, 0]
+            sa = d[:, 0] * qa[:, 1] - d[:, 1] * qa[:, 0]
+            sb = d[:, 0] * qb[:, 1] - d[:, 1] * qb[:, 0]
+            keep[a[sa * sb > 0]] = True
+        keep &= e[:, 0] != e[:, 1]
+        rep = np.zeros((int(W.max()) + 1, 2))
+        rep[W.ravel()] = self.V[self.T.ravel(), :2]  # one XY per welded vertex, so rings close exactly
+        return rep[e[keep]]
+
+    def footprint(self) -> tuple[np.ndarray | None, str]:
+        """Bounded faces enclosed by covered Ground edges (lazy, cached), or (None, reason) when unresolved.
+
+        Built from the actual projected cover (not a rectangle or hull): the cover-bounding edges are noded and
+        polygonized; a point in any bounded face cannot reach infinity without crossing Ground."""
+        if self._footprint is None:
+            try:
+                lines = self._cover_lines()
+                noded = shapely.node(shapely.multilinestrings(lines))
+                polys, _cuts, _dangles, invalid = shapely.polygonize_full(shapely.get_parts(noded))
+                faces = shapely.get_parts(polys)
+                n_bad = int(shapely.get_num_geometries(invalid))
+                if n_bad:
+                    self._footprint = (None, f"{n_bad} invalid ring(s) in the projected Ground cover")
+                else:
+                    shapely.prepare(faces)
+                    self._footprint = (faces, "")
+            except (shapely.errors.GEOSException, ValueError) as exc:
+                self._footprint = (None, f"{type(exc).__name__}: {exc}")
+        return self._footprint
+
+    def classify_miss(self, x: float, y: float) -> tuple[str, str]:
+        """Failure code for a point no triangle covers (#1918): outside the footprint (including concave notches),
+        over an enclosed hole, or unresolved when the footprint cannot be built (never guessed as a hole)."""
+        if not self.in_extent(x, y):
+            return "point_outside_ground", ""
+        faces, why = self.footprint()
+        if faces is None:
+            return "point_off_ground_unresolved", f"projected Ground footprint unresolved ({why})"
+        if len(faces) and bool(shapely.intersects_xy(faces, x, y).any()):
+            return "point_over_ground_hole", ""
+        return "point_outside_ground", ""
 
     def _cells(self, x0: float, y0: float, x1: float, y1: float) -> np.ndarray:
         i0 = math.floor((x0 - self.xmin) / self.cell)
@@ -635,7 +702,8 @@ def place(points: Any, ground_vertices: Any, ground_triangles: Any, library: Any
             assert ground is not None and e is not None
             gz = ground.height(r["x"], r["y"])
             if gz is None:
-                code = "point_outside_ground" if not ground.in_extent(r["x"], r["y"]) else "point_over_ground_hole"
+                code, why = ground.classify_miss(r["x"], r["y"])
+                detail = (detail + "; " if detail else "") + why if why else detail
         if code is not None:
             cnt["failed"] += 1
             failed.append({"handle": r["handle"], "label": r["label"], "library_id": lid, "code": code,
