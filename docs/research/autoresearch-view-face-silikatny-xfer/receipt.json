@@ -1,0 +1,845 @@
+{
+ "card": "t_c99e7f50 (#195)",
+ "run_py_sha256": "4f7512b878567c1b31e5250bda0d45afc57672997e0743f339018e56a612b7a2",
+ "fixture_sha256": "a379228e1d67790a9d5d3013d82a474835e3bdb32f55160252f2712ea04bdd8d",
+ "prev_rev": "6eb056443925b5ef064575faf558143303530be2",
+ "prev_blob_sha256": "047e48bf9e1dbc35ed8da088aee52620244ce9b5a033aa45e73dec1a11c40dbc",
+ "elv_rev": "7f175843008e83a54b2216b2fab47d734dd05656",
+ "elv_blob_sha256": "49d852790d062298766882449948e3adf4c708dd6b82e774caa5f8efc399e2f0",
+ "pdf_sha256": "785e4015993482945b704de3ab2fdbfe40307300d222abded319808e3a069131",
+ "uv_lock_sha256": "ba1bb998b19d50e1a066042e6362a9ec581949f0fe928433af2008060df4d5ea",
+ "arms": {
+  "r2_193": 2,
+  "r1_194": 1
+ },
+ "pairs": 2,
+ "pair_wall_s": [
+  93.355,
+  95.024
+ ],
+ "total_wall_s": 188.459,
+ "status": "inconclusive_forecast",
+ "pairs_identical": false,
+ "pair_content_sha256": [
+  "fe6bf777568ebe1b3c78dd049047c76733743c21c541e7eb4b3a2562ce071776",
+  "fe6bf777568ebe1b3c78dd049047c76733743c21c541e7eb4b3a2562ce071776"
+ ],
+ "parity_ok": true,
+ "parity": {
+  "p14 1-4'": {
+   "pt_per_m": 6.6273,
+   "height_m": 13.87,
+   "width_m": 90.3,
+   "segments": 3401,
+   "height_pt": 91.92,
+   "segments_pt": 3449
+  },
+  "p14 4'-1": {
+   "pt_per_m": 6.6164,
+   "height_m": 13.96,
+   "width_m": 98.5,
+   "segments": 2825,
+   "height_pt": 92.46,
+   "segments_pt": 2859
+  },
+  "p15 K-A": {
+   "pt_per_m": 6.6273,
+   "height_m": 13.9,
+   "width_m": 59.3,
+   "segments": 1787,
+   "height_pt": 92.1,
+   "segments_pt": 1812
+  },
+  "p15 A-G": {
+   "pt_per_m": 6.6273,
+   "height_m": 13.86,
+   "width_m": 29.6,
+   "segments": 1065,
+   "height_pt": 91.86,
+   "segments_pt": 1426
+  },
+  "p15 A'-K": {
+   "pt_per_m": 6.6218,
+   "height_m": 13.86,
+   "width_m": 79.5,
+   "segments": 2369,
+   "height_pt": 91.8,
+   "segments_pt": 2444
+  },
+  "p16 fragment 1": {
+   "pt_per_m": null,
+   "height_pt": 256.8,
+   "segments_pt": 2228
+  },
+  "p17 fragment 2": {
+   "pt_per_m": null,
+   "height_pt": 256.44,
+   "segments_pt": 1177
+  }
+ },
+ "summary": {
+  "r2_193": {
+   "T:real_fragment": {
+    "n": 2,
+    "correct": 0,
+    "wrong": 0,
+    "abstain": 0,
+    "not_measured": 2,
+    "precision": null,
+    "absent_truth": null
+   },
+   "T:no_partner_crop": {
+    "n": 45,
+    "correct": 0,
+    "wrong": 0,
+    "abstain": 45,
+    "not_measured": 0,
+    "precision": null,
+    "absent_truth": null
+   },
+   "H:real_fragment": {
+    "n": 2,
+    "correct": 2,
+    "wrong": 0,
+    "abstain": 0,
+    "not_measured": 0,
+    "precision": 1.0,
+    "absent_truth": {
+     "abstain": 2
+    }
+   },
+   "H:no_partner_crop": {
+    "n": 45,
+    "correct": 0,
+    "wrong": 0,
+    "abstain": 45,
+    "not_measured": 0,
+    "precision": null,
+    "absent_truth": null
+   },
+   "H:mirror_injected": {
+    "n": 2,
+    "correct": 1,
+    "wrong": 0,
+    "abstain": 1,
+    "not_measured": 0,
+    "precision": 1.0,
+    "absent_truth": {
+     "abstain": 2
+    }
+   }
+  },
+  "r1_194": {
+   "T:real_fragment": {
+    "n": 2,
+    "correct": 0,
+    "wrong": 0,
+    "abstain": 0,
+    "not_measured": 2,
+    "precision": null,
+    "absent_truth": null
+   },
+   "T:no_partner_crop": {
+    "n": 45,
+    "correct": 0,
+    "wrong": 0,
+    "abstain": 45,
+    "not_measured": 0,
+    "precision": null,
+    "absent_truth": null
+   },
+   "H:real_fragment": {
+    "n": 2,
+    "correct": 2,
+    "wrong": 0,
+    "abstain": 0,
+    "not_measured": 0,
+    "precision": 1.0,
+    "absent_truth": {
+     "abstain": 2
+    }
+   },
+   "H:no_partner_crop": {
+    "n": 45,
+    "correct": 0,
+    "wrong": 0,
+    "abstain": 45,
+    "not_measured": 0,
+    "precision": null,
+    "absent_truth": null
+   },
+   "H:mirror_injected": {
+    "n": 2,
+    "correct": 2,
+    "wrong": 0,
+    "abstain": 0,
+    "not_measured": 0,
+    "precision": 1.0,
+    "absent_truth": {
+     "abstain": 2
+    }
+   }
+  }
+ },
+ "arm_score_changes": [
+  {
+   "protocol": "T",
+   "view": "p14 1-4'",
+   "case": "partial25@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p14 1-4'",
+   "case": "partial25@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p14 1-4'",
+   "case": "partial25@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p14 1-4'",
+   "case": "partial25@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p14 1-4'",
+   "case": "partial25@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p14 1-4'",
+   "case": "partial25@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p14 1-4'",
+   "case": "partial40@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p14 1-4'",
+   "case": "partial40@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p14 1-4'",
+   "case": "partial40@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p14 1-4'",
+   "case": "partial40@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p14 1-4'",
+   "case": "partial40@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p14 1-4'",
+   "case": "partial40@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p14 1-4'",
+   "case": "partial60@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p14 1-4'",
+   "case": "partial60@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p14 1-4'",
+   "case": "partial60@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p14 1-4'",
+   "case": "partial60@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p14 1-4'",
+   "case": "partial60@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p14 1-4'",
+   "case": "partial60@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p14 4'-1",
+   "case": "partial25@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p14 4'-1",
+   "case": "partial25@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p14 4'-1",
+   "case": "partial25@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p14 4'-1",
+   "case": "partial25@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p14 4'-1",
+   "case": "partial25@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p14 4'-1",
+   "case": "partial25@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p14 4'-1",
+   "case": "partial40@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p14 4'-1",
+   "case": "partial40@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p14 4'-1",
+   "case": "partial40@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p14 4'-1",
+   "case": "partial40@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p14 4'-1",
+   "case": "partial40@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p14 4'-1",
+   "case": "partial40@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p14 4'-1",
+   "case": "partial60@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p14 4'-1",
+   "case": "partial60@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p14 4'-1",
+   "case": "partial60@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p14 4'-1",
+   "case": "partial60@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p14 4'-1",
+   "case": "partial60@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p14 4'-1",
+   "case": "partial60@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p15 K-A",
+   "case": "partial25@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p15 K-A",
+   "case": "partial25@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p15 K-A",
+   "case": "partial25@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p15 K-A",
+   "case": "partial25@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p15 K-A",
+   "case": "partial25@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p15 K-A",
+   "case": "partial25@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p15 K-A",
+   "case": "partial40@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p15 K-A",
+   "case": "partial40@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p15 K-A",
+   "case": "partial40@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p15 K-A",
+   "case": "partial40@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p15 K-A",
+   "case": "partial40@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p15 K-A",
+   "case": "partial40@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p15 K-A",
+   "case": "partial60@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p15 K-A",
+   "case": "partial60@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p15 K-A",
+   "case": "partial60@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p15 K-A",
+   "case": "partial60@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p15 K-A",
+   "case": "partial60@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p15 K-A",
+   "case": "partial60@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p15 A-G",
+   "case": "partial25@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p15 A-G",
+   "case": "partial25@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p15 A-G",
+   "case": "partial25@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p15 A-G",
+   "case": "partial25@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p15 A-G",
+   "case": "partial25@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p15 A-G",
+   "case": "partial25@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p15 A-G",
+   "case": "partial40@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p15 A-G",
+   "case": "partial40@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p15 A-G",
+   "case": "partial40@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p15 A-G",
+   "case": "partial40@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p15 A-G",
+   "case": "partial40@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p15 A-G",
+   "case": "partial40@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p15 A-G",
+   "case": "partial60@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p15 A-G",
+   "case": "partial60@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p15 A-G",
+   "case": "partial60@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p15 A-G",
+   "case": "partial60@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p15 A-G",
+   "case": "partial60@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p15 A-G",
+   "case": "partial60@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p15 A'-K",
+   "case": "partial25@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p15 A'-K",
+   "case": "partial25@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p15 A'-K",
+   "case": "partial25@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p15 A'-K",
+   "case": "partial25@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p15 A'-K",
+   "case": "partial25@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p15 A'-K",
+   "case": "partial25@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p15 A'-K",
+   "case": "partial40@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p15 A'-K",
+   "case": "partial40@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p15 A'-K",
+   "case": "partial40@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p15 A'-K",
+   "case": "partial40@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p15 A'-K",
+   "case": "partial40@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p15 A'-K",
+   "case": "partial40@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p15 A'-K",
+   "case": "partial60@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p15 A'-K",
+   "case": "partial60@0.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p15 A'-K",
+   "case": "partial60@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p15 A'-K",
+   "case": "partial60@0.5",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "T",
+   "view": "p15 A'-K",
+   "case": "partial60@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p15 A'-K",
+   "case": "partial60@1.0",
+   "changed_scores": 4,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p16 fragment 1",
+   "case": "fragment",
+   "changed_scores": 5,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p16 fragment 1",
+   "case": "mirror",
+   "changed_scores": 5,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p17 fragment 2",
+   "case": "fragment",
+   "changed_scores": 5,
+   "effect": "exercised"
+  },
+  {
+   "protocol": "H",
+   "view": "p17 fragment 2",
+   "case": "mirror",
+   "changed_scores": 5,
+   "effect": "exercised"
+  }
+ ],
+ "verdict": null
+}
