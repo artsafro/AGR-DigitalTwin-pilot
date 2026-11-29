@@ -40,6 +40,8 @@ Common to all variants:
   variant `builder-methods-only-2m`) carries that block and RESULTS.md marks it `[METHODS-ONLY, not a delivery]`;
   failed gates: `density_vpm`, `normal_gap_max_20mm`. Never a delivery; no new [D150] exception; the v014 gates and
   `jobs/VATUTINO-SITE/` are unchanged. Script: `tools/methods/ground/build_variant.py builder-methods-only`.
+  Its FBX record `<FBX>.export_meta.json` carries `delivery: false` (exporter flag `--methods-only`), so
+  `agr package-vpm` refuses that FBX before any write (#2025).
 
 ## 2. cdt - constrained Delaunay on the plan, then height projection
 

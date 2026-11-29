@@ -132,7 +132,7 @@ def probe_route(route, tmp):
         mesh = tmp / "mesh.json"
         mesh.write_bytes(b"{}")
         status = run_script(ROOT / "tools/blender/ground_json_to_fbx.py",
-                            ["build", mesh, mesh, "Synthetic", "--profile", "npm"], blender=True)
+                            ["build", mesh, mesh, "Synthetic", "SYNTHETIC_LOCAL", "--profile", "npm"], blender=True)
         assert isinstance(status, str) and "is the input mesh JSON" in status, status
         assert list(tmp.iterdir()) == [mesh] and mesh.read_bytes() == b"{}"
     else:

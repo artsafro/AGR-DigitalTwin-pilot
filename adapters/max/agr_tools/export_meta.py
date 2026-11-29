@@ -15,7 +15,7 @@ from pathlib import Path
 REQUIRED = {'address', 'h_otn_model_max_z_m', 'thumbnail'}
 OPTIONAL = {'profile', 'exported_files', 'provenance', 'fbx', 'pivot_revit_internal_m',
             'bbox_after_pivot', 'main_tris', 'glass_tris', 'ucx', 'ucx_tris', 'fbx_records', 'master_sha256',
-            'exported_sha256'}
+            'exported_sha256', 'delivery'}
 FBX_NAME = re.compile(r'[A-Za-z0-9_]+\.fbx')
 SHA256 = re.compile(r'[0-9a-f]{64}')
 
@@ -221,6 +221,9 @@ def validate_meta(meta):
         raise ValueError('export_meta thumbnail must be a path or unknown')
     if 'profile' in meta and meta['profile'] not in ('npm', 'vpm', 'unknown'):
         raise ValueError(f"export_meta unsupported profile {meta['profile']!r}")
+    if 'delivery' in meta and meta['delivery'] is not False:
+        raise ValueError(f"export_meta delivery may only be false (a non-delivery marker, #2025), got "
+                         f"{meta['delivery']!r}; packaging never certifies delivery")
     if 'exported_files' in meta:
         files = meta['exported_files']
         if not isinstance(files, list) or not files:
@@ -393,16 +396,54 @@ def resolve_export_profile(explicit, fbx, *, legacy_default, source):
     return chosen, why
 
 
+def pop_methods_only_option(argv):
+    """Remove one bare `--methods-only` flag from positional exporter args -> (rest, bool) (#2025)."""
+    rest, found = [], False
+    for arg in argv:
+        if arg.startswith('--methods-only='):
+            raise ValueError(f'--methods-only takes no value, got {arg!r}')
+        if arg == '--methods-only':
+            if found:
+                raise ValueError('--methods-only given more than once')
+            found = True
+            continue
+        rest.append(arg)
+    return rest, found
+
+
+def non_delivery_problems(members, records):
+    """One problem per packed FBX claimed by a record carrying the `delivery: false` marker (#2025).
+
+    The marker binds by the FBX names the record claims (fbx_records / exported_sha256 / exported_files), never by
+    the directory, the file name or a legacy-default profile; it is refused even when the recorded hash matches.
+    """
+    names = {m['name'].casefold(): m['name'] for m in members if m['name'].lower().endswith('.fbx')}
+    problems = []
+    for label, meta in records:
+        if meta.get('delivery') is not False:
+            continue
+        files = set(meta.get('fbx_records', {})) | set(meta.get('exported_sha256', {})) | set(meta.get('exported_files', []))
+        why = meta.get('provenance', {}).get('delivery', 'no reason recorded')
+        problems += [f'{names[f.casefold()]}: recorded in {label} as a non-delivery export (delivery: false; {why}); '
+                     'it is never packaged as a delivery (#2025)' for f in sorted(files) if f.casefold() in names]
+    return problems
+
+
 def record_export(fbx, *, source, top: float | str = 'unknown', thumbnail='unknown', metadata_path=None, address=None,
-                  profile=None, master=None, master_sha256=None, profile_provenance=None):
+                  profile=None, master=None, master_sha256=None, profile_provenance=None, delivery=None,
+                  delivery_provenance=None):
     """Record only caller measurements and filename facts; never infer a legal address/datum.
 
     Per-FBX sidecars allow several exports in one directory without overwriting metadata.
     A command producing a single package can explicitly request canonical export_meta.json.
     master (#1505): the master file the FBX was derived from; its SHA-256 is stored, not only a path. master_sha256
     is the hash the exporter read before opening it: a different hash now is `master_changed_during_export`.
+    delivery (#2025): only False, with delivery_provenance naming why the export is never a delivery (Methods-only).
     """
     import hashlib
+    if ((delivery is None) != (delivery_provenance is None) or (delivery is not None and delivery is not False)
+            or (delivery_provenance is not None and not str(delivery_provenance).strip())):
+        raise ValueError('export_meta delivery marker needs delivery=False and a delivery_provenance reason (#2025)')
     fbx = Path(fbx)
     if not fbx.is_file():
         raise ValueError(f'exported FBX missing: {fbx}')
@@ -437,6 +478,9 @@ def record_export(fbx, *, source, top: float | str = 'unknown', thumbnail='unkno
         if profile is None:
             raise ValueError('profile_provenance needs an explicit profile')
         record['provenance']['profile'] = str(profile_provenance)
+    if delivery is False:
+        record['delivery'] = False
+        record['provenance']['delivery'] = str(delivery_provenance)
     if master_hash is not None:
         record['master_sha256'] = master_hash
         record['provenance']['master_sha256'] = f'{master}: SHA-256 of the master file at export time (#1505)'

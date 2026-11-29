@@ -3,7 +3,8 @@
     blender --background --factory-startup --python-exit-code 1 --python tools/blender/ucx_build.py -- \\
         <model.fbx|.blend> <out.fbx> <Main|Ground> [key=value ...]
 
-Keys: cell, gap, min_cell, tol, depth (metres), object=<target object name> (default: the one
+Keys: cell, gap, min_cell, tol, depth (metres), budget=fit|form (Main; [D433]: fit grows the cell toward the
+[D012] budget, form keeps the cell; over budget is reported, never refused), object=<target object name> (default: the one
 `SM_<Address>_Main` / `SM_<Address>_Ground` mesh), with=<extra object names, comma separated, merged into
 the Main input, e.g. the MainGlass; every name must exist, else the build fails before any export>.
 Existing UCX of the input objects (`UCX_<input object>_NNN`) are replaced; UCX of other model objects (e.g.
@@ -11,6 +12,8 @@ the Ground collision during a Main rebuild) are kept unchanged; a UCX that names
 build. The source file is never written. The output FBX holds every non-UCX mesh of the input, the kept
 UCX and the new pieces named UCX_SM_<Address>_<Target>_NNN (no materials, no UV, identity transforms); a
 JSON report is written next to it (`<out>.ucx_build.json`).
+An identified Ground FBX also gets a new export record. Placement is carried
+only from a matching input receipt and a preserved render frame on readback.
 
 Exit 0 built; 3 built but a one-sided Ground deviation (vertical or uncovered strip) exceeds
 `tol` (report and FBX written, not a pass); reverse footprint overhang is diagnostic only [D134];
@@ -23,8 +26,11 @@ import importlib.util
 import json
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 if str(ROOT / "src") not in sys.path:  # ucx_build imports the stdlib [D012] owner twinqa.geometry.ucx_audit (#1962)
     sys.path.insert(0, str(ROOT / "src"))
 
@@ -92,6 +98,12 @@ def _parse(argv):
                 return None, f"{k} must be a number"
         elif k in opts:
             return None, f"option {k!r} given twice"
+        elif k == "budget":  # [D433]: fit (grow the cell toward D012, default) | form (keep the cell); Main only
+            if "budget_mode" in opts:
+                return None, "option 'budget' given twice"
+            if argv[2] != "Main" or val not in ub.BUDGET_MODES:
+                return None, f"budget= is for Main and must be one of {ub.BUDGET_MODES}"
+            opts["budget_mode"] = val
         elif k == "object":
             if not val:
                 return None, "object= needs a name"
@@ -125,17 +137,31 @@ def main():
         print(f"UCX_BUILD refused: no input file {src}", file=sys.stderr)
         return 4
     target = args[2]
+    from tools.blender import ground_fbx_provenance as prov
+
+    ground_fbx = target == 'Ground' and src.suffix.lower() == '.fbx'
+    outputs = [out, rep_path]
+    if ground_fbx:
+        outputs.extend(prov.sidecar(out, suffix) for suffix in (prov.EXPORT, prov.PLACEMENT))
+    try:
+        prov.refuse_outputs([src, *(prov.sidecar(src, s) for s in (prov.EXPORT, prov.PLACEMENT))], outputs)
+    except (OSError, ValueError) as exc:
+        print(f'UCX_BUILD refused: {exc}; nothing written', file=sys.stderr)
+        return 4
     import bpy
 
     report = {"source": src.name, "target": target, "blender": bpy.app.version_string, "ok": False,
               "options": opts, "scope": "UCX build; checks: tools/blender/ucx_audit.py + validator V010/V012"}
     code = 2
     try:
+        evidence = prov.GroundEvidence(src) if ground_fbx else None
         if src.suffix.lower() == ".blend":
             bpy.ops.wm.open_mainfile(filepath=str(src))
         else:
             bpy.ops.wm.read_factory_settings(use_empty=True)
-            bpy.ops.import_scene.fbx(filepath=str(src))
+            prov.require_finished(
+                bpy.ops.import_scene.fbx(filepath=str(src), use_image_search=False), 'FBX input import',
+            )
         meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
         all_ucx = [o for o in meshes if o.name.upper().startswith("UCX")]
         model = [o for o in meshes if o not in all_ucx]
@@ -144,6 +170,8 @@ def main():
         main_name, extra_names, address = ub.select_inputs(list(by_name), target, opts.pop("object", None),
                                                            opts.pop("with", None))
         main_obj, extra = by_name[main_name], [by_name[n] for n in extra_names]
+        capture = (evidence.capture(main_obj, prov.render_top(model))
+                   if evidence and prov.ground_object(model) is main_obj else None)
         replace, keep = ub.ucx_replace_plan([o.name for o in all_ucx], [main_name] + extra_names, list(by_name))
         old_ucx = [o for o in all_ucx if o.name in set(replace)]
         kept_ucx = [o for o in all_ucx if o.name in set(keep)]
@@ -155,8 +183,7 @@ def main():
         kept_tris = sum(len(o.data.loop_triangles) for o in kept_ucx)
         report.update({"kept_ucx": keep, "kept_ucx_triangles": kept_tris,
                        "file_ucx_limit_D012": ub.ucx_triangle_limit(model_tris)})
-        # [D012] is a whole-file limit: kept UCX are reserved; fail before anything is removed or written
-        ub.file_budget_available(model_tris, kept_tris)
+        # [D012] is a whole-file limit: kept UCX are reserved; over it is reported, never refused [D433]
         for o in old_ucx:
             bpy.data.objects.remove(o, do_unlink=True)
         objs, res = build_into_scene([main_obj] + extra, address, target, model_triangles=model_tris,
@@ -165,8 +192,11 @@ def main():
         for o in objs:
             o.data.calc_loop_triangles()
             new_tris += len(o.data.loop_triangles)
-        ub.check_file_budget(model_tris, kept_tris + new_tris)  # scene readback, before export
+        budget = ub.check_file_budget(model_tris, kept_tris + new_tris)  # scene readback, before export
         report["file_ucx_triangles"] = kept_tris + new_tris
+        report.update({"within_D012": budget["within_D012"], "over_D012_by": budget["over_by"],
+                       "budget_line": budget["line"]})
+        print("UCX_BUILD budget:", budget["line"])
         report.update({
             "inputs": [o.name for o in [main_obj] + extra], "dropped_ucx": replace, "kept_ucx": keep,
             "model_triangles_excl_ucx": model_tris, "pieces": len(objs), "triangles": res.triangles,
@@ -183,17 +213,44 @@ def main():
         for o in model + kept_ucx + objs:
             o.select_set(True)
         out.parent.mkdir(parents=True, exist_ok=True)
-        bpy.ops.export_scene.fbx(filepath=str(out), use_selection=True, object_types={"MESH"},
-                                 axis_forward="Y", axis_up="Z", apply_unit_scale=True,
-                                 apply_scale_options="FBX_SCALE_UNITS", global_scale=1.0,
-                                 bake_space_transform=False, use_mesh_modifiers=False, mesh_smooth_type="SMOOTH_GROUP",
-                                 use_triangles=False, use_custom_props=False, add_leaf_bones=False,
-                                 bake_anim=False, path_mode="STRIP", embed_textures=False)
-        report["ok"] = True
+        with TemporaryDirectory(prefix='.ucx-build-', dir=out.parent) as folder:
+            staged = Path(folder) / out.name
+            status = bpy.ops.export_scene.fbx(
+                filepath=str(staged), use_selection=True, object_types={"MESH"},
+                axis_forward="Y", axis_up="Z", apply_unit_scale=True,
+                apply_scale_options="FBX_SCALE_UNITS", global_scale=1.0,
+                bake_space_transform=False, use_mesh_modifiers=False, mesh_smooth_type="SMOOTH_GROUP",
+                use_triangles=False, use_custom_props=False, add_leaf_bones=False,
+                bake_anim=False, path_mode="STRIP", embed_textures=False)
+            prov.require_finished(status, 'UCX FBX export')
+            pairs = []
+            if evidence and capture is not None:
+                reason, top = evidence.readback_placement(capture, staged, out, bpy)
+                report['placement'] = {'status': 'preserved'} if reason is None else {'status': 'unknown', 'reason': reason}
+                if reason is None:
+                    pairs.append((prov.sidecar(staged, prov.PLACEMENT), prov.sidecar(out, prov.PLACEMENT)))
+                profile, why = evidence.inherited_profile(main_name[3:])
+                meta = prov.export_meta.record_export(staged, source=f'{src}; UCX build', top=top,
+                                                      address=main_name[3:], profile=profile, profile_provenance=why,
+                                                      master=src, master_sha256=evidence.digest)
+                pairs.append((meta, prov.sidecar(out, prov.EXPORT)))
+            report['ok'] = True
+            staged_report = Path(folder) / rep_path.name
+            staged_report.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding='utf-8')
+            if evidence:
+                evidence.assert_unchanged()
+            prov.refuse_outputs([src], outputs)
+            prov.publish([*pairs, (staged_report, rep_path), (staged, out)])
         code = 0 if res.within_tol else 3
     except Exception as exc:  # report, never hide
+        report['ok'] = False
+        report.pop('placement', None)
         report["error"] = f"{type(exc).__name__}: {exc}"
-    rep_path.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+        try:
+            with rep_path.open('x', encoding='utf-8') as fh:
+                json.dump(report, fh, ensure_ascii=False, indent=1)
+        except OSError as report_error:
+            print(f'UCX_BUILD could not write failure report: {report_error}', file=sys.stderr)
     print("UCX_BUILD", code, report.get("pieces"), report.get("error", ""))
     return code
 

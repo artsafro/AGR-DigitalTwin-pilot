@@ -2,14 +2,15 @@
 
 Pattern: n/a | new-case: Ground master JSON to FBX with GND-11 names and GND-12 pivot (issue #295).
 
-  blender --background --factory-startup --python tools/blender/ground_json_to_fbx.py -- build <mesh.json> <out.fbx> <Address> [<crs> [<source_id>]] [--profile npm|vpm]
-  blender --background --factory-startup --python tools/blender/ground_json_to_fbx.py -- readback <in.fbx> <mesh.json> <report.json> [<tex_px> <lo> <hi>]
+  blender --background --factory-startup --python tools/blender/ground_json_to_fbx.py -- build <mesh.json> <out.fbx> <Address> [<crs> [<source_id>]] [--profile npm|vpm] [--methods-only]
+  blender --background --factory-startup --python tools/blender/ground_json_to_fbx.py -- readback <in.fbx> <mesh.json> <report.json> [<tex_px> <lo> <hi>] [--strict-udim]
   blender --background --factory-startup --python tools/blender/ground_json_to_fbx.py -- render <in.fbx> <out_dir> <report.json>
 
 build: object SM_<Address>_Ground, materials M_<Address>_Ground_<Slot> in the JSON slot order, one UV set,
 GND-12 / V013 placement: object origin at FBX zero, the mesh is shifted so that its X/Y bounding-box centre is the
-origin (Z unchanged: absolute heights, project zero = 0); the MSK-77 offset of that origin is written by code to
-<out.fbx>.placement.json ([D126]) and added back by readback. It also writes the export-time derivation record
+origin (Z unchanged). The source-frame offset is written to <out.fbx>.placement.json ([D126]); no CRS conversion
+is performed. Omission records UNVERIFIED, while MSK-77 and SYNTHETIC_LOCAL record an explicit declaration.
+The legacy origin_msk77_xyz field name is not a CRS assertion. The build also writes the export-time derivation record
 <out.fbx>.derivation.json (#1525, [D328]): role `ground`, master = the mesh JSON (its own source, hashed before it is
 read; a change during the build is refused); `agr build-manifest build --master ground=<mesh.json>` reads it.
 The stable source_id defaults to <Address>.ground.mesh, independent of source filename/revision.
@@ -18,6 +19,7 @@ Profile (#1844): `--profile npm|vpm` is recorded in <out.fbx>.export_meta.json (
 its SHA-256; nothing is embedded in the FBX). A declared npm/vpm in <out dir>/export_meta.json that differs is
 refused before any write. Legacy calls without --profile keep the previous 'vpm' and its provenance says it is a
 legacy default; the NPM ZIP (tools/derive/package_npm.py) never binds such a record, so NPM needs --profile npm.
+--methods-only (#2025) adds `delivery: false` (reason in provenance.delivery) to that record; package-vpm refuses it.
 readback: in a clean process, imports the FBX and compares triangles, per-face material index (raw
 material_index layer mapped through slot names; by face order and, via ground_readback_match.py, by the face centre
 over the face's own degree with explicit match coverage, #1837), world vertex positions (sorted), unit scale, open edges
@@ -26,6 +28,17 @@ surface face (non-Skirt material) measured on the imported mesh.
 For an explicit, hash-bound VPM export record, compares tiles by exact material name against the supplied
 source mesh JSON (its original slots and UVs), independently of the optional density measurement. Missing
 evidence is not_measured. Readback reports must be written to a new path.
+Ground selection (#1921): the measured object is the single SM_<Address>_Ground (the exact name from an explicit
+export record, else the SM_<Address>_Ground mask); UCX, GroundGlass and other objects are listed in
+ground_selection.excluded with a reason, independent of import order. No single Ground (missing / ambiguous) writes
+the report without surface measurements and exits 1. A missing or invalid <in.fbx>.placement.json is reported as
+placement.status and the source centre comparison is not_measured (never a zero offset); a recorded zero is used.
+A verified numeric offset with unverified CRS supports source-frame comparisons, not project placement.
+The report records fbx_sha256 of the imported bytes (refused if they change during the import); `dt place site`
+accepts a readback offset only for that exact FBX and a `recorded` placement (#1931).
+--strict-udim (opt-in): after writing the report, `strict_udim` and the exit code give the VPM UDIM verdict from
+ground_selection and udim_assignment.status only: measured_pass 0, measured_fail 1, insufficient_evidence 2 (no
+single Ground, not_measured, NPM, unknown status). Without it the legacy diagnostic exits 0 on every measured status.
 render: Face Orientation equivalent (Cycles emission: front green, back red via the Backfacing attribute) from fixed
 cameras (top orthographic + four 45 degree obliques around the bounding box); counts red pixels per PNG.
 """
@@ -60,14 +73,15 @@ def clean():
     s.unit_settings.scale_length = 1.0
 
 
-def build(src, out, address, crs="MSK-77", source_id=None, *, profile=None):
-    if crs not in ("SYNTHETIC_LOCAL", "MSK-77"):
-        raise ValueError(f"unsupported crs {crs!r}; expected SYNTHETIC_LOCAL or MSK-77")
+def build(src, out, address, crs=None, source_id=None, *, profile=None, methods_only=False):
     import os
     root = str(Path(__file__).resolve().parents[2])
     sys.path.insert(0, root)
     from adapters.max.agr_tools import build_manifest as bm
     from adapters.max.agr_tools.export_meta import record_export, resolve_export_profile
+    from tools.blender import ground_fbx_provenance as prov
+    if crs is not None and crs not in prov.EXPLICIT_CRS:
+        raise ValueError(f"unsupported crs {crs!r}; expected SYNTHETIC_LOCAL or MSK-77")
     # #1844: the delivery profile is the caller's explicit choice, checked against the package record
     # <out dir>/export_meta.json before any write; without --profile the legacy 'vpm' is kept and labelled as such.
     try:
@@ -83,12 +97,20 @@ def build(src, out, address, crs="MSK-77", source_id=None, *, profile=None):
     record = os.path.abspath(out) + bm.DERIVATION_SUFFIX
     if os.path.lexists(record) or os.path.lexists(record + ".partial"):
         raise SystemExit(f"derivation record {record} already exists; build into a new version")
-    d = json.load(open(src, encoding="utf-8"))
-    clean()
-    vs = d["verts"]
+    placement_path = Path(out + prov.PLACEMENT)
+    prov.refuse_outputs([src], [Path(out), placement_path, Path(out + prov.EXPORT),
+                                Path(record), Path(record + ".partial")])
+    with open(src, encoding="utf-8") as stream:
+        d = json.load(stream)
+    vs = d.get("verts") if isinstance(d, dict) else None
+    if not isinstance(vs, list) or not vs or not all(prov._xyz(v) for v in vs):
+        raise ValueError("Ground mesh needs nonempty finite xyz vertices")
     xs = [v[0] for v in vs]
     ys = [v[1] for v in vs]
     piv = ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, 0.0)
+    if not all(map(math.isfinite, piv)):
+        raise ValueError("Ground pivot is not finite")
+    clean()
     me = bpy.data.meshes.new(f"SM_{address}_Ground")
     me.from_pydata([(x - piv[0], y - piv[1], z) for x, y, z in vs], [], d["faces"])
     for s in d["slots"]:
@@ -100,15 +122,22 @@ def build(src, out, address, crs="MSK-77", source_id=None, *, profile=None):
     me.update()
     ob = bpy.data.objects.new(f"SM_{address}_Ground", me)
     bpy.context.scene.collection.objects.link(ob)
-    json.dump({"fbx": out, "crs": crs,
-               "origin_msk77_xyz": list(piv), "mesh_xyz = msk77_xyz - origin_msk77_xyz": True,
-               "object_location": [0.0, 0.0, 0.0]}, open(out + ".placement.json", "w", encoding="utf-8"), indent=1)
+    placement = {"fbx": out, "crs": prov.UNVERIFIED_CRS if crs is None else crs,
+                 "origin_msk77_xyz": list(piv), prov.RELATION: True, "object_location": [0.0, 0.0, 0.0]}
+    if crs is not None:
+        placement["crs_explicit"] = True
+    with placement_path.open('x', encoding='utf-8') as stream:
+        json.dump(placement, stream, indent=1, allow_nan=False)
     bpy.ops.export_scene.fbx(filepath=out, use_selection=False, apply_unit_scale=True, global_scale=1.0,
                              apply_scale_options="FBX_SCALE_UNITS", axis_forward="Y", axis_up="Z",
                              mesh_smooth_type="SMOOTH_GROUP", use_mesh_modifiers=False, bake_space_transform=False,
                              add_leaf_bones=False, path_mode="AUTO")
+    # #2025: a Methods-only caller (tools/methods/ground/build_variant.py) marks the record as never a delivery.
+    marker = ({'delivery': False, 'delivery_provenance': f'{src}: --methods-only exporter argument (Methods-only '
+               'Ground build, gates recorded not enforced; never a delivery, Artem 2026-11-02)'}
+              if methods_only else {})
     record_export(out, source=str(src), top=float(max(v[2] for v in vs)), address=address + '_Ground', profile=profile,
-                  profile_provenance=profile_why)
+                  profile_provenance=profile_why, **marker)
     record = bm.write_export_derivation([out], src, os.path.dirname(os.path.abspath(out)), bm.git_commit(root),
                                         master_sha256=src_sha, inputs=[src], role="ground",
                                         source_id=address + '.ground.mesh' if source_id is None else source_id)
@@ -174,7 +203,7 @@ def _expected_tiles(d, address):
     return {name: sorted(tiles) for name, tiles in sorted(by_material.items())}, None
 
 
-def _readback_uv(o, d, meta, profile_reason, tex, mesh_count):
+def _readback_uv(o, d, meta, profile_reason, tex, unexpected):
     me = o.data
     npm = meta.get('profile') == 'npm'
     if npm and not tex:
@@ -241,8 +270,8 @@ def _readback_uv(o, d, meta, profile_reason, tex, mesh_count):
         differences = {name: {'expected': expected.get(name, []), 'observed': observed.get(name, [])}
                        for name in sorted(expected.keys() | observed.keys()) if expected.get(name) != observed.get(name)}
         status = 'fail' if differences or invalid else 'pass'
-    if meta.get('profile') == 'vpm' and mesh_count != 1:
-        status, reason = 'fail', f'expected one Ground mesh, imported {mesh_count}'
+    if meta.get('profile') == 'vpm' and unexpected:  # UCX and GroundGlass are not counted (#1921)
+        status, reason = 'fail', f'expected one Ground mesh, also imported {unexpected}'
     if status == 'not_measured' and reason is None:
         reason = 'source mesh JSON has no applicable UV evidence'
     uv_report['by_material'] = observed
@@ -251,41 +280,57 @@ def _readback_uv(o, d, meta, profile_reason, tex, mesh_count):
     return out
 
 
-def readback(fbx, src, rep, *tex):
-    import os
-    pl = fbx + '.placement.json'
-    meta_path = fbx + '.export_meta.json'
-    if os.path.lexists(rep) or any(Path(rep).resolve() == Path(path).resolve()
-                                    for path in (fbx, src, pl, meta_path)):
-        raise ValueError(f'readback report must be a new path: {rep}')
+def _readback_facts(fbx, src, pl, meta_path, tex):
     d = json.load(open(src, encoding="utf-8"))
-    off = Vector(json.load(open(pl, encoding="utf-8"))["origin_msk77_xyz"]) if os.path.exists(pl) else Vector((0, 0, 0))
     clean()
     meta, profile_reason = _readback_profile(fbx, meta_path)
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from adapters.max.agr_tools.export_meta import _sha256
+    imported_sha = _sha256(fbx)  # #1931: the report is bound to the bytes it imports (placement checks this hash)
+    # #1921: a missing or invalid placement record is reported, never replaced by a zero offset; #1931: recorded only
+    # when the receipt passes the #1922 receipt checks against this FBX (ground_fbx_provenance.verify_receipt).
+    placement = _match.load_placement(pl, imported_sha, fbx)
     bpy.ops.import_scene.fbx(filepath=fbx)
-    if meta:
-        from adapters.max.agr_tools.export_meta import _sha256
-        if meta['exported_sha256'][Path(fbx).name] != _sha256(fbx):
-            raise ValueError(f'FBX changed during Ground readback: {fbx}')
-    obs = [o for o in bpy.context.scene.objects if o.type == "MESH"]
-    out = {"fbx": fbx, "objects": [o.name for o in obs], "unit_scale_length": bpy.context.scene.unit_settings.scale_length}
-    o = obs[0]
+    if _sha256(fbx) != imported_sha or (meta and meta['exported_sha256'][Path(fbx).name] != imported_sha):
+        raise ValueError(f'FBX changed during Ground readback: {fbx}')
+    scene = list(bpy.context.scene.objects)
+    obs = [o for o in scene if o.type == "MESH"]
+    out = {"fbx": fbx, "fbx_sha256": imported_sha, "objects": [o.name for o in obs],
+           "unit_scale_length": bpy.context.scene.unit_settings.scale_length}
+    # #1921: one Ground surface by name (UCX, GroundGlass and other objects excluded with a reason), never obs[0].
+    selection = _match.select_ground([(o.name, o.type) for o in scene], meta.get('address'))
+    out["ground_selection"] = selection
+    out["placement"] = placement
+    out["faces_expected"] = len(d["faces"])
+    if selection['status'] != 'selected':
+        out["uv_tiles"] = {'udim_assignment': {'status': 'not_measured',
+                                               'reason': f"Ground selection {selection['status']}: "
+                                                         f"{selection['candidates'] or 'no ' + selection['expected_name']}"}}
+        return out
+    o = bpy.data.objects[selection['selected']]
     out["object_scale"] = list(o.scale)
     out["object_location"] = [round(c, 4) for c in o.location]
     out["object_rotation"] = [round(c, 6) for c in o.rotation_euler]
     me = o.data
     from mathutils import Matrix
-    mw = Matrix.Translation(off) @ o.matrix_world  # back to MSK-77 for the comparison with the master JSON
-    out["placement_offset"] = list(off)
+    off = placement['offset']
+    # Undo only the pivot to compare with the master JSON; do not promote a relative offset into placement.
+    compare_off = off if off is not None else placement.get('relative_offset')
+    mw = Matrix.Translation(Vector(compare_off)) @ o.matrix_world if compare_off is not None else None
+    out["placement_offset"] = off
     out["materials"] = [m.name for m in me.materials]
     out["triangles"] = sum(len(p.vertices) - 2 for p in me.polygons)
-    out["faces_expected"] = len(d["faces"])
     # raw material index per face -> slot name; compare against the JSON by face centre (FBX may reorder).
     # #1837: the source centre divides by the face's own degree (quad /4); coverage is reported, not inferred.
-    imported = [(tuple(round(v, _match.NDIGITS) for v in (mw @ p.center)),
-                 me.materials[p.material_index].name.split("_Ground_", 1)[-1], (mw.to_3x3() @ p.normal).z)
-                for p in me.polygons]
-    out.update(_match.match_by_centre(d, imported))
+    if mw is not None:
+        imported = [(tuple(round(v, _match.NDIGITS) for v in (mw @ p.center)),
+                     me.materials[p.material_index].name.split("_Ground_", 1)[-1], (mw.to_3x3() @ p.normal).z)
+                    for p in me.polygons]
+        out.update(_match.match_by_centre(d, imported))
+    else:
+        out.update({"centre_match": None, "material_by_centre": "not_measured",
+                    "surface_normals_by_centre": "not_measured",
+                    "centre_match_reason": f"placement {placement['status']}: {placement['reason']}"})
     # by face order (the FBX importer keeps polygon order): raw material_index -> slot name vs JSON
     names = [m.name.split("_Ground_", 1)[-1] for m in me.materials]
     idx = [0] * len(me.polygons)
@@ -297,14 +342,38 @@ def readback(fbx, src, rep, *tex):
     out["open_edges"] = sum(1 for e in bm.edges if e.is_boundary)
     out["nonmanifold_edges"] = sum(1 for e in bm.edges if not e.is_manifold)
     bm.free()
-    zs = [(mw @ v.co).z for v in me.vertices]
-    xs = [(mw @ v.co).x for v in me.vertices]
-    out["world_bbox"] = {"x": [min(xs), max(xs)], "z": [min(zs), max(zs)]}
+    zs = [(mw @ v.co).z for v in me.vertices] if mw is not None else []
+    xs = [(mw @ v.co).x for v in me.vertices] if mw is not None else []
+    bbox = {"x": [min(xs), max(xs)], "z": [min(zs), max(zs)]} if xs else None
+    out["world_bbox"] = bbox if off is not None else None
+    if placement['status'] == 'unverified_crs':
+        out["comparison_frame"] = "unverified_source"
+        out["source_bbox"] = bbox
     out["uv_layers"] = [u.name for u in me.uv_layers]
-    out.update(_readback_uv(o, d, meta, profile_reason, tex, len(obs)))
+    out.update(_readback_uv(o, d, meta, profile_reason, tex, selection['unexpected_surface_meshes']))
+    return out
+
+
+def readback(fbx, src, rep, *tex, strict_udim=False):
+    import os
+    pl = fbx + '.placement.json'
+    meta_path = fbx + '.export_meta.json'
+    if os.path.lexists(rep) or any(Path(rep).resolve() == Path(path).resolve()
+                                    for path in (fbx, src, pl, meta_path)):
+        raise ValueError(f'readback report must be a new path: {rep}')
+    out = _readback_facts(fbx, src, pl, meta_path, tex)
+    if strict_udim:  # #1921: opt-in verdict from udim_assignment.status and the Ground selection only
+        out["strict_udim"] = _match.strict_udim_result(out)
     with open(rep, 'x', encoding='utf-8') as stream:
         json.dump(out, stream, indent=1)
     print(json.dumps(out))
+    # The report is written and kept before any nonzero exit.
+    if strict_udim and out["strict_udim"]["exit"]:
+        print(f"strict UDIM: {out['strict_udim']['result']}: {out['strict_udim']['reason']}", file=sys.stderr)
+        raise SystemExit(out["strict_udim"]["exit"])
+    if out["ground_selection"]["status"] != "selected":
+        print(f"no single Ground surface: {out['ground_selection']['status']}", file=sys.stderr)
+        raise SystemExit(1)
 
 
 def render(fbx, out_dir, rep):
@@ -382,15 +451,16 @@ def render(fbx, out_dir, rep):
 
 if args[0] == "build":
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-    from adapters.max.agr_tools.export_meta import pop_profile_option
+    from adapters.max.agr_tools.export_meta import pop_methods_only_option, pop_profile_option
     try:
         _rest, _profile = pop_profile_option(args[1:])
+        _rest, _methods_only = pop_methods_only_option(_rest)
     except ValueError as exc:
         raise SystemExit(f"refused: {exc}")
-    build(*_rest, profile=_profile)
+    build(*_rest, profile=_profile, methods_only=_methods_only)
 elif args[0] == "readback":
-    readback(*args[1:])
+    readback(*[a for a in args[1:] if a != "--strict-udim"], strict_udim="--strict-udim" in args[1:])
 elif args[0] == "render":
     render(*args[1:4])
 else:
-    raise SystemExit("usage: build <json> <fbx> <Address> | readback <fbx> <json> <report> [px lo hi] | render <fbx> <dir> <report>")
+    raise SystemExit("usage: build <json> <fbx> <Address> | readback <fbx> <json> <report> [px lo hi] [--strict-udim] | render <fbx> <dir> <report>")
