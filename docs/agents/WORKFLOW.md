@@ -138,9 +138,9 @@ Require `## Author receipts` in the PR body with the following lines:
 - `Probe: <invariant -> probe -> N/N with command/seed/bounds/evidence path | n/a: <reason>>`
 - `Local CI: CI-RECEIPT v1 pasted in the PR body; python tools/ci_receipt.py --verify <file> --sha <full HEAD sha> exits 0`
 
-Aggregate suite success does not attest native DCC test coverage. CI-RECEIPT v1 records an
-aggregate skip count. Retain the optional `--pytest-log` alongside the receipt to see pytest's
-skip reasons and locations, e.g. a missing Blender prerequisite. These can be grouped source locations, not exact test IDs.
+Aggregate suite success does not attest native DCC test coverage. The receipt records only the
+aggregate skip count. Retain the optional `--pytest-log` alongside it to see pytest's skip reasons
+and locations, e.g. a missing Blender prerequisite. These can be grouped source locations, not exact test IDs.
 The absence of a skip entry is not positive evidence. To attest coverage, retain the same-revision
 per-test outcome with the exact node ID (e.g. a focused verbose pytest log) and native readback evidence
 from that run showing that the DCC check actually ran. A synthetic fixture does not substitute for that readback.
