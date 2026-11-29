@@ -387,7 +387,8 @@ contract table): `bash docs/research/autoresearch-delivery-package/series_r199.s
 docs/research/autoresearch-delivery-package/clearance_split.py <zip>
 {npm,vpm} <out.json> --inject`. Evidence: `G:/Мой диск/AGR-evidence/199-v004-clearance-split/`
 (32 files, SHA256SUMS.txt `f3d402d2b10e953ff664ea0690c4757da178c6d115ac01f61960fbc362472e23`).
-Receipt `receipt_r199.json` SHA-256 `d189ccee5d0756c8d6cad5328c5d47424a8de38607cd685138c5705d44a30e1b`,
+Receipt `receipt_r199.json` SHA-256 `d189ccee5d0756c8d6cad5328c5d47424a8de38607cd685138c5705d44a30e1b`
+(working copy, CRLF; Git LF blob `1f8ba19e1cf0b04ea46dcb5945a2b755cf660abf88a0836e874ef7b6d79b8794`),
 script hashes inside. Attempt log: one attempt, no repair attempts needed.
 
 Affected tests (round 199): `uv run --offline --locked pytest -q -o addopts=''
