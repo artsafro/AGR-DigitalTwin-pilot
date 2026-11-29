@@ -13,7 +13,10 @@ coordinates via ``definition_only: true`` - a block with neither selector is ref
 identity. Output (new directory, written via NEW_OUT_DIR.partial):
 ground-flat.obj (flat-first stage), SM_<site>_Ground.obj (projected + skirt), ground-udim.json + ground-udim.md,
 ground-report.json
-(every stage, OBJ readback and the project zero check on the OBJ readback). Optional ``materials`` binds every
+(every stage, OBJ readback and the project zero check on the OBJ readback; ``udim_seam_comparison`` (#1948) is a
+diagnostic that runs both existing UDIM classifiers on the in-memory mesh and on the written OBJ, splits classifier
+disagreement from serialization change and changes no verdict or exit code; it reads no FBX (#1921) and proves no
+pre/post-relief UV parity). Optional ``materials`` binds every
 cover ID to a library diffuse (``gs.resolve_materials``, #1315): SM_<site>_Ground.mtl +
 T_<site>_Ground_Diffuse_<cover-slot>.<UDIM>.png for the used covers
 beside the OBJ, recoloured to the cover colour where the spec says so; the core never picks a material. Exit 0 built (advisories such as
@@ -159,6 +162,9 @@ def run(spec_path: Path, out: Path) -> int:
                  mtllib)
     back = gs.read_obj(partial / f"{prefix}.obj")
     rep["readback"] = {k: v for k, v in back.items() if k not in ("z_values", "points")}
+    # #1948 diagnostic only: both existing UDIM classifiers on the in-memory mesh and on this OBJ; no verdict
+    rep["udim_seam_comparison"] = gs.udim_seam_comparison(result.mesh, result.slots, prefix,
+                                                          partial / f"{prefix}.obj")
     skirt_m = float(params.get("skirt_m", 1.0))
     rep["skirt_export_check"] = gs.skirt_check_export(partial / f"{prefix}.obj", skirt_m, rings="outer")  # [D251]
     fails = rep["geometry_failures"]
