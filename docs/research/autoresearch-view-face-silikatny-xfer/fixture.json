@@ -1,0 +1,19 @@
+{
+ "schema": "view-face-silikatny-xfer-fixture/1",
+ "card": "t_c99e7f50 (#195)",
+ "note": "Frozen before scoring. Silikatny UVK AGR album (vector + raster fills). Side identity = the titled full scheme a view belongs to (5 schemes; only 3 have an azimuth in #161, so scoring is per reference VIEW, not per azimuth). Real fragment parents identified by drawing content (p16 box bay = one of the 7 box bays of A'-K; p17 stair + red truss + vertical screens = middle of courtyard 1-4'), same as #161 gt_az. Boxes exclude titles, axis bubbles and level marks. Full-view scale = vertical distance of two level-mark words inside x/y bands (pt per m). Fragments carry no text scale (their level marks and dimensions are outlined paths): scale_levels is null there.",
+ "inputs": {"pdf": {"path": "C:/Users/artsafro/Desktop/!3D viz/!Weltbau/Silikatniy_UVK/Задание на визы Силикатный/Альбом АГР_Силикатный_ корр. Гранель 08.04.25 (2).pdf",
+                     "sha256": "785e4015993482945b704de3ab2fdbfe40307300d222abded319808e3a069131"}},
+ "res_m": 0.1,
+ "decision": {"min_score": 0.3, "tau_margin": 0.1, "tall_m": 2.0},
+ "partials": {"synthetic": true, "fractions": [0.25, 0.4, 0.6], "positions": [0.0, 0.5, 1.0]},
+ "views": {
+  "p14 1-4'":  {"page": 14, "box_pt": [128, 116, 753, 215], "kind": "full", "levels": ["0.000", "11.000", 11.0, [60, 140], [100, 210]]},
+  "p14 4'-1":  {"page": 14, "box_pt": [111, 317, 765, 414], "kind": "full", "levels": ["0.000", "11.000", 11.0, [55, 140], [300, 410]]},
+  "p15 K-A":   {"page": 15, "box_pt": [119, 101, 527, 196], "kind": "full", "levels": ["0.000", "11.000", 11.0, [50, 120], [90, 190]]},
+  "p15 A-G":   {"page": 15, "box_pt": [564, 101, 763, 196], "kind": "full", "levels": ["0.000", "11.000", 11.0, [50, 120], [90, 190]], "levels_note": "row-shared left marks of K-A (same ground line); own right marks 0.750/12.900 give 7.52 pt/m vs 6.62 on every other scheme, inconsistent"},
+  "p15 A'-K":  {"page": 15, "box_pt": [167, 302, 695, 398], "kind": "full", "levels": ["0.000", "11.000", 11.0, [90, 140], [290, 390]]},
+  "p16 fragment 1": {"page": 16, "box_pt": [350, 78, 564, 338], "kind": "fragment", "parent": "p15 A'-K", "levels": null},
+  "p17 fragment 2": {"page": 17, "box_pt": [303, 70, 522, 329], "kind": "fragment", "parent": "p14 1-4'", "levels": null}
+ }
+}
