@@ -579,8 +579,8 @@
 <tspan x="2585.0" dy="16.25">для плоского Kd и изображений</tspan>
 <tspan x="2585.0" dy="16.25">map_Kd в памяти (альфа</tspan>
 <tspan x="2585.0" dy="16.25">diffuse, dissolve, отдельная</tspan>
-<tspan x="2585.0" dy="16.25">плоскость opacity).</tspan>
-<tspan x="2585.0" dy="16.25">Job-specific скрипт строит</tspan>
+<tspan x="2585.0" dy="16.25">плоскость opacity). При этом</tspan>
+<tspan x="2585.0" dy="16.25">job-specific скрипт строит</tspan>
 <tspan x="2585.0" dy="16.25">раскладку самостоятельно</tspan>
 <tspan x="2585.0" dy="16.25">(зарегистрированный обход</tspan>
 <tspan x="2585.0" dy="16.25">atlas_core: live-bypass,</tspan>
