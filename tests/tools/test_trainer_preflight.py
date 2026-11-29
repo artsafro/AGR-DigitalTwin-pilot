@@ -1,4 +1,7 @@
-"""#2114: sandbox write pre-flight of a fresh trainer run folder (Pattern: n/a - tests only)."""
+"""#2114: sandbox write pre-flight of a fresh trainer run folder.
+
+Pattern: n/a | new-case: trainer launcher write pre-flight tests (no production module added).
+"""
 import json
 import subprocess
 import sys
