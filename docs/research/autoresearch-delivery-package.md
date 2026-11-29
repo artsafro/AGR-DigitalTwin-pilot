@@ -106,3 +106,57 @@ tests/qa/test_scene.py tests/qa/test_topology.py -m 'not blender and not max'`
 bash C:/Users/artsafro/hermes_kanban/scripts/repo_guards.sh` — GREEN, 581 passed.
 
 Full suite: deferred to merge batch (rule 68)
+
+---
+
+# Round 197 — V004 topology split (OBSERVE)
+
+## Frozen contract (written before any round-197 measurement)
+
+Question: can a shared package-fix step that edits each connected piece on its
+own (weld, triangulate n-gons, drop degenerate/duplicate faces) clear the V004
+`topology defects` failure of delivered packages, or are the counted pairs
+crossings BETWEEN separate pieces (tree cards, MAF parts, Revit elements sunk
+into each other), which only a geometry-changing union/offset or a user
+decision (conflict #44, [D313]) can remove?
+
+Primary number (card): failed official stages V001–V007 per archive,
+`uv run --offline --locked python tools/qa/validate_package.py <zip> --scene
+--profile {npm,vpm} --json`, unchanged validator at this branch head, original
+member/archive names. Diagnostic number (decides the fix): per render mesh,
+`inter` = official `count_defects` total minus the sum over tolerance-connected
+components of the same counter (`decompose.py`). A component-local repair can
+at best remove `intra`; if `total - intra > 100` (the per-mesh limit) it cannot
+pass that mesh, whatever it does. Pair counts are deterministic: three fresh
+runs per input, median and spread of wall time; any count drift across runs
+stops the round.
+
+Parity proof: `decompose.py` total must equal the official Blender readback
+count of the same mesh (`topo_breakdown.py`, which calls the unchanged
+`twinqa.scene.readback`). A mesh without parity is **not measured**, not a result.
+
+Controls: positive trigger witness = in-memory copy of the largest component
+shifted through itself (`--inject`); expected direction inter rises (> 0),
+intra of the original pieces unchanged. Accepted pass control = KPP1 NPM
+`SM_Kpp_1_001_Main` (official 74 ≤ 100): must stay passing and its split must
+not invent inter pairs it cannot explain. No package bytes are written; there
+is no candidate archive, so pixel diff and vertex move are **not measured**
+(0 by construction: nothing is changed).
+
+| Fixture (Drive `AGR-evidence`) | SHA-256 | Role |
+|---|---|---|
+| `1609-kpp1-package-v004/draft-b25-r1/npm/0000_Kpp_1.zip` | `0ee309e7…28bfe` | D382 accepted; Ground failures accepted per package by [D313] |
+| `1609-kpp1-package-v004/draft-b25-r1/vpm/SM_Kpp_1.zip` | `d84d1df0…12ce1bf9` | D382 accepted VPM |
+| `1104-elv-delivered/SM_Elevatornaya_1.zip` | `23aac6a5…5113b2dc9` | delivered ELV VPM |
+| `559-tec26-oks-ac08-pilot-v010/0000_Nku_1.zip` | `8f0cb8b7…13ab3` | AC08 accepted pilot NPM |
+| `559-tec26-oks-ac08-pilot-v010/SM_Nku_1.zip` | `2fe98379…38013bb` | AC08 accepted pilot VPM |
+
+Excluded: Sokolniki (#2001 open), Staropetrovskiy (no bound archive, #196),
+Moskovsky (diagnostic, no OKS). Budget: 5 archives × 3 fresh split runs + one
+official `--scene` run each (validator output is deterministic; the official
+run is the parity reference), ≤ 60 min wall in total; stop on parity failure,
+count drift or budget. Forbidden: changing any validator, tolerance, limit or
+standard; writing to fixtures; counting `not_run`/`review` as pass.
+Outcome labels: H197 `confirmed` if every failing render mesh with parity has
+`total - intra > 100`; `refuted` if a component-local repair could bring at
+least one failing mesh to ≤ 100; otherwise `inconclusive`.
