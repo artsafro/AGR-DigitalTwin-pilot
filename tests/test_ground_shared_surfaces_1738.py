@@ -422,7 +422,7 @@ def test_cli_export_skirt_measures_only_exteriors(tmp_path, monkeypatch, case):
                 x0, y0, x1, y1 = (main if part == "main" else island).bounds
                 segment = {"west": np.isclose(x, x0) & (y < y0 + 3),
                            "east": np.isclose(x, x1) & (y < y0 + 3),
-                           "south": np.isclose(y, y0) & (x < x0 + 3),
+                           "south": np.isclose(y, y0) & (x >= x0) & (x < x0 + 3),
                            "north": np.isclose(y, y1) & (x < x0 + 3)}[side]
                 gap = skirt & segment
                 assert gap.sum() == 2
