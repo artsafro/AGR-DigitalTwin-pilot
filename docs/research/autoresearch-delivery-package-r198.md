@@ -48,3 +48,21 @@ active accepted input and operator-rejected calibration, and independent UCX
 coverage. Those are not established by raw geometry parity or by V010 coverage
 of neighbour-pair evaluation. Absent them, full adoption remains inconclusive;
 no KEEP and no automatic fix. Replay is limited to Drive readers.
+
+## Original strict gate stop and separate confirmation contract
+
+Attempt 1 stopped after pair 1 (6.968834 s): stage V003 was `fail → not_run`,
+not `fail → pass`. `triangulated` is `fail → pass`; the missing `--master`
+leaves `master quads` `not_run` in both arms. The NPM stage likewise is
+`not_run` despite its passing triangulation finding. Archive diff exit 0.
+The original strict-stage hypothesis is refuted for the archive-only context;
+this result is not overwritten by the narrower diagnostic below.
+
+Freeze a separate three-pair confirmation of only the reduction in *failed*
+stage count (2→1) and finding-level correction. Same inputs, limits, commands,
+coverage and parity constraints as above; the only accepted aggregate delta
+is `fail → not_run` with the exact `master quads` no-master finding still
+present and unchanged, and the rest of V003 unchanged. NPM must remain
+`not_run` with passing `triangulated`. Any other drift still stops. Replay with
+`uv run --offline --locked python docs/research/autoresearch-delivery-package/r198.py tmp/ar198-confirm --finding-only`.
+Do not introduce unbound masters just to claim `pass`.
