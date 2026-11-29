@@ -199,6 +199,45 @@ def _src(rel):
     return (ROOT / rel).read_text(encoding="utf-8")
 
 
+def test_ground_height_map_distinguishes_measurement_from_refusal():
+    ctx = next(c for c in _ground()["contexts"] if c["id"] == "heights")
+    contract = next(f["contract"] for f in ctx["functions"] if f["name"] == "export_z_check")
+    for term in ("один вердикт pass / fail", "checked_vertices", "residual_m"):
+        assert term in contract
+    for term in ("agr zero / dt ground zero", "вне TIN", "stderr", "выход 2 без JSON",
+                 "fail — JSON и выход 1", "не определяет ноль", "geometry_status: fail"):
+        assert term in ctx["owner_ru"]
+
+
+def test_ground_atlas_maps_distinguish_lineage_from_shared_route():
+    atlas = next(c for c in _ground()["contexts"] if c["id"] == "uv-atlas")
+    duplicate, = atlas["duplicates"]
+    assert (duplicate["status"], duplicate["issue"], duplicate["step"]) == ("live-bypass", "#1141", "#1380")
+    events = route_map.load_routes(ROOT)["ground-route"]
+    note = next(n for n in events["hotspots"] if n["id"] == "ground-atlas")
+    for text in (atlas["owner_ru"], note["ru"]):
+        for term in ("atlas_core.pack повторяет", "Kd", "map_Kd", "строит раскладку самостоятельно",
+                     "не доказывает эквивалентность", "общий маршрут экспорта Ground НПМ"):
+            assert term in text
+    hint = duplicate["ru"]
+    assert "подсказка agr unwrap-atlas" in hint and "не исполняемый алиас" in hint
+    anchor = re.search(r"(src/dt_ai/cli/agr\.py):(\d+)", hint)
+    assert anchor is not None
+    path, number = anchor.groups()
+    assert '"unwrap-atlas":' in _src(path).splitlines()[int(number) - 1]
+
+
+def test_ground_dcc_map_limits_isolation_to_diagram_and_freshness_to_declared_outputs():
+    ctx = next(c for c in _ground()["contexts"] if c["id"] == "dcc")
+    assert "на этой карте не показана передача артефактов" in ctx["isolated_ru"]
+    for term in ("run_blender", "twinqa.scene", "ucx_command", "placement/site.py", "facts.json",
+                 "Methods", "только blender_command"):
+        assert term in ctx["owner_ru"]
+    contract = next(f["contract"] for f in ctx["functions"] if f["name"] == "run_blender")
+    assert "только объявленные выходы" in contract
+    assert "без гарантий для остальных файлов" in contract
+
+
 def test_code_evidence_readback_uses_only_udim_of_cell_and_face_tol():
     used = set(re.findall(r"_udimtile\.(\w+)", _src("tools/blender/ground_json_to_fbx.py")))
     assert used == {"FACE_TOL", "UdimCrossTileError", "udim_of_cell"}   # error type only; no face_tile/udim_tile
