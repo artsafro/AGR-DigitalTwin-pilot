@@ -240,17 +240,19 @@ def test_driver_passes_the_marker_only_for_methods_only(tmp_path, monkeypatch, v
     adapter.write_text('{}', encoding='utf-8')
     calls = []
 
-    def fake_blender(script, *rest, timeout=1800):
+    def fake_blender(command, **kwargs):
+        rest = command[command.index('--') + 1:]
         calls.append(rest)
         rest, mo = em.pop_methods_only_option(list(rest))
         fbx = Path(rest[2])
         fbx.write_bytes(b'stub FBX')
+        Path(str(fbx) + '.placement.json').write_bytes(b'{}')
         kw = {'delivery': False, 'delivery_provenance': MARK_WHY} if mo else {}
         em.record_export(fbx, source=rest[1], profile='vpm', **kw)
         return subprocess.CompletedProcess([], 0, '', '')
 
     facts = {'methods_only': {'delivery': False, 'failed_gates': []}} if marked else {}
-    monkeypatch.setattr(drv, '_blender', fake_blender)
+    monkeypatch.setattr(subprocess, 'run', fake_blender)
     monkeypatch.setattr(drv, 'build_mesh', lambda *a: (tmp_path / 'mesh.json', facts))
     out = tmp_path / 'out'
     assert drv.main([variant, str(adapter), '--cell', '1', '--out', str(out), '--address', 'X']) == 0
@@ -263,13 +265,14 @@ def test_driver_fails_a_methods_only_build_whose_record_lacks_the_marker(tmp_pat
     adapter = tmp_path / 'adapter.json'
     adapter.write_text('{}', encoding='utf-8')
 
-    def unmarked_blender(script, *rest, timeout=1800):
-        rest, _ = em.pop_methods_only_option(list(rest))
+    def unmarked_blender(command, **kwargs):
+        rest, _ = em.pop_methods_only_option(command[command.index('--') + 1:])
         Path(rest[2]).write_bytes(b'stub FBX')
+        Path(rest[2] + '.placement.json').write_bytes(b'{}')
         em.record_export(Path(rest[2]), source=rest[1], profile='vpm')  # an old helper ignoring the flag
         return subprocess.CompletedProcess([], 0, '', '')
 
-    monkeypatch.setattr(drv, '_blender', unmarked_blender)
+    monkeypatch.setattr(subprocess, 'run', unmarked_blender)
     monkeypatch.setattr(drv, 'build_mesh', lambda *a: (tmp_path / 'mesh.json',
                                                          {'methods_only': {'delivery': False, 'failed_gates': []}}))
     out = tmp_path / 'out'

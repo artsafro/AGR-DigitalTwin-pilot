@@ -545,10 +545,13 @@ def test_variant_checks_requested_blender_artifacts(tmp_path, monkeypatch, targe
     local = work / "mesh_local.json"
     fbx = out / "SM_Test_Ground.fbx"
     placement = out / (fbx.name + ".placement.json")
+    failed = out / (fbx.name + ".failed")
     unrelated = out / "unrelated.fbx"
     artifacts = {"mesh": local, "fbx": fbx, "placement": placement}
     mesh = json.dumps({"verts": [[0, 0, 0], [1, 0, 0], [0, 1, 0]], "faces": [[0, 1, 2]], "report": {}}).encode()
-    payloads = {"mesh": mesh, "fbx": b"synthetic FBX", "placement": b"{}"}
+    placement_report = {"fbx": str(fbx), "crs": "UNVERIFIED", "origin_msk77_xyz": [0., 0., 0.],
+                        "mesh_xyz = msk77_xyz - origin_msk77_xyz": False, "object_location": [0., 0., 0.]}
+    payloads = {"mesh": mesh, "fbx": b"synthetic FBX", "placement": json.dumps(placement_report).encode()}
     monkeypatch.setattr(drv.gv, "plan_polygon", lambda _: MultiPolygon([square_with_hole()]))
     monkeypatch.setattr(drv.gv, "relief_points", lambda _: [(0, 0, 0)])
     rings = drv.gv.plan_rings
@@ -566,10 +569,14 @@ def test_variant_checks_requested_blender_artifacts(tmp_path, monkeypatch, targe
         if script == drv.GRID_SCRIPT and outcome == "unchanged" and target != "mesh":
             artifacts[target].write_bytes(payloads[target])
         keys = ["mesh"] if script == drv.GRID_SCRIPT else ["fbx", "placement"]
+        if keys[0] == "fbx":
+            assert json.loads(Path(command[-3]).read_bytes())["faces"] == [[0, 1, 2]]
         for key in keys:
             if key != target or outcome not in {"missing", "unchanged"}:
                 artifacts[key].write_bytes(payloads[key])
         if target in keys and outcome == "timeout":
+            if target == "fbx":
+                failed.write_bytes(b"unrelated quarantine collision")
             raise subprocess.TimeoutExpired(command, kwargs["timeout"], stderr=b"synthetic timeout")
         return subprocess.CompletedProcess(command, 0, "", "")
 
@@ -582,7 +589,7 @@ def test_variant_checks_requested_blender_artifacts(tmp_path, monkeypatch, targe
     if outcome == "fresh":
         assert rc == 0 and report["ok"] is True
         assert fbx.read_bytes() == payloads["fbx"]
-        assert json.loads(placement.read_bytes()) == {}
+        assert json.loads(placement.read_bytes()) == placement_report
     else:
         assert rc == 1 and report["ok"] is False
         diagnostic = {"missing": "missing_", "unchanged": "stale_", "timeout": "timed out"}[outcome]
@@ -590,6 +597,8 @@ def test_variant_checks_requested_blender_artifacts(tmp_path, monkeypatch, targe
         assert not fbx.exists()
         if outcome == "unchanged" and target == "mesh":
             assert local.read_bytes() == mesh
+        if outcome == "timeout" and target == "fbx":
+            assert failed.read_bytes() == b"unrelated quarantine collision"
 
 
 def test_variant_driver_refuses_output_aliasing_the_input(tmp_path):
