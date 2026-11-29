@@ -1,5 +1,9 @@
 # #190 — PSU275 axis-bounded line matching (OBSERVE)
 
+## Кратко для Артёма
+
+Осевые марки дали проверяемые границы **4 из 4** фасадов ПСУ‑275. До обрезки все четыре вида были шире модели и оба метода отказывались. После обрезки сравнение линий дало **2 верных направления, 0 ошибок на исходных видах, 2 отказа**, но уверенно ответило на один перевёрнутый вид. По силуэту крыши верны **4 из 4** исходных направлений, однако метод принял **4 из 4** зеркальных подмен. **H190 опровергнута:** обрезка помогает оценить вид, но не защищает от неверной ориентации. Для листа «вид↔фасад» оси годятся как источник границ, не как разрешение переносить отделку. При отсутствии независимой проверки ориентации или привязки к стене — показать кандидатов и спросить. Сокольники не открывались: #2001 открыт.
+
 ## Frozen contract
 
 H190: bounding each DXF elevation horizontally with its plotted axes makes the unchanged #140 line matcher answer at least 2/4 PSU275 directions correctly, more than the #189 coarse-window line baseline, with zero wrong and zero answers on exercised mirror/flip negatives. #139 roofline is a secondary comparator under each input policy. Primary number: correct direction assignments / 4 admitted views, pooled only within this sheet. Also publish answered accuracy (undefined on 0 answers), abstention, and all per-view scores. These are titles-masked full elevations, not wall/bay truth or untitled fragments.
@@ -19,3 +23,24 @@ uv run --offline --locked --extra cad python docs/research/autoresearch-view-fac
 ```
 
 Use a nonexistent output directory. No production deployment or automatic finish transfer regardless of result.
+
+## Round log — `refuted`, run status `finished`
+
+- Exact measured head `0851d53a8a06acdd6f9418a4fef3bf3122cdf57c`; driver SHA-256 `7c579f6bfd8308658262281948757fd06846ee43f21db75d515828c559290a28`. Three pairs, 288.582 / 284.484 / 284.475 s (median 284.484 s, spread 4.107 s; total 859.075 s). Baseline 223.889 / 219.415 / 219.234 s; candidate on the same fresh readback 62.864 / 63.215 / 63.364 s. Pair 1 forecast fit; no retry or threshold change.
+- Coarse #189 JSON parity and within-pair native array/segment-census parity passed every pair. Comparison JSON was identical all three times (`56432107730c3a2bca1869090566657ea0b844b4c0137a77e529b02a16b35a0e`). Source, staged DXF/FBX, manifest, Blender, lock and scorer hash checks passed. Receipt and unrounded per-view scores at `G:/Мой диск/AGR-evidence/190-view-face-psu275-axis/receipt.json`, SHA-256 `185922ee927f7909f4d804a47b26171396739fad1b4dea52d53c492cdfd95735`. Mounted readback verified for 18 files, including one fresh ray dump; `SHA256SUMS.txt` `4477fb4fb5ebb1ffd4078f67aacc5145bd04f16cdd3be798cfc44d4732ff6b60`. Replay requires the pilot Git refs and mounted sources from #187.
+- Both coarse arms: correct/wrong/abstain **0/0/4**, answered accuracy undefined, abstention 100%; all eight injections abstained upstream on width, not evidence of orientation safety. Bounded B: **2/0/2** (answered accuracy 2/2, abstention 50%); bounded A: **4/0/0** (4/4, abstention 0%). Neither meets the negative-control gate: B answered 1/8 (vertically flipped `Г-А` → 90°, 0.348 vs 0.226 runner-up); A answered 4/8 (all mirrors → the opposite azimuth). Remaining injections abstained; all eight altered pixels in both crop policies. Primary B witness `1'-9` true-face score 0.2415, no longer −1, but below 0.30. `Г-А` top at the true face (0.4407) leads by only 0.0657, below 0.10. No proof of preserving prior correct coarse answers (none).
+
+| View / frozen truth | Axis markers / outer span | Raster W, m (coarse→bounded) | Ink pixels (coarse→bounded) | B clean | Bounded mirror / flip changed pixels |
+|---|---|---:|---:|---|---:|
+| `1'-9` / 270° | 2 / 112 m | 135.0→115.9 | 135128→116268 | abstain | 175788 / 153952 |
+| `Г-А` / 180° | 2 / 108 m | 122.1→112.1 | 170474→165728 | abstain | 240170 / 238308 |
+| `А-Г` / 0° | 2 / 108 m | 127.5→112.1 | 163082→152576 | 0° | 224186 / 192164 |
+| `9-1'` / 90° | 3 / 112 m | 132.1→114.4 | 131151→121070 | 90° | 170032 / 130810 |
+
+Outer marker labels matched all four titled ranges (the interior `1` in `9-1'` was correctly not an endpoint); labels were not passed into scoring. All four clean mask hashes changed; ink counts are not pixelwise differences between differently sized crops. Axis spans improved eligibility, not verified ownership of everything inside the span.
+
+## Recommendation and next measurements
+
+For the proposed shared OKS step, record the crop provenance and whether a direction was measurable separately from the direction and physical-wall verdicts. Use axis crop as a proposal for labelled native views, not an approval: require independent orientation corroboration and wall/interval identity before importing finishes; otherwise present the candidates and ask. Do not ship either score-only variant. Next: (1) pair the recovered spans with a native signed-level/datum cue to test the flipped `Г-А` while retaining both B positives; (2) test registered plan/axis order as an independent handedness check on the four accepted mirrors of A (not a second vote derived from the same title); (3) blind real inner-corner transfer only after #2001 closes. No claim about user-rejected packages, true untitled fragments, wall or bay identity, or STOP 04 from this round.
+
+Review readiness: branch-only OBSERVE evidence, no production change and no PR. Affected tests: axis RED 2 failed before implementation; ownership guard then identified three missing rows, fixed by indexing those files. Exact affected test and pilot guard receipts are on the card. Full suite: deferred to merge batch (rule 68).
