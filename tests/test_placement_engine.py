@@ -497,6 +497,98 @@ def test_point_over_ground_hole_fails():
     assert failed_codes(rep) == {"H": "point_over_ground_hole"} and rep["instances"] == []
 
 
+# -------------------------------------------- #1918: footprint notch vs enclosed hole (projected cover, not bbox)
+def l_site_with_hole():
+    """5 x 5 cells: the 2 x 2 outside corner (i, j >= 3) is an open notch, cell (1, 1) is an enclosed hole."""
+    return grid(n=5, skip=lambda i, j: (i >= 3 and j >= 3) or (i, j) == (1, 1))
+
+
+@pytest.mark.parametrize("kind,entry", [("PL", flora_entry), ("MAF", maf_entry)])
+def test_notch_outside_hole_bbox_and_valid_point_1918(kind, entry):
+    V, T = l_site_with_hole()
+    lid = entry()["id"]
+    pts = [Pt(4.5, 4.5, 0, kind, lid, lid, "NOTCH", True), Pt(1.5, 1.5, 0, kind, lid, lid, "HOLE", True),
+           Pt(9.0, 9.0, 0, kind, lid, lid, "BBOX", True), Pt(0.5, 3.5, 0, kind, lid, lid, "OK", True)]
+    rep = place(pts, V, T, [entry()], seed=1)
+    assert rep["status"] == "fail"
+    assert failed_codes(rep) == {"NOTCH": "point_outside_ground", "HOLE": "point_over_ground_hole",
+                                 "BBOX": "point_outside_ground"}
+    assert [i["handle"] for i in rep["instances"]] == ["OK"]
+    assert rep["instances"][0]["ground_z"] == pytest.approx(0.1 * 0.5 + 0.05 * 3.5, abs=1e-9)
+
+
+def test_notch_point_alone_places_nothing_1918():
+    V, T = l_site_with_hole()
+    rep = place([Pt(3.5, 4.2, 0, "PL", "B1", "B1", "N", True)], V, T, [flora_entry()], seed=1)
+    assert failed_codes(rep) == {"N": "point_outside_ground"} and rep["instances"] == []
+
+
+def test_enclosure_formed_by_two_unwelded_overlapping_sheets_is_a_hole_1918():
+    """Two separate C-shaped sheets overlap into a ring; the centre is enclosed only by their union."""
+    Va, Ta = grid(n=6, skip=lambda i, j: i >= 2 and 2 <= j < 4)            # opens to +x
+    Vb, Tb = grid(n=6, skip=lambda i, j: i < 4 and 2 <= j < 4, f=lambda x, y: 0.2 + 0 * x, x0=0.5)  # opens to -x
+    V = np.vstack([Va, Vb])
+    T = np.vstack([Ta, Tb + len(Va)])
+    rep = place([Pt(3.25, 3.0, 0, "PL", "B1", "B1", "C", True), Pt(9.0, 3.0, 0, "PL", "B1", "B1", "O", True)],
+                V, T, [flora_entry()], seed=1)
+    assert failed_codes(rep) == {"C": "point_over_ground_hole", "O": "point_outside_ground"}
+
+
+def test_island_inside_hole_moat_is_a_hole_and_island_places_1918():
+    ring = grid(n=7, skip=lambda i, j: 1 <= i < 6 and 1 <= j < 6)
+    isl = grid(n=1, x0=3.0, y0=3.0)
+    V = np.vstack([ring[0], isl[0]])
+    T = np.vstack([ring[1], isl[1] + len(ring[0])])
+    rep = place([Pt(1.5, 1.5, 0, "PL", "B1", "B1", "MOAT", True), Pt(3.5, 3.5, 0, "PL", "B1", "B1", "ISL", True)],
+                V, T, [flora_entry()], seed=1)
+    assert failed_codes(rep) == {"MOAT": "point_over_ground_hole"}
+    inst = rep["instances"]
+    assert [i["handle"] for i in inst] == ["ISL"]
+    assert inst[0]["ground_z"] == pytest.approx(0.1 * 3.5 + 0.05 * 3.5, abs=1e-9)
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_random_missing_cells_match_flood_fill_1918(seed):
+    """Brute force: a missing cell is a hole iff it is not 4-connected to the outside of the 6 x 6 grid
+    (a shared corner vertex is covered by the two other cells); every covered cell centre places."""
+    rng = random.Random(seed)
+    n = 6
+    miss = {(i, j) for i in range(n) for j in range(n) if rng.random() < 0.3}
+    if len(miss) == n * n:
+        miss.pop()
+    out, todo = set(), [(i, j) for (i, j) in miss if i in (0, n - 1) or j in (0, n - 1)]
+    while todo:
+        c = todo.pop()
+        if c in out:
+            continue
+        out.add(c)
+        i, j = c
+        todo += [d for d in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)) if d in miss and d not in out]
+    V, T = grid(n=n, skip=lambda i, j: (i, j) in miss)
+    pts = [Pt(i + 0.5, j + 0.5, 0, "PL", "B1", "B1", f"c{i}_{j}", True) for i in range(n) for j in range(n)]
+    rep = place(pts, V, T, [flora_entry()], seed=1)
+    want = {f"c{i}_{j}": ("point_outside_ground" if (i, j) in out else "point_over_ground_hole") for (i, j) in miss}
+    assert failed_codes(rep) == want
+    assert len(rep["instances"]) == n * n - len(miss)
+    assert all(i["ground_z"] == pytest.approx(0.1 * i["pivot_x"] + 0.05 * i["pivot_y"], abs=1e-9)
+               for i in rep["instances"])
+
+
+def test_unresolved_footprint_is_reported_not_guessed_1918(monkeypatch):
+    import dt_ai.placement.engine as eng
+
+    def boom(*a, **k):
+        raise eng.shapely.errors.GEOSException("TopologyException: synthetic")
+    monkeypatch.setattr(eng.shapely, "polygonize_full", boom)
+    V, T = l_site_with_hole()
+    rep = place([Pt(1.5, 1.5, 0, "PL", "B1", "B1", "H", True), Pt(9.0, 9.0, 0, "PL", "B1", "B1", "X", True),
+                 Pt(0.5, 3.5, 0, "PL", "B1", "B1", "OK", True)], V, T, [flora_entry()], seed=1)
+    assert rep["status"] == "fail"
+    assert failed_codes(rep) == {"H": "point_off_ground_unresolved", "X": "point_outside_ground"}
+    assert "TopologyException" in next(f["detail"] for f in rep["failed"] if f["handle"] == "H")
+    assert [i["handle"] for i in rep["instances"]] == ["OK"]
+
+
 @pytest.mark.parametrize("field", ["x", "y", "z", "rotation"])
 @pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
 @pytest.mark.parametrize("label", ["B1", "M1"])
