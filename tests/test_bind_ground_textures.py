@@ -412,7 +412,7 @@ def test_default_dcc_checks_each_requested_output(tmp_path, monkeypatch, failed_
 
     def run(command, **kwargs):
         step = len(calls)
-        calls.append((command, kwargs.get("timeout")))
+        calls.append((command, kwargs.get("timeout", 0)))
         target = Path(command[-1])
         payload = b"synthetic FBX" if step == 1 else json.dumps({"step": step}).encode()
         case = outcome if step == failed_step else "fresh"
@@ -438,6 +438,27 @@ def test_default_dcc_checks_each_requested_output(tmp_path, monkeypatch, failed_
         assert list(delivery.iterdir()) == [unrelated]
     assert all(cmd[0] == "synthetic-blender.exe" and 0 < timeout < float("inf") for cmd, timeout in calls)
     assert unrelated.read_bytes() == b"unrelated"
+    assert source.read_bytes() == b"source"
+
+
+@pytest.mark.parametrize("suffix", [".fbx", ".fingerprint.json", ".readback.json", ".source-fingerprint.json"])
+def test_default_dcc_refuses_existing_destination_artifacts(tmp_path, monkeypatch, suffix):
+    from dt_ai.core import blender_runner
+
+    monkeypatch.setenv("TWINQA_BLENDER", "synthetic-blender.exe")
+    source = tmp_path / "source.fbx"
+    source.write_bytes(b"source")
+    destination = tmp_path / "bound.fbx"
+    conflict = destination.with_suffix(suffix)
+    os.link(source, conflict)
+
+    def run(*args, **kwargs):
+        pytest.fail("a conflicting destination must be rejected before launch")
+
+    monkeypatch.setattr(blender_runner.subprocess, "run", run)
+    with pytest.raises(bind.BindError, match="already exists"):
+        bind.default_dcc("npm", source, tmp_path, [], destination)
+    assert conflict.samefile(source)
     assert source.read_bytes() == b"source"
 
 

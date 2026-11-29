@@ -532,6 +532,8 @@ def test_mesh_dict_matches_the_ground_fbx_writer_layout():
 @pytest.mark.parametrize("target", ["mesh", "fbx", "placement"])
 @pytest.mark.parametrize("outcome", ["missing", "unchanged", "timeout", "fresh"])
 def test_variant_checks_requested_blender_artifacts(tmp_path, monkeypatch, target, outcome):
+    from shapely.geometry import MultiPolygon
+
     from dt_ai.core import blender_runner
 
     drv = _load("methods_ground_checked", TOOLS / "ground" / "build_variant.py")
@@ -547,7 +549,7 @@ def test_variant_checks_requested_blender_artifacts(tmp_path, monkeypatch, targe
     artifacts = {"mesh": local, "fbx": fbx, "placement": placement}
     mesh = json.dumps({"verts": [[0, 0, 0], [1, 0, 0], [0, 1, 0]], "faces": [[0, 1, 2]], "report": {}}).encode()
     payloads = {"mesh": mesh, "fbx": b"synthetic FBX", "placement": b"{}"}
-    monkeypatch.setattr(drv.gv, "plan_polygon", lambda _: square_with_hole())
+    monkeypatch.setattr(drv.gv, "plan_polygon", lambda _: MultiPolygon([square_with_hole()]))
     monkeypatch.setattr(drv.gv, "relief_points", lambda _: [(0, 0, 0)])
     rings = drv.gv.plan_rings
 
