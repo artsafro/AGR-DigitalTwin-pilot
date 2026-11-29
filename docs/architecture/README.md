@@ -435,6 +435,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/autoresearch-view-face-material/score-py | [research/autoresearch-view-face-material/score.py](../research/autoresearch-view-face-material/score.py) |  |
 | research/autoresearch-view-face-material/test-score-py | [research/autoresearch-view-face-material/test_score.py](../research/autoresearch-view-face-material/test_score.py) |  |
 | research/autoresearch-view-face-psu275-datum | [research/autoresearch-view-face-psu275-datum.md](../research/autoresearch-view-face-psu275-datum.md) |  |
+| research/autoresearch-view-face-psu275-datum/receipt-json | [research/autoresearch-view-face-psu275-datum/receipt.json](../research/autoresearch-view-face-psu275-datum/receipt.json) |  |
 | research/autoresearch-view-face-psu275-datum/run-py | [research/autoresearch-view-face-psu275-datum/run.py](../research/autoresearch-view-face-psu275-datum/run.py) |  |
 | research/autoresearch-view-face-psu275-datum/test-datum-r191-py | [research/autoresearch-view-face-psu275-datum/test_datum_r191.py](../research/autoresearch-view-face-psu275-datum/test_datum_r191.py) |  |
 | research/autoresearch-view-face-transfer | [research/autoresearch-view-face-transfer.md](../research/autoresearch-view-face-transfer.md) |  |
