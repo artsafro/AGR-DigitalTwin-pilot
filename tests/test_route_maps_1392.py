@@ -549,9 +549,9 @@ def test_both_packagers_on_the_package_stage():
 
 @pytest.mark.parametrize("stage,fragments", [
     ("sources", ("читает манифест", "не заменяет сверку с легендой")),
-    ("zero", ("проверяет OBJ", "не определяет ноль")),
+    ("zero", ("проверяет OBJ, уже спроецированный", "не определяет ноль")),
     ("quads", ("треугольники", "не рабочий FBX с квадами")),
-    ("textures", ("ground_site", "до проекции", "без файлов текстур и атласа")),
+    ("textures", ("ground_site", "до проекции", "только при materials", "атлас НПМ не создаёт")),
     ("skirt", ("UV юбки", "ground-flat.obj", "SM_<site>_Ground.obj", "ground-report.json")),
     ("ucx", ("FBX или Blend", "не подключён")),
     ("placement", ("master JSON", "offset или readback", "FBX или mesh", "не подключён")),
