@@ -88,7 +88,7 @@ scored run; that commit is `head` in the receipt. One runner invocation, 3 fresh
 visibility + DXF parse each): 116.339 / 114.052 / 114.045 s (median 114.052, spread 2.294 s; Blender 80.0 s of it,
 ray grid 45.2 s). Decision-row digest `cd469f1f7192…` and visibility digest `913ba348d606…` identical in all 3.
 Receipt `docs/research/autoresearch-view-face-psu275/receipt.json` SHA-256
-`c9b75cf8bec29f17dc4102ad27432b509a6fbf81b9594ae251947035df136b70`; rows `rows_0.json`.
+`c9b75cf8bec29f17dc4102ad27432b509a6fbf81b9594ae251947035df136b70` (evidence copy; Git LF `05ab949e42fed67e4b1f7203fb71d59cf4246839783d61e8df5a0fe64063650f`); runner Git LF `134268483fd01b8596c83e2f8f54b3d538eaecc7e4a938a04765051a49f1f462`; rows `rows_0.json`.
 
 | Cluster (title, truth) | big pts | MV best face / share / margin | OF dropped -> share / margin | verdict (both arms) |
 |---|---:|---|---|---|
