@@ -371,7 +371,7 @@ def test_package_v006_member_pairing(binding_case, reverse, ambiguous):
     ("absent", "no explicit OKS master"), ("ground", "no explicit OKS master"),
     ("several", "multiple OKS masters"), ("duplicate", "multiple OKS masters"),
     ("self", "aliases the validation target"), ("hardlink", "aliases the validation target"),
-    ("legacy", "no master binding"),
+    ("legacy", "legacy layout has no master binding"),
 ])
 def test_package_v006_unverified_binding(binding_case, case, reason):
     fbx, master, atlas, _ = binding_case
@@ -395,10 +395,11 @@ def test_package_v006_unverified_binding(binding_case, case, reason):
     else:
         del atlas["master"]
     path = write_atlas(fbx.with_suffix(".json"), atlas)
-    row = padding_by_member(vp.validate(fbx, "npm", PROFILES, scene=True, master=source,
-                                        npm_atlas={OKS: path}).to_dict())[OKS]
+    report = vp.validate(fbx, "npm", PROFILES, scene=True, master=source, npm_atlas={OKS: path})
+    row = padding_by_member(report.to_dict())[OKS]
     expect_binding(row, "pass", "unverified", reason)
     assert "geometry only" in row["observed"] and row["measured"] == PAD
+    assert f"{OKS}: V006 padding geometry only; atlas/master unverified: {reason}" in report.summary()
 
 
 @pytest.mark.parametrize("case", ["empty", "partial", "unsupported", "nonfinite", "udims"])
@@ -423,9 +424,9 @@ def test_package_v006_stale_before_readback_and_reset(binding_case, monkeypatch)
 
     expect_binding(check(), "pass", "verified", "3 faces")
     original = master.read_bytes()
-    master.write_bytes(b"same path, new bytes")
 
     def unavailable(_):
+        master.write_bytes(b"same path, new bytes")  # changes during the readback, before V006
         raise RuntimeError("synthetic readback failure")
 
     monkeypatch.setattr(vp, "readback", unavailable)
@@ -445,6 +446,7 @@ def test_package_v006_every_stale_digest_position_fails(binding_case):
         row = padding_by_member(vp.validate(fbx, "npm", PROFILES, scene=True, master=master,
                                             npm_atlas={OKS: path}).to_dict())[OKS]
         expect_binding(row, "fail", "rejected", "atlas_master_mismatch")
+        assert other in row["observed"] and sha in row["observed"]
 
 
 def test_package_v006_fresh_dispatch(binding_case):
