@@ -87,17 +87,19 @@ def _text_hits(patterns, text: str) -> list[str]:
     return hits
 
 
-RECEIPT_VOID = re.compile(r"(none|n/?a|no|not|skipped)\b|-", re.I)
+RECEIPT_DECORATION = " `()[]*_|\"'“”‘’«»"
+RECEIPT_VOID = re.compile(
+    r"(?:none|n/?a|no|not|skipped|nothing|tbd|pending|todo|nan|inf(?:inity)?)\b|[-–—]", re.I,
+)
 
 
 def _receipt_lines(labels, text: str) -> list[str]:
-    """Receipt lines `<label>: <value>` that open a line (after "- ", "* ", "| ", "**"); a free mention,
-    an empty value or a void one (none / n/a / no / not / skipped / "-") is not a receipt (#2071 r2)."""
+    """Find labeled lines with a non-placeholder value; do not validate the referenced evidence."""
     hits = []
     for label in labels or ():
         pat = rf"^[ \t]*(?:[-*|>][ \t]*)*(?:\*\*)?(?:{label})(?:\*\*)?[ \t]*:(?:\*\*)?(.*)$"
         for m in re.finditer(pat, text, re.I | re.M):
-            value = m.group(1).strip().strip("|*").strip()
+            value = " ".join(m.group(1).split()).strip(RECEIPT_DECORATION)
             if value and not RECEIPT_VOID.match(value):
                 hits.append(m.group(0).strip())
                 break
