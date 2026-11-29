@@ -8,8 +8,9 @@ Pattern: n/a | new-case: Ground master JSON to FBX with GND-11 names and GND-12 
 
 build: object SM_<Address>_Ground, materials M_<Address>_Ground_<Slot> in the JSON slot order, one UV set,
 GND-12 / V013 placement: object origin at FBX zero, the mesh is shifted so that its X/Y bounding-box centre is the
-origin (Z unchanged: absolute heights, project zero = 0); the MSK-77 offset of that origin is written by code to
-<out.fbx>.placement.json ([D126]) and added back by readback. It also writes the export-time derivation record
+origin (Z unchanged). The source-frame offset is written to <out.fbx>.placement.json ([D126]); no CRS conversion
+is performed. Omission records UNVERIFIED, while MSK-77 and SYNTHETIC_LOCAL record an explicit declaration.
+The legacy origin_msk77_xyz field name is not a CRS assertion. The build also writes the export-time derivation record
 <out.fbx>.derivation.json (#1525, [D328]): role `ground`, master = the mesh JSON (its own source, hashed before it is
 read; a change during the build is refused); `agr build-manifest build --master ground=<mesh.json>` reads it.
 The stable source_id defaults to <Address>.ground.mesh, independent of source filename/revision.
@@ -31,7 +32,8 @@ Ground selection (#1921): the measured object is the single SM_<Address>_Ground 
 export record, else the SM_<Address>_Ground mask); UCX, GroundGlass and other objects are listed in
 ground_selection.excluded with a reason, independent of import order. No single Ground (missing / ambiguous) writes
 the report without surface measurements and exits 1. A missing or invalid <in.fbx>.placement.json is reported as
-placement.status and the MSK-77 centre comparison is not_measured (never a zero offset); a recorded zero is used.
+placement.status and the source centre comparison is not_measured (never a zero offset); a recorded zero is used.
+A verified numeric offset with unverified CRS supports source-frame comparisons, not project placement.
 The report records fbx_sha256 of the imported bytes (refused if they change during the import); `dt place site`
 accepts a readback offset only for that exact FBX and a `recorded` placement (#1931).
 --strict-udim (opt-in): after writing the report, `strict_udim` and the exit code give the VPM UDIM verdict from
@@ -71,14 +73,15 @@ def clean():
     s.unit_settings.scale_length = 1.0
 
 
-def build(src, out, address, crs="MSK-77", source_id=None, *, profile=None, methods_only=False):
-    if crs not in ("SYNTHETIC_LOCAL", "MSK-77"):
-        raise ValueError(f"unsupported crs {crs!r}; expected SYNTHETIC_LOCAL or MSK-77")
+def build(src, out, address, crs=None, source_id=None, *, profile=None, methods_only=False):
     import os
     root = str(Path(__file__).resolve().parents[2])
     sys.path.insert(0, root)
     from adapters.max.agr_tools import build_manifest as bm
     from adapters.max.agr_tools.export_meta import record_export, resolve_export_profile
+    from tools.blender import ground_fbx_provenance as prov
+    if crs is not None and crs not in prov.EXPLICIT_CRS:
+        raise ValueError(f"unsupported crs {crs!r}; expected SYNTHETIC_LOCAL or MSK-77")
     # #1844: the delivery profile is the caller's explicit choice, checked against the package record
     # <out dir>/export_meta.json before any write; without --profile the legacy 'vpm' is kept and labelled as such.
     try:
@@ -94,12 +97,20 @@ def build(src, out, address, crs="MSK-77", source_id=None, *, profile=None, meth
     record = os.path.abspath(out) + bm.DERIVATION_SUFFIX
     if os.path.lexists(record) or os.path.lexists(record + ".partial"):
         raise SystemExit(f"derivation record {record} already exists; build into a new version")
-    d = json.load(open(src, encoding="utf-8"))
-    clean()
-    vs = d["verts"]
+    placement_path = Path(out + prov.PLACEMENT)
+    prov.refuse_outputs([src], [Path(out), placement_path, Path(out + prov.EXPORT),
+                                Path(record), Path(record + ".partial")])
+    with open(src, encoding="utf-8") as stream:
+        d = json.load(stream)
+    vs = d.get("verts") if isinstance(d, dict) else None
+    if not isinstance(vs, list) or not vs or not all(prov._xyz(v) for v in vs):
+        raise ValueError("Ground mesh needs nonempty finite xyz vertices")
     xs = [v[0] for v in vs]
     ys = [v[1] for v in vs]
     piv = ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, 0.0)
+    if not all(map(math.isfinite, piv)):
+        raise ValueError("Ground pivot is not finite")
+    clean()
     me = bpy.data.meshes.new(f"SM_{address}_Ground")
     me.from_pydata([(x - piv[0], y - piv[1], z) for x, y, z in vs], [], d["faces"])
     for s in d["slots"]:
@@ -111,9 +122,12 @@ def build(src, out, address, crs="MSK-77", source_id=None, *, profile=None, meth
     me.update()
     ob = bpy.data.objects.new(f"SM_{address}_Ground", me)
     bpy.context.scene.collection.objects.link(ob)
-    json.dump({"fbx": out, "crs": crs,
-               "origin_msk77_xyz": list(piv), "mesh_xyz = msk77_xyz - origin_msk77_xyz": True,
-               "object_location": [0.0, 0.0, 0.0]}, open(out + ".placement.json", "w", encoding="utf-8"), indent=1)
+    placement = {"fbx": out, "crs": prov.UNVERIFIED_CRS if crs is None else crs,
+                 "origin_msk77_xyz": list(piv), prov.RELATION: True, "object_location": [0.0, 0.0, 0.0]}
+    if crs is not None:
+        placement["crs_explicit"] = True
+    with placement_path.open('x', encoding='utf-8') as stream:
+        json.dump(placement, stream, indent=1, allow_nan=False)
     bpy.ops.export_scene.fbx(filepath=out, use_selection=False, apply_unit_scale=True, global_scale=1.0,
                              apply_scale_options="FBX_SCALE_UNITS", axis_forward="Y", axis_up="Z",
                              mesh_smooth_type="SMOOTH_GROUP", use_mesh_modifiers=False, bake_space_transform=False,
@@ -300,8 +314,9 @@ def _readback_facts(fbx, src, pl, meta_path, tex):
     me = o.data
     from mathutils import Matrix
     off = placement['offset']
-    # back to MSK-77 for the comparison with the master JSON; without a recorded offset that comparison is not made
-    mw = Matrix.Translation(Vector(off)) @ o.matrix_world if off is not None else None
+    # Undo only the pivot to compare with the master JSON; do not promote a relative offset into placement.
+    compare_off = off if off is not None else placement.get('relative_offset')
+    mw = Matrix.Translation(Vector(compare_off)) @ o.matrix_world if compare_off is not None else None
     out["placement_offset"] = off
     out["materials"] = [m.name for m in me.materials]
     out["triangles"] = sum(len(p.vertices) - 2 for p in me.polygons)
@@ -329,7 +344,11 @@ def _readback_facts(fbx, src, pl, meta_path, tex):
     bm.free()
     zs = [(mw @ v.co).z for v in me.vertices] if mw is not None else []
     xs = [(mw @ v.co).x for v in me.vertices] if mw is not None else []
-    out["world_bbox"] = {"x": [min(xs), max(xs)], "z": [min(zs), max(zs)]} if xs else None
+    bbox = {"x": [min(xs), max(xs)], "z": [min(zs), max(zs)]} if xs else None
+    out["world_bbox"] = bbox if off is not None else None
+    if placement['status'] == 'unverified_crs':
+        out["comparison_frame"] = "unverified_source"
+        out["source_bbox"] = bbox
     out["uv_layers"] = [u.name for u in me.uv_layers]
     out.update(_readback_uv(o, d, meta, profile_reason, tex, selection['unexpected_surface_meshes']))
     return out
