@@ -437,16 +437,18 @@ def fbx_role(name: str) -> str:
 def add_scene(st: dict[str, Stage], kind: str, profile: dict, fbx: dict[str, bytes], notes: list[str],
               ground_area_m2: float | None = None, footprint_holes=None, diffuse_px: dict | None = None,
               ground_materials: list[str] | None = None, export_meta=None, npm_atlas: dict | None = None,
-              require_ucx_geojson: bool = False):
+              require_ucx_geojson: bool = False, *, target: Path | None = None, npm_master: Path | dict | None = None):
     """Blender readback of each FBX; replaces the scene not_run placeholders it covers.
     npm_atlas {FBX name: npm_atlas.json dict} feeds the NPM V006 "UV atlas padding" readback (#1580); an NPM
-    OKS/Ground FBX without one keeps that finding not_run.
+    OKS/Ground FBX without one keeps that finding not_run. `npm_master` is the explicit --master input;
+    `target` excludes using the delivery itself as a work source for V006.
     ground_area_m2 (site minus OKS footprint) selects the VPM Ground triangle band (reg p.29)
     and is the expected top-down area for the Ground footprint-coverage finding.
     footprint_holes is an optional list of XY rings for the footprint-hole coverage finding.
     ground_materials is an optional allow-list (names or globs): only those faces feed both footprint findings.
     diffuse_px {(slot, udim): side px} from the archive Diffuse PNGs feeds the VPM V009 texel density."""
     import tempfile
+    oks_count = sum(fbx_role(name) == "oks" for name in fbx) if npm_atlas else 0
     # Archive-wide placeholders become independent per-file coverage, never a
     # claim that one readable FBX represents all siblings. Empty inventories keep
     # the original placeholders.
@@ -480,6 +482,14 @@ def add_scene(st: dict[str, Stage], kind: str, profile: dict, fbx: dict[str, byt
             except (OSError, RuntimeError) as exc:
                 # one unreadable FBX must not hide the others (team audit T04: a _Light import error ended the loop)
                 notes.append(f"scene readback skipped for {name}: {exc}")
+                rb = None
+            atlas = (npm_atlas or {}).get(name) if "V006" in pending and role != "light" else None
+            if atlas is not None:
+                padding = _npm_padding(rb, atlas, name, role, oks_count, npm_master, target, notes)
+                if padding:
+                    st["V006"].findings.remove(pending.pop("V006"))
+                    st["V006"].findings.extend(padding)
+            if rb is None:
                 continue
             if require_ucx_geojson and rb.get("readback_ok") and isinstance(rb.get("meshes"), list):
                 stage = st["V001"]
@@ -506,13 +516,12 @@ def add_scene(st: dict[str, Stage], kind: str, profile: dict, fbx: dict[str, byt
                 v004.extend(maf_dimensions_not_run(rb["meshes"], name, v004))
             if kind == "npm":
                 _no_texture_findings(found, fbx_role(name), name, rb)
-                if role != "light":
+                if role != "light" and atlas is None:
                     # #1580: the 8 px padding of the V006 stub is read from the exported UVs, never dropped
-                    atlas = (npm_atlas or {}).get(name)
-                    found.setdefault("V006", []).extend(npm_uv_findings(rb, atlas, name) if atlas is not None else [
+                    found.setdefault("V006", []).append(
                         finding("not_run", NPM_UV_NAME, f"{name}: npm_atlas.json not given "
                                 f"(--npm-atlas {name}=PATH)", "every face inside its atlas region, "
-                                "8 px padding (reg p.9 §5.4)", [9], name)])
+                                "8 px padding (reg p.9 §5.4)", [9], name))
             for stage_id, findings in found.items():
                 if stage_id in st:
                     if findings and stage_id in pending:
@@ -684,6 +693,60 @@ def _resolve_npm_atlas(npm_atlas, target: Path, files: dict, kind, scene: bool, 
     return out
 
 
+def _npm_atlas_provenance(atlas, role, oks_count, master, target) -> tuple[str, str]:
+    """Compare #1505's binding only across a unique OKS member and explicit OKS work source."""
+    if role != "oks":
+        return "unverified", "not an OKS FBX"
+    if oks_count != 1:
+        return "unverified", "multiple OKS FBX members; no unique pairing"
+    # Like the quad check, a bare --master is the legacy explicit OKS source.
+    path = master.get("oks") if isinstance(master, dict) else master
+    if isinstance(path, list):
+        return "unverified", "multiple OKS masters; no unique pairing"
+    if path is None:
+        return "unverified", "no explicit OKS master"
+    if "master" not in atlas:
+        return "unverified", "legacy layout has no master binding"
+    path = Path(path)
+    try:
+        if target is not None and path.samefile(target):
+            return "unverified", "OKS master aliases the validation target"
+        if not path.is_file() or not path.stat().st_size:
+            return "unverified", f"OKS master {path.name} is missing or empty"
+        sha = build_manifest.sha256_file(path)
+    except OSError as exc:
+        return "unverified", f"cannot hash OKS master {path.name}: {exc}"
+    try:
+        build_manifest.check_atlas_master(atlas, sha)
+    except build_manifest.AtlasBindingError as exc:
+        if exc.reason == "atlas_master_mismatch":
+            return "rejected", (f"{exc.reason}: atlas SHA-256 {atlas['master']['sha256']} does not match "
+                                f"OKS master {path.name} SHA-256 {sha}")
+        return "rejected", str(exc)
+    return "verified", f"OKS master {path.name} SHA-256 {sha}"
+
+
+def _npm_padding(rb, atlas, name, role, oks_count, master, target, notes) -> list[Finding]:
+    status, detail = _npm_atlas_provenance(atlas, role, oks_count, master, target)
+    data = {"status": status, "detail": detail}
+    if status == "rejected":
+        # A proven stale reference is a member failure even if the scene readback failed.
+        return [finding("fail", NPM_UV_NAME, f"{name}: {detail}",
+                        "atlas bound to the current OKS master and its atlas UDIM inventory", [9], name,
+                        data={"atlas_master": data})]
+    if rb is None:
+        return []  # retain the existing no-scene-result diagnostic
+    rows = npm_uv_findings(rb, atlas, name)
+    for row in rows:
+        row.data["atlas_master"] = data
+        label = "atlas/master verified" if status == "verified" else "geometry only; atlas/master unverified"
+        row.observed += f"; {label}: {detail}"
+        if status == "unverified" and row.status == "pass":
+            # The text summary may elide passing findings in multi-finding stages.
+            notes.append(f"{name}: V006 padding {label}: {detail}")
+    return rows
+
+
 def validate(target: Path, kind: str | None, profiles, scene: bool = False,
              ground_area_m2: float | None = None, footprint_holes=None,
              master: Path | dict | None = None, ground_materials: list[str] | None = None, export_meta=None,
@@ -774,12 +837,13 @@ def validate(target: Path, kind: str | None, profiles, scene: bool = False,
         compared = add_build_manifest(st, target, data, files, master, manifest, notes, kind)
         if scene:
             add_scene(st, kind, profile, fbx, notes, ground_area_m2, footprint_holes, diffuse_px,
-                      ground_materials, export_meta, atlases, require_ucx_geojson)
+                      ground_materials, export_meta, atlases, require_ucx_geojson, target=target, npm_master=master)
     elif suffix == ".fbx":
         check_fbx_headers(st["V002"], {target.name: data})
         if scene:
             add_scene(st, kind, profile, {target.name: data}, notes, ground_area_m2, footprint_holes,
-                      ground_materials=ground_materials, export_meta=export_meta, npm_atlas=atlases)
+                      ground_materials=ground_materials, export_meta=export_meta, npm_atlas=atlases,
+                      target=target, npm_master=master)
         else:
             notes.append("single FBX: header only; add --scene for the Blender readback")
     elif suffix == ".geojson":
@@ -1001,7 +1065,8 @@ def main(argv=None) -> int:
     ap.add_argument("--npm-atlas", action="append", default=None, metavar="[FBX=]NPM_ATLAS_JSON",
                     help="npm_atlas.json of an NPM OKS FBX (repeatable; FBX= may be omitted for a single FBX or a ZIP "
                          "with one OKS FBX): with --scene, V006 reads the exported UVs against its regions and the "
-                         "8 px padding (#1580); without it that finding stays not_run")
+                         "8 px padding (#1580) and verifies the atlas binding when one OKS master and member can "
+                         "be paired (#1947); without an atlas that finding stays not_run")
     args = ap.parse_args(argv)
     if args.ground_materials is not None:
         args.ground_materials = [item for group in args.ground_materials for item in group]
