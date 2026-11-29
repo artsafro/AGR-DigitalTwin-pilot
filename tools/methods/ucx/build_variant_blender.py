@@ -85,8 +85,13 @@ def _parse(argv):
     opts = {}
     for a in argv[3:]:
         k, sep, val = a.partition("=")
+        if sep and k == "seat" and k not in opts:  # [D441] section-boxes: wall (default) | none (#2053 faces)
+            if argv[2] != "section-boxes" or val not in variants.SEAT_MODES:
+                return None, f"seat= applies to section-boxes only and must be one of {variants.SEAT_MODES}"
+            opts[k] = val
+            continue
         if not sep or k != "cell" or k in opts:
-            return None, f"bad option {a!r} (only cell=<m> once, kernel-boxes / section-boxes)"
+            return None, f"bad option {a!r} (only cell=<m> once, kernel-boxes / section-boxes; seat= section-boxes)"
         try:
             opts[k] = float(val)
         except ValueError:
