@@ -99,8 +99,9 @@ uv run --offline --extra pdf-review python docs/research/autoresearch-view-face-
   235.624 s incl. staging). Forecast after pair 1 (79 + 2 x 1.5 x 79 = 316 s <= 420 s) did not stop the run. Pair
   content SHA-256 `3ded90df0e0f879302d7ec1092e33341b1158326de29a5ea382c022a61c09545` (x3). Parity vs the #145 receipt:
   pt/m, width and segment count equal on 10/10 views. PDF re-hashed after the run: unchanged.
-- Receipt: [receipt.json](autoresearch-view-face-crossview/receipt.json), SHA-256
-  `e7c0b792ebc432c3c9445648e0d95063c5e9e23fd91431d5ae6438d8f19adfaa`. Evidence copy (receipt, pair JSONs, staged #145
+- Receipt: [receipt.json](autoresearch-view-face-crossview/receipt.json), Git LF SHA-256
+  `bd286e4f0147728895b7199769ede030c700ae3a8319fab8ceb7c3554259df21` (evidence copy, CRLF as written:
+  `e7c0b792ebc432c3c9445648e0d95063c5e9e23fd91431d5ae6438d8f19adfaa`). Evidence copy (receipt, pair JSONs, staged #145
   `run.py`): `G:/Мой диск/AGR-evidence/193-view-face-crossview/` + `SHA256SUMS.txt`
   `b8abdf8749bc5e6a53245eb70bcfb701bbd7ebb506f7b4d90951e56d48d55b03` (5 files). The PDF is at
   `G:/Мой диск/AGR-evidence/145-view-face-elv/run1/elv.pdf` (hash-checked by the runner).
@@ -143,6 +144,7 @@ only after #2001 closes.
 ## Checks
 
 Affected tests: `env -u PYTEST_ADDOPTS uv run --offline --extra pdf-review pytest -q -p no:cacheprovider --basetemp C:/x/pt_t_bd7320e2 docs/research/autoresearch-view-face-crossview/test_run.py` - 4 passed.
+`bash C:/Users/artsafro/hermes_kanban/scripts/repo_guards.sh` - GREEN (581 passed).
 No product code changed.
 
 Full suite: deferred to merge batch (rule 68)
