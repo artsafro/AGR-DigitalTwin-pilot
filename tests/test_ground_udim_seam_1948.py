@@ -218,6 +218,7 @@ def test_generated_probe_labels_equal_direct_classifier_calls(tmp_path):
             b = _label(lambda c: gc._udimtile.face_tile(c, strict=True), [tuple(p) for p in uv.tolist()])
             disagree[basis] += a != (b if isinstance(b, int) else None)
     assert cmp["classifier_disagreement"] == disagree
+    assert disagree["in_memory"] > disagree["obj"] > 0 and cmp["serialization_change"]["containment"] > 0
     assert cmp["status"] == ("differs" if sum(disagree.values()) or cmp["serialization_change"]["containment"]
                              or cmp["serialization_change"]["centroid_strict"] else "agree")
 
@@ -244,6 +245,7 @@ def _near_seam_on_rubber(monkeypatch):
 def _run(cli, tmp_path, name, monkeypatch, stub):
     if stub:
         monkeypatch.setattr(cli.gs, "udim_seam_comparison", lambda *a, **k: {"stub": True})
+    (tmp_path / name).mkdir()
     spec, _ = make_spec(tmp_path / name)
     code = cli.run(spec, tmp_path / name / "out")
     monkeypatch.undo()
@@ -263,10 +265,17 @@ def test_build_report_adds_diagnostic_without_changing_verdicts(tmp_path, monkey
     assert code0 == code1 == (1 if seam else 0)
     cmp = rep1.pop("udim_seam_comparison")
     assert rep0.pop("udim_seam_comparison") == {"stub": True}
-    drop = lambda r: json.loads(json.dumps(r).replace(str(out0.parent), "X").replace(str(out1.parent), "X"))
-    assert drop(rep0) == drop(rep1)  # every existing section and verdict is unchanged
+    def drop(r):
+        text = json.dumps(r)
+        for d in (out0.parent, out1.parent):
+            text = text.replace(json.dumps(str(d))[1:-1], "X")
+        return json.loads(text)
+    a, b = drop(rep0), drop(rep1)
+    for r in (a, b):  # the generated synthetic DXF carries a fresh timestamp per write
+        r["stages"]["sources"].pop("dxf_sha256"), r["stages"]["sources"].pop("spec_sha256")
+    assert a == b  # every existing section and verdict is unchanged
     assert sorted(p.name for p in out0.iterdir()) == sorted(p.name for p in out1.iterdir())
-    for name in ("SM_SYN_Ground.obj", "ground-flat.obj"):
+    for name in ("SM_SYN_Ground.obj", "ground-flat.obj", "ground-udim.json", "ground-udim.md"):
         assert (out0 / name).read_bytes() == (out1 / name).read_bytes()
     assert cmp["triangles"] == rep1["readback"]["triangles"]
     tiles = {m: v["obj"]["centroid_strict"]["tiles"] for m, v in cmp["by_material"].items()}
