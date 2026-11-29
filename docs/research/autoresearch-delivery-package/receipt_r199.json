@@ -1,0 +1,587 @@
+{
+ "scripts_sha256": {
+  "clearance_split.py": "abb154e5486746d6392d8c8620b176d7678b50b5deea03443e959111cf71fb8e",
+  "series_r199.sh": "7dc3d1d3eb82d51ee61fde02cfb5d4a6602c2e9ce84d90f3093ecec3653bd13b",
+  "receipt_r199.py": "4e58aeafabcd59486ef0a9de391bc911b6c20952a1cc5e82bbb9a534d726aaf3",
+  "test_clearance_split.py": "7426bcd27400b23e767c9440efe420b8b5493639e1d8fb6417b156aa8b188bae"
+ },
+ "archives": {
+  "kpp1npm": {
+   "zip_sha256": "0ee309e7a6c5e51b297a38a1b9be255e4e73e986ca353b2b39a1bb6d7e228bfe",
+   "identical_3_runs": true,
+   "wall_s": [
+    226.637,
+    228.379,
+    228.044
+   ],
+   "wall_median_s": 228.044,
+   "wall_spread_s": 1.742,
+   "members": {
+    "0000_Kpp_1_01.fbx": {
+     "official_status": "review",
+     "parity": true,
+     "distribution": {
+      "pairs": 52049,
+      "below_band": 0,
+      "in_band": 268,
+      "above_band": 51781
+     },
+     "bands": {
+      "below": {
+       "cross_object": 0,
+       "inter_piece": 0,
+       "intra_piece": 0
+      },
+      "in": {
+       "cross_object": 268,
+       "inter_piece": 0,
+       "intra_piece": 0
+      },
+      "above": {
+       "cross_object": 6009,
+       "inter_piece": 12370,
+       "intra_piece": 33402
+      }
+     },
+     "below_lt_1mm": {
+      "cross_object": 0,
+      "inter_piece": 0,
+      "intra_piece": 0
+     },
+     "below_by_object_pair": {},
+     "left_after_best_per_piece": 0,
+     "left_after_best_per_mesh": 0,
+     "pieces": {
+      "SM_Kpp_1_001_Main": 20,
+      "SM_Kpp_1_001_MainGlass": 42
+     },
+     "not_measured": null,
+     "skipped": null,
+     "W1_same_mesh": {
+      "host": "SM_Kpp_1_001_Main",
+      "copied_polygons": 14824,
+      "shift_m": 0.003,
+      "below": {
+       "cross_object": 0,
+       "inter_piece": 0,
+       "intra_piece": 26893
+      },
+      "delta_below": {
+       "cross_object": 0,
+       "inter_piece": 0,
+       "intra_piece": 26893
+      },
+      "delta_all": {
+       "cross_object": 6069,
+       "inter_piece": 8302,
+       "intra_piece": 151736
+      }
+     },
+     "W2_own_mesh": {
+      "host": "SM_Kpp_1_001_Main",
+      "copied_polygons": 14824,
+      "shift_m": 0.003,
+      "below": {
+       "cross_object": 26893,
+       "inter_piece": 0,
+       "intra_piece": 0
+      },
+      "delta_below": {
+       "cross_object": 26893,
+       "inter_piece": 0,
+       "intra_piece": 0
+      },
+      "delta_all": {
+       "cross_object": 133005,
+       "inter_piece": 0,
+       "intra_piece": 33102
+      }
+     },
+     "r197_official_below": 0
+    },
+    "0000_Kpp_1_Ground.fbx": {
+     "official_status": "fail",
+     "parity": true,
+     "distribution": {
+      "pairs": 408264,
+      "below_band": 406,
+      "in_band": 10731,
+      "above_band": 397127
+     },
+     "bands": {
+      "below": {
+       "cross_object": 0,
+       "inter_piece": 406,
+       "intra_piece": 0
+      },
+      "in": {
+       "cross_object": 39,
+       "inter_piece": 10692,
+       "intra_piece": 0
+      },
+      "above": {
+       "cross_object": 70542,
+       "inter_piece": 324017,
+       "intra_piece": 2568
+      }
+     },
+     "below_lt_1mm": {
+      "cross_object": 0,
+      "inter_piece": 92,
+      "intra_piece": 0
+     },
+     "below_by_object_pair": {
+      "SM_Kpp_1_GroundEl / SM_Kpp_1_GroundEl": 387,
+      "SM_Kpp_1_Ground / SM_Kpp_1_Ground": 19
+     },
+     "left_after_best_per_piece": 406,
+     "left_after_best_per_mesh": 0,
+     "pieces": {
+      "SM_Kpp_1_Flora": 10895,
+      "SM_Kpp_1_Ground": 241,
+      "SM_Kpp_1_GroundEl": 4202
+     },
+     "not_measured": null,
+     "skipped": null,
+     "W1_same_mesh": {
+      "host": "SM_Kpp_1_Flora",
+      "copied_polygons": 329,
+      "shift_m": 0.003,
+      "below": {
+       "cross_object": 0,
+       "inter_piece": 735,
+       "intra_piece": 0
+      },
+      "delta_below": {
+       "cross_object": 0,
+       "inter_piece": 329,
+       "intra_piece": 0
+      },
+      "delta_all": {
+       "cross_object": 0,
+       "inter_piece": 329,
+       "intra_piece": 0
+      }
+     },
+     "W2_own_mesh": {
+      "host": "SM_Kpp_1_Flora",
+      "copied_polygons": 329,
+      "shift_m": 0.003,
+      "below": {
+       "cross_object": 329,
+       "inter_piece": 406,
+       "intra_piece": 0
+      },
+      "delta_below": {
+       "cross_object": 329,
+       "inter_piece": 0,
+       "intra_piece": 0
+      },
+      "delta_all": {
+       "cross_object": 329,
+       "inter_piece": 0,
+       "intra_piece": 0
+      }
+     },
+     "r197_official_below": 406
+    }
+   }
+  },
+  "kpp1vpm": {
+   "zip_sha256": "d84d1df0adc2b80e35bc5c5eaecc47ea9fb5ec95553ac3756635848b12ce1bf9",
+   "identical_3_runs": true,
+   "wall_s": [
+    35.294,
+    35.584,
+    35.478
+   ],
+   "wall_median_s": 35.478,
+   "wall_spread_s": 0.29,
+   "members": {
+    "SM_Kpp_1.fbx": {
+     "official_status": "review",
+     "parity": true,
+     "distribution": {
+      "pairs": 52049,
+      "below_band": 0,
+      "in_band": 268,
+      "above_band": 51781
+     },
+     "bands": {
+      "below": {
+       "cross_object": 0,
+       "inter_piece": 0,
+       "intra_piece": 0
+      },
+      "in": {
+       "cross_object": 268,
+       "inter_piece": 0,
+       "intra_piece": 0
+      },
+      "above": {
+       "cross_object": 6009,
+       "inter_piece": 12370,
+       "intra_piece": 33402
+      }
+     },
+     "below_lt_1mm": {
+      "cross_object": 0,
+      "inter_piece": 0,
+      "intra_piece": 0
+     },
+     "below_by_object_pair": {},
+     "left_after_best_per_piece": 0,
+     "left_after_best_per_mesh": 0,
+     "pieces": {
+      "SM_Kpp_1_Main": 20,
+      "SM_Kpp_1_MainGlass": 42
+     },
+     "not_measured": null,
+     "skipped": null,
+     "W1_same_mesh": {
+      "host": "SM_Kpp_1_Main",
+      "copied_polygons": 14824,
+      "shift_m": 0.003,
+      "below": {
+       "cross_object": 0,
+       "inter_piece": 0,
+       "intra_piece": 26893
+      },
+      "delta_below": {
+       "cross_object": 0,
+       "inter_piece": 0,
+       "intra_piece": 26893
+      },
+      "delta_all": {
+       "cross_object": 6069,
+       "inter_piece": 8302,
+       "intra_piece": 151736
+      }
+     },
+     "W2_own_mesh": {
+      "host": "SM_Kpp_1_Main",
+      "copied_polygons": 14824,
+      "shift_m": 0.003,
+      "below": {
+       "cross_object": 26893,
+       "inter_piece": 0,
+       "intra_piece": 0
+      },
+      "delta_below": {
+       "cross_object": 26893,
+       "inter_piece": 0,
+       "intra_piece": 0
+      },
+      "delta_all": {
+       "cross_object": 133005,
+       "inter_piece": 0,
+       "intra_piece": 33102
+      }
+     },
+     "r197_official_below": 0
+    }
+   }
+  },
+  "elv": {
+   "zip_sha256": "23aac6a5f42579e8d30ce64dcaab275f2cfabf16b51aa5141d7f6a75113b2dc9",
+   "identical_3_runs": true,
+   "wall_s": [
+    222.934,
+    222.879,
+    221.735
+   ],
+   "wall_median_s": 222.879,
+   "wall_spread_s": 1.199,
+   "members": {
+    "SM_Elevatornaya_1.fbx": {
+     "official_status": "fail",
+     "parity": true,
+     "distribution": {
+      "pairs": 678119,
+      "below_band": 46,
+      "in_band": 8816,
+      "above_band": 669257
+     },
+     "bands": {
+      "below": {
+       "cross_object": 42,
+       "inter_piece": 4,
+       "intra_piece": 0
+      },
+      "in": {
+       "cross_object": 1616,
+       "inter_piece": 7188,
+       "intra_piece": 12
+      },
+      "above": {
+       "cross_object": 18209,
+       "inter_piece": 575938,
+       "intra_piece": 75110
+      }
+     },
+     "below_lt_1mm": {
+      "cross_object": 6,
+      "inter_piece": 0,
+      "intra_piece": 0
+     },
+     "below_by_object_pair": {
+      "SM_Elevatornaya_1_Main / SM_Elevatornaya_1_MainGlass": 42,
+      "SM_Elevatornaya_1_Main / SM_Elevatornaya_1_Main": 4
+     },
+     "left_after_best_per_piece": 46,
+     "left_after_best_per_mesh": 42,
+     "pieces": {
+      "SM_Elevatornaya_1_Main": 1211,
+      "SM_Elevatornaya_1_MainGlass": 462
+     },
+     "not_measured": null,
+     "skipped": null,
+     "W1_same_mesh": {
+      "host": "SM_Elevatornaya_1_Main",
+      "copied_polygons": 28882,
+      "shift_m": 0.003,
+      "below": {
+       "cross_object": 42,
+       "inter_piece": 8,
+       "intra_piece": 60153
+      },
+      "delta_below": {
+       "cross_object": 0,
+       "inter_piece": 4,
+       "intra_piece": 60153
+      },
+      "delta_all": {
+       "cross_object": 7837,
+       "inter_piece": 234489,
+       "intra_piece": 312060
+      }
+     },
+     "W2_own_mesh": {
+      "host": "SM_Elevatornaya_1_Main",
+      "copied_polygons": 28882,
+      "shift_m": 0.003,
+      "below": {
+       "cross_object": 60199,
+       "inter_piece": 4,
+       "intra_piece": 0
+      },
+      "delta_below": {
+       "cross_object": 60157,
+       "inter_piece": 0,
+       "intra_piece": 0
+      },
+      "delta_all": {
+       "cross_object": 490208,
+       "inter_piece": 0,
+       "intra_piece": 64177
+      }
+     },
+     "r197_official_below": 46
+    },
+    "SM_Elevatornaya_1_Light.fbx": {
+     "official_status": null,
+     "parity": null,
+     "distribution": null,
+     "bands": null,
+     "below_lt_1mm": null,
+     "below_by_object_pair": null,
+     "left_after_best_per_piece": null,
+     "left_after_best_per_mesh": null,
+     "pieces": null,
+     "not_measured": null,
+     "skipped": "light FBX: official clearance is not run for role 'light'",
+     "r197_official_below": 0
+    }
+   }
+  },
+  "ac08npm": {
+   "zip_sha256": "8f0cb8b7e922850eab15198d0bd40cf2ca1e2bfed12e9c4912173b4aef565ab3",
+   "identical_3_runs": true,
+   "wall_s": [
+    1.574,
+    1.576,
+    1.531
+   ],
+   "wall_median_s": 1.574,
+   "wall_spread_s": 0.045,
+   "members": {
+    "0000_Nku_1_01.fbx": {
+     "official_status": "review",
+     "parity": true,
+     "distribution": {
+      "pairs": 171,
+      "below_band": 0,
+      "in_band": 12,
+      "above_band": 159
+     },
+     "bands": {
+      "below": {
+       "cross_object": 0,
+       "inter_piece": 0,
+       "intra_piece": 0
+      },
+      "in": {
+       "cross_object": 0,
+       "inter_piece": 12,
+       "intra_piece": 0
+      },
+      "above": {
+       "cross_object": 0,
+       "inter_piece": 75,
+       "intra_piece": 84
+      }
+     },
+     "below_lt_1mm": {
+      "cross_object": 0,
+      "inter_piece": 0,
+      "intra_piece": 0
+     },
+     "below_by_object_pair": {},
+     "left_after_best_per_piece": 0,
+     "left_after_best_per_mesh": 0,
+     "pieces": {
+      "SM_Nku_1_001_Main": 3
+     },
+     "not_measured": null,
+     "skipped": null,
+     "W1_same_mesh": {
+      "host": "SM_Nku_1_001_Main",
+      "copied_polygons": 324,
+      "shift_m": 0.003,
+      "below": {
+       "cross_object": 0,
+       "inter_piece": 0,
+       "intra_piece": 695
+      },
+      "delta_below": {
+       "cross_object": 0,
+       "inter_piece": 0,
+       "intra_piece": 695
+      },
+      "delta_all": {
+       "cross_object": 0,
+       "inter_piece": 62,
+       "intra_piece": 1102
+      }
+     },
+     "W2_own_mesh": {
+      "host": "SM_Nku_1_001_Main",
+      "copied_polygons": 324,
+      "shift_m": 0.003,
+      "below": {
+       "cross_object": 695,
+       "inter_piece": 0,
+       "intra_piece": 0
+      },
+      "delta_below": {
+       "cross_object": 695,
+       "inter_piece": 0,
+       "intra_piece": 0
+      },
+      "delta_all": {
+       "cross_object": 1080,
+       "inter_piece": 0,
+       "intra_piece": 84
+      }
+     },
+     "r197_official_below": 0
+    }
+   }
+  },
+  "ac08vpm": {
+   "zip_sha256": "2fe983791566477e297aeefa09f04a1b7d176312c3fce1a8c9f1cf26138013bb",
+   "identical_3_runs": true,
+   "wall_s": [
+    1.431,
+    1.536,
+    1.47
+   ],
+   "wall_median_s": 1.47,
+   "wall_spread_s": 0.105,
+   "members": {
+    "SM_Nku_1.fbx": {
+     "official_status": "review",
+     "parity": true,
+     "distribution": {
+      "pairs": 171,
+      "below_band": 0,
+      "in_band": 12,
+      "above_band": 159
+     },
+     "bands": {
+      "below": {
+       "cross_object": 0,
+       "inter_piece": 0,
+       "intra_piece": 0
+      },
+      "in": {
+       "cross_object": 0,
+       "inter_piece": 12,
+       "intra_piece": 0
+      },
+      "above": {
+       "cross_object": 0,
+       "inter_piece": 75,
+       "intra_piece": 84
+      }
+     },
+     "below_lt_1mm": {
+      "cross_object": 0,
+      "inter_piece": 0,
+      "intra_piece": 0
+     },
+     "below_by_object_pair": {},
+     "left_after_best_per_piece": 0,
+     "left_after_best_per_mesh": 0,
+     "pieces": {
+      "SM_Nku_1_Main": 3
+     },
+     "not_measured": null,
+     "skipped": null,
+     "W1_same_mesh": {
+      "host": "SM_Nku_1_Main",
+      "copied_polygons": 324,
+      "shift_m": 0.003,
+      "below": {
+       "cross_object": 0,
+       "inter_piece": 0,
+       "intra_piece": 695
+      },
+      "delta_below": {
+       "cross_object": 0,
+       "inter_piece": 0,
+       "intra_piece": 695
+      },
+      "delta_all": {
+       "cross_object": 0,
+       "inter_piece": 62,
+       "intra_piece": 1102
+      }
+     },
+     "W2_own_mesh": {
+      "host": "SM_Nku_1_Main",
+      "copied_polygons": 324,
+      "shift_m": 0.003,
+      "below": {
+       "cross_object": 695,
+       "inter_piece": 0,
+       "intra_piece": 0
+      },
+      "delta_below": {
+       "cross_object": 695,
+       "inter_piece": 0,
+       "intra_piece": 0
+      },
+      "delta_all": {
+       "cross_object": 1080,
+       "inter_piece": 0,
+       "intra_piece": 84
+      }
+     },
+     "r197_official_below": 0
+    }
+   }
+  }
+ },
+ "stops": []
+}

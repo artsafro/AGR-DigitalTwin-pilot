@@ -319,4 +319,81 @@ Forbidden: changing any validator, tolerance, band, limit or standard;
 writing to fixtures; counting `review`/`not_run` as pass; re-tuning the piece
 tolerance after seeing results.
 
+## Round 199 — observed result
+
+**Кратко (для Артёма).** Второй провал V004 — «co-directional clearance»
+(сонаправленные перекрывающиеся грани ближе 5 мм; порог 0 пар) — на сданных
+архивах есть в двух FBX: KPP1 NPM Ground (406 пар) и ЭЛВ VPM (46 пар). Ни одной
+из этих пар нет **внутри** одного куска: KPP1 — 406/406 между отдельными
+кусками одного меша (GroundEl 387, Ground 19; 92 из них совпадают в одной
+плоскости, d < 1 мм), ЭЛВ — 42 пары между мешами `Main` и `MainGlass` (стекло
+в плоскости рамы, 6 при d < 1 мм) и 4 пары между кусками `Main`. Значит общий
+шаг «починить каждый кусок» эту проверку не проходит нигде (остаётся 406 и
+46). Шаг, правящий один меш целиком (развести куски на ≥ 5 мм), в принципе
+мог бы закрыть KPP1 (останется 0), но это изменение геометрии принятого
+Ground ([D313] уже принял эти 406 пар); у ЭЛВ останется 42 пары стекло/рама —
+это вопрос сборки (на сколько стекло отстоит от рамы), решение за Артёмом.
+Гипотеза H199 **подтверждена**; принятые файлы не тронуты, кода в продукт нет.
+
+H199 **confirmed** (receipt `receipt_r199.json`, `stops: []`). Three fresh
+runs per archive (fresh official readback each), counts identical 5/5
+archives; median wall (spread) KPP1 NPM 228.0 s (1.7), KPP1 VPM 35.5 s (0.3),
+ELV 222.9 s (1.2), AC08 NPM 1.57 s (0.05), AC08 VPM 1.47 s (0.11). Parity 6/6
+non-light FBX: the unchanged `_clearance_finding` status and below/in/above
+counts equal the recomputed split, and the below-band counts equal the
+round-197 official `--scene` JSON (406, 46, 0, 0, 0, 0). Primary number
+unchanged from round 197 (failed V001–V007 2/1/1/1/2, median 1): no candidate.
+
+| FBX (official clearance) | Below 5 mm | cross_object | inter_piece | intra_piece | Left after best per-piece fix | Left after best per-mesh fix |
+|---|---:|---:|---:|---:|---:|---:|
+| KPP1 NPM `0000_Kpp_1_Ground.fbx` (fail) | 406 | 0 | 406 (GroundEl 387, Ground 19; 92 at d < 1 mm) | 0 | 406 (fail) | 0 |
+| ELV VPM `SM_Elevatornaya_1.fbx` (fail) | 46 | 42 (Main / MainGlass; 6 at d < 1 mm) | 4 (Main) | 0 | 46 (fail) | 42 (fail) |
+| KPP1 NPM `_01`, KPP1 VPM, AC08 NPM, AC08 VPM (review, pass controls) | 0 | 0 | 0 | 0 | 0 | 0 |
+
+Accepted controls exercised: the classifier ran on their in-band and
+above-band pairs too (KPP1 Main in band 268 cross_object, above 6 009 / 12 370
+/ 33 402; AC08 in band 12 inter_piece), and below band stayed 0.
+Witnesses (in memory, +3 mm copy of the largest component of the biggest
+mesh). W2 (copy as its own mesh): below-band `cross_object` rose on 6/6 FBX
+(+26 893 KPP1 Main, +329 KPP1 Flora, +60 157 ELV Main, +695 AC08), the other
+two classes unchanged on 6/6 — as frozen. W1 (copy inside the same mesh):
+expected direction on KPP1 Ground (Flora host, `inter_piece` +329, others
+unchanged); on the four OKS-Main hosts the copy was linked to the original by
+the 0.002 m single-linkage piece rule, so its pairs counted as `intra_piece`
+(+26 893 / +60 153 / +695) — the same effect round 197 recorded; recorded, not
+re-tuned. That rule can only move pairs from inter to intra, so the 0
+`intra_piece` on both failing FBX is exact and the per-piece bound is a lower
+bound. Not measured: a real intra-piece below-band pair on a package (none
+exists; covered by the unit test), the light FBX (`SM_Elevatornaya_1_Light`,
+official clearance not run for role `light`), pixel diff and vertex move (0
+by construction), V001/V003/V006, Staropetrovskiy, Sokolniki (#2001 open).
+
+Recommendation for the shared package-fix step: extend the round-197
+report-only `agr` step with this split — per failing FBX print below-band
+pairs by `cross_object / inter_piece / intra_piece`, the object pairs and the
+two bounds, and stop before any repair when the per-piece bound is > 0 (here
+always). Do **not** build an automatic «move pieces apart» repair: on the only
+case it could close (KPP1 Ground) it edits accepted Ground geometry that
+[D313] already accepted, and the ELV glass/frame case needs a user rule for
+the glass offset from the frame. Question for Artem (not a validator change):
+should glass that lies in the frame plane (< 5 mm, ELV 42 pairs) be pushed
+to ≥ 5 mm in production, or accepted per package like [D313]?
+
+Replay (fixtures local or from the round-197 Drive set, hashes in the
+contract table): `bash docs/research/autoresearch-delivery-package/series_r199.sh`
+(writes `C:/x/ar199/split_<tag>_r<1-3>.json`, 15 runs, ≈ 25 min), then
+`python docs/research/autoresearch-delivery-package/receipt_r199.py C:/x/ar199
+<out.json>`. Single archive: `uv run --offline --locked python
+docs/research/autoresearch-delivery-package/clearance_split.py <zip>
+{npm,vpm} <out.json> --inject`. Evidence: `G:/Мой диск/AGR-evidence/199-v004-clearance-split/`
+(32 files, SHA256SUMS.txt `f3d402d2b10e953ff664ea0690c4757da178c6d115ac01f61960fbc362472e23`).
+Receipt `receipt_r199.json` SHA-256 `d189ccee5d0756c8d6cad5328c5d47424a8de38607cd685138c5705d44a30e1b`,
+script hashes inside. Attempt log: one attempt, no repair attempts needed.
+
+Affected tests (round 199): `uv run --offline --locked pytest -q -o addopts=''
+docs/research/autoresearch-delivery-package/test_clearance_split.py
+docs/research/autoresearch-delivery-package/test_run.py tests/qa/test_clearance.py
+-m 'not blender and not max'` — 79 passed, 1 deselected (5 new harness tests,
+written with the script, not run RED first; no product code changed).
+
 Full suite: deferred to merge batch (rule 68)
