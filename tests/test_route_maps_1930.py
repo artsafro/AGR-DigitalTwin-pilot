@@ -225,6 +225,11 @@ def test_ground_atlas_maps_distinguish_lineage_from_shared_route():
     assert anchor is not None
     path, number = anchor.groups()
     assert '"unwrap-atlas":' in _src(path).splitlines()[int(number) - 1]
+    rows = [line for line in _src("docs/architecture/ground-route-owners.md").splitlines()
+            if f"[{duplicate['at']}]" in line]
+    row, = rows
+    assert f"подсказка agr unwrap-atlas в {path}:{number}, не исполняемый алиас" in row
+    assert "| live-bypass |" in row
 
 
 def test_ground_dcc_map_limits_isolation_to_diagram_and_freshness_to_declared_outputs():
