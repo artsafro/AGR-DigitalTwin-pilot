@@ -32,6 +32,46 @@ def test_two_views_for_every_route():
         assert "Живые обходы" in files[table]
 
 
+def _ground_route_captions():
+    routes, maps = route_map.load_routes(ROOT), route_map.load_context_maps(ROOT)
+    events = routes["ground-route"]
+    detail = route_map.route_board(events, maps["contexts"])
+    compact = route_map.short_route_board(events, maps["ground-contexts"], maps)
+    return events, [
+        [" ".join(el["text"].split()) for el in board.elements if el["type"] == "text"]
+        for board in (detail, compact)
+    ]
+
+
+def test_2012_zero_is_project_input_and_obj_check_is_post_build():
+    events, (detail, compact) = _ground_route_captions()
+    aliases = {"agr zero", "dt ground zero"}
+    assert {
+        s["id"]: aliases & set(s.get("commands", ()))
+        for s in events["stages"] if aliases.intersection(s.get("commands", ()))
+    } == {"relief": aliases}
+    intake = next(c for c in compact if "Сверить покрытия с легендой" in c)
+    assert "из проекта" in intake and "уточнить" in intake
+    assert all(alias not in intake for alias in aliases)
+    for captions in (detail, compact):
+        check = next((c for c in captions if "spec.zero" in c), "")
+        for fragment in (*sorted(aliases), "спроецирован", "OBJ", "по заданному нулю", "источник", "не сверяет", "spec.zero"):
+            assert fragment in check
+    detailed_check = next(c for c in detail if "spec.zero" in c)
+    assert all(flag in detailed_check
+               for flag in ("--obj", "--project-zero-m", "--zero-source"))
+
+
+def test_2012_flat_uv_outputs_do_not_certify_relief_uv():
+    _, (detail, compact) = _ground_route_captions()
+    assert any("бесшовные UV-острова до проекции" in c for c in detail)
+    for captions in (detail, compact):
+        outputs = next((c for c in captions if "ground-flat.obj" in c and "промежуточный" in c), "")
+        assert all(fragment in outputs for fragment in ("UV", ".mtl", "diffuse PNG", "только при materials"))
+        limit = next((c for c in captions if "stages.textures" in c), "")
+        assert all(fragment in limit for fragment in ("независимо", "не доказывает", "перенос UV", "атласа НПМ"))
+
+
 @pytest.mark.parametrize("name", list(route_map.route_events()))
 def test_all_arrows_bind_steps_or_artifacts_never_pink_lists(name):
     events = route_map.load_routes(ROOT)[name]
