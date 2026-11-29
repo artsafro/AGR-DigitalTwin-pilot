@@ -248,3 +248,13 @@ counter's own broad phase — > 6 min on KPP1 NPM, no output, killed; cannot
 share the readback's BVH candidates; (2) first Blender series mislabelled the
 bound (`best_component_local_total` = duplicates + intra); fixed, whole series
 re-run, only the re-run is reported.
+
+Affected tests (round 197): `uv run --offline --locked pytest -q -o addopts=''
+docs/research/autoresearch-delivery-package/test_run.py tests/qa/test_topology.py
+-m 'not blender and not max'` — 186 passed (3 new harness tests: refuse-existing
+output ×2, two sunk boxes = inter-only crossings; written with the scripts, not
+run RED first). No product code changed. Repository guards:
+`PYTEST_ADDOPTS='--basetemp=C:/x/ar197-guards' bash
+C:/Users/artsafro/hermes_kanban/scripts/repo_guards.sh` — GREEN, 581 passed.
+
+Full suite: deferred to merge batch (rule 68)
