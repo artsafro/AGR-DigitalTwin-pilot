@@ -112,34 +112,38 @@ def test_export_skirt_check_pass_and_short_and_missing(tmp_path):
     assert none["status"] == "fail" and none["gaps"][0]["reason"] == "no skirt wall"
 
 
-def test_export_skirt_check_exactly_at_threshold_passes_and_just_below_fails(tmp_path):
-    at = gs.skirt_check_export(_write(tmp_path, gc.add_skirt(_flat_one(), 1.0), "a.obj"), 1.0)
+@pytest.mark.parametrize("rings", ["all", "outer"])
+def test_export_skirt_check_exactly_at_threshold_passes_and_just_below_fails(tmp_path, rings):
+    at = gs.skirt_check_export(_write(tmp_path, gc.add_skirt(_flat_one(), 1.0), "a.obj"), 1.0, rings=rings)
     assert at["status"] == "pass"
     m = gc.add_skirt(_flat_one(), 1.0)
     m.verts[m.verts[:, 2] < -0.5, 2] = -0.999
-    assert gs.skirt_check_export(_write(tmp_path, m, "b.obj"), 1.0)["status"] == "fail"
+    assert gs.skirt_check_export(_write(tmp_path, m, "b.obj"), 1.0, rings=rings)["status"] == "fail"
 
 
-def test_export_skirt_check_fail_closed(tmp_path):
-    empty = tmp_path / "e.obj"
-    empty.write_text("# nothing\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="no faces"):
-        gs.skirt_check_export(empty, 1.0)
-    nan = tmp_path / "n.obj"
-    nan.write_text("v 0 0 nan\nv 1 0 0\nv 0 1 0\nf 1 2 3\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="finite"):
-        gs.skirt_check_export(nan, 1.0)
+@pytest.mark.parametrize("rings", ["all", "outer"])
+def test_export_skirt_check_fail_closed(tmp_path, rings):
+    p = tmp_path / "bad.obj"
+    verts = "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\n"
+    for obj, error in [("# nothing\n", "no faces"), (verts + "f 1 2\n", "non-triangle"),
+                       (verts + "f 1 2 3 4\n", "non-triangle"),
+                       *((f"v 0 0 {z}\n" + verts + "f 2 3 4\n", "finite") for z in ("nan", "inf"))]:
+        p.write_text(obj, encoding="utf-8")
+        with pytest.raises(ValueError, match=error):
+            gs.skirt_check_export(p, 1.0, rings=rings)
+    good = _write(tmp_path, gc.add_skirt(_flat_one(), 1.0))
     for bad in (0.0, -1.0, float("nan"), float("inf")):
         with pytest.raises(ValueError):
-            gs.skirt_check_export(_write(tmp_path, gc.add_skirt(_flat_one(), 1.0), "x.obj"), bad)
+            gs.skirt_check_export(good, bad, rings=rings)
 
 
-def test_export_skirt_check_rejects_downward_top(tmp_path):
+@pytest.mark.parametrize("rings", ["all", "outer"])
+def test_export_skirt_check_rejects_downward_top(tmp_path, rings):
     """A flipped top (normal down) is not a Ground top: every edge is then unclassified -> fail, not pass."""
     p = tmp_path / "flip.obj"
     p.write_text("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 3 2\n", encoding="utf-8")
-    r = gs.skirt_check_export(p, 1.0)
-    assert r["status"] == "fail" and r["top_faces"] == 0
+    r = gs.skirt_check_export(p, 1.0, rings=rings)
+    assert r["status"] == "fail" and r["top_faces"] == r["outer_edges"] == 0
 
 
 def test_export_skirt_check_layered_inset_rim_is_not_perimeter(tmp_path):
@@ -379,6 +383,78 @@ def test_cli_adapter_shared_builds_xview_zero_and_skirt(tmp_path):
     assert rep["xview"]["passed"] and (rep["xview"]["vertex_pairs"], rep["xview"]["face_pairs"]) == (0, 0)
     assert rep["stages"]["surfaces"]["mode"] == "shared"
     assert (a.read_bytes(), s.read_bytes()) == before  # inputs untouched
+
+
+@pytest.mark.parametrize("case", ["hole", "short", *(
+    f"gap-{part}-{side}" for part in ("main", "island") for side in ("west", "east", "south", "north")
+)])
+def test_cli_export_skirt_measures_only_exteriors(tmp_path, monkeypatch, case):
+    import json
+    from dataclasses import replace
+
+    from shapely.geometry import mapping
+
+    main, hole, island = box(0, 0, 18, 18), box(6, 6, 9, 9), box(24, 0, 27, 3)
+    boundary = unary_union([main, island])
+    surface = unary_union([main.difference(hole), island])
+    adapter = tmp_path / "adapter.json"
+    adapter.write_text(json.dumps({
+        "boundary": mapping(boundary), "coverings": {"base": {"geometry": mapping(surface)}},
+        "elevations": [{"x": x, "y": y, "z": z} for x, y, z in _relief(30, 20)],
+    }), encoding="utf-8")
+    spec = _adapter_spec(tmp_path, adapter, adapter_empty=[], covers=[{
+        "id": 1, "name": "Base", "adapter_keys": ["base"], "colour": [1, 2, 3], "colour_reason": "synthetic",
+    }], params={"origin_xy": [0, 0], "cell": 3.0, "surfaces": "shared",
+                "footprint_min_area": 1.0, "skirt_m": 1.25})
+    write_obj = gs.write_obj
+
+    def write_export_variant(path, mesh, *args):
+        # Edit only the exported mesh, leaving the real build and its in-memory checks intact.
+        if path.name == "SM_SYN_Ground.obj":
+            x, y = mesh.verts[mesh.faces, :2].mean(axis=1).T
+            skirt = mesh.level == -1
+            inner = skirt & (x >= 6) & (x <= 9) & (y >= 6) & (y <= 9)
+            assert inner.sum() == 8  # two wall triangles per courtyard edge
+            keep = ~inner
+            if case.startswith("gap-"):
+                _, part, side = case.split("-")
+                x0, y0, x1, y1 = (main if part == "main" else island).bounds
+                segment = {"west": np.isclose(x, x0) & (y < y0 + 3),
+                           "east": np.isclose(x, x1) & (y < y0 + 3),
+                           "south": np.isclose(y, y0) & (x < x0 + 3),
+                           "north": np.isclose(y, y1) & (x < x0 + 3)}[side]
+                gap = skirt & segment
+                assert gap.sum() == 2
+                keep &= ~gap
+            verts = mesh.verts.copy()
+            if case == "short":
+                bottom = np.setdiff1d(mesh.faces[skirt & (x >= 24)], mesh.faces[~skirt])
+                assert len(bottom) == 4
+                verts[bottom, 2] += 0.25
+            mesh = replace(mesh, verts=verts, faces=mesh.faces[keep], level=mesh.level[keep],
+                           slot=[slot for slot, retain in zip(mesh.slot, keep) if retain], uv=mesh.uv[keep])
+        write_obj(path, mesh, *args)
+
+    monkeypatch.setattr(gs, "write_obj", write_export_variant)
+    out = tmp_path / "out"
+    rc = _cli().main([str(spec), str(out)])
+    report = json.loads((out / "ground-report.json").read_text(encoding="utf-8"))
+    check = report["skirt_export_check"]
+    expected = {"hole": (0, "pass", 0, 1.25), "short": (1, "fail", 4, 1.0)}
+    assert (rc, check["status"], check["gap_count"], check["min_drop_m"]) == expected.get(
+        case, (1, "fail", 1, 0.0)
+    ), check
+    assert check["rings"] == "outer" and check["outer_edges"] == 28 and check["drop_required_m"] == 1.25
+    failures = report["geometry_failures"]
+    assert len(failures) == rc and all(f.startswith("export skirt:") for f in failures), failures
+    if case == "hole":
+        diag = gs.skirt_check_export(out / "SM_SYN_Ground.obj", 1.25, rings="all")
+        assert (diag["status"], diag["outer_edges"], diag["gap_count"]) == ("fail", 32, 4)
+        assert all(6 <= x <= 9 and 6 <= y <= 9 for x, y in (g["xy"] for g in diag["gaps"]))
+    elif case == "short":
+        assert all(g["xy"][0] >= 24 and g["reason"] == "drop < 1.25 m" for g in check["gaps"])
+    else:
+        assert check["gaps"][0]["reason"] == "no skirt wall"
 
 
 @pytest.mark.parametrize("case", ["unmapped", "twice", "empty_not_empty", "no_colour", "both_sources", "out_is_input"])
