@@ -12,7 +12,12 @@ GeoJSON follows reg App.3 (p.51-55): literal ObjectFeature, exact key order;
 unknown OKS values stay "" / null and are listed as blockers in <zip>.delivery.json, never invented
 (conflicts #2). --no-geojson (user decision 2026-10-07 [D224]): ZIP holds FBX + PNG only; --object is then optional.
 object.json: {"name": str, "placement": Placement, "glasses": {material: {...}} (optional, default: the KPP1
-clear-glass proposal)}. The ZIP and <zip>.delivery.json must not exist yet (new version, no overwrite).
+clear-glass proposal)}. For Ground GeoJSON, add "parcel_area": {"value": 6.4882, "unit": "ha",
+"source": "parcel schedule, row 1"} (synthetic example). Supply the whole project parcel's sourced area as a
+positive JSON number in hectares with at most four decimal places [D223, D367], not an exported mesh area.
+Missing parcel_area leaves ZU_area blocked; invalid values are refused. No conversion or rounding is performed.
+The delivery report records the supplied value, unit and source only when carried into GeoJSON.
+The ZIP and <zip>.delivery.json must not exist yet (new version, no overwrite).
 Ground VPM also reserves ground-udim.json and ground-udim.md next to the ZIP; use a separate output
 directory per Ground package. The tables come from the packed FBX and map names, not input tables.
 The Ground FBX helper's SM_<A>.fbx.placement.json / .derivation.json stay beside the FBX, outside the ZIP, and an
@@ -28,6 +33,7 @@ import stat
 import sys
 import zipfile
 from contextlib import ExitStack
+from decimal import Decimal
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -53,15 +59,61 @@ def unique_object(pairs):
     return obj
 
 
-def load_object(path):
+class _InputFloat(float):
+    """Keep the JSON number token so area precision can be checked before float rounding."""
+
+    token: str
+
+    def __new__(cls, token: str):
+        result = super().__new__(cls, token)
+        result.token = token
+        return result
+
+
+def _ground_parcel_area(record):
+    label = 'ZU_area (parcel_area)'
+    keys = {'value', 'unit', 'source'}
+    if not isinstance(record, dict):
+        raise ValueError(f'{label}: expected an object with value, unit and source')
+    if record.keys() != keys:
+        raise ValueError(f'{label}: missing keys {sorted(keys - record.keys())}, '
+                         f'unknown keys {sorted(record.keys() - keys)}')
+    if record['unit'] != 'ha':
+        raise ValueError(f'{label}: unit must be explicitly "ha" (hectares)')
+    if not isinstance(record['source'], str) or not record['source'].strip():
+        raise ValueError(f'{label}: source must be a non-empty reference to the project parcel area')
+
+    raw = record['value']
+    value = float(raw) if isinstance(raw, _InputFloat) else raw
+    for _, problem in package_core.property_findings({'ZU_area': value}, ground=True):
+        if problem.startswith('ZU_area '):  # only this property is supplied by the new input
+            raise ValueError(problem)
+    if value <= 0:
+        raise ValueError(f'{label}: area must be positive for a new Ground package')
+    if isinstance(raw, _InputFloat):
+        exact = Decimal(raw.token)
+        _, digits, exponent = exact.as_tuple()
+        if isinstance(exponent, int) and exponent < -4 and any(digits[exponent + 4:]):
+            raise ValueError(f'{label}: at most four decimal places in hectares are allowed')
+        if Decimal(str(value)) != exact:
+            raise ValueError(f'{label}: area cannot be written as a JSON number without changing its value')
+    return {**record, 'value': value}
+
+
+def load_object(path, *, ground=False, no_geojson=False):
     try:
-        obj = json.load(open(path, encoding="utf-8"), object_pairs_hook=unique_object)
+        with open(path, encoding="utf-8") as fh:
+            obj = json.load(fh, object_pairs_hook=unique_object,
+                            parse_float=_InputFloat if ground and not no_geojson else None)
     except ValueError as exc:
         raise ValueError(f"object {path}: {exc}") from exc
     for key in ("name", "placement"):
         if key not in obj:
             raise ValueError(f"object {path}: missing {key!r}")
-    unknown = set(obj) - {"name", "placement", "glasses", "source"}
+    allowed = {"name", "placement", "glasses", "source"}
+    if ground:
+        allowed.add("parcel_area")
+    unknown = set(obj) - allowed
     if unknown:
         raise ValueError(f"object {path}: unknown keys {sorted(unknown)}")
     from dt_ai.core.models import Placement
@@ -71,6 +123,8 @@ def load_object(path):
         raise ValueError(f"object {path}: placement: {exc}") from exc
     if not isinstance(obj["name"], str) or not obj["name"].strip():
         raise ValueError(f"object {path}: empty name")
+    if ground and not no_geojson and 'parcel_area' in obj:
+        obj['parcel_area'] = _ground_parcel_area(obj['parcel_area'])
     return obj
 
 
@@ -92,7 +146,8 @@ def main(argv=None):
     ap.add_argument("package_dir")
     ap.add_argument("textures_dir")
     ap.add_argument('--meta', help='explicit export metadata (required when several exporter sidecars exist)')
-    ap.add_argument("--object", help="object.json with name, placement, glasses (required unless --no-geojson)")
+    ap.add_argument("--object", help="object.json with name, placement and optional glasses / Ground parcel_area "
+                                    "(required unless --no-geojson)")
     ap.add_argument("--no-geojson", action="store_true")
     ap.add_argument("--deferred-note", default=DEFAULT_NOTE, help="delivery report blocker text with --no-geojson")
     a = ap.parse_args(argv)
@@ -122,7 +177,8 @@ def main(argv=None):
         raise ValueError(f"--no-geojson but {gpath} exists; it would be packed (remove it or drop --no-geojson)")
     if os.path.realpath(tex) == os.path.realpath(pkg):
         raise ValueError("textures_dir aliases package_dir")
-    obj = load_object(a.object) if a.object else None
+    obj = load_object(a.object, ground=bool(udim), no_geojson=a.no_geojson) if a.object else None
+    area = obj.get('parcel_area') if obj is not None and not a.no_geojson else None
     heights = obj["placement"].heights(meta["h_otn_model_max_z_m"]) if not a.no_geojson else None
 
     pngs = []
@@ -180,7 +236,8 @@ def main(argv=None):
             props = {
                 "address": "", "okrug": "", "rajon": "",
                 "name": obj["name"],
-                "developer": "", "designer": "", "cadNum": "", "FNO_code": "", "FNO_name": "", "ZU_area": "",
+                "developer": "", "designer": "", "cadNum": "", "FNO_code": "", "FNO_name": "",
+                "ZU_area": area['value'] if area is not None else "",
                 **heights,
                 "s_obsh": "", "s_naz": "", "s_podz": "", "spp_gns": "", "act_AGR": "",
                 "imageBase64": img, "other": "",
@@ -210,6 +267,8 @@ def main(argv=None):
                   "address_placeholder": A}
         if skipped_tables:
             report['skipped'] = skipped_tables
+        if area is not None:
+            report['parcel_area'] = area
         if props is not None:
             report['placement'] = obj['placement'].model_dump(mode='json')
             if obj['placement'].height_system == 'unknown':

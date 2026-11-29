@@ -193,7 +193,7 @@ def _ground_area_inputs(tmp_path):
     return args, obj, data
 
 
-@pytest.mark.parametrize('value', [6.4882, 1, 0.0001, 1.234, 0.25, 9.1, None])
+@pytest.mark.parametrize('value', [6.4882, 0.0001, None, *(1.0 + 10 ** -n for n in range(5))])
 def test_ground_parcel_area_reaches_zip_and_v011(tmp_path, value):
     from twinqa.geojson import geojson_findings
     from twinqa.profiles import load_profiles
@@ -220,6 +220,14 @@ def test_ground_parcel_area_reaches_zip_and_v011(tmp_path, value):
     assert report['passed'] is False and report['status'] == 'packaged_not_validated'
     print(json.dumps({'ZU_area': props['ZU_area'], 'evidence': report.get('parcel_area'),
                       'V011 failures': sorted(failures), 'status': report['status']}))
+    if value == 6.4882:
+        # A rejected replay must not rewrite or present a stale receipt as new output.
+        data['parcel_area']['value'] = 0
+        obj.write_text(json.dumps(data), encoding='utf-8')
+        before = {p: _sha(p) for p in tmp_path.rglob('*') if p.is_file()}
+        retry = subprocess.run([*args, '--object', str(obj)], capture_output=True, cwd=tmp_path)
+        assert retry.returncode != 0 and b'already exists' in retry.stderr and not retry.stdout
+        assert {p: _sha(p) for p in tmp_path.rglob('*') if p.is_file()} == before
 
 
 @pytest.mark.parametrize('patch', [
