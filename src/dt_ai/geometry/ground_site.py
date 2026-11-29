@@ -702,21 +702,31 @@ def read_mtl(path: Path) -> dict:
     return out
 
 
-def write_obj(path: Path, mesh: gc.Mesh, slots: list, prefix: str, origin: str, mtllib: str | None = None) -> None:
+def obj_material(prefix: str, slot: str) -> str:
+    """OBJ ``usemtl`` name of a cover slot, as ``write_obj`` writes it."""
+    return f"M_{prefix.removeprefix('SM_')}_{slot}"
+
+
+def _obj_face_order(mesh: gc.Mesh, slots: list) -> list[tuple[str, list[int]]]:
+    """``write_obj`` face order: (group name, mesh face indices sorted by slot order, then index) per group."""
     order = {s: i for i, s in enumerate(slots)}
+    groups = [("ground" if lv == 0 else f"ground_inset{lv}", mesh.level == lv)
+              for lv in sorted({int(v) for v in mesh.level if v >= 0})] + [("skirt", mesh.level < 0)]
+    return [(gname, sorted((int(i) for i in np.nonzero(mask)[0]), key=lambda i: (order[mesh.slot[i]], i)))
+            for gname, mask in groups]
+
+
+def write_obj(path: Path, mesh: gc.Mesh, slots: list, prefix: str, origin: str, mtllib: str | None = None) -> None:
     lines = [f"# {origin}"] + ([f"mtllib {mtllib}"] if mtllib else []) + [f"o {prefix}"]
     lines += [f"v {x:.6f} {y:.6f} {z:.6f}" for x, y, z in mesh.verts]
     vt = 1
-    groups = [("ground" if lv == 0 else f"ground_inset{lv}", mesh.level == lv)
-              for lv in sorted({int(v) for v in mesh.level if v >= 0})] + [("skirt", mesh.level < 0)]
-    for gname, mask in groups:
+    for gname, idx in _obj_face_order(mesh, slots):
         lines.append(f"g {gname}")
-        idx = sorted(np.nonzero(mask)[0], key=lambda i: (order[mesh.slot[i]], i))
         current = None
         for i in idx:
             if mesh.slot[i] != current:
                 current = mesh.slot[i]
-                lines.append(f"usemtl M_{prefix.removeprefix('SM_')}_{current}")
+                lines.append(f"usemtl {obj_material(prefix, current)}")
             for u, v in mesh.uv[i]:
                 lines.append(f"vt {u:.7f} {v:.7f}")
             f = mesh.faces[i] + 1
@@ -725,10 +735,10 @@ def write_obj(path: Path, mesh: gc.Mesh, slots: list, prefix: str, origin: str, 
     path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
-def read_obj(path: Path) -> dict:
-    """Readback of a written OBJ: vertices, per group Z, per material UDIM tiles, triangle count."""
-    verts, uvs, groups, tiles, tris = [], [], {}, {}, 0
-    group, mat = None, None
+def _obj_faces(path: Path, verts: list):
+    """Lazy OBJ face reader shared by ``read_obj`` and ``udim_seam_comparison``: appends ``v`` rows to ``verts``
+    and yields ``(group, material, vertex indices, corner UVs)`` per triangle in file order."""
+    uvs, group, mat = [], None, None
     for line in Path(path).read_text(encoding="utf-8").splitlines():
         head, _, rest = line.partition(" ")
         if head == "v":
@@ -740,15 +750,21 @@ def read_obj(path: Path) -> dict:
         elif head == "usemtl":
             mat = rest
         elif head == "f":
-            tris += 1
             corners = [c.split("/") for c in rest.split()]
             if len(corners) != 3:
                 raise ValueError(f"{path}: non-triangle face {rest!r}")
-            for vi, ti in corners:
-                groups.setdefault(group, set()).add(int(vi) - 1)
-            us = [uvs[int(ti) - 1] for _, ti in corners]
-            # UDIM owner: udimtile_core (via ground_cake); a face crossing its tile raises here
-            tiles.setdefault(mat, set()).add(gc._udimtile.face_tile(us, strict=True))
+            vis = [int(vi) - 1 for vi, _ in corners]
+            yield group, mat, vis, [uvs[int(ti) - 1] for _, ti in corners]
+
+
+def read_obj(path: Path) -> dict:
+    """Readback of a written OBJ: vertices, per group Z, per material UDIM tiles, triangle count."""
+    verts, groups, tiles, tris = [], {}, {}, 0
+    for group, mat, vis, us in _obj_faces(path, verts):
+        tris += 1
+        groups.setdefault(group, set()).update(vis)
+        # UDIM owner: udimtile_core (via ground_cake); a face crossing its tile raises here
+        tiles.setdefault(mat, set()).add(gc._udimtile.face_tile(us, strict=True))
     arr = np.array(verts, float)
     for v in arr.ravel():
         if not math.isfinite(v):
@@ -766,6 +782,123 @@ def read_obj(path: Path) -> dict:
             "z_values": {g: arr[sorted(ix), 2].tolist() for g, ix in groups.items()},
             "points": [(*arr[i].tolist(), lv) for i, lv in sorted(level_of.items())],
             "tiles": {m: sorted(t) for m, t in tiles.items()}}
+
+
+UDIM_SEAM_SCOPE = (
+    "#1948 diagnostic: the two existing UDIM classifiers on the final in-memory mesh (after the skirt, the input "
+    "of stages.textures) and on the saved final OBJ (the input of readback.tiles), same faces matched in write "
+    "order. Not a verdict: stages.textures, udim_assignment and readback.tiles keep their own results and this "
+    "section adds no geometry failure. Not compared with the flat stage.")
+UDIM_SEAM_CLASSIFIERS = {
+    "containment": "ground_cake.uv_tile_report (closed tile from floor(min UV + 1e-9); used by stages.textures)",
+    "centroid_strict": "udimtile_core.face_tile(strict=True, tol=FACE_TOL) (centroid tile, corners within tol; "
+                       "used by readback.tiles via read_obj)"}
+UDIM_SEAM_NOT_EVIDENCE = [
+    "FBX readback is a separate contract (tools/blender/ground_json_to_fbx.py readback, #1921); no FBX is read here",
+    "pre/post-relief UV parity: stages.relief.uv_parity stays not_measured; neither this comparison nor a tile "
+    "label proves parity",
+    "which classifier is the production authority at a tile seam (not decided, #1948)"]
+
+
+def _containment_label(uv3: np.ndarray):
+    one = gc.uv_tile_report(uv3[None])
+    if one["straddling"]:
+        return "straddling"
+    return "outside_udim_range" if one["outside_udim_range"] else one["tiles"][0]
+
+
+def _centroid_label(uv3):
+    try:
+        return gc._udimtile.face_tile([tuple(p) for p in np.asarray(uv3, float).tolist()], strict=True)
+    except gc._udimtile.UdimCrossTileError:
+        return "crossing"
+    except gc._udimtile.UdimDomainError:
+        return "outside_udim_domain"
+
+
+def _seam_facts(uv: np.ndarray, centroid: list) -> dict:
+    rep = gc.uv_tile_report(uv)
+    return {"containment": {k: rep[k] for k in ("triangles", "straddling", "outside_udim_range", "tiles")},
+            "centroid_strict": {"triangles": len(centroid), "crossing": centroid.count("crossing"),
+                                "outside_udim_domain": centroid.count("outside_udim_domain"),
+                                "tiles": sorted({c for c in centroid if isinstance(c, int)})}}
+
+
+def udim_seam_comparison(mesh: gc.Mesh, slots: list, prefix: str, obj_path: Path, examples: int = 10) -> dict:
+    """#1948: compare the existing UDIM classifiers on the in-memory mesh and on its written OBJ (diagnostic).
+
+    ``classifier_disagreement`` counts faces where ``containment`` and ``centroid_strict`` give a different tile
+    (a tile vs a rejection counts; two rejections agree) on the SAME basis; ``serialization_change`` counts faces
+    whose label of ONE classifier changes between the in-memory UV and the OBJ ``vt`` text. ``status`` is
+    ``agree`` / ``differs`` (never ``pass``), or ``not_available`` with a reason when the OBJ is missing, holds
+    non-finite UV, or is not the same surface (face count, write order, vertex indices or material names)."""
+    base = {"scope": UDIM_SEAM_SCOPE, "classifiers": UDIM_SEAM_CLASSIFIERS, "not_evidence_of": UDIM_SEAM_NOT_EVIDENCE,
+            "basis": {"in_memory": "final mesh after the skirt, float64 UV (stages.textures input)",
+                      "obj": f"{Path(obj_path).name} vt rows as written (%.7f) and parsed (readback.tiles input)"}}
+
+    def unavailable(reason):
+        return {**base, "status": "not_available", "reason": reason}
+    uv = np.asarray(mesh.uv, float).reshape(-1, 3, 2)
+    if not len(uv) or not len(uv) == len(mesh.faces) == len(mesh.slot):
+        return unavailable(f"in-memory mesh has {len(uv)} UV rows for {len(mesh.faces)} triangles: no evidence")
+    if not np.isfinite(uv).all():
+        return unavailable("non-finite in-memory UV")
+    if not Path(obj_path).is_file():
+        return unavailable(f"OBJ {obj_path} is missing")
+    unmapped = sorted(set(mesh.slot) - set(slots))
+    if unmapped:
+        return unavailable(f"in-memory slots {unmapped} are not in the OBJ slot order")
+    order = [i for _, idx in _obj_face_order(mesh, slots) for i in idx]
+    try:
+        faces = list(_obj_faces(obj_path, []))
+    except (ValueError, IndexError) as exc:
+        return unavailable(f"OBJ unreadable: {exc}")
+    if len(faces) != len(order):
+        return unavailable(f"OBJ has {len(faces)} triangles, the in-memory mesh {len(order)}: not the same surface")
+    obj_uv = np.array([us for *_, us in faces], float).reshape(-1, 3, 2) if faces else np.zeros((0, 3, 2))
+    if not np.isfinite(obj_uv).all():
+        return unavailable("non-finite OBJ UV")
+    for k, ((_, mat, vis, _), i) in enumerate(zip(faces, order)):
+        if mat != obj_material(prefix, mesh.slot[i]):
+            return unavailable(f"OBJ face {k + 1} material {mat!r} != {obj_material(prefix, mesh.slot[i])!r}")
+        if vis != [int(v) for v in mesh.faces[i]]:
+            return unavailable(f"OBJ face {k + 1} vertex indices {vis} != mesh face {i}: not the same surface")
+    mem_uv = uv[order]
+    labels = {b: {"containment": [_containment_label(a) for a in arr], "centroid_strict": [_centroid_label(a) for a in arr]}
+              for b, arr in (("in_memory", mem_uv), ("obj", obj_uv))}
+
+    def disagree(b, k):
+        a, c = labels[b]["containment"][k], labels[b]["centroid_strict"][k]
+        return (a if isinstance(a, int) else None) != (c if isinstance(c, int) else None)
+    by_mat: dict = {}
+    for k, i in enumerate(order):
+        by_mat.setdefault(obj_material(prefix, mesh.slot[i]), []).append(k)
+    by_material = {m: {"slot": mesh.slot[order[ks[0]]], **{
+        b: _seam_facts(arr[ks], [labels[b]["centroid_strict"][k] for k in ks])
+        for b, arr in (("in_memory", mem_uv), ("obj", obj_uv))}} for m, ks in by_mat.items()}
+    delta = np.abs(mem_uv - obj_uv).max(axis=(1, 2))
+    rows, cd, sc = [], {"in_memory": 0, "obj": 0}, {"containment": 0, "centroid_strict": 0}
+    for k, i in enumerate(order):
+        kind = []
+        for b in cd:
+            if disagree(b, k):
+                cd[b] += 1
+                if "classifier_disagreement" not in kind:
+                    kind.append("classifier_disagreement")
+        for c in sc:
+            if labels["in_memory"][c][k] != labels["obj"][c][k]:
+                sc[c] += 1
+                if "serialization_change" not in kind:
+                    kind.append("serialization_change")
+        if kind and len(rows) < examples:
+            rows.append({"obj_face": k + 1, "mesh_face": int(i), "material": obj_material(prefix, mesh.slot[i]),
+                         "kind": kind, **{b: {c: labels[b][c][k] for c in sc} for b in cd},
+                         "uv_in_memory": mem_uv[k].tolist(), "uv_obj": obj_uv[k].tolist()})
+    return {**base, "status": "differs" if any(cd.values()) or any(sc.values()) else "agree",
+            "triangles": len(order), "by_material": by_material, "classifier_disagreement": cd,
+            "serialization_change": {**sc, "faces_uv_changed": int((delta > 0).sum()),
+                                     "max_abs_uv_delta": float(delta.max())},
+            "examples": rows}
 
 
 def ground_points(back: dict, origin_xy) -> list:

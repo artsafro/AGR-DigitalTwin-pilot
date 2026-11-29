@@ -67,12 +67,15 @@ multiple disconnected shells as advisory `review` because Unreal may build one h
 The existing V010 shape check is independent and unchanged.
 
 `agr ucx FBX REPORT.json Main|Ground --simplify-report` (#2097, OBSERVE, [research](../../research/ucx-skill-pack-codex-2097.md)):
-the two simplification passes of the Codex skill pack on an existing FBX (render mesh + UCX), never a refusal.
+the two simplification passes of the Codex skill pack on an existing FBX (render mesh + UCX).
 Exact clipping of full source triangles by each convex body (control margin 10 mm) lists `delete` (no coverage, or
 zero unique coverage, deleted one at a time), `absorb_rebuild` (`merge` across a seam, `plane_shift` of a neighbour
 face <= 0.30 m Main / 0.10 m Ground) and `keep` with the measured reason, plus the ported checks of
 `twinqa.geometry.ucx_seams` (seam gap over the whole facing face, source surface showing through an open seam,
-winding, slivers). A hypothesis list for a rebuild, not a gate.
+winding, slivers). A hypothesis list for a rebuild, not a gate. `source_meshes` lists the render meshes in
+the supplied FBX; the report warns that coverage excludes other files, including a separate OKS Glass FBX.
+Check those meshes before acting on the candidates. If there are no render triangles, the CLI writes
+`status: not_measured` with no delete or rebuild candidates and exits 2 (#2108).
 
 `agr ucx MODEL OUT Main --resolve [--gap-m M]` (#1540): MODEL already holds its UCX (a delivered archive). The
 Blender driver `tools/blender/ucx_resolve.py` runs `ucx10_core.resolve`: every pair of UCX pieces under the gap
@@ -88,7 +91,11 @@ Budget and convexity [D433] [D436] (#2050): the [D012] budget is a reported numb
 the resolve driver and the command write `budget_D012` / `budget_line` ("over D012 budget by N tris, allowed by
 [D433] when form needs it" or "within D012 budget (u / limit tris)") and `agr ucx` prints it as `AGR_UCX budget:`;
 an over-budget file does not fail any step (in `agr ucx` the V010 "UCX triangle budget" finding is that line; the
-delivery validator keeps it until the render mesh is raised). Builder option `budget=fit|form` (Main): `fit` (default) grows the cell
+delivery validator keeps it until the render mesh is raised). Main method [D440] (#2115): `method=section-boxes`
+(default; level sections, faces seated on the main wall / roof plane so protrusions stand out of the collision by
+at most R12 0.3 m / R13 1 m [D441], `seat=none` disables the seating) or `method=kernel-boxes` (voxel boxes, strict
+budget). Check the job's mandatory passages (R01) before relying on the default. No triangle ceiling triggers a
+fallback: `budget_D012.ratio_to_D012` is reported [D442]. Builder option `budget=fit|form` (kernel-boxes): `fit` (default) grows the cell
 toward the budget and keeps the coarsest attempt when none fits; `form` keeps the given cell. Only the 999-piece cap
 refuses. The gap check and V010 count a body within 1 mm of its face planes as convex; the frozen AGR Tools core
 [D393] keeps 0.1 mm, so `agr ucx` measures such a body's gaps on the hull of its vertices and lists it in

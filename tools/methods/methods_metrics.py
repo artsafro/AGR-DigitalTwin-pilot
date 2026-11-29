@@ -540,8 +540,12 @@ GROUND_METHOD = ("top surface = highest triangle straight above/below each XY sa
 
 
 def placement_offset(path) -> tuple[np.ndarray | None, str | None]:
-    """World origin of an FBX from its `<fbx>.placement.json` sidecar (tools/blender/ground_json_to_fbx.py,
-    [D126]): (origin, None), or (None, reason) when there is no sidecar. A malformed sidecar is an error."""
+    """Source-frame pivot for relative benchmarking from `<fbx>.placement.json` ([D126]).
+
+    The legacy key and relation are storage names, not a CRS claim. Unlike site placement this reads
+    numeric evidence only (including historical sidecars). Returns (origin, None) or (None, reason)
+    when there is no sidecar; a malformed numeric record is an error.
+    """
     import json
     from pathlib import Path
 

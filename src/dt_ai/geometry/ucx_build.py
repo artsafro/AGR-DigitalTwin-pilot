@@ -45,6 +45,9 @@ import numpy as np
 from twinqa.geometry.ucx_audit import d012_budget_report, ucx_triangle_limit  # noqa: F401 - re-exported
 
 BUDGET_MODES = ("fit", "form")  # [D433]: fit = grow the cell toward [D012]; form = keep the cell, report only
+MAIN_METHODS = ("section-boxes", "kernel-boxes")  # [D440]: section-boxes default, kernel-boxes for strict budgets
+DEFAULT_MAIN_METHOD = "section-boxes"  # [D440] (#2115)
+SEAT_MODES = ("wall", "none")  # [D441]: section-boxes faces on the main wall / roof plane (wall) or outermost (none)
 
 TARGETS = ("Main", "Ground")
 GAP_M = 0.004  # analysis rule 4: 3-6 mm keeps float32 read-back inside the [D098] band 2 mm - 1 cm
@@ -96,6 +99,8 @@ class UcxResult:
     boxes_frame: np.ndarray | None = None  # Main only: (K, 2, 3) lo/hi in the facade frame
     footprint_overhang_bound_m: float | None = None  # Ground only: plan bound of a piece top over no surface
     uncovered_strip_m: float | None = None  # Ground only: widest covered strip left without a piece
+    method: str | None = None  # Main [D440]: section-boxes | kernel-boxes
+    seat_report: dict | None = None  # Main section-boxes [D441]: wall-plane seating counts
 
     @property
     def within_tol(self) -> bool:
@@ -426,6 +431,24 @@ def build_main(verts, tris, *, cell: float = 0.25, gap: float = GAP_M, model_tri
                             (lo[0], lo[1], hi[2]), (hi[0], lo[1], hi[2]), (hi[0], hi[1], hi[2]), (lo[0], hi[1], hi[2])])
         pieces.append(Piece(corners @ back.T, _BOX_TRIS.copy()))
     return UcxResult("Main", pieces, c, gap, angle, budget, reserved, attempts, boxes_frame=lohi)
+
+
+def main_tolerance_report(points, deviation) -> dict:
+    """R12 / R13 [D134] on model -> UCX distances: 0.3 m below the model bottom + 6 m (pedestrian proxy, #2042),
+    1 m above. Reported (V016 stays the manual check); a point over its limit is counted, never hidden."""
+    p, d = np.asarray(points, float), np.asarray(deviation, float)
+    if p.ndim != 2 or p.shape[1:] != (3,) or len(p) != len(d) or not len(p) or not np.isfinite(d).all():
+        return {"within": None, "line": "R12/R13 not measured (no finite model -> UCX distances)"}
+    ped = p[:, 2] < float(p[:, 2].min()) + 6.0
+    lim = np.where(ped, PEDESTRIAN_TOL_M, OKS_TOL_M)
+    over = d > lim + 1e-9
+    out = {"points": int(len(p)), "over": int(over.sum()), "within": not bool(over.any()),
+           "pedestrian_max_m": round(float(d[ped].max()), 4) if ped.any() else None,
+           "other_max_m": round(float(d[~ped].max()), 4) if (~ped).any() else None,
+           "rule": "R12 0.3 m (< 6 m above the model bottom) / R13 1 m, one-sided [D134]"}
+    out["line"] = (f"model -> UCX within R12/R13 ({out['points']} points)" if out["within"]
+                   else f"{out['over']} of {out['points']} model points over R12/R13")
+    return out
 
 
 def main_deviation(points, result: UcxResult) -> np.ndarray:
@@ -1343,10 +1366,67 @@ def ground_deviation(points, result: UcxResult, margin: float | None = None) -> 
     return out
 
 
-def build(target: str, verts, tris, **kw) -> UcxResult:
-    """One entry point for job scripts: target 'Main' or 'Ground'."""
+def _section_module():
+    import importlib.util
+    import sys
+    from pathlib import Path
+
+    name = "dt_ai_ucx_variants_for_build"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[3] / "tools" / "methods" / "ucx" / "ucx_variants.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[name] = mod
+        spec.loader.exec_module(mod)
+    return sys.modules[name]
+
+
+def build_sections(verts, tris, *, cell: float = 0.25, gap: float = GAP_M, model_triangles: int | None = None,
+                   reserved_triangles: int = 0, seat: str = "wall", budget_mode: str = "form") -> UcxResult:
+    """Main UCX by section-boxes (#2053) with wall-plane seating [D440] [D441] (`dt_ai.geometry.ucx_seat`).
+
+    No triangle ceiling and no fallback to kernel-boxes [D442]: the [D012] budget is reported (`budget`,
+    `over_budget_by`), never refused; only `budget_mode="form"` exists here (method kernel-boxes fits)."""
+    if budget_mode != "form":
+        raise UcxBuildError("section-boxes has no budget fit [D442]; use method=kernel-boxes for a strict budget")
+    if seat not in SEAT_MODES:
+        raise UcxBuildError(f"seat must be one of {SEAT_MODES}, got {seat!r}")
+    v, t = _check_mesh(verts, tris)
+    _positive("cell", cell)
+    _positive("gap", gap)
+    if not GAP_BUILD_M[0] <= gap <= GAP_BUILD_M[1]:
+        raise UcxBuildError(f"gap {gap} m outside the build band 3-6 mm (inside [D098] 2 mm - 1 cm)")
+    reserved = _reserved(reserved_triangles)
+    budget = file_budget_available(len(t) if model_triangles is None else int(model_triangles), reserved)
+    sv = _section_module()
+    try:
+        boxes, info = sv.section_boxes(v, t, cell=cell, gap=gap, seat=seat)
+    except sv.VariantError as exc:
+        raise UcxBuildError(str(exc)) from exc
+    if len(boxes) > MAX_PIECES:
+        raise UcxBuildError(f"section-boxes: {len(boxes)} pieces > {MAX_PIECES} (names UCX_..._001..999)")
+    pieces = [Piece(np.asarray(pv, float), np.asarray(pt, np.int64)) for pv, pt in boxes]
+    attempts = [{**a, "triangles": 12 * a["pieces"]} for a in info["attempts"]]
+    res = UcxResult("Main", pieces, float(info["cell_m"]), gap, float(info["angle_deg"]), budget, reserved,
+                    attempts, boxes_frame=info["boxes_frame"])
+    res.method, res.seat_report = "section-boxes", info.get("seat_report")
+    return res
+
+
+def build(target: str, verts, tris, *, method: str | None = None, **kw) -> UcxResult:
+    """One entry point for job scripts: target 'Main' or 'Ground'. Main `method` [D440]: section-boxes (default,
+    wall-plane seating [D441]; `seat="none"` turns it off) or kernel-boxes (voxel boxes, budget fit)."""
     if target == "Main":
-        return build_main(verts, tris, **kw)
+        m = DEFAULT_MAIN_METHOD if method is None else method
+        if m == "kernel-boxes":
+            res = build_main(verts, tris, **kw)
+            res.method, res.seat_report = "kernel-boxes", None
+            return res
+        if m == "section-boxes":
+            return build_sections(verts, tris, **kw)
+        raise UcxBuildError(f"method must be one of {MAIN_METHODS}, got {m!r}")
+    if method is not None:
+        raise UcxBuildError("method= is for the Main target only")
     if target == "Ground":
         return build_ground(verts, tris, **kw)
     raise UcxBuildError(f"target must be one of {TARGETS}, got {target!r}")
