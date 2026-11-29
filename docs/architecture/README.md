@@ -428,6 +428,11 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/autoresearch-view-face-elv/receipt-json | [research/autoresearch-view-face-elv/receipt.json](../research/autoresearch-view-face-elv/receipt.json) |  |
 | research/autoresearch-view-face-elv/run-py | [research/autoresearch-view-face-elv/run.py](../research/autoresearch-view-face-elv/run.py) |  |
 | research/autoresearch-view-face-elv/test-run-py | [research/autoresearch-view-face-elv/test_run.py](../research/autoresearch-view-face-elv/test_run.py) |  |
+| research/autoresearch-view-face-level-column | [research/autoresearch-view-face-level-column.md](../research/autoresearch-view-face-level-column.md) |  |
+| research/autoresearch-view-face-level-column/level-column-py | [research/autoresearch-view-face-level-column/level_column.py](../research/autoresearch-view-face-level-column/level_column.py) |  |
+| research/autoresearch-view-face-level-column/receipt-json | [research/autoresearch-view-face-level-column/receipt.json](../research/autoresearch-view-face-level-column/receipt.json) |  |
+| research/autoresearch-view-face-level-column/run-py | [research/autoresearch-view-face-level-column/run.py](../research/autoresearch-view-face-level-column/run.py) |  |
+| research/autoresearch-view-face-level-column/test-level-column-186-py | [research/autoresearch-view-face-level-column/test_level_column_186.py](../research/autoresearch-view-face-level-column/test_level_column_186.py) |  |
 | research/autoresearch-view-face-material | [research/autoresearch-view-face-material.md](../research/autoresearch-view-face-material.md) |  |
 | research/autoresearch-view-face-material/rays-type-py | [research/autoresearch-view-face-material/rays_type.py](../research/autoresearch-view-face-material/rays_type.py) |  |
 | research/autoresearch-view-face-material/receipt-json | [research/autoresearch-view-face-material/receipt.json](../research/autoresearch-view-face-material/receipt.json) |  |
