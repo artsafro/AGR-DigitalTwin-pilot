@@ -1,0 +1,262 @@
+{
+  "pairs": 3,
+  "result": {
+    "rows": {
+      "kpp_npm": {
+        "n_fail": 0,
+        "states": {
+          "V001": "not_run",
+          "V002": "not_run",
+          "V003": "not_run",
+          "V004": "not_run",
+          "V005": "not_run",
+          "V006": "not_run"
+        },
+        "findings": {
+          "V001": [
+            [
+              "archive size",
+              "pass"
+            ],
+            [
+              "build manifest",
+              "not_run"
+            ]
+          ],
+          "V002": [
+            [
+              "FBX header",
+              "pass"
+            ],
+            [
+              "FBX header",
+              "pass"
+            ],
+            [
+              "units and scale",
+              "not_run"
+            ]
+          ],
+          "V003": [],
+          "V004": [],
+          "V005": [],
+          "V006": [
+            [
+              "embedded atlases",
+              "not_run"
+            ]
+          ]
+        },
+        "target_sha256": "0ee309e7a6c5e51b297a38a1b9be255e4e73e986ca353b2b39a1bb6d7e228bfe"
+      },
+      "kpp_vpm": {
+        "n_fail": 1,
+        "states": {
+          "V001": "fail",
+          "V002": "not_run",
+          "V003": "not_run",
+          "V004": "not_run",
+          "V005": "not_run",
+          "V007": "review"
+        },
+        "findings": {
+          "V001": [
+            [
+              "GeoJSON",
+              "fail"
+            ],
+            [
+              "archive size",
+              "pass"
+            ],
+            [
+              "build manifest",
+              "not_run"
+            ]
+          ],
+          "V002": [
+            [
+              "FBX header",
+              "pass"
+            ],
+            [
+              "units and scale",
+              "not_run"
+            ]
+          ],
+          "V003": [],
+          "V004": [],
+          "V005": [],
+          "V007": [
+            [
+              "DirectX normal",
+              "review"
+            ]
+          ]
+        },
+        "target_sha256": "d84d1df0adc2b80e35bc5c5eaecc47ea9fb5ec95553ac3756635848b12ce1bf9"
+      },
+      "moskovsky_npm": {
+        "n_fail": 1,
+        "states": {
+          "V001": "fail",
+          "V002": "not_run",
+          "V003": "not_run",
+          "V004": "not_run",
+          "V005": "not_run",
+          "V006": "not_run"
+        },
+        "findings": {
+          "V001": [
+            [
+              "FBX count",
+              "fail"
+            ],
+            [
+              "archive size",
+              "pass"
+            ],
+            [
+              "build manifest",
+              "not_run"
+            ]
+          ],
+          "V002": [
+            [
+              "FBX header",
+              "pass"
+            ],
+            [
+              "units and scale",
+              "not_run"
+            ]
+          ],
+          "V003": [],
+          "V004": [],
+          "V005": [],
+          "V006": [
+            [
+              "embedded atlases",
+              "not_run"
+            ]
+          ]
+        },
+        "target_sha256": "ca5b21281d4bdec791695c9d28fd4813dff71793de600b5545aa1f92cdcff14d"
+      },
+      "loss": {
+        "n_fail": 1,
+        "states": {
+          "V001": "fail",
+          "V002": "not_run",
+          "V003": "not_run",
+          "V004": "not_run",
+          "V005": "not_run",
+          "V006": "not_run"
+        },
+        "findings": {
+          "V001": [
+            [
+              "FBX count",
+              "fail"
+            ],
+            [
+              "Ground FBX",
+              "fail"
+            ],
+            [
+              "archive size",
+              "pass"
+            ],
+            [
+              "build manifest",
+              "not_run"
+            ]
+          ],
+          "V002": [
+            [
+              "FBX header",
+              "pass"
+            ],
+            [
+              "units and scale",
+              "not_run"
+            ]
+          ],
+          "V003": [],
+          "V004": [],
+          "V005": [],
+          "V006": [
+            [
+              "embedded atlases",
+              "not_run"
+            ]
+          ]
+        },
+        "target_sha256": "bb3210b9e30945ba91e2829a7e794839119ba90e69b992ddad11ea19aaa74bab"
+      },
+      "recovery": {
+        "n_fail": 0,
+        "states": {
+          "V001": "not_run",
+          "V002": "not_run",
+          "V003": "not_run",
+          "V004": "not_run",
+          "V005": "not_run",
+          "V006": "not_run"
+        },
+        "findings": {
+          "V001": [
+            [
+              "archive size",
+              "pass"
+            ],
+            [
+              "build manifest",
+              "not_run"
+            ]
+          ],
+          "V002": [
+            [
+              "FBX header",
+              "pass"
+            ],
+            [
+              "FBX header",
+              "pass"
+            ],
+            [
+              "units and scale",
+              "not_run"
+            ]
+          ],
+          "V003": [],
+          "V004": [],
+          "V005": [],
+          "V006": [
+            [
+              "embedded atlases",
+              "not_run"
+            ]
+          ]
+        },
+        "target_sha256": "f85c3d43f396462a6f0e3fdb5a6620fbaeaeba48476ed01b5dddaaac06edaa32"
+      }
+    },
+    "member_delta": {
+      "loss": 1,
+      "recovery_vs_loss": 1,
+      "recovery_vs_clean": 0,
+      "kpp_npm": 0,
+      "kpp_vpm": 0,
+      "moskovsky_npm": 0
+    },
+    "restored_ground_sha256": "8006f0a3904d91f4793c7eb0dcbac6e934c16c470b29c994b7ff7c7a66c9c6d4"
+  },
+  "pair_seconds": [
+    6.489579999994021,
+    6.093107599997893,
+    6.304633100007777
+  ],
+  "median_seconds": 6.304633100007777,
+  "pair_spread_seconds": 0.39647239999612793
+}
