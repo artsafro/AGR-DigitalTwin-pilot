@@ -2,7 +2,7 @@
 
 Сгенерировано route_map.py из тех же YAML, что короткая схема; не редактировать вручную.
 
-Редакция YAML SHA-256: `e4022e68c1a078904fba6a28d8d6556146f10ff990b3461ab7cf1489c1372fec`.
+Редакция YAML SHA-256: `9df0b233cf3ffac22f1765102cca2009f60168206c5a779a57d8add3eb23df22`.
 
 Ревизия исходников: DWG / ПЗУ / PDF и рельеф: ревизия, SHA-256 и проектный ноль в реестре исходников.
 
@@ -60,7 +60,7 @@
 | udim-tile | [`adapters/max/agr_tools/udimtile_core.py`](../../adapters/max/agr_tools/udimtile_core.py) | [`adapters/max/agr_tools/uvlayout_core.py::udim_of_cell`](../../adapters/max/agr_tools/uvlayout_core.py) | wrapper | Обёртка вызывает владельца | Не требуется |
 | udim-tile | [`adapters/max/agr_tools/udimtile_core.py`](../../adapters/max/agr_tools/udimtile_core.py) | [`adapters/max/agr_tools/npm2vpm_core.py::tile_origin`](../../adapters/max/agr_tools/npm2vpm_core.py) | wrapper | Обёртка вызывает владельца | Не требуется |
 | udim-tile | [`adapters/max/agr_tools/udimtile_core.py`](../../adapters/max/agr_tools/udimtile_core.py) | [`tools/source/measure_spec_blender.py::udim`](../../tools/source/measure_spec_blender.py) | own-duty | Другая задача: диагностика произвольных UV исходника (отрицательных и вне 0..10), raw tile не подтверждает корректность delivery UDIM. | Не требуется |
-| UV и атлас | [`adapters/max/agr_tools/atlas_core.py`](../../adapters/max/agr_tools/atlas_core.py) | [`tools/materials/npm_atlas_udim.py:785`](../../tools/materials/npm_atlas_udim.py#L785) | live-bypass | job-specific инструмент UV / атласа; подсказка agr unwrap-atlas в src/dt_ai/cli/agr.py:30, не исполняемый алиас | [#1380](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/1380) |
+| UV и атлас | [`adapters/max/agr_tools/atlas_core.py`](../../adapters/max/agr_tools/atlas_core.py) | [`tools/materials/npm_atlas_udim.py:785`](../../tools/materials/npm_atlas_udim.py#L785) | live-bypass | job-specific инструмент UV / атласа; подсказка agr unwrap-atlas в src/dt_ai/cli/agr.py:36, не исполняемый алиас | [#1380](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/1380) |
 | UV и атлас | [`adapters/max/agr_tools/atlas_core.py`](../../adapters/max/agr_tools/atlas_core.py) | [`jobs/KPP1/scripts/make_npm_atlas.py:28`](../../jobs/KPP1/scripts/make_npm_atlas.py#L28) | historical | остаётся до #1141: исторический атлас НПМ КПП1; delivered файлы не перегенерируются | Не требуется |
 | UV и атлас | [`adapters/max/agr_tools/atlas_core.py`](../../adapters/max/agr_tools/atlas_core.py) | [`jobs/TEC26-OKS/scripts/make_npm_atlas.py:28`](../../jobs/TEC26-OKS/scripts/make_npm_atlas.py#L28) | historical | остаётся до #1141: историческая NPM recipe TEC26 с собственными guards, не эквивалент VPM UV | Не требуется |
 | delivery-zip | [`adapters/max/agr_tools/package_core.py`](../../adapters/max/agr_tools/package_core.py) | [`jobs/KPP1/rerun-1230/build_blender.py::main`](../../jobs/KPP1/rerun-1230/build_blender.py) | historical | исторический прогон КПП1 R1 v003 (#1230): ZIP уже записан и закреплён хешами; новая сборка — jobs/KPP1/package-1361 | Не требуется |
