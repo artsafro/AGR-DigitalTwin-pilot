@@ -770,6 +770,73 @@ def leftover_temp_paths(run_dir):
     return sorted(p.relative_to(root).as_posix() for p in (root / "tmp").glob(SCRATCH_PREFIX + "*"))
 
 
+WRITE_PROBE = ".trainer-write-probe"
+PROBE_TOKEN = "TRAINER-WRITE-PROBE-OK"
+_PROBE_CODE = ("import pathlib,sys; p=pathlib.Path(sys.argv[1])/sys.argv[2]; p.write_text(sys.argv[3]); "
+               "ok=p.read_text()==sys.argv[3]; p.unlink(); print(sys.argv[3] if ok and not p.exists() else 'MISMATCH')")
+
+
+def local_write_probe(built):
+    """Write, read back and delete the probe file in `built` from this process (unsandboxed lanes)."""
+    p = Path(built) / WRITE_PROBE
+    p.write_text(PROBE_TOKEN, encoding="utf-8")
+    ok = p.read_text(encoding="utf-8") == PROBE_TOKEN
+    p.unlink()
+    return ok and not p.exists(), f"{PROBE_TOKEN} {p}"
+
+
+def codex_sandbox_write_probe(run_dir, codex_exe, env, sandbox="unelevated", timeout=120):
+    """Probe through the actual launcher: `codex sandbox` with the run folder as the writable workspace root.
+
+    No model is involved. Success needs exit 0 AND the token on stdout; anything else is a failure.
+    """
+    root = Path(run_dir).resolve()
+
+    def probe(built):
+        cmd = [str(codex_exe), "sandbox", "-P", ":workspace", "-c", f'windows.sandbox="{sandbox}"', "-C", str(root),
+               "--", sys.executable, "-I", "-c", _PROBE_CODE, str(Path(built).resolve()), WRITE_PROBE, PROBE_TOKEN]
+        r = subprocess.run(cmd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           timeout=timeout, stdin=subprocess.DEVNULL)
+        ok = r.returncode == 0 and PROBE_TOKEN in (r.stdout or "").split()
+        return ok, f"rc={r.returncode} stdout={(r.stdout or '').strip()[-200:]!r} stderr={(r.stderr or '').strip()[-400:]!r}"
+    return probe
+
+
+def sandbox_write_preflight(run_dir, probe):
+    """Before the agent starts: the launcher must be able to write+delete a file in <run>/built.
+
+    On failure the (still empty) built folder is recreated once and probed again; a second failure is the
+    stop `tool_broken: sandbox_write`. Probe errors count as failures; a probe that claims success but leaves
+    its file behind fails. Foreign content in built is never deleted (no recreate then).
+    """
+    built = Path(run_dir).resolve() / "built"
+    if not built.is_dir():
+        raise TrainerError(f"pre-flight needs a fresh built folder: {built}")
+    attempts, recreated = [], False
+    for i in range(2):
+        try:
+            ok, detail = probe(built)
+            ok, detail = ok is True, str(detail)
+        except (OSError, subprocess.SubprocessError) as error:
+            ok, detail = False, f"{type(error).__name__}: {error}"
+        left = built / WRITE_PROBE
+        if left.exists():
+            ok, detail = False, f"{detail}; probe file left behind"
+            left.unlink()
+        attempts.append({"ok": ok, "detail": detail})
+        if ok:
+            return {"status": "pass", "attempts": attempts, "recreated": recreated}
+        if i == 0:
+            if any(built.iterdir()):
+                attempts[-1]["detail"] += "; built is not empty, not recreated"
+                break
+            built.rmdir()
+            built.mkdir()
+            recreated = True
+    return {"status": "fail", "stop": "tool_broken", "reason": "sandbox_write", "attempts": attempts,
+            "recreated": recreated}
+
+
 def cmd_run(a, bank):
     e = etalon(bank, a.etalon)
     if not e["practice_ready"]:
@@ -808,6 +875,14 @@ def cmd_run(a, bank):
         install_proxy(out, e)
     (out / "prompt.txt").write_text(text, encoding="utf-8")
     temp_env = practice_temp_env(out)
+    preflight = sandbox_write_preflight(out, getattr(a, "write_probe", None) or local_write_probe)
+    if preflight["status"] != "pass":
+        rec = {"schema": "trainer-run/1", "etalon": e["id"], "lane": a.lane, "model": LANES[a.lane]["model"],
+               "origin_main": head, "proxy": use_proxy, "exit": None, "stop": "tool_broken: sandbox_write",
+               "preflight": preflight}
+        (out / "run.json").write_text(json.dumps(rec, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(json.dumps({k: rec[k] for k in ("etalon", "exit", "stop")}))
+        return 1
     cmd = ["codex", "exec", "--ephemeral", "--ignore-user-config", "--disable", "memories", "-m",
            LANES[a.lane]["model"], "-c", "model_reasoning_effort=high", "--dangerously-bypass-approvals-and-sandbox",
            "--skip-git-repo-check", "-C", str(wt), "--add-dir", str(out), "--json", "-o", str(out / "last.txt"),
@@ -855,7 +930,7 @@ def cmd_run(a, bank):
            "questions": questions, "stages_used": used, "stages_bypassed": bypassed,
            "new_code_lines_outside_hooks": code, "new_code_files": code_files,
            "built_files": sorted(p.name for p in built.iterdir()), "hidden_repo_paths": e.get("hidden_repo_paths", []),
-           "leftover_temp_paths": leftover_temp_paths(out),
+           "leftover_temp_paths": leftover_temp_paths(out), "preflight": preflight,
            "scrubbed_files": scrubbed,
            "harness_variant": None if overlay is None else {"dir": str(a.overlay).replace("\\", "/"), "files": overlay},
            "last_message": (out / "last.txt").read_text(encoding="utf-8", errors="replace")[-2000:]
