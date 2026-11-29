@@ -231,14 +231,15 @@ def _build(tmp, *extra):
         src.write_text(json.dumps(MESH), encoding='utf-8')
     out = tmp / GROUND
     run = subprocess.run([str(BLENDER), '--background', '--factory-startup', '--threads', '1', '--python-exit-code',
-                          '1', '--python', str(EXPORTER), '--', 'build', str(src), str(out), 'Synthetic', *extra],
+                          '1', '--python', str(EXPORTER), '--', 'build', str(src), str(out), 'Synthetic',
+                          'SYNTHETIC_LOCAL', *extra],
                          capture_output=True, text=True)
     return run, out
 
 
 @pytest.mark.parametrize('profile', ['npm', 'vpm'])
 def test_blender_exporter_records_the_explicit_profile(tmp_path, profile):
-    run, out = _build(tmp_path, 'SYNTHETIC_LOCAL', '--profile', profile)
+    run, out = _build(tmp_path, '--profile', profile)
     assert run.returncode == 0, run.stdout[-2000:] + run.stderr[-2000:]
     meta = em.load_meta(Path(str(out) + '.export_meta.json'))
     assert meta['profile'] == profile and 'explicit' in meta['provenance']['profile']
@@ -246,7 +247,7 @@ def test_blender_exporter_records_the_explicit_profile(tmp_path, profile):
 
 
 def test_blender_exporter_legacy_call_records_vpm_as_legacy_default(tmp_path):
-    run, out = _build(tmp_path, 'SYNTHETIC_LOCAL')
+    run, out = _build(tmp_path)
     assert run.returncode == 0, run.stdout[-2000:] + run.stderr[-2000:]
     meta = em.load_meta(Path(str(out) + '.export_meta.json'))
     assert meta['profile'] == 'vpm' and 'legacy default' in meta['provenance']['profile']
