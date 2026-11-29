@@ -1,0 +1,1031 @@
+{
+  "clean_B": {
+    "abstain": 5,
+    "correct": 5,
+    "wrong": 0
+  },
+  "hypothesis": "refuted",
+  "injections": {
+    "erase": {
+      "changed": 10,
+      "vetoed": 6
+    },
+    "flip": {
+      "changed": 10,
+      "vetoed": 6
+    },
+    "mirror": {
+      "answered": 3,
+      "changed": 10,
+      "gate_passed": 7
+    }
+  },
+  "median_s": 5.698174,
+  "pair_s": [
+    5.912728,
+    5.682929,
+    5.698174
+  ],
+  "pair_sha256": [
+    "118f1d28671c59f08793a772ffae024e9c754a8562fb2db167f87118db67e1bb",
+    "118f1d28671c59f08793a772ffae024e9c754a8562fb2db167f87118db67e1bb",
+    "118f1d28671c59f08793a772ffae024e9c754a8562fb2db167f87118db67e1bb"
+  ],
+  "pins": {
+    "base": "e8faa2974b863921a51a4d1c7b0150ea005a16cf",
+    "candidate": "96dc741ba273e94ac6dc8adc95e1a43ee7af0a4e237f6f69aad7725d01db2719",
+    "fixture.json": "b1b892b914d034beda0b28c00da733403af2c5c516410bf4745062cf60f75940",
+    "gate_rev": "455c56ee4e1745b3acb6f9da4e78e72ef76dea32",
+    "pdf": "49c105275ea56f16f9f281b3586876818215d99544d82644a5aab8e1cfba9545",
+    "pymupdf": "1.28.2",
+    "receipt.json": "539e946200b711e69a8f9377d51159d6320ee540825cd1c4ef141c3b742482bc",
+    "run.py": "49d852790d062298766882449948e3adf4c708dd6b82e774caa5f8efc399e2f0",
+    "src/dt_ai/album/binding.py": "b8af892b99022c1554b725cd00c851c3fd5e912b0cddfd96f79d18799ee0b501",
+    "src/dt_ai/album/reader.py": "b3fa77912e8ca23f0ad51e802d5fad2099075ee50259a61d73a31f3fa210acef",
+    "uv.lock": "ba1bb998b19d50e1a066042e6362a9ec581949f0fe928433af2008060df4d5ea"
+  },
+  "rows": {
+    "p18 1-10": {
+      "B": {
+        "clean": 270,
+        "erase": null,
+        "flip": null,
+        "mirror": null
+      },
+      "clean_A": {
+        "case": "full",
+        "changed_pixels": null,
+        "gt_az": 270,
+        "outcome": "correct",
+        "page": 18,
+        "pick": 270,
+        "pt_per_m": 9.4493,
+        "scores": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": 0.637323,
+          "90": 0.356562
+        },
+        "segments": 12605,
+        "view": "p18 1-10",
+        "width_m": 88.6
+      },
+      "gates": {
+        "clean": {
+          "changed": 0,
+          "distinct": 6,
+          "marks": 7,
+          "passed": true,
+          "slope": 0.99985712
+        },
+        "erase": {
+          "changed": 7,
+          "distinct": 0,
+          "marks": 0,
+          "passed": false,
+          "slope": null
+        },
+        "flip": {
+          "changed": 7,
+          "distinct": 6,
+          "marks": 7,
+          "passed": false,
+          "slope": -0.99985712
+        },
+        "mirror": {
+          "changed": 7,
+          "distinct": 6,
+          "marks": 7,
+          "passed": true,
+          "slope": 0.99985712
+        }
+      },
+      "marks": [
+        [
+          -0.15,
+          1022.16,
+          478.68
+        ],
+        [
+          0.0,
+          1022.28,
+          477.24
+        ],
+        [
+          4.72,
+          1022.28,
+          432.6
+        ],
+        [
+          13.92,
+          1020.6,
+          345.72
+        ],
+        [
+          15.9,
+          623.04,
+          327.0
+        ],
+        [
+          16.22,
+          744.96,
+          324.0
+        ],
+        [
+          16.22,
+          1021.8,
+          324.0
+        ]
+      ],
+      "mirror_A": {
+        "case": "mirror",
+        "changed_pixels": 49614,
+        "gt_az": 270,
+        "outcome": "abstain",
+        "page": 18,
+        "pick": null,
+        "pt_per_m": 9.4493,
+        "scores": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": 0.433277,
+          "90": 0.417626
+        },
+        "segments": 12605,
+        "view": "p18 1-10",
+        "width_m": 88.6
+      },
+      "scale": 9.4493
+    },
+    "p18 I-A": {
+      "B": {
+        "clean": 0,
+        "erase": null,
+        "flip": null,
+        "mirror": 0
+      },
+      "clean_A": {
+        "case": "full",
+        "changed_pixels": null,
+        "gt_az": 0,
+        "outcome": "correct",
+        "page": 18,
+        "pick": 0,
+        "pt_per_m": 9.4505,
+        "scores": {
+          "0": 0.718381,
+          "180": 0.478659,
+          "270": 0.396072,
+          "90": 0.299431
+        },
+        "segments": 13915,
+        "view": "p18 I-A",
+        "width_m": 54.5
+      },
+      "gates": {
+        "clean": {
+          "changed": 0,
+          "distinct": 7,
+          "marks": 11,
+          "passed": true,
+          "slope": 0.99976785
+        },
+        "erase": {
+          "changed": 11,
+          "distinct": 0,
+          "marks": 0,
+          "passed": false,
+          "slope": null
+        },
+        "flip": {
+          "changed": 11,
+          "distinct": 7,
+          "marks": 11,
+          "passed": false,
+          "slope": -0.99976785
+        },
+        "mirror": {
+          "changed": 11,
+          "distinct": 7,
+          "marks": 11,
+          "passed": true,
+          "slope": 0.99976785
+        }
+      },
+      "marks": [
+        [
+          -0.15,
+          901.92,
+          225.0
+        ],
+        [
+          0.0,
+          340.56,
+          223.56
+        ],
+        [
+          0.0,
+          902.04,
+          223.56
+        ],
+        [
+          2.71,
+          339.0,
+          198.0
+        ],
+        [
+          4.72,
+          339.24,
+          178.92
+        ],
+        [
+          4.72,
+          903.6,
+          178.92
+        ],
+        [
+          13.92,
+          343.08,
+          92.04
+        ],
+        [
+          13.92,
+          905.16,
+          92.04
+        ],
+        [
+          15.9,
+          575.28,
+          73.32
+        ],
+        [
+          16.22,
+          718.08,
+          70.32
+        ],
+        [
+          16.22,
+          906.12,
+          70.32
+        ]
+      ],
+      "mirror_A": {
+        "case": "mirror",
+        "changed_pixels": 26290,
+        "gt_az": 0,
+        "outcome": "correct",
+        "page": 18,
+        "pick": 0,
+        "pt_per_m": 9.4505,
+        "scores": {
+          "0": 0.70471,
+          "180": 0.46791,
+          "270": 0.399794,
+          "90": 0.300241
+        },
+        "segments": 13915,
+        "view": "p18 I-A",
+        "width_m": 54.5
+      },
+      "scale": 9.4505
+    },
+    "p19 10-1": {
+      "B": {
+        "clean": 90,
+        "erase": null,
+        "flip": null,
+        "mirror": 270
+      },
+      "clean_A": {
+        "case": "full",
+        "changed_pixels": null,
+        "gt_az": 90,
+        "outcome": "correct",
+        "page": 19,
+        "pick": 90,
+        "pt_per_m": 9.4493,
+        "scores": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": 0.427617,
+          "90": 0.531842
+        },
+        "segments": 8697,
+        "view": "p19 10-1",
+        "width_m": 88.6
+      },
+      "gates": {
+        "clean": {
+          "changed": 0,
+          "distinct": 5,
+          "marks": 5,
+          "passed": true,
+          "slope": 0.99993253
+        },
+        "erase": {
+          "changed": 5,
+          "distinct": 0,
+          "marks": 0,
+          "passed": false,
+          "slope": null
+        },
+        "flip": {
+          "changed": 5,
+          "distinct": 5,
+          "marks": 5,
+          "passed": false,
+          "slope": -0.99993253
+        },
+        "mirror": {
+          "changed": 5,
+          "distinct": 5,
+          "marks": 5,
+          "passed": true,
+          "slope": 0.99993253
+        }
+      },
+      "marks": [
+        [
+          -0.15,
+          154.68,
+          222.48
+        ],
+        [
+          0.0,
+          180.72,
+          221.04
+        ],
+        [
+          4.72,
+          179.64,
+          176.4
+        ],
+        [
+          13.92,
+          179.64,
+          89.52
+        ],
+        [
+          16.22,
+          177.72,
+          67.8
+        ]
+      ],
+      "mirror_A": {
+        "case": "mirror",
+        "changed_pixels": 41474,
+        "gt_az": 90,
+        "outcome": "wrong",
+        "page": 19,
+        "pick": 270,
+        "pt_per_m": 9.4493,
+        "scores": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": 0.557334,
+          "90": 0.397525
+        },
+        "segments": 8697,
+        "view": "p19 10-1",
+        "width_m": 88.6
+      },
+      "scale": 9.4493
+    },
+    "p19 6-1": {
+      "B": {
+        "clean": null,
+        "erase": null,
+        "flip": null,
+        "mirror": null
+      },
+      "clean_A": {
+        "case": "full",
+        "changed_pixels": null,
+        "gt_az": 90,
+        "outcome": "abstain",
+        "page": 19,
+        "pick": null,
+        "pt_per_m": 9.4378,
+        "scores": {
+          "0": 0.562533,
+          "180": 0.410558,
+          "270": 0.437913,
+          "90": 0.527066
+        },
+        "segments": 4429,
+        "view": "p19 6-1",
+        "width_m": 52.1
+      },
+      "gates": {
+        "clean": {
+          "changed": 0,
+          "distinct": 6,
+          "marks": 6,
+          "passed": true,
+          "slope": 1.00111507
+        },
+        "erase": {
+          "changed": 6,
+          "distinct": 0,
+          "marks": 0,
+          "passed": false,
+          "slope": null
+        },
+        "flip": {
+          "changed": 6,
+          "distinct": 6,
+          "marks": 6,
+          "passed": false,
+          "slope": -1.00111507
+        },
+        "mirror": {
+          "changed": 6,
+          "distinct": 6,
+          "marks": 6,
+          "passed": true,
+          "slope": 1.00111507
+        }
+      },
+      "marks": [
+        [
+          -0.15,
+          1146.96,
+          464.52
+        ],
+        [
+          0.0,
+          1146.96,
+          463.08
+        ],
+        [
+          2.71,
+          1147.2,
+          437.52
+        ],
+        [
+          4.72,
+          1146.84,
+          418.56
+        ],
+        [
+          13.92,
+          1146.84,
+          331.56
+        ],
+        [
+          15.42,
+          1146.36,
+          317.4
+        ]
+      ],
+      "mirror_A": {
+        "case": "mirror",
+        "changed_pixels": 19624,
+        "gt_az": 90,
+        "outcome": "abstain",
+        "page": 19,
+        "pick": null,
+        "pt_per_m": 9.4378,
+        "scores": {
+          "0": 0.565302,
+          "180": 0.422295,
+          "270": 0.437379,
+          "90": 0.488335
+        },
+        "segments": 4429,
+        "view": "p19 6-1",
+        "width_m": 52.1
+      },
+      "scale": 9.4378
+    },
+    "p19 A-I": {
+      "B": {
+        "clean": null,
+        "erase": null,
+        "flip": null,
+        "mirror": null
+      },
+      "clean_A": {
+        "case": "full",
+        "changed_pixels": null,
+        "gt_az": 180,
+        "outcome": "abstain",
+        "page": 19,
+        "pick": null,
+        "pt_per_m": 9.4508,
+        "scores": {
+          "0": 0.629429,
+          "180": 0.716622,
+          "270": 0.43114,
+          "90": 0.43934
+        },
+        "segments": 8568,
+        "view": "p19 A-I",
+        "width_m": 54.8
+      },
+      "gates": {
+        "clean": {
+          "changed": 0,
+          "distinct": 5,
+          "marks": 5,
+          "passed": true,
+          "slope": 0.99977502
+        },
+        "erase": {
+          "changed": 5,
+          "distinct": 0,
+          "marks": 0,
+          "passed": false,
+          "slope": null
+        },
+        "flip": {
+          "changed": 5,
+          "distinct": 5,
+          "marks": 5,
+          "passed": false,
+          "slope": -0.99977502
+        },
+        "mirror": {
+          "changed": 5,
+          "distinct": 5,
+          "marks": 5,
+          "passed": true,
+          "slope": 0.99977502
+        }
+      },
+      "marks": [
+        [
+          -0.15,
+          47.28,
+          464.52
+        ],
+        [
+          0.0,
+          81.24,
+          463.08
+        ],
+        [
+          4.72,
+          81.24,
+          418.56
+        ],
+        [
+          13.92,
+          81.36,
+          331.56
+        ],
+        [
+          16.22,
+          81.6,
+          309.84
+        ]
+      ],
+      "mirror_A": {
+        "case": "mirror",
+        "changed_pixels": 30026,
+        "gt_az": 180,
+        "outcome": "abstain",
+        "page": 19,
+        "pick": null,
+        "pt_per_m": 9.4508,
+        "scores": {
+          "0": 0.618367,
+          "180": 0.500719,
+          "270": 0.520359,
+          "90": 0.355474
+        },
+        "segments": 8568,
+        "view": "p19 A-I",
+        "width_m": 54.8
+      },
+      "scale": 9.4508
+    },
+    "p20 frag 9-10": {
+      "B": {
+        "clean": null,
+        "erase": null,
+        "flip": null,
+        "mirror": null
+      },
+      "clean_A": {
+        "case": "fragment_top_cut",
+        "changed_pixels": null,
+        "gt_az": 270,
+        "outcome": "abstain",
+        "page": 20,
+        "pick": null,
+        "pt_per_m": 85.9593,
+        "scores": {
+          "0": 0.984848,
+          "180": 0.950872,
+          "270": 0.942004,
+          "90": 0.855491
+        },
+        "segments": 340,
+        "view": "p20 frag 9-10",
+        "width_m": 3.7
+      },
+      "gates": {
+        "clean": {
+          "changed": 0,
+          "distinct": 0,
+          "marks": 1,
+          "passed": false,
+          "slope": null
+        },
+        "erase": {
+          "changed": 1,
+          "distinct": 0,
+          "marks": 0,
+          "passed": false,
+          "slope": null
+        },
+        "flip": {
+          "changed": 1,
+          "distinct": 0,
+          "marks": 1,
+          "passed": false,
+          "slope": null
+        },
+        "mirror": {
+          "changed": 1,
+          "distinct": 0,
+          "marks": 1,
+          "passed": false,
+          "slope": null
+        }
+      },
+      "marks": [
+        [
+          2.7,
+          653.76,
+          177.96
+        ]
+      ],
+      "mirror_A": null,
+      "scale": null
+    },
+    "p21 1-12": {
+      "B": {
+        "clean": 270,
+        "erase": null,
+        "flip": null,
+        "mirror": null
+      },
+      "clean_A": {
+        "case": "full",
+        "changed_pixels": null,
+        "gt_az": 270,
+        "outcome": "correct",
+        "page": 21,
+        "pick": 270,
+        "pt_per_m": 9.4478,
+        "scores": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": 0.603752,
+          "90": 0.310378
+        },
+        "segments": 10779,
+        "view": "p21 1-12",
+        "width_m": 88.1
+      },
+      "gates": {
+        "clean": {
+          "changed": 0,
+          "distinct": 6,
+          "marks": 6,
+          "passed": true,
+          "slope": 1.0003087
+        },
+        "erase": {
+          "changed": 6,
+          "distinct": 0,
+          "marks": 0,
+          "passed": false,
+          "slope": null
+        },
+        "flip": {
+          "changed": 6,
+          "distinct": 6,
+          "marks": 6,
+          "passed": false,
+          "slope": -1.0003087
+        },
+        "mirror": {
+          "changed": 6,
+          "distinct": 6,
+          "marks": 6,
+          "passed": true,
+          "slope": 1.0003087
+        }
+      },
+      "marks": [
+        [
+          1.59,
+          1040.76,
+          556.08
+        ],
+        [
+          3.0,
+          151.92,
+          542.76
+        ],
+        [
+          4.19,
+          1039.92,
+          531.48
+        ],
+        [
+          5.2,
+          1039.92,
+          522.0
+        ],
+        [
+          13.5,
+          1040.04,
+          443.52
+        ],
+        [
+          15.9,
+          627.72,
+          420.84
+        ]
+      ],
+      "mirror_A": {
+        "case": "mirror",
+        "changed_pixels": 48186,
+        "gt_az": 270,
+        "outcome": "abstain",
+        "page": 21,
+        "pick": null,
+        "pt_per_m": 9.4478,
+        "scores": {
+          "0": -1.0,
+          "180": -1.0,
+          "270": 0.40205,
+          "90": 0.400131
+        },
+        "segments": 10779,
+        "view": "p21 1-12",
+        "width_m": 88.1
+      },
+      "scale": 9.4478
+    },
+    "p21 I-A": {
+      "B": {
+        "clean": 0,
+        "erase": null,
+        "flip": null,
+        "mirror": 0
+      },
+      "clean_A": {
+        "case": "full",
+        "changed_pixels": null,
+        "gt_az": 0,
+        "outcome": "correct",
+        "page": 21,
+        "pick": 0,
+        "pt_per_m": 9.4504,
+        "scores": {
+          "0": 0.784604,
+          "180": 0.5301,
+          "270": 0.458741,
+          "90": 0.374361
+        },
+        "segments": 13356,
+        "view": "p21 I-A",
+        "width_m": 54.5
+      },
+      "gates": {
+        "clean": {
+          "changed": 0,
+          "distinct": 6,
+          "marks": 9,
+          "passed": true,
+          "slope": 0.99995483
+        },
+        "erase": {
+          "changed": 9,
+          "distinct": 0,
+          "marks": 0,
+          "passed": false,
+          "slope": null
+        },
+        "flip": {
+          "changed": 9,
+          "distinct": 6,
+          "marks": 9,
+          "passed": false,
+          "slope": -0.99995483
+        },
+        "mirror": {
+          "changed": 9,
+          "distinct": 6,
+          "marks": 9,
+          "passed": true,
+          "slope": 0.99995483
+        }
+      },
+      "marks": [
+        [
+          1.45,
+          317.88,
+          235.56
+        ],
+        [
+          1.45,
+          909.48,
+          235.56
+        ],
+        [
+          4.1,
+          317.76,
+          210.48
+        ],
+        [
+          4.1,
+          909.84,
+          210.48
+        ],
+        [
+          5.69,
+          910.32,
+          195.48
+        ],
+        [
+          5.7,
+          317.52,
+          195.36
+        ],
+        [
+          12.7,
+          317.16,
+          129.24
+        ],
+        [
+          12.7,
+          909.6,
+          129.24
+        ],
+        [
+          15.9,
+          669.6,
+          99.0
+        ]
+      ],
+      "mirror_A": {
+        "case": "mirror",
+        "changed_pixels": 26100,
+        "gt_az": 0,
+        "outcome": "correct",
+        "page": 21,
+        "pick": 0,
+        "pt_per_m": 9.4504,
+        "scores": {
+          "0": 0.760036,
+          "180": 0.536442,
+          "270": 0.461008,
+          "90": 0.377827
+        },
+        "segments": 13356,
+        "view": "p21 I-A",
+        "width_m": 54.5
+      },
+      "scale": 9.4504
+    },
+    "p23 frag D-G": {
+      "B": {
+        "clean": null,
+        "erase": null,
+        "flip": null,
+        "mirror": null
+      },
+      "clean_A": {
+        "case": "fragment",
+        "changed_pixels": null,
+        "gt_az": 0,
+        "outcome": "correct",
+        "page": 23,
+        "pick": 0,
+        "pt_per_m": 28.3414,
+        "scores": {
+          "0": 0.860406,
+          "180": 0.648438,
+          "270": 0.600441,
+          "90": 0.402793
+        },
+        "segments": 5755,
+        "view": "p23 frag D-G",
+        "width_m": 20.2
+      },
+      "gates": {
+        "clean": {
+          "changed": 0,
+          "distinct": 1,
+          "marks": 1,
+          "passed": false,
+          "slope": null
+        },
+        "erase": {
+          "changed": 1,
+          "distinct": 0,
+          "marks": 0,
+          "passed": false,
+          "slope": null
+        },
+        "flip": {
+          "changed": 1,
+          "distinct": 1,
+          "marks": 1,
+          "passed": false,
+          "slope": null
+        },
+        "mirror": {
+          "changed": 1,
+          "distinct": 1,
+          "marks": 1,
+          "passed": false,
+          "slope": null
+        }
+      },
+      "marks": [
+        [
+          15.9,
+          234.0,
+          119.4
+        ]
+      ],
+      "mirror_A": null,
+      "scale": 28.3414
+    },
+    "p24 frag 8-9": {
+      "B": {
+        "clean": null,
+        "erase": null,
+        "flip": null,
+        "mirror": null
+      },
+      "clean_A": {
+        "case": "fragment",
+        "changed_pixels": null,
+        "gt_az": 270,
+        "outcome": "abstain",
+        "page": 24,
+        "pick": null,
+        "pt_per_m": 28.3426,
+        "scores": {
+          "0": 0.736786,
+          "180": 0.636995,
+          "270": 0.583188,
+          "90": 0.421736
+        },
+        "segments": 1765,
+        "view": "p24 frag 8-9",
+        "width_m": 14.9
+      },
+      "gates": {
+        "clean": {
+          "changed": 0,
+          "distinct": 1,
+          "marks": 1,
+          "passed": false,
+          "slope": null
+        },
+        "erase": {
+          "changed": 1,
+          "distinct": 0,
+          "marks": 0,
+          "passed": false,
+          "slope": null
+        },
+        "flip": {
+          "changed": 1,
+          "distinct": 1,
+          "marks": 1,
+          "passed": false,
+          "slope": null
+        },
+        "mirror": {
+          "changed": 1,
+          "distinct": 1,
+          "marks": 1,
+          "passed": false,
+          "slope": null
+        }
+      },
+      "marks": [
+        [
+          15.9,
+          209.16,
+          119.52
+        ]
+      ],
+      "mirror_A": null,
+      "scale": 28.3426
+    }
+  },
+  "spread_s": 0.229799,
+  "status": "finished",
+  "total_s": 18.051618
+}
