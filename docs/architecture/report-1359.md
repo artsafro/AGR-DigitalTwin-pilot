@@ -17,11 +17,11 @@ UV/атлас → **версия НПМ на атласе** → экспорт/�
 - Flora **всегда** имеет opacity: НПМ — отдельная карта формирует силуэт;
   ВПМ — Diffuse с alpha (тот же комментарий #1412; D-row пока отсутствует).
   Временные карты допустимы, Артём смотрит вид в конце [D299].
-- 4096 tile: сторона квада 3.8–4 m, UV-острова могут перекрываться/stack:
-  [Артём 2026-11-15, #1380 comment-6893094521](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/1380#issuecomment-6893094521).
-  D021 / conflicts item 26 даёт прежний ориентир около 4 × 4 m, но не регистрирует
-  новое разрешение stack. В исходной карточке ссылка на тело #1380 неточна:
-  источник — комментарий, тело задачи про compaction 5. Новую D-row здесь не создаём.
+- ВПМ: сторона квада 3.8–4 м для тайла 4096, тайловые UV-острова можно накладывать
+  (stack) [D320]. Это не универсальный лимит НПМ ОКС. Для новых работ [D400]
+  заменяет [D021] правилом [D320]; [D021] остаётся только в истории и адаптере AGR Tools.
+  Источник — [комментарий Артёма от 2026-11-15 к #1380](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/1380#issuecomment-6893094521),
+  не тело задачи про compaction 5.
 - Если есть участок: плоский Ground → ID/текстуры → рельеф → поправка текстур
   + юбка → UCX только ВПМ → МАФ/Flora → НПМ на атласе [D293].
   МАФ-ограды/навесы без UCX [D298]; не попавшие на поверхность объекты удаляются
@@ -59,9 +59,8 @@ SHA-256 (перепроверены после копирования):
 обновления affected tests — 451 passed. `route_map.py --check` exit 0.
 Full suite: deferred to merge batch (rule 68). PNG — карта, не свидетельство QA модели.
 
-**Not done:** D-row for Flora opacity + 4096 quad rule, close C18 — decisions-fix
-follow-up (compaction 5 will register the tile rule). `docs/decisions.md` и C18
-в этой задаче не меняются. Это документация маршрута, не модель и не passed=true.
+**Not done in #1440 (historical):** D-row for Flora opacity, close C18. The 4096 quad
+rule was later recorded in [D320, D400]. This route map is documentation, not model acceptance.
 
 ## Historical #1359 snapshot (superseded counts, owners and proposed order)
 
