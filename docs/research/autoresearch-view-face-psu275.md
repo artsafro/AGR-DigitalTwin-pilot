@@ -2,7 +2,20 @@
 
 ## Кратко для Артёма
 
-_(заполняется после замера; контракт ниже заморожен до замера)_
+Проверили лучший метод из серии #181–#185 (сопоставление вставок чертежа с элементами 3D-модели + фильтр «сирот по
+размеру»), **ничего не меняя**, на втором проекте — главный корпус ПСУ-275 ТЭЦ-26 (Фасады.dwg + Revit-FBX, 17 063
+объекта). Результат: **0 из 4 фасадов определено, 0 ошибок, 4 отказа** (3 одинаковых прогона). Гипотеза
+**опровергнута**: на KPP1 метод отвечал на 6/10 полных видов, здесь — ни на один. Безопасность сохранилась (ни одного
+неверного ответа, все 6 подложенных зеркальных/перевёрнутых видов с данными — отказ; ещё 8 без входных точек не
+считаются). Причина: в этом альбоме фасады собраны
+вручную (блоки переименованы, `RAL7047_92` ×806), методу достаётся почти только один повторяющийся блок стеклопакета;
+совпадает 10 из 67 точек (доля 0.15–0.25 при пороге 0.6), правильная сторона лишь чуть впереди (3 из 3 видов с
+данными — на первом месте или делит его, но с отрывом 0–0.13 при пороге 0.2). Фасад А-Г вообще без входных точек. ElementId между
+чертежом и моделью не совпадают (0 общих) — другая версия модели, как и на KPP1. Частичных безымянных видов в этом
+альбоме нет. Вывод для шага `view<->face map sheet`: точечная регистрация по вставкам Revit **не переносится** на
+вручную собранные альбомы; шагу нужен вход, не зависящий от блоков (линии/силуэт чертежа), а этот метод — только как
+дополнительный голос, с отказом по умолчанию. Попутно: `dwg_to_dxf.py` на больших чертежах обрезает DXF (секция
+OBJECTS) — для владельца инструмента. Сокольники не открывали (#2001 открыт).
 
 ## Why this fixture (pre-contract qualification, not a score)
 
@@ -68,6 +81,41 @@ Measured before this contract (scripts in `C:/x/ar187/probe*.py`, no matcher run
   `uv run --offline --locked --extra cad python docs/research/autoresearch-view-face-psu275/run.py C:/x/ar187/<fresh>
   --dxf <evidence>/fasady_noobj.dxf --fbx <evidence>/psu275.fbx` (Blender 4.4).
 
-## Round log
+## Round log — H187 refuted (0/4 answered, 0 wrong); stable
 
-_(after the measurement)_
+Contract, runner and sidecar committed and pushed at `6d52be93a4787bbe3c90d49c18ea9279db157630` before the first
+scored run; that commit is `head` in the receipt. One runner invocation, 3 fresh executions (Blender import +
+visibility + DXF parse each): 116.339 / 114.052 / 114.045 s (median 114.052, spread 2.294 s; Blender 80.0 s of it,
+ray grid 45.2 s). Decision-row digest `cd469f1f7192…` and visibility digest `913ba348d606…` identical in all 3.
+Receipt `docs/research/autoresearch-view-face-psu275/receipt.json` SHA-256
+`c9b75cf8bec29f17dc4102ad27432b509a6fbf81b9594ae251947035df136b70`; rows `rows_0.json`.
+
+| Cluster (title, truth) | big pts | MV best face / share / margin | OF dropped -> share / margin | verdict (both arms) |
+|---|---:|---|---|---|
+| 2 `1'-9` (270) | 67 | 270 / 0.149 / 0.015 (90: 0.134) | 0 -> unchanged | abstain (gate) |
+| 4 `Г-А` (180, convention) | 8 | 180 / 0.25 / 0.125 | 4 -> 0.50 / 0.25, matched 2 < 4 | abstain (gate) |
+| 6 `9-1'` (90) | 56 | 90 = 270 / 0.179 / 0.0 | 0 -> unchanged | abstain (gate) |
+| 5 `А-Г` (0, convention) | 0 | — | — | few_points (**not exercised**) |
+| 0, 1, 3 (`1'-9` satellites) | 1 / 1 / 0 | — | — | few_points (**not exercised**) |
+
+- **Gate:** clean correct 0/4 titled views (< 2) -> **refuted**. Clean wrong 0 (full 0/7, crops 0/63). Injected: 3
+  exercised clusters x mirror/flip = 6 cases, all abstain; 8 more are few_points (not exercised).
+- **Rank-1 diagnostic (not a gate):** on the 3 exercised views the true face is first or tied-first (1'-9, Г-А, 9-1'
+  tie with its opposite 270) — the signal points the right way but is far below the frozen share/margin gate.
+- **Positive trigger:** `1'-9` exercised (share 0.149 > 0). **Accepted control for OF:** no correct MV case exists,
+  so OF collateral on a correct answer is **not measured**; OF fired only on `Г-А` (4 dropped, still abstain).
+- **Mechanism (observed, not scored):** OF dropped 0 of 67 points on `1'-9` — every drawn glazing size has a model
+  partner, yet the best 200 mm translation bin holds only 10 of 67: the drawn glazing grid does not register to the
+  model's (revision drift or drafting simplification — not separated here).
+- **Not measured:** untitled fragments (none), wall/bay, R3 album copies, ElementId join (0 overlap), Sokolniki.
+
+Evidence: `G:/Мой диск/AGR-evidence/187-view-face-psu275/` (24 files: repaired DXF, FBX copy, run1 receipt/rows/
+census, renders, probes, DXFOUT receipts/log) + `SHA256SUMS.txt`
+`dd473b1fdc2ad249c99ae72a050e62b9e4f541571c36b2dfa573b5f6a2442fa3`.
+
+## Recommendation for the `view<->face map sheet` step (measured so far)
+
+Point registration of Revit inserts (#181/#183/#185) is a **safe but non-transferring** voter: 59/100 on KPP1, 0/4 on
+PSU275, 0 wrong on both. It must not be the step's only input; it can stay as a corroborating vote behind an abstain
+default. The step needs an input that exists on hand-assembled albums: drawn line work / silhouette (the #140 line
+matcher family) or the glazing-group rhythm (the 5 | 9 pattern that identified `1'-9` by eye here).
