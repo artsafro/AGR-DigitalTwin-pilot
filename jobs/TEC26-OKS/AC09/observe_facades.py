@@ -205,6 +205,34 @@ def dump(value):
     return (json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False) + '\n').encode('utf-8')
 
 
+def merge_proposals(views):
+    if not views:
+        raise ValueError('empty view inventory')
+
+    def identity(row):
+        return row['face'], row['source_material_id']
+
+    inventory = list(map(identity, next(iter(views.values()))))
+    if not inventory or len({key for key, _ in inventory}) != len(inventory) or any(
+        list(map(identity, rows)) != inventory for rows in views.values()
+    ):
+        raise ValueError('inconsistent source face inventory across views')
+    result = []
+    for i, (face, mid) in enumerate(inventory):
+        votes = {view: rows[i]['material_id'] for view, rows in views.items() if rows[i]['material_id'] is not None}
+        unique = set(votes.values())
+        if len(unique) == 1:
+            candidate, reason = next(iter(unique)), None
+        elif unique:
+            candidate, reason = None, 'conflicting_views'
+        else:
+            candidate = None
+            reason = ('insufficient_exclusive_support' if any(rows[i]['visible_pixels'] for rows in views.values())
+                      else 'not_visible')
+        result.append(dict(face=face, source_material_id=mid, material_id=candidate, reason=reason, votes=votes))
+    return result
+
+
 def run(root, name, font_path=None):
     sys.path.insert(0, str(REPO))
     from tools.derive import finish_painter as painter
@@ -239,7 +267,7 @@ def run(root, name, font_path=None):
     torch.set_num_threads(4)
     start = time.perf_counter()
     predict = painter.load_facade_mask_predictor(root / 'models/dino', root / 'models/sam')
-    records, files, sheet_rows = {}, {}, []
+    records, files, by_view, sheet_rows = {}, {}, {}, []
     for label, view in reference['views'].items():
         crop = source.crop(view['crop'])
         shape = (crop.height, crop.width)
@@ -264,6 +292,7 @@ def run(root, name, font_path=None):
             for key, mask in masks.items():
                 files[f'{prefix}-{label}-{key}.png'] = png_bytes(Image.fromarray(mask).convert('L'))
         files[f'faces-{label}.json'] = dump(faces)
+        by_view[label] = faces
         records[label] = dict(crop=view['crop'], registration={k: view[k] for k in ('body', 'outward', 'width_m')},
                               metrics=metric(predicted, reference_masks, roi), boxes=boxes,
                               baseline=metric(baseline, reference_masks, roi))
@@ -280,6 +309,7 @@ def run(root, name, font_path=None):
                 'projection': 'withheld: no independent orientation/identity on transformed inputs',
             }
     files['proposal.png'] = png_bytes(comparison_sheet(sheet_rows, font_path))
+    files['faces-combined.json'] = dump(merge_proposals(by_view))
     files['metrics.json'] = dump(dict(mode='observe', schema=1, source_size=source.size, source_sha256=INPUTS['slide53.png'],
                                       prompts=PROMPTS, material_id_candidates=MATERIALS,
                                       omitted_from_projection={'curtain_wall': 'no approved source material ID'},
