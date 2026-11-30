@@ -143,8 +143,12 @@ with Blender angle 0°. So the KPP1 rule decides «hard» with a different norma
 (inputs: the four pinned ZIPs in `C:/x/ar205/in`, hash preflight + post-check in the runner; Blender 5.1). Post-hoc:
 `blender -b --factory-startup -noaudio --python docs/research/autoresearch-delivery-package-r207/posthoc_r207.py --
 <dir>/<W|S>/<N|R>/<Ground>.fbx <out.json>`. Receipt `docs/research/autoresearch-delivery-package-r207/receipt.json`
-SHA-256 `29c195870546235d49cd2c6eb8b2e265ec730996c966c2a0eef655aae4a9a793`; evidence (renders, official/derive JSON,
+SHA-256 `29c195870546235d49cd2c6eb8b2e265ec730996c966c2a0eef655aae4a9a793` (CRLF working file; Git LF blob bytes
+`b87da4600b00b1266acd6bd784285031b96da94a9e04940ba4772179f8e3c508`); evidence (renders, official/derive JSON,
 logs, post-hoc) `G:/Мой диск/AGR-evidence/207-groundel-normals-step/` + `SHA256SUMS.txt` SHA-256
 `d2a84468a6162e7637d2958bd1e1c65087b01e186d93a4654b4b93863991af61` (410 files). Derived ZIP/FBX not copied
 (per-state SHA-256 in the receipt). Replay limited to this PC's `C:/x/ar205/in` copies (W/A1/A2 originals on Drive
 per the #205 receipt; S from `C:/x/staropetrovskiy-maf-claude`). Sokolniki not opened.
+
+Affected tests: uv run --offline --locked python -m pytest -q tests/qa/test_maf_surface.py tests/jobs/test_kpp1_groundel_orient_1416.py -> 63 passed, 2 deselected; repo_guards GREEN (582 guard tests).
+Full suite: deferred to merge batch (rule 68).
