@@ -5,7 +5,7 @@ Pattern: n/a | new-case: trainer v0 - practice-run recorder and step scorer over
     uv run agr trainer check                      # etalons.json is well-formed (exit 0 / 2)
     uv run agr trainer run ETALON --lane codex --out NEW_DIR [--timeout-s 1800] [--dry-run] [--proxy]
     uv run agr trainer metrics RUN_DIR [--score SCORE.json] [--usd-per-mtok IN OUT]   # [#2066] per-run metrics
-    uv run agr trainer score ETALON --built FILE.fbx|DIR --out NEW.json [--png NEW.png] [--vlm] [--date D]
+    uv run agr trainer score ETALON --built FILE.fbx|DIR --out NEW.json [--png NEW.png] [--vlm --builder MODEL] [--date D]
     uv run agr trainer calibrate --out NEW_DIR    # accepted vs rejected of every scorable etalon
     uv run agr trainer ledger [--add SCORE.json --lane L --run RUN_DIR]   # headline: share passed first try
     uv run agr trainer ab ETALON --ab OLD_DIR NEW_DIR --scope INVARIANT|DOMAIN --out NEW_DIR   # [D415] A/B probe
@@ -1006,7 +1006,7 @@ def pick_built(built, e):
     return (fbx[0] if fbx else None), (zips[0] if zips else None)
 
 
-def score(e, built, out_dir, vlm=False, allow_key=False):
+def score(e, built, out_dir, vlm=False, allow_key=False, builder=None):
     """-> report dict. out_dir is a NEW work folder. allow_key only for calibration (accepted scored vs itself)."""
     work = Path(out_dir)
     work.mkdir(parents=True, exist_ok=False)
@@ -1040,7 +1040,7 @@ def score(e, built, out_dir, vlm=False, allow_key=False):
         steps["form_v2"] = form_v2_step(e, fbx, work)
         if e.get("target") == "ucx":
             steps["ucx"] = ucx_step(brb, krb)
-        steps["vlm"] = vlm_step(e, fbx, key, work) if vlm else step("not_run", reason="pass --vlm (2 judge calls)")
+        steps["vlm"] = vlm_step(e, fbx, key, work, builder) if vlm else step("not_run", reason="pass --vlm (2 judge calls)")
     if e.get("target") != "ucx":  # [#2066] kept out of the share so earlier scores stay comparable
         steps["ucx"] = step("not_applicable", reason="etalon target is not ucx")
     if e.get("target") == "package":
@@ -1112,9 +1112,15 @@ def form_v2_step(e, fbx, work, detect=None):
     return form_v2_verdict(det, pid)
 
 
-def vlm_step(e, fbx, key, work):
+def vlm_step(e, fbx, key, work, builder=None):
     sys.path.insert(0, str(ROOT / "tools/qa/form_check"))
     import judge  # noqa: E402  (form check pair judge, both orders)
+    # [#2143] the key render is the reference; the judge is a different model family than the builder
+    try:
+        jname = "codex" if judge.model_family(builder or "") == "anthropic" else "claude"
+        judge.check_independent(jname, builder)
+    except judge.JudgeError as exc:
+        return step("error", reason=f"pass --builder MODEL (judge must differ from the builder): {exc}")
     pngs = {}
     for name, f in (("built", fbx), ("key", key)):
         d = work / f"render_{name}"
@@ -1126,12 +1132,13 @@ def vlm_step(e, fbx, key, work):
         if not (d / "V1.png").exists():
             return step("error", reason=f"render failed for {name}")
         pngs[name] = str(d / "V1.png")
-    jl = judge.jobs([{"id": e["id"], "a_png": pngs["built"], "b_png": pngs["key"]}], judges=("claude",),
+    jl = judge.jobs([{"id": e["id"], "a_png": pngs["built"], "b_png": pngs["key"]}], judges=(jname,),
                     questions=("equivalence",))
     agg = judge.aggregate(judge.run(jl, work / "vlm_calls", work / "vlm_scratch", workers=2))
-    cell = agg.get(e["id"], {}).get("claude", {}).get("equivalence")
+    cell = agg.get(e["id"], {}).get(jname, {}).get("equivalence")
     status = "pass" if cell == "Same" else ("fail" if cell == "Different" else "not_measured")
-    return step(status, judge="claude", orders="AB+BA", cell=cell, built_png=pngs["built"], key_png=pngs["key"])
+    return step(status, judge=jname, builder=builder, orders="AB+BA", cell=cell, built_png=pngs["built"],
+                key_png=pngs["key"])
 
 
 def package_step(e, zip_, work):
@@ -1263,6 +1270,7 @@ def main(argv=None):
     s.add_argument("--out", required=True, help="NEW report JSON; its work folder is OUT minus .json")
     s.add_argument("--png")
     s.add_argument("--vlm", action="store_true")
+    s.add_argument("--builder", help="[#2143] model that built --built; the --vlm judge is another model family")
     c = sub.add_parser("calibrate")
     c.add_argument("--out", required=True)
     lg = sub.add_parser("ledger")
@@ -1310,7 +1318,7 @@ def main(argv=None):
                                                                                 for x in e["sources"])}
             if out in ins or (a.png and Path(a.png).resolve() in ins | {out}):
                 raise TrainerError("an output path aliases an input")
-            rep = score(e, a.built, out.with_suffix(""), vlm=a.vlm)
+            rep = score(e, a.built, out.with_suffix(""), vlm=a.vlm, builder=a.builder)
             out.write_text(json.dumps(rep, ensure_ascii=False, indent=1), encoding="utf-8")
             if a.png:
                 v = rep["steps"]["vlm"]

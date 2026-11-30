@@ -11,6 +11,13 @@
 * Judges do not measure depth or ~10 cm chamfers (#45: shading draws a niche at any depth; #49: both judges
   call a 0.10 m chamfer `Same`). Depth comes only from the scene detector.
 
+De-biased reference protocol (#2143, arXiv 2606.20364; OBSERVE only, never a gate):
+* the judge ALWAYS sees the reference (slide crop or accepted key) next to one candidate render from the slide
+  camera: exactly 2 images per call (`MAX_IMAGES_PER_CALL`), never a contact sheet of many views;
+* every item is judged in both image orders (reference first / render first); verdicts that differ = `abstain`;
+* the judge model family must differ from the builder's (`check_independent`); an unknown builder is an error;
+* `rank_pair` ranks an accepted vs a rejected version of one facade against the same reference.
+
 new-case: tools/qa/form_check/judge.py - form check v1 VLM pair judge
 """
 from __future__ import annotations
@@ -49,7 +56,124 @@ def recess_prompt(x="X.png", y="Y.png"):
             '{"extra_recess":"None"}.')
 
 
-QUESTIONS = {"equivalence": (equivalence_prompt, "form"), "recess": (recess_prompt, "extra_recess")}
+def reference_prompt(ref="X.png", cand="Y.png"):
+    """#2143 'looks wrong' question: one candidate render judged against the reference, never vs another model."""
+    return (f"File {ref} is the REFERENCE: the design slide (or accepted key) of one building facade. File {cand} is "
+            "a RENDER of a 3D model of that facade, from the same camera and at the same scale (both in the current "
+            "directory). Ignore drawing-style differences: dimension and leader lines, hatching, line weight, "
+            "labels, lighting, shading, texture noise and the ground drawn below the line. Does the render look "
+            "WRONG compared with the reference: wrong colours, a wrong number or spacing of vertical ribs/seams, "
+            "missing, extra or moved openings, doors or bands, or wrong proportions? Answer verdict Match (no "
+            "visible error) or Wrong or Unsure, and score 0-10 for how faithful the render is to the reference "
+            '(10 = identical). Reply with one line of JSON only, e.g. {"verdict":"Match","score":8}.')
+
+
+QUESTIONS = {"equivalence": (equivalence_prompt, "form"), "recess": (recess_prompt, "extra_recess"),
+             "reference": (reference_prompt, None)}
+MAX_IMAGES_PER_CALL = 2
+VERDICTS = ("Match", "Wrong")
+_FAMILIES = (("anthropic", ("claude", "opus", "sonnet", "haiku")), ("openai", ("codex", "gpt", "o3", "o4")),
+             ("google", ("gemini",)))
+
+
+class JudgeError(ValueError):
+    """Input the de-biased protocol refuses (no reference, judge == builder, > 2 images); never a pass."""
+
+
+def model_family(name):
+    n = str(name or "").strip().lower()
+    for fam, prefixes in _FAMILIES:
+        if any(n.startswith(p) for p in prefixes):
+            return fam
+    raise JudgeError(f"unknown model {name!r}: cannot tell its family")
+
+
+def check_independent(judge, builder):
+    """The judge must be a different model family than the one that built the candidate."""
+    if not builder:
+        raise JudgeError("builder model unknown: a judge cannot be proven independent")
+    if model_family(judge) == model_family(builder):
+        raise JudgeError(f"judge {judge!r} is the same model family as builder {builder!r}")
+
+
+def reference_jobs(items, judge="codex", builder=None):
+    """items: [{'id', 'reference', 'candidate'}]. One fresh call per item x order, 2 images each.
+    AB: X = reference, Y = candidate; BA: X = candidate, Y = reference."""
+    check_independent(judge, builder)
+    seen, out = set(), []
+    for it in items:
+        iid, ref, cand = it.get("id"), it.get("reference"), it.get("candidate")
+        if not iid or iid in seen:
+            raise JudgeError(f"missing or duplicate item id {iid!r}")
+        seen.add(iid)
+        if not ref or not Path(ref).is_file():
+            raise JudgeError(f"{iid}: reference image required, got {ref!r}")
+        if not cand or not Path(cand).is_file():
+            raise JudgeError(f"{iid}: candidate image missing: {cand!r}")
+        if Path(ref).resolve() == Path(cand).resolve():
+            raise JudgeError(f"{iid}: reference and candidate are the same file")
+        for order in ("AB", "BA"):
+            out.append({"id": uuid.uuid4().hex[:10], "pair": iid, "judge": judge, "question": "reference",
+                        "order": order, "imgs": [ref, cand] if order == "AB" else [cand, ref]})
+    return out
+
+
+def parse_reference(parsed):
+    """{'verdict', 'score'} with verdict in Match/Wrong/Unsure and a finite score 0..10, else None."""
+    if not isinstance(parsed, dict):
+        return None
+    v, s = parsed.get("verdict"), parsed.get("score")
+    if v not in (*VERDICTS, "Unsure") or isinstance(s, bool) or not isinstance(s, (int, float)):
+        return None
+    if not (s == s and 0 <= s <= 10):        # NaN / inf / out of range
+        return None
+    return {"verdict": v, "score": float(s)}
+
+
+def cell_reference(ab, ba):
+    """Both orders must give the same Match/Wrong verdict; otherwise 'abstain'. Unparsed = 'not_measured'."""
+    if ab is None or ba is None:
+        return "not_measured"
+    if ab["verdict"] == ba["verdict"] and ab["verdict"] in VERDICTS:
+        return {"verdict": ab["verdict"], "score": (ab["score"] + ba["score"]) / 2}
+    return "abstain"
+
+
+def aggregate_reference(records):
+    """-> {item: cell}. A duplicated or missing (item, order) is an error, never collapsed."""
+    by = {}
+    for r in records:
+        if r.get("question") != "reference":
+            raise JudgeError(f"not a reference record: {r.get('question')!r}")
+        o = by.setdefault(r["pair"], {})
+        if r["order"] in o:
+            raise JudgeError(f"duplicate {r['order']} record for {r['pair']}")
+        o[r["order"]] = r["answer"]
+    for item, o in by.items():
+        if set(o) != {"AB", "BA"}:
+            raise JudgeError(f"{item}: needs both orders, got {sorted(o)}")
+    return {item: cell_reference(o["AB"], o["BA"]) for item, o in by.items()}
+
+
+def rank_pair(accepted, rejected):
+    """'correct' when the rejected version ranks strictly below the accepted one, 'abstain' when either cell has
+    no order-consistent verdict, else 'wrong' (a tie is 'wrong': not ranked below)."""
+    if not isinstance(accepted, dict) or not isinstance(rejected, dict):
+        return "abstain"
+    rk = lambda c: (c["verdict"] == "Match", c["score"])  # noqa: E731
+    return "correct" if rk(accepted) > rk(rejected) else "wrong"
+
+
+def calibration_summary(outcomes):
+    """outcomes: list of rank_pair results. passed only when EVERY pair is correct (abstain is not a pass)."""
+    n = len(outcomes)
+    bad = [o for o in outcomes if o not in ("correct", "wrong", "abstain")]
+    if bad:
+        raise JudgeError(f"unknown outcomes {bad}")
+    c, w, a = (outcomes.count(k) for k in ("correct", "wrong", "abstain"))
+    return {"pairs": n, "correct": c, "wrong": w, "abstain": a,
+            "accuracy_decided": (c / (c + w)) if c + w else None, "accuracy_all": (c / n) if n else None,
+            "abstain_rate": (a / n) if n else None, "passed": bool(n) and c == n}
 
 
 def parse(stdout):
@@ -94,6 +218,8 @@ def jobs(pairs, judges=("claude", "codex"), questions=("equivalence", "recess"))
 
 def run_call(job, calls_dir, scratch_dir, timeout=420):
     calls_dir, scratch_dir = Path(calls_dir), Path(scratch_dir)
+    if len(job["imgs"]) > MAX_IMAGES_PER_CALL:
+        raise JudgeError(f"{len(job['imgs'])} images in one call; the protocol allows {MAX_IMAGES_PER_CALL}")
     out = calls_dir / f"{job['id']}.json"
     if out.exists():
         return json.loads(out.read_text(encoding="utf-8"))
@@ -101,7 +227,10 @@ def run_call(job, calls_dir, scratch_dir, timeout=420):
     d.mkdir(parents=True, exist_ok=True)
     for name, src in zip(("X.png", "Y.png"), job["imgs"]):
         shutil.copyfile(src, d / name)
-    prompt = QUESTIONS[job["question"]][0]()
+    if job["question"] == "reference":       # the reference is X in AB and Y in BA (order swap)
+        prompt = reference_prompt(*(("X.png", "Y.png") if job["order"] == "AB" else ("Y.png", "X.png")))
+    else:
+        prompt = QUESTIONS[job["question"]][0]()
     if job["judge"] == "claude":
         cmd = [shutil.which("claude"), "-p", prompt, "--allowedTools", "Read", "--no-session-persistence",
                "--strict-mcp-config"]
@@ -118,9 +247,14 @@ def run_call(job, calls_dir, scratch_dir, timeout=420):
     except subprocess.TimeoutExpired:
         stdout, stderr, rc = "", "TIMEOUT", -9
     parsed = parse(stdout)
-    answer = (parsed or {}).get(QUESTIONS[job["question"]][1])
+    if job["question"] == "reference":
+        answer = parse_reference(parsed)
+    else:
+        answer = (parsed or {}).get(QUESTIONS[job["question"]][1])
+    tok = re.search(r"tokens used\s*\n\s*([\d\s,]+?)\s*(?:\n|$)", f"{stdout}\n{stderr}")
     rec = {**job, "prompt": prompt, "rc": rc, "wall_s": round(time.time() - t0, 1), "stdout": stdout[-3000:],
-           "stderr": stderr, "parsed": parsed, "answer": answer}
+           "stderr": stderr, "parsed": parsed, "answer": answer,
+           "tokens": int(re.sub(r"\D", "", tok.group(1))) if tok and re.sub(r"\D", "", tok.group(1)) else None}
     out.write_text(json.dumps(rec, indent=1, ensure_ascii=False), encoding="utf-8")
     return rec
 
