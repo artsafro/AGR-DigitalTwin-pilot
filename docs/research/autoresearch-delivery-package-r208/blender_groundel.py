@@ -11,7 +11,6 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[2] / 'src'))
 from run import dump, flat_down, signatures  # noqa: E402
 from twinqa.geometry.maf_surface import surface_facts  # noqa: E402
-from twinqa.maf_checks import maf_findings  # noqa: E402
 
 
 
@@ -31,14 +30,13 @@ def main(src, out):
     for k in ('components', 'undetermined_components'):
         if native[k] != candidate[k]:
             raise RuntimeError(f'{src.name}: component parity mismatch: {k}')
-    findings = maf_findings([{'name': only.name, 'maf_surface': facts}], 'ground', src.name)
     points, faces = signatures({'vertices': coords, 'polygons': polygons})
     (out / 'faces.bin').write_bytes(b''.join(d + bytes([s]) for d, s in sorted(faces)))
     dump(out / 'finding.json', {
         'candidate': candidate, 'native': native, 'groundel': only.name, 'n_vertices': len(points),
         'position_sha256': hashlib.sha256(b''.join(sorted(points))).hexdigest(),
         'indexed_position_sha256': hashlib.sha256(b''.join(points)).hexdigest(),
-        'maf_findings': {f.name: f.status for f in findings}, 'blender': bpy.app.version_string,
+        'soft_edge_dihedrals_deg': facts['soft_edge_dihedrals_deg'], 'blender': bpy.app.version_string,
     })
 
 

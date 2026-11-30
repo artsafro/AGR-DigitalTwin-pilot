@@ -215,6 +215,12 @@ def main(srcroot, out, *, diagnostic=False):
                 subprocess.run(cmd, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, env=env,
                                check=True, timeout=remaining)
             result = json.loads((result_dir / 'finding.json').read_text(encoding='utf-8'))
+            if diagnostic:
+                from twinqa.maf_checks import maf_findings
+
+                facts = result['native'] | {'soft_edge_dihedrals_deg': result.pop('soft_edge_dihedrals_deg')}
+                findings = maf_findings([{'name': result['groundel'], 'maf_surface': facts}], 'ground', path.name)
+                result['maf_findings'] = {f.name: f.status for f in findings}
             if not diagnostic and (result['validator_head'] != identity or result['fbx_sha256'] != hashes[path]):
                 raise RuntimeError('run binding drift')
             if result['maf_findings']['MAF flipped normals'] != EXPECTED_OFFICIAL[label]:
