@@ -6,6 +6,7 @@ import-failure path exit 4 with the input bytes unchanged; a distinct output sti
 Every fixture is synthetic and lives in tmp_path.
 """
 import hashlib
+import json
 import os
 import random
 import shutil
@@ -224,3 +225,99 @@ def test_blender_import_failure_still_reports_to_distinct_output(tmp_path):
     report = json.loads(out.read_text(encoding="utf-8"))
     assert report["readback_ok"] is False and report.get("error")
     assert sha(f) == before
+
+
+MAKE_PAIR_FBXS = """
+import bpy, sys
+from pathlib import Path
+
+folder = Path(sys.argv[sys.argv.index("--") + 1])
+
+def box(index, x, shape="box"):
+    sx, sy, sz = (0.001, 0.001, 0.0005) if shape == "degenerate" else (1, 1, 1)
+    corners = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0),
+               (0, 0, 1), (1, 0, 1), (1, 1, 1), (0, 1, 1)]
+    verts = [(a * sx + x, b * sy, c * sz) for a, b, c in corners]
+    faces = [(3, 2, 1, 0), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+    if shape == "inward":
+        verts.append((x + 0.5, 0.5, 0.995))
+        faces += [(4, 5, 8), (5, 6, 8), (6, 7, 8), (7, 4, 8)]
+    elif shape != "open":
+        faces.append((4, 5, 6, 7))
+    name = f"UCX_SM_Synth_Main_{index:03d}"
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(verts, [], faces)
+    bpy.context.collection.objects.link(bpy.data.objects.new(name, mesh))
+
+for shape in ("box", "inward", "degenerate", "mixed"):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    if shape == "mixed":
+        box(1, 0)
+        box(2, 1.004)
+        box(3, -1.03, "open")
+    else:
+        box(1, 0.99 if shape == "degenerate" else 0, shape)
+        box(2, 0.98)
+    bpy.ops.export_scene.fbx(filepath=str(folder / (shape + ".fbx")))
+"""
+
+
+@pytest.fixture(scope="module")
+def pair_fbxs(tmp_path_factory):
+    exe = blender_exe()
+    if not exe:
+        pytest.skip("Blender 5.1 not found (DT_BLENDER)")
+    folder = tmp_path_factory.mktemp("ucx_pairs")
+    run = subprocess.run([exe, "--background", "--factory-startup", "--disable-autoexec",
+                          "--python-exit-code", "1", "--python-expr", MAKE_PAIR_FBXS, "--", str(folder)],
+                         capture_output=True, text=True, timeout=120, encoding="utf-8", errors="replace")
+    assert run.returncode == 0, (run.stdout[-1000:], run.stderr[-1000:])
+    return folder
+
+
+def audit_pairs(pair_fbxs, tmp_path, shape):
+    source = pair_fbxs / f"{shape}.fbx"
+    before = sha(source)
+    out = tmp_path / "report.json"
+    run = run_blender(source, out, 10)
+    assert run.returncode == 0, (run.stdout[-1000:], run.stderr[-1000:])
+    assert sha(source) == before
+    report = json.loads(out.read_text(encoding="utf-8"))
+    assert report["readback_ok"] is True
+    assert report["scope"] == "UCX measurement only; not a delivery verdict"
+    return report
+
+
+@pytest.mark.blender
+@pytest.mark.parametrize("shape, reason", [("box", None), ("inward", "non-convex"), ("degenerate", "degenerate")])
+def test_blender_audit_pair_measurability(pair_fbxs, tmp_path, shape, reason):
+    report = audit_pairs(pair_fbxs, tmp_path, shape)
+    pairs = report["pairs"]
+    assert pairs["overlap"] == int(reason is None), pairs
+    if reason is None:
+        assert pairs["overlap_examples"] == [["001", "002", 0.0, 20.0]]
+        assert pairs["overlap_max_pen_mm"] == 20.0
+        assert pairs["neighbour_pairs"] == 1
+        assert pairs.get("unmeasured_pairs", 0) == 0
+    else:
+        assert pairs["neighbour_pairs"] == 0
+        assert pairs["overlap_examples"] == [] and pairs["overlap_max_pen_mm"] is None
+        assert pairs["gap_mm_min"] is None and pairs["gap_mm_p50"] is None
+        assert sum(pairs["gap_mm_hist"].values()) == 0
+        assert pairs["unmeasured_pairs"] == 1
+        assert pairs["unmeasured"] == [{"a": "UCX_SM_Synth_Main_001", "b": "UCX_SM_Synth_Main_002",
+                                        "rejected": {"UCX_SM_Synth_Main_001": reason}}]
+    assert all(pairs[k] == 0 for k in ("touch", "below_band", "in_band", "wide"))
+
+
+@pytest.mark.blender
+def test_blender_audit_mixed_pair_coverage(pair_fbxs, tmp_path):
+    pairs = audit_pairs(pair_fbxs, tmp_path, "mixed")["pairs"]
+    assert pairs["candidate_pairs"] == 2  # boxes 002/003 are outside the AABB range
+    assert pairs["neighbour_pairs"] == pairs["in_band"] == 1
+    assert pairs["gap_mm_min"] == pairs["gap_mm_p50"] == 4.0
+    assert pairs["gap_mm_hist"] == {"0": 0, "0.2-2": 0, "2-10": 1, "10-100": 0}
+    assert pairs["overlap"] == 0 and pairs["overlap_examples"] == []
+    assert pairs["unmeasured_pairs"] == 1
+    assert pairs["unmeasured"] == [{"a": "UCX_SM_Synth_Main_001", "b": "UCX_SM_Synth_Main_003",
+                                    "rejected": {"UCX_SM_Synth_Main_003": "open"}}]
