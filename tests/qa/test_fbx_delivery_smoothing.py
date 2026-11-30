@@ -57,7 +57,8 @@ def write_probe(writer, path):
     # Inject only the destination and the binder's texture embedding flag. The
     # smoothing option comes from the actual driver and is never set here.
     result = eval(compile(ast.Expression(call), str(writer), 'eval'),
-                  dict(bpy=bpy, fbx=str(path), out=str(path), fbx_out=path, out_fbx=path, embed=False))
+                  dict(bpy=bpy, fbx=str(path), out=str(path), fbx_out=path, out_fbx=path,
+                       staged=path, embed=False))
     assert result == {'FINISHED'}, result
     root, version = parse_fbx.parse(str(path))
     geom = only(only(root, b'Objects'), b'Geometry')
