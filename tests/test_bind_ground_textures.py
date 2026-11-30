@@ -380,15 +380,93 @@ def test_default_dcc_stages_copies_only_inside_output_root(tmp_path, monkeypatch
     destination.parent.mkdir()
     calls = []
 
-    def run(script, args):
-        calls.append(args)
-        Path(args[-1]).write_text("{}", encoding="utf-8")
+    from dt_ai.core import blender_runner
 
-    monkeypatch.setattr(bind, "_run_blender", run)
+    def run(script, args, *, output_json=None, outputs=()):
+        calls.append(args)
+        for target in (*outputs, *([output_json] if output_json else [])):
+            target.write_text("{}", encoding="utf-8")
+
+    monkeypatch.setattr(blender_runner, "run_blender", run)
     bind.default_dcc("npm", source, tmp_path, [], destination)
     staged_source = Path(calls[0][1])
     assert staged_source.is_relative_to(destination.parent)
     assert not staged_source.exists()
+    assert source.read_bytes() == b"source"
+
+
+@pytest.mark.parametrize("failed_step", [0, 1, 2, 3])
+@pytest.mark.parametrize("outcome", ["missing", "stale", "timeout", "empty", "fresh"])
+def test_default_dcc_checks_each_requested_output(tmp_path, monkeypatch, failed_step, outcome):
+    import subprocess
+
+    from dt_ai.core import blender_runner
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("TWINQA_BLENDER", "synthetic-blender.exe")
+    source = tmp_path / "source.fbx"
+    source.write_bytes(b"source")
+    delivery = tmp_path / "delivery"
+    delivery.mkdir()
+    destination = delivery / "bound.fbx"
+    unrelated = delivery / "unrelated.fbx"
+    unrelated.write_bytes(b"unrelated")
+    calls = []
+
+    def run(command, **kwargs):
+        step = len(calls)
+        calls.append((command, kwargs.get("timeout", 0)))
+        target = Path(command[-1])
+        payload = b"synthetic FBX" if step == 1 else json.dumps({"step": step}).encode()
+        case = outcome if step == failed_step else "fresh"
+        if case != "missing":
+            target.write_bytes(b"" if case == "empty" else payload)
+        if step == 1:
+            # A fresh metadata receipt must never hide a missing/stale FBX.
+            Path(str(target) + ".export_meta.json").write_bytes(b"{}")
+        if case == "timeout":
+            raise subprocess.TimeoutExpired(command, kwargs.get("timeout", 0), stderr=b"synthetic timeout")
+        if case == "stale":
+            os.utime(target, (1, 1))
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(blender_runner.subprocess, "run", run)
+    if outcome == "fresh":
+        receipts = bind.default_dcc("npm", source, tmp_path, [], destination)
+        assert [json.loads(Path(receipts[k]).read_bytes())["step"] for k in ("before", "after", "readback")] == [0, 2, 3]
+        assert destination.read_bytes() == b"synthetic FBX"
+        assert len(calls) == 4
+    else:
+        diagnostic = {"missing": "missing_", "stale": "stale_", "timeout": "timed out", "empty": "empty evidence"}[outcome]
+        with pytest.raises(bind.BindError, match=diagnostic):
+            bind.default_dcc("npm", source, tmp_path, [], destination)
+        assert len(calls) == failed_step + 1
+        assert list(delivery.iterdir()) == [unrelated]
+    assert all(cmd[0] == "synthetic-blender.exe" and 0 < timeout < float("inf") for cmd, timeout in calls)
+    assert unrelated.read_bytes() == b"unrelated"
+    assert source.read_bytes() == b"source"
+
+
+@pytest.mark.parametrize("name", ["bound.fbx", "bound.fingerprint.json", "bound.readback.json",
+                                  "bound.source-fingerprint.json", "bound.fbx.export_meta.json",
+                                  "bound.fbx.placement.json"])
+def test_default_dcc_refuses_existing_destination_artifacts(tmp_path, monkeypatch, name):
+    from dt_ai.core import blender_runner
+
+    monkeypatch.setenv("TWINQA_BLENDER", "synthetic-blender.exe")
+    source = tmp_path / "source.fbx"
+    source.write_bytes(b"source")
+    destination = tmp_path / "bound.fbx"
+    conflict = tmp_path / name
+    os.link(source, conflict)
+
+    def run(*args, **kwargs):
+        pytest.fail("a conflicting destination must be rejected before launch")
+
+    monkeypatch.setattr(blender_runner.subprocess, "run", run)
+    with pytest.raises(bind.BindError, match="already exists"):
+        bind.default_dcc("npm", source, tmp_path, [], destination)
+    assert conflict.samefile(source)
     assert source.read_bytes() == b"source"
 
 
@@ -732,6 +810,7 @@ def test_dcc_failure_never_leaves_a_partial_fbx(tmp_path, monkeypatch, preexisti
 
     def dcc(profile, source, root, bindings, out_fbx):
         out_fbx.write_bytes(b"partial")
+        (out_fbx.parent / "unrelated.fbx").write_bytes(b"unrelated")
         raise bind.BindError("incomplete DCC export")
 
     with pytest.raises(bind.BindError, match="incomplete"):
@@ -739,7 +818,8 @@ def test_dcc_failure_never_leaves_a_partial_fbx(tmp_path, monkeypatch, preexisti
             scene["npm_readback"], scene["vpm_readback"], scene["manifest"], scene["root"],
             scene["npm_fbx"], scene["vpm_fbx"], out, dcc=dcc,
         )
-    assert not list(out.rglob("*.fbx"))
+    assert not list(out.rglob(bind.FBX_NAME))
+    assert (out / "npm" / "unrelated.fbx").read_bytes() == b"unrelated"
     assert scene["npm_fbx"].read_bytes() == b"npm-source"
 
 

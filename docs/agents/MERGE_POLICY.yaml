@@ -193,8 +193,8 @@ rules:
     # D432 (#2071): a tool / skill / memory / architecture change merges by itself only with a trainer A/B
     # receipt or as an obvious bug fix proven by a regression test. `exempt_receipt` labels must open a
     # line of the PR title / body (after optional "- ", "* ", "| ") followed by ":" and a real value;
-    # an empty value or one starting with none / n/a / no / not / skipped / "-" does not exempt, nor
-    # does a free mention in prose (review r2 of PR #2070).
+    # Empty or placeholder values do not exempt, even when wrapped in Markdown or punctuation.
+    # See RECEIPT_VOID in tools/merge_policy.py; the check does not verify the evidence itself (#2088).
     why: "process change (tool, skill, memory, architecture) without a trainer baseline comparison (D432)"
     paths:
       - "tools/*"

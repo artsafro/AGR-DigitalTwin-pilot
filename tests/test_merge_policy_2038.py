@@ -363,3 +363,49 @@ def test_2071_empty_negated_or_free_mention_does_not_exempt(body):
 def test_2071_receipt_line_in_list_or_table_still_exempts(line):
     r = run(pr(body=TRACE + line + "\n"))
     assert (r["bucket"], r["rule"]) == ("auto", "small_pr")
+
+
+@pytest.mark.parametrize("line", [
+    "Trainer A/B: —",
+    "Trainer A/B: –",
+    "Trainer A/B: `none`",
+    "Trainer A/B: (none)",
+    "Trainer A/B: nothing",
+    "Trainer A/B: TBD",
+    "Trainer A/B: pending",
+    "Trainer A/B: todo",
+    "",
+    "Trainer A/B: []",
+    "Trainer A/B: (",
+    "Trainer A: tmp/trainer/ab/report.json",
+    "Trainer A/B: NaN",
+    "Trainer A/B: inf",
+])
+def test_2088_void_receipt_does_not_exempt(line):
+    r = run(pr(title="", body=line))
+    assert (r["bucket"], r["rule"], r["would_merge"]) == ("artem", "unmeasured_process_change", False)
+
+
+def test_2088_mixed_receipts_do_not_mask_valid_evidence_or_leak_to_next_pr():
+    invalid = "Trainer A/B: **(PENDING)**"
+    valid = "Trainer A/B: `tmp/trainer/ab/report.json`"
+    for first, second in ((invalid, valid), (valid, invalid), (invalid, invalid)):
+        r = run(pr(body=f"{TRACE}{first}\n{second}\n"))
+        expected = ("auto", "small_pr", True) if valid in (first, second) else (
+            "artem", "unmeasured_process_change", False,
+        )
+        assert (r["bucket"], r["rule"], r["would_merge"]) == expected
+
+
+@pytest.mark.parametrize("label", ["tRaInEr A/B", "Regression test only (bug fix)"])
+@pytest.mark.parametrize("wrapper", ["{}", "`{}`", "( {} )", "[{}]", "*{}*", "_{}_", '"{}"', "** ( `{} ` ) **"])
+@pytest.mark.parametrize(("value", "expected"), [
+    ("n/a", ("artem", "unmeasured_process_change")),
+    ("–", ("artem", "unmeasured_process_change")),
+    ("TBD (awaiting run)", ("artem", "unmeasured_process_change")),
+    ("pending_report.json", ("auto", "small_pr")),
+])
+def test_2088_receipt_wrapper_matrix(label, wrapper, value, expected):
+    line = f"| **{label}:**\t {wrapper.format(value)}  |"
+    r = run(pr(body=TRACE + line))
+    assert (r["bucket"], r["rule"]) == expected
