@@ -3,6 +3,7 @@
 new-case: tests/test_merge_policy_2038.py - tests of the merge-policy classifier.
 """
 import json
+from itertools import product
 from pathlib import Path
 
 import pytest
@@ -363,3 +364,114 @@ def test_2071_empty_negated_or_free_mention_does_not_exempt(body):
 def test_2071_receipt_line_in_list_or_table_still_exempts(line):
     r = run(pr(body=TRACE + line + "\n"))
     assert (r["bucket"], r["rule"]) == ("auto", "small_pr")
+
+
+TRAINER_LABEL = "Trainer A/B"
+BUG_LABEL = "Regression test only (bug fix)"
+NODE_ID = "tests/test_merge_policy_2038.py::test_clean_small_pr_would_merge_auto"
+
+
+def assert_unmeasured(body):
+    r = run(pr(body=body))
+    assert (r["bucket"], r["rule"], r["would_merge"]) == ("artem", "unmeasured_process_change", False)
+
+
+@pytest.mark.parametrize("label", [TRAINER_LABEL, BUG_LABEL])
+@pytest.mark.parametrize("value", ["нет", "«нет»", "<none>", "{none}", "~~none~~", "−", "‐", "…", "?", "\u200bnone", "0"])
+def test_2130_void_values_do_not_exempt(label, value):
+    assert_unmeasured(f"{label}: {value}")
+
+
+@pytest.mark.parametrize(("value", "wrapper"), product(
+    ["none", "нет", "0", "NaN", "inf"], ["`{}`", "({})", "[{}]", "~~{}~~", "**{}**"],
+))
+def test_2130_wrapped_non_receipts(value, wrapper):
+    assert_unmeasured(f"{TRAINER_LABEL}: {wrapper.format(value)}")
+
+
+@pytest.fixture
+def trainer_report(tmp_path, monkeypatch):
+    root = tmp_path / "repo"
+    monkeypatch.setattr(mp, "ROOT", root)
+    path = root / "evidence/run 1/ab.json"
+    path.parent.mkdir(parents=True)
+    arm = {"exit": 0, "score": {"steps": {"artifact": {"status": "pass"}}}}
+    report = {"schema": "trainer-ab/1", "etalon": "synthetic", "verdict": "unchanged",
+              "inconclusive_reason": None, "old": arm, "new": dict(arm)}
+    return path, report
+
+
+def test_2130_report_readback_and_reset(trainer_report, monkeypatch, tmp_path):
+    path, report = trainer_report
+    monkeypatch.chdir(tmp_path)
+    body = '- **Trainer A/B:** `evidence/run 1/ab.json`'
+    assert_unmeasured(body)
+    path.write_text(json.dumps(report), encoding="utf-8")
+    assert run(pr(body=body))["rule"] == "small_pr"
+    path.write_text('{"schema":', encoding="utf-8")
+    assert_unmeasured(body)
+    path.write_text(json.dumps(report), encoding="utf-8")
+    assert run(pr(body=body))["rule"] == "small_pr"
+    assert run(pr(body=f"{TRAINER_LABEL}: `{path.as_posix()}`"))["rule"] == "small_pr"
+    path.unlink()
+    assert_unmeasured(body)
+
+
+@pytest.mark.parametrize("case", ["schema", "inconclusive", "regressed", "missing-arm", "failed-arm",
+                                  "NaN", "Infinity", "empty", "directory", "no-score"])
+def test_2130_invalid_report(trainer_report, case):
+    path, report = trainer_report
+    if case == "schema":
+        report["schema"] = "trainer-ab/2"
+    elif case in {"inconclusive", "regressed"}:
+        report["verdict"] = case
+    elif case == "missing-arm":
+        del report["new"]
+    elif case == "failed-arm":
+        report["new"]["exit"] = 1
+    elif case == "no-score":
+        report["new"]["score"] = {"steps": {}}
+    elif case == "empty":
+        report = {}
+    elif case == "directory":
+        path.mkdir()
+    else:
+        report["new"]["exit"] = float(case)
+    if case != "directory":
+        path.write_text(json.dumps(report), encoding="utf-8")
+    assert_unmeasured(f"{TRAINER_LABEL}: evidence/run 1/ab.json")
+
+
+def test_2130_unbound_report_reference(trainer_report, tmp_path):
+    path, report = trainer_report
+    encoded = json.dumps(report).encode()
+    path.write_bytes(encoded)
+    partial = path.with_suffix(".json.partial")
+    partial.write_bytes(encoded)
+    outside = tmp_path / "ab.json"
+    outside.write_bytes(encoded)
+    for value in ["evidence/../evidence/run 1/ab.json", outside.as_posix(), "//host/share/ab.json",
+                  "evidence/run 1/ab.json.partial", "agr trainer ab KPP1 --ab OLD NEW", "trainer-ab-2130"]:
+        assert_unmeasured(f"{TRAINER_LABEL}: {value}")
+    assert {p: p.read_bytes() for p in (path, partial, outside)} == dict.fromkeys((path, partial, outside), encoded)
+
+
+@pytest.mark.parametrize(("value", "exempt"), [
+    (NODE_ID, True), ("tests/tools/test_trainer_ab.py::TestAB::test_probe[before-after]", True),
+    ("tests/test_merge_policy_2038.py", False), ("tests/test_merge_policy_2038.py::", False),
+    (f"{NODE_ID} fails before, passes after", False), ("tests/../test_x.py::test_x", False),
+])
+def test_2130_bug_fix_node_id(value, exempt):
+    body = f"| {BUG_LABEL}: `{value}` |"
+    if exempt:
+        assert run(pr(body=body))["rule"] == "small_pr"
+    else:
+        assert_unmeasured(body)
+
+
+def test_2130_mixed_receipts():
+    valid = f"{BUG_LABEL}: {NODE_ID}"
+    stale = f"{TRAINER_LABEL}: missing/ab.json"
+    assert_unmeasured(stale)
+    for lines in [(valid, stale), (stale, valid), (stale, valid, valid)]:
+        assert run(pr(body="\n".join(lines)))["rule"] == "small_pr"
