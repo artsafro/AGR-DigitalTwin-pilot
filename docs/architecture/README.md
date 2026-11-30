@@ -519,6 +519,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/source-face-concave-containment | [research/source-face-concave-containment.md](../research/source-face-concave-containment.md) |  |
 | research/source-finish-stream-cardinality | [research/source-finish-stream-cardinality.md](../research/source-finish-stream-cardinality.md) |  |
 | research/source-new-vertex-quantization-boundary | [research/source-new-vertex-quantization-boundary.md](../research/source-new-vertex-quantization-boundary.md) |  |
+| research/speckle-instances-2142 | [research/speckle-instances-2142.md](../research/speckle-instances-2142.md) |  |
 | research/spozu-vatutino-inventory | [research/spozu-vatutino-inventory.md](../research/spozu-vatutino-inventory.md) |  |
 | research/spozu-vatutino/main-inventory | [research/spozu-vatutino/main-inventory.md](../research/spozu-vatutino/main-inventory.md) |  |
 | research/spozu-vatutino/paving-inventory | [research/spozu-vatutino/paving-inventory.md](../research/spozu-vatutino/paving-inventory.md) |  |
