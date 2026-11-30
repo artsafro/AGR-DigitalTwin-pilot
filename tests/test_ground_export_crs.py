@@ -13,6 +13,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from adapters.max.agr_tools import export_meta
+from dt_ai.core import blender_runner
 from dt_ai.placement.site import SpecError, bound_readback
 from tools.blender import ground_readback_match as match
 from tools.methods import methods_metrics
@@ -148,13 +149,15 @@ def test_methods_build_without_crs_evidence(tmp_path, monkeypatch, launch, varia
     target = out / 'SM_X_Ground.fbx'
     calls = []
 
-    def blender(script, *argv):
-        assert script == EXPORTER
+    def blender(command, **kwargs):
+        assert Path(command[command.index('--python') + 1]) == EXPORTER
+        argv = tuple(command[command.index('--') + 1:])
         calls.append(argv)
         launch(*argv)
-        return subprocess.CompletedProcess(argv, 0, '', '')
+        return subprocess.CompletedProcess(command, 0, '', '')
 
-    monkeypatch.setattr(driver, '_blender', blender)
+    monkeypatch.setattr(blender_runner, 'subprocess',
+                        SimpleNamespace(run=blender, TimeoutExpired=subprocess.TimeoutExpired))
     monkeypatch.setattr(driver, 'build_mesh', lambda *args: (_json(args[-1] / 'mesh.json', MESH), {}))
     assert driver.main([variant, str(adapter), '--cell', '1', '--out', str(out), '--address', 'X']) == 0
     methods_only = variant == 'builder-methods-only'

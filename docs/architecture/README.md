@@ -108,6 +108,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | agents/review-checklist | [agents/REVIEW_CHECKLIST.md](../agents/REVIEW_CHECKLIST.md) |  |
 | agents/roles | [agents/ROLES.md](../agents/ROLES.md) |  |
 | agents/skeleton-harvest/2026-11-23 | [agents/skeleton-harvest/2026-11-23.md](../agents/skeleton-harvest/2026-11-23.md) |  |
+| agents/skeleton-harvest/2026-11-30 | [agents/skeleton-harvest/2026-11-30.md](../agents/skeleton-harvest/2026-11-30.md) |  |
 | agents/skeleton-template-json | [agents/skeleton.template.json](../agents/skeleton.template.json) |  |
 | agents/skeletons | [agents/SKELETONS.md](../agents/SKELETONS.md) | [agents/SKELETONS-stages.md](../agents/SKELETONS-stages.md) |
 | agents/skeletons-json | [agents/skeletons.json](../agents/skeletons.json) |  |
@@ -519,6 +520,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/source-face-concave-containment | [research/source-face-concave-containment.md](../research/source-face-concave-containment.md) |  |
 | research/source-finish-stream-cardinality | [research/source-finish-stream-cardinality.md](../research/source-finish-stream-cardinality.md) |  |
 | research/source-new-vertex-quantization-boundary | [research/source-new-vertex-quantization-boundary.md](../research/source-new-vertex-quantization-boundary.md) |  |
+| research/speckle-instances-2142 | [research/speckle-instances-2142.md](../research/speckle-instances-2142.md) |  |
 | research/spozu-vatutino-inventory | [research/spozu-vatutino-inventory.md](../research/spozu-vatutino-inventory.md) |  |
 | research/spozu-vatutino/main-inventory | [research/spozu-vatutino/main-inventory.md](../research/spozu-vatutino/main-inventory.md) |  |
 | research/spozu-vatutino/paving-inventory | [research/spozu-vatutino/paving-inventory.md](../research/spozu-vatutino/paving-inventory.md) |  |

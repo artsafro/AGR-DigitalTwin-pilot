@@ -41,6 +41,7 @@ sys.path.insert(0, str(HERE))
 sys.path.append(str(ROOT))  # adapters.max.agr_tools.export_meta (#2025)
 
 import ground_variants as gv  # noqa: E402
+from dt_ai.core.blender_runner import run_blender  # noqa: E402
 
 VARIANTS = ("builder", "builder-methods-only", "cdt", "bgrid")
 METHODS_ONLY = HERE / "builder_methods_only.py"
@@ -76,13 +77,6 @@ def derived_paths(out: Path, address: str, adapter: Path) -> dict[str, Path]:
         if p.exists():
             raise Refused(f"derived {key} path {p} already exists")
     return paths
-
-
-def _blender(script: Path, *rest: str, timeout: int = 1800) -> subprocess.CompletedProcess:
-    from dt_ai.core.blender_runner import blender_command   # the one Blender command line (#1378, #1530)
-
-    cmd = blender_command(script, rest)
-    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
 
 
 def check_args(variant: str, adapter: Path, cell: float, out: Path, expect: str | None) -> bytes:
@@ -143,12 +137,8 @@ def build_mesh(variant: str, adapter: Path, data: bytes, cell: float, work: Path
                 "relief": [[x - origin[0], y - origin[1], z] for x, y, z in relief]}
         (work / "prep.json").write_text(json.dumps(prep), encoding="utf-8")
         local = work / "mesh_local.json"
-        proc = _blender(GRID_SCRIPT, str(work / "prep.json"), str(local))
-        (work / "bgrid.log").write_text(proc.stdout[-20000:] + "\n--- stderr\n" + proc.stderr[-20000:],
-                                        encoding="utf-8")
-        if proc.returncode != 0 or not local.is_file():
-            raise RuntimeError(f"build_grid_blender.py exit {proc.returncode}: {proc.stderr.strip()[-300:]}")
-        res = json.loads(local.read_text(encoding="utf-8"))
+        res = run_blender(GRID_SCRIPT, [work / "prep.json", local], output_json=local,
+                          timeout=1800, log_path=work / "bgrid.log")
         verts = [[x + origin[0], y + origin[1], z] for x, y, z in res["verts"]]
         faces = res["faces"]
         facts.update(res["report"])
@@ -181,13 +171,16 @@ def main(argv=None) -> int:
     try:
         mesh, facts = build_mesh(a.variant, a.adapter, data, a.cell, work)
         methods_only = a.variant == "builder-methods-only"
+        meta = Path(str(fbx) + ".export_meta.json")
+        outputs = [fbx]
+        if methods_only:
+            outputs.append(meta)
         # The adapter supplies no CRS evidence. Let the shared exporter record an unverified source frame.
-        proc = _blender(FBX_WRITER, "build", str(mesh), str(fbx), a.address, *(["--methods-only"] if methods_only else []))
-        if proc.returncode != 0 or not fbx.is_file():
-            raise RuntimeError(f"ground_json_to_fbx build exit {proc.returncode}: {proc.stderr.strip()[-300:]}")
+        run_blender(FBX_WRITER, ["build", mesh, fbx, a.address, *(["--methods-only"] if methods_only else [])],
+                    outputs=outputs, output_json=paths["placement"], timeout=1800, log_path=work / "export.log")
         if methods_only:  # #2025: the FBX handoff itself must say it is never a delivery
             from adapters.max.agr_tools.export_meta import load_meta
-            if load_meta(Path(str(fbx) + ".export_meta.json")).get("delivery") is not False:
+            if load_meta(meta).get("delivery") is not False:
                 raise RuntimeError(f"{fbx.name}.export_meta.json lacks the non-delivery marker (delivery: false)")
         if a.adapter.read_bytes() != data:
             raise RuntimeError("adapter changed during the build")
@@ -198,7 +191,16 @@ def main(argv=None) -> int:
         report["error"] = f"{type(exc).__name__}: {exc}"
         report["wall_time_s"] = round(time.perf_counter() - t0, 3)
         if fbx.exists():
-            fbx.rename(paths["failed"])
+            failed = paths["failed"]
+            try:
+                # Claim the quarantine name without replacing evidence left by another writer.
+                failed.hardlink_to(fbx)
+            except OSError as cleanup_error:
+                report["quarantine_error"] = str(cleanup_error)
+            try:
+                fbx.unlink()
+            except OSError as cleanup_error:
+                report["cleanup_error"] = str(cleanup_error)
     report_path.write_text(json.dumps(report, indent=1), encoding="utf-8")
     print(f"GROUND_VARIANT {a.variant} cell {a.cell}: ok={report['ok']} {report.get('error', '')}".rstrip())
     return 0 if report["ok"] else 1

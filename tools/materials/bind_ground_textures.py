@@ -15,9 +15,9 @@ import os
 import re
 import shutil
 import struct
-import subprocess
 import sys
 import tempfile
+from contextlib import suppress
 from pathlib import Path
 
 REQUIRED_SLOTS = (
@@ -47,7 +47,6 @@ V001_TEXTURES = Path("C:/x/vatutino-ground-textures/v001")
 V002_TEXTURES = Path("C:/x/vatutino-ground-textures/v002")
 FBX_NAME = "SM_Vatutino_Ground.fbx"
 _PNG = b"\x89PNG\r\n\x1a\n"
-_BLENDER = Path(r"C:\Program Files\Blender Foundation\Blender 5.1\blender.exe")
 
 
 class BindError(ValueError):
@@ -323,30 +322,41 @@ def bind_delivery(npm_readback, vpm_readback, manifest, texture_root, npm_fbx, v
     if output.exists() and any(output.iterdir()):
         raise BindError("output folder already contains files")
     created = not output.exists()
-    output.mkdir(parents=True, exist_ok=True)
+    output.mkdir(parents=True, exist_ok=not created)
     written = []
+    profile_dirs = []
     try:
         runner = dcc or default_dcc
         reports = {}
         for profile, src in (("npm", npm_fbx), ("vpm", vpm_fbx)):
             destination = output / profile / FBX_NAME
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            written.append(destination)
+            destination.parent.mkdir()
+            profile_dirs.append(destination.parent)
+            if dcc is not None:
+                written.append(destination)
             result = runner(profile, Path(src), Path(texture_root), plan["bindings"][profile], destination)
+            if dcc is None:
+                written.extend(_bound_fbx_artifacts(destination))
+            # An injected DCC may return receipts outside the profile directory; those are not ours.
+            written.extend(Path(path) for path in result.values()
+                           if Path(path).parent.resolve() == destination.parent.resolve())
             geometry_deltas(_load_json(result["before"]), _load_json(result["after"]))
             faces = _load_json(result["after"])["faces"]
             reports[profile] = density_report(faces, profile, [item["slot"] for item in plan["bindings"][profile]])
             accept_readback(plan["bindings"][profile], _load_json(result["readback"]))
         plan["density"] = reports
-        (output / "plan.json").write_text(json.dumps(plan, indent=2), encoding="utf-8")
-        (output / "density.json").write_text(json.dumps(reports, indent=2), encoding="utf-8")
+        for name, payload in (("plan.json", plan), ("density.json", reports)):
+            path = output / name
+            with path.open("x", encoding="utf-8") as stream:
+                written.append(path)
+                json.dump(payload, stream, indent=2)
         return plan
     except Exception:
-        if created:
-            shutil.rmtree(output, ignore_errors=True)
-        else:
-            for path in written:
-                path.unlink(missing_ok=True)
+        for path in written:
+            path.unlink(missing_ok=True)
+        for folder in [*profile_dirs, *([output] if created else [])]:
+            with suppress(OSError):  # Leave directories containing anything we do not own.
+                folder.rmdir()
         raise
 
 
@@ -362,29 +372,54 @@ def stage_source_copy(src, dest) -> None:
         raise BindError("copy destination resolves to the source")
 
 
+def _bound_fbx_artifacts(fbx):
+    # The Blender exporter always writes metadata; placement is conditional on source evidence.
+    return fbx, Path(str(fbx) + ".export_meta.json"), Path(str(fbx) + ".placement.json")
+
+
 def default_dcc(profile, source_fbx, texture_root, bindings, out_fbx):
-    with tempfile.TemporaryDirectory(prefix=".ground-bind-", dir=out_fbx.parent) as folder:
-        work = Path(folder)
-        copy = work / "source.fbx"
-        stage_source_copy(source_fbx, copy)
-        before = work / "before.json"
-        after = out_fbx.with_suffix(".fingerprint.json")
-        readback = out_fbx.with_suffix(".readback.json")
-        spec = work / "bind.json"
-        spec.write_text(json.dumps({
-            "profile": profile,
-            "texture_root": str(texture_root),
-            "bindings": bindings,
-        }), encoding="utf-8")
-        _run_blender(Path(__file__).with_name("bind_ground_textures_blender.py"), ["fingerprint", copy, before])
-        _run_blender(Path(__file__).with_name("bind_ground_textures_blender.py"), ["bind", copy, spec, out_fbx])
-        _run_blender(Path(__file__).with_name("bind_ground_textures_blender.py"), ["fingerprint", out_fbx, after])
-        reader = Path(__file__).resolve().parents[1] / "blender" / "fbx_readback.py"
-        _run_blender(reader, [out_fbx, readback])
-        # Fingerprints must outlive the temp copy. before.json is moved beside the FBX.
-        staged_before = out_fbx.with_suffix(".source-fingerprint.json")
-        shutil.copyfile(before, staged_before)
-        return {"before": staged_before, "after": after, "readback": readback}
+    from dt_ai.core.blender_runner import BlenderRunError, run_blender
+
+    binder = Path(__file__).with_name("bind_ground_textures_blender.py")
+    reader = binder.resolve().parents[1] / "blender" / "fbx_readback.py"
+    after = out_fbx.with_suffix(".fingerprint.json")
+    readback = out_fbx.with_suffix(".readback.json")
+    staged_before = out_fbx.with_suffix(".source-fingerprint.json")
+    artifacts = _bound_fbx_artifacts(out_fbx)
+    for target in (*artifacts, after, readback, staged_before):
+        if target.exists() or target.is_symlink():
+            raise BindError(f"output already exists: {target}")
+    written = []
+    try:
+        with tempfile.TemporaryDirectory(prefix=".ground-bind-", dir=out_fbx.parent) as folder:
+            work = Path(folder)
+            copy = work / "source.fbx"
+            stage_source_copy(source_fbx, copy)
+            before = work / "before.json"
+            spec = work / "bind.json"
+            spec.write_text(json.dumps({
+                "profile": profile,
+                "texture_root": str(texture_root),
+                "bindings": bindings,
+            }), encoding="utf-8")
+            run_blender(binder, ["fingerprint", copy, before], output_json=before)
+            written.extend(artifacts)
+            run_blender(binder, ["bind", copy, spec, out_fbx], outputs=artifacts[:2])
+            written.append(after)
+            run_blender(binder, ["fingerprint", out_fbx, after], output_json=after)
+            written.append(readback)
+            run_blender(reader, [out_fbx, readback], output_json=readback)
+            # The source fingerprint must outlive the temporary FBX copy.
+            with staged_before.open("xb") as stream:
+                written.append(staged_before)
+                stream.write(before.read_bytes())
+    except Exception as exc:
+        for path in written:
+            path.unlink(missing_ok=True)
+        if isinstance(exc, BlenderRunError):
+            raise BindError(f"Blender failed: {exc}") from exc
+        raise
+    return {"before": staged_before, "after": after, "readback": readback}
 
 
 def main(argv=None) -> int:
@@ -595,21 +630,6 @@ def _load_json(path):
         return json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise BindError(f"unreadable JSON: {exc}") from exc
-
-
-def _run_blender(script: Path, args) -> None:
-    exe = os.environ.get("TWINQA_BLENDER") or (str(_BLENDER) if _BLENDER.is_file() else "")
-    if not exe:
-        raise BindError("Blender executable not found")
-    from dt_ai.core.blender_runner import blender_command   # the one Blender command line (#1378, #1530)
-
-    command = blender_command(script, args, executable=exe)
-    completed = subprocess.run(command, capture_output=True, text=True)
-    print(json.dumps({"command": command, "exit_code": completed.returncode}), flush=True)
-    if completed.returncode != 0:
-        detail = (completed.stderr or completed.stdout or "").strip().splitlines()
-        tail = detail[-1] if detail else f"exit {completed.returncode}"
-        raise BindError(f"Blender failed: {tail}")
 
 
 def _same(left, right) -> bool:

@@ -481,3 +481,45 @@ def test_2130_mixed_receipts(trainer_report):
         body = "\n".join(lines)
         assert run(pr(body=body))["rule"] == "small_pr"
         assert mp._receipt_lines([TRAINER_LABEL], body) == [trainer]
+
+
+@pytest.mark.parametrize("line", [
+    "- Trainer A/B: `evidence/run 1/ab.json`",
+    f"| {BUG_LABEL}: {NODE_ID} |",
+])
+def test_2071_receipt_line_in_list_or_table_still_exempts(line, trainer_report):
+    path, report = trainer_report
+    path.write_text(json.dumps(report), encoding="utf-8")
+    r = run(pr(body=TRACE + line + "\n"))
+    assert (r["bucket"], r["rule"]) == ("auto", "small_pr")
+
+
+def test_2088_mixed_receipts_do_not_mask_valid_evidence_or_leak_to_next_pr(trainer_report):
+    path, report = trainer_report
+    path.write_text(json.dumps(report), encoding="utf-8")
+    invalid = "Trainer A/B: **(PENDING)**"
+    valid = "Trainer A/B: `evidence/run 1/ab.json`"
+    for first, second in ((invalid, valid), (valid, invalid), (invalid, invalid)):
+        body = f"{TRACE}{first}\n{second}\n"
+        assert mp._receipt_lines([TRAINER_LABEL], body) == ([valid] if valid in (first, second) else [])
+        if valid in (first, second):
+            assert run(pr(body=body))["rule"] == "small_pr"
+        else:
+            assert_unmeasured(body)
+
+
+@pytest.mark.parametrize("label", ["tRaInEr A/B", BUG_LABEL])
+@pytest.mark.parametrize("wrapper", ["{}", "`{}`", "( {} )", "[{}]", "*{}*", "_{}_", '"{}"', "** ( `{} ` ) **"])
+@pytest.mark.parametrize("value", ["n/a", "–", "TBD (awaiting run)", "pending_report.json"])
+def test_2088_receipt_wrapper_matrix(label, wrapper, value):
+    assert_unmeasured(TRACE + f"| **{label}:**\t {wrapper.format(value)}  |")
+
+
+@pytest.mark.parametrize(("label", "value"), [("tRaInEr A/B", "evidence/run 1/ab.json"), (BUG_LABEL, NODE_ID)])
+@pytest.mark.parametrize("wrapper", ["{}", "`{}`"])
+def test_2088_bound_receipt_controls(label, value, wrapper, trainer_report):
+    path, report = trainer_report
+    path.write_text(json.dumps(report), encoding="utf-8")
+    line = f"| **{label}:**\t {wrapper.format(value)}  |"
+    r = run(pr(body=TRACE + line))
+    assert (r["bucket"], r["rule"], r["would_merge"]) == ("auto", "small_pr", True)

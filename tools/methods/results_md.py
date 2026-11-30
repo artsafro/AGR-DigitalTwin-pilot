@@ -119,6 +119,9 @@ def render(rows: list[dict], cls: str) -> str:
             synthetic.setdefault(r.get("synthetic_reason") or "no reason recorded", []).append(r["row"])
         lines.append(_row(r) + (_win_cells(r) if windows else _ground_cells(r) if ground
                                 else _body_cells(r) if body else ""))
+        ucx_reason = (r.get("ucx") or {}).get("reason")
+        if isinstance(ucx_reason, str) and ucx_reason.startswith("not measured:"):
+            reasons.setdefault(f"ucx: {ucx_reason}", []).append(r["row"])
         if ground:
             g = (r.get("class_metrics") or {}).get("ground") or {}
             for key, label in (("dz_reason", "dz"), ("footprint_reason", "footprint"), ("uv_reason", "uv"),

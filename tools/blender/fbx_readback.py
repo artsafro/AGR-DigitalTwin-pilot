@@ -11,6 +11,9 @@
 
 Readback facts only; it does not judge the delivery (twinqa.scene does). The report path
 must be new and cannot alias the input. Exit 2 when the file imports but holds no non-empty mesh.
+
+Append --observe-uv-input with an FBX or a saved .blend to export base-mesh loop
+triangles in world metres for vpm_uv_policy.py instead of the structural report.
 """
 import hashlib
 import importlib.util
@@ -53,9 +56,10 @@ def _ucx_module():
 surface_facts = _load_module("maf_surface", "src/twinqa/geometry/maf_surface.py").surface_facts
 
 args = sys.argv[sys.argv.index("--") + 1:]
-if len(args) < 2 or args[2:] not in ([], ["--observe-passages"]):
-    raise SystemExit("usage: ... -- <model.fbx> <report.json> [--observe-passages]")
+if len(args) < 2 or args[2:] not in ([], ["--observe-passages"], ["--observe-uv-input"]):
+    raise SystemExit("usage: ... -- <model.fbx|blend> <report.json> [--observe-passages|--observe-uv-input]")
 source, out = Path(args[0]).resolve(), Path(args[1])
+uv_input = args[2:] == ["--observe-uv-input"]
 if out.resolve() == source or out.exists() or out.is_symlink():
     raise FileExistsError(f"readback report path must be new and distinct from the input: {out}")
 
@@ -271,9 +275,13 @@ def baked_transforms(meshes, path):
         if o is not None:
             m["baked_rotation_euler_deg"] = [math.degrees(a) for a in o.rotation_euler]
             m["baked_scale"] = list(o.scale)
+
+
 report = {"source": str(source), "readback_ok": False, "blender": bpy.app.version_string,
           "scope": "structural readback only; not a delivery verdict", "meshes": [], "other_objects": []}
-try:
+
+
+def structural_readback(report):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     report["compat"] = light_import_compat()
     bpy.ops.import_scene.fbx(filepath=str(source), use_image_search=False)
@@ -296,6 +304,61 @@ try:
     report["readback_ok"] = lights_only or (bool(report["meshes"]) and all(m["polygons"] > 0 for m in report["meshes"]))
     if not report["readback_ok"]:
         report["error"] = "no non-empty meshes"
+
+
+def uv_input_readback(report):
+    report.update(schema="uv-shell-input-v1", scope="base-mesh UV loop triangles; not a delivery verdict")
+    with source.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    if source.suffix.lower() == ".blend":
+        bpy.ops.wm.open_mainfile(filepath=str(source), load_ui=False, use_scripts=False)
+    elif source.suffix.lower() == ".fbx":
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        light_import_compat()
+        bpy.ops.import_scene.fbx(filepath=str(source), use_image_search=False)
+    else:
+        raise ValueError("UV input needs a saved .blend or .fbx model")
+    scene = bpy.context.scene
+    bpy.context.view_layer.update()
+    unit_scale = scene.unit_settings.scale_length
+    if not math.isfinite(unit_scale) or unit_scale <= 0:
+        raise ValueError("invalid scene metre scale")
+    report["metres_per_scene_unit"] = unit_scale
+    for obj in scene.objects:
+        if obj.type != "MESH":
+            report["other_objects"].append({"name": obj.name, "type": obj.type})
+            continue
+        mesh = obj.data
+        item = {"name": obj.name, "polygons": len(mesh.polygons)}
+        report["meshes"].append(item)
+        if obj.name.upper().startswith("UCX_"):
+            continue
+        if not mesh.polygons:
+            raise ValueError(f"{obj.name}: empty mesh")
+        mesh.calc_loop_triangles()
+        uv = mesh.uv_layers.active
+        materials = [slot.material.name if slot.material else None for slot in obj.material_slots]
+        per_face = [materials[p.material_index] if p.material_index < len(materials) else None
+                    for p in mesh.polygons]
+        matrix = [tuple(row) for row in obj.matrix_world]
+        # Python double precision after the native read, including object scale and units.
+        item["vertices"] = [[unit_scale * math.fsum([row[3], *(row[i] * vert.co[i] for i in range(3))])
+                             for row in matrix[:3]] for vert in mesh.vertices]
+        item["polygon_degrees"] = [p.loop_total for p in mesh.polygons]
+        item["triangles"] = [[tri.polygon_index, per_face[tri.polygon_index], list(tri.vertices),
+                              [list(uv.data[i].uv) for i in tri.loops] if uv else None]
+                             for tri in mesh.loop_triangles]
+    with source.open("rb") as stream:
+        if digest != hashlib.file_digest(stream, "sha256").hexdigest():
+            raise ValueError("source changed during Blender readback")
+    report["source_sha256"] = digest
+    if not any("triangles" in item for item in report["meshes"]):
+        raise ValueError("no non-empty render mesh")
+    report["readback_ok"] = True
+
+
+try:
+    (uv_input_readback if uv_input else structural_readback)(report)
 except Exception as exc:  # report, never hide
     report["error"] = f"{type(exc).__name__}: {exc}"
 out.parent.mkdir(parents=True, exist_ok=True)

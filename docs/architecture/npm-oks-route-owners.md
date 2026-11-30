@@ -2,7 +2,7 @@
 
 Сгенерировано route_map.py из тех же YAML, что короткая схема; не редактировать вручную.
 
-Редакция YAML SHA-256: `7e773fe5a440f9813d896e925c82ae9f01bd5442593b1113cdc8e4e59ef47b9f`.
+Редакция YAML SHA-256: `4c2f62191b4b18a6b7b2d353ff6a5f7afc4f1d02d083ecdd31dfaf25d8ed71c8`.
 
 Ревизия исходников: КПП1: sources.json — состав исходников фиксируется путями и SHA-256 (кроме RVT); build manifest отказывает при смешении ревизий одного источника (#1592), ревизию альбома сверяем вручную (D274).
 
@@ -66,7 +66,7 @@
 | udim-tile | [`adapters/max/agr_tools/udimtile_core.py`](../../adapters/max/agr_tools/udimtile_core.py) | [`tools/source/measure_spec_blender.py::udim`](../../tools/source/measure_spec_blender.py) | own-duty | Другая задача: диагностика произвольных UV исходника (отрицательных и вне 0..10), raw tile не подтверждает корректность delivery UDIM. | Не требуется |
 | Кровля и плита | [`adapters/max/agr_tools/roof_core.py`](../../adapters/max/agr_tools/roof_core.py) | [`jobs/KPP1/scripts/build_kpp1.py:432`](../../jobs/KPP1/scripts/build_kpp1.py#L432) | historical | бывшая цепочка run_stage.sh:13 -> build_kpp1.main -> roof; контур и высота плиты из roof_core.hole_plate (R6 #1352, D292), стены отверстия и шахта — локально, исторический: вход run_stage.sh снят [D426] | Не требуется |
 | Корпус и геометрия | [`src/dt_ai/ops/operations.py`](../../src/dt_ai/ops/operations.py) | [`jobs/KPP1/scripts/build_kpp1.py:194`](../../jobs/KPP1/scripts/build_kpp1.py#L194) | historical | историческая сборка корпуса КПП1 в скрипте задания (стадии 1–6); принятый v004 строит lattice-1609 [D373, D379], вход снят [D426] | Не требуется |
-| UV и атлас | [`adapters/max/agr_tools/atlas_core.py`](../../adapters/max/agr_tools/atlas_core.py) | [`tools/materials/npm_atlas_udim.py:785`](../../tools/materials/npm_atlas_udim.py#L785) | live-bypass | job-specific инструмент UV / атласа; подсказка agr unwrap-atlas в src/dt_ai/cli/agr.py:30, не исполняемый алиас | [#1380](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/1380) |
+| UV и атлас | [`adapters/max/agr_tools/atlas_core.py`](../../adapters/max/agr_tools/atlas_core.py) | [`tools/materials/npm_atlas_udim.py:785`](../../tools/materials/npm_atlas_udim.py#L785) | live-bypass | job-specific инструмент UV / атласа; подсказка agr unwrap-atlas в src/dt_ai/cli/agr.py:36, не исполняемый алиас | [#1380](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/1380) |
 | UV и атлас | [`adapters/max/agr_tools/atlas_core.py`](../../adapters/max/agr_tools/atlas_core.py) | [`jobs/KPP1/scripts/make_npm_atlas.py:28`](../../jobs/KPP1/scripts/make_npm_atlas.py#L28) | historical | остаётся до #1141: исторический атлас НПМ КПП1; delivered файлы не перегенерируются | Не требуется |
 | UV и атлас | [`adapters/max/agr_tools/atlas_core.py`](../../adapters/max/agr_tools/atlas_core.py) | [`jobs/TEC26-OKS/scripts/make_npm_atlas.py:28`](../../jobs/TEC26-OKS/scripts/make_npm_atlas.py#L28) | historical | остаётся до #1141: историческая NPM recipe TEC26 с собственными guards, не эквивалент VPM UV | Не требуется |
 | vpm-uv | [`tools/blender/vpm_uv.py`](../../tools/blender/vpm_uv.py) | [`jobs/KPP1/rerun-1230/build_blender.py::texel_cut`](../../jobs/KPP1/rerun-1230/build_blender.py) | historical | остаётся исторический альтернативный slicer rerun-1230; frozen результат не перестраивается | Не требуется |
