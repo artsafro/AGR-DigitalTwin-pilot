@@ -1,0 +1,582 @@
+{
+ "round": 213,
+ "w_zip_sha256": "ca5b21281d4bdec791695c9d28fd4813dff71793de600b5545aa1f92cdcff14d",
+ "w_member": "0000_MoskovskySosh1200_Ground.fbx",
+ "w_member_sha256": "0514cbe9517e4c57c010c6292c65009012c8cb98b9ec3dc7e7a2d4951fe12d7e",
+ "marking_binding": {
+  "config_sha256": "aa0cf00642124e97c099851045ff1a35b604c4f8d90bc0310e2eb4ed486bddb4",
+  "markings_obj_sha256": "99d8de9156ddd47c272dbaaf7fc25e0166f88eab03cb907d63d2c6a81ca846e7",
+  "slot": 10,
+  "material": "M_MoskovskySosh1200_Ground_10",
+  "markings_obj_faces": 8796
+ },
+ "runs": [
+  {
+   "readback_wall_s": 31.941,
+   "official": {
+    "ground_skirt_depth": {
+     "status": "fail",
+     "observed": "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Ground perimeter drop 0.018 m"
+    },
+    "topology_defects": {
+     "status": "fail",
+     "observed": "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_Ground (duplicates_and_self_intersections=6289)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
+    }
+   },
+   "states": {
+    "full": {
+     "polygons": 11736,
+     "skirt": {
+      "status": "ok",
+      "drop_m": 0.018000000156462193
+     }
+    },
+    "terrain": {
+     "polygons": 2940,
+     "skirt": {
+      "status": "ok",
+      "drop_m": 1.0
+     }
+    },
+    "marking": {
+     "polygons": 8796,
+     "skirt": {
+      "status": "ok",
+      "drop_m": 0.018000000156462193
+     }
+    },
+    "terrain_noskirt": {
+     "polygons": 2808,
+     "skirt": {
+      "status": "ok",
+      "drop_m": 0.0
+     }
+    }
+   },
+   "mesh": "SM_MoskovskySosh1200_Ground",
+   "readback_topology": {
+    "duplicate_vertices": 12,
+    "duplicate_edges": 24,
+    "duplicate_polygons": 0,
+    "self_intersections": 6253,
+    "isolated_vertices": 0,
+    "isolated_edges": 0,
+    "isolated_polygons": 0,
+    "zero_length_edges": 0,
+    "duplicates_and_self_intersections": 6289,
+    "tol_m": 0.002
+   },
+   "marking_materials": [
+    "M_MoskovskySosh1200_Ground_10"
+   ],
+   "polygons_by_material": {
+    "M_MoskovskySosh1200_Ground_1": 45,
+    "M_MoskovskySosh1200_Ground_2": 323,
+    "M_MoskovskySosh1200_Ground_3": 474,
+    "M_MoskovskySosh1200_Ground_4": 622,
+    "M_MoskovskySosh1200_Ground_5": 538,
+    "M_MoskovskySosh1200_Ground_6": 346,
+    "M_MoskovskySosh1200_Ground_7": 215,
+    "M_MoskovskySosh1200_Ground_8": 175,
+    "M_MoskovskySosh1200_Ground_9": 202,
+    "M_MoskovskySosh1200_Ground_10": 8796
+   },
+   "marking_polygons": 8796,
+   "topology_states": {
+    "blender": "5.1.2",
+    "marking_materials": [
+     "M_MoskovskySosh1200_Ground_10"
+    ],
+    "mesh": "SM_MoskovskySosh1200_Ground",
+    "marking_polygons": 8796,
+    "pair_classes": {
+     "terrain_terrain": 0,
+     "terrain_marking": 12598,
+     "marking_marking": 0
+    },
+    "states": {
+     "full": {
+      "polygons": 11736,
+      "vertices": 5950,
+      "bvh_pairs": 12598,
+      "topology": {
+       "duplicate_vertices": 12,
+       "duplicate_edges": 24,
+       "duplicate_polygons": 0,
+       "self_intersections": 6253,
+       "isolated_vertices": 0,
+       "isolated_edges": 0,
+       "isolated_polygons": 0,
+       "zero_length_edges": 0,
+       "duplicates_and_self_intersections": 6289,
+       "tol_m": 0.002
+      }
+     },
+     "terrain": {
+      "polygons": 2940,
+      "vertices": 1504,
+      "bvh_pairs": 0,
+      "topology": {
+       "duplicate_vertices": 0,
+       "duplicate_edges": 0,
+       "duplicate_polygons": 0,
+       "self_intersections": 0,
+       "isolated_vertices": 0,
+       "isolated_edges": 0,
+       "isolated_polygons": 0,
+       "zero_length_edges": 0,
+       "duplicates_and_self_intersections": 0,
+       "tol_m": 0.002
+      }
+     },
+     "marking": {
+      "polygons": 8796,
+      "vertices": 4446,
+      "bvh_pairs": 0,
+      "topology": {
+       "duplicate_vertices": 12,
+       "duplicate_edges": 24,
+       "duplicate_polygons": 0,
+       "self_intersections": 0,
+       "isolated_vertices": 0,
+       "isolated_edges": 0,
+       "isolated_polygons": 0,
+       "zero_length_edges": 0,
+       "duplicates_and_self_intersections": 36,
+       "tol_m": 0.002
+      }
+     }
+    }
+   },
+   "parity_topology_blender_vs_readback": true,
+   "si_cross_pairs": 6253,
+   "terrain_v004_count": 0,
+   "share_involving_marking": 1.0,
+   "marking_binding_ok": true
+  },
+  {
+   "readback_wall_s": 31.645,
+   "official": {
+    "ground_skirt_depth": {
+     "status": "fail",
+     "observed": "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Ground perimeter drop 0.018 m"
+    },
+    "topology_defects": {
+     "status": "fail",
+     "observed": "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_Ground (duplicates_and_self_intersections=6289)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
+    }
+   },
+   "states": {
+    "full": {
+     "polygons": 11736,
+     "skirt": {
+      "status": "ok",
+      "drop_m": 0.018000000156462193
+     }
+    },
+    "terrain": {
+     "polygons": 2940,
+     "skirt": {
+      "status": "ok",
+      "drop_m": 1.0
+     }
+    },
+    "marking": {
+     "polygons": 8796,
+     "skirt": {
+      "status": "ok",
+      "drop_m": 0.018000000156462193
+     }
+    },
+    "terrain_noskirt": {
+     "polygons": 2808,
+     "skirt": {
+      "status": "ok",
+      "drop_m": 0.0
+     }
+    }
+   },
+   "mesh": "SM_MoskovskySosh1200_Ground",
+   "readback_topology": {
+    "duplicate_vertices": 12,
+    "duplicate_edges": 24,
+    "duplicate_polygons": 0,
+    "self_intersections": 6253,
+    "isolated_vertices": 0,
+    "isolated_edges": 0,
+    "isolated_polygons": 0,
+    "zero_length_edges": 0,
+    "duplicates_and_self_intersections": 6289,
+    "tol_m": 0.002
+   },
+   "marking_materials": [
+    "M_MoskovskySosh1200_Ground_10"
+   ],
+   "polygons_by_material": {
+    "M_MoskovskySosh1200_Ground_1": 45,
+    "M_MoskovskySosh1200_Ground_2": 323,
+    "M_MoskovskySosh1200_Ground_3": 474,
+    "M_MoskovskySosh1200_Ground_4": 622,
+    "M_MoskovskySosh1200_Ground_5": 538,
+    "M_MoskovskySosh1200_Ground_6": 346,
+    "M_MoskovskySosh1200_Ground_7": 215,
+    "M_MoskovskySosh1200_Ground_8": 175,
+    "M_MoskovskySosh1200_Ground_9": 202,
+    "M_MoskovskySosh1200_Ground_10": 8796
+   },
+   "marking_polygons": 8796,
+   "topology_states": {
+    "blender": "5.1.2",
+    "marking_materials": [
+     "M_MoskovskySosh1200_Ground_10"
+    ],
+    "mesh": "SM_MoskovskySosh1200_Ground",
+    "marking_polygons": 8796,
+    "pair_classes": {
+     "terrain_terrain": 0,
+     "terrain_marking": 12598,
+     "marking_marking": 0
+    },
+    "states": {
+     "full": {
+      "polygons": 11736,
+      "vertices": 5950,
+      "bvh_pairs": 12598,
+      "topology": {
+       "duplicate_vertices": 12,
+       "duplicate_edges": 24,
+       "duplicate_polygons": 0,
+       "self_intersections": 6253,
+       "isolated_vertices": 0,
+       "isolated_edges": 0,
+       "isolated_polygons": 0,
+       "zero_length_edges": 0,
+       "duplicates_and_self_intersections": 6289,
+       "tol_m": 0.002
+      }
+     },
+     "terrain": {
+      "polygons": 2940,
+      "vertices": 1504,
+      "bvh_pairs": 0,
+      "topology": {
+       "duplicate_vertices": 0,
+       "duplicate_edges": 0,
+       "duplicate_polygons": 0,
+       "self_intersections": 0,
+       "isolated_vertices": 0,
+       "isolated_edges": 0,
+       "isolated_polygons": 0,
+       "zero_length_edges": 0,
+       "duplicates_and_self_intersections": 0,
+       "tol_m": 0.002
+      }
+     },
+     "marking": {
+      "polygons": 8796,
+      "vertices": 4446,
+      "bvh_pairs": 0,
+      "topology": {
+       "duplicate_vertices": 12,
+       "duplicate_edges": 24,
+       "duplicate_polygons": 0,
+       "self_intersections": 0,
+       "isolated_vertices": 0,
+       "isolated_edges": 0,
+       "isolated_polygons": 0,
+       "zero_length_edges": 0,
+       "duplicates_and_self_intersections": 36,
+       "tol_m": 0.002
+      }
+     }
+    }
+   },
+   "parity_topology_blender_vs_readback": true,
+   "si_cross_pairs": 6253,
+   "terrain_v004_count": 0,
+   "share_involving_marking": 1.0,
+   "marking_binding_ok": true
+  },
+  {
+   "readback_wall_s": 31.793,
+   "official": {
+    "ground_skirt_depth": {
+     "status": "fail",
+     "observed": "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Ground perimeter drop 0.018 m"
+    },
+    "topology_defects": {
+     "status": "fail",
+     "observed": "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_Ground (duplicates_and_self_intersections=6289)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
+    }
+   },
+   "states": {
+    "full": {
+     "polygons": 11736,
+     "skirt": {
+      "status": "ok",
+      "drop_m": 0.018000000156462193
+     }
+    },
+    "terrain": {
+     "polygons": 2940,
+     "skirt": {
+      "status": "ok",
+      "drop_m": 1.0
+     }
+    },
+    "marking": {
+     "polygons": 8796,
+     "skirt": {
+      "status": "ok",
+      "drop_m": 0.018000000156462193
+     }
+    },
+    "terrain_noskirt": {
+     "polygons": 2808,
+     "skirt": {
+      "status": "ok",
+      "drop_m": 0.0
+     }
+    }
+   },
+   "mesh": "SM_MoskovskySosh1200_Ground",
+   "readback_topology": {
+    "duplicate_vertices": 12,
+    "duplicate_edges": 24,
+    "duplicate_polygons": 0,
+    "self_intersections": 6253,
+    "isolated_vertices": 0,
+    "isolated_edges": 0,
+    "isolated_polygons": 0,
+    "zero_length_edges": 0,
+    "duplicates_and_self_intersections": 6289,
+    "tol_m": 0.002
+   },
+   "marking_materials": [
+    "M_MoskovskySosh1200_Ground_10"
+   ],
+   "polygons_by_material": {
+    "M_MoskovskySosh1200_Ground_1": 45,
+    "M_MoskovskySosh1200_Ground_2": 323,
+    "M_MoskovskySosh1200_Ground_3": 474,
+    "M_MoskovskySosh1200_Ground_4": 622,
+    "M_MoskovskySosh1200_Ground_5": 538,
+    "M_MoskovskySosh1200_Ground_6": 346,
+    "M_MoskovskySosh1200_Ground_7": 215,
+    "M_MoskovskySosh1200_Ground_8": 175,
+    "M_MoskovskySosh1200_Ground_9": 202,
+    "M_MoskovskySosh1200_Ground_10": 8796
+   },
+   "marking_polygons": 8796,
+   "topology_states": {
+    "blender": "5.1.2",
+    "marking_materials": [
+     "M_MoskovskySosh1200_Ground_10"
+    ],
+    "mesh": "SM_MoskovskySosh1200_Ground",
+    "marking_polygons": 8796,
+    "pair_classes": {
+     "terrain_terrain": 0,
+     "terrain_marking": 12598,
+     "marking_marking": 0
+    },
+    "states": {
+     "full": {
+      "polygons": 11736,
+      "vertices": 5950,
+      "bvh_pairs": 12598,
+      "topology": {
+       "duplicate_vertices": 12,
+       "duplicate_edges": 24,
+       "duplicate_polygons": 0,
+       "self_intersections": 6253,
+       "isolated_vertices": 0,
+       "isolated_edges": 0,
+       "isolated_polygons": 0,
+       "zero_length_edges": 0,
+       "duplicates_and_self_intersections": 6289,
+       "tol_m": 0.002
+      }
+     },
+     "terrain": {
+      "polygons": 2940,
+      "vertices": 1504,
+      "bvh_pairs": 0,
+      "topology": {
+       "duplicate_vertices": 0,
+       "duplicate_edges": 0,
+       "duplicate_polygons": 0,
+       "self_intersections": 0,
+       "isolated_vertices": 0,
+       "isolated_edges": 0,
+       "isolated_polygons": 0,
+       "zero_length_edges": 0,
+       "duplicates_and_self_intersections": 0,
+       "tol_m": 0.002
+      }
+     },
+     "marking": {
+      "polygons": 8796,
+      "vertices": 4446,
+      "bvh_pairs": 0,
+      "topology": {
+       "duplicate_vertices": 12,
+       "duplicate_edges": 24,
+       "duplicate_polygons": 0,
+       "self_intersections": 0,
+       "isolated_vertices": 0,
+       "isolated_edges": 0,
+       "isolated_polygons": 0,
+       "zero_length_edges": 0,
+       "duplicates_and_self_intersections": 36,
+       "tol_m": 0.002
+      }
+     }
+    }
+   },
+   "parity_topology_blender_vs_readback": true,
+   "si_cross_pairs": 6253,
+   "terrain_v004_count": 0,
+   "share_involving_marking": 1.0,
+   "marking_binding_ok": true
+  }
+ ],
+ "deterministic": true,
+ "control": {
+  "path": "G:\\\u041c\u043e\u0439 \u0434\u0438\u0441\u043a\\AGR-assets\\ground\\v015\\npm\\SM_Vatutino_Ground.fbx",
+  "sha256": "a2d1b20bb21ee3bf6fa6cc9c595d05d348c936e0611684a582a9476b46e175e0",
+  "readback_wall_s": 3.279,
+  "official": {
+   "ground_skirt_depth": {
+    "status": "fail",
+    "observed": "SM_Vatutino_Ground.fbx: SM_Vatutino_Ground perimeter drop 0.000 m"
+   },
+   "topology_defects": {
+    "status": "fail",
+    "observed": "SM_Vatutino_Ground.fbx: ['SM_Vatutino_Ground (duplicates_and_self_intersections=22, isolated_polygons=16)']"
+   }
+  },
+  "states": {
+   "full": {
+    "polygons": 27496,
+    "skirt": {
+     "status": "ok",
+     "drop_m": 0.0
+    }
+   },
+   "terrain": {
+    "polygons": 27496,
+    "skirt": {
+     "status": "ok",
+     "drop_m": 0.0
+    }
+   },
+   "terrain_noskirt": {
+    "polygons": 23135,
+    "skirt": {
+     "status": "ok",
+     "drop_m": 0.0
+    }
+   }
+  },
+  "mesh": "SM_Vatutino_Ground",
+  "readback_topology": {
+   "duplicate_vertices": 0,
+   "duplicate_edges": 0,
+   "duplicate_polygons": 0,
+   "self_intersections": 22,
+   "isolated_vertices": 0,
+   "isolated_edges": 0,
+   "isolated_polygons": 16,
+   "zero_length_edges": 0,
+   "duplicates_and_self_intersections": 22,
+   "tol_m": 0.002
+  },
+  "marking_materials": [],
+  "polygons_by_material": {
+   "M_Vatutino_Ground_TileLight": 13170,
+   "M_Vatutino_Ground_LawnRolled": 1420,
+   "M_Vatutino_Ground_TileRed": 1817,
+   "M_Vatutino_Ground_Mulch": 2151,
+   "M_Vatutino_Ground_TileDark": 295,
+   "M_Vatutino_Ground_LawnReinforced": 844,
+   "M_Vatutino_Ground_FlowerBed": 86,
+   "M_Vatutino_Ground_Gravel": 410,
+   "M_Vatutino_Ground_Pebbles": 215,
+   "M_Vatutino_Ground_Skirt": 1887,
+   "M_Vatutino_Ground_Stairs": 72,
+   "M_Vatutino_Ground_CurbGarden": 5129
+  },
+  "marking_polygons": 0,
+  "topology_states": {
+   "source": "C:\\x\\ar213\\series\\SM_Vatutino_Ground.fbx",
+   "blender": "5.1.2",
+   "marking_materials": [
+    ""
+   ],
+   "mesh": "SM_Vatutino_Ground",
+   "marking_polygons": 0,
+   "pair_classes": {
+    "terrain_terrain": 72,
+    "terrain_marking": 0,
+    "marking_marking": 0
+   },
+   "states": {
+    "full": {
+     "polygons": 27496,
+     "vertices": 27431,
+     "bvh_pairs": 72,
+     "topology": {
+      "duplicate_vertices": 0,
+      "duplicate_edges": 0,
+      "duplicate_polygons": 0,
+      "self_intersections": 22,
+      "isolated_vertices": 0,
+      "isolated_edges": 0,
+      "isolated_polygons": 16,
+      "zero_length_edges": 0,
+      "duplicates_and_self_intersections": 22,
+      "tol_m": 0.002
+     }
+    },
+    "terrain": {
+     "polygons": 27496,
+     "vertices": 27431,
+     "bvh_pairs": 72,
+     "topology": {
+      "duplicate_vertices": 0,
+      "duplicate_edges": 0,
+      "duplicate_polygons": 0,
+      "self_intersections": 22,
+      "isolated_vertices": 0,
+      "isolated_edges": 0,
+      "isolated_polygons": 16,
+      "zero_length_edges": 0,
+      "duplicates_and_self_intersections": 22,
+      "tol_m": 0.002
+     }
+    },
+    "marking": {
+     "polygons": 0,
+     "vertices": 0,
+     "bvh_pairs": 0,
+     "topology": {
+      "duplicate_vertices": 0,
+      "duplicate_edges": 0,
+      "duplicate_polygons": 0,
+      "self_intersections": 0,
+      "isolated_vertices": 0,
+      "isolated_edges": 0,
+      "isolated_polygons": 0,
+      "zero_length_edges": 0,
+      "duplicates_and_self_intersections": 0,
+      "tol_m": 0.002
+     }
+    }
+   }
+  },
+  "parity_topology_blender_vs_readback": true,
+  "exercised": false
+ },
+ "wall_s": 119.411
+}

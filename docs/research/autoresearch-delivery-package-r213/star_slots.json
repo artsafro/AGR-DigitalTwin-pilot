@@ -1,0 +1,84 @@
+{
+ "zip": "final_2026-11-20/NPM/0205_ProezdStaropetrovskyi_ZU_7_A.zip",
+ "zip_sha256": "5cbf2d884a079c2a497ba52334c00dec00fd53b185cd72e9ec66b40f2b43a46f",
+ "post_hoc": true,
+ "slots": {
+  "Ground_1": {
+   "polygons": 3192,
+   "pair_classes": {
+    "terrain_terrain": 3904,
+    "terrain_marking": 42,
+    "marking_marking": 1824
+   },
+   "full": 2855,
+   "rest": 1932,
+   "slot_only": 903
+  },
+  "Ground_2": {
+   "polygons": 1319,
+   "pair_classes": {
+    "terrain_terrain": 4974,
+    "terrain_marking": 46,
+    "marking_marking": 750
+   },
+   "full": 2855,
+   "rest": 2465,
+   "slot_only": 370
+  },
+  "Ground_3": {
+   "polygons": 730,
+   "pair_classes": {
+    "terrain_terrain": 5280,
+    "terrain_marking": 54,
+    "marking_marking": 436
+   },
+   "full": 2855,
+   "rest": 2612,
+   "slot_only": 218
+  },
+  "Ground_4": {
+   "polygons": 1756,
+   "pair_classes": {
+    "terrain_terrain": 4666,
+    "terrain_marking": 134,
+    "marking_marking": 970
+   },
+   "full": 2855,
+   "rest": 2303,
+   "slot_only": 485
+  },
+  "Ground_5": {
+   "polygons": 2011,
+   "pair_classes": {
+    "terrain_terrain": 4838,
+    "terrain_marking": 112,
+    "marking_marking": 820
+   },
+   "full": 2855,
+   "rest": 2389,
+   "slot_only": 410
+  },
+  "Ground_6": {
+   "polygons": 1807,
+   "pair_classes": {
+    "terrain_terrain": 4982,
+    "terrain_marking": 46,
+    "marking_marking": 742
+   },
+   "full": 2855,
+   "rest": 2473,
+   "slot_only": 359
+  },
+  "Ground_7": {
+   "polygons": 123,
+   "pair_classes": {
+    "terrain_terrain": 5748,
+    "terrain_marking": 22,
+    "marking_marking": 0
+   },
+   "full": 2855,
+   "rest": 2846,
+   "slot_only": 0
+  }
+ }
+}
