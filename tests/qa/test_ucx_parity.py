@@ -245,6 +245,26 @@ def test_non_finite_coordinates_are_dropped():
     assert "" not in {f["reason"] for f in findings}
 
 
+@pytest.mark.parametrize("case, reason", [
+    ("empty", "empty"), ("partial", "missing geometry"), ("index", "invalid topology"),
+    ("nan", "non-finite coordinates"), ("inf", "non-finite coordinates"),
+    ("minimum_volume", "degenerate"),
+])
+def test_hull_measurability_contract_rejects_unsupported_geometry(case, reason):
+    # Right tetrahedron: unit legs in XY, 6e-9 m height => exactly 1e-9 m³.
+    verts = [(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 6e-9)]
+    tris = [(0, 2, 1), (0, 1, 3), (0, 3, 2), (1, 2, 3)]
+    if case == "empty":
+        tris = []
+    elif case == "partial":
+        tris = None
+    elif case == "index":
+        tris[0] = (0, 2, 4)
+    elif case in ("nan", "inf"):
+        verts[0] = (float(case), 0, 0)
+    assert ua.hull_unmeasurable_reason(verts, tris) == reason
+
+
 def test_duplicate_hull_terminates_deterministically():
     geom = box((0, 0, 0), (1, 2, 3))
     same = hull("A", geom)
