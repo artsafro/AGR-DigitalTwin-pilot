@@ -15,3 +15,53 @@ mkdir -p tmp/ar204/harness
 git archive dcccd6915c1f8fc77f60a8b268bed42c8f2f3d81 docs/research/autoresearch-delivery-package-r202 docs/research/autoresearch-delivery-package-r203 | tar -x -C tmp/ar204/harness
 uv run --offline --locked python docs/research/autoresearch-delivery-package-r204/diagnose.py tmp/ar204/harness/docs/research tmp/ar204/native tmp/ar204/receipt.json
 ```
+
+## Round log
+
+**Кратко (RU).** H204 подтверждена: в 3/3 свежих импортах Star NPM все три
+остаточных отказа `claim` после C1 приходятся на вершины с двумя раздельными
+веерами граней по индексам. Ни у одной вершины нет второго граничного ID с
+точно тем же XY. В одном случае есть близкий сосед (1.099 мм); это повод
+посмотреть сечение, а не основание вводить допуск или сваривать вершины.
+Готовность общего исправления не установлена: V003 по-прежнему падает.
+
+| Readback edge | Incoming predecessors selecting that edge | Faces per indexed fan | IDs in C1 vertex | Nearest distinct nonzero XY (m) |
+|---|---|---|---|---:|
+| 1059 → 828 | 812, 822 | 2 / 2 | 1059 | 0.053318 |
+| 1061 → 255 | 252, 833 | 1 / 2 | 1061 | 0.001099 |
+| 1219 → 835 | 829, 6061 | 4 / 1 | 1219 | 1.796208 |
+
+Fresh native result 3/3, 3/3, 3/3; median 3 of 3, spread 0. The two fans at
+all three origins already exist before C1 remaps indices. C1 still returns
+`fail` on the Ground operand. Each fresh import matched the complete #203
+facts SHA-256 and all three contracted directed edge IDs; Blender 5.1.2;
+Star readback + #203 diagnostics median 2.584 s, spread 0.520 s; entire
+native series (including controls) 11.364 s. Driver revision
+`edca57bd773f4048edbb858f7509c9d0ea0c9da8`; first setup attempt failed before
+native import with `ModuleNotFoundError: tools`, repaired by resolving the
+checkout import root without modifying the harness or input.
+
+| Evidence scope | Result |
+|---|---|
+| Unchanged delivered Star NPM Ground | Tested: exact source and FBX hashes unchanged; C1 `fail→fail`; fresh native mesh only, not the whole ZIP. No candidate geometry written (zero changed vertices in source; candidate displacement not measured). |
+| Constructed local overlap, split-origin and disjoint controls | All expected in 3/3 evaluations: only overlapping same-ID fans double-claim; split origin exercises exactly one XY peer per ID; disjoint same-ID fans are a clean no-claim control. Indexed multi-fan alone is not a sufficient failure predicate. |
+| Historical native controls | All six expected outcomes in each of three fresh Blender launches, including the active clean step, missing skirt side and open riser. |
+| Whole-package primary count, independent passing/rejected delivery calibration and acceptance-sheet pixels | Not measured. Historical Star NPM count remains 3 (`V001`, `V003`, `V004`, #201), not a fresh paired result. Other deliveries, VPM transfer and Sokolniki `not_exercised`. |
+
+**Recommendation (no KEEP; adoption inconclusive).** Add report-only provenance
+for `claim` to the proposed shared package-fix preflight (core + `agr`): the
+origin, outgoing edge, both predecessor IDs, raw/contracted radial face fans
+and exact XY peers. Use it to select native section views for an operator;
+never automatically split or weld a vertex, bypass the refusal, or change
+1 m. Next: (1) inspect indexed face fan and contour provenance on the three
+Star NPM sites against the independent site boundary, especially 1061;
+(2) bind an actual passing Ground control and a rejected ZIP plus same-camera
+sheets before proposing any repair. #1507/#2075 ownership remains unchanged.
+
+[Receipt](autoresearch-delivery-package-r204/receipt.json) SHA-256
+`ef326e8c5128a8cbd6cad27879f438b76768b7589e35877486f7d75e914cc09d`.
+Replay is limited by the availability of the pinned Star snapshot. The receipt
+stores per-run angles, fan face IDs, exact input hashes and readback hashes.
+
+Affected tests: `uv run --offline --locked python -m pytest -q -o addopts= --basetemp "$TMPDIR/ar204-affected" docs/research/autoresearch-delivery-package-r204/test_diagnose.py tests/qa/test_scene.py tests/test_ground_skirt_contacts_1315.py` — 703 passed (8 warnings in non-finite fixture tests).
+Full suite: deferred to merge batch (rule 68).

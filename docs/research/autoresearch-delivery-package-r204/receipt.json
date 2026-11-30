@@ -1,0 +1,1398 @@
+{
+  "result": "confirmed",
+  "counts": [
+    3,
+    3,
+    3
+  ],
+  "median": 3,
+  "spread": 0,
+  "rounds": [
+    {
+      "claims": [
+        {
+          "origin": 1059,
+          "claimed_edge": [
+            1059,
+            828
+          ],
+          "predecessor_ids": [
+            812,
+            822
+          ],
+          "turns": [
+            {
+              "incoming": 812,
+              "selected": 828,
+              "turns_rad": [
+                [
+                  4.245291464322065e-05,
+                  828
+                ],
+                [
+                  1.621232843303769,
+                  805
+                ]
+              ]
+            },
+            {
+              "incoming": 822,
+              "selected": 828,
+              "turns_rad": [
+                [
+                  1.5325613168348742,
+                  828
+                ],
+                [
+                  3.1537517072239996,
+                  805
+                ]
+              ]
+            }
+          ],
+          "xyz": [
+            293.0508728027344,
+            17564.41796875,
+            166.13270568847656
+          ],
+          "contraction_members": [
+            1059
+          ],
+          "indexed_fans": [
+            [
+              229,
+              6364
+            ],
+            [
+              6533,
+              6534
+            ]
+          ],
+          "raw_id_fans": {
+            "1059": [
+              [
+                229,
+                6364
+              ],
+              [
+                6533,
+                6534
+              ]
+            ]
+          },
+          "coincident_boundary_ids": [],
+          "min_nonzero_xy_m": 0.05331777245197004
+        },
+        {
+          "origin": 1061,
+          "claimed_edge": [
+            1061,
+            255
+          ],
+          "predecessor_ids": [
+            252,
+            833
+          ],
+          "turns": [
+            {
+              "incoming": 252,
+              "selected": 255,
+              "turns_rad": [
+                [
+                  1.1197548576605452,
+                  255
+                ],
+                [
+                  2.7387118580245886,
+                  6251
+                ]
+              ]
+            },
+            {
+              "incoming": 833,
+              "selected": 255,
+              "turns_rad": [
+                [
+                  0.0006828481303924328,
+                  255
+                ],
+                [
+                  1.6196398484944359,
+                  6251
+                ]
+              ]
+            }
+          ],
+          "xyz": [
+            289.21319580078125,
+            17562.779296875,
+            166.13111877441406
+          ],
+          "contraction_members": [
+            1061
+          ],
+          "indexed_fans": [
+            [
+              346
+            ],
+            [
+              6854,
+              6858
+            ]
+          ],
+          "raw_id_fans": {
+            "1061": [
+              [
+                346
+              ],
+              [
+                6854,
+                6858
+              ]
+            ]
+          },
+          "coincident_boundary_ids": [],
+          "min_nonzero_xy_m": 0.0010986328125
+        },
+        {
+          "origin": 1219,
+          "claimed_edge": [
+            1219,
+            835
+          ],
+          "predecessor_ids": [
+            829,
+            6061
+          ],
+          "turns": [
+            {
+              "incoming": 829,
+              "selected": 835,
+              "turns_rad": [
+                [
+                  0.0006423154472652293,
+                  835
+                ],
+                [
+                  0.002076511008563653,
+                  1220
+                ]
+              ]
+            },
+            {
+              "incoming": 6061,
+              "selected": 835,
+              "turns_rad": [
+                [
+                  3.1413094429424016,
+                  835
+                ],
+                [
+                  3.1427436385037,
+                  1220
+                ]
+              ]
+            }
+          ],
+          "xyz": [
+            296.0487976074219,
+            17567.6484375,
+            166.3873291015625
+          ],
+          "contraction_members": [
+            1219
+          ],
+          "indexed_fans": [
+            [
+              773,
+              774,
+              7378,
+              7382
+            ],
+            [
+              7390
+            ]
+          ],
+          "raw_id_fans": {
+            "1219": [
+              [
+                773,
+                774,
+                7378,
+                7382
+              ],
+              [
+                7390
+              ]
+            ]
+          },
+          "coincident_boundary_ids": [],
+          "min_nonzero_xy_m": 1.7962080280014177
+        }
+      ],
+      "sites": 3,
+      "qualifying": 3,
+      "readback_wall_s": 2.302419399988139,
+      "classification_wall_s": 0.10401599999750033,
+      "blender": "5.1.2",
+      "geometry_sha256": "454ad83fb2d8a1df63d5fa2cdead2079b338123dc0912a5940284136520262c2"
+    },
+    {
+      "claims": [
+        {
+          "origin": 1059,
+          "claimed_edge": [
+            1059,
+            828
+          ],
+          "predecessor_ids": [
+            812,
+            822
+          ],
+          "turns": [
+            {
+              "incoming": 812,
+              "selected": 828,
+              "turns_rad": [
+                [
+                  4.245291464322065e-05,
+                  828
+                ],
+                [
+                  1.621232843303769,
+                  805
+                ]
+              ]
+            },
+            {
+              "incoming": 822,
+              "selected": 828,
+              "turns_rad": [
+                [
+                  1.5325613168348742,
+                  828
+                ],
+                [
+                  3.1537517072239996,
+                  805
+                ]
+              ]
+            }
+          ],
+          "xyz": [
+            293.0508728027344,
+            17564.41796875,
+            166.13270568847656
+          ],
+          "contraction_members": [
+            1059
+          ],
+          "indexed_fans": [
+            [
+              229,
+              6364
+            ],
+            [
+              6533,
+              6534
+            ]
+          ],
+          "raw_id_fans": {
+            "1059": [
+              [
+                229,
+                6364
+              ],
+              [
+                6533,
+                6534
+              ]
+            ]
+          },
+          "coincident_boundary_ids": [],
+          "min_nonzero_xy_m": 0.05331777245197004
+        },
+        {
+          "origin": 1061,
+          "claimed_edge": [
+            1061,
+            255
+          ],
+          "predecessor_ids": [
+            252,
+            833
+          ],
+          "turns": [
+            {
+              "incoming": 252,
+              "selected": 255,
+              "turns_rad": [
+                [
+                  1.1197548576605452,
+                  255
+                ],
+                [
+                  2.7387118580245886,
+                  6251
+                ]
+              ]
+            },
+            {
+              "incoming": 833,
+              "selected": 255,
+              "turns_rad": [
+                [
+                  0.0006828481303924328,
+                  255
+                ],
+                [
+                  1.6196398484944359,
+                  6251
+                ]
+              ]
+            }
+          ],
+          "xyz": [
+            289.21319580078125,
+            17562.779296875,
+            166.13111877441406
+          ],
+          "contraction_members": [
+            1061
+          ],
+          "indexed_fans": [
+            [
+              346
+            ],
+            [
+              6854,
+              6858
+            ]
+          ],
+          "raw_id_fans": {
+            "1061": [
+              [
+                346
+              ],
+              [
+                6854,
+                6858
+              ]
+            ]
+          },
+          "coincident_boundary_ids": [],
+          "min_nonzero_xy_m": 0.0010986328125
+        },
+        {
+          "origin": 1219,
+          "claimed_edge": [
+            1219,
+            835
+          ],
+          "predecessor_ids": [
+            829,
+            6061
+          ],
+          "turns": [
+            {
+              "incoming": 829,
+              "selected": 835,
+              "turns_rad": [
+                [
+                  0.0006423154472652293,
+                  835
+                ],
+                [
+                  0.002076511008563653,
+                  1220
+                ]
+              ]
+            },
+            {
+              "incoming": 6061,
+              "selected": 835,
+              "turns_rad": [
+                [
+                  3.1413094429424016,
+                  835
+                ],
+                [
+                  3.1427436385037,
+                  1220
+                ]
+              ]
+            }
+          ],
+          "xyz": [
+            296.0487976074219,
+            17567.6484375,
+            166.3873291015625
+          ],
+          "contraction_members": [
+            1219
+          ],
+          "indexed_fans": [
+            [
+              773,
+              774,
+              7378,
+              7382
+            ],
+            [
+              7390
+            ]
+          ],
+          "raw_id_fans": {
+            "1219": [
+              [
+                773,
+                774,
+                7378,
+                7382
+              ],
+              [
+                7390
+              ]
+            ]
+          },
+          "coincident_boundary_ids": [],
+          "min_nonzero_xy_m": 1.7962080280014177
+        }
+      ],
+      "sites": 3,
+      "qualifying": 3,
+      "readback_wall_s": 2.5840447999944445,
+      "classification_wall_s": 0.1075937999994494,
+      "blender": "5.1.2",
+      "geometry_sha256": "454ad83fb2d8a1df63d5fa2cdead2079b338123dc0912a5940284136520262c2"
+    },
+    {
+      "claims": [
+        {
+          "origin": 1059,
+          "claimed_edge": [
+            1059,
+            828
+          ],
+          "predecessor_ids": [
+            812,
+            822
+          ],
+          "turns": [
+            {
+              "incoming": 812,
+              "selected": 828,
+              "turns_rad": [
+                [
+                  4.245291464322065e-05,
+                  828
+                ],
+                [
+                  1.621232843303769,
+                  805
+                ]
+              ]
+            },
+            {
+              "incoming": 822,
+              "selected": 828,
+              "turns_rad": [
+                [
+                  1.5325613168348742,
+                  828
+                ],
+                [
+                  3.1537517072239996,
+                  805
+                ]
+              ]
+            }
+          ],
+          "xyz": [
+            293.0508728027344,
+            17564.41796875,
+            166.13270568847656
+          ],
+          "contraction_members": [
+            1059
+          ],
+          "indexed_fans": [
+            [
+              229,
+              6364
+            ],
+            [
+              6533,
+              6534
+            ]
+          ],
+          "raw_id_fans": {
+            "1059": [
+              [
+                229,
+                6364
+              ],
+              [
+                6533,
+                6534
+              ]
+            ]
+          },
+          "coincident_boundary_ids": [],
+          "min_nonzero_xy_m": 0.05331777245197004
+        },
+        {
+          "origin": 1061,
+          "claimed_edge": [
+            1061,
+            255
+          ],
+          "predecessor_ids": [
+            252,
+            833
+          ],
+          "turns": [
+            {
+              "incoming": 252,
+              "selected": 255,
+              "turns_rad": [
+                [
+                  1.1197548576605452,
+                  255
+                ],
+                [
+                  2.7387118580245886,
+                  6251
+                ]
+              ]
+            },
+            {
+              "incoming": 833,
+              "selected": 255,
+              "turns_rad": [
+                [
+                  0.0006828481303924328,
+                  255
+                ],
+                [
+                  1.6196398484944359,
+                  6251
+                ]
+              ]
+            }
+          ],
+          "xyz": [
+            289.21319580078125,
+            17562.779296875,
+            166.13111877441406
+          ],
+          "contraction_members": [
+            1061
+          ],
+          "indexed_fans": [
+            [
+              346
+            ],
+            [
+              6854,
+              6858
+            ]
+          ],
+          "raw_id_fans": {
+            "1061": [
+              [
+                346
+              ],
+              [
+                6854,
+                6858
+              ]
+            ]
+          },
+          "coincident_boundary_ids": [],
+          "min_nonzero_xy_m": 0.0010986328125
+        },
+        {
+          "origin": 1219,
+          "claimed_edge": [
+            1219,
+            835
+          ],
+          "predecessor_ids": [
+            829,
+            6061
+          ],
+          "turns": [
+            {
+              "incoming": 829,
+              "selected": 835,
+              "turns_rad": [
+                [
+                  0.0006423154472652293,
+                  835
+                ],
+                [
+                  0.002076511008563653,
+                  1220
+                ]
+              ]
+            },
+            {
+              "incoming": 6061,
+              "selected": 835,
+              "turns_rad": [
+                [
+                  3.1413094429424016,
+                  835
+                ],
+                [
+                  3.1427436385037,
+                  1220
+                ]
+              ]
+            }
+          ],
+          "xyz": [
+            296.0487976074219,
+            17567.6484375,
+            166.3873291015625
+          ],
+          "contraction_members": [
+            1219
+          ],
+          "indexed_fans": [
+            [
+              773,
+              774,
+              7378,
+              7382
+            ],
+            [
+              7390
+            ]
+          ],
+          "raw_id_fans": {
+            "1219": [
+              [
+                773,
+                774,
+                7378,
+                7382
+              ],
+              [
+                7390
+              ]
+            ]
+          },
+          "coincident_boundary_ids": [],
+          "min_nonzero_xy_m": 1.7962080280014177
+        }
+      ],
+      "sites": 3,
+      "qualifying": 3,
+      "readback_wall_s": 2.8220344000146724,
+      "classification_wall_s": 0.10714479998569004,
+      "blender": "5.1.2",
+      "geometry_sha256": "454ad83fb2d8a1df63d5fa2cdead2079b338123dc0912a5940284136520262c2"
+    }
+  ],
+  "constructed_controls": [
+    {
+      "pinch": [
+        {
+          "origin": 0,
+          "claimed_edge": [
+            0,
+            3
+          ],
+          "predecessor_ids": [
+            2,
+            4
+          ],
+          "turns": [
+            {
+              "incoming": 2,
+              "selected": 3,
+              "turns_rad": [
+                [
+                  0.5235987755982988,
+                  3
+                ],
+                [
+                  1.0471975511965976,
+                  1
+                ]
+              ]
+            },
+            {
+              "incoming": 4,
+              "selected": 3,
+              "turns_rad": [
+                [
+                  1.0471975511965979,
+                  3
+                ],
+                [
+                  1.5707963267948966,
+                  1
+                ]
+              ]
+            }
+          ],
+          "xyz": [
+            0,
+            0,
+            0
+          ],
+          "contraction_members": [
+            0
+          ],
+          "indexed_fans": [
+            [
+              0
+            ],
+            [
+              1
+            ]
+          ],
+          "raw_id_fans": {
+            "0": [
+              [
+                0
+              ],
+              [
+                1
+              ]
+            ]
+          },
+          "coincident_boundary_ids": [],
+          "min_nonzero_xy_m": 1.0
+        }
+      ],
+      "split_origin": [
+        {
+          "origin": 0,
+          "claimed_edge": null,
+          "predecessor_ids": [],
+          "turns": [
+            {
+              "incoming": 2,
+              "selected": 1,
+              "turns_rad": [
+                [
+                  1.0471975511965976,
+                  1
+                ]
+              ]
+            }
+          ],
+          "xyz": [
+            0,
+            0,
+            0
+          ],
+          "contraction_members": [
+            0
+          ],
+          "indexed_fans": [
+            [
+              0
+            ]
+          ],
+          "raw_id_fans": {
+            "0": [
+              [
+                0
+              ]
+            ]
+          },
+          "coincident_boundary_ids": [
+            5
+          ],
+          "min_nonzero_xy_m": 1.0
+        },
+        {
+          "origin": 5,
+          "claimed_edge": null,
+          "predecessor_ids": [],
+          "turns": [
+            {
+              "incoming": 4,
+              "selected": 3,
+              "turns_rad": [
+                [
+                  1.0471975511965979,
+                  3
+                ]
+              ]
+            }
+          ],
+          "xyz": [
+            0,
+            0,
+            0
+          ],
+          "contraction_members": [
+            5
+          ],
+          "indexed_fans": [
+            [
+              1
+            ]
+          ],
+          "raw_id_fans": {
+            "5": [
+              [
+                1
+              ]
+            ]
+          },
+          "coincident_boundary_ids": [
+            0
+          ],
+          "min_nonzero_xy_m": 1.0
+        }
+      ],
+      "disjoint_sectors": [
+        {
+          "origin": 0,
+          "claimed_edge": null,
+          "predecessor_ids": [],
+          "turns": [
+            {
+              "incoming": 2,
+              "selected": 1,
+              "turns_rad": [
+                [
+                  0.3490658503988659,
+                  1
+                ],
+                [
+                  5.061454830783555,
+                  3
+                ]
+              ]
+            },
+            {
+              "incoming": 4,
+              "selected": 3,
+              "turns_rad": [
+                [
+                  0.34906585039886595,
+                  3
+                ],
+                [
+                  1.9198621771937625,
+                  1
+                ]
+              ]
+            }
+          ],
+          "xyz": [
+            0,
+            0,
+            0
+          ],
+          "contraction_members": [
+            0
+          ],
+          "indexed_fans": [
+            [
+              0
+            ],
+            [
+              1
+            ]
+          ],
+          "raw_id_fans": {
+            "0": [
+              [
+                0
+              ],
+              [
+                1
+              ]
+            ]
+          },
+          "coincident_boundary_ids": [],
+          "min_nonzero_xy_m": 1.0
+        }
+      ]
+    },
+    {
+      "pinch": [
+        {
+          "origin": 0,
+          "claimed_edge": [
+            0,
+            3
+          ],
+          "predecessor_ids": [
+            2,
+            4
+          ],
+          "turns": [
+            {
+              "incoming": 2,
+              "selected": 3,
+              "turns_rad": [
+                [
+                  0.5235987755982988,
+                  3
+                ],
+                [
+                  1.0471975511965976,
+                  1
+                ]
+              ]
+            },
+            {
+              "incoming": 4,
+              "selected": 3,
+              "turns_rad": [
+                [
+                  1.0471975511965979,
+                  3
+                ],
+                [
+                  1.5707963267948966,
+                  1
+                ]
+              ]
+            }
+          ],
+          "xyz": [
+            0,
+            0,
+            0
+          ],
+          "contraction_members": [
+            0
+          ],
+          "indexed_fans": [
+            [
+              0
+            ],
+            [
+              1
+            ]
+          ],
+          "raw_id_fans": {
+            "0": [
+              [
+                0
+              ],
+              [
+                1
+              ]
+            ]
+          },
+          "coincident_boundary_ids": [],
+          "min_nonzero_xy_m": 1.0
+        }
+      ],
+      "split_origin": [
+        {
+          "origin": 0,
+          "claimed_edge": null,
+          "predecessor_ids": [],
+          "turns": [
+            {
+              "incoming": 2,
+              "selected": 1,
+              "turns_rad": [
+                [
+                  1.0471975511965976,
+                  1
+                ]
+              ]
+            }
+          ],
+          "xyz": [
+            0,
+            0,
+            0
+          ],
+          "contraction_members": [
+            0
+          ],
+          "indexed_fans": [
+            [
+              0
+            ]
+          ],
+          "raw_id_fans": {
+            "0": [
+              [
+                0
+              ]
+            ]
+          },
+          "coincident_boundary_ids": [
+            5
+          ],
+          "min_nonzero_xy_m": 1.0
+        },
+        {
+          "origin": 5,
+          "claimed_edge": null,
+          "predecessor_ids": [],
+          "turns": [
+            {
+              "incoming": 4,
+              "selected": 3,
+              "turns_rad": [
+                [
+                  1.0471975511965979,
+                  3
+                ]
+              ]
+            }
+          ],
+          "xyz": [
+            0,
+            0,
+            0
+          ],
+          "contraction_members": [
+            5
+          ],
+          "indexed_fans": [
+            [
+              1
+            ]
+          ],
+          "raw_id_fans": {
+            "5": [
+              [
+                1
+              ]
+            ]
+          },
+          "coincident_boundary_ids": [
+            0
+          ],
+          "min_nonzero_xy_m": 1.0
+        }
+      ],
+      "disjoint_sectors": [
+        {
+          "origin": 0,
+          "claimed_edge": null,
+          "predecessor_ids": [],
+          "turns": [
+            {
+              "incoming": 2,
+              "selected": 1,
+              "turns_rad": [
+                [
+                  0.3490658503988659,
+                  1
+                ],
+                [
+                  5.061454830783555,
+                  3
+                ]
+              ]
+            },
+            {
+              "incoming": 4,
+              "selected": 3,
+              "turns_rad": [
+                [
+                  0.34906585039886595,
+                  3
+                ],
+                [
+                  1.9198621771937625,
+                  1
+                ]
+              ]
+            }
+          ],
+          "xyz": [
+            0,
+            0,
+            0
+          ],
+          "contraction_members": [
+            0
+          ],
+          "indexed_fans": [
+            [
+              0
+            ],
+            [
+              1
+            ]
+          ],
+          "raw_id_fans": {
+            "0": [
+              [
+                0
+              ],
+              [
+                1
+              ]
+            ]
+          },
+          "coincident_boundary_ids": [],
+          "min_nonzero_xy_m": 1.0
+        }
+      ]
+    },
+    {
+      "pinch": [
+        {
+          "origin": 0,
+          "claimed_edge": [
+            0,
+            3
+          ],
+          "predecessor_ids": [
+            2,
+            4
+          ],
+          "turns": [
+            {
+              "incoming": 2,
+              "selected": 3,
+              "turns_rad": [
+                [
+                  0.5235987755982988,
+                  3
+                ],
+                [
+                  1.0471975511965976,
+                  1
+                ]
+              ]
+            },
+            {
+              "incoming": 4,
+              "selected": 3,
+              "turns_rad": [
+                [
+                  1.0471975511965979,
+                  3
+                ],
+                [
+                  1.5707963267948966,
+                  1
+                ]
+              ]
+            }
+          ],
+          "xyz": [
+            0,
+            0,
+            0
+          ],
+          "contraction_members": [
+            0
+          ],
+          "indexed_fans": [
+            [
+              0
+            ],
+            [
+              1
+            ]
+          ],
+          "raw_id_fans": {
+            "0": [
+              [
+                0
+              ],
+              [
+                1
+              ]
+            ]
+          },
+          "coincident_boundary_ids": [],
+          "min_nonzero_xy_m": 1.0
+        }
+      ],
+      "split_origin": [
+        {
+          "origin": 0,
+          "claimed_edge": null,
+          "predecessor_ids": [],
+          "turns": [
+            {
+              "incoming": 2,
+              "selected": 1,
+              "turns_rad": [
+                [
+                  1.0471975511965976,
+                  1
+                ]
+              ]
+            }
+          ],
+          "xyz": [
+            0,
+            0,
+            0
+          ],
+          "contraction_members": [
+            0
+          ],
+          "indexed_fans": [
+            [
+              0
+            ]
+          ],
+          "raw_id_fans": {
+            "0": [
+              [
+                0
+              ]
+            ]
+          },
+          "coincident_boundary_ids": [
+            5
+          ],
+          "min_nonzero_xy_m": 1.0
+        },
+        {
+          "origin": 5,
+          "claimed_edge": null,
+          "predecessor_ids": [],
+          "turns": [
+            {
+              "incoming": 4,
+              "selected": 3,
+              "turns_rad": [
+                [
+                  1.0471975511965979,
+                  3
+                ]
+              ]
+            }
+          ],
+          "xyz": [
+            0,
+            0,
+            0
+          ],
+          "contraction_members": [
+            5
+          ],
+          "indexed_fans": [
+            [
+              1
+            ]
+          ],
+          "raw_id_fans": {
+            "5": [
+              [
+                1
+              ]
+            ]
+          },
+          "coincident_boundary_ids": [
+            0
+          ],
+          "min_nonzero_xy_m": 1.0
+        }
+      ],
+      "disjoint_sectors": [
+        {
+          "origin": 0,
+          "claimed_edge": null,
+          "predecessor_ids": [],
+          "turns": [
+            {
+              "incoming": 2,
+              "selected": 1,
+              "turns_rad": [
+                [
+                  0.3490658503988659,
+                  1
+                ],
+                [
+                  5.061454830783555,
+                  3
+                ]
+              ]
+            },
+            {
+              "incoming": 4,
+              "selected": 3,
+              "turns_rad": [
+                [
+                  0.34906585039886595,
+                  3
+                ],
+                [
+                  1.9198621771937625,
+                  1
+                ]
+              ]
+            }
+          ],
+          "xyz": [
+            0,
+            0,
+            0
+          ],
+          "contraction_members": [
+            0
+          ],
+          "indexed_fans": [
+            [
+              0
+            ],
+            [
+              1
+            ]
+          ],
+          "raw_id_fans": {
+            "0": [
+              [
+                0
+              ],
+              [
+                1
+              ]
+            ]
+          },
+          "coincident_boundary_ids": [],
+          "min_nonzero_xy_m": 1.0
+        }
+      ]
+    }
+  ],
+  "native_wall_s": 11.364072600001236,
+  "inputs": {
+    "controls": {
+      "fbx_sha256": null,
+      "source_sha256": null
+    },
+    "starnpm": {
+      "fbx_sha256": "bcd9f40cb95937c30d7484adcd86ca5c96a3028de42ca3d2cbfc265d2cef0e52",
+      "source_sha256": "5cbf2d884a079c2a497ba52334c00dec00fd53b185cd72e9ec66b40f2b43a46f"
+    }
+  },
+  "base": "b3e5d21840673b0f5926774756e7cd17a3be05c3",
+  "head": "edca57bd773f4048edbb858f7509c9d0ea0c9da8",
+  "harness": "dcccd6915c1f8fc77f60a8b268bed42c8f2f3d81",
+  "driver_sha256": "f1d597f923442f1d5e673938a6bbba90375e8462c97a7c4d88c9faebfcfb191f",
+  "native_receipt_hashes": {
+    "controls-1.facts.json": "a8cb3d2d716ddb8ae8796ecd29784b0b37e4d886a91047320eac89f4eb64ea9b",
+    "controls-1.json": "7312fef46fc15d5cb87071d14dcb9e72f92740ed81d5e6ced3fdfc335ff9b68a",
+    "controls-2.facts.json": "a8cb3d2d716ddb8ae8796ecd29784b0b37e4d886a91047320eac89f4eb64ea9b",
+    "controls-2.json": "85924b744bcc58242739719a2749d144a7b88aafed72f90b775ed05ed16983d5",
+    "controls-3.facts.json": "a8cb3d2d716ddb8ae8796ecd29784b0b37e4d886a91047320eac89f4eb64ea9b",
+    "controls-3.json": "4256c418e0c8cbbbb0484474473971e5c831cd772c996a3d7fa79ef8b45b1f2b",
+    "finished.json": "7b87395712e477baf600ef89cbbc021a079b604710412cb70c78bef75e36d404",
+    "inputs.json": "6a05d885876e192d398d3a6dfcd28eadbbd665868b55ac78e984ad607ca6fb13",
+    "starnpm-1.facts.json": "1d9f315d4b6a33cab2bc753b1c11d0f06d622465ab7865aa290bc00fa2d86ad7",
+    "starnpm-1.json": "a1965bd50cc55d33f91f06dcd843e2da008fa154d0fb71f72db77addd5f22bfa",
+    "starnpm-2.facts.json": "1d9f315d4b6a33cab2bc753b1c11d0f06d622465ab7865aa290bc00fa2d86ad7",
+    "starnpm-2.json": "5d270802b08ad142df3355a41f4debeeab49213caa28da846a6d32d7822b98f6",
+    "starnpm-3.facts.json": "1d9f315d4b6a33cab2bc753b1c11d0f06d622465ab7865aa290bc00fa2d86ad7",
+    "starnpm-3.json": "141c560d2b74a1d2631f3522684d8c5e9952a6b3237d77d2de411d0d5c1374a7"
+  }
+}
