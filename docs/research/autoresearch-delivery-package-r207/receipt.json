@@ -1,0 +1,2936 @@
+{
+ "contract": "docs/research/autoresearch-delivery-package-r207.md",
+ "pix_tol": 8,
+ "git_head": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+ "worker_sha256": "f9afa6ddcc59c0ae7b0f88ceaed2de65d0ccd01be4251337ddc6d137aa12e776",
+ "fixtures": {
+  "W": {
+   "zip_sha256": "ca5b21281d4bdec791695c9d28fd4813dff71793de600b5545aa1f92cdcff14d",
+   "members": [
+    "0000_MoskovskySosh1200_Ground.fbx"
+   ],
+   "ground_member": "0000_MoskovskySosh1200_Ground.fbx",
+   "states": {
+    "N": {
+     "derive_rc": 0,
+     "derive_wall_s": 2.804,
+     "derive": {
+      "state": "N",
+      "blender": "5.1.2",
+      "meshes": {
+       "SM_MoskovskySosh1200_Flora": {
+        "verts": 81026,
+        "faces": 44615,
+        "geom_in": "fc0e2c2b85c85b6a8042599240468c5015aa45f045d0974c8d1118507b61d625",
+        "groundel": false,
+        "custom_normals_in": true,
+        "geom_out": "fc0e2c2b85c85b6a8042599240468c5015aa45f045d0974c8d1118507b61d625"
+       },
+       "SM_MoskovskySosh1200_Ground": {
+        "verts": 5950,
+        "faces": 11736,
+        "geom_in": "58c4539f2704008481031c368363812e878e0e9931ae858818fe049499fc7095",
+        "groundel": false,
+        "custom_normals_in": true,
+        "geom_out": "58c4539f2704008481031c368363812e878e0e9931ae858818fe049499fc7095"
+       },
+       "SM_MoskovskySosh1200_GroundEl": {
+        "verts": 37795,
+        "faces": 47344,
+        "geom_in": "75209a366d8c63eabf5fa056a749260e3f0d60d5770891aa12de780c324bdf8f",
+        "groundel": true,
+        "custom_normals_in": true,
+        "geom_out": "75209a366d8c63eabf5fa056a749260e3f0d60d5770891aa12de780c324bdf8f"
+       },
+       "SM_MoskovskySosh1200_GroundElGlass": {
+        "verts": 8,
+        "faces": 12,
+        "geom_in": "fc6f89180367247b2bd5e047821306596fbbf092406e9c582efe40caa8d4702f",
+        "groundel": false,
+        "custom_normals_in": true,
+        "geom_out": "fc6f89180367247b2bd5e047821306596fbbf092406e9c582efe40caa8d4702f"
+       }
+      },
+      "exercised": true
+     },
+     "fbx_sha256": "f3266b27853c90fa899ebfb7cd37f9538e3b7b919a4fe90d1d25dbe9f47942f8",
+     "official": [
+      {
+       "rc": 1,
+       "wall_s": 72.706,
+       "failed_v001_v007": 3,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF flipped normals"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "duplicate vertices"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_GroundEl: 721 soft edges > 40 deg (max 46.48 deg)"
+        ],
+        "MAF flipped normals": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_GroundEl: flipped 220, inconsistent 0, undetermined 43"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "ff87ee0fd27786a266d184be964669d889cd1c2fd3a3a13dd49934d07ab8a57c"
+      },
+      {
+       "rc": 1,
+       "wall_s": 71.253,
+       "failed_v001_v007": 3,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF flipped normals"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "duplicate vertices"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_GroundEl: 721 soft edges > 40 deg (max 46.48 deg)"
+        ],
+        "MAF flipped normals": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_GroundEl: flipped 220, inconsistent 0, undetermined 43"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "ff87ee0fd27786a266d184be964669d889cd1c2fd3a3a13dd49934d07ab8a57c"
+      },
+      {
+       "rc": 1,
+       "wall_s": 69.827,
+       "failed_v001_v007": 3,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF flipped normals"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "duplicate vertices"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_GroundEl: 721 soft edges > 40 deg (max 46.48 deg)"
+        ],
+        "MAF flipped normals": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_GroundEl: flipped 220, inconsistent 0, undetermined 43"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "ff87ee0fd27786a266d184be964669d889cd1c2fd3a3a13dd49934d07ab8a57c"
+      }
+     ],
+     "m1_median": 3,
+     "official_identical": true,
+     "zip_sha256": "ff87ee0fd27786a266d184be964669d889cd1c2fd3a3a13dd49934d07ab8a57c"
+    },
+    "R": {
+     "derive_rc": 0,
+     "derive_wall_s": 3.43,
+     "derive": {
+      "state": "R",
+      "blender": "5.1.2",
+      "meshes": {
+       "SM_MoskovskySosh1200_Flora": {
+        "verts": 81026,
+        "faces": 44615,
+        "geom_in": "fc0e2c2b85c85b6a8042599240468c5015aa45f045d0974c8d1118507b61d625",
+        "groundel": false,
+        "custom_normals_in": true,
+        "geom_out": "fc0e2c2b85c85b6a8042599240468c5015aa45f045d0974c8d1118507b61d625"
+       },
+       "SM_MoskovskySosh1200_Ground": {
+        "verts": 5950,
+        "faces": 11736,
+        "geom_in": "58c4539f2704008481031c368363812e878e0e9931ae858818fe049499fc7095",
+        "groundel": false,
+        "custom_normals_in": true,
+        "geom_out": "58c4539f2704008481031c368363812e878e0e9931ae858818fe049499fc7095"
+       },
+       "SM_MoskovskySosh1200_GroundEl": {
+        "verts": 37795,
+        "faces": 47344,
+        "geom_in": "75209a366d8c63eabf5fa056a749260e3f0d60d5770891aa12de780c324bdf8f",
+        "groundel": true,
+        "custom_normals_in": true,
+        "step": {
+         "readback_faces_flipped": 220,
+         "edges_made_hard": 720,
+         "had_custom_normals": true,
+         "custom_normals_after": false
+        },
+        "geom_out": "d48db37462f2268d9e77396ef4ecee27bd62770ccf1fcd01356d1f6ccd4adfe5"
+       },
+       "SM_MoskovskySosh1200_GroundElGlass": {
+        "verts": 8,
+        "faces": 12,
+        "geom_in": "fc6f89180367247b2bd5e047821306596fbbf092406e9c582efe40caa8d4702f",
+        "groundel": false,
+        "custom_normals_in": true,
+        "geom_out": "fc6f89180367247b2bd5e047821306596fbbf092406e9c582efe40caa8d4702f"
+       }
+      },
+      "exercised": true
+     },
+     "fbx_sha256": "3486ae0bb020dd9a635e55111f769d422109e09df265be4b78f7842aea8c1c39",
+     "official": [
+      {
+       "rc": 1,
+       "wall_s": 69.037,
+       "failed_v001_v007": 3,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "duplicate vertices"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_GroundEl: 5 soft edges > 40 deg (max 40.57 deg)"
+        ],
+        "MAF flipped normals": [
+         "not_run",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_GroundEl: 43 orientation undetermined"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "423c2974545f7f856cd4babee2210b279f2babf149324796fe670bb24883a480"
+      },
+      {
+       "rc": 1,
+       "wall_s": 68.741,
+       "failed_v001_v007": 3,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "duplicate vertices"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_GroundEl: 5 soft edges > 40 deg (max 40.57 deg)"
+        ],
+        "MAF flipped normals": [
+         "not_run",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_GroundEl: 43 orientation undetermined"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "423c2974545f7f856cd4babee2210b279f2babf149324796fe670bb24883a480"
+      },
+      {
+       "rc": 1,
+       "wall_s": 69.829,
+       "failed_v001_v007": 3,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "duplicate vertices"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_GroundEl: 5 soft edges > 40 deg (max 40.57 deg)"
+        ],
+        "MAF flipped normals": [
+         "not_run",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_GroundEl: 43 orientation undetermined"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "423c2974545f7f856cd4babee2210b279f2babf149324796fe670bb24883a480"
+      }
+     ],
+     "m1_median": 3,
+     "official_identical": true,
+     "zip_sha256": "423c2974545f7f856cd4babee2210b279f2babf149324796fe670bb24883a480"
+    },
+    "R2": {
+     "derive_rc": 0,
+     "derive_wall_s": 3.428,
+     "derive": {
+      "state": "R",
+      "blender": "5.1.2",
+      "meshes": {
+       "SM_MoskovskySosh1200_Flora": {
+        "verts": 81026,
+        "faces": 44615,
+        "geom_in": "fc0e2c2b85c85b6a8042599240468c5015aa45f045d0974c8d1118507b61d625",
+        "groundel": false,
+        "custom_normals_in": true,
+        "geom_out": "fc0e2c2b85c85b6a8042599240468c5015aa45f045d0974c8d1118507b61d625"
+       },
+       "SM_MoskovskySosh1200_Ground": {
+        "verts": 5950,
+        "faces": 11736,
+        "geom_in": "58c4539f2704008481031c368363812e878e0e9931ae858818fe049499fc7095",
+        "groundel": false,
+        "custom_normals_in": true,
+        "geom_out": "58c4539f2704008481031c368363812e878e0e9931ae858818fe049499fc7095"
+       },
+       "SM_MoskovskySosh1200_GroundEl": {
+        "verts": 37795,
+        "faces": 47344,
+        "geom_in": "75209a366d8c63eabf5fa056a749260e3f0d60d5770891aa12de780c324bdf8f",
+        "groundel": true,
+        "custom_normals_in": true,
+        "step": {
+         "readback_faces_flipped": 220,
+         "edges_made_hard": 720,
+         "had_custom_normals": true,
+         "custom_normals_after": false
+        },
+        "geom_out": "d48db37462f2268d9e77396ef4ecee27bd62770ccf1fcd01356d1f6ccd4adfe5"
+       },
+       "SM_MoskovskySosh1200_GroundElGlass": {
+        "verts": 8,
+        "faces": 12,
+        "geom_in": "fc6f89180367247b2bd5e047821306596fbbf092406e9c582efe40caa8d4702f",
+        "groundel": false,
+        "custom_normals_in": true,
+        "geom_out": "fc6f89180367247b2bd5e047821306596fbbf092406e9c582efe40caa8d4702f"
+       }
+      },
+      "exercised": true
+     },
+     "fbx_sha256": "2e52359a0c1a0afc943cf99c040c6ce8c5f025c1b625cc84a92631de7900fae5"
+    },
+    "O": {
+     "official": [
+      {
+       "rc": 1,
+       "wall_s": 69.121,
+       "failed_v001_v007": 3,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "pass",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF flipped normals"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "duplicate vertices"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_GroundEl: 721 soft edges > 40 deg (max 46.48 deg)"
+        ],
+        "MAF flipped normals": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_GroundEl: flipped 220, inconsistent 0, undetermined 43"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "ca5b21281d4bdec791695c9d28fd4813dff71793de600b5545aa1f92cdcff14d"
+      },
+      {
+       "rc": 1,
+       "wall_s": 68.528,
+       "failed_v001_v007": 3,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "pass",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF flipped normals"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "duplicate vertices"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_GroundEl: 721 soft edges > 40 deg (max 46.48 deg)"
+        ],
+        "MAF flipped normals": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_GroundEl: flipped 220, inconsistent 0, undetermined 43"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "ca5b21281d4bdec791695c9d28fd4813dff71793de600b5545aa1f92cdcff14d"
+      },
+      {
+       "rc": 1,
+       "wall_s": 70.212,
+       "failed_v001_v007": 3,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "pass",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF flipped normals"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "duplicate vertices"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_GroundEl: 721 soft edges > 40 deg (max 46.48 deg)"
+        ],
+        "MAF flipped normals": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_GroundEl: flipped 220, inconsistent 0, undetermined 43"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "ca5b21281d4bdec791695c9d28fd4813dff71793de600b5545aa1f92cdcff14d"
+      }
+     ],
+     "m1_median": 3,
+     "official_identical": true,
+     "zip_sha256": "ca5b21281d4bdec791695c9d28fd4813dff71793de600b5545aa1f92cdcff14d"
+    }
+   },
+   "derive_deterministic": {
+    "fbx_bytes_equal": false,
+    "geom_equal": true,
+    "step_equal": true
+   },
+   "render": {
+    "O": {
+     "rc": 0,
+     "wall_s": 6.22
+    },
+    "O2": {
+     "rc": 0,
+     "wall_s": 6.737,
+     "moves_vs_O": {
+      "Flora": {
+       "verts": 81026,
+       "ref_verts": 81026,
+       "max_move_m": 0.0
+      },
+      "Ground": {
+       "verts": 5950,
+       "ref_verts": 5950,
+       "max_move_m": 0.0
+      },
+      "GroundEl": {
+       "verts": 37795,
+       "ref_verts": 37795,
+       "max_move_m": 0.0
+      },
+      "GroundElGlass": {
+       "verts": 8,
+       "ref_verts": 8,
+       "max_move_m": 0.0
+      }
+     },
+     "pix_vs_O": {
+      "all_cull_ne": 0.0,
+      "all_cull_nw": 0.0,
+      "all_cull_se": 0.0,
+      "all_cull_sw": 0.0,
+      "all_cull_top": 0.0,
+      "all_two_ne": 0.0,
+      "all_two_nw": 0.0,
+      "all_two_se": 0.0,
+      "all_two_sw": 0.0,
+      "all_two_top": 0.0,
+      "gel_cull_ne": 0.0,
+      "gel_cull_nw": 0.0,
+      "gel_cull_se": 0.0,
+      "gel_cull_sw": 0.0,
+      "gel_cull_top": 0.0,
+      "gel_two_ne": 0.0,
+      "gel_two_nw": 0.0,
+      "gel_two_se": 0.0,
+      "gel_two_sw": 0.0,
+      "gel_two_top": 0.0
+     }
+    },
+    "N": {
+     "rc": 0,
+     "wall_s": 5.924,
+     "moves_vs_O": {
+      "Flora": {
+       "verts": 81026,
+       "ref_verts": 81026,
+       "max_move_m": 0.0
+      },
+      "Ground": {
+       "verts": 5950,
+       "ref_verts": 5950,
+       "max_move_m": 0.0
+      },
+      "GroundEl": {
+       "verts": 37795,
+       "ref_verts": 37795,
+       "max_move_m": 0.0
+      },
+      "GroundElGlass": {
+       "verts": 8,
+       "ref_verts": 8,
+       "max_move_m": 0.0
+      }
+     },
+     "pix_vs_O": {
+      "all_cull_ne": 0.0,
+      "all_cull_nw": 0.0,
+      "all_cull_se": 0.0,
+      "all_cull_sw": 0.0,
+      "all_cull_top": 0.0,
+      "all_two_ne": 0.0,
+      "all_two_nw": 0.0,
+      "all_two_se": 0.0,
+      "all_two_sw": 0.0,
+      "all_two_top": 0.0,
+      "gel_cull_ne": 0.0,
+      "gel_cull_nw": 0.0,
+      "gel_cull_se": 0.0,
+      "gel_cull_sw": 0.0,
+      "gel_cull_top": 0.0,
+      "gel_two_ne": 0.0,
+      "gel_two_nw": 0.0,
+      "gel_two_se": 0.0,
+      "gel_two_sw": 0.0,
+      "gel_two_top": 0.0
+     }
+    },
+    "R": {
+     "rc": 0,
+     "wall_s": 6.036,
+     "moves_vs_O": {
+      "Flora": {
+       "verts": 81026,
+       "ref_verts": 81026,
+       "max_move_m": 0.0
+      },
+      "Ground": {
+       "verts": 5950,
+       "ref_verts": 5950,
+       "max_move_m": 0.0
+      },
+      "GroundEl": {
+       "verts": 37795,
+       "ref_verts": 37795,
+       "max_move_m": 0.0
+      },
+      "GroundElGlass": {
+       "verts": 8,
+       "ref_verts": 8,
+       "max_move_m": 0.0
+      }
+     },
+     "pix_vs_O": {
+      "all_cull_ne": 0.2497,
+      "all_cull_nw": 0.511,
+      "all_cull_se": 0.2985,
+      "all_cull_sw": 0.3068,
+      "all_cull_top": 0.1791,
+      "all_two_ne": 0.0,
+      "all_two_nw": 0.0002,
+      "all_two_se": 0.0,
+      "all_two_sw": 0.0,
+      "all_two_top": 0.0,
+      "gel_cull_ne": 0.346,
+      "gel_cull_nw": 0.7346,
+      "gel_cull_se": 0.5281,
+      "gel_cull_sw": 0.4314,
+      "gel_cull_top": 0.2562,
+      "gel_two_ne": 0.0012,
+      "gel_two_nw": 0.0033,
+      "gel_two_se": 0.0028,
+      "gel_two_sw": 0.0019,
+      "gel_two_top": 0.0014
+     },
+     "pix_vs_N": {
+      "all_cull_ne": 0.2497,
+      "all_cull_nw": 0.511,
+      "all_cull_se": 0.2985,
+      "all_cull_sw": 0.3068,
+      "all_cull_top": 0.1791,
+      "all_two_ne": 0.0,
+      "all_two_nw": 0.0002,
+      "all_two_se": 0.0,
+      "all_two_sw": 0.0,
+      "all_two_top": 0.0,
+      "gel_cull_ne": 0.346,
+      "gel_cull_nw": 0.7346,
+      "gel_cull_se": 0.5281,
+      "gel_cull_sw": 0.4314,
+      "gel_cull_top": 0.2562,
+      "gel_two_ne": 0.0012,
+      "gel_two_nw": 0.0033,
+      "gel_two_se": 0.0028,
+      "gel_two_sw": 0.0019,
+      "gel_two_top": 0.0014
+     }
+    }
+   }
+  },
+  "S": {
+   "zip_sha256": "5cbf2d884a079c2a497ba52334c00dec00fd53b185cd72e9ec66b40f2b43a46f",
+   "members": [
+    "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx"
+   ],
+   "ground_member": "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx",
+   "states": {
+    "N": {
+     "derive_rc": 0,
+     "derive_wall_s": 2.989,
+     "derive": {
+      "state": "N",
+      "blender": "5.1.2",
+      "meshes": {
+       "SM_ProezdStaropetrovskyi_ZU_7_A_Flora": {
+        "verts": 8672,
+        "faces": 4336,
+        "geom_in": "ce9332bae9c4188ebdc22ebc3636b20a46ff19a99523732351ae2eae3ebbfdb2",
+        "groundel": false,
+        "custom_normals_in": true,
+        "geom_out": "ce9332bae9c4188ebdc22ebc3636b20a46ff19a99523732351ae2eae3ebbfdb2"
+       },
+       "SM_ProezdStaropetrovskyi_ZU_7_A_Ground": {
+        "verts": 6252,
+        "faces": 10938,
+        "geom_in": "9fe6356da0fc64fb92c5c85725201e3d2a94d15c4bd0310053f6c7d2588f0123",
+        "groundel": false,
+        "custom_normals_in": true,
+        "geom_out": "9fe6356da0fc64fb92c5c85725201e3d2a94d15c4bd0310053f6c7d2588f0123"
+       },
+       "SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl": {
+        "verts": 87186,
+        "faces": 141098,
+        "geom_in": "eec750be5b062758140c02ffcda38ee54c6bbbc0d7b7ff3f6192ac136d5b362d",
+        "groundel": true,
+        "custom_normals_in": true,
+        "geom_out": "eec750be5b062758140c02ffcda38ee54c6bbbc0d7b7ff3f6192ac136d5b362d"
+       }
+      },
+      "exercised": true
+     },
+     "fbx_sha256": "1129861877b200bd4ffd156fb95c138d64a331332ac060ddb13bb26ed9e4efc1",
+     "official": [
+      {
+       "rc": 1,
+       "wall_s": 67.383,
+       "failed_v001_v007": 3,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF flipped normals"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "fail",
+         "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl: 7050 soft edges > 40 deg (max 180.00 deg)"
+        ],
+        "MAF flipped normals": [
+         "fail",
+         "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl: flipped 6055, inconsistent 4, undetermined 33"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "e53f8b5ca0f2e585dc0117e397c31bfb7894bd86afa0abf30b40489069079d95"
+      },
+      {
+       "rc": 1,
+       "wall_s": 67.353,
+       "failed_v001_v007": 3,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF flipped normals"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "fail",
+         "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl: 7050 soft edges > 40 deg (max 180.00 deg)"
+        ],
+        "MAF flipped normals": [
+         "fail",
+         "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl: flipped 6055, inconsistent 4, undetermined 33"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "e53f8b5ca0f2e585dc0117e397c31bfb7894bd86afa0abf30b40489069079d95"
+      },
+      {
+       "rc": 1,
+       "wall_s": 67.876,
+       "failed_v001_v007": 3,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF flipped normals"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "fail",
+         "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl: 7050 soft edges > 40 deg (max 180.00 deg)"
+        ],
+        "MAF flipped normals": [
+         "fail",
+         "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl: flipped 6055, inconsistent 4, undetermined 33"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "e53f8b5ca0f2e585dc0117e397c31bfb7894bd86afa0abf30b40489069079d95"
+      }
+     ],
+     "m1_median": 3,
+     "official_identical": true,
+     "zip_sha256": "e53f8b5ca0f2e585dc0117e397c31bfb7894bd86afa0abf30b40489069079d95"
+    },
+    "R": {
+     "derive_rc": 0,
+     "derive_wall_s": 4.942,
+     "derive": {
+      "state": "R",
+      "blender": "5.1.2",
+      "meshes": {
+       "SM_ProezdStaropetrovskyi_ZU_7_A_Flora": {
+        "verts": 8672,
+        "faces": 4336,
+        "geom_in": "ce9332bae9c4188ebdc22ebc3636b20a46ff19a99523732351ae2eae3ebbfdb2",
+        "groundel": false,
+        "custom_normals_in": true,
+        "geom_out": "ce9332bae9c4188ebdc22ebc3636b20a46ff19a99523732351ae2eae3ebbfdb2"
+       },
+       "SM_ProezdStaropetrovskyi_ZU_7_A_Ground": {
+        "verts": 6252,
+        "faces": 10938,
+        "geom_in": "9fe6356da0fc64fb92c5c85725201e3d2a94d15c4bd0310053f6c7d2588f0123",
+        "groundel": false,
+        "custom_normals_in": true,
+        "geom_out": "9fe6356da0fc64fb92c5c85725201e3d2a94d15c4bd0310053f6c7d2588f0123"
+       },
+       "SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl": {
+        "verts": 87186,
+        "faces": 141098,
+        "geom_in": "eec750be5b062758140c02ffcda38ee54c6bbbc0d7b7ff3f6192ac136d5b362d",
+        "groundel": true,
+        "custom_normals_in": true,
+        "step": {
+         "readback_faces_flipped": 6055,
+         "edges_made_hard": 7036,
+         "had_custom_normals": true,
+         "custom_normals_after": false
+        },
+        "geom_out": "69163a8f798394c816da185243a05638c7ecec9fcb6bc17bdd44dfcdf0f38bb0"
+       }
+      },
+      "exercised": true
+     },
+     "fbx_sha256": "30226ed96a3fecdc807d0111773adb7ca9d59ce8641247e01a31fb7968f53e8a",
+     "official": [
+      {
+       "rc": 1,
+       "wall_s": 67.541,
+       "failed_v001_v007": 3,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "fail",
+         "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl: 1526 soft edges > 40 deg (max 180.00 deg)"
+        ],
+        "MAF flipped normals": [
+         "not_run",
+         "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl: 33 orientation undetermined"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "1e1cbf6025970d1e158108a01071c02017e33253288308797213000117be3e26"
+      },
+      {
+       "rc": 1,
+       "wall_s": 68.623,
+       "failed_v001_v007": 3,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "fail",
+         "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl: 1526 soft edges > 40 deg (max 180.00 deg)"
+        ],
+        "MAF flipped normals": [
+         "not_run",
+         "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl: 33 orientation undetermined"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "1e1cbf6025970d1e158108a01071c02017e33253288308797213000117be3e26"
+      },
+      {
+       "rc": 1,
+       "wall_s": 67.465,
+       "failed_v001_v007": 3,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "fail",
+         "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl: 1526 soft edges > 40 deg (max 180.00 deg)"
+        ],
+        "MAF flipped normals": [
+         "not_run",
+         "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl: 33 orientation undetermined"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "1e1cbf6025970d1e158108a01071c02017e33253288308797213000117be3e26"
+      }
+     ],
+     "m1_median": 3,
+     "official_identical": true,
+     "zip_sha256": "1e1cbf6025970d1e158108a01071c02017e33253288308797213000117be3e26"
+    },
+    "R2": {
+     "derive_rc": 0,
+     "derive_wall_s": 5.056,
+     "derive": {
+      "state": "R",
+      "blender": "5.1.2",
+      "meshes": {
+       "SM_ProezdStaropetrovskyi_ZU_7_A_Flora": {
+        "verts": 8672,
+        "faces": 4336,
+        "geom_in": "ce9332bae9c4188ebdc22ebc3636b20a46ff19a99523732351ae2eae3ebbfdb2",
+        "groundel": false,
+        "custom_normals_in": true,
+        "geom_out": "ce9332bae9c4188ebdc22ebc3636b20a46ff19a99523732351ae2eae3ebbfdb2"
+       },
+       "SM_ProezdStaropetrovskyi_ZU_7_A_Ground": {
+        "verts": 6252,
+        "faces": 10938,
+        "geom_in": "9fe6356da0fc64fb92c5c85725201e3d2a94d15c4bd0310053f6c7d2588f0123",
+        "groundel": false,
+        "custom_normals_in": true,
+        "geom_out": "9fe6356da0fc64fb92c5c85725201e3d2a94d15c4bd0310053f6c7d2588f0123"
+       },
+       "SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl": {
+        "verts": 87186,
+        "faces": 141098,
+        "geom_in": "eec750be5b062758140c02ffcda38ee54c6bbbc0d7b7ff3f6192ac136d5b362d",
+        "groundel": true,
+        "custom_normals_in": true,
+        "step": {
+         "readback_faces_flipped": 6055,
+         "edges_made_hard": 7036,
+         "had_custom_normals": true,
+         "custom_normals_after": false
+        },
+        "geom_out": "69163a8f798394c816da185243a05638c7ecec9fcb6bc17bdd44dfcdf0f38bb0"
+       }
+      },
+      "exercised": true
+     },
+     "fbx_sha256": "0b544b61247cbbad95f05104938f1e6f317ac11100e79c8a53929a34fe0084bb"
+    },
+    "O": {
+     "official": [
+      {
+       "rc": 1,
+       "wall_s": 68.649,
+       "failed_v001_v007": 3,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "pass",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF flipped normals"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "fail",
+         "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl: 7050 soft edges > 40 deg (max 180.00 deg)"
+        ],
+        "MAF flipped normals": [
+         "fail",
+         "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl: flipped 6055, inconsistent 4, undetermined 33"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "5cbf2d884a079c2a497ba52334c00dec00fd53b185cd72e9ec66b40f2b43a46f"
+      },
+      {
+       "rc": 1,
+       "wall_s": 71.301,
+       "failed_v001_v007": 3,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "pass",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF flipped normals"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "fail",
+         "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl: 7050 soft edges > 40 deg (max 180.00 deg)"
+        ],
+        "MAF flipped normals": [
+         "fail",
+         "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl: flipped 6055, inconsistent 4, undetermined 33"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "5cbf2d884a079c2a497ba52334c00dec00fd53b185cd72e9ec66b40f2b43a46f"
+      },
+      {
+       "rc": 1,
+       "wall_s": 69.862,
+       "failed_v001_v007": 3,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "pass",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF flipped normals"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "fail",
+         "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl: 7050 soft edges > 40 deg (max 180.00 deg)"
+        ],
+        "MAF flipped normals": [
+         "fail",
+         "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl: flipped 6055, inconsistent 4, undetermined 33"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "5cbf2d884a079c2a497ba52334c00dec00fd53b185cd72e9ec66b40f2b43a46f"
+      }
+     ],
+     "m1_median": 3,
+     "official_identical": true,
+     "zip_sha256": "5cbf2d884a079c2a497ba52334c00dec00fd53b185cd72e9ec66b40f2b43a46f"
+    }
+   },
+   "derive_deterministic": {
+    "fbx_bytes_equal": false,
+    "geom_equal": true,
+    "step_equal": true
+   },
+   "render": {
+    "O": {
+     "rc": 0,
+     "wall_s": 5.405
+    },
+    "O2": {
+     "rc": 0,
+     "wall_s": 5.777,
+     "moves_vs_O": {
+      "Flora": {
+       "verts": 8672,
+       "ref_verts": 8672,
+       "max_move_m": 0.0
+      },
+      "Ground": {
+       "verts": 6252,
+       "ref_verts": 6252,
+       "max_move_m": 0.0
+      },
+      "GroundEl": {
+       "verts": 87186,
+       "ref_verts": 87186,
+       "max_move_m": 0.0
+      }
+     },
+     "pix_vs_O": {
+      "all_cull_ne": 0.0,
+      "all_cull_nw": 0.0,
+      "all_cull_se": 0.0,
+      "all_cull_sw": 0.0,
+      "all_cull_top": 0.0,
+      "all_two_ne": 0.0,
+      "all_two_nw": 0.0,
+      "all_two_se": 0.0,
+      "all_two_sw": 0.0,
+      "all_two_top": 0.0,
+      "gel_cull_ne": 0.0,
+      "gel_cull_nw": 0.0,
+      "gel_cull_se": 0.0,
+      "gel_cull_sw": 0.0,
+      "gel_cull_top": 0.0,
+      "gel_two_ne": 0.0,
+      "gel_two_nw": 0.0,
+      "gel_two_se": 0.0,
+      "gel_two_sw": 0.0,
+      "gel_two_top": 0.0
+     }
+    },
+    "N": {
+     "rc": 0,
+     "wall_s": 5.44,
+     "moves_vs_O": {
+      "Flora": {
+       "verts": 8672,
+       "ref_verts": 8672,
+       "max_move_m": 0.0
+      },
+      "Ground": {
+       "verts": 6252,
+       "ref_verts": 6252,
+       "max_move_m": 0.0
+      },
+      "GroundEl": {
+       "verts": 87186,
+       "ref_verts": 87186,
+       "max_move_m": 0.0
+      }
+     },
+     "pix_vs_O": {
+      "all_cull_ne": 0.0,
+      "all_cull_nw": 0.0,
+      "all_cull_se": 0.0,
+      "all_cull_sw": 0.0,
+      "all_cull_top": 0.0,
+      "all_two_ne": 0.0,
+      "all_two_nw": 0.0,
+      "all_two_se": 0.0,
+      "all_two_sw": 0.0,
+      "all_two_top": 0.0,
+      "gel_cull_ne": 0.0,
+      "gel_cull_nw": 0.0,
+      "gel_cull_se": 0.0,
+      "gel_cull_sw": 0.0,
+      "gel_cull_top": 0.0,
+      "gel_two_ne": 0.0,
+      "gel_two_nw": 0.0,
+      "gel_two_se": 0.0,
+      "gel_two_sw": 0.0,
+      "gel_two_top": 0.0
+     }
+    },
+    "R": {
+     "rc": 0,
+     "wall_s": 5.389,
+     "moves_vs_O": {
+      "Flora": {
+       "verts": 8672,
+       "ref_verts": 8672,
+       "max_move_m": 0.0
+      },
+      "Ground": {
+       "verts": 6252,
+       "ref_verts": 6252,
+       "max_move_m": 0.0
+      },
+      "GroundEl": {
+       "verts": 87186,
+       "ref_verts": 87186,
+       "max_move_m": 0.0
+      }
+     },
+     "pix_vs_O": {
+      "all_cull_ne": 0.0148,
+      "all_cull_nw": 0.0214,
+      "all_cull_se": 0.0174,
+      "all_cull_sw": 0.0127,
+      "all_cull_top": 0.0113,
+      "all_two_ne": 0.0057,
+      "all_two_nw": 0.006,
+      "all_two_se": 0.0044,
+      "all_two_sw": 0.003,
+      "all_two_top": 0.0057,
+      "gel_cull_ne": 0.1116,
+      "gel_cull_nw": 0.1224,
+      "gel_cull_se": 0.1047,
+      "gel_cull_sw": 0.1027,
+      "gel_cull_top": 0.0949,
+      "gel_two_ne": 0.0474,
+      "gel_two_nw": 0.0533,
+      "gel_two_se": 0.0486,
+      "gel_two_sw": 0.0437,
+      "gel_two_top": 0.0353
+     },
+     "pix_vs_N": {
+      "all_cull_ne": 0.0148,
+      "all_cull_nw": 0.0214,
+      "all_cull_se": 0.0174,
+      "all_cull_sw": 0.0127,
+      "all_cull_top": 0.0113,
+      "all_two_ne": 0.0057,
+      "all_two_nw": 0.006,
+      "all_two_se": 0.0044,
+      "all_two_sw": 0.003,
+      "all_two_top": 0.0057,
+      "gel_cull_ne": 0.1116,
+      "gel_cull_nw": 0.1224,
+      "gel_cull_se": 0.1047,
+      "gel_cull_sw": 0.1027,
+      "gel_cull_top": 0.0949,
+      "gel_two_ne": 0.0474,
+      "gel_two_nw": 0.0533,
+      "gel_two_se": 0.0486,
+      "gel_two_sw": 0.0437,
+      "gel_two_top": 0.0353
+     }
+    }
+   }
+  },
+  "A2": {
+   "zip_sha256": "0ee309e7a6c5e51b297a38a1b9be255e4e73e986ca353b2b39a1bb6d7e228bfe",
+   "members": [
+    "0000_Kpp_1_Ground.fbx",
+    "0000_Kpp_1_01.fbx"
+   ],
+   "ground_member": "0000_Kpp_1_Ground.fbx",
+   "states": {
+    "N": {
+     "derive_rc": 0,
+     "derive_wall_s": 2.828,
+     "derive": {
+      "state": "N",
+      "blender": "5.1.2",
+      "meshes": {
+       "SM_Kpp_1_Flora": {
+        "verts": 90715,
+        "faces": 109327,
+        "geom_in": "196c35c8b199fceb01bb2076775f8b30e8a92304c255e070ed20eec4712791f6",
+        "groundel": false,
+        "custom_normals_in": true,
+        "geom_out": "196c35c8b199fceb01bb2076775f8b30e8a92304c255e070ed20eec4712791f6"
+       },
+       "SM_Kpp_1_Ground": {
+        "verts": 12071,
+        "faces": 18891,
+        "geom_in": "0903908829b92c4fc3a030a645160e52a2f29e331a2b5fa6e4117a9ca3d7bffa",
+        "groundel": false,
+        "custom_normals_in": true,
+        "geom_out": "0903908829b92c4fc3a030a645160e52a2f29e331a2b5fa6e4117a9ca3d7bffa"
+       },
+       "SM_Kpp_1_GroundEl": {
+        "verts": 40518,
+        "faces": 51598,
+        "geom_in": "3e4a974f1cae22c93c18b17b8abd62730018401e14c3261a6b06fc764028e014",
+        "groundel": true,
+        "custom_normals_in": true,
+        "geom_out": "3e4a974f1cae22c93c18b17b8abd62730018401e14c3261a6b06fc764028e014"
+       }
+      },
+      "exercised": true
+     },
+     "fbx_sha256": "db579b40746e4f2a4f8a6d601cbf7697d5501e0449ffb75e0d8a0707756ff7e0",
+     "official": [
+      {
+       "rc": 1,
+       "wall_s": 96.591,
+       "failed_v001_v007": 2,
+       "stages": {
+        "V001": "not_run",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "pass",
+         "0000_Kpp_1_Ground.fbx: no soft edges above 40 deg"
+        ],
+        "MAF flipped normals": [
+         "not_run",
+         "0000_Kpp_1_Ground.fbx: SM_Kpp_1_GroundEl: 561 orientation undetermined"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "e3406edbd6117378f043363736dc30a2fe68ff5abd924a64b4004168a633a612"
+      },
+      {
+       "rc": 1,
+       "wall_s": 94.561,
+       "failed_v001_v007": 2,
+       "stages": {
+        "V001": "not_run",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "pass",
+         "0000_Kpp_1_Ground.fbx: no soft edges above 40 deg"
+        ],
+        "MAF flipped normals": [
+         "not_run",
+         "0000_Kpp_1_Ground.fbx: SM_Kpp_1_GroundEl: 561 orientation undetermined"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "e3406edbd6117378f043363736dc30a2fe68ff5abd924a64b4004168a633a612"
+      },
+      {
+       "rc": 1,
+       "wall_s": 95.771,
+       "failed_v001_v007": 2,
+       "stages": {
+        "V001": "not_run",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "pass",
+         "0000_Kpp_1_Ground.fbx: no soft edges above 40 deg"
+        ],
+        "MAF flipped normals": [
+         "not_run",
+         "0000_Kpp_1_Ground.fbx: SM_Kpp_1_GroundEl: 561 orientation undetermined"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "e3406edbd6117378f043363736dc30a2fe68ff5abd924a64b4004168a633a612"
+      }
+     ],
+     "m1_median": 2,
+     "official_identical": true,
+     "zip_sha256": "e3406edbd6117378f043363736dc30a2fe68ff5abd924a64b4004168a633a612"
+    },
+    "R": {
+     "derive_rc": 0,
+     "derive_wall_s": 3.618,
+     "derive": {
+      "state": "R",
+      "blender": "5.1.2",
+      "meshes": {
+       "SM_Kpp_1_Flora": {
+        "verts": 90715,
+        "faces": 109327,
+        "geom_in": "196c35c8b199fceb01bb2076775f8b30e8a92304c255e070ed20eec4712791f6",
+        "groundel": false,
+        "custom_normals_in": true,
+        "geom_out": "196c35c8b199fceb01bb2076775f8b30e8a92304c255e070ed20eec4712791f6"
+       },
+       "SM_Kpp_1_Ground": {
+        "verts": 12071,
+        "faces": 18891,
+        "geom_in": "0903908829b92c4fc3a030a645160e52a2f29e331a2b5fa6e4117a9ca3d7bffa",
+        "groundel": false,
+        "custom_normals_in": true,
+        "geom_out": "0903908829b92c4fc3a030a645160e52a2f29e331a2b5fa6e4117a9ca3d7bffa"
+       },
+       "SM_Kpp_1_GroundEl": {
+        "verts": 40518,
+        "faces": 51598,
+        "geom_in": "3e4a974f1cae22c93c18b17b8abd62730018401e14c3261a6b06fc764028e014",
+        "groundel": true,
+        "custom_normals_in": true,
+        "step": {
+         "readback_faces_flipped": 0,
+         "edges_made_hard": 0,
+         "had_custom_normals": true,
+         "custom_normals_after": false
+        },
+        "geom_out": "3e4a974f1cae22c93c18b17b8abd62730018401e14c3261a6b06fc764028e014"
+       }
+      },
+      "exercised": true
+     },
+     "fbx_sha256": "c4b2cd37729e8b4c066c9b088318904b382aeaecea8bb6b21db00c738562f875",
+     "official": [
+      {
+       "rc": 1,
+       "wall_s": 95.471,
+       "failed_v001_v007": 2,
+       "stages": {
+        "V001": "not_run",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "pass",
+         "0000_Kpp_1_Ground.fbx: no soft edges above 40 deg"
+        ],
+        "MAF flipped normals": [
+         "not_run",
+         "0000_Kpp_1_Ground.fbx: SM_Kpp_1_GroundEl: 561 orientation undetermined"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "09f8db308ca9f46c81995142319c998d1c38aad5e8b80c5daa122ece0c11b66a"
+      },
+      {
+       "rc": 1,
+       "wall_s": 97.242,
+       "failed_v001_v007": 2,
+       "stages": {
+        "V001": "not_run",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "pass",
+         "0000_Kpp_1_Ground.fbx: no soft edges above 40 deg"
+        ],
+        "MAF flipped normals": [
+         "not_run",
+         "0000_Kpp_1_Ground.fbx: SM_Kpp_1_GroundEl: 561 orientation undetermined"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "09f8db308ca9f46c81995142319c998d1c38aad5e8b80c5daa122ece0c11b66a"
+      },
+      {
+       "rc": 1,
+       "wall_s": 95.537,
+       "failed_v001_v007": 2,
+       "stages": {
+        "V001": "not_run",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "pass",
+         "0000_Kpp_1_Ground.fbx: no soft edges above 40 deg"
+        ],
+        "MAF flipped normals": [
+         "not_run",
+         "0000_Kpp_1_Ground.fbx: SM_Kpp_1_GroundEl: 561 orientation undetermined"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "09f8db308ca9f46c81995142319c998d1c38aad5e8b80c5daa122ece0c11b66a"
+      }
+     ],
+     "m1_median": 2,
+     "official_identical": true,
+     "zip_sha256": "09f8db308ca9f46c81995142319c998d1c38aad5e8b80c5daa122ece0c11b66a"
+    },
+    "K": {
+     "derive_rc": 0,
+     "derive_wall_s": 2.946,
+     "derive": {
+      "state": "K",
+      "blender": "5.1.2",
+      "meshes": {
+       "SM_Kpp_1_Flora": {
+        "verts": 90715,
+        "faces": 109327,
+        "geom_in": "196c35c8b199fceb01bb2076775f8b30e8a92304c255e070ed20eec4712791f6",
+        "groundel": false,
+        "custom_normals_in": true,
+        "geom_out": "196c35c8b199fceb01bb2076775f8b30e8a92304c255e070ed20eec4712791f6"
+       },
+       "SM_Kpp_1_Ground": {
+        "verts": 12071,
+        "faces": 18891,
+        "geom_in": "0903908829b92c4fc3a030a645160e52a2f29e331a2b5fa6e4117a9ca3d7bffa",
+        "groundel": false,
+        "custom_normals_in": true,
+        "geom_out": "0903908829b92c4fc3a030a645160e52a2f29e331a2b5fa6e4117a9ca3d7bffa"
+       },
+       "SM_Kpp_1_GroundEl": {
+        "verts": 40518,
+        "faces": 51598,
+        "geom_in": "3e4a974f1cae22c93c18b17b8abd62730018401e14c3261a6b06fc764028e014",
+        "groundel": true,
+        "custom_normals_in": true,
+        "injected_reversed": 51598,
+        "geom_out": "98fd481d1baac7e78273d69b77e18ac3fe7db649d4b74fc9ca9d3c786218a77f"
+       }
+      },
+      "exercised": true
+     },
+     "fbx_sha256": "ce2b89481c9cbc198dd632538ecc98016fffa9da080d0a7ebd17c118abe03471",
+     "official": [
+      {
+       "rc": 1,
+       "wall_s": 97.298,
+       "failed_v001_v007": 2,
+       "stages": {
+        "V001": "not_run",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF flipped normals"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "pass",
+         "0000_Kpp_1_Ground.fbx: no soft edges above 40 deg"
+        ],
+        "MAF flipped normals": [
+         "fail",
+         "0000_Kpp_1_Ground.fbx: SM_Kpp_1_GroundEl: flipped 50476, inconsistent 0, undetermined 561"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "1e91f74157dd96c61407e280093c1575236f3422436a99d46461474fa0f0261d"
+      },
+      {
+       "rc": 1,
+       "wall_s": 93.381,
+       "failed_v001_v007": 2,
+       "stages": {
+        "V001": "not_run",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF flipped normals"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "pass",
+         "0000_Kpp_1_Ground.fbx: no soft edges above 40 deg"
+        ],
+        "MAF flipped normals": [
+         "fail",
+         "0000_Kpp_1_Ground.fbx: SM_Kpp_1_GroundEl: flipped 50476, inconsistent 0, undetermined 561"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "1e91f74157dd96c61407e280093c1575236f3422436a99d46461474fa0f0261d"
+      },
+      {
+       "rc": 1,
+       "wall_s": 94.27,
+       "failed_v001_v007": 2,
+       "stages": {
+        "V001": "not_run",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF flipped normals"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "pass",
+         "0000_Kpp_1_Ground.fbx: no soft edges above 40 deg"
+        ],
+        "MAF flipped normals": [
+         "fail",
+         "0000_Kpp_1_Ground.fbx: SM_Kpp_1_GroundEl: flipped 50476, inconsistent 0, undetermined 561"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "1e91f74157dd96c61407e280093c1575236f3422436a99d46461474fa0f0261d"
+      }
+     ],
+     "m1_median": 2,
+     "official_identical": true,
+     "zip_sha256": "1e91f74157dd96c61407e280093c1575236f3422436a99d46461474fa0f0261d"
+    },
+    "KR": {
+     "derive_rc": 0,
+     "derive_wall_s": 3.613,
+     "derive": {
+      "state": "KR",
+      "blender": "5.1.2",
+      "meshes": {
+       "SM_Kpp_1_Flora": {
+        "verts": 90715,
+        "faces": 109327,
+        "geom_in": "196c35c8b199fceb01bb2076775f8b30e8a92304c255e070ed20eec4712791f6",
+        "groundel": false,
+        "custom_normals_in": true,
+        "geom_out": "196c35c8b199fceb01bb2076775f8b30e8a92304c255e070ed20eec4712791f6"
+       },
+       "SM_Kpp_1_Ground": {
+        "verts": 12071,
+        "faces": 18891,
+        "geom_in": "0903908829b92c4fc3a030a645160e52a2f29e331a2b5fa6e4117a9ca3d7bffa",
+        "groundel": false,
+        "custom_normals_in": true,
+        "geom_out": "0903908829b92c4fc3a030a645160e52a2f29e331a2b5fa6e4117a9ca3d7bffa"
+       },
+       "SM_Kpp_1_GroundEl": {
+        "verts": 40518,
+        "faces": 51598,
+        "geom_in": "3e4a974f1cae22c93c18b17b8abd62730018401e14c3261a6b06fc764028e014",
+        "groundel": true,
+        "custom_normals_in": true,
+        "injected_reversed": 51598,
+        "step": {
+         "readback_faces_flipped": 50476,
+         "edges_made_hard": 0,
+         "had_custom_normals": true,
+         "custom_normals_after": false
+        },
+        "geom_out": "51eb57706e91860383779d34c601b5953a4464ff57b2609cb7ae3c303f437541"
+       }
+      },
+      "exercised": true
+     },
+     "fbx_sha256": "ab7066ef441a0e835b394aed7fdcb9d05c1be4bd3513ecc5ff4128bf333da13c",
+     "official": [
+      {
+       "rc": 1,
+       "wall_s": 92.916,
+       "failed_v001_v007": 2,
+       "stages": {
+        "V001": "not_run",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "pass",
+         "0000_Kpp_1_Ground.fbx: no soft edges above 40 deg"
+        ],
+        "MAF flipped normals": [
+         "not_run",
+         "0000_Kpp_1_Ground.fbx: SM_Kpp_1_GroundEl: 561 orientation undetermined"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "2c78556ff93218bab852daafe7b5316c8c238ec590c5ce36694dfd1bd96fd1ec"
+      },
+      {
+       "rc": 1,
+       "wall_s": 93.799,
+       "failed_v001_v007": 2,
+       "stages": {
+        "V001": "not_run",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "pass",
+         "0000_Kpp_1_Ground.fbx: no soft edges above 40 deg"
+        ],
+        "MAF flipped normals": [
+         "not_run",
+         "0000_Kpp_1_Ground.fbx: SM_Kpp_1_GroundEl: 561 orientation undetermined"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "2c78556ff93218bab852daafe7b5316c8c238ec590c5ce36694dfd1bd96fd1ec"
+      },
+      {
+       "rc": 1,
+       "wall_s": 93.836,
+       "failed_v001_v007": 2,
+       "stages": {
+        "V001": "not_run",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "pass",
+         "0000_Kpp_1_Ground.fbx: no soft edges above 40 deg"
+        ],
+        "MAF flipped normals": [
+         "not_run",
+         "0000_Kpp_1_Ground.fbx: SM_Kpp_1_GroundEl: 561 orientation undetermined"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "2c78556ff93218bab852daafe7b5316c8c238ec590c5ce36694dfd1bd96fd1ec"
+      }
+     ],
+     "m1_median": 2,
+     "official_identical": true,
+     "zip_sha256": "2c78556ff93218bab852daafe7b5316c8c238ec590c5ce36694dfd1bd96fd1ec"
+    },
+    "R2": {
+     "derive_rc": 0,
+     "derive_wall_s": 3.461,
+     "derive": {
+      "state": "R",
+      "blender": "5.1.2",
+      "meshes": {
+       "SM_Kpp_1_Flora": {
+        "verts": 90715,
+        "faces": 109327,
+        "geom_in": "196c35c8b199fceb01bb2076775f8b30e8a92304c255e070ed20eec4712791f6",
+        "groundel": false,
+        "custom_normals_in": true,
+        "geom_out": "196c35c8b199fceb01bb2076775f8b30e8a92304c255e070ed20eec4712791f6"
+       },
+       "SM_Kpp_1_Ground": {
+        "verts": 12071,
+        "faces": 18891,
+        "geom_in": "0903908829b92c4fc3a030a645160e52a2f29e331a2b5fa6e4117a9ca3d7bffa",
+        "groundel": false,
+        "custom_normals_in": true,
+        "geom_out": "0903908829b92c4fc3a030a645160e52a2f29e331a2b5fa6e4117a9ca3d7bffa"
+       },
+       "SM_Kpp_1_GroundEl": {
+        "verts": 40518,
+        "faces": 51598,
+        "geom_in": "3e4a974f1cae22c93c18b17b8abd62730018401e14c3261a6b06fc764028e014",
+        "groundel": true,
+        "custom_normals_in": true,
+        "step": {
+         "readback_faces_flipped": 0,
+         "edges_made_hard": 0,
+         "had_custom_normals": true,
+         "custom_normals_after": false
+        },
+        "geom_out": "3e4a974f1cae22c93c18b17b8abd62730018401e14c3261a6b06fc764028e014"
+       }
+      },
+      "exercised": true
+     },
+     "fbx_sha256": "5cf7e169c3ab835919349a93ed30c742772609922ce679f9b705c586f1cd44d3"
+    },
+    "O": {
+     "official": [
+      {
+       "rc": 1,
+       "wall_s": 93.411,
+       "failed_v001_v007": 2,
+       "stages": {
+        "V001": "not_run",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "pass",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "pass",
+         "0000_Kpp_1_Ground.fbx: no soft edges above 40 deg"
+        ],
+        "MAF flipped normals": [
+         "not_run",
+         "0000_Kpp_1_Ground.fbx: SM_Kpp_1_GroundEl: 561 orientation undetermined"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "0ee309e7a6c5e51b297a38a1b9be255e4e73e986ca353b2b39a1bb6d7e228bfe"
+      },
+      {
+       "rc": 1,
+       "wall_s": 93.84,
+       "failed_v001_v007": 2,
+       "stages": {
+        "V001": "not_run",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "pass",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "pass",
+         "0000_Kpp_1_Ground.fbx: no soft edges above 40 deg"
+        ],
+        "MAF flipped normals": [
+         "not_run",
+         "0000_Kpp_1_Ground.fbx: SM_Kpp_1_GroundEl: 561 orientation undetermined"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "0ee309e7a6c5e51b297a38a1b9be255e4e73e986ca353b2b39a1bb6d7e228bfe"
+      },
+      {
+       "rc": 1,
+       "wall_s": 95.475,
+       "failed_v001_v007": 2,
+       "stages": {
+        "V001": "not_run",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "pass",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "maf": {
+        "MAF smoothing": [
+         "pass",
+         "0000_Kpp_1_Ground.fbx: no soft edges above 40 deg"
+        ],
+        "MAF flipped normals": [
+         "not_run",
+         "0000_Kpp_1_Ground.fbx: SM_Kpp_1_GroundEl: 561 orientation undetermined"
+        ]
+       },
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "0ee309e7a6c5e51b297a38a1b9be255e4e73e986ca353b2b39a1bb6d7e228bfe"
+      }
+     ],
+     "m1_median": 2,
+     "official_identical": true,
+     "zip_sha256": "0ee309e7a6c5e51b297a38a1b9be255e4e73e986ca353b2b39a1bb6d7e228bfe"
+    }
+   },
+   "derive_deterministic": {
+    "fbx_bytes_equal": false,
+    "geom_equal": true,
+    "step_equal": true
+   },
+   "render": {
+    "O": {
+     "rc": 0,
+     "wall_s": 5.251
+    },
+    "O2": {
+     "rc": 0,
+     "wall_s": 5.27,
+     "moves_vs_O": {
+      "Flora": {
+       "verts": 90715,
+       "ref_verts": 90715,
+       "max_move_m": 0.0
+      },
+      "Ground": {
+       "verts": 12071,
+       "ref_verts": 12071,
+       "max_move_m": 0.0
+      },
+      "GroundEl": {
+       "verts": 40518,
+       "ref_verts": 40518,
+       "max_move_m": 0.0
+      }
+     },
+     "pix_vs_O": {
+      "all_cull_ne": 0.0,
+      "all_cull_nw": 0.0,
+      "all_cull_se": 0.0,
+      "all_cull_sw": 0.0,
+      "all_cull_top": 0.0,
+      "all_two_ne": 0.0,
+      "all_two_nw": 0.0,
+      "all_two_se": 0.0,
+      "all_two_sw": 0.0,
+      "all_two_top": 0.0,
+      "gel_cull_ne": 0.0,
+      "gel_cull_nw": 0.0,
+      "gel_cull_se": 0.0,
+      "gel_cull_sw": 0.0,
+      "gel_cull_top": 0.0,
+      "gel_two_ne": 0.0,
+      "gel_two_nw": 0.0,
+      "gel_two_se": 0.0,
+      "gel_two_sw": 0.0,
+      "gel_two_top": 0.0
+     }
+    },
+    "N": {
+     "rc": 0,
+     "wall_s": 5.202,
+     "moves_vs_O": {
+      "Flora": {
+       "verts": 90715,
+       "ref_verts": 90715,
+       "max_move_m": 0.0
+      },
+      "Ground": {
+       "verts": 12071,
+       "ref_verts": 12071,
+       "max_move_m": 0.0
+      },
+      "GroundEl": {
+       "verts": 40518,
+       "ref_verts": 40518,
+       "max_move_m": 0.0
+      }
+     },
+     "pix_vs_O": {
+      "all_cull_ne": 0.0,
+      "all_cull_nw": 0.0,
+      "all_cull_se": 0.0,
+      "all_cull_sw": 0.0,
+      "all_cull_top": 0.0,
+      "all_two_ne": 0.0,
+      "all_two_nw": 0.0,
+      "all_two_se": 0.0,
+      "all_two_sw": 0.0,
+      "all_two_top": 0.0,
+      "gel_cull_ne": 0.0,
+      "gel_cull_nw": 0.0,
+      "gel_cull_se": 0.0,
+      "gel_cull_sw": 0.0,
+      "gel_cull_top": 0.0,
+      "gel_two_ne": 0.0,
+      "gel_two_nw": 0.0,
+      "gel_two_se": 0.0,
+      "gel_two_sw": 0.0,
+      "gel_two_top": 0.0
+     }
+    },
+    "R": {
+     "rc": 0,
+     "wall_s": 5.951,
+     "moves_vs_O": {
+      "Flora": {
+       "verts": 90715,
+       "ref_verts": 90715,
+       "max_move_m": 0.0
+      },
+      "Ground": {
+       "verts": 12071,
+       "ref_verts": 12071,
+       "max_move_m": 0.0
+      },
+      "GroundEl": {
+       "verts": 40518,
+       "ref_verts": 40518,
+       "max_move_m": 0.0
+      }
+     },
+     "pix_vs_O": {
+      "all_cull_ne": 0.0,
+      "all_cull_nw": 0.0,
+      "all_cull_se": 0.0,
+      "all_cull_sw": 0.0,
+      "all_cull_top": 0.0,
+      "all_two_ne": 0.0,
+      "all_two_nw": 0.0,
+      "all_two_se": 0.0,
+      "all_two_sw": 0.0,
+      "all_two_top": 0.0,
+      "gel_cull_ne": 0.0,
+      "gel_cull_nw": 0.0,
+      "gel_cull_se": 0.0,
+      "gel_cull_sw": 0.0,
+      "gel_cull_top": 0.0,
+      "gel_two_ne": 0.0,
+      "gel_two_nw": 0.0,
+      "gel_two_se": 0.0,
+      "gel_two_sw": 0.0,
+      "gel_two_top": 0.0
+     },
+     "pix_vs_N": {
+      "all_cull_ne": 0.0,
+      "all_cull_nw": 0.0,
+      "all_cull_se": 0.0,
+      "all_cull_sw": 0.0,
+      "all_cull_top": 0.0,
+      "all_two_ne": 0.0,
+      "all_two_nw": 0.0,
+      "all_two_se": 0.0,
+      "all_two_sw": 0.0,
+      "all_two_top": 0.0,
+      "gel_cull_ne": 0.0,
+      "gel_cull_nw": 0.0,
+      "gel_cull_se": 0.0,
+      "gel_cull_sw": 0.0,
+      "gel_cull_top": 0.0,
+      "gel_two_ne": 0.0,
+      "gel_two_nw": 0.0,
+      "gel_two_se": 0.0,
+      "gel_two_sw": 0.0,
+      "gel_two_top": 0.0
+     }
+    },
+    "K": {
+     "rc": 0,
+     "wall_s": 5.417,
+     "moves_vs_O": {
+      "Flora": {
+       "verts": 90715,
+       "ref_verts": 90715,
+       "max_move_m": 0.0
+      },
+      "Ground": {
+       "verts": 12071,
+       "ref_verts": 12071,
+       "max_move_m": 0.0
+      },
+      "GroundEl": {
+       "verts": 40518,
+       "ref_verts": 40518,
+       "max_move_m": 0.0
+      }
+     },
+     "pix_vs_O": {
+      "all_cull_ne": 3.0806,
+      "all_cull_nw": 3.247,
+      "all_cull_se": 3.1436,
+      "all_cull_sw": 3.9177,
+      "all_cull_top": 1.1547,
+      "all_two_ne": 0.0,
+      "all_two_nw": 0.0,
+      "all_two_se": 0.0,
+      "all_two_sw": 0.0,
+      "all_two_top": 0.0,
+      "gel_cull_ne": 3.9581,
+      "gel_cull_nw": 4.2421,
+      "gel_cull_se": 4.097,
+      "gel_cull_sw": 4.8742,
+      "gel_cull_top": 1.8816,
+      "gel_two_ne": 0.0,
+      "gel_two_nw": 0.0,
+      "gel_two_se": 0.0,
+      "gel_two_sw": 0.0,
+      "gel_two_top": 0.0
+     }
+    },
+    "KR": {
+     "rc": 0,
+     "wall_s": 5.189,
+     "moves_vs_O": {
+      "Flora": {
+       "verts": 90715,
+       "ref_verts": 90715,
+       "max_move_m": 0.0
+      },
+      "Ground": {
+       "verts": 12071,
+       "ref_verts": 12071,
+       "max_move_m": 0.0
+      },
+      "GroundEl": {
+       "verts": 40518,
+       "ref_verts": 40518,
+       "max_move_m": 0.0
+      }
+     },
+     "pix_vs_O": {
+      "all_cull_ne": 1.6379,
+      "all_cull_nw": 1.8882,
+      "all_cull_se": 1.7613,
+      "all_cull_sw": 2.2169,
+      "all_cull_top": 0.8845,
+      "all_two_ne": 0.0,
+      "all_two_nw": 0.0,
+      "all_two_se": 0.0,
+      "all_two_sw": 0.0,
+      "all_two_top": 0.0,
+      "gel_cull_ne": 1.4232,
+      "gel_cull_nw": 1.7532,
+      "gel_cull_se": 1.6374,
+      "gel_cull_sw": 2.0037,
+      "gel_cull_top": 1.071,
+      "gel_two_ne": 0.0,
+      "gel_two_nw": 0.0,
+      "gel_two_se": 0.0,
+      "gel_two_sw": 0.0,
+      "gel_two_top": 0.0
+     },
+     "pix_vs_N": {
+      "all_cull_ne": 1.6379,
+      "all_cull_nw": 1.8882,
+      "all_cull_se": 1.7613,
+      "all_cull_sw": 2.2169,
+      "all_cull_top": 0.8845,
+      "all_two_ne": 0.0,
+      "all_two_nw": 0.0,
+      "all_two_se": 0.0,
+      "all_two_sw": 0.0,
+      "all_two_top": 0.0,
+      "gel_cull_ne": 1.4232,
+      "gel_cull_nw": 1.7532,
+      "gel_cull_se": 1.6374,
+      "gel_cull_sw": 2.0037,
+      "gel_cull_top": 1.071,
+      "gel_two_ne": 0.0,
+      "gel_two_nw": 0.0,
+      "gel_two_se": 0.0,
+      "gel_two_sw": 0.0,
+      "gel_two_top": 0.0
+     }
+    }
+   }
+  },
+  "A1": {
+   "zip_sha256": "8f0cb8b7e922850eab15198d0bd40cf2ca1e2bfed12e9c4912173b4aef565ab3",
+   "members": [
+    "0000_Nku_1_01.fbx"
+   ],
+   "ground_member": null,
+   "states": {
+    "O": {
+     "official": [
+      {
+       "rc": 1,
+       "wall_s": 2.039,
+       "failed_v001_v007": 1,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "not_run",
+        "V004": "review",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "pass",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V001",
+         "Ground FBX"
+        ]
+       ],
+       "maf": {},
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "8f0cb8b7e922850eab15198d0bd40cf2ca1e2bfed12e9c4912173b4aef565ab3"
+      },
+      {
+       "rc": 1,
+       "wall_s": 2.172,
+       "failed_v001_v007": 1,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "not_run",
+        "V004": "review",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "pass",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V001",
+         "Ground FBX"
+        ]
+       ],
+       "maf": {},
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "8f0cb8b7e922850eab15198d0bd40cf2ca1e2bfed12e9c4912173b4aef565ab3"
+      },
+      {
+       "rc": 1,
+       "wall_s": 1.991,
+       "failed_v001_v007": 1,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "not_run",
+        "V004": "review",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "pass",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V001",
+         "Ground FBX"
+        ]
+       ],
+       "maf": {},
+       "code_commit": "4aaff7a7bfda06c9e990b79e5bd19b45b485fc27",
+       "target_sha256": "8f0cb8b7e922850eab15198d0bd40cf2ca1e2bfed12e9c4912173b4aef565ab3"
+      }
+     ],
+     "m1_median": 1,
+     "official_identical": true,
+     "zip_sha256": "8f0cb8b7e922850eab15198d0bd40cf2ca1e2bfed12e9c4912173b4aef565ab3"
+    }
+   }
+  }
+ },
+ "wall_s": 2815.81
+}

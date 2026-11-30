@@ -59,4 +59,92 @@ Replay: `uv run --offline --locked python docs/research/autoresearch-delivery-pa
 
 ## Round log — result
 
-(filled after the series)
+**Кратко (RU).** Проверили общий шаг «нормали GroundEl» (перенос ремонта KPP1 #1416 без изменений) на трёх
+пакетах NPM, 3 свежих прогона официального валидатора на каждое состояние. **H207 опровергнута как полный шаг:**
+ориентация работает — «MAF flipped normals» `fail → not_run` на Московском (220 перевёрнутых → 0) и Старопетровском
+(6 055 + 4 несогласованных → 0), 3/3; но «MAF smoothing» остаётся `fail`: 721 → 5 и 7 050 → 1 526 мягких рёбер > 40°.
+Число карточки (провалено V001–V007) **не сдвинулось: 3 → 3 и 3 → 3** (V004 держит «topology defects», как
+предсказано). Новых провалов нет, вершины не сдвинулись (0 м). Принятый KPP1 v004: шаг ничего не меняет (0 перевёрнутых,
+0 рёбер, пиксели 0 %). Известно-плохой контроль (все грани GroundEl KPP1 перевёрнуты) проверка ловит (50 476), шаг
+возвращает проверку к исходному статусу, **но 2,0 % пикселей остаются испорченными**: плоские компоненты (561 шт.)
+проверка не видит и шаг не может развернуть. Вид Московского меняется на 0,73 % (с отсечением задних граней) — это
+грани, которые раньше были перевёрнуты; решение «так лучше или нет» — за Артёмом. Причина остатка сглаживания найдена
+пост-фактум: шаг мерил угол нормалями Blender (float32), проверка — нормалью Ньюэлла в мировых координатах (float64);
+1 521/1 526 и 5/5 остаточных рёбер у Blender ≤ 40°. Рекомендация ниже. Без PR в продуктовый код.
+
+### Harness attempt log
+
+1. Attempt 1 (`d242f888`, killed before any `R` official run; kept at `C:/x/ar207-attempt1-local-frame`): the KPP1
+   `readback_flips` call got object-local coordinates and found 0 flips on W GroundEl, while the readback found 220.
+   Cause: the 1e-5 m weld is a grid on absolute coordinates, and W carries a translation (-9681, -7016, 0); local vs
+   world give 3 989 vs 3 720 components, 331 vs 43 undetermined. KPP1 never hit it because its derive bakes the bridge
+   into vertices (identity transform). Fixed to the world frame (`4aaff7a7`), which is the frozen definition («same
+   adjacency as the readback rule»), not a tuning of the candidate. The series below is that single run.
+
+### Series (`4aaff7a7`, `C:/x/ar207`, 2 815.8 s wall, all official triplets identical within state)
+
+| Fixture | State | Failed V001–V007, 3 runs (median) | MAF smoothing | MAF flipped normals | New failing findings vs N | Max vertex move vs O |
+| --- | --- | --- | --- | --- | --- | --- |
+| W Moskovsky v001 | O | 3,3,3 (3) | fail 721 (max 46.48°) | fail 220 / 0 inc / 43 undet | — | — |
+| | N | 3,3,3 (3) | fail 721 | fail 220 | — (O = N) | 0 m |
+| | R | 3,3,3 (3) | **fail 5** (max 40.57°) | **not_run** (43 undet) | none | 0 m |
+| S Star NPM v007 | O | 3,3,3 (3) | fail 7 050 (max 180°) | fail 6 055 / 4 inc / 33 undet | — | — |
+| | N | 3,3,3 (3) | fail 7 050 | fail 6 055 / 4 | — (O = N) | 0 m |
+| | R | 3,3,3 (3) | **fail 1 526** (max 180°) | **not_run** (33 undet) | none | 0 m |
+| A2 KPP1 v004 (accepted) | O / N / R | 2,2,2 (2) each | pass | not_run (561 undet) | none | 0 m |
+| | K (all GroundEl faces reversed) | 2,2,2 (2) | pass | **fail 50 476** | MAF flipped normals | 0 m |
+| | KR (K + step) | 2,2,2 (2) | pass | not_run (561 undet) | none | 0 m |
+| A1 AC08 v010 | O | 1,1,1 (1) | absent | absent | `not_exercised` (no Ground FBX) | — |
+
+Step counters (`derive_R.json`): W 220 faces reversed, 720 edges made sharp; S 6 055 / 7 036; A2 0 / 0; KR 50 476 / 0.
+Custom split normals were present on every input GroundEl and cleared by the step. Two `R` derives per fixture:
+geometry hashes and step counters equal; FBX bytes differ (export timestamp). Official stage counts above are
+fresh-process (median of 3, spread 0). V012 `fail` on every derived ZIP is a harness artefact (state prefix in the
+ZIP name), **not measured**; V006/V014/V015/V017 `not_run` throughout.
+
+Look proxy (Workbench, 5 cameras, changed share = max channel |diff| > 8/255, max over cameras; O rendered twice = 0 %
+everywhere; N vs O = 0 % everywhere):
+
+| Fixture | R vs N, GroundEl culled | GroundEl two-sided | Whole Ground culled | Whole two-sided |
+| --- | ---: | ---: | ---: | ---: |
+| W | **0.7346 %** | 0.0033 % | **0.5110 %** | 0.0002 % |
+| S | 0.1224 % | 0.0533 % | 0.0214 % | 0.0060 % |
+| A2 (accepted) | 0 % | 0 % | 0 % | 0 % |
+| A2 KR vs N | **2.0037 %** | 0 % | **2.2169 %** | 0 % |
+
+The real acceptance sheets are not bound for these packages; this is a proxy. W/S deltas are the reversed faces
+becoming visible under single-sided culling (two-sided deltas ≈ 0): a look change for Artem to judge, not a gate.
+
+### Post-hoc diagnosis (after the series, not a second candidate)
+
+`posthoc_r207.py` re-implements the readback soft-edge rule on the derived FBX (exact parity: W N/R 721/5, S N/R
+7 050/1 526 = official). Every residual is a real Blender edge (no weld-only seams). Of the residual edges, W 5/5 and
+S 1 521/1 526 have a Blender face-normal angle ≤ 40° while the readback's world-frame Newell dihedral is > 40° (e.g.
+45.8° vs 37.9°, 70.0° vs 38.1°); S keeps 5 sharp-marked edges whose corner normals still agree and 3 edges at 180°
+with Blender angle 0°. So the KPP1 rule decides «hard» with a different normal than the check that judges it.
+
+### Verdict and recommendation
+
+- H207: **refuted** as a complete shared step (smoothing stays failing on 2/2 witnesses); orientation half
+  **confirmed** (flipped/inconsistent cleared 2/2, 3/3, no collateral on the accepted control). Card number M1:
+  **unchanged** (W 3→3, S 3→3, A2 2→2), as predicted — no package passes because of this step alone.
+- Shared package-fix step (core + `agr` command), if built: (1) orientation AND sharp-edge decisions must come from
+  the readback's own function in the **world frame** (`twinqa.geometry.maf_surface`, Newell, float64) — not bmesh
+  normals and not local coordinates; (2) report-only first: named faces/edges per GroundEl; (3) refuse to «fix» flat
+  components (undetermined) — the check is blind to them and KR shows a 2 % look loss that passes the check.
+- Question for Artem (look): on Moskovsky the fix makes previously back-facing GroundEl faces visible (0.73 % of the
+  GroundEl view). Is that the intended look?
+- Side finding (no validator change proposed): the readback weld is a 1e-5 m grid on absolute coordinates, so the same
+  mesh can change MAF verdicts when translated (W: 0 vs 220 flipped local vs world).
+
+### Replay
+
+`uv run --offline --locked python docs/research/autoresearch-delivery-package-r207/run.py <new_dir>` at `4aaff7a7`
+(inputs: the four pinned ZIPs in `C:/x/ar205/in`, hash preflight + post-check in the runner; Blender 5.1). Post-hoc:
+`blender -b --factory-startup -noaudio --python docs/research/autoresearch-delivery-package-r207/posthoc_r207.py --
+<dir>/<W|S>/<N|R>/<Ground>.fbx <out.json>`. Receipt `docs/research/autoresearch-delivery-package-r207/receipt.json`
+SHA-256 `29c195870546235d49cd2c6eb8b2e265ec730996c966c2a0eef655aae4a9a793`; evidence (renders, official/derive JSON,
+logs, post-hoc) `G:/Мой диск/AGR-evidence/207-groundel-normals-step/` + `SHA256SUMS.txt` SHA-256
+`d2a84468a6162e7637d2958bd1e1c65087b01e186d93a4654b4b93863991af61` (410 files). Derived ZIP/FBX not copied
+(per-state SHA-256 in the receipt). Replay limited to this PC's `C:/x/ar205/in` copies (W/A1/A2 originals on Drive
+per the #205 receipt; S from `C:/x/staropetrovskiy-maf-claude`). Sokolniki not opened.
