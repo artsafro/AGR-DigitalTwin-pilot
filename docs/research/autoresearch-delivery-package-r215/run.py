@@ -185,5 +185,67 @@ def main():
     print("R215-SERIES-OK", rec["wall_s"])
 
 
+def posthoc(series):
+    """Post-hoc (after the frozen series; not keep evidence): U2 official x1 + flat per-material look calibration."""
+    import os
+    d = series / "W"
+    member = json.loads((series / "receipt.json").read_text(encoding="utf-8"))["W"]["ground_member"]
+    z = d / Path(W[0]).name
+    out: dict = {"runner_sha256": sha(Path(__file__))}
+    u2zip = d / f"U2_{z.name}"
+    if not u2zip.exists():
+        build_zip(z, member, d / "U2" / member, u2zip)
+    out["U2_official"] = official(u2zip, d / "official_U2_r1.json", d / "official_U2_r1.err")
+    out["U2_zip_sha256"] = sha(u2zip)
+    os.environ["R215_FLAT_MATCOLOR"] = "1"
+    o_fbx = d / "O" / member
+    rc = {"O": blender(["render", str(o_fbx), str(d / "flat_O"), "-", "-"], d / "flat_O.log")}
+    cams = d / "flat_O" / "cams.json"
+    for s in ("N", "U", "D"):
+        rc[s] = blender(["render", str(d / s / member), str(d / f"flat_{s}"), str(cams), "-"], d / f"flat_{s}.log")
+    os.environ.pop("R215_FLAT_MATCOLOR")
+    out["flat_rc"] = rc
+    out["flat_pix_vs_N"] = {s: pixdiff(d / "flat_N", d / f"flat_{s}") for s in ("O", "U", "D")}
+    out["flat_max_vs_N"] = {s: max(v.values()) for s, v in out["flat_pix_vs_N"].items()}
+    (series / "posthoc.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
+    print("R215-POSTHOC-OK", out["flat_max_vs_N"], out["U2_official"]["failed_v001_v007"])
+
+
+def attempt3(series):
+    """Attempt 3: state C = U + weld/dissolve degenerates at 1e-5 m, official x3, surface distances vs O."""
+    d = series / "W"
+    member = json.loads((series / "receipt.json").read_text(encoding="utf-8"))["W"]["ground_member"]
+    z = d / Path(W[0]).name
+    if sha(z) != W[1]:
+        raise SystemExit("HASH DRIFT")
+    o_fbx = d / "O" / member
+    out: dict = {"runner_sha256": sha(Path(__file__)), "worker_sha256": sha(WORKER)}
+    for tag in ("C", "C2"):
+        fbx = d / tag / member
+        fbx.parent.mkdir()
+        rc, w = blender(["derive", str(o_fbx), str(fbx), "C", str(d / f"derive_{tag}.json")], d / f"derive_{tag}.log")
+        out[tag] = {"derive_rc": rc, "derive_wall_s": w, "fbx_sha256": sha(fbx),
+                    "derive": json.loads((d / f"derive_{tag}.json").read_text(encoding="utf-8"))}
+    out["deterministic_geom"] = out["C"]["derive"]["out"]["geom"] == out["C2"]["derive"]["out"]["geom"]
+    zc = d / f"C_{z.name}"
+    build_zip(z, member, d / "C" / member, zc)
+    runs = [official(zc, d / f"official_C_r{i}.json", d / f"official_C_r{i}.err") for i in (1, 2, 3)]
+    out["official"] = runs
+    ok = all(x["failed_v001_v007"] is not None for x in runs)
+    out["m1_median"] = statistics.median(x["failed_v001_v007"] for x in runs) if ok else None
+    out["official_identical"] = ok and all((x["stages"], x["failing_findings"]) == (runs[0]["stages"],
+                                           runs[0]["failing_findings"]) for x in runs)
+    blender(["render", str(d / "C" / member), str(d / "render_C"), str(d / "render_O" / "cams.json"), str(o_fbx)],
+            d / "render_C.log")
+    out["surface_vs_O"] = json.loads((d / "render_C" / "render.json").read_text(encoding="utf-8"))["surface"]
+    if sha(W[0]) != W[1]:
+        raise SystemExit("SOURCE CHANGED")
+    (series / "attempt3.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
+    print("R215-ATTEMPT3-OK", out["m1_median"], [x["failed_v001_v007"] for x in runs])
+
+
 if __name__ == "__main__":
-    main()
+    if sys.argv[1] in ("posthoc", "attempt3"):
+        {"posthoc": posthoc, "attempt3": attempt3}[sys.argv[1]](Path(sys.argv[2]))
+    else:
+        main()

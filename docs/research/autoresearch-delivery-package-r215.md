@@ -94,7 +94,7 @@ W copy hash-pinned; preflight + post-check of the source SHA-256). Receipt: `<ou
 - Amendment for attempt 3 (recorded before measuring C): C := U + `bmesh.ops.remove_doubles(dist=1e-5)` +
   `dissolve_degenerate(dist=1e-5)` before the triangulation. 1e-5 m = the readback position weld grid (#207), not a
   validator tolerance; it moves geometry by ≤ 1e-5 m. Same official ×3, surface distances vs O; derive twice (C, C2).
-  Run on the attempt-2 directory (`attempt3.py`), after the post-hoc.
+  Run on the attempt-2 directory (`attempt3.py`, now `run.py attempt3`), after the post-hoc.
 
 ## Result
 
@@ -144,13 +144,17 @@ non-triangulated union n-gons (`shapely.errors.GEOSException: TopologyException:
 
 Evidence: `G:/Мой диск/AGR-evidence/215-moskovsky-markings-union/` (`SHA256SUMS.txt` SHA-256
 `adc1abf00232e4325c56e7e816bbed0d3bf64c9681de2b1ed6abaa107247f8c1`, 277 files; ZIPs and the O FBX excluded, they
-are rebuilt from the pinned W copy). Receipts in this directory: `receipt.json` (a51c6849…a46a), `attempt3.json`
-(4cc7f8c6…7956), `posthoc.json` (fc363814…afbd6) — SHA-256 of the evidence files on disk (Git may normalize EOL).
+are rebuilt from the pinned W copy). Evidence receipts (SHA-256 on disk): `receipt.json` (a51c6849…a46a),
+`attempt3.json` (4cc7f8c6…7956), `posthoc.json` (fc363814…afbd6). In Git, the three are combined (parsed,
+re-serialized, LF) in `autoresearch-delivery-package-r215/receipt.json` (`series` / `posthoc` / `attempt3`), SHA-256
+`d71682123d00e3df05963660644bc203cf112ca25b9628074adc1aac9889d182` — fewer files because the #1614 search-noise budget
+(`tests/test_search_noise_1614.py::test_real_repo_measure_dropped_against_the_cut`) has ~4 files of headroom.
 
 Replay: at this branch head, `uv run --offline --locked python docs/research/autoresearch-delivery-package-r215/run.py
-NEW_DIR`, then `posthoc.py NEW_DIR` and `attempt3.py NEW_DIR` (Blender 5.1.2; W copy at `C:/x/ar205/in/W/` hash-pinned,
-original on Drive). Note: `blender_r215.py` changed after the series (flat-colour option, state C); states N/U/D code
-paths are unchanged.
+NEW_DIR`, then `run.py posthoc NEW_DIR` and `run.py attempt3 NEW_DIR` (Blender 5.1.2; W copy at `C:/x/ar205/in/W/`
+hash-pinned, original on Drive). Note: after measuring, `blender_r215.py` gained the flat-colour option and state C,
+and `posthoc.py` / `attempt3.py` (measured at `e55295a1`) were folded into `run.py` subcommands unchanged in logic;
+the N/U/D code paths are unchanged.
 
 ## Recommendation (OBSERVE)
 

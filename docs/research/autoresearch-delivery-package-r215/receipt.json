@@ -1,1368 +1,1894 @@
 {
- "contract": "docs/research/autoresearch-delivery-package-r215.md",
- "pix_tol": 8,
- "look_gate_pct": 0.5,
- "git_head": "d55963caafb46d1e75467d97500c4826c21b6498",
- "worker_sha256": "f584cf7a792730db9e162fb2ba610e4baf23c6cc6168a192b9d10c0373b7a937",
- "runner_sha256": "3fd5af635e5758c0a671fd75a43478e7798cad43ba8872efb0b7b7dd57721c9d",
- "collateral": {
-  "A2": {
-   "status": "not_exercised",
-   "marking_faces": 0,
-   "inventory": {
-    "SM_Kpp_1_Ground": {
-     "faces": 18891,
-     "materials": {
-      "M_77_05_0009005_117_Ground_1": 18891
-     },
-     "marking_faces": 0
-    }
-   }
-  },
-  "S": {
-   "status": "not_exercised",
-   "marking_faces": 0,
-   "inventory": {
-    "SM_ProezdStaropetrovskyi_ZU_7_A_Ground": {
-     "faces": 10938,
-     "materials": {
-      "M_ProezdStaropetrovskyi_ZU_7_A_Ground_1": 3192,
-      "M_ProezdStaropetrovskyi_ZU_7_A_Ground_4": 1756,
-      "M_ProezdStaropetrovskyi_ZU_7_A_Ground_5": 2011,
-      "M_ProezdStaropetrovskyi_ZU_7_A_Ground_2": 1319,
-      "M_ProezdStaropetrovskyi_ZU_7_A_Ground_3": 730,
-      "M_ProezdStaropetrovskyi_ZU_7_A_Ground_6": 1807,
-      "M_ProezdStaropetrovskyi_ZU_7_A_Ground_7": 123
-     },
-     "marking_faces": 0
-    }
-   }
-  }
- },
- "W": {
-  "zip_sha256": "ca5b21281d4bdec791695c9d28fd4813dff71793de600b5545aa1f92cdcff14d",
-  "members": [
-   "0000_MoskovskySosh1200_Ground.fbx"
-  ],
-  "ground_member": "0000_MoskovskySosh1200_Ground.fbx",
-  "states": {
-   "N": {
-    "derive_rc": 0,
-    "derive_wall_s": 2.559,
-    "fbx_sha256": "8b900017b0574158a5a1939f2e0b0563b2961d949abd2a38056e21f4df4a1be4",
-    "derive": {
-     "state": "N",
-     "blender": "5.1.2",
-     "ground": "SM_MoskovskySosh1200_Ground",
-     "in": {
-      "verts": 5950,
-      "faces": 11736,
-      "components": 42,
-      "geom": "58c4539f2704008481031c368363812e878e0e9931ae858818fe049499fc7095",
-      "slots": [
-       "M_MoskovskySosh1200_Ground_1",
-       "M_MoskovskySosh1200_Ground_2",
-       "M_MoskovskySosh1200_Ground_3",
-       "M_MoskovskySosh1200_Ground_4",
-       "M_MoskovskySosh1200_Ground_5",
-       "M_MoskovskySosh1200_Ground_6",
-       "M_MoskovskySosh1200_Ground_7",
-       "M_MoskovskySosh1200_Ground_8",
-       "M_MoskovskySosh1200_Ground_9",
-       "M_MoskovskySosh1200_Ground_10"
-      ]
-     },
-     "others_in": {
-      "SM_MoskovskySosh1200_Flora": "fc0e2c2b85c85b6a8042599240468c5015aa45f045d0974c8d1118507b61d625",
-      "SM_MoskovskySosh1200_GroundEl": "75209a366d8c63eabf5fa056a749260e3f0d60d5770891aa12de780c324bdf8f",
-      "SM_MoskovskySosh1200_GroundElGlass": "fc6f89180367247b2bd5e047821306596fbbf092406e9c582efe40caa8d4702f"
-     },
-     "out": {
-      "verts": 5950,
-      "faces": 11736,
-      "components": 42,
-      "geom": "58c4539f2704008481031c368363812e878e0e9931ae858818fe049499fc7095",
-      "slots": [
-       "M_MoskovskySosh1200_Ground_1",
-       "M_MoskovskySosh1200_Ground_2",
-       "M_MoskovskySosh1200_Ground_3",
-       "M_MoskovskySosh1200_Ground_4",
-       "M_MoskovskySosh1200_Ground_5",
-       "M_MoskovskySosh1200_Ground_6",
-       "M_MoskovskySosh1200_Ground_7",
-       "M_MoskovskySosh1200_Ground_8",
-       "M_MoskovskySosh1200_Ground_9",
-       "M_MoskovskySosh1200_Ground_10"
-      ],
-      "marking_faces": 8796
-     },
-     "others_unchanged": true
-    },
-    "official": [
-     {
-      "rc": 1,
-      "wall_s": 62.547,
-      "failed_v001_v007": 3,
-      "stages": {
-       "V001": "fail",
-       "V002": "pass",
-       "V003": "fail",
-       "V004": "fail",
-       "V005": "pass",
-       "V006": "not_run",
-       "V012": "fail",
-       "V014": "not_run",
-       "V015": "not_run",
-       "V017": "not_run"
+ "note": "series receipt + posthoc.json + attempt3.json from G:/Мой диск/AGR-evidence/215-moskovsky-markings-union/ (parsed, re-serialized)",
+ "series": {
+  "contract": "docs/research/autoresearch-delivery-package-r215.md",
+  "pix_tol": 8,
+  "look_gate_pct": 0.5,
+  "git_head": "d55963caafb46d1e75467d97500c4826c21b6498",
+  "worker_sha256": "f584cf7a792730db9e162fb2ba610e4baf23c6cc6168a192b9d10c0373b7a937",
+  "runner_sha256": "3fd5af635e5758c0a671fd75a43478e7798cad43ba8872efb0b7b7dd57721c9d",
+  "collateral": {
+   "A2": {
+    "status": "not_exercised",
+    "marking_faces": 0,
+    "inventory": {
+     "SM_Kpp_1_Ground": {
+      "faces": 18891,
+      "materials": {
+       "M_77_05_0009005_117_Ground_1": 18891
       },
-      "failing_findings": [
-       [
-        "V001",
-        "FBX count"
-       ],
-       [
-        "V003",
-        "ground skirt depth"
-       ],
-       [
-        "V004",
-        "MAF flipped normals"
-       ],
-       [
-        "V004",
-        "MAF smoothing"
-       ],
-       [
-        "V004",
-        "co-directional clearance"
-       ],
-       [
-        "V004",
-        "duplicate vertices"
-       ],
-       [
-        "V004",
-        "topology defects"
-       ]
-      ],
-      "secondary": {
-       "ground skirt depth": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Ground perimeter drop 0.018 m"
-       ],
-       "topology defects": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_Ground (duplicates_and_self_intersections=6289)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
-       ],
-       "co-directional clearance": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: 252689 co-directional overlapping pairs: 970 < 5 mm, 6758 in band, 244961 > 20 mm; distance mm min/median/max 0/3326.9262/283293.7036; histogram {'0-1': 869, '1-5': 101, '5-10': 5396, '10-20': 1362, '20-50': 4518, '50-100': 2365, '100-1000': 47696, '1000+': 190382}; worst: ['SM_MoskovskySosh1200_GroundEl#11770/SM_MoskovskySosh1200_GroundEl#11940 d=0.0 mm', 'SM_Mo"
-       ],
-       "duplicate vertices": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Flora: 2 duplicate vertices, SM_MoskovskySosh1200_Ground: 12 duplicate vertices, SM_MoskovskySosh1200_GroundEl: 1335 duplicate vertices"
-       ]
-      },
-      "code_commit": "d55963caafb46d1e75467d97500c4826c21b6498",
-      "target_sha256": "051967f499796cd837ab964a0d80ebf460d47fd3e5310a8f9fe9f70af2dc8bc9"
-     },
-     {
-      "rc": 1,
-      "wall_s": 62.439,
-      "failed_v001_v007": 3,
-      "stages": {
-       "V001": "fail",
-       "V002": "pass",
-       "V003": "fail",
-       "V004": "fail",
-       "V005": "pass",
-       "V006": "not_run",
-       "V012": "fail",
-       "V014": "not_run",
-       "V015": "not_run",
-       "V017": "not_run"
-      },
-      "failing_findings": [
-       [
-        "V001",
-        "FBX count"
-       ],
-       [
-        "V003",
-        "ground skirt depth"
-       ],
-       [
-        "V004",
-        "MAF flipped normals"
-       ],
-       [
-        "V004",
-        "MAF smoothing"
-       ],
-       [
-        "V004",
-        "co-directional clearance"
-       ],
-       [
-        "V004",
-        "duplicate vertices"
-       ],
-       [
-        "V004",
-        "topology defects"
-       ]
-      ],
-      "secondary": {
-       "ground skirt depth": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Ground perimeter drop 0.018 m"
-       ],
-       "topology defects": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_Ground (duplicates_and_self_intersections=6289)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
-       ],
-       "co-directional clearance": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: 252689 co-directional overlapping pairs: 970 < 5 mm, 6758 in band, 244961 > 20 mm; distance mm min/median/max 0/3326.9262/283293.7036; histogram {'0-1': 869, '1-5': 101, '5-10': 5396, '10-20': 1362, '20-50': 4518, '50-100': 2365, '100-1000': 47696, '1000+': 190382}; worst: ['SM_MoskovskySosh1200_GroundEl#11770/SM_MoskovskySosh1200_GroundEl#11940 d=0.0 mm', 'SM_Mo"
-       ],
-       "duplicate vertices": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Flora: 2 duplicate vertices, SM_MoskovskySosh1200_Ground: 12 duplicate vertices, SM_MoskovskySosh1200_GroundEl: 1335 duplicate vertices"
-       ]
-      },
-      "code_commit": "d55963caafb46d1e75467d97500c4826c21b6498",
-      "target_sha256": "051967f499796cd837ab964a0d80ebf460d47fd3e5310a8f9fe9f70af2dc8bc9"
-     },
-     {
-      "rc": 1,
-      "wall_s": 63.223,
-      "failed_v001_v007": 3,
-      "stages": {
-       "V001": "fail",
-       "V002": "pass",
-       "V003": "fail",
-       "V004": "fail",
-       "V005": "pass",
-       "V006": "not_run",
-       "V012": "fail",
-       "V014": "not_run",
-       "V015": "not_run",
-       "V017": "not_run"
-      },
-      "failing_findings": [
-       [
-        "V001",
-        "FBX count"
-       ],
-       [
-        "V003",
-        "ground skirt depth"
-       ],
-       [
-        "V004",
-        "MAF flipped normals"
-       ],
-       [
-        "V004",
-        "MAF smoothing"
-       ],
-       [
-        "V004",
-        "co-directional clearance"
-       ],
-       [
-        "V004",
-        "duplicate vertices"
-       ],
-       [
-        "V004",
-        "topology defects"
-       ]
-      ],
-      "secondary": {
-       "ground skirt depth": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Ground perimeter drop 0.018 m"
-       ],
-       "topology defects": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_Ground (duplicates_and_self_intersections=6289)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
-       ],
-       "co-directional clearance": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: 252689 co-directional overlapping pairs: 970 < 5 mm, 6758 in band, 244961 > 20 mm; distance mm min/median/max 0/3326.9262/283293.7036; histogram {'0-1': 869, '1-5': 101, '5-10': 5396, '10-20': 1362, '20-50': 4518, '50-100': 2365, '100-1000': 47696, '1000+': 190382}; worst: ['SM_MoskovskySosh1200_GroundEl#11770/SM_MoskovskySosh1200_GroundEl#11940 d=0.0 mm', 'SM_Mo"
-       ],
-       "duplicate vertices": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Flora: 2 duplicate vertices, SM_MoskovskySosh1200_Ground: 12 duplicate vertices, SM_MoskovskySosh1200_GroundEl: 1335 duplicate vertices"
-       ]
-      },
-      "code_commit": "d55963caafb46d1e75467d97500c4826c21b6498",
-      "target_sha256": "051967f499796cd837ab964a0d80ebf460d47fd3e5310a8f9fe9f70af2dc8bc9"
-     }
-    ],
-    "zip_sha256": "051967f499796cd837ab964a0d80ebf460d47fd3e5310a8f9fe9f70af2dc8bc9",
-    "m1_median": 3,
-    "official_identical": true
-   },
-   "U": {
-    "derive_rc": 0,
-    "derive_wall_s": 3.688,
-    "fbx_sha256": "9522e603f8fdb15a83311161588d1ead15465a2faebf4d4c9b251f1d0ef678c6",
-    "derive": {
-     "state": "U",
-     "blender": "5.1.2",
-     "ground": "SM_MoskovskySosh1200_Ground",
-     "in": {
-      "verts": 5950,
-      "faces": 11736,
-      "components": 42,
-      "geom": "58c4539f2704008481031c368363812e878e0e9931ae858818fe049499fc7095",
-      "slots": [
-       "M_MoskovskySosh1200_Ground_1",
-       "M_MoskovskySosh1200_Ground_2",
-       "M_MoskovskySosh1200_Ground_3",
-       "M_MoskovskySosh1200_Ground_4",
-       "M_MoskovskySosh1200_Ground_5",
-       "M_MoskovskySosh1200_Ground_6",
-       "M_MoskovskySosh1200_Ground_7",
-       "M_MoskovskySosh1200_Ground_8",
-       "M_MoskovskySosh1200_Ground_9",
-       "M_MoskovskySosh1200_Ground_10"
-      ]
-     },
-     "others_in": {
-      "SM_MoskovskySosh1200_Flora": "fc0e2c2b85c85b6a8042599240468c5015aa45f045d0974c8d1118507b61d625",
-      "SM_MoskovskySosh1200_GroundEl": "75209a366d8c63eabf5fa056a749260e3f0d60d5770891aa12de780c324bdf8f",
-      "SM_MoskovskySosh1200_GroundElGlass": "fc6f89180367247b2bd5e047821306596fbbf092406e9c582efe40caa8d4702f"
-     },
-     "marking_polygons": 8796,
-     "marking_object": {
-      "verts": 4446,
-      "faces": 8796,
-      "components": 41
-     },
-     "triangulated_faces": 3709,
-     "out": {
-      "verts": 10026,
-      "faces": 19986,
-      "components": 1,
-      "geom": "0efa1531253083542a1f2e81d9e4b4925ce2fe4ca3e36bafe6b7bb5ab290ac15",
-      "slots": [
-       "M_MoskovskySosh1200_Ground_1",
-       "M_MoskovskySosh1200_Ground_2",
-       "M_MoskovskySosh1200_Ground_3",
-       "M_MoskovskySosh1200_Ground_4",
-       "M_MoskovskySosh1200_Ground_5",
-       "M_MoskovskySosh1200_Ground_6",
-       "M_MoskovskySosh1200_Ground_7",
-       "M_MoskovskySosh1200_Ground_8",
-       "M_MoskovskySosh1200_Ground_9",
-       "M_MoskovskySosh1200_Ground_10"
-      ],
-      "marking_faces": 10734
-     },
-     "others_unchanged": true
-    },
-    "official": [
-     {
-      "rc": 1,
-      "wall_s": 64.72,
-      "failed_v001_v007": 3,
-      "stages": {
-       "V001": "fail",
-       "V002": "pass",
-       "V003": "fail",
-       "V004": "fail",
-       "V005": "pass",
-       "V006": "not_run",
-       "V012": "fail",
-       "V014": "not_run",
-       "V015": "not_run",
-       "V017": "not_run"
-      },
-      "failing_findings": [
-       [
-        "V001",
-        "FBX count"
-       ],
-       [
-        "V003",
-        "ground skirt depth"
-       ],
-       [
-        "V004",
-        "MAF flipped normals"
-       ],
-       [
-        "V004",
-        "MAF smoothing"
-       ],
-       [
-        "V004",
-        "co-directional clearance"
-       ],
-       [
-        "V004",
-        "duplicate vertices"
-       ],
-       [
-        "V004",
-        "topology defects"
-       ]
-      ],
-      "secondary": {
-       "ground skirt depth": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: broken face geometry: SM_MoskovskySosh1200_Ground"
-       ],
-       "topology defects": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_Ground (duplicates_and_self_intersections=291, zero_length_edges=25)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
-       ],
-       "co-directional clearance": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: 242058 co-directional overlapping pairs: 970 < 5 mm, 6099 in band, 234989 > 20 mm; distance mm min/median/max 0/3150.0899/283293.7036; histogram {'0-1': 868, '1-5': 102, '5-10': 4737, '10-20': 1362, '20-50': 4518, '50-100': 2391, '100-1000': 47349, '1000+': 180731}; worst: ['SM_MoskovskySosh1200_Ground#70/SM_MoskovskySosh1200_Ground#10481 d=0.0 mm', 'SM_Moskovsky"
-       ],
-       "duplicate vertices": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Flora: 2 duplicate vertices, SM_MoskovskySosh1200_Ground: 93 duplicate vertices, SM_MoskovskySosh1200_GroundEl: 1335 duplicate vertices"
-       ]
-      },
-      "code_commit": "d55963caafb46d1e75467d97500c4826c21b6498",
-      "target_sha256": "88c748432256bafd5d737a199658863bcde6c4464018dedc07c72b34d338bf9c"
-     },
-     {
-      "rc": 1,
-      "wall_s": 64.632,
-      "failed_v001_v007": 3,
-      "stages": {
-       "V001": "fail",
-       "V002": "pass",
-       "V003": "fail",
-       "V004": "fail",
-       "V005": "pass",
-       "V006": "not_run",
-       "V012": "fail",
-       "V014": "not_run",
-       "V015": "not_run",
-       "V017": "not_run"
-      },
-      "failing_findings": [
-       [
-        "V001",
-        "FBX count"
-       ],
-       [
-        "V003",
-        "ground skirt depth"
-       ],
-       [
-        "V004",
-        "MAF flipped normals"
-       ],
-       [
-        "V004",
-        "MAF smoothing"
-       ],
-       [
-        "V004",
-        "co-directional clearance"
-       ],
-       [
-        "V004",
-        "duplicate vertices"
-       ],
-       [
-        "V004",
-        "topology defects"
-       ]
-      ],
-      "secondary": {
-       "ground skirt depth": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: broken face geometry: SM_MoskovskySosh1200_Ground"
-       ],
-       "topology defects": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_Ground (duplicates_and_self_intersections=291, zero_length_edges=25)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
-       ],
-       "co-directional clearance": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: 242058 co-directional overlapping pairs: 970 < 5 mm, 6099 in band, 234989 > 20 mm; distance mm min/median/max 0/3150.0899/283293.7036; histogram {'0-1': 868, '1-5': 102, '5-10': 4737, '10-20': 1362, '20-50': 4518, '50-100': 2391, '100-1000': 47349, '1000+': 180731}; worst: ['SM_MoskovskySosh1200_Ground#70/SM_MoskovskySosh1200_Ground#10481 d=0.0 mm', 'SM_Moskovsky"
-       ],
-       "duplicate vertices": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Flora: 2 duplicate vertices, SM_MoskovskySosh1200_Ground: 93 duplicate vertices, SM_MoskovskySosh1200_GroundEl: 1335 duplicate vertices"
-       ]
-      },
-      "code_commit": "d55963caafb46d1e75467d97500c4826c21b6498",
-      "target_sha256": "88c748432256bafd5d737a199658863bcde6c4464018dedc07c72b34d338bf9c"
-     },
-     {
-      "rc": 1,
-      "wall_s": 65.178,
-      "failed_v001_v007": 3,
-      "stages": {
-       "V001": "fail",
-       "V002": "pass",
-       "V003": "fail",
-       "V004": "fail",
-       "V005": "pass",
-       "V006": "not_run",
-       "V012": "fail",
-       "V014": "not_run",
-       "V015": "not_run",
-       "V017": "not_run"
-      },
-      "failing_findings": [
-       [
-        "V001",
-        "FBX count"
-       ],
-       [
-        "V003",
-        "ground skirt depth"
-       ],
-       [
-        "V004",
-        "MAF flipped normals"
-       ],
-       [
-        "V004",
-        "MAF smoothing"
-       ],
-       [
-        "V004",
-        "co-directional clearance"
-       ],
-       [
-        "V004",
-        "duplicate vertices"
-       ],
-       [
-        "V004",
-        "topology defects"
-       ]
-      ],
-      "secondary": {
-       "ground skirt depth": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: broken face geometry: SM_MoskovskySosh1200_Ground"
-       ],
-       "topology defects": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_Ground (duplicates_and_self_intersections=291, zero_length_edges=25)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
-       ],
-       "co-directional clearance": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: 242058 co-directional overlapping pairs: 970 < 5 mm, 6099 in band, 234989 > 20 mm; distance mm min/median/max 0/3150.0899/283293.7036; histogram {'0-1': 868, '1-5': 102, '5-10': 4737, '10-20': 1362, '20-50': 4518, '50-100': 2391, '100-1000': 47349, '1000+': 180731}; worst: ['SM_MoskovskySosh1200_Ground#70/SM_MoskovskySosh1200_Ground#10481 d=0.0 mm', 'SM_Moskovsky"
-       ],
-       "duplicate vertices": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Flora: 2 duplicate vertices, SM_MoskovskySosh1200_Ground: 93 duplicate vertices, SM_MoskovskySosh1200_GroundEl: 1335 duplicate vertices"
-       ]
-      },
-      "code_commit": "d55963caafb46d1e75467d97500c4826c21b6498",
-      "target_sha256": "88c748432256bafd5d737a199658863bcde6c4464018dedc07c72b34d338bf9c"
-     }
-    ],
-    "zip_sha256": "88c748432256bafd5d737a199658863bcde6c4464018dedc07c72b34d338bf9c",
-    "m1_median": 3,
-    "official_identical": true
-   },
-   "D": {
-    "derive_rc": 0,
-    "derive_wall_s": 2.604,
-    "fbx_sha256": "e684d5031a799410648aab8ace07c3dfcc4da4074a165e0b5e01fc5b7e8b0b21",
-    "derive": {
-     "state": "D",
-     "blender": "5.1.2",
-     "ground": "SM_MoskovskySosh1200_Ground",
-     "in": {
-      "verts": 5950,
-      "faces": 11736,
-      "components": 42,
-      "geom": "58c4539f2704008481031c368363812e878e0e9931ae858818fe049499fc7095",
-      "slots": [
-       "M_MoskovskySosh1200_Ground_1",
-       "M_MoskovskySosh1200_Ground_2",
-       "M_MoskovskySosh1200_Ground_3",
-       "M_MoskovskySosh1200_Ground_4",
-       "M_MoskovskySosh1200_Ground_5",
-       "M_MoskovskySosh1200_Ground_6",
-       "M_MoskovskySosh1200_Ground_7",
-       "M_MoskovskySosh1200_Ground_8",
-       "M_MoskovskySosh1200_Ground_9",
-       "M_MoskovskySosh1200_Ground_10"
-      ]
-     },
-     "others_in": {
-      "SM_MoskovskySosh1200_Flora": "fc0e2c2b85c85b6a8042599240468c5015aa45f045d0974c8d1118507b61d625",
-      "SM_MoskovskySosh1200_GroundEl": "75209a366d8c63eabf5fa056a749260e3f0d60d5770891aa12de780c324bdf8f",
-      "SM_MoskovskySosh1200_GroundElGlass": "fc6f89180367247b2bd5e047821306596fbbf092406e9c582efe40caa8d4702f"
-     },
-     "marking_polygons": 8796,
-     "out": {
-      "verts": 1504,
-      "faces": 2940,
-      "components": 1,
-      "geom": "07dd4fe1acaf46b0a034ad37ed05fdf77a3bbc3030a700c81c636fc0ffe33da7",
-      "slots": [
-       "M_MoskovskySosh1200_Ground_1",
-       "M_MoskovskySosh1200_Ground_2",
-       "M_MoskovskySosh1200_Ground_3",
-       "M_MoskovskySosh1200_Ground_4",
-       "M_MoskovskySosh1200_Ground_5",
-       "M_MoskovskySosh1200_Ground_6",
-       "M_MoskovskySosh1200_Ground_7",
-       "M_MoskovskySosh1200_Ground_8",
-       "M_MoskovskySosh1200_Ground_9",
-       "M_MoskovskySosh1200_Ground_10"
-      ],
       "marking_faces": 0
-     },
-     "others_unchanged": true
-    },
-    "official": [
-     {
-      "rc": 1,
-      "wall_s": 59.058,
-      "failed_v001_v007": 2,
-      "stages": {
-       "V001": "fail",
-       "V002": "pass",
-       "V003": "not_run",
-       "V004": "fail",
-       "V005": "pass",
-       "V006": "not_run",
-       "V012": "fail",
-       "V014": "not_run",
-       "V015": "not_run",
-       "V017": "not_run"
-      },
-      "failing_findings": [
-       [
-        "V001",
-        "FBX count"
-       ],
-       [
-        "V004",
-        "MAF flipped normals"
-       ],
-       [
-        "V004",
-        "MAF smoothing"
-       ],
-       [
-        "V004",
-        "co-directional clearance"
-       ],
-       [
-        "V004",
-        "duplicate vertices"
-       ],
-       [
-        "V004",
-        "topology defects"
-       ]
-      ],
-      "secondary": {
-       "ground skirt depth": [
-        "pass",
-        "0000_MoskovskySosh1200_Ground.fbx: perimeter drop >= 1 m (min 1.000 m)"
-       ],
-       "topology defects": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
-       ],
-       "co-directional clearance": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: 232891 co-directional overlapping pairs: 956 < 5 mm, 2377 in band, 229558 > 20 mm; distance mm min/median/max 0/3296.6221/283293.7036; histogram {'0-1': 857, '1-5': 99, '5-10': 1015, '10-20': 1362, '20-50': 4518, '50-100': 2359, '100-1000': 46439, '1000+': 176242}; worst: ['SM_MoskovskySosh1200_GroundEl#11770/SM_MoskovskySosh1200_GroundEl#11940 d=0.0 mm', 'SM_Mos"
-       ],
-       "duplicate vertices": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Flora: 2 duplicate vertices, SM_MoskovskySosh1200_GroundEl: 1335 duplicate vertices"
-       ]
-      },
-      "code_commit": "d55963caafb46d1e75467d97500c4826c21b6498",
-      "target_sha256": "e8443f0bbd5ba8da72b205fce3080c4e7394dc261e847526bc80d58b60e39362"
-     },
-     {
-      "rc": 1,
-      "wall_s": 59.994,
-      "failed_v001_v007": 2,
-      "stages": {
-       "V001": "fail",
-       "V002": "pass",
-       "V003": "not_run",
-       "V004": "fail",
-       "V005": "pass",
-       "V006": "not_run",
-       "V012": "fail",
-       "V014": "not_run",
-       "V015": "not_run",
-       "V017": "not_run"
-      },
-      "failing_findings": [
-       [
-        "V001",
-        "FBX count"
-       ],
-       [
-        "V004",
-        "MAF flipped normals"
-       ],
-       [
-        "V004",
-        "MAF smoothing"
-       ],
-       [
-        "V004",
-        "co-directional clearance"
-       ],
-       [
-        "V004",
-        "duplicate vertices"
-       ],
-       [
-        "V004",
-        "topology defects"
-       ]
-      ],
-      "secondary": {
-       "ground skirt depth": [
-        "pass",
-        "0000_MoskovskySosh1200_Ground.fbx: perimeter drop >= 1 m (min 1.000 m)"
-       ],
-       "topology defects": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
-       ],
-       "co-directional clearance": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: 232891 co-directional overlapping pairs: 956 < 5 mm, 2377 in band, 229558 > 20 mm; distance mm min/median/max 0/3296.6221/283293.7036; histogram {'0-1': 857, '1-5': 99, '5-10': 1015, '10-20': 1362, '20-50': 4518, '50-100': 2359, '100-1000': 46439, '1000+': 176242}; worst: ['SM_MoskovskySosh1200_GroundEl#11770/SM_MoskovskySosh1200_GroundEl#11940 d=0.0 mm', 'SM_Mos"
-       ],
-       "duplicate vertices": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Flora: 2 duplicate vertices, SM_MoskovskySosh1200_GroundEl: 1335 duplicate vertices"
-       ]
-      },
-      "code_commit": "d55963caafb46d1e75467d97500c4826c21b6498",
-      "target_sha256": "e8443f0bbd5ba8da72b205fce3080c4e7394dc261e847526bc80d58b60e39362"
-     },
-     {
-      "rc": 1,
-      "wall_s": 59.576,
-      "failed_v001_v007": 2,
-      "stages": {
-       "V001": "fail",
-       "V002": "pass",
-       "V003": "not_run",
-       "V004": "fail",
-       "V005": "pass",
-       "V006": "not_run",
-       "V012": "fail",
-       "V014": "not_run",
-       "V015": "not_run",
-       "V017": "not_run"
-      },
-      "failing_findings": [
-       [
-        "V001",
-        "FBX count"
-       ],
-       [
-        "V004",
-        "MAF flipped normals"
-       ],
-       [
-        "V004",
-        "MAF smoothing"
-       ],
-       [
-        "V004",
-        "co-directional clearance"
-       ],
-       [
-        "V004",
-        "duplicate vertices"
-       ],
-       [
-        "V004",
-        "topology defects"
-       ]
-      ],
-      "secondary": {
-       "ground skirt depth": [
-        "pass",
-        "0000_MoskovskySosh1200_Ground.fbx: perimeter drop >= 1 m (min 1.000 m)"
-       ],
-       "topology defects": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
-       ],
-       "co-directional clearance": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: 232891 co-directional overlapping pairs: 956 < 5 mm, 2377 in band, 229558 > 20 mm; distance mm min/median/max 0/3296.6221/283293.7036; histogram {'0-1': 857, '1-5': 99, '5-10': 1015, '10-20': 1362, '20-50': 4518, '50-100': 2359, '100-1000': 46439, '1000+': 176242}; worst: ['SM_MoskovskySosh1200_GroundEl#11770/SM_MoskovskySosh1200_GroundEl#11940 d=0.0 mm', 'SM_Mos"
-       ],
-       "duplicate vertices": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Flora: 2 duplicate vertices, SM_MoskovskySosh1200_GroundEl: 1335 duplicate vertices"
-       ]
-      },
-      "code_commit": "d55963caafb46d1e75467d97500c4826c21b6498",
-      "target_sha256": "e8443f0bbd5ba8da72b205fce3080c4e7394dc261e847526bc80d58b60e39362"
      }
-    ],
-    "zip_sha256": "e8443f0bbd5ba8da72b205fce3080c4e7394dc261e847526bc80d58b60e39362",
-    "m1_median": 2,
-    "official_identical": true
-   },
-   "U2": {
-    "derive_rc": 0,
-    "derive_wall_s": 3.815,
-    "fbx_sha256": "a834e9db458905cb5f2cb4902ec77f4a3b4cd0f2c98811b4c04504129337ec02",
-    "derive": {
-     "state": "U",
-     "blender": "5.1.2",
-     "ground": "SM_MoskovskySosh1200_Ground",
-     "in": {
-      "verts": 5950,
-      "faces": 11736,
-      "components": 42,
-      "geom": "58c4539f2704008481031c368363812e878e0e9931ae858818fe049499fc7095",
-      "slots": [
-       "M_MoskovskySosh1200_Ground_1",
-       "M_MoskovskySosh1200_Ground_2",
-       "M_MoskovskySosh1200_Ground_3",
-       "M_MoskovskySosh1200_Ground_4",
-       "M_MoskovskySosh1200_Ground_5",
-       "M_MoskovskySosh1200_Ground_6",
-       "M_MoskovskySosh1200_Ground_7",
-       "M_MoskovskySosh1200_Ground_8",
-       "M_MoskovskySosh1200_Ground_9",
-       "M_MoskovskySosh1200_Ground_10"
-      ]
-     },
-     "others_in": {
-      "SM_MoskovskySosh1200_Flora": "fc0e2c2b85c85b6a8042599240468c5015aa45f045d0974c8d1118507b61d625",
-      "SM_MoskovskySosh1200_GroundEl": "75209a366d8c63eabf5fa056a749260e3f0d60d5770891aa12de780c324bdf8f",
-      "SM_MoskovskySosh1200_GroundElGlass": "fc6f89180367247b2bd5e047821306596fbbf092406e9c582efe40caa8d4702f"
-     },
-     "marking_polygons": 8796,
-     "marking_object": {
-      "verts": 4446,
-      "faces": 8796,
-      "components": 41
-     },
-     "triangulated_faces": 3709,
-     "out": {
-      "verts": 10026,
-      "faces": 19986,
-      "components": 1,
-      "geom": "2db9f1347a6f8ea723ccc2559f3b103f9ddf7603b5e7e9caea4b541f6fdd8f73",
-      "slots": [
-       "M_MoskovskySosh1200_Ground_1",
-       "M_MoskovskySosh1200_Ground_2",
-       "M_MoskovskySosh1200_Ground_3",
-       "M_MoskovskySosh1200_Ground_4",
-       "M_MoskovskySosh1200_Ground_5",
-       "M_MoskovskySosh1200_Ground_6",
-       "M_MoskovskySosh1200_Ground_7",
-       "M_MoskovskySosh1200_Ground_8",
-       "M_MoskovskySosh1200_Ground_9",
-       "M_MoskovskySosh1200_Ground_10"
-      ],
-      "marking_faces": 10734
-     },
-     "others_unchanged": true
     }
    },
-   "O": {
-    "official": [
-     {
-      "rc": 1,
-      "wall_s": 63.017,
-      "failed_v001_v007": 3,
-      "stages": {
-       "V001": "fail",
-       "V002": "pass",
-       "V003": "fail",
-       "V004": "fail",
-       "V005": "pass",
-       "V006": "not_run",
-       "V012": "pass",
-       "V014": "not_run",
-       "V015": "not_run",
-       "V017": "not_run"
+   "S": {
+    "status": "not_exercised",
+    "marking_faces": 0,
+    "inventory": {
+     "SM_ProezdStaropetrovskyi_ZU_7_A_Ground": {
+      "faces": 10938,
+      "materials": {
+       "M_ProezdStaropetrovskyi_ZU_7_A_Ground_1": 3192,
+       "M_ProezdStaropetrovskyi_ZU_7_A_Ground_4": 1756,
+       "M_ProezdStaropetrovskyi_ZU_7_A_Ground_5": 2011,
+       "M_ProezdStaropetrovskyi_ZU_7_A_Ground_2": 1319,
+       "M_ProezdStaropetrovskyi_ZU_7_A_Ground_3": 730,
+       "M_ProezdStaropetrovskyi_ZU_7_A_Ground_6": 1807,
+       "M_ProezdStaropetrovskyi_ZU_7_A_Ground_7": 123
       },
-      "failing_findings": [
-       [
-        "V001",
-        "FBX count"
-       ],
-       [
-        "V003",
-        "ground skirt depth"
-       ],
-       [
-        "V004",
-        "MAF flipped normals"
-       ],
-       [
-        "V004",
-        "MAF smoothing"
-       ],
-       [
-        "V004",
-        "co-directional clearance"
-       ],
-       [
-        "V004",
-        "duplicate vertices"
-       ],
-       [
-        "V004",
-        "topology defects"
-       ]
-      ],
-      "secondary": {
-       "ground skirt depth": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Ground perimeter drop 0.018 m"
-       ],
-       "topology defects": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_Ground (duplicates_and_self_intersections=6289)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
-       ],
-       "co-directional clearance": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: 252689 co-directional overlapping pairs: 970 < 5 mm, 6758 in band, 244961 > 20 mm; distance mm min/median/max 0/3326.9262/283293.7036; histogram {'0-1': 869, '1-5': 101, '5-10': 5396, '10-20': 1362, '20-50': 4518, '50-100': 2365, '100-1000': 47696, '1000+': 190382}; worst: ['SM_MoskovskySosh1200_GroundEl#11770/SM_MoskovskySosh1200_GroundEl#11940 d=0.0 mm', 'SM_Mo"
-       ],
-       "duplicate vertices": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Flora: 2 duplicate vertices, SM_MoskovskySosh1200_Ground: 12 duplicate vertices, SM_MoskovskySosh1200_GroundEl: 1335 duplicate vertices"
-       ]
-      },
-      "code_commit": "d55963caafb46d1e75467d97500c4826c21b6498",
-      "target_sha256": "ca5b21281d4bdec791695c9d28fd4813dff71793de600b5545aa1f92cdcff14d"
-     },
-     {
-      "rc": 1,
-      "wall_s": 62.312,
-      "failed_v001_v007": 3,
-      "stages": {
-       "V001": "fail",
-       "V002": "pass",
-       "V003": "fail",
-       "V004": "fail",
-       "V005": "pass",
-       "V006": "not_run",
-       "V012": "pass",
-       "V014": "not_run",
-       "V015": "not_run",
-       "V017": "not_run"
-      },
-      "failing_findings": [
-       [
-        "V001",
-        "FBX count"
-       ],
-       [
-        "V003",
-        "ground skirt depth"
-       ],
-       [
-        "V004",
-        "MAF flipped normals"
-       ],
-       [
-        "V004",
-        "MAF smoothing"
-       ],
-       [
-        "V004",
-        "co-directional clearance"
-       ],
-       [
-        "V004",
-        "duplicate vertices"
-       ],
-       [
-        "V004",
-        "topology defects"
-       ]
-      ],
-      "secondary": {
-       "ground skirt depth": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Ground perimeter drop 0.018 m"
-       ],
-       "topology defects": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_Ground (duplicates_and_self_intersections=6289)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
-       ],
-       "co-directional clearance": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: 252689 co-directional overlapping pairs: 970 < 5 mm, 6758 in band, 244961 > 20 mm; distance mm min/median/max 0/3326.9262/283293.7036; histogram {'0-1': 869, '1-5': 101, '5-10': 5396, '10-20': 1362, '20-50': 4518, '50-100': 2365, '100-1000': 47696, '1000+': 190382}; worst: ['SM_MoskovskySosh1200_GroundEl#11770/SM_MoskovskySosh1200_GroundEl#11940 d=0.0 mm', 'SM_Mo"
-       ],
-       "duplicate vertices": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Flora: 2 duplicate vertices, SM_MoskovskySosh1200_Ground: 12 duplicate vertices, SM_MoskovskySosh1200_GroundEl: 1335 duplicate vertices"
-       ]
-      },
-      "code_commit": "d55963caafb46d1e75467d97500c4826c21b6498",
-      "target_sha256": "ca5b21281d4bdec791695c9d28fd4813dff71793de600b5545aa1f92cdcff14d"
-     },
-     {
-      "rc": 1,
-      "wall_s": 63.423,
-      "failed_v001_v007": 3,
-      "stages": {
-       "V001": "fail",
-       "V002": "pass",
-       "V003": "fail",
-       "V004": "fail",
-       "V005": "pass",
-       "V006": "not_run",
-       "V012": "pass",
-       "V014": "not_run",
-       "V015": "not_run",
-       "V017": "not_run"
-      },
-      "failing_findings": [
-       [
-        "V001",
-        "FBX count"
-       ],
-       [
-        "V003",
-        "ground skirt depth"
-       ],
-       [
-        "V004",
-        "MAF flipped normals"
-       ],
-       [
-        "V004",
-        "MAF smoothing"
-       ],
-       [
-        "V004",
-        "co-directional clearance"
-       ],
-       [
-        "V004",
-        "duplicate vertices"
-       ],
-       [
-        "V004",
-        "topology defects"
-       ]
-      ],
-      "secondary": {
-       "ground skirt depth": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Ground perimeter drop 0.018 m"
-       ],
-       "topology defects": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_Ground (duplicates_and_self_intersections=6289)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
-       ],
-       "co-directional clearance": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: 252689 co-directional overlapping pairs: 970 < 5 mm, 6758 in band, 244961 > 20 mm; distance mm min/median/max 0/3326.9262/283293.7036; histogram {'0-1': 869, '1-5': 101, '5-10': 5396, '10-20': 1362, '20-50': 4518, '50-100': 2365, '100-1000': 47696, '1000+': 190382}; worst: ['SM_MoskovskySosh1200_GroundEl#11770/SM_MoskovskySosh1200_GroundEl#11940 d=0.0 mm', 'SM_Mo"
-       ],
-       "duplicate vertices": [
-        "fail",
-        "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Flora: 2 duplicate vertices, SM_MoskovskySosh1200_Ground: 12 duplicate vertices, SM_MoskovskySosh1200_GroundEl: 1335 duplicate vertices"
-       ]
-      },
-      "code_commit": "d55963caafb46d1e75467d97500c4826c21b6498",
-      "target_sha256": "ca5b21281d4bdec791695c9d28fd4813dff71793de600b5545aa1f92cdcff14d"
+      "marking_faces": 0
      }
-    ],
-    "zip_sha256": "ca5b21281d4bdec791695c9d28fd4813dff71793de600b5545aa1f92cdcff14d",
-    "m1_median": 3,
-    "official_identical": true
+    }
    }
   },
-  "derive_deterministic": {
-   "fbx_bytes_equal": false,
-   "geom_equal": false
+  "W": {
+   "zip_sha256": "ca5b21281d4bdec791695c9d28fd4813dff71793de600b5545aa1f92cdcff14d",
+   "members": [
+    "0000_MoskovskySosh1200_Ground.fbx"
+   ],
+   "ground_member": "0000_MoskovskySosh1200_Ground.fbx",
+   "states": {
+    "N": {
+     "derive_rc": 0,
+     "derive_wall_s": 2.559,
+     "fbx_sha256": "8b900017b0574158a5a1939f2e0b0563b2961d949abd2a38056e21f4df4a1be4",
+     "derive": {
+      "state": "N",
+      "blender": "5.1.2",
+      "ground": "SM_MoskovskySosh1200_Ground",
+      "in": {
+       "verts": 5950,
+       "faces": 11736,
+       "components": 42,
+       "geom": "58c4539f2704008481031c368363812e878e0e9931ae858818fe049499fc7095",
+       "slots": [
+        "M_MoskovskySosh1200_Ground_1",
+        "M_MoskovskySosh1200_Ground_2",
+        "M_MoskovskySosh1200_Ground_3",
+        "M_MoskovskySosh1200_Ground_4",
+        "M_MoskovskySosh1200_Ground_5",
+        "M_MoskovskySosh1200_Ground_6",
+        "M_MoskovskySosh1200_Ground_7",
+        "M_MoskovskySosh1200_Ground_8",
+        "M_MoskovskySosh1200_Ground_9",
+        "M_MoskovskySosh1200_Ground_10"
+       ]
+      },
+      "others_in": {
+       "SM_MoskovskySosh1200_Flora": "fc0e2c2b85c85b6a8042599240468c5015aa45f045d0974c8d1118507b61d625",
+       "SM_MoskovskySosh1200_GroundEl": "75209a366d8c63eabf5fa056a749260e3f0d60d5770891aa12de780c324bdf8f",
+       "SM_MoskovskySosh1200_GroundElGlass": "fc6f89180367247b2bd5e047821306596fbbf092406e9c582efe40caa8d4702f"
+      },
+      "out": {
+       "verts": 5950,
+       "faces": 11736,
+       "components": 42,
+       "geom": "58c4539f2704008481031c368363812e878e0e9931ae858818fe049499fc7095",
+       "slots": [
+        "M_MoskovskySosh1200_Ground_1",
+        "M_MoskovskySosh1200_Ground_2",
+        "M_MoskovskySosh1200_Ground_3",
+        "M_MoskovskySosh1200_Ground_4",
+        "M_MoskovskySosh1200_Ground_5",
+        "M_MoskovskySosh1200_Ground_6",
+        "M_MoskovskySosh1200_Ground_7",
+        "M_MoskovskySosh1200_Ground_8",
+        "M_MoskovskySosh1200_Ground_9",
+        "M_MoskovskySosh1200_Ground_10"
+       ],
+       "marking_faces": 8796
+      },
+      "others_unchanged": true
+     },
+     "official": [
+      {
+       "rc": 1,
+       "wall_s": 62.547,
+       "failed_v001_v007": 3,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF flipped normals"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "duplicate vertices"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "secondary": {
+        "ground skirt depth": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Ground perimeter drop 0.018 m"
+        ],
+        "topology defects": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_Ground (duplicates_and_self_intersections=6289)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
+        ],
+        "co-directional clearance": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: 252689 co-directional overlapping pairs: 970 < 5 mm, 6758 in band, 244961 > 20 mm; distance mm min/median/max 0/3326.9262/283293.7036; histogram {'0-1': 869, '1-5': 101, '5-10': 5396, '10-20': 1362, '20-50': 4518, '50-100': 2365, '100-1000': 47696, '1000+': 190382}; worst: ['SM_MoskovskySosh1200_GroundEl#11770/SM_MoskovskySosh1200_GroundEl#11940 d=0.0 mm', 'SM_Mo"
+        ],
+        "duplicate vertices": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Flora: 2 duplicate vertices, SM_MoskovskySosh1200_Ground: 12 duplicate vertices, SM_MoskovskySosh1200_GroundEl: 1335 duplicate vertices"
+        ]
+       },
+       "code_commit": "d55963caafb46d1e75467d97500c4826c21b6498",
+       "target_sha256": "051967f499796cd837ab964a0d80ebf460d47fd3e5310a8f9fe9f70af2dc8bc9"
+      },
+      {
+       "rc": 1,
+       "wall_s": 62.439,
+       "failed_v001_v007": 3,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF flipped normals"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "duplicate vertices"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "secondary": {
+        "ground skirt depth": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Ground perimeter drop 0.018 m"
+        ],
+        "topology defects": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_Ground (duplicates_and_self_intersections=6289)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
+        ],
+        "co-directional clearance": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: 252689 co-directional overlapping pairs: 970 < 5 mm, 6758 in band, 244961 > 20 mm; distance mm min/median/max 0/3326.9262/283293.7036; histogram {'0-1': 869, '1-5': 101, '5-10': 5396, '10-20': 1362, '20-50': 4518, '50-100': 2365, '100-1000': 47696, '1000+': 190382}; worst: ['SM_MoskovskySosh1200_GroundEl#11770/SM_MoskovskySosh1200_GroundEl#11940 d=0.0 mm', 'SM_Mo"
+        ],
+        "duplicate vertices": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Flora: 2 duplicate vertices, SM_MoskovskySosh1200_Ground: 12 duplicate vertices, SM_MoskovskySosh1200_GroundEl: 1335 duplicate vertices"
+        ]
+       },
+       "code_commit": "d55963caafb46d1e75467d97500c4826c21b6498",
+       "target_sha256": "051967f499796cd837ab964a0d80ebf460d47fd3e5310a8f9fe9f70af2dc8bc9"
+      },
+      {
+       "rc": 1,
+       "wall_s": 63.223,
+       "failed_v001_v007": 3,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF flipped normals"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "duplicate vertices"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "secondary": {
+        "ground skirt depth": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Ground perimeter drop 0.018 m"
+        ],
+        "topology defects": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_Ground (duplicates_and_self_intersections=6289)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
+        ],
+        "co-directional clearance": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: 252689 co-directional overlapping pairs: 970 < 5 mm, 6758 in band, 244961 > 20 mm; distance mm min/median/max 0/3326.9262/283293.7036; histogram {'0-1': 869, '1-5': 101, '5-10': 5396, '10-20': 1362, '20-50': 4518, '50-100': 2365, '100-1000': 47696, '1000+': 190382}; worst: ['SM_MoskovskySosh1200_GroundEl#11770/SM_MoskovskySosh1200_GroundEl#11940 d=0.0 mm', 'SM_Mo"
+        ],
+        "duplicate vertices": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Flora: 2 duplicate vertices, SM_MoskovskySosh1200_Ground: 12 duplicate vertices, SM_MoskovskySosh1200_GroundEl: 1335 duplicate vertices"
+        ]
+       },
+       "code_commit": "d55963caafb46d1e75467d97500c4826c21b6498",
+       "target_sha256": "051967f499796cd837ab964a0d80ebf460d47fd3e5310a8f9fe9f70af2dc8bc9"
+      }
+     ],
+     "zip_sha256": "051967f499796cd837ab964a0d80ebf460d47fd3e5310a8f9fe9f70af2dc8bc9",
+     "m1_median": 3,
+     "official_identical": true
+    },
+    "U": {
+     "derive_rc": 0,
+     "derive_wall_s": 3.688,
+     "fbx_sha256": "9522e603f8fdb15a83311161588d1ead15465a2faebf4d4c9b251f1d0ef678c6",
+     "derive": {
+      "state": "U",
+      "blender": "5.1.2",
+      "ground": "SM_MoskovskySosh1200_Ground",
+      "in": {
+       "verts": 5950,
+       "faces": 11736,
+       "components": 42,
+       "geom": "58c4539f2704008481031c368363812e878e0e9931ae858818fe049499fc7095",
+       "slots": [
+        "M_MoskovskySosh1200_Ground_1",
+        "M_MoskovskySosh1200_Ground_2",
+        "M_MoskovskySosh1200_Ground_3",
+        "M_MoskovskySosh1200_Ground_4",
+        "M_MoskovskySosh1200_Ground_5",
+        "M_MoskovskySosh1200_Ground_6",
+        "M_MoskovskySosh1200_Ground_7",
+        "M_MoskovskySosh1200_Ground_8",
+        "M_MoskovskySosh1200_Ground_9",
+        "M_MoskovskySosh1200_Ground_10"
+       ]
+      },
+      "others_in": {
+       "SM_MoskovskySosh1200_Flora": "fc0e2c2b85c85b6a8042599240468c5015aa45f045d0974c8d1118507b61d625",
+       "SM_MoskovskySosh1200_GroundEl": "75209a366d8c63eabf5fa056a749260e3f0d60d5770891aa12de780c324bdf8f",
+       "SM_MoskovskySosh1200_GroundElGlass": "fc6f89180367247b2bd5e047821306596fbbf092406e9c582efe40caa8d4702f"
+      },
+      "marking_polygons": 8796,
+      "marking_object": {
+       "verts": 4446,
+       "faces": 8796,
+       "components": 41
+      },
+      "triangulated_faces": 3709,
+      "out": {
+       "verts": 10026,
+       "faces": 19986,
+       "components": 1,
+       "geom": "0efa1531253083542a1f2e81d9e4b4925ce2fe4ca3e36bafe6b7bb5ab290ac15",
+       "slots": [
+        "M_MoskovskySosh1200_Ground_1",
+        "M_MoskovskySosh1200_Ground_2",
+        "M_MoskovskySosh1200_Ground_3",
+        "M_MoskovskySosh1200_Ground_4",
+        "M_MoskovskySosh1200_Ground_5",
+        "M_MoskovskySosh1200_Ground_6",
+        "M_MoskovskySosh1200_Ground_7",
+        "M_MoskovskySosh1200_Ground_8",
+        "M_MoskovskySosh1200_Ground_9",
+        "M_MoskovskySosh1200_Ground_10"
+       ],
+       "marking_faces": 10734
+      },
+      "others_unchanged": true
+     },
+     "official": [
+      {
+       "rc": 1,
+       "wall_s": 64.72,
+       "failed_v001_v007": 3,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF flipped normals"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "duplicate vertices"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "secondary": {
+        "ground skirt depth": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: broken face geometry: SM_MoskovskySosh1200_Ground"
+        ],
+        "topology defects": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_Ground (duplicates_and_self_intersections=291, zero_length_edges=25)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
+        ],
+        "co-directional clearance": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: 242058 co-directional overlapping pairs: 970 < 5 mm, 6099 in band, 234989 > 20 mm; distance mm min/median/max 0/3150.0899/283293.7036; histogram {'0-1': 868, '1-5': 102, '5-10': 4737, '10-20': 1362, '20-50': 4518, '50-100': 2391, '100-1000': 47349, '1000+': 180731}; worst: ['SM_MoskovskySosh1200_Ground#70/SM_MoskovskySosh1200_Ground#10481 d=0.0 mm', 'SM_Moskovsky"
+        ],
+        "duplicate vertices": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Flora: 2 duplicate vertices, SM_MoskovskySosh1200_Ground: 93 duplicate vertices, SM_MoskovskySosh1200_GroundEl: 1335 duplicate vertices"
+        ]
+       },
+       "code_commit": "d55963caafb46d1e75467d97500c4826c21b6498",
+       "target_sha256": "88c748432256bafd5d737a199658863bcde6c4464018dedc07c72b34d338bf9c"
+      },
+      {
+       "rc": 1,
+       "wall_s": 64.632,
+       "failed_v001_v007": 3,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF flipped normals"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "duplicate vertices"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "secondary": {
+        "ground skirt depth": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: broken face geometry: SM_MoskovskySosh1200_Ground"
+        ],
+        "topology defects": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_Ground (duplicates_and_self_intersections=291, zero_length_edges=25)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
+        ],
+        "co-directional clearance": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: 242058 co-directional overlapping pairs: 970 < 5 mm, 6099 in band, 234989 > 20 mm; distance mm min/median/max 0/3150.0899/283293.7036; histogram {'0-1': 868, '1-5': 102, '5-10': 4737, '10-20': 1362, '20-50': 4518, '50-100': 2391, '100-1000': 47349, '1000+': 180731}; worst: ['SM_MoskovskySosh1200_Ground#70/SM_MoskovskySosh1200_Ground#10481 d=0.0 mm', 'SM_Moskovsky"
+        ],
+        "duplicate vertices": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Flora: 2 duplicate vertices, SM_MoskovskySosh1200_Ground: 93 duplicate vertices, SM_MoskovskySosh1200_GroundEl: 1335 duplicate vertices"
+        ]
+       },
+       "code_commit": "d55963caafb46d1e75467d97500c4826c21b6498",
+       "target_sha256": "88c748432256bafd5d737a199658863bcde6c4464018dedc07c72b34d338bf9c"
+      },
+      {
+       "rc": 1,
+       "wall_s": 65.178,
+       "failed_v001_v007": 3,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF flipped normals"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "duplicate vertices"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "secondary": {
+        "ground skirt depth": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: broken face geometry: SM_MoskovskySosh1200_Ground"
+        ],
+        "topology defects": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_Ground (duplicates_and_self_intersections=291, zero_length_edges=25)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
+        ],
+        "co-directional clearance": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: 242058 co-directional overlapping pairs: 970 < 5 mm, 6099 in band, 234989 > 20 mm; distance mm min/median/max 0/3150.0899/283293.7036; histogram {'0-1': 868, '1-5': 102, '5-10': 4737, '10-20': 1362, '20-50': 4518, '50-100': 2391, '100-1000': 47349, '1000+': 180731}; worst: ['SM_MoskovskySosh1200_Ground#70/SM_MoskovskySosh1200_Ground#10481 d=0.0 mm', 'SM_Moskovsky"
+        ],
+        "duplicate vertices": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Flora: 2 duplicate vertices, SM_MoskovskySosh1200_Ground: 93 duplicate vertices, SM_MoskovskySosh1200_GroundEl: 1335 duplicate vertices"
+        ]
+       },
+       "code_commit": "d55963caafb46d1e75467d97500c4826c21b6498",
+       "target_sha256": "88c748432256bafd5d737a199658863bcde6c4464018dedc07c72b34d338bf9c"
+      }
+     ],
+     "zip_sha256": "88c748432256bafd5d737a199658863bcde6c4464018dedc07c72b34d338bf9c",
+     "m1_median": 3,
+     "official_identical": true
+    },
+    "D": {
+     "derive_rc": 0,
+     "derive_wall_s": 2.604,
+     "fbx_sha256": "e684d5031a799410648aab8ace07c3dfcc4da4074a165e0b5e01fc5b7e8b0b21",
+     "derive": {
+      "state": "D",
+      "blender": "5.1.2",
+      "ground": "SM_MoskovskySosh1200_Ground",
+      "in": {
+       "verts": 5950,
+       "faces": 11736,
+       "components": 42,
+       "geom": "58c4539f2704008481031c368363812e878e0e9931ae858818fe049499fc7095",
+       "slots": [
+        "M_MoskovskySosh1200_Ground_1",
+        "M_MoskovskySosh1200_Ground_2",
+        "M_MoskovskySosh1200_Ground_3",
+        "M_MoskovskySosh1200_Ground_4",
+        "M_MoskovskySosh1200_Ground_5",
+        "M_MoskovskySosh1200_Ground_6",
+        "M_MoskovskySosh1200_Ground_7",
+        "M_MoskovskySosh1200_Ground_8",
+        "M_MoskovskySosh1200_Ground_9",
+        "M_MoskovskySosh1200_Ground_10"
+       ]
+      },
+      "others_in": {
+       "SM_MoskovskySosh1200_Flora": "fc0e2c2b85c85b6a8042599240468c5015aa45f045d0974c8d1118507b61d625",
+       "SM_MoskovskySosh1200_GroundEl": "75209a366d8c63eabf5fa056a749260e3f0d60d5770891aa12de780c324bdf8f",
+       "SM_MoskovskySosh1200_GroundElGlass": "fc6f89180367247b2bd5e047821306596fbbf092406e9c582efe40caa8d4702f"
+      },
+      "marking_polygons": 8796,
+      "out": {
+       "verts": 1504,
+       "faces": 2940,
+       "components": 1,
+       "geom": "07dd4fe1acaf46b0a034ad37ed05fdf77a3bbc3030a700c81c636fc0ffe33da7",
+       "slots": [
+        "M_MoskovskySosh1200_Ground_1",
+        "M_MoskovskySosh1200_Ground_2",
+        "M_MoskovskySosh1200_Ground_3",
+        "M_MoskovskySosh1200_Ground_4",
+        "M_MoskovskySosh1200_Ground_5",
+        "M_MoskovskySosh1200_Ground_6",
+        "M_MoskovskySosh1200_Ground_7",
+        "M_MoskovskySosh1200_Ground_8",
+        "M_MoskovskySosh1200_Ground_9",
+        "M_MoskovskySosh1200_Ground_10"
+       ],
+       "marking_faces": 0
+      },
+      "others_unchanged": true
+     },
+     "official": [
+      {
+       "rc": 1,
+       "wall_s": 59.058,
+       "failed_v001_v007": 2,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "not_run",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V004",
+         "MAF flipped normals"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "duplicate vertices"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "secondary": {
+        "ground skirt depth": [
+         "pass",
+         "0000_MoskovskySosh1200_Ground.fbx: perimeter drop >= 1 m (min 1.000 m)"
+        ],
+        "topology defects": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
+        ],
+        "co-directional clearance": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: 232891 co-directional overlapping pairs: 956 < 5 mm, 2377 in band, 229558 > 20 mm; distance mm min/median/max 0/3296.6221/283293.7036; histogram {'0-1': 857, '1-5': 99, '5-10': 1015, '10-20': 1362, '20-50': 4518, '50-100': 2359, '100-1000': 46439, '1000+': 176242}; worst: ['SM_MoskovskySosh1200_GroundEl#11770/SM_MoskovskySosh1200_GroundEl#11940 d=0.0 mm', 'SM_Mos"
+        ],
+        "duplicate vertices": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Flora: 2 duplicate vertices, SM_MoskovskySosh1200_GroundEl: 1335 duplicate vertices"
+        ]
+       },
+       "code_commit": "d55963caafb46d1e75467d97500c4826c21b6498",
+       "target_sha256": "e8443f0bbd5ba8da72b205fce3080c4e7394dc261e847526bc80d58b60e39362"
+      },
+      {
+       "rc": 1,
+       "wall_s": 59.994,
+       "failed_v001_v007": 2,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "not_run",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V004",
+         "MAF flipped normals"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "duplicate vertices"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "secondary": {
+        "ground skirt depth": [
+         "pass",
+         "0000_MoskovskySosh1200_Ground.fbx: perimeter drop >= 1 m (min 1.000 m)"
+        ],
+        "topology defects": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
+        ],
+        "co-directional clearance": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: 232891 co-directional overlapping pairs: 956 < 5 mm, 2377 in band, 229558 > 20 mm; distance mm min/median/max 0/3296.6221/283293.7036; histogram {'0-1': 857, '1-5': 99, '5-10': 1015, '10-20': 1362, '20-50': 4518, '50-100': 2359, '100-1000': 46439, '1000+': 176242}; worst: ['SM_MoskovskySosh1200_GroundEl#11770/SM_MoskovskySosh1200_GroundEl#11940 d=0.0 mm', 'SM_Mos"
+        ],
+        "duplicate vertices": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Flora: 2 duplicate vertices, SM_MoskovskySosh1200_GroundEl: 1335 duplicate vertices"
+        ]
+       },
+       "code_commit": "d55963caafb46d1e75467d97500c4826c21b6498",
+       "target_sha256": "e8443f0bbd5ba8da72b205fce3080c4e7394dc261e847526bc80d58b60e39362"
+      },
+      {
+       "rc": 1,
+       "wall_s": 59.576,
+       "failed_v001_v007": 2,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "not_run",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "fail",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V004",
+         "MAF flipped normals"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "duplicate vertices"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "secondary": {
+        "ground skirt depth": [
+         "pass",
+         "0000_MoskovskySosh1200_Ground.fbx: perimeter drop >= 1 m (min 1.000 m)"
+        ],
+        "topology defects": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
+        ],
+        "co-directional clearance": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: 232891 co-directional overlapping pairs: 956 < 5 mm, 2377 in band, 229558 > 20 mm; distance mm min/median/max 0/3296.6221/283293.7036; histogram {'0-1': 857, '1-5': 99, '5-10': 1015, '10-20': 1362, '20-50': 4518, '50-100': 2359, '100-1000': 46439, '1000+': 176242}; worst: ['SM_MoskovskySosh1200_GroundEl#11770/SM_MoskovskySosh1200_GroundEl#11940 d=0.0 mm', 'SM_Mos"
+        ],
+        "duplicate vertices": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Flora: 2 duplicate vertices, SM_MoskovskySosh1200_GroundEl: 1335 duplicate vertices"
+        ]
+       },
+       "code_commit": "d55963caafb46d1e75467d97500c4826c21b6498",
+       "target_sha256": "e8443f0bbd5ba8da72b205fce3080c4e7394dc261e847526bc80d58b60e39362"
+      }
+     ],
+     "zip_sha256": "e8443f0bbd5ba8da72b205fce3080c4e7394dc261e847526bc80d58b60e39362",
+     "m1_median": 2,
+     "official_identical": true
+    },
+    "U2": {
+     "derive_rc": 0,
+     "derive_wall_s": 3.815,
+     "fbx_sha256": "a834e9db458905cb5f2cb4902ec77f4a3b4cd0f2c98811b4c04504129337ec02",
+     "derive": {
+      "state": "U",
+      "blender": "5.1.2",
+      "ground": "SM_MoskovskySosh1200_Ground",
+      "in": {
+       "verts": 5950,
+       "faces": 11736,
+       "components": 42,
+       "geom": "58c4539f2704008481031c368363812e878e0e9931ae858818fe049499fc7095",
+       "slots": [
+        "M_MoskovskySosh1200_Ground_1",
+        "M_MoskovskySosh1200_Ground_2",
+        "M_MoskovskySosh1200_Ground_3",
+        "M_MoskovskySosh1200_Ground_4",
+        "M_MoskovskySosh1200_Ground_5",
+        "M_MoskovskySosh1200_Ground_6",
+        "M_MoskovskySosh1200_Ground_7",
+        "M_MoskovskySosh1200_Ground_8",
+        "M_MoskovskySosh1200_Ground_9",
+        "M_MoskovskySosh1200_Ground_10"
+       ]
+      },
+      "others_in": {
+       "SM_MoskovskySosh1200_Flora": "fc0e2c2b85c85b6a8042599240468c5015aa45f045d0974c8d1118507b61d625",
+       "SM_MoskovskySosh1200_GroundEl": "75209a366d8c63eabf5fa056a749260e3f0d60d5770891aa12de780c324bdf8f",
+       "SM_MoskovskySosh1200_GroundElGlass": "fc6f89180367247b2bd5e047821306596fbbf092406e9c582efe40caa8d4702f"
+      },
+      "marking_polygons": 8796,
+      "marking_object": {
+       "verts": 4446,
+       "faces": 8796,
+       "components": 41
+      },
+      "triangulated_faces": 3709,
+      "out": {
+       "verts": 10026,
+       "faces": 19986,
+       "components": 1,
+       "geom": "2db9f1347a6f8ea723ccc2559f3b103f9ddf7603b5e7e9caea4b541f6fdd8f73",
+       "slots": [
+        "M_MoskovskySosh1200_Ground_1",
+        "M_MoskovskySosh1200_Ground_2",
+        "M_MoskovskySosh1200_Ground_3",
+        "M_MoskovskySosh1200_Ground_4",
+        "M_MoskovskySosh1200_Ground_5",
+        "M_MoskovskySosh1200_Ground_6",
+        "M_MoskovskySosh1200_Ground_7",
+        "M_MoskovskySosh1200_Ground_8",
+        "M_MoskovskySosh1200_Ground_9",
+        "M_MoskovskySosh1200_Ground_10"
+       ],
+       "marking_faces": 10734
+      },
+      "others_unchanged": true
+     }
+    },
+    "O": {
+     "official": [
+      {
+       "rc": 1,
+       "wall_s": 63.017,
+       "failed_v001_v007": 3,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "pass",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF flipped normals"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "duplicate vertices"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "secondary": {
+        "ground skirt depth": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Ground perimeter drop 0.018 m"
+        ],
+        "topology defects": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_Ground (duplicates_and_self_intersections=6289)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
+        ],
+        "co-directional clearance": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: 252689 co-directional overlapping pairs: 970 < 5 mm, 6758 in band, 244961 > 20 mm; distance mm min/median/max 0/3326.9262/283293.7036; histogram {'0-1': 869, '1-5': 101, '5-10': 5396, '10-20': 1362, '20-50': 4518, '50-100': 2365, '100-1000': 47696, '1000+': 190382}; worst: ['SM_MoskovskySosh1200_GroundEl#11770/SM_MoskovskySosh1200_GroundEl#11940 d=0.0 mm', 'SM_Mo"
+        ],
+        "duplicate vertices": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Flora: 2 duplicate vertices, SM_MoskovskySosh1200_Ground: 12 duplicate vertices, SM_MoskovskySosh1200_GroundEl: 1335 duplicate vertices"
+        ]
+       },
+       "code_commit": "d55963caafb46d1e75467d97500c4826c21b6498",
+       "target_sha256": "ca5b21281d4bdec791695c9d28fd4813dff71793de600b5545aa1f92cdcff14d"
+      },
+      {
+       "rc": 1,
+       "wall_s": 62.312,
+       "failed_v001_v007": 3,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "pass",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF flipped normals"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "duplicate vertices"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "secondary": {
+        "ground skirt depth": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Ground perimeter drop 0.018 m"
+        ],
+        "topology defects": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_Ground (duplicates_and_self_intersections=6289)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
+        ],
+        "co-directional clearance": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: 252689 co-directional overlapping pairs: 970 < 5 mm, 6758 in band, 244961 > 20 mm; distance mm min/median/max 0/3326.9262/283293.7036; histogram {'0-1': 869, '1-5': 101, '5-10': 5396, '10-20': 1362, '20-50': 4518, '50-100': 2365, '100-1000': 47696, '1000+': 190382}; worst: ['SM_MoskovskySosh1200_GroundEl#11770/SM_MoskovskySosh1200_GroundEl#11940 d=0.0 mm', 'SM_Mo"
+        ],
+        "duplicate vertices": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Flora: 2 duplicate vertices, SM_MoskovskySosh1200_Ground: 12 duplicate vertices, SM_MoskovskySosh1200_GroundEl: 1335 duplicate vertices"
+        ]
+       },
+       "code_commit": "d55963caafb46d1e75467d97500c4826c21b6498",
+       "target_sha256": "ca5b21281d4bdec791695c9d28fd4813dff71793de600b5545aa1f92cdcff14d"
+      },
+      {
+       "rc": 1,
+       "wall_s": 63.423,
+       "failed_v001_v007": 3,
+       "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "fail",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run",
+        "V012": "pass",
+        "V014": "not_run",
+        "V015": "not_run",
+        "V017": "not_run"
+       },
+       "failing_findings": [
+        [
+         "V001",
+         "FBX count"
+        ],
+        [
+         "V003",
+         "ground skirt depth"
+        ],
+        [
+         "V004",
+         "MAF flipped normals"
+        ],
+        [
+         "V004",
+         "MAF smoothing"
+        ],
+        [
+         "V004",
+         "co-directional clearance"
+        ],
+        [
+         "V004",
+         "duplicate vertices"
+        ],
+        [
+         "V004",
+         "topology defects"
+        ]
+       ],
+       "secondary": {
+        "ground skirt depth": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Ground perimeter drop 0.018 m"
+        ],
+        "topology defects": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_Ground (duplicates_and_self_intersections=6289)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
+        ],
+        "co-directional clearance": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: 252689 co-directional overlapping pairs: 970 < 5 mm, 6758 in band, 244961 > 20 mm; distance mm min/median/max 0/3326.9262/283293.7036; histogram {'0-1': 869, '1-5': 101, '5-10': 5396, '10-20': 1362, '20-50': 4518, '50-100': 2365, '100-1000': 47696, '1000+': 190382}; worst: ['SM_MoskovskySosh1200_GroundEl#11770/SM_MoskovskySosh1200_GroundEl#11940 d=0.0 mm', 'SM_Mo"
+        ],
+        "duplicate vertices": [
+         "fail",
+         "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Flora: 2 duplicate vertices, SM_MoskovskySosh1200_Ground: 12 duplicate vertices, SM_MoskovskySosh1200_GroundEl: 1335 duplicate vertices"
+        ]
+       },
+       "code_commit": "d55963caafb46d1e75467d97500c4826c21b6498",
+       "target_sha256": "ca5b21281d4bdec791695c9d28fd4813dff71793de600b5545aa1f92cdcff14d"
+      }
+     ],
+     "zip_sha256": "ca5b21281d4bdec791695c9d28fd4813dff71793de600b5545aa1f92cdcff14d",
+     "m1_median": 3,
+     "official_identical": true
+    }
+   },
+   "derive_deterministic": {
+    "fbx_bytes_equal": false,
+    "geom_equal": false
+   },
+   "render": {
+    "O": {
+     "rc": 0,
+     "wall_s": 4.108
+    },
+    "O2": {
+     "rc": 0,
+     "wall_s": 6.157,
+     "surface_vs_O": {
+      "max_out_vertex_to_ref_surface_m": 0.0,
+      "max_ref_marking_top_vertex_to_out_surface_m": 0.0,
+      "ref_marking_top_vertices": 2223,
+      "up_area_out": {
+       "M_MoskovskySosh1200_Ground_1": 176.3095,
+       "M_MoskovskySosh1200_Ground_10": 117.5746,
+       "M_MoskovskySosh1200_Ground_2": 9797.604,
+       "M_MoskovskySosh1200_Ground_3": 7633.4185,
+       "M_MoskovskySosh1200_Ground_4": 1559.1379,
+       "M_MoskovskySosh1200_Ground_5": 1394.4999,
+       "M_MoskovskySosh1200_Ground_6": 829.5566,
+       "M_MoskovskySosh1200_Ground_7": 277.3512,
+       "M_MoskovskySosh1200_Ground_8": 121.8248,
+       "M_MoskovskySosh1200_Ground_9": 232.0375
+      },
+      "up_area_ref": {
+       "M_MoskovskySosh1200_Ground_1": 176.3095,
+       "M_MoskovskySosh1200_Ground_10": 117.5746,
+       "M_MoskovskySosh1200_Ground_2": 9797.604,
+       "M_MoskovskySosh1200_Ground_3": 7633.4185,
+       "M_MoskovskySosh1200_Ground_4": 1559.1379,
+       "M_MoskovskySosh1200_Ground_5": 1394.4999,
+       "M_MoskovskySosh1200_Ground_6": 829.5566,
+       "M_MoskovskySosh1200_Ground_7": 277.3512,
+       "M_MoskovskySosh1200_Ground_8": 121.8248,
+       "M_MoskovskySosh1200_Ground_9": 232.0375
+      }
+     },
+     "pix_vs_O": {
+      "all_cull_ne": 0.0,
+      "all_cull_nw": 0.0,
+      "all_cull_se": 0.0,
+      "all_cull_sw": 0.0,
+      "all_cull_top": 0.0,
+      "all_two_ne": 0.0,
+      "all_two_nw": 0.0,
+      "all_two_se": 0.0,
+      "all_two_sw": 0.0,
+      "all_two_top": 0.0,
+      "ground_cull_ne": 0.0,
+      "ground_cull_nw": 0.0,
+      "ground_cull_se": 0.0,
+      "ground_cull_sw": 0.0,
+      "ground_cull_top": 0.0,
+      "ground_two_ne": 0.0,
+      "ground_two_nw": 0.0,
+      "ground_two_se": 0.0,
+      "ground_two_sw": 0.0,
+      "ground_two_top": 0.0
+     }
+    },
+    "N": {
+     "rc": 0,
+     "wall_s": 6.248,
+     "surface_vs_O": {
+      "max_out_vertex_to_ref_surface_m": 0.0,
+      "max_ref_marking_top_vertex_to_out_surface_m": 0.0,
+      "ref_marking_top_vertices": 2223,
+      "up_area_out": {
+       "M_MoskovskySosh1200_Ground_1": 176.3095,
+       "M_MoskovskySosh1200_Ground_10": 117.5746,
+       "M_MoskovskySosh1200_Ground_2": 9797.604,
+       "M_MoskovskySosh1200_Ground_3": 7633.4185,
+       "M_MoskovskySosh1200_Ground_4": 1559.1379,
+       "M_MoskovskySosh1200_Ground_5": 1394.4999,
+       "M_MoskovskySosh1200_Ground_6": 829.5566,
+       "M_MoskovskySosh1200_Ground_7": 277.3512,
+       "M_MoskovskySosh1200_Ground_8": 121.8248,
+       "M_MoskovskySosh1200_Ground_9": 232.0375
+      },
+      "up_area_ref": {
+       "M_MoskovskySosh1200_Ground_1": 176.3095,
+       "M_MoskovskySosh1200_Ground_10": 117.5746,
+       "M_MoskovskySosh1200_Ground_2": 9797.604,
+       "M_MoskovskySosh1200_Ground_3": 7633.4185,
+       "M_MoskovskySosh1200_Ground_4": 1559.1379,
+       "M_MoskovskySosh1200_Ground_5": 1394.4999,
+       "M_MoskovskySosh1200_Ground_6": 829.5566,
+       "M_MoskovskySosh1200_Ground_7": 277.3512,
+       "M_MoskovskySosh1200_Ground_8": 121.8248,
+       "M_MoskovskySosh1200_Ground_9": 232.0375
+      }
+     },
+     "pix_vs_O": {
+      "all_cull_ne": 0.0,
+      "all_cull_nw": 0.0,
+      "all_cull_se": 0.0,
+      "all_cull_sw": 0.0,
+      "all_cull_top": 0.0,
+      "all_two_ne": 0.0,
+      "all_two_nw": 0.0,
+      "all_two_se": 0.0,
+      "all_two_sw": 0.0,
+      "all_two_top": 0.0,
+      "ground_cull_ne": 0.0,
+      "ground_cull_nw": 0.0,
+      "ground_cull_se": 0.0,
+      "ground_cull_sw": 0.0,
+      "ground_cull_top": 0.0,
+      "ground_two_ne": 0.0,
+      "ground_two_nw": 0.0,
+      "ground_two_se": 0.0,
+      "ground_two_sw": 0.0,
+      "ground_two_top": 0.0
+     }
+    },
+    "U": {
+     "rc": 0,
+     "wall_s": 6.494,
+     "surface_vs_O": {
+      "max_out_vertex_to_ref_surface_m": 0.0004883768851868808,
+      "max_ref_marking_top_vertex_to_out_surface_m": 0.0,
+      "ref_marking_top_vertices": 2223,
+      "up_area_out": {
+       "M_MoskovskySosh1200_Ground_1": 176.3095,
+       "M_MoskovskySosh1200_Ground_10": 117.8228,
+       "M_MoskovskySosh1200_Ground_2": 9797.5877,
+       "M_MoskovskySosh1200_Ground_3": 7633.4185,
+       "M_MoskovskySosh1200_Ground_4": 1504.8116,
+       "M_MoskovskySosh1200_Ground_5": 1378.3065,
+       "M_MoskovskySosh1200_Ground_6": 790.7623,
+       "M_MoskovskySosh1200_Ground_7": 270.2396,
+       "M_MoskovskySosh1200_Ground_8": 121.111,
+       "M_MoskovskySosh1200_Ground_9": 231.6335
+      },
+      "up_area_ref": {
+       "M_MoskovskySosh1200_Ground_1": 176.3095,
+       "M_MoskovskySosh1200_Ground_10": 117.5746,
+       "M_MoskovskySosh1200_Ground_2": 9797.604,
+       "M_MoskovskySosh1200_Ground_3": 7633.4185,
+       "M_MoskovskySosh1200_Ground_4": 1559.1379,
+       "M_MoskovskySosh1200_Ground_5": 1394.4999,
+       "M_MoskovskySosh1200_Ground_6": 829.5566,
+       "M_MoskovskySosh1200_Ground_7": 277.3512,
+       "M_MoskovskySosh1200_Ground_8": 121.8248,
+       "M_MoskovskySosh1200_Ground_9": 232.0375
+      }
+     },
+     "pix_vs_O": {
+      "all_cull_ne": 1.7531,
+      "all_cull_nw": 0.7591,
+      "all_cull_se": 0.9816,
+      "all_cull_sw": 0.9504,
+      "all_cull_top": 1.1886,
+      "all_two_ne": 1.7439,
+      "all_two_nw": 0.6606,
+      "all_two_se": 0.7795,
+      "all_two_sw": 0.8643,
+      "all_two_top": 1.182,
+      "ground_cull_ne": 1.9162,
+      "ground_cull_nw": 0.962,
+      "ground_cull_se": 1.0398,
+      "ground_cull_sw": 1.0997,
+      "ground_cull_top": 1.2125,
+      "ground_two_ne": 1.9196,
+      "ground_two_nw": 0.961,
+      "ground_two_se": 1.0399,
+      "ground_two_sw": 1.1001,
+      "ground_two_top": 1.2124
+     },
+     "pix_vs_N": {
+      "all_cull_ne": 1.7531,
+      "all_cull_nw": 0.7591,
+      "all_cull_se": 0.9816,
+      "all_cull_sw": 0.9504,
+      "all_cull_top": 1.1886,
+      "all_two_ne": 1.7439,
+      "all_two_nw": 0.6606,
+      "all_two_se": 0.7795,
+      "all_two_sw": 0.8643,
+      "all_two_top": 1.182,
+      "ground_cull_ne": 1.9162,
+      "ground_cull_nw": 0.962,
+      "ground_cull_se": 1.0398,
+      "ground_cull_sw": 1.0997,
+      "ground_cull_top": 1.2125,
+      "ground_two_ne": 1.9196,
+      "ground_two_nw": 0.961,
+      "ground_two_se": 1.0399,
+      "ground_two_sw": 1.1001,
+      "ground_two_top": 1.2124
+     },
+     "max_pix_vs_N": 1.9196
+    },
+    "D": {
+     "rc": 0,
+     "wall_s": 5.845,
+     "surface_vs_O": {
+      "max_out_vertex_to_ref_surface_m": 0.0,
+      "max_ref_marking_top_vertex_to_out_surface_m": 0.008118334226310253,
+      "ref_marking_top_vertices": 2223,
+      "up_area_out": {
+       "M_MoskovskySosh1200_Ground_1": 176.3095,
+       "M_MoskovskySosh1200_Ground_2": 9797.604,
+       "M_MoskovskySosh1200_Ground_3": 7633.4185,
+       "M_MoskovskySosh1200_Ground_4": 1559.1379,
+       "M_MoskovskySosh1200_Ground_5": 1394.4999,
+       "M_MoskovskySosh1200_Ground_6": 829.5566,
+       "M_MoskovskySosh1200_Ground_7": 277.3512,
+       "M_MoskovskySosh1200_Ground_8": 121.8248,
+       "M_MoskovskySosh1200_Ground_9": 232.0375
+      },
+      "up_area_ref": {
+       "M_MoskovskySosh1200_Ground_1": 176.3095,
+       "M_MoskovskySosh1200_Ground_10": 117.5746,
+       "M_MoskovskySosh1200_Ground_2": 9797.604,
+       "M_MoskovskySosh1200_Ground_3": 7633.4185,
+       "M_MoskovskySosh1200_Ground_4": 1559.1379,
+       "M_MoskovskySosh1200_Ground_5": 1394.4999,
+       "M_MoskovskySosh1200_Ground_6": 829.5566,
+       "M_MoskovskySosh1200_Ground_7": 277.3512,
+       "M_MoskovskySosh1200_Ground_8": 121.8248,
+       "M_MoskovskySosh1200_Ground_9": 232.0375
+      }
+     },
+     "pix_vs_O": {
+      "all_cull_ne": 0.0021,
+      "all_cull_nw": 0.0019,
+      "all_cull_se": 0.0007,
+      "all_cull_sw": 0.0025,
+      "all_cull_top": 0.0,
+      "all_two_ne": 0.0038,
+      "all_two_nw": 0.0027,
+      "all_two_se": 0.0016,
+      "all_two_sw": 0.0043,
+      "all_two_top": 0.0,
+      "ground_cull_ne": 0.0032,
+      "ground_cull_nw": 0.0021,
+      "ground_cull_se": 0.0011,
+      "ground_cull_sw": 0.0026,
+      "ground_cull_top": 0.0,
+      "ground_two_ne": 0.005,
+      "ground_two_nw": 0.0033,
+      "ground_two_se": 0.0025,
+      "ground_two_sw": 0.0052,
+      "ground_two_top": 0.0
+     },
+     "pix_vs_N": {
+      "all_cull_ne": 0.0021,
+      "all_cull_nw": 0.0019,
+      "all_cull_se": 0.0007,
+      "all_cull_sw": 0.0025,
+      "all_cull_top": 0.0,
+      "all_two_ne": 0.0038,
+      "all_two_nw": 0.0027,
+      "all_two_se": 0.0016,
+      "all_two_sw": 0.0043,
+      "all_two_top": 0.0,
+      "ground_cull_ne": 0.0032,
+      "ground_cull_nw": 0.0021,
+      "ground_cull_se": 0.0011,
+      "ground_cull_sw": 0.0026,
+      "ground_cull_top": 0.0,
+      "ground_two_ne": 0.005,
+      "ground_two_nw": 0.0033,
+      "ground_two_se": 0.0025,
+      "ground_two_sw": 0.0052,
+      "ground_two_top": 0.0
+     },
+     "max_pix_vs_N": 0.0052
+    }
+   }
   },
-  "render": {
+  "wall_s": 806.354
+ },
+ "posthoc": {
+  "runner_sha256": "46472f8f4f6483f82fe88547ba52c9b2213cd9d282a08c80f04f25e740855db4",
+  "U2_official": {
+   "rc": 1,
+   "wall_s": 65.639,
+   "failed_v001_v007": 3,
+   "stages": {
+    "V001": "fail",
+    "V002": "pass",
+    "V003": "fail",
+    "V004": "fail",
+    "V005": "pass",
+    "V006": "not_run",
+    "V012": "fail",
+    "V014": "not_run",
+    "V015": "not_run",
+    "V017": "not_run"
+   },
+   "failing_findings": [
+    [
+     "V001",
+     "FBX count"
+    ],
+    [
+     "V003",
+     "ground skirt depth"
+    ],
+    [
+     "V004",
+     "MAF flipped normals"
+    ],
+    [
+     "V004",
+     "MAF smoothing"
+    ],
+    [
+     "V004",
+     "co-directional clearance"
+    ],
+    [
+     "V004",
+     "duplicate vertices"
+    ],
+    [
+     "V004",
+     "topology defects"
+    ]
+   ],
+   "secondary": {
+    "ground skirt depth": [
+     "fail",
+     "0000_MoskovskySosh1200_Ground.fbx: broken face geometry: SM_MoskovskySosh1200_Ground"
+    ],
+    "topology defects": [
+     "fail",
+     "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_Ground (duplicates_and_self_intersections=291, zero_length_edges=25)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
+    ],
+    "co-directional clearance": [
+     "fail",
+     "0000_MoskovskySosh1200_Ground.fbx: 242058 co-directional overlapping pairs: 970 < 5 mm, 6099 in band, 234989 > 20 mm; distance mm min/median/max 0/3150.0899/283293.7036; histogram {'0-1': 868, '1-5': 102, '5-10': 4737, '10-20': 1362, '20-50': 4518, '50-100': 2391, '100-1000': 47349, '1000+': 180731}; worst: ['SM_MoskovskySosh1200_Ground#70/SM_MoskovskySosh1200_Ground#10481 d=0.0 mm', 'SM_Moskovsky"
+    ],
+    "duplicate vertices": [
+     "fail",
+     "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Flora: 2 duplicate vertices, SM_MoskovskySosh1200_Ground: 93 duplicate vertices, SM_MoskovskySosh1200_GroundEl: 1335 duplicate vertices"
+    ]
+   },
+   "code_commit": "d55963caafb46d1e75467d97500c4826c21b6498",
+   "target_sha256": "b2cd4346039d153bff563e8e57dd96eea32ec04d04cb31e7790180ab20b64802"
+  },
+  "U2_zip_sha256": "b2cd4346039d153bff563e8e57dd96eea32ec04d04cb31e7790180ab20b64802",
+  "flat_rc": {
+   "O": [
+    0,
+    4.074
+   ],
+   "N": [
+    0,
+    4.054
+   ],
+   "U": [
+    0,
+    4.112
+   ],
+   "D": [
+    0,
+    4.035
+   ]
+  },
+  "flat_pix_vs_N": {
    "O": {
-    "rc": 0,
-    "wall_s": 4.108
-   },
-   "O2": {
-    "rc": 0,
-    "wall_s": 6.157,
-    "surface_vs_O": {
-     "max_out_vertex_to_ref_surface_m": 0.0,
-     "max_ref_marking_top_vertex_to_out_surface_m": 0.0,
-     "ref_marking_top_vertices": 2223,
-     "up_area_out": {
-      "M_MoskovskySosh1200_Ground_1": 176.3095,
-      "M_MoskovskySosh1200_Ground_10": 117.5746,
-      "M_MoskovskySosh1200_Ground_2": 9797.604,
-      "M_MoskovskySosh1200_Ground_3": 7633.4185,
-      "M_MoskovskySosh1200_Ground_4": 1559.1379,
-      "M_MoskovskySosh1200_Ground_5": 1394.4999,
-      "M_MoskovskySosh1200_Ground_6": 829.5566,
-      "M_MoskovskySosh1200_Ground_7": 277.3512,
-      "M_MoskovskySosh1200_Ground_8": 121.8248,
-      "M_MoskovskySosh1200_Ground_9": 232.0375
-     },
-     "up_area_ref": {
-      "M_MoskovskySosh1200_Ground_1": 176.3095,
-      "M_MoskovskySosh1200_Ground_10": 117.5746,
-      "M_MoskovskySosh1200_Ground_2": 9797.604,
-      "M_MoskovskySosh1200_Ground_3": 7633.4185,
-      "M_MoskovskySosh1200_Ground_4": 1559.1379,
-      "M_MoskovskySosh1200_Ground_5": 1394.4999,
-      "M_MoskovskySosh1200_Ground_6": 829.5566,
-      "M_MoskovskySosh1200_Ground_7": 277.3512,
-      "M_MoskovskySosh1200_Ground_8": 121.8248,
-      "M_MoskovskySosh1200_Ground_9": 232.0375
-     }
-    },
-    "pix_vs_O": {
-     "all_cull_ne": 0.0,
-     "all_cull_nw": 0.0,
-     "all_cull_se": 0.0,
-     "all_cull_sw": 0.0,
-     "all_cull_top": 0.0,
-     "all_two_ne": 0.0,
-     "all_two_nw": 0.0,
-     "all_two_se": 0.0,
-     "all_two_sw": 0.0,
-     "all_two_top": 0.0,
-     "ground_cull_ne": 0.0,
-     "ground_cull_nw": 0.0,
-     "ground_cull_se": 0.0,
-     "ground_cull_sw": 0.0,
-     "ground_cull_top": 0.0,
-     "ground_two_ne": 0.0,
-     "ground_two_nw": 0.0,
-     "ground_two_se": 0.0,
-     "ground_two_sw": 0.0,
-     "ground_two_top": 0.0
-    }
-   },
-   "N": {
-    "rc": 0,
-    "wall_s": 6.248,
-    "surface_vs_O": {
-     "max_out_vertex_to_ref_surface_m": 0.0,
-     "max_ref_marking_top_vertex_to_out_surface_m": 0.0,
-     "ref_marking_top_vertices": 2223,
-     "up_area_out": {
-      "M_MoskovskySosh1200_Ground_1": 176.3095,
-      "M_MoskovskySosh1200_Ground_10": 117.5746,
-      "M_MoskovskySosh1200_Ground_2": 9797.604,
-      "M_MoskovskySosh1200_Ground_3": 7633.4185,
-      "M_MoskovskySosh1200_Ground_4": 1559.1379,
-      "M_MoskovskySosh1200_Ground_5": 1394.4999,
-      "M_MoskovskySosh1200_Ground_6": 829.5566,
-      "M_MoskovskySosh1200_Ground_7": 277.3512,
-      "M_MoskovskySosh1200_Ground_8": 121.8248,
-      "M_MoskovskySosh1200_Ground_9": 232.0375
-     },
-     "up_area_ref": {
-      "M_MoskovskySosh1200_Ground_1": 176.3095,
-      "M_MoskovskySosh1200_Ground_10": 117.5746,
-      "M_MoskovskySosh1200_Ground_2": 9797.604,
-      "M_MoskovskySosh1200_Ground_3": 7633.4185,
-      "M_MoskovskySosh1200_Ground_4": 1559.1379,
-      "M_MoskovskySosh1200_Ground_5": 1394.4999,
-      "M_MoskovskySosh1200_Ground_6": 829.5566,
-      "M_MoskovskySosh1200_Ground_7": 277.3512,
-      "M_MoskovskySosh1200_Ground_8": 121.8248,
-      "M_MoskovskySosh1200_Ground_9": 232.0375
-     }
-    },
-    "pix_vs_O": {
-     "all_cull_ne": 0.0,
-     "all_cull_nw": 0.0,
-     "all_cull_se": 0.0,
-     "all_cull_sw": 0.0,
-     "all_cull_top": 0.0,
-     "all_two_ne": 0.0,
-     "all_two_nw": 0.0,
-     "all_two_se": 0.0,
-     "all_two_sw": 0.0,
-     "all_two_top": 0.0,
-     "ground_cull_ne": 0.0,
-     "ground_cull_nw": 0.0,
-     "ground_cull_se": 0.0,
-     "ground_cull_sw": 0.0,
-     "ground_cull_top": 0.0,
-     "ground_two_ne": 0.0,
-     "ground_two_nw": 0.0,
-     "ground_two_se": 0.0,
-     "ground_two_sw": 0.0,
-     "ground_two_top": 0.0
-    }
+    "all_cull_ne": 0.0,
+    "all_cull_nw": 0.0,
+    "all_cull_se": 0.0,
+    "all_cull_sw": 0.0,
+    "all_cull_top": 0.0,
+    "all_two_ne": 0.0,
+    "all_two_nw": 0.0,
+    "all_two_se": 0.0,
+    "all_two_sw": 0.0,
+    "all_two_top": 0.0,
+    "ground_cull_ne": 0.0,
+    "ground_cull_nw": 0.0,
+    "ground_cull_se": 0.0,
+    "ground_cull_sw": 0.0,
+    "ground_cull_top": 0.0,
+    "ground_two_ne": 0.0,
+    "ground_two_nw": 0.0,
+    "ground_two_se": 0.0,
+    "ground_two_sw": 0.0,
+    "ground_two_top": 0.0
    },
    "U": {
-    "rc": 0,
-    "wall_s": 6.494,
-    "surface_vs_O": {
-     "max_out_vertex_to_ref_surface_m": 0.0004883768851868808,
-     "max_ref_marking_top_vertex_to_out_surface_m": 0.0,
-     "ref_marking_top_vertices": 2223,
-     "up_area_out": {
-      "M_MoskovskySosh1200_Ground_1": 176.3095,
-      "M_MoskovskySosh1200_Ground_10": 117.8228,
-      "M_MoskovskySosh1200_Ground_2": 9797.5877,
-      "M_MoskovskySosh1200_Ground_3": 7633.4185,
-      "M_MoskovskySosh1200_Ground_4": 1504.8116,
-      "M_MoskovskySosh1200_Ground_5": 1378.3065,
-      "M_MoskovskySosh1200_Ground_6": 790.7623,
-      "M_MoskovskySosh1200_Ground_7": 270.2396,
-      "M_MoskovskySosh1200_Ground_8": 121.111,
-      "M_MoskovskySosh1200_Ground_9": 231.6335
-     },
-     "up_area_ref": {
-      "M_MoskovskySosh1200_Ground_1": 176.3095,
-      "M_MoskovskySosh1200_Ground_10": 117.5746,
-      "M_MoskovskySosh1200_Ground_2": 9797.604,
-      "M_MoskovskySosh1200_Ground_3": 7633.4185,
-      "M_MoskovskySosh1200_Ground_4": 1559.1379,
-      "M_MoskovskySosh1200_Ground_5": 1394.4999,
-      "M_MoskovskySosh1200_Ground_6": 829.5566,
-      "M_MoskovskySosh1200_Ground_7": 277.3512,
-      "M_MoskovskySosh1200_Ground_8": 121.8248,
-      "M_MoskovskySosh1200_Ground_9": 232.0375
-     }
-    },
-    "pix_vs_O": {
-     "all_cull_ne": 1.7531,
-     "all_cull_nw": 0.7591,
-     "all_cull_se": 0.9816,
-     "all_cull_sw": 0.9504,
-     "all_cull_top": 1.1886,
-     "all_two_ne": 1.7439,
-     "all_two_nw": 0.6606,
-     "all_two_se": 0.7795,
-     "all_two_sw": 0.8643,
-     "all_two_top": 1.182,
-     "ground_cull_ne": 1.9162,
-     "ground_cull_nw": 0.962,
-     "ground_cull_se": 1.0398,
-     "ground_cull_sw": 1.0997,
-     "ground_cull_top": 1.2125,
-     "ground_two_ne": 1.9196,
-     "ground_two_nw": 0.961,
-     "ground_two_se": 1.0399,
-     "ground_two_sw": 1.1001,
-     "ground_two_top": 1.2124
-    },
-    "pix_vs_N": {
-     "all_cull_ne": 1.7531,
-     "all_cull_nw": 0.7591,
-     "all_cull_se": 0.9816,
-     "all_cull_sw": 0.9504,
-     "all_cull_top": 1.1886,
-     "all_two_ne": 1.7439,
-     "all_two_nw": 0.6606,
-     "all_two_se": 0.7795,
-     "all_two_sw": 0.8643,
-     "all_two_top": 1.182,
-     "ground_cull_ne": 1.9162,
-     "ground_cull_nw": 0.962,
-     "ground_cull_se": 1.0398,
-     "ground_cull_sw": 1.0997,
-     "ground_cull_top": 1.2125,
-     "ground_two_ne": 1.9196,
-     "ground_two_nw": 0.961,
-     "ground_two_se": 1.0399,
-     "ground_two_sw": 1.1001,
-     "ground_two_top": 1.2124
-    },
-    "max_pix_vs_N": 1.9196
+    "all_cull_ne": 0.3278,
+    "all_cull_nw": 0.2298,
+    "all_cull_se": 0.2266,
+    "all_cull_sw": 0.315,
+    "all_cull_top": 0.4338,
+    "all_two_ne": 0.3206,
+    "all_two_nw": 0.1967,
+    "all_two_se": 0.1966,
+    "all_two_sw": 0.2955,
+    "all_two_top": 0.4307,
+    "ground_cull_ne": 0.3545,
+    "ground_cull_nw": 0.284,
+    "ground_cull_se": 0.2663,
+    "ground_cull_sw": 0.3633,
+    "ground_cull_top": 0.4352,
+    "ground_two_ne": 0.35,
+    "ground_two_nw": 0.2803,
+    "ground_two_se": 0.2654,
+    "ground_two_sw": 0.3604,
+    "ground_two_top": 0.4352
    },
    "D": {
-    "rc": 0,
-    "wall_s": 5.845,
-    "surface_vs_O": {
-     "max_out_vertex_to_ref_surface_m": 0.0,
-     "max_ref_marking_top_vertex_to_out_surface_m": 0.008118334226310253,
-     "ref_marking_top_vertices": 2223,
-     "up_area_out": {
-      "M_MoskovskySosh1200_Ground_1": 176.3095,
-      "M_MoskovskySosh1200_Ground_2": 9797.604,
-      "M_MoskovskySosh1200_Ground_3": 7633.4185,
-      "M_MoskovskySosh1200_Ground_4": 1559.1379,
-      "M_MoskovskySosh1200_Ground_5": 1394.4999,
-      "M_MoskovskySosh1200_Ground_6": 829.5566,
-      "M_MoskovskySosh1200_Ground_7": 277.3512,
-      "M_MoskovskySosh1200_Ground_8": 121.8248,
-      "M_MoskovskySosh1200_Ground_9": 232.0375
-     },
-     "up_area_ref": {
-      "M_MoskovskySosh1200_Ground_1": 176.3095,
-      "M_MoskovskySosh1200_Ground_10": 117.5746,
-      "M_MoskovskySosh1200_Ground_2": 9797.604,
-      "M_MoskovskySosh1200_Ground_3": 7633.4185,
-      "M_MoskovskySosh1200_Ground_4": 1559.1379,
-      "M_MoskovskySosh1200_Ground_5": 1394.4999,
-      "M_MoskovskySosh1200_Ground_6": 829.5566,
-      "M_MoskovskySosh1200_Ground_7": 277.3512,
-      "M_MoskovskySosh1200_Ground_8": 121.8248,
-      "M_MoskovskySosh1200_Ground_9": 232.0375
-     }
-    },
-    "pix_vs_O": {
-     "all_cull_ne": 0.0021,
-     "all_cull_nw": 0.0019,
-     "all_cull_se": 0.0007,
-     "all_cull_sw": 0.0025,
-     "all_cull_top": 0.0,
-     "all_two_ne": 0.0038,
-     "all_two_nw": 0.0027,
-     "all_two_se": 0.0016,
-     "all_two_sw": 0.0043,
-     "all_two_top": 0.0,
-     "ground_cull_ne": 0.0032,
-     "ground_cull_nw": 0.0021,
-     "ground_cull_se": 0.0011,
-     "ground_cull_sw": 0.0026,
-     "ground_cull_top": 0.0,
-     "ground_two_ne": 0.005,
-     "ground_two_nw": 0.0033,
-     "ground_two_se": 0.0025,
-     "ground_two_sw": 0.0052,
-     "ground_two_top": 0.0
-    },
-    "pix_vs_N": {
-     "all_cull_ne": 0.0021,
-     "all_cull_nw": 0.0019,
-     "all_cull_se": 0.0007,
-     "all_cull_sw": 0.0025,
-     "all_cull_top": 0.0,
-     "all_two_ne": 0.0038,
-     "all_two_nw": 0.0027,
-     "all_two_se": 0.0016,
-     "all_two_sw": 0.0043,
-     "all_two_top": 0.0,
-     "ground_cull_ne": 0.0032,
-     "ground_cull_nw": 0.0021,
-     "ground_cull_se": 0.0011,
-     "ground_cull_sw": 0.0026,
-     "ground_cull_top": 0.0,
-     "ground_two_ne": 0.005,
-     "ground_two_nw": 0.0033,
-     "ground_two_se": 0.0025,
-     "ground_two_sw": 0.0052,
-     "ground_two_top": 0.0
-    },
-    "max_pix_vs_N": 0.0052
+    "all_cull_ne": 0.1368,
+    "all_cull_nw": 0.1305,
+    "all_cull_se": 0.105,
+    "all_cull_sw": 0.1655,
+    "all_cull_top": 0.0,
+    "all_two_ne": 0.1431,
+    "all_two_nw": 0.1226,
+    "all_two_se": 0.0794,
+    "all_two_sw": 0.1612,
+    "all_two_top": 0.0,
+    "ground_cull_ne": 0.1653,
+    "ground_cull_nw": 0.1521,
+    "ground_cull_se": 0.1238,
+    "ground_cull_sw": 0.2095,
+    "ground_cull_top": 0.0,
+    "ground_two_ne": 0.1732,
+    "ground_two_nw": 0.1606,
+    "ground_two_se": 0.1278,
+    "ground_two_sw": 0.2178,
+    "ground_two_top": 0.0
    }
+  },
+  "flat_max_vs_N": {
+   "O": 0.0,
+   "U": 0.4352,
+   "D": 0.2178
   }
  },
- "wall_s": 806.354
+ "attempt3": {
+  "runner_sha256": "6c3b23bf695bd67631ee2f8003add296c45b80ee122094a7f42406bf3b8cc126",
+  "worker_sha256": "508251708c0c6ad3fd10780bea2baf3d088c6c061ec8ea009938b2a4851ab672",
+  "C": {
+   "derive_rc": 0,
+   "derive_wall_s": 3.682,
+   "fbx_sha256": "b2c19b3419b1e23fbc8c8a65db398e196db7ed73c4f45c9f55eda3828a850124",
+   "derive": {
+    "state": "C",
+    "blender": "5.1.2",
+    "ground": "SM_MoskovskySosh1200_Ground",
+    "in": {
+     "verts": 5950,
+     "faces": 11736,
+     "components": 42,
+     "geom": "58c4539f2704008481031c368363812e878e0e9931ae858818fe049499fc7095",
+     "slots": [
+      "M_MoskovskySosh1200_Ground_1",
+      "M_MoskovskySosh1200_Ground_2",
+      "M_MoskovskySosh1200_Ground_3",
+      "M_MoskovskySosh1200_Ground_4",
+      "M_MoskovskySosh1200_Ground_5",
+      "M_MoskovskySosh1200_Ground_6",
+      "M_MoskovskySosh1200_Ground_7",
+      "M_MoskovskySosh1200_Ground_8",
+      "M_MoskovskySosh1200_Ground_9",
+      "M_MoskovskySosh1200_Ground_10"
+     ]
+    },
+    "others_in": {
+     "SM_MoskovskySosh1200_Flora": "fc0e2c2b85c85b6a8042599240468c5015aa45f045d0974c8d1118507b61d625",
+     "SM_MoskovskySosh1200_GroundEl": "75209a366d8c63eabf5fa056a749260e3f0d60d5770891aa12de780c324bdf8f",
+     "SM_MoskovskySosh1200_GroundElGlass": "fc6f89180367247b2bd5e047821306596fbbf092406e9c582efe40caa8d4702f"
+    },
+    "marking_polygons": 8796,
+    "marking_object": {
+     "verts": 4446,
+     "faces": 8796,
+     "components": 41
+    },
+    "welded_verts": null,
+    "triangulated_faces": 3708,
+    "out": {
+     "verts": 10022,
+     "faces": 19975,
+     "components": 1,
+     "geom": "187198b272529dbbc9ab09b010ef5809a9b6ac537624155a27a1b8ac49edf3a6",
+     "slots": [
+      "M_MoskovskySosh1200_Ground_1",
+      "M_MoskovskySosh1200_Ground_2",
+      "M_MoskovskySosh1200_Ground_3",
+      "M_MoskovskySosh1200_Ground_4",
+      "M_MoskovskySosh1200_Ground_5",
+      "M_MoskovskySosh1200_Ground_6",
+      "M_MoskovskySosh1200_Ground_7",
+      "M_MoskovskySosh1200_Ground_8",
+      "M_MoskovskySosh1200_Ground_9",
+      "M_MoskovskySosh1200_Ground_10"
+     ],
+     "marking_faces": 10730
+    },
+    "others_unchanged": true
+   }
+  },
+  "C2": {
+   "derive_rc": 0,
+   "derive_wall_s": 3.662,
+   "fbx_sha256": "741ee058f179dddfc741bc938feabf3e94e45f382ac430e7d674c273fac1e25e",
+   "derive": {
+    "state": "C",
+    "blender": "5.1.2",
+    "ground": "SM_MoskovskySosh1200_Ground",
+    "in": {
+     "verts": 5950,
+     "faces": 11736,
+     "components": 42,
+     "geom": "58c4539f2704008481031c368363812e878e0e9931ae858818fe049499fc7095",
+     "slots": [
+      "M_MoskovskySosh1200_Ground_1",
+      "M_MoskovskySosh1200_Ground_2",
+      "M_MoskovskySosh1200_Ground_3",
+      "M_MoskovskySosh1200_Ground_4",
+      "M_MoskovskySosh1200_Ground_5",
+      "M_MoskovskySosh1200_Ground_6",
+      "M_MoskovskySosh1200_Ground_7",
+      "M_MoskovskySosh1200_Ground_8",
+      "M_MoskovskySosh1200_Ground_9",
+      "M_MoskovskySosh1200_Ground_10"
+     ]
+    },
+    "others_in": {
+     "SM_MoskovskySosh1200_Flora": "fc0e2c2b85c85b6a8042599240468c5015aa45f045d0974c8d1118507b61d625",
+     "SM_MoskovskySosh1200_GroundEl": "75209a366d8c63eabf5fa056a749260e3f0d60d5770891aa12de780c324bdf8f",
+     "SM_MoskovskySosh1200_GroundElGlass": "fc6f89180367247b2bd5e047821306596fbbf092406e9c582efe40caa8d4702f"
+    },
+    "marking_polygons": 8796,
+    "marking_object": {
+     "verts": 4446,
+     "faces": 8796,
+     "components": 41
+    },
+    "welded_verts": null,
+    "triangulated_faces": 3708,
+    "out": {
+     "verts": 10022,
+     "faces": 19975,
+     "components": 1,
+     "geom": "540045059515f8e8046b3dc5c96fb965a5c22f46f0652f7bd6de8487bb43a454",
+     "slots": [
+      "M_MoskovskySosh1200_Ground_1",
+      "M_MoskovskySosh1200_Ground_2",
+      "M_MoskovskySosh1200_Ground_3",
+      "M_MoskovskySosh1200_Ground_4",
+      "M_MoskovskySosh1200_Ground_5",
+      "M_MoskovskySosh1200_Ground_6",
+      "M_MoskovskySosh1200_Ground_7",
+      "M_MoskovskySosh1200_Ground_8",
+      "M_MoskovskySosh1200_Ground_9",
+      "M_MoskovskySosh1200_Ground_10"
+     ],
+     "marking_faces": 10730
+    },
+    "others_unchanged": true
+   }
+  },
+  "deterministic_geom": false,
+  "official": [
+   {
+    "rc": 1,
+    "wall_s": 66.095,
+    "failed_v001_v007": 3,
+    "stages": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "fail",
+     "V004": "fail",
+     "V005": "pass",
+     "V006": "not_run",
+     "V012": "fail",
+     "V014": "not_run",
+     "V015": "not_run",
+     "V017": "not_run"
+    },
+    "failing_findings": [
+     [
+      "V001",
+      "FBX count"
+     ],
+     [
+      "V003",
+      "ground skirt depth"
+     ],
+     [
+      "V004",
+      "MAF flipped normals"
+     ],
+     [
+      "V004",
+      "MAF smoothing"
+     ],
+     [
+      "V004",
+      "co-directional clearance"
+     ],
+     [
+      "V004",
+      "duplicate vertices"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "secondary": {
+     "ground skirt depth": [
+      "fail",
+      "0000_MoskovskySosh1200_Ground.fbx: broken face geometry: SM_MoskovskySosh1200_Ground"
+     ],
+     "topology defects": [
+      "fail",
+      "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_Ground (duplicates_and_self_intersections=274, zero_length_edges=20)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
+     ],
+     "co-directional clearance": [
+      "fail",
+      "0000_MoskovskySosh1200_Ground.fbx: 242058 co-directional overlapping pairs: 970 < 5 mm, 6099 in band, 234989 > 20 mm; distance mm min/median/max 0/3150.0899/283293.7036; histogram {'0-1': 868, '1-5': 102, '5-10': 4737, '10-20': 1362, '20-50': 4518, '50-100': 2391, '100-1000': 47349, '1000+': 180731}; worst: ['SM_MoskovskySosh1200_Ground#70/SM_MoskovskySosh1200_Ground#10471 d=0.0 mm', 'SM_Moskovsky"
+     ],
+     "duplicate vertices": [
+      "fail",
+      "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Flora: 2 duplicate vertices, SM_MoskovskySosh1200_Ground: 89 duplicate vertices, SM_MoskovskySosh1200_GroundEl: 1335 duplicate vertices"
+     ]
+    },
+    "code_commit": "e55295a1b3cdaa5b3b4c31c5d9aa161fd3e1329c",
+    "target_sha256": "5398b65b896e83dab9545b566dee23415b69ce2b8eb8a8917f64d674d3d6ab1c"
+   },
+   {
+    "rc": 1,
+    "wall_s": 65.967,
+    "failed_v001_v007": 3,
+    "stages": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "fail",
+     "V004": "fail",
+     "V005": "pass",
+     "V006": "not_run",
+     "V012": "fail",
+     "V014": "not_run",
+     "V015": "not_run",
+     "V017": "not_run"
+    },
+    "failing_findings": [
+     [
+      "V001",
+      "FBX count"
+     ],
+     [
+      "V003",
+      "ground skirt depth"
+     ],
+     [
+      "V004",
+      "MAF flipped normals"
+     ],
+     [
+      "V004",
+      "MAF smoothing"
+     ],
+     [
+      "V004",
+      "co-directional clearance"
+     ],
+     [
+      "V004",
+      "duplicate vertices"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "secondary": {
+     "ground skirt depth": [
+      "fail",
+      "0000_MoskovskySosh1200_Ground.fbx: broken face geometry: SM_MoskovskySosh1200_Ground"
+     ],
+     "topology defects": [
+      "fail",
+      "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_Ground (duplicates_and_self_intersections=274, zero_length_edges=20)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
+     ],
+     "co-directional clearance": [
+      "fail",
+      "0000_MoskovskySosh1200_Ground.fbx: 242058 co-directional overlapping pairs: 970 < 5 mm, 6099 in band, 234989 > 20 mm; distance mm min/median/max 0/3150.0899/283293.7036; histogram {'0-1': 868, '1-5': 102, '5-10': 4737, '10-20': 1362, '20-50': 4518, '50-100': 2391, '100-1000': 47349, '1000+': 180731}; worst: ['SM_MoskovskySosh1200_Ground#70/SM_MoskovskySosh1200_Ground#10471 d=0.0 mm', 'SM_Moskovsky"
+     ],
+     "duplicate vertices": [
+      "fail",
+      "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Flora: 2 duplicate vertices, SM_MoskovskySosh1200_Ground: 89 duplicate vertices, SM_MoskovskySosh1200_GroundEl: 1335 duplicate vertices"
+     ]
+    },
+    "code_commit": "e55295a1b3cdaa5b3b4c31c5d9aa161fd3e1329c",
+    "target_sha256": "5398b65b896e83dab9545b566dee23415b69ce2b8eb8a8917f64d674d3d6ab1c"
+   },
+   {
+    "rc": 1,
+    "wall_s": 65.714,
+    "failed_v001_v007": 3,
+    "stages": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "fail",
+     "V004": "fail",
+     "V005": "pass",
+     "V006": "not_run",
+     "V012": "fail",
+     "V014": "not_run",
+     "V015": "not_run",
+     "V017": "not_run"
+    },
+    "failing_findings": [
+     [
+      "V001",
+      "FBX count"
+     ],
+     [
+      "V003",
+      "ground skirt depth"
+     ],
+     [
+      "V004",
+      "MAF flipped normals"
+     ],
+     [
+      "V004",
+      "MAF smoothing"
+     ],
+     [
+      "V004",
+      "co-directional clearance"
+     ],
+     [
+      "V004",
+      "duplicate vertices"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "secondary": {
+     "ground skirt depth": [
+      "fail",
+      "0000_MoskovskySosh1200_Ground.fbx: broken face geometry: SM_MoskovskySosh1200_Ground"
+     ],
+     "topology defects": [
+      "fail",
+      "0000_MoskovskySosh1200_Ground.fbx: ['SM_MoskovskySosh1200_Flora (duplicates_and_self_intersections=255461)', 'SM_MoskovskySosh1200_Ground (duplicates_and_self_intersections=274, zero_length_edges=20)', 'SM_MoskovskySosh1200_GroundEl (duplicates_and_self_intersections=42326)']"
+     ],
+     "co-directional clearance": [
+      "fail",
+      "0000_MoskovskySosh1200_Ground.fbx: 242058 co-directional overlapping pairs: 970 < 5 mm, 6099 in band, 234989 > 20 mm; distance mm min/median/max 0/3150.0899/283293.7036; histogram {'0-1': 868, '1-5': 102, '5-10': 4737, '10-20': 1362, '20-50': 4518, '50-100': 2391, '100-1000': 47349, '1000+': 180731}; worst: ['SM_MoskovskySosh1200_Ground#70/SM_MoskovskySosh1200_Ground#10471 d=0.0 mm', 'SM_Moskovsky"
+     ],
+     "duplicate vertices": [
+      "fail",
+      "0000_MoskovskySosh1200_Ground.fbx: SM_MoskovskySosh1200_Flora: 2 duplicate vertices, SM_MoskovskySosh1200_Ground: 89 duplicate vertices, SM_MoskovskySosh1200_GroundEl: 1335 duplicate vertices"
+     ]
+    },
+    "code_commit": "e55295a1b3cdaa5b3b4c31c5d9aa161fd3e1329c",
+    "target_sha256": "5398b65b896e83dab9545b566dee23415b69ce2b8eb8a8917f64d674d3d6ab1c"
+   }
+  ],
+  "m1_median": 3,
+  "official_identical": true,
+  "surface_vs_O": {
+   "max_out_vertex_to_ref_surface_m": 0.0004883768851868808,
+   "max_ref_marking_top_vertex_to_out_surface_m": 0.0,
+   "ref_marking_top_vertices": 2223,
+   "up_area_out": {
+    "M_MoskovskySosh1200_Ground_1": 176.3095,
+    "M_MoskovskySosh1200_Ground_10": 117.8228,
+    "M_MoskovskySosh1200_Ground_2": 9797.5877,
+    "M_MoskovskySosh1200_Ground_3": 7633.4185,
+    "M_MoskovskySosh1200_Ground_4": 1504.8116,
+    "M_MoskovskySosh1200_Ground_5": 1378.3065,
+    "M_MoskovskySosh1200_Ground_6": 790.7623,
+    "M_MoskovskySosh1200_Ground_7": 270.2396,
+    "M_MoskovskySosh1200_Ground_8": 121.111,
+    "M_MoskovskySosh1200_Ground_9": 231.6335
+   },
+   "up_area_ref": {
+    "M_MoskovskySosh1200_Ground_1": 176.3095,
+    "M_MoskovskySosh1200_Ground_10": 117.5746,
+    "M_MoskovskySosh1200_Ground_2": 9797.604,
+    "M_MoskovskySosh1200_Ground_3": 7633.4185,
+    "M_MoskovskySosh1200_Ground_4": 1559.1379,
+    "M_MoskovskySosh1200_Ground_5": 1394.4999,
+    "M_MoskovskySosh1200_Ground_6": 829.5566,
+    "M_MoskovskySosh1200_Ground_7": 277.3512,
+    "M_MoskovskySosh1200_Ground_8": 121.8248,
+    "M_MoskovskySosh1200_Ground_9": 232.0375
+   }
+  }
+ }
 }
