@@ -51,6 +51,24 @@ reading results except an infrastructure crash (recorded). Over budget → `inco
 Forbidden: editing validators, tolerances, mapping after measuring, packages or oracle files; deselecting tests;
 touching other cards' files (#1507/#2124/#2135, #2001, #432 parity harness).
 
+## Addendum frozen after the main series, before running T and P (commit before their first run)
+
+Main series result (raw in the round log): 5 misses = 4 × KPP1 VPM V001 (SINTEZ 2.1.1 УКЭП `.sig` file +
+2.2.1 `fno_code` pattern) + 1 × KPP1 v002 VPM V007 (SINTEZ 2.5.3.1 «одноцветная текстура 2048x2048»). Two follow-ups:
+
+**T — transfer of the same mapping to a second family.** Staropetrovskiy VPM `site5/sintez_vpm/pkg_customer`,
+`pkg_v001..v007` (v007 = delivered `32e415f8`, the #201 fixture) with raw SINTEZ `result_*.json` whose `folder`
+names the package directory. Archive-only official run (no `--scene`; V003/V004/V005 `not_measured`), 3 runs each,
+`run_transfer.py`, pins in `PINS`. Prediction: no V007 miss, V001 misses only from 2.1.1 (D163 signature).
+Budget 40 min; over budget → inconclusive.
+
+**P — report-only candidate for the V007 miss** (`predicate.py`, not wired into any validator): a VPM PNG that is
+exactly one colour and not 256×256 would be flagged. Positive witness: KPP1 #1278 v001/v002 VPM (expected: fires on
+the four Diffuse 1004–1007, plus any one-colour ERM/Normal). Must not fire: KPP1 v003/v004 (256 px placeholders).
+Accepted controls (collateral): KPP1 #1609 v004 VPM `d84d1df0`, ELV delivered `23aac6a5`, AC08 v010 VPM `2fe98379`,
+Star VPM v007 `32e415f8`; all T packages. If P fires on an accepted control, the rule is a user decision
+(one-colour full-size maps accepted by Artem), not a stricter check to adopt. 3 runs, identical output required.
+
 ## Round log — result
 
 (filled after the series)
