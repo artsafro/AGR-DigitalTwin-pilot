@@ -60,7 +60,11 @@ def official(z, out_json, log):
     with open(out_json, "w", encoding="utf-8") as f, open(log, "w", encoding="utf-8") as e:
         rc = subprocess.run(["uv", "run", "--offline", "--locked", "python", "tools/qa/validate_package.py",
                              str(z), "--scene", "--profile", "npm", "--json"], cwd=ROOT, stdout=f, stderr=e).returncode
-    d = json.loads(Path(out_json).read_text(encoding="utf-8"))
+    d = json.loads(Path(out_json).read_text(encoding="utf-8") or "null")
+    if d is None:  # official CLI crashed: record, never hide (attempt 1: GEOSException in V004 clearance)
+        err = Path(log).read_text(encoding="utf-8", errors="replace").strip().splitlines()
+        return {"rc": rc, "wall_s": round(time.time() - t, 3), "failed_v001_v007": None, "stages": None,
+                "failing_findings": None, "secondary": None, "crash": err[-1][:300] if err else "no output"}
     st = {s["id"]: s["status"] for s in d["stages"]}
     failing = sorted([s["id"], f["name"]] for s in d["stages"] if s["id"] in VSTAGES
                      for f in s["findings"] if f["status"] == "fail")
@@ -136,7 +140,7 @@ def main():
     for tag, zp in zips.items():
         runs = f["states"][tag].get("official", [])
         f["states"][tag]["zip_sha256"] = sha(zp)
-        if len(runs) == 3:
+        if len(runs) == 3 and all(r["failed_v001_v007"] is not None for r in runs):
             f["states"][tag]["m1_median"] = statistics.median(r["failed_v001_v007"] for r in runs)
             f["states"][tag]["official_identical"] = all(
                 (r["stages"], r["failing_findings"]) == (runs[0]["stages"], runs[0]["failing_findings"]) for r in runs)

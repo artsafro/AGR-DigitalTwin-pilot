@@ -125,6 +125,16 @@ def derive(src, out, state, report):
                 mod.material_mode = "TRANSFER"
             bpy.ops.object.modifier_apply(modifier=mod.name)
             bpy.data.objects.remove(mark, do_unlink=True)
+            # attempt 2 (contract amendment): the union leaves quads/n-gons (O SM_Ground is 100 % triangles);
+            # triangulate them in place, no vertex added or moved
+            bm = bmesh.new()
+            bm.from_mesh(g.data)
+            faces = [f for f in bm.faces if len(f.verts) > 3]
+            rep["triangulated_faces"] = len(faces)
+            bmesh.ops.triangulate(bm, faces=faces, quad_method="BEAUTY", ngon_method="BEAUTY")
+            bm.to_mesh(g.data)
+            bm.free()
+            g.data.update()
     rep["out"] = {"verts": len(g.data.vertices), "faces": len(g.data.polygons), "components": components(g),
                   "geom": geom_hash(g), "slots": [s.material.name if s.material else None for s in g.material_slots],
                   "marking_faces": sum(1 for p in g.data.polygons if is_marking(mat_name(g, p)))}

@@ -79,6 +79,17 @@ checks; opening Sokolniki; reporting `not_exercised` as a result; keeping on scr
 `uv run --offline --locked python docs/research/autoresearch-delivery-package-r215/run.py <NEW_EMPTY_DIR>` (Blender 5.1.2,
 W copy hash-pinned; preflight + post-check of the source SHA-256). Receipt: `<out>/receipt.json`.
 
+## Attempts (harness/candidate, recorded before the next measurement)
+
+- Attempt 1 (`0fd12c3d`, out `C:/x/ar215/series`, stopped after round 1 of U): O and N measured once each; U as frozen
+  (union only) made the **official CLI crash** (no JSON): `shapely.errors.GEOSException: TopologyException: side
+  location conflict` in V004 `co-directional clearance` (`src/twinqa/clearance.py` `_areas_uniform`). The union leaves
+  1 220 n-gons (> 4 vertices) and 2 489 quads in SM_Ground, while O SM_Ground is 100 % triangles (11 736). The crash is
+  a validator-robustness side finding (a crash instead of a finding), reported, not fixed here.
+- Amendment for attempt 2 (before any further measurement): U := union **+ triangulate every non-triangle SM_Ground
+  face in place** (bmesh BEAUTY; no vertex added or moved) — the delivered convention (O is all triangles). Hypothesis,
+  gates, controls and budget unchanged; fresh output directory.
+
 ## Result
 
 (filled after the series)
