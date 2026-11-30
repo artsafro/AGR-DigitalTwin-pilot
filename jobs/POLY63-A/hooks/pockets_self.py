@@ -20,9 +20,8 @@ import sys
 import numpy as np
 from shapely.geometry import Polygon
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "garibaldi22",
-                                "body-training-1619", "hooks"))
-from envelope_check import pockets_of  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools", "methods", "body"))
+from contours import pockets_of  # noqa: E402  (body core, #2139)
 
 
 def census(xy, texture_depth=0.4, pocket_close=3.0):
