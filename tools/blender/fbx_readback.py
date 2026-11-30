@@ -277,6 +277,10 @@ def baked_transforms(meshes, path):
             m["baked_scale"] = list(o.scale)
 
 
+report = {"source": str(source), "readback_ok": False, "blender": bpy.app.version_string,
+          "scope": "structural readback only; not a delivery verdict", "meshes": [], "other_objects": []}
+
+
 def structural_readback(report):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     report["compat"] = light_import_compat()
@@ -353,8 +357,6 @@ def uv_input_readback(report):
     report["readback_ok"] = True
 
 
-report = {"source": str(source), "readback_ok": False, "blender": bpy.app.version_string,
-          "scope": "structural readback only; not a delivery verdict", "meshes": [], "other_objects": []}
 try:
     (uv_input_readback if uv_input else structural_readback)(report)
 except Exception as exc:  # report, never hide
