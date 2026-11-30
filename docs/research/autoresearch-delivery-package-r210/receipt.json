@@ -1,0 +1,1349 @@
+{
+  "revision": "a55301dcf397bca7a28e9325c50604c81f41c3f2",
+  "base": "1adcb647776aed0a4f7cd9e5468eff6d08f072a2",
+  "inputs": {
+    "rejected": [
+      "1278-kpp1-package/sintez-v002/SM_Kpp_1.zip",
+      "3f4876addc766993fee18b8050518df4d7fb1241a9724bbe7986020c3193129b"
+    ],
+    "historical": [
+      "1278-kpp1-package/sintez-v003/SM_Kpp_1.zip",
+      "ce2465a70698e0b8ec01517f571e53451323b1fc3ca709fd07dd1ca90d0a8ea3"
+    ],
+    "accepted": [
+      "1609-kpp1-package-v004/draft-b25-r1/vpm/SM_Kpp_1.zip",
+      "d84d1df0adc2b80e35bc5c5eaecc47ea9fb5ec95553ac3756635848b12ce1bf9"
+    ],
+    "rejected_oracle": [
+      "1278-kpp1-package/sintez-v002/agr_check.json",
+      "83038546c75116525df0eee6dfc12eb96bec2763a39dc8477303bb0a555ef20f"
+    ],
+    "historical_oracle": [
+      "1278-kpp1-package/sintez-v003/agr_check.json",
+      "16d849ab6d4fc3704effefe5b799aeaf2cec1f765cc53cd2b7a6e01f844435c6"
+    ]
+  },
+  "candidate_zip_sha256": {
+    "rejected": "3f4876addc766993fee18b8050518df4d7fb1241a9724bbe7986020c3193129b",
+    "corrected": "8c79655d8fc6029541e7dffc26ff9a269c0df81bf71905970f70fcbc380eb973",
+    "historical": "ce2465a70698e0b8ec01517f571e53451323b1fc3ca709fd07dd1ca90d0a8ea3",
+    "accepted": "d84d1df0adc2b80e35bc5c5eaecc47ea9fb5ec95553ac3756635848b12ce1bf9",
+    "expanded": "2d19a8976f6d3e45a785213911db131bd10eb77f19157dfbd55c32435d97dc28",
+    "restored": "e4f3468b75779677e6e4990697239af2a9407212cfe71c5661afa90e53b721db",
+    "nonflat": "ad031fc474ecd6432d555330e57afe926e0bfc1b90d8d2d29393afc2f4dbdf3b"
+  },
+  "variant_facts": {
+    "changes": {
+      "corrected": {
+        "changed_count": 4,
+        "changed_png": {
+          "T_Kpp_1_Diffuse_1.1004.png": {
+            "sides": [
+              2048,
+              256
+            ],
+            "rgb": [
+              [
+                140,
+                143,
+                145
+              ],
+              [
+                140,
+                143,
+                145
+              ]
+            ],
+            "member_sha256": [
+              "00462d752b2407684cdf305c63e841587964408fe55bb323ca7a975f711a6944",
+              "514ddf0278221e02185ab28a3df30503c5e61fb6a949db02a0399aa54658503a"
+            ]
+          },
+          "T_Kpp_1_Diffuse_1.1005.png": {
+            "sides": [
+              2048,
+              256
+            ],
+            "rgb": [
+              [
+                246,
+                246,
+                246
+              ],
+              [
+                246,
+                246,
+                246
+              ]
+            ],
+            "member_sha256": [
+              "9f3c93c375733db611f7caf35eec533d10c9b3efba20414c45a46f9633dcd133",
+              "c0442dbf903e0235986ab40225df1f13939dc562aafdb64b433a8634cf998ca6"
+            ]
+          },
+          "T_Kpp_1_Diffuse_1.1006.png": {
+            "sides": [
+              2048,
+              256
+            ],
+            "rgb": [
+              [
+                150,
+                153,
+                146
+              ],
+              [
+                150,
+                153,
+                146
+              ]
+            ],
+            "member_sha256": [
+              "b862e362b2833b87bd5f8988fcaeb6ff3595c3f37b393890961ec33de70b2901",
+              "1f72f62a0d46131f111fc40ec13d3d3b4717f2c324710d642c8ac25ec52be9ad"
+            ]
+          },
+          "T_Kpp_1_Diffuse_1.1007.png": {
+            "sides": [
+              2048,
+              256
+            ],
+            "rgb": [
+              [
+                120,
+                122,
+                117
+              ],
+              [
+                120,
+                122,
+                117
+              ]
+            ],
+            "member_sha256": [
+              "ddf569812435a9a3f09a7c95e663573df80d30b1542a6fed5ae01aadbb035ead",
+              "900e17c9ce2ef75132e19ae99cb012af4bb147b3305641a0fc568e07d36c1228"
+            ]
+          }
+        },
+        "max_vertex_movement_m_from_fbx_byte_identity": 0
+      },
+      "expanded": {
+        "changed_count": 1,
+        "changed_png": {
+          "T_Kpp_1_Diffuse_1.1004.png": {
+            "sides": [
+              256,
+              2048
+            ],
+            "rgb": [
+              [
+                246,
+                246,
+                246
+              ],
+              [
+                246,
+                246,
+                246
+              ]
+            ],
+            "member_sha256": [
+              "5a24af09b5c0da12873e6f7cdc170acc6b7b339815ce470dfee5336a81925eda",
+              "6b1c820ee489506630062af1124c4d465b2da784b196bc286939b485dad0f502"
+            ]
+          }
+        },
+        "max_vertex_movement_m_from_fbx_byte_identity": 0
+      },
+      "restored": {
+        "changed_count": 1,
+        "changed_png": {
+          "T_Kpp_1_Diffuse_1.1004.png": {
+            "sides": [
+              2048,
+              256
+            ],
+            "rgb": [
+              [
+                246,
+                246,
+                246
+              ],
+              [
+                246,
+                246,
+                246
+              ]
+            ],
+            "member_sha256": [
+              "6b1c820ee489506630062af1124c4d465b2da784b196bc286939b485dad0f502",
+              "c0442dbf903e0235986ab40225df1f13939dc562aafdb64b433a8634cf998ca6"
+            ]
+          }
+        },
+        "max_vertex_movement_m_from_fbx_byte_identity": 0
+      },
+      "nonflat": {
+        "changed_count": 1,
+        "changed_png": {
+          "T_Kpp_1_Diffuse_1.1004.png": {
+            "sides": [
+              256,
+              256
+            ],
+            "rgb": [
+              [
+                246,
+                246,
+                246
+              ],
+              [
+                247,
+                246,
+                246
+              ]
+            ],
+            "member_sha256": [
+              "5a24af09b5c0da12873e6f7cdc170acc6b7b339815ce470dfee5336a81925eda",
+              "ee6fc30d73182860b696f1ef32d1370cabffd6b429a55c89ac9ebca48bbbdf6d"
+            ]
+          }
+        },
+        "max_vertex_movement_m_from_fbx_byte_identity": 0
+      }
+    },
+    "selected": "T_Kpp_1_Diffuse_1.1004.png",
+    "v003_tile_exact_decoded_match": {
+      "T_Kpp_1_Diffuse_1.1004.png": true,
+      "T_Kpp_1_Diffuse_1.1005.png": true,
+      "T_Kpp_1_Diffuse_1.1006.png": true,
+      "T_Kpp_1_Diffuse_1.1007.png": true
+    },
+    "trigger_counts": {
+      "rejected": 4,
+      "historical": 0,
+      "accepted": 0,
+      "expanded": 1,
+      "nonflat": 0
+    },
+    "not_exercised": [
+      "historical",
+      "accepted",
+      "nonflat"
+    ]
+  },
+  "runs": {
+    "rejected": [
+      {
+        "elapsed_s": 26.135,
+        "exit": 1,
+        "status": {
+          "V001": "not_run",
+          "V002": "pass",
+          "V003": "not_run",
+          "V004": "review",
+          "V005": "pass",
+          "V007": "pass"
+        },
+        "findings": {
+          "V001": [
+            {
+              "name": "build manifest",
+              "status": "not_run",
+              "evidence": "SM_Kpp_1.build.json",
+              "observed": "no build manifest SM_Kpp_1.build.json beside the package: delivery set consistency not proven (agr build-manifest build)"
+            }
+          ],
+          "V002": [],
+          "V003": [
+            {
+              "name": "master quads",
+              "status": "not_run",
+              "evidence": "DER-03",
+              "observed": "quad work FBX not given (--master)"
+            }
+          ],
+          "V004": [
+            {
+              "name": "co-directional clearance",
+              "status": "review",
+              "evidence": "SM_Kpp_1.fbx",
+              "observed": "SM_Kpp_1.fbx: 106749 co-directional overlapping pairs: 0 < 5 mm, 132 in band, 106617 > 20 mm; distance mm min/median/max 9.5998/7492.0008/31170.3993; histogram {'0-1': 0, '1-5': 0, '5-10': 3, '10-20': 129, '20-50': 115, '50-100': 2616, '100-1000': 7524, '1000+': 96362}; worst: ['SM_Kpp_1_Main#12134/SM_Kpp_1_Main#28204 d=31170.4 mm', 'SM_Kpp_1_Main#4162/SM_Kpp_1_Main#12134 d=31170.4 mm', 'SM_Kpp_1_Main#4162/SM_Kpp_1_Main#28077 d=31170.4 mm', 'SM_Kpp_1_Main#12134/SM_Kpp_1_Main#28205 d=31170.4 mm', 'SM_Kpp_1_Main#4162/SM_Kpp_1_Main#12103 d=30920.4 mm']"
+            }
+          ],
+          "V005": [],
+          "V007": []
+        },
+        "fail_count": 0,
+        "report_sha256": "806eacca03000a4a5ffa4e37d5b7a4b0ad5bd8ecb064dbbc32d9675b7eec18b4"
+      },
+      {
+        "elapsed_s": 28.162,
+        "exit": 1,
+        "status": {
+          "V001": "not_run",
+          "V002": "pass",
+          "V003": "not_run",
+          "V004": "review",
+          "V005": "pass",
+          "V007": "pass"
+        },
+        "findings": {
+          "V001": [
+            {
+              "name": "build manifest",
+              "status": "not_run",
+              "evidence": "SM_Kpp_1.build.json",
+              "observed": "no build manifest SM_Kpp_1.build.json beside the package: delivery set consistency not proven (agr build-manifest build)"
+            }
+          ],
+          "V002": [],
+          "V003": [
+            {
+              "name": "master quads",
+              "status": "not_run",
+              "evidence": "DER-03",
+              "observed": "quad work FBX not given (--master)"
+            }
+          ],
+          "V004": [
+            {
+              "name": "co-directional clearance",
+              "status": "review",
+              "evidence": "SM_Kpp_1.fbx",
+              "observed": "SM_Kpp_1.fbx: 106749 co-directional overlapping pairs: 0 < 5 mm, 132 in band, 106617 > 20 mm; distance mm min/median/max 9.5998/7492.0008/31170.3993; histogram {'0-1': 0, '1-5': 0, '5-10': 3, '10-20': 129, '20-50': 115, '50-100': 2616, '100-1000': 7524, '1000+': 96362}; worst: ['SM_Kpp_1_Main#12134/SM_Kpp_1_Main#28204 d=31170.4 mm', 'SM_Kpp_1_Main#4162/SM_Kpp_1_Main#12134 d=31170.4 mm', 'SM_Kpp_1_Main#4162/SM_Kpp_1_Main#28077 d=31170.4 mm', 'SM_Kpp_1_Main#12134/SM_Kpp_1_Main#28205 d=31170.4 mm', 'SM_Kpp_1_Main#4162/SM_Kpp_1_Main#12103 d=30920.4 mm']"
+            }
+          ],
+          "V005": [],
+          "V007": []
+        },
+        "fail_count": 0,
+        "report_sha256": "806eacca03000a4a5ffa4e37d5b7a4b0ad5bd8ecb064dbbc32d9675b7eec18b4"
+      },
+      {
+        "elapsed_s": 35.741,
+        "exit": 1,
+        "status": {
+          "V001": "not_run",
+          "V002": "pass",
+          "V003": "not_run",
+          "V004": "review",
+          "V005": "pass",
+          "V007": "pass"
+        },
+        "findings": {
+          "V001": [
+            {
+              "name": "build manifest",
+              "status": "not_run",
+              "evidence": "SM_Kpp_1.build.json",
+              "observed": "no build manifest SM_Kpp_1.build.json beside the package: delivery set consistency not proven (agr build-manifest build)"
+            }
+          ],
+          "V002": [],
+          "V003": [
+            {
+              "name": "master quads",
+              "status": "not_run",
+              "evidence": "DER-03",
+              "observed": "quad work FBX not given (--master)"
+            }
+          ],
+          "V004": [
+            {
+              "name": "co-directional clearance",
+              "status": "review",
+              "evidence": "SM_Kpp_1.fbx",
+              "observed": "SM_Kpp_1.fbx: 106749 co-directional overlapping pairs: 0 < 5 mm, 132 in band, 106617 > 20 mm; distance mm min/median/max 9.5998/7492.0008/31170.3993; histogram {'0-1': 0, '1-5': 0, '5-10': 3, '10-20': 129, '20-50': 115, '50-100': 2616, '100-1000': 7524, '1000+': 96362}; worst: ['SM_Kpp_1_Main#12134/SM_Kpp_1_Main#28204 d=31170.4 mm', 'SM_Kpp_1_Main#4162/SM_Kpp_1_Main#12134 d=31170.4 mm', 'SM_Kpp_1_Main#4162/SM_Kpp_1_Main#28077 d=31170.4 mm', 'SM_Kpp_1_Main#12134/SM_Kpp_1_Main#28205 d=31170.4 mm', 'SM_Kpp_1_Main#4162/SM_Kpp_1_Main#12103 d=30920.4 mm']"
+            }
+          ],
+          "V005": [],
+          "V007": []
+        },
+        "fail_count": 0,
+        "report_sha256": "806eacca03000a4a5ffa4e37d5b7a4b0ad5bd8ecb064dbbc32d9675b7eec18b4"
+      }
+    ],
+    "corrected": [
+      {
+        "elapsed_s": 25.225,
+        "exit": 1,
+        "status": {
+          "V001": "not_run",
+          "V002": "pass",
+          "V003": "not_run",
+          "V004": "review",
+          "V005": "pass",
+          "V007": "pass"
+        },
+        "findings": {
+          "V001": [
+            {
+              "name": "build manifest",
+              "status": "not_run",
+              "evidence": "SM_Kpp_1.build.json",
+              "observed": "no build manifest SM_Kpp_1.build.json beside the package: delivery set consistency not proven (agr build-manifest build)"
+            }
+          ],
+          "V002": [],
+          "V003": [
+            {
+              "name": "master quads",
+              "status": "not_run",
+              "evidence": "DER-03",
+              "observed": "quad work FBX not given (--master)"
+            }
+          ],
+          "V004": [
+            {
+              "name": "co-directional clearance",
+              "status": "review",
+              "evidence": "SM_Kpp_1.fbx",
+              "observed": "SM_Kpp_1.fbx: 106749 co-directional overlapping pairs: 0 < 5 mm, 132 in band, 106617 > 20 mm; distance mm min/median/max 9.5998/7492.0008/31170.3993; histogram {'0-1': 0, '1-5': 0, '5-10': 3, '10-20': 129, '20-50': 115, '50-100': 2616, '100-1000': 7524, '1000+': 96362}; worst: ['SM_Kpp_1_Main#12134/SM_Kpp_1_Main#28204 d=31170.4 mm', 'SM_Kpp_1_Main#4162/SM_Kpp_1_Main#12134 d=31170.4 mm', 'SM_Kpp_1_Main#4162/SM_Kpp_1_Main#28077 d=31170.4 mm', 'SM_Kpp_1_Main#12134/SM_Kpp_1_Main#28205 d=31170.4 mm', 'SM_Kpp_1_Main#4162/SM_Kpp_1_Main#12103 d=30920.4 mm']"
+            }
+          ],
+          "V005": [],
+          "V007": []
+        },
+        "fail_count": 0,
+        "report_sha256": "60bcf81c1704aad414ba01210f0517d62b80357dd4815ff4e5dcdeb793ef8bdc"
+      },
+      {
+        "elapsed_s": 32.733,
+        "exit": 1,
+        "status": {
+          "V001": "not_run",
+          "V002": "pass",
+          "V003": "not_run",
+          "V004": "review",
+          "V005": "pass",
+          "V007": "pass"
+        },
+        "findings": {
+          "V001": [
+            {
+              "name": "build manifest",
+              "status": "not_run",
+              "evidence": "SM_Kpp_1.build.json",
+              "observed": "no build manifest SM_Kpp_1.build.json beside the package: delivery set consistency not proven (agr build-manifest build)"
+            }
+          ],
+          "V002": [],
+          "V003": [
+            {
+              "name": "master quads",
+              "status": "not_run",
+              "evidence": "DER-03",
+              "observed": "quad work FBX not given (--master)"
+            }
+          ],
+          "V004": [
+            {
+              "name": "co-directional clearance",
+              "status": "review",
+              "evidence": "SM_Kpp_1.fbx",
+              "observed": "SM_Kpp_1.fbx: 106749 co-directional overlapping pairs: 0 < 5 mm, 132 in band, 106617 > 20 mm; distance mm min/median/max 9.5998/7492.0008/31170.3993; histogram {'0-1': 0, '1-5': 0, '5-10': 3, '10-20': 129, '20-50': 115, '50-100': 2616, '100-1000': 7524, '1000+': 96362}; worst: ['SM_Kpp_1_Main#12134/SM_Kpp_1_Main#28204 d=31170.4 mm', 'SM_Kpp_1_Main#4162/SM_Kpp_1_Main#12134 d=31170.4 mm', 'SM_Kpp_1_Main#4162/SM_Kpp_1_Main#28077 d=31170.4 mm', 'SM_Kpp_1_Main#12134/SM_Kpp_1_Main#28205 d=31170.4 mm', 'SM_Kpp_1_Main#4162/SM_Kpp_1_Main#12103 d=30920.4 mm']"
+            }
+          ],
+          "V005": [],
+          "V007": []
+        },
+        "fail_count": 0,
+        "report_sha256": "60bcf81c1704aad414ba01210f0517d62b80357dd4815ff4e5dcdeb793ef8bdc"
+      },
+      {
+        "elapsed_s": 22.243,
+        "exit": 1,
+        "status": {
+          "V001": "not_run",
+          "V002": "pass",
+          "V003": "not_run",
+          "V004": "review",
+          "V005": "pass",
+          "V007": "pass"
+        },
+        "findings": {
+          "V001": [
+            {
+              "name": "build manifest",
+              "status": "not_run",
+              "evidence": "SM_Kpp_1.build.json",
+              "observed": "no build manifest SM_Kpp_1.build.json beside the package: delivery set consistency not proven (agr build-manifest build)"
+            }
+          ],
+          "V002": [],
+          "V003": [
+            {
+              "name": "master quads",
+              "status": "not_run",
+              "evidence": "DER-03",
+              "observed": "quad work FBX not given (--master)"
+            }
+          ],
+          "V004": [
+            {
+              "name": "co-directional clearance",
+              "status": "review",
+              "evidence": "SM_Kpp_1.fbx",
+              "observed": "SM_Kpp_1.fbx: 106749 co-directional overlapping pairs: 0 < 5 mm, 132 in band, 106617 > 20 mm; distance mm min/median/max 9.5998/7492.0008/31170.3993; histogram {'0-1': 0, '1-5': 0, '5-10': 3, '10-20': 129, '20-50': 115, '50-100': 2616, '100-1000': 7524, '1000+': 96362}; worst: ['SM_Kpp_1_Main#12134/SM_Kpp_1_Main#28204 d=31170.4 mm', 'SM_Kpp_1_Main#4162/SM_Kpp_1_Main#12134 d=31170.4 mm', 'SM_Kpp_1_Main#4162/SM_Kpp_1_Main#28077 d=31170.4 mm', 'SM_Kpp_1_Main#12134/SM_Kpp_1_Main#28205 d=31170.4 mm', 'SM_Kpp_1_Main#4162/SM_Kpp_1_Main#12103 d=30920.4 mm']"
+            }
+          ],
+          "V005": [],
+          "V007": []
+        },
+        "fail_count": 0,
+        "report_sha256": "60bcf81c1704aad414ba01210f0517d62b80357dd4815ff4e5dcdeb793ef8bdc"
+      }
+    ],
+    "historical": [
+      {
+        "elapsed_s": 26.533,
+        "exit": 1,
+        "status": {
+          "V001": "not_run",
+          "V002": "pass",
+          "V003": "not_run",
+          "V004": "review",
+          "V005": "pass",
+          "V007": "pass"
+        },
+        "findings": {
+          "V001": [
+            {
+              "name": "build manifest",
+              "status": "not_run",
+              "evidence": "SM_Kpp_1.build.json",
+              "observed": "no build manifest SM_Kpp_1.build.json beside the package: delivery set consistency not proven (agr build-manifest build)"
+            }
+          ],
+          "V002": [],
+          "V003": [
+            {
+              "name": "master quads",
+              "status": "not_run",
+              "evidence": "DER-03",
+              "observed": "quad work FBX not given (--master)"
+            }
+          ],
+          "V004": [
+            {
+              "name": "co-directional clearance",
+              "status": "review",
+              "evidence": "SM_Kpp_1.fbx",
+              "observed": "SM_Kpp_1.fbx: 106749 co-directional overlapping pairs: 0 < 5 mm, 132 in band, 106617 > 20 mm; distance mm min/median/max 9.5998/7492.0008/31170.3993; histogram {'0-1': 0, '1-5': 0, '5-10': 3, '10-20': 129, '20-50': 115, '50-100': 2616, '100-1000': 7524, '1000+': 96362}; worst: ['SM_Kpp_1_Main#12134/SM_Kpp_1_Main#28204 d=31170.4 mm', 'SM_Kpp_1_Main#4162/SM_Kpp_1_Main#12134 d=31170.4 mm', 'SM_Kpp_1_Main#4162/SM_Kpp_1_Main#28077 d=31170.4 mm', 'SM_Kpp_1_Main#12134/SM_Kpp_1_Main#28205 d=31170.4 mm', 'SM_Kpp_1_Main#4162/SM_Kpp_1_Main#12103 d=30920.4 mm']"
+            }
+          ],
+          "V005": [],
+          "V007": []
+        },
+        "fail_count": 0,
+        "report_sha256": "4fa4b976963ab19b1646efa3bf675addec2a6721e95b209ede93f6b269e7f884"
+      },
+      {
+        "elapsed_s": 35.695,
+        "exit": 1,
+        "status": {
+          "V001": "not_run",
+          "V002": "pass",
+          "V003": "not_run",
+          "V004": "review",
+          "V005": "pass",
+          "V007": "pass"
+        },
+        "findings": {
+          "V001": [
+            {
+              "name": "build manifest",
+              "status": "not_run",
+              "evidence": "SM_Kpp_1.build.json",
+              "observed": "no build manifest SM_Kpp_1.build.json beside the package: delivery set consistency not proven (agr build-manifest build)"
+            }
+          ],
+          "V002": [],
+          "V003": [
+            {
+              "name": "master quads",
+              "status": "not_run",
+              "evidence": "DER-03",
+              "observed": "quad work FBX not given (--master)"
+            }
+          ],
+          "V004": [
+            {
+              "name": "co-directional clearance",
+              "status": "review",
+              "evidence": "SM_Kpp_1.fbx",
+              "observed": "SM_Kpp_1.fbx: 106749 co-directional overlapping pairs: 0 < 5 mm, 132 in band, 106617 > 20 mm; distance mm min/median/max 9.5998/7492.0008/31170.3993; histogram {'0-1': 0, '1-5': 0, '5-10': 3, '10-20': 129, '20-50': 115, '50-100': 2616, '100-1000': 7524, '1000+': 96362}; worst: ['SM_Kpp_1_Main#12134/SM_Kpp_1_Main#28204 d=31170.4 mm', 'SM_Kpp_1_Main#4162/SM_Kpp_1_Main#12134 d=31170.4 mm', 'SM_Kpp_1_Main#4162/SM_Kpp_1_Main#28077 d=31170.4 mm', 'SM_Kpp_1_Main#12134/SM_Kpp_1_Main#28205 d=31170.4 mm', 'SM_Kpp_1_Main#4162/SM_Kpp_1_Main#12103 d=30920.4 mm']"
+            }
+          ],
+          "V005": [],
+          "V007": []
+        },
+        "fail_count": 0,
+        "report_sha256": "4fa4b976963ab19b1646efa3bf675addec2a6721e95b209ede93f6b269e7f884"
+      },
+      {
+        "elapsed_s": 23.468,
+        "exit": 1,
+        "status": {
+          "V001": "not_run",
+          "V002": "pass",
+          "V003": "not_run",
+          "V004": "review",
+          "V005": "pass",
+          "V007": "pass"
+        },
+        "findings": {
+          "V001": [
+            {
+              "name": "build manifest",
+              "status": "not_run",
+              "evidence": "SM_Kpp_1.build.json",
+              "observed": "no build manifest SM_Kpp_1.build.json beside the package: delivery set consistency not proven (agr build-manifest build)"
+            }
+          ],
+          "V002": [],
+          "V003": [
+            {
+              "name": "master quads",
+              "status": "not_run",
+              "evidence": "DER-03",
+              "observed": "quad work FBX not given (--master)"
+            }
+          ],
+          "V004": [
+            {
+              "name": "co-directional clearance",
+              "status": "review",
+              "evidence": "SM_Kpp_1.fbx",
+              "observed": "SM_Kpp_1.fbx: 106749 co-directional overlapping pairs: 0 < 5 mm, 132 in band, 106617 > 20 mm; distance mm min/median/max 9.5998/7492.0008/31170.3993; histogram {'0-1': 0, '1-5': 0, '5-10': 3, '10-20': 129, '20-50': 115, '50-100': 2616, '100-1000': 7524, '1000+': 96362}; worst: ['SM_Kpp_1_Main#12134/SM_Kpp_1_Main#28204 d=31170.4 mm', 'SM_Kpp_1_Main#4162/SM_Kpp_1_Main#12134 d=31170.4 mm', 'SM_Kpp_1_Main#4162/SM_Kpp_1_Main#28077 d=31170.4 mm', 'SM_Kpp_1_Main#12134/SM_Kpp_1_Main#28205 d=31170.4 mm', 'SM_Kpp_1_Main#4162/SM_Kpp_1_Main#12103 d=30920.4 mm']"
+            }
+          ],
+          "V005": [],
+          "V007": []
+        },
+        "fail_count": 0,
+        "report_sha256": "4fa4b976963ab19b1646efa3bf675addec2a6721e95b209ede93f6b269e7f884"
+      }
+    ],
+    "accepted": [
+      {
+        "elapsed_s": 18.968,
+        "exit": 1,
+        "status": {
+          "V001": "fail",
+          "V002": "pass",
+          "V003": "not_run",
+          "V004": "review",
+          "V005": "pass",
+          "V007": "review"
+        },
+        "findings": {
+          "V001": [
+            {
+              "name": "GeoJSON",
+              "status": "fail",
+              "evidence": "",
+              "observed": "none"
+            },
+            {
+              "name": "build manifest",
+              "status": "not_run",
+              "evidence": "SM_Kpp_1.build.json",
+              "observed": "no build manifest SM_Kpp_1.build.json beside the package: delivery set consistency not proven (agr build-manifest build)"
+            }
+          ],
+          "V002": [],
+          "V003": [
+            {
+              "name": "master quads",
+              "status": "not_run",
+              "evidence": "DER-03",
+              "observed": "quad work FBX not given (--master)"
+            }
+          ],
+          "V004": [
+            {
+              "name": "co-directional clearance",
+              "status": "review",
+              "evidence": "SM_Kpp_1.fbx",
+              "observed": "SM_Kpp_1.fbx: 52049 co-directional overlapping pairs: 0 < 5 mm, 268 in band, 51781 > 20 mm; distance mm min/median/max 20/7835.0003/27959.9991; histogram {'0-1': 0, '1-5': 0, '5-10': 0, '10-20': 268, '20-50': 136, '50-100': 372, '100-1000': 5171, '1000+': 46102}; worst: ['SM_Kpp_1_Main#554/SM_Kpp_1_Main#12796 d=27960.0 mm', 'SM_Kpp_1_Main#554/SM_Kpp_1_Main#12804 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1514 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1518 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1522 d=27960.0 mm']"
+            }
+          ],
+          "V005": [],
+          "V007": [
+            {
+              "name": "DirectX normal",
+              "status": "review",
+              "evidence": "T_Kpp_1_Normal_1.1001.png",
+              "observed": "T_Kpp_1_Normal_1.1001.png: convention undecidable, correlation -0.00"
+            }
+          ]
+        },
+        "fail_count": 1,
+        "report_sha256": "43fa13fc24becd4d99dea5e44b0b182800a636437db1371d67524346174f82ca"
+      },
+      {
+        "elapsed_s": 27.818,
+        "exit": 1,
+        "status": {
+          "V001": "fail",
+          "V002": "pass",
+          "V003": "not_run",
+          "V004": "review",
+          "V005": "pass",
+          "V007": "review"
+        },
+        "findings": {
+          "V001": [
+            {
+              "name": "GeoJSON",
+              "status": "fail",
+              "evidence": "",
+              "observed": "none"
+            },
+            {
+              "name": "build manifest",
+              "status": "not_run",
+              "evidence": "SM_Kpp_1.build.json",
+              "observed": "no build manifest SM_Kpp_1.build.json beside the package: delivery set consistency not proven (agr build-manifest build)"
+            }
+          ],
+          "V002": [],
+          "V003": [
+            {
+              "name": "master quads",
+              "status": "not_run",
+              "evidence": "DER-03",
+              "observed": "quad work FBX not given (--master)"
+            }
+          ],
+          "V004": [
+            {
+              "name": "co-directional clearance",
+              "status": "review",
+              "evidence": "SM_Kpp_1.fbx",
+              "observed": "SM_Kpp_1.fbx: 52049 co-directional overlapping pairs: 0 < 5 mm, 268 in band, 51781 > 20 mm; distance mm min/median/max 20/7835.0003/27959.9991; histogram {'0-1': 0, '1-5': 0, '5-10': 0, '10-20': 268, '20-50': 136, '50-100': 372, '100-1000': 5171, '1000+': 46102}; worst: ['SM_Kpp_1_Main#554/SM_Kpp_1_Main#12796 d=27960.0 mm', 'SM_Kpp_1_Main#554/SM_Kpp_1_Main#12804 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1514 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1518 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1522 d=27960.0 mm']"
+            }
+          ],
+          "V005": [],
+          "V007": [
+            {
+              "name": "DirectX normal",
+              "status": "review",
+              "evidence": "T_Kpp_1_Normal_1.1001.png",
+              "observed": "T_Kpp_1_Normal_1.1001.png: convention undecidable, correlation -0.00"
+            }
+          ]
+        },
+        "fail_count": 1,
+        "report_sha256": "43fa13fc24becd4d99dea5e44b0b182800a636437db1371d67524346174f82ca"
+      },
+      {
+        "elapsed_s": 18.788,
+        "exit": 1,
+        "status": {
+          "V001": "fail",
+          "V002": "pass",
+          "V003": "not_run",
+          "V004": "review",
+          "V005": "pass",
+          "V007": "review"
+        },
+        "findings": {
+          "V001": [
+            {
+              "name": "GeoJSON",
+              "status": "fail",
+              "evidence": "",
+              "observed": "none"
+            },
+            {
+              "name": "build manifest",
+              "status": "not_run",
+              "evidence": "SM_Kpp_1.build.json",
+              "observed": "no build manifest SM_Kpp_1.build.json beside the package: delivery set consistency not proven (agr build-manifest build)"
+            }
+          ],
+          "V002": [],
+          "V003": [
+            {
+              "name": "master quads",
+              "status": "not_run",
+              "evidence": "DER-03",
+              "observed": "quad work FBX not given (--master)"
+            }
+          ],
+          "V004": [
+            {
+              "name": "co-directional clearance",
+              "status": "review",
+              "evidence": "SM_Kpp_1.fbx",
+              "observed": "SM_Kpp_1.fbx: 52049 co-directional overlapping pairs: 0 < 5 mm, 268 in band, 51781 > 20 mm; distance mm min/median/max 20/7835.0003/27959.9991; histogram {'0-1': 0, '1-5': 0, '5-10': 0, '10-20': 268, '20-50': 136, '50-100': 372, '100-1000': 5171, '1000+': 46102}; worst: ['SM_Kpp_1_Main#554/SM_Kpp_1_Main#12796 d=27960.0 mm', 'SM_Kpp_1_Main#554/SM_Kpp_1_Main#12804 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1514 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1518 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1522 d=27960.0 mm']"
+            }
+          ],
+          "V005": [],
+          "V007": [
+            {
+              "name": "DirectX normal",
+              "status": "review",
+              "evidence": "T_Kpp_1_Normal_1.1001.png",
+              "observed": "T_Kpp_1_Normal_1.1001.png: convention undecidable, correlation -0.00"
+            }
+          ]
+        },
+        "fail_count": 1,
+        "report_sha256": "43fa13fc24becd4d99dea5e44b0b182800a636437db1371d67524346174f82ca"
+      }
+    ],
+    "expanded": [
+      {
+        "elapsed_s": 23.383,
+        "exit": 1,
+        "status": {
+          "V001": "fail",
+          "V002": "pass",
+          "V003": "not_run",
+          "V004": "review",
+          "V005": "pass",
+          "V007": "review"
+        },
+        "findings": {
+          "V001": [
+            {
+              "name": "GeoJSON",
+              "status": "fail",
+              "evidence": "",
+              "observed": "none"
+            },
+            {
+              "name": "build manifest",
+              "status": "not_run",
+              "evidence": "SM_Kpp_1.build.json",
+              "observed": "no build manifest SM_Kpp_1.build.json beside the package: delivery set consistency not proven (agr build-manifest build)"
+            }
+          ],
+          "V002": [],
+          "V003": [
+            {
+              "name": "master quads",
+              "status": "not_run",
+              "evidence": "DER-03",
+              "observed": "quad work FBX not given (--master)"
+            }
+          ],
+          "V004": [
+            {
+              "name": "co-directional clearance",
+              "status": "review",
+              "evidence": "SM_Kpp_1.fbx",
+              "observed": "SM_Kpp_1.fbx: 52049 co-directional overlapping pairs: 0 < 5 mm, 268 in band, 51781 > 20 mm; distance mm min/median/max 20/7835.0003/27959.9991; histogram {'0-1': 0, '1-5': 0, '5-10': 0, '10-20': 268, '20-50': 136, '50-100': 372, '100-1000': 5171, '1000+': 46102}; worst: ['SM_Kpp_1_Main#554/SM_Kpp_1_Main#12796 d=27960.0 mm', 'SM_Kpp_1_Main#554/SM_Kpp_1_Main#12804 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1514 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1518 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1522 d=27960.0 mm']"
+            }
+          ],
+          "V005": [],
+          "V007": [
+            {
+              "name": "DirectX normal",
+              "status": "review",
+              "evidence": "T_Kpp_1_Normal_1.1001.png",
+              "observed": "T_Kpp_1_Normal_1.1001.png: convention undecidable, correlation -0.00"
+            }
+          ]
+        },
+        "fail_count": 1,
+        "report_sha256": "4ad9f8db96b26adad971b40fedd18a6c2a481459647d82b004087dfb51cb2c7a"
+      },
+      {
+        "elapsed_s": 28.704,
+        "exit": 1,
+        "status": {
+          "V001": "fail",
+          "V002": "pass",
+          "V003": "not_run",
+          "V004": "review",
+          "V005": "pass",
+          "V007": "review"
+        },
+        "findings": {
+          "V001": [
+            {
+              "name": "GeoJSON",
+              "status": "fail",
+              "evidence": "",
+              "observed": "none"
+            },
+            {
+              "name": "build manifest",
+              "status": "not_run",
+              "evidence": "SM_Kpp_1.build.json",
+              "observed": "no build manifest SM_Kpp_1.build.json beside the package: delivery set consistency not proven (agr build-manifest build)"
+            }
+          ],
+          "V002": [],
+          "V003": [
+            {
+              "name": "master quads",
+              "status": "not_run",
+              "evidence": "DER-03",
+              "observed": "quad work FBX not given (--master)"
+            }
+          ],
+          "V004": [
+            {
+              "name": "co-directional clearance",
+              "status": "review",
+              "evidence": "SM_Kpp_1.fbx",
+              "observed": "SM_Kpp_1.fbx: 52049 co-directional overlapping pairs: 0 < 5 mm, 268 in band, 51781 > 20 mm; distance mm min/median/max 20/7835.0003/27959.9991; histogram {'0-1': 0, '1-5': 0, '5-10': 0, '10-20': 268, '20-50': 136, '50-100': 372, '100-1000': 5171, '1000+': 46102}; worst: ['SM_Kpp_1_Main#554/SM_Kpp_1_Main#12796 d=27960.0 mm', 'SM_Kpp_1_Main#554/SM_Kpp_1_Main#12804 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1514 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1518 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1522 d=27960.0 mm']"
+            }
+          ],
+          "V005": [],
+          "V007": [
+            {
+              "name": "DirectX normal",
+              "status": "review",
+              "evidence": "T_Kpp_1_Normal_1.1001.png",
+              "observed": "T_Kpp_1_Normal_1.1001.png: convention undecidable, correlation -0.00"
+            }
+          ]
+        },
+        "fail_count": 1,
+        "report_sha256": "4ad9f8db96b26adad971b40fedd18a6c2a481459647d82b004087dfb51cb2c7a"
+      },
+      {
+        "elapsed_s": 17.624,
+        "exit": 1,
+        "status": {
+          "V001": "fail",
+          "V002": "pass",
+          "V003": "not_run",
+          "V004": "review",
+          "V005": "pass",
+          "V007": "review"
+        },
+        "findings": {
+          "V001": [
+            {
+              "name": "GeoJSON",
+              "status": "fail",
+              "evidence": "",
+              "observed": "none"
+            },
+            {
+              "name": "build manifest",
+              "status": "not_run",
+              "evidence": "SM_Kpp_1.build.json",
+              "observed": "no build manifest SM_Kpp_1.build.json beside the package: delivery set consistency not proven (agr build-manifest build)"
+            }
+          ],
+          "V002": [],
+          "V003": [
+            {
+              "name": "master quads",
+              "status": "not_run",
+              "evidence": "DER-03",
+              "observed": "quad work FBX not given (--master)"
+            }
+          ],
+          "V004": [
+            {
+              "name": "co-directional clearance",
+              "status": "review",
+              "evidence": "SM_Kpp_1.fbx",
+              "observed": "SM_Kpp_1.fbx: 52049 co-directional overlapping pairs: 0 < 5 mm, 268 in band, 51781 > 20 mm; distance mm min/median/max 20/7835.0003/27959.9991; histogram {'0-1': 0, '1-5': 0, '5-10': 0, '10-20': 268, '20-50': 136, '50-100': 372, '100-1000': 5171, '1000+': 46102}; worst: ['SM_Kpp_1_Main#554/SM_Kpp_1_Main#12796 d=27960.0 mm', 'SM_Kpp_1_Main#554/SM_Kpp_1_Main#12804 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1514 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1518 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1522 d=27960.0 mm']"
+            }
+          ],
+          "V005": [],
+          "V007": [
+            {
+              "name": "DirectX normal",
+              "status": "review",
+              "evidence": "T_Kpp_1_Normal_1.1001.png",
+              "observed": "T_Kpp_1_Normal_1.1001.png: convention undecidable, correlation -0.00"
+            }
+          ]
+        },
+        "fail_count": 1,
+        "report_sha256": "4ad9f8db96b26adad971b40fedd18a6c2a481459647d82b004087dfb51cb2c7a"
+      }
+    ],
+    "restored": [
+      {
+        "elapsed_s": 24.161,
+        "exit": 1,
+        "status": {
+          "V001": "fail",
+          "V002": "pass",
+          "V003": "not_run",
+          "V004": "review",
+          "V005": "pass",
+          "V007": "review"
+        },
+        "findings": {
+          "V001": [
+            {
+              "name": "GeoJSON",
+              "status": "fail",
+              "evidence": "",
+              "observed": "none"
+            },
+            {
+              "name": "build manifest",
+              "status": "not_run",
+              "evidence": "SM_Kpp_1.build.json",
+              "observed": "no build manifest SM_Kpp_1.build.json beside the package: delivery set consistency not proven (agr build-manifest build)"
+            }
+          ],
+          "V002": [],
+          "V003": [
+            {
+              "name": "master quads",
+              "status": "not_run",
+              "evidence": "DER-03",
+              "observed": "quad work FBX not given (--master)"
+            }
+          ],
+          "V004": [
+            {
+              "name": "co-directional clearance",
+              "status": "review",
+              "evidence": "SM_Kpp_1.fbx",
+              "observed": "SM_Kpp_1.fbx: 52049 co-directional overlapping pairs: 0 < 5 mm, 268 in band, 51781 > 20 mm; distance mm min/median/max 20/7835.0003/27959.9991; histogram {'0-1': 0, '1-5': 0, '5-10': 0, '10-20': 268, '20-50': 136, '50-100': 372, '100-1000': 5171, '1000+': 46102}; worst: ['SM_Kpp_1_Main#554/SM_Kpp_1_Main#12796 d=27960.0 mm', 'SM_Kpp_1_Main#554/SM_Kpp_1_Main#12804 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1514 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1518 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1522 d=27960.0 mm']"
+            }
+          ],
+          "V005": [],
+          "V007": [
+            {
+              "name": "DirectX normal",
+              "status": "review",
+              "evidence": "T_Kpp_1_Normal_1.1001.png",
+              "observed": "T_Kpp_1_Normal_1.1001.png: convention undecidable, correlation -0.00"
+            }
+          ]
+        },
+        "fail_count": 1,
+        "report_sha256": "3a23f431cc9227e4e3388bbf57b04252a6225e557464fffcafcd10cf9914f3db"
+      },
+      {
+        "elapsed_s": 23.356,
+        "exit": 1,
+        "status": {
+          "V001": "fail",
+          "V002": "pass",
+          "V003": "not_run",
+          "V004": "review",
+          "V005": "pass",
+          "V007": "review"
+        },
+        "findings": {
+          "V001": [
+            {
+              "name": "GeoJSON",
+              "status": "fail",
+              "evidence": "",
+              "observed": "none"
+            },
+            {
+              "name": "build manifest",
+              "status": "not_run",
+              "evidence": "SM_Kpp_1.build.json",
+              "observed": "no build manifest SM_Kpp_1.build.json beside the package: delivery set consistency not proven (agr build-manifest build)"
+            }
+          ],
+          "V002": [],
+          "V003": [
+            {
+              "name": "master quads",
+              "status": "not_run",
+              "evidence": "DER-03",
+              "observed": "quad work FBX not given (--master)"
+            }
+          ],
+          "V004": [
+            {
+              "name": "co-directional clearance",
+              "status": "review",
+              "evidence": "SM_Kpp_1.fbx",
+              "observed": "SM_Kpp_1.fbx: 52049 co-directional overlapping pairs: 0 < 5 mm, 268 in band, 51781 > 20 mm; distance mm min/median/max 20/7835.0003/27959.9991; histogram {'0-1': 0, '1-5': 0, '5-10': 0, '10-20': 268, '20-50': 136, '50-100': 372, '100-1000': 5171, '1000+': 46102}; worst: ['SM_Kpp_1_Main#554/SM_Kpp_1_Main#12796 d=27960.0 mm', 'SM_Kpp_1_Main#554/SM_Kpp_1_Main#12804 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1514 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1518 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1522 d=27960.0 mm']"
+            }
+          ],
+          "V005": [],
+          "V007": [
+            {
+              "name": "DirectX normal",
+              "status": "review",
+              "evidence": "T_Kpp_1_Normal_1.1001.png",
+              "observed": "T_Kpp_1_Normal_1.1001.png: convention undecidable, correlation -0.00"
+            }
+          ]
+        },
+        "fail_count": 1,
+        "report_sha256": "3a23f431cc9227e4e3388bbf57b04252a6225e557464fffcafcd10cf9914f3db"
+      },
+      {
+        "elapsed_s": 16.061,
+        "exit": 1,
+        "status": {
+          "V001": "fail",
+          "V002": "pass",
+          "V003": "not_run",
+          "V004": "review",
+          "V005": "pass",
+          "V007": "review"
+        },
+        "findings": {
+          "V001": [
+            {
+              "name": "GeoJSON",
+              "status": "fail",
+              "evidence": "",
+              "observed": "none"
+            },
+            {
+              "name": "build manifest",
+              "status": "not_run",
+              "evidence": "SM_Kpp_1.build.json",
+              "observed": "no build manifest SM_Kpp_1.build.json beside the package: delivery set consistency not proven (agr build-manifest build)"
+            }
+          ],
+          "V002": [],
+          "V003": [
+            {
+              "name": "master quads",
+              "status": "not_run",
+              "evidence": "DER-03",
+              "observed": "quad work FBX not given (--master)"
+            }
+          ],
+          "V004": [
+            {
+              "name": "co-directional clearance",
+              "status": "review",
+              "evidence": "SM_Kpp_1.fbx",
+              "observed": "SM_Kpp_1.fbx: 52049 co-directional overlapping pairs: 0 < 5 mm, 268 in band, 51781 > 20 mm; distance mm min/median/max 20/7835.0003/27959.9991; histogram {'0-1': 0, '1-5': 0, '5-10': 0, '10-20': 268, '20-50': 136, '50-100': 372, '100-1000': 5171, '1000+': 46102}; worst: ['SM_Kpp_1_Main#554/SM_Kpp_1_Main#12796 d=27960.0 mm', 'SM_Kpp_1_Main#554/SM_Kpp_1_Main#12804 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1514 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1518 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1522 d=27960.0 mm']"
+            }
+          ],
+          "V005": [],
+          "V007": [
+            {
+              "name": "DirectX normal",
+              "status": "review",
+              "evidence": "T_Kpp_1_Normal_1.1001.png",
+              "observed": "T_Kpp_1_Normal_1.1001.png: convention undecidable, correlation -0.00"
+            }
+          ]
+        },
+        "fail_count": 1,
+        "report_sha256": "3a23f431cc9227e4e3388bbf57b04252a6225e557464fffcafcd10cf9914f3db"
+      }
+    ],
+    "nonflat": [
+      {
+        "elapsed_s": 25.544,
+        "exit": 1,
+        "status": {
+          "V001": "fail",
+          "V002": "pass",
+          "V003": "not_run",
+          "V004": "review",
+          "V005": "pass",
+          "V007": "fail"
+        },
+        "findings": {
+          "V001": [
+            {
+              "name": "GeoJSON",
+              "status": "fail",
+              "evidence": "",
+              "observed": "none"
+            },
+            {
+              "name": "build manifest",
+              "status": "not_run",
+              "evidence": "SM_Kpp_1.build.json",
+              "observed": "no build manifest SM_Kpp_1.build.json beside the package: delivery set consistency not proven (agr build-manifest build)"
+            }
+          ],
+          "V002": [],
+          "V003": [
+            {
+              "name": "master quads",
+              "status": "not_run",
+              "evidence": "DER-03",
+              "observed": "quad work FBX not given (--master)"
+            }
+          ],
+          "V004": [
+            {
+              "name": "co-directional clearance",
+              "status": "review",
+              "evidence": "SM_Kpp_1.fbx",
+              "observed": "SM_Kpp_1.fbx: 52049 co-directional overlapping pairs: 0 < 5 mm, 268 in band, 51781 > 20 mm; distance mm min/median/max 20/7835.0003/27959.9991; histogram {'0-1': 0, '1-5': 0, '5-10': 0, '10-20': 268, '20-50': 136, '50-100': 372, '100-1000': 5171, '1000+': 46102}; worst: ['SM_Kpp_1_Main#554/SM_Kpp_1_Main#12796 d=27960.0 mm', 'SM_Kpp_1_Main#554/SM_Kpp_1_Main#12804 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1514 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1518 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1522 d=27960.0 mm']"
+            }
+          ],
+          "V005": [],
+          "V007": [
+            {
+              "name": "flat placeholder",
+              "status": "fail",
+              "evidence": "T_Kpp_1_Diffuse_1.1004.png",
+              "observed": "T_Kpp_1_Diffuse_1.1004.png: alpha or more than one colour"
+            },
+            {
+              "name": "DirectX normal",
+              "status": "review",
+              "evidence": "T_Kpp_1_Normal_1.1001.png",
+              "observed": "T_Kpp_1_Normal_1.1001.png: convention undecidable, correlation -0.00"
+            }
+          ]
+        },
+        "fail_count": 2,
+        "report_sha256": "d4711c3f77007e534122e2c198fcf1144818ac68c1884dd927801dd25bef58b3"
+      },
+      {
+        "elapsed_s": 24.895,
+        "exit": 1,
+        "status": {
+          "V001": "fail",
+          "V002": "pass",
+          "V003": "not_run",
+          "V004": "review",
+          "V005": "pass",
+          "V007": "fail"
+        },
+        "findings": {
+          "V001": [
+            {
+              "name": "GeoJSON",
+              "status": "fail",
+              "evidence": "",
+              "observed": "none"
+            },
+            {
+              "name": "build manifest",
+              "status": "not_run",
+              "evidence": "SM_Kpp_1.build.json",
+              "observed": "no build manifest SM_Kpp_1.build.json beside the package: delivery set consistency not proven (agr build-manifest build)"
+            }
+          ],
+          "V002": [],
+          "V003": [
+            {
+              "name": "master quads",
+              "status": "not_run",
+              "evidence": "DER-03",
+              "observed": "quad work FBX not given (--master)"
+            }
+          ],
+          "V004": [
+            {
+              "name": "co-directional clearance",
+              "status": "review",
+              "evidence": "SM_Kpp_1.fbx",
+              "observed": "SM_Kpp_1.fbx: 52049 co-directional overlapping pairs: 0 < 5 mm, 268 in band, 51781 > 20 mm; distance mm min/median/max 20/7835.0003/27959.9991; histogram {'0-1': 0, '1-5': 0, '5-10': 0, '10-20': 268, '20-50': 136, '50-100': 372, '100-1000': 5171, '1000+': 46102}; worst: ['SM_Kpp_1_Main#554/SM_Kpp_1_Main#12796 d=27960.0 mm', 'SM_Kpp_1_Main#554/SM_Kpp_1_Main#12804 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1514 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1518 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1522 d=27960.0 mm']"
+            }
+          ],
+          "V005": [],
+          "V007": [
+            {
+              "name": "flat placeholder",
+              "status": "fail",
+              "evidence": "T_Kpp_1_Diffuse_1.1004.png",
+              "observed": "T_Kpp_1_Diffuse_1.1004.png: alpha or more than one colour"
+            },
+            {
+              "name": "DirectX normal",
+              "status": "review",
+              "evidence": "T_Kpp_1_Normal_1.1001.png",
+              "observed": "T_Kpp_1_Normal_1.1001.png: convention undecidable, correlation -0.00"
+            }
+          ]
+        },
+        "fail_count": 2,
+        "report_sha256": "d4711c3f77007e534122e2c198fcf1144818ac68c1884dd927801dd25bef58b3"
+      },
+      {
+        "elapsed_s": 20.307,
+        "exit": 1,
+        "status": {
+          "V001": "fail",
+          "V002": "pass",
+          "V003": "not_run",
+          "V004": "review",
+          "V005": "pass",
+          "V007": "fail"
+        },
+        "findings": {
+          "V001": [
+            {
+              "name": "GeoJSON",
+              "status": "fail",
+              "evidence": "",
+              "observed": "none"
+            },
+            {
+              "name": "build manifest",
+              "status": "not_run",
+              "evidence": "SM_Kpp_1.build.json",
+              "observed": "no build manifest SM_Kpp_1.build.json beside the package: delivery set consistency not proven (agr build-manifest build)"
+            }
+          ],
+          "V002": [],
+          "V003": [
+            {
+              "name": "master quads",
+              "status": "not_run",
+              "evidence": "DER-03",
+              "observed": "quad work FBX not given (--master)"
+            }
+          ],
+          "V004": [
+            {
+              "name": "co-directional clearance",
+              "status": "review",
+              "evidence": "SM_Kpp_1.fbx",
+              "observed": "SM_Kpp_1.fbx: 52049 co-directional overlapping pairs: 0 < 5 mm, 268 in band, 51781 > 20 mm; distance mm min/median/max 20/7835.0003/27959.9991; histogram {'0-1': 0, '1-5': 0, '5-10': 0, '10-20': 268, '20-50': 136, '50-100': 372, '100-1000': 5171, '1000+': 46102}; worst: ['SM_Kpp_1_Main#554/SM_Kpp_1_Main#12796 d=27960.0 mm', 'SM_Kpp_1_Main#554/SM_Kpp_1_Main#12804 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1514 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1518 d=27960.0 mm', 'SM_Kpp_1_Main#555/SM_Kpp_1_Main#1522 d=27960.0 mm']"
+            }
+          ],
+          "V005": [],
+          "V007": [
+            {
+              "name": "flat placeholder",
+              "status": "fail",
+              "evidence": "T_Kpp_1_Diffuse_1.1004.png",
+              "observed": "T_Kpp_1_Diffuse_1.1004.png: alpha or more than one colour"
+            },
+            {
+              "name": "DirectX normal",
+              "status": "review",
+              "evidence": "T_Kpp_1_Normal_1.1001.png",
+              "observed": "T_Kpp_1_Normal_1.1001.png: convention undecidable, correlation -0.00"
+            }
+          ]
+        },
+        "fail_count": 2,
+        "report_sha256": "d4711c3f77007e534122e2c198fcf1144818ac68c1884dd927801dd25bef58b3"
+      }
+    ]
+  },
+  "status": "series_complete",
+  "V006": "inapplicable",
+  "acceptance_sheet_pixel_diff_pct": null,
+  "first_pair_s": 51.38,
+  "projected_series_s": 539.495,
+  "median_fail": {
+    "rejected": 0,
+    "corrected": 0,
+    "historical": 0,
+    "accepted": 1,
+    "expanded": 1,
+    "restored": 1,
+    "nonflat": 2
+  },
+  "corrected_minus_rejected_paired": [
+    0,
+    0,
+    0
+  ],
+  "elapsed_s": 525.923
+}

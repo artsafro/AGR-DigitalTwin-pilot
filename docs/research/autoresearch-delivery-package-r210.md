@@ -19,3 +19,25 @@ Pinned production base `1adcb647776aed0a4f7cd9e5468eff6d08f072a2`; reuse the #20
 Only single-colour 8-bit RGB Diffuse at 2048 is tried; no resizing of patterned content, normals, ERM, alpha, 4096 or unknown colour metadata. Refuse unsupported PNG ancillary metadata rather than discarding it; if present refuse that input. Require the ordered member inventory and every untargeted payload SHA-256 to match, and exact FBX bytes for maximum vertex movement 0 m by byte identity. That is not a measured acceptance-sheet pixel diff. Keep threshold: ≥1 fewer official fail stages, no collateral new fail/review statuses or new blocking findings, max vertex movement 0 m, and same-camera acceptance-sheet diff ≤0.5%. This round does not have a bound same-camera sheet replay: even a lower failure count would not qualify for KEEP. No edits to original deliveries or changes/deselection to checkers, thresholds, finding policies, standards or existing test inventories.
 
 Budget: one candidate; three fresh paired runs per state, no new candidate after this series. Confirm calibration on untouched rejected/historical/accepted and injected positive/negative witnesses; compare candidate only if preflight and coverage hold. First official rejected/corrected pair estimates remaining wall budget; stop without claiming a median if projected full series exceeds 600 s plus setup/guards outside the series; also stop for hash or coverage drift, a failed positive calibration, or after complete data. Branch/receipt only, no product PR. Hypothesis result is separate from review readiness.
+
+## Result — H210 refuted; no KEEP
+
+21 complete fresh archive/scene checks at `a55301dcf397bca7a28e9325c50604c81f41c3f2` with Blender 5.1.2. First pair 51.380 s, projected 539.495 s, measured series 525.923 s. Each verdict and in-scope non-pass finding was stable in 3/3 reads. The unchanged validator missed the real v002 oversized one-colour Diffuse witness, although it detected the injected nonflat placeholder in 3/3 reads.
+
+| State | Failed V001–V007, 3 runs | V007 | Changed members (relative to its source) |
+|---|---|---|---|
+| Rejected | 0, 0, 0 | pass | 0 (baseline; resize triggers 4) |
+| Corrected | 0, 0, 0 | pass | 4 |
+| Historical v003 | 0, 0, 0 | pass | 0, not exercised |
+| Accepted baseline | 1, 1, 1 | review | 0, not exercised |
+| Expanded accepted copy | 1, 1, 1 | review | 1 |
+| Restored accepted copy | 1, 1, 1 | review | 1 vs expanded |
+| Nonflat accepted-copy mutation | 2, 2, 2 | fail | 1 by injection, 0 by candidate (not exercised) |
+
+Primary median **0 → 0**, paired deltas `[0, 0, 0]`, range `[0, 0]`. Corrected RGB matched decoded v003 for all four changed members. The active accepted-lineage control exercised `T_Kpp_1_Diffuse_1.1004.png`; the unchanged accepted original itself never triggered. Exact FBX bytes give zero vertex movement; pixels on the acceptance sheet were **not measured**. V006 is inapplicable; V003 remains `not_run` without work master, and V001 is `not_run` for #1278 and `fail` for #1609. No variant had `passed=true`. NPM, site transfer and held-out Sokolniki were not measured in this focused trial.
+
+Out-of-metric collateral: expanding the accepted RGB tile made V009 `pass → fail` in 3/3 runs, even though the sampled RGB colour and V001–V007 score did not change. The 256 px exemption no longer applied: native cross-check reported 54 polygons below 512 px/m and 1,616 above 1,706 px/m, with extrema on tile 1004. Restoration brought V009 back to `pass` in 3/3. All stage statuses (including outside the metric) matched rejected vs corrected and accepted vs restored in all three pairs. Only the copied archives had changes.
+
+Recommendation: calibrate V007 before implementing a package mutation in shared core/`agr`. The pinned regulation PDF (SHA-256 `933f6b700c074d0db6b82030fc79d1dbe9db4a0067495ca716e0636acd544222`), p.22, defines a 2048/4096 texture map as containing more than one colour. On p.31 §3.1, §3.3–§3.5 require the 256 px flat RGB placeholder and restrict permissible surfaces; do not infer material eligibility from constant pixels. Use the real rejected v002 / historical v003 and a full-resolution near-flat negative as regression controls for a stricter V007 check, not a tolerance waiver. A future repair must be approval-aware, verify V009 as well as V007 and bind comparable acceptance sheets. No product change, PR, or acceptance claim.
+
+Receipt: [`receipt.json`](autoresearch-delivery-package-r210/receipt.json), SHA-256 `dbde2752dd01528db4b83efc3d44f8bda0911ddd9ad4adeb2bd43f6bd7c38b89`. Replay inputs are available on the shared evidence drive; replay is limited without that drive and the recorded Blender version.
