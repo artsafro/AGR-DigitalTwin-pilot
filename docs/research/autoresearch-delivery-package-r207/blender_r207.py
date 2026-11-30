@@ -61,7 +61,9 @@ def clear_custom_normals(o):
 
 def step(o):
     me = o.data
-    coords = [tuple(v.co) for v in me.vertices]
+    # world frame, as tools/blender/fbx_readback.py feeds surface_facts: the 1e-5 m position weld is a grid on
+    # absolute coordinates, so local coordinates weld differently (W GroundEl: 0 flips local vs 220 world)
+    coords = [tuple(o.matrix_world @ v.co) for v in me.vertices]
     polys = [list(p.vertices) for p in me.polygons]
     flips = plan.readback_flips(coords, polys)
     if flips:
