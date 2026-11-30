@@ -1,0 +1,822 @@
+{
+ "round": 201,
+ "card": "t_2d78c0ba",
+ "scripts_sha256": {
+  "series.sh": "3f8ea2b505eea28ee91f07047d3f6de0b5107ac41bd16693f73e4e5f6830de1d",
+  "series_resume.sh": "136a82eda2a5b978a1f5e49917798273b17fec5b4933e50bc1cc5e8782cf43e4",
+  "receipt.py": "cb2e414d958ea84733fe904daf9be7b57bb8fa69a199e68929d280743a1e4ad9",
+  "decompose.py": "bf214496c789149629dbd8eb8a8c31fbf1f19175823f1a397fe7a9534f0de852",
+  "decompose_blender.py": "0aaede91e1b34d959c47a207530a1ac5e5ac627e18a648441c44eb88a7ecfb15",
+  "topo_breakdown.py": "f05eb647b4f0e3996c19aa73cc8f8afb10ffaff32835207097050f4129293931",
+  "clearance_split.py": "abb154e5486746d6392d8c8620b176d7678b50b5deea03443e959111cf71fb8e"
+ },
+ "archives": {
+  "starnpm": {
+   "zip_sha256": "5cbf2d884a079c2a497ba52334c00dec00fd53b185cd72e9ec66b40f2b43a46f",
+   "official": {
+    "stages_v001_v007": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "fail",
+     "V004": "fail",
+     "V005": "pass",
+     "V006": "not_run"
+    },
+    "failed_count": 3,
+    "not_measured_stages": [
+     "V006"
+    ],
+    "absent_stages": [
+     "V007"
+    ],
+    "nonpass_findings": {
+     "V001": [
+      [
+       "FBX count",
+       "fail",
+       "1"
+      ],
+      [
+       "build manifest",
+       "not_run",
+       "no build manifest 0205_ProezdStaropetrovskyi_ZU_7_A.build.json beside the package: delivery set consistency not proven (agr build-manifest build)"
+      ]
+     ],
+     "V002": [],
+     "V003": [
+      [
+       "ground footprint coverage",
+       "not_run",
+       "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: ground_area_m2 missing"
+      ],
+      [
+       "ground footprint hole coverage",
+       "not_run",
+       "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: footprint hole reference missing"
+      ],
+      [
+       "ground skirt depth",
+       "fail",
+       "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: broken face geometry: SM_ProezdStaropetrovskyi_ZU_7_A_Ground"
+      ],
+      [
+       "master quads",
+       "not_run",
+       "quad work FBX not given (--master)"
+      ]
+     ],
+     "V004": [
+      [
+       "topology defects",
+       "fail",
+       "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: ['SM_ProezdStaropetrovskyi_ZU_7_A_Flora (duplicates_and_self_intersections=8805)', 'SM_ProezdStaropetrovskyi_ZU_7_"
+      ],
+      [
+       "MAF smoothing",
+       "fail",
+       "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl: 7050 soft edges > 40 deg (max 180.00 deg)"
+      ],
+      [
+       "MAF flipped normals",
+       "fail",
+       "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl: flipped 6055, inconsistent 4, undetermined 33"
+      ],
+      [
+       "co-directional clearance",
+       "fail",
+       "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: 189464 co-directional overlapping pairs: 726 < 5 mm, 2000 in band, 186738 > 20 mm; distance mm min/median/max 0/41"
+      ],
+      [
+       "duplicate vertices",
+       "review",
+       "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: SM_ProezdStaropetrovskyi_ZU_7_A_Ground: 3 duplicate vertices, SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl: 6 duplicat"
+      ],
+      [
+       "MAF dimensions vs specification",
+       "not_run",
+       "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: MAF schedule (maf_sizes) not given to package validation; unmeasured: SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl"
+      ]
+     ],
+     "V005": [],
+     "V006": [
+      [
+       "UV atlas padding",
+       "not_run",
+       "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: npm_atlas.json not given (--npm-atlas 0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx=PATH)"
+      ]
+     ]
+    },
+    "identical_3_runs": true,
+    "wall_s": [
+     76.952,
+     67.382,
+     67.323
+    ],
+    "wall_median_s": 67.382,
+    "code_commit": "98947fdc2a588ad79efb3251a9768f8db96f2b63",
+    "report_sha256": [
+     "b13d87e67f1471d19c86e706b57374a9a0322f505e70184136a47bc24bde4160",
+     "b13d87e67f1471d19c86e706b57374a9a0322f505e70184136a47bc24bde4160",
+     "b13d87e67f1471d19c86e706b57374a9a0322f505e70184136a47bc24bde4160"
+    ]
+   },
+   "topology": {
+    "runs": 3,
+    "deterministic_3of3": true,
+    "wall_s": [
+     48.454,
+     50.056,
+     49.235
+    ],
+    "meshes": [
+     {
+      "member": "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx",
+      "mesh": "SM_ProezdStaropetrovskyi_ZU_7_A_Flora",
+      "polygons": 4336,
+      "components": 2168,
+      "total": 8805,
+      "official_total": 8805,
+      "parity": true,
+      "intra_si": 0,
+      "inter_si": 8805,
+      "inter_share": 1.0,
+      "best_component_local_total": 8805,
+      "fails_limit": true,
+      "component_local_can_pass": false,
+      "inject": {
+       "total": 8832,
+       "inter_si": 8832,
+       "intra_si": 0
+      }
+     },
+     {
+      "member": "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx",
+      "mesh": "SM_ProezdStaropetrovskyi_ZU_7_A_Ground",
+      "polygons": 10938,
+      "components": 17,
+      "total": 2855,
+      "official_total": 2855,
+      "parity": true,
+      "intra_si": 2,
+      "inter_si": 2843,
+      "inter_share": 0.999297,
+      "best_component_local_total": 2843,
+      "fails_limit": true,
+      "component_local_can_pass": false,
+      "inject": {
+       "total": 4454,
+       "inter_si": 4440,
+       "intra_si": 4
+      }
+     },
+     {
+      "member": "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx",
+      "mesh": "SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl",
+      "polygons": 141098,
+      "components": 4134,
+      "total": 63802,
+      "official_total": 63802,
+      "parity": true,
+      "intra_si": 0,
+      "inter_si": 63793,
+      "inter_share": 1.0,
+      "best_component_local_total": 63793,
+      "fails_limit": true,
+      "component_local_can_pass": false,
+      "inject": {
+       "total": 64102,
+       "inter_si": 64093,
+       "intra_si": 0
+      }
+     }
+    ],
+    "not_measured": []
+   },
+   "clearance": {
+    "runs": 3,
+    "deterministic_3of3": true,
+    "wall_s": [
+     160.795,
+     166.687,
+     157.603
+    ],
+    "members": [
+     {
+      "official_status": "fail",
+      "parity": true,
+      "distribution": {
+       "pairs": 189464,
+       "below_band": 726,
+       "in_band": 2000,
+       "above_band": 186738
+      },
+      "bands": {
+       "below": {
+        "cross_object": 670,
+        "inter_piece": 47,
+        "intra_piece": 9
+       },
+       "in": {
+        "cross_object": 792,
+        "inter_piece": 1208,
+        "intra_piece": 0
+       },
+       "above": {
+        "cross_object": 18714,
+        "inter_piece": 164754,
+        "intra_piece": 3270
+       }
+      },
+      "below_lt_1mm": {
+       "cross_object": 254,
+       "inter_piece": 3,
+       "intra_piece": 9
+      },
+      "below_by_object_pair": {
+       "SM_ProezdStaropetrovskyi_ZU_7_A_Ground / SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl": 670,
+       "SM_ProezdStaropetrovskyi_ZU_7_A_Ground / SM_ProezdStaropetrovskyi_ZU_7_A_Ground": 40,
+       "SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl / SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl": 13,
+       "SM_ProezdStaropetrovskyi_ZU_7_A_Flora / SM_ProezdStaropetrovskyi_ZU_7_A_Flora": 3
+      },
+      "left_after_best_per_piece": 717,
+      "left_after_best_per_mesh": 670,
+      "pieces": {
+       "SM_ProezdStaropetrovskyi_ZU_7_A_Flora": 2168,
+       "SM_ProezdStaropetrovskyi_ZU_7_A_Ground": 17,
+       "SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl": 4134
+      },
+      "not_measured": null,
+      "skipped": null,
+      "W1_same_mesh": {
+       "host": "SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl",
+       "copied_polygons": 1472,
+       "shift_m": 0.003,
+       "below": {
+        "cross_object": 670,
+        "inter_piece": 1997,
+        "intra_piece": 9
+       },
+       "delta_below": {
+        "cross_object": 0,
+        "inter_piece": 1950,
+        "intra_piece": 0
+       },
+       "delta_all": {
+        "cross_object": 677,
+        "inter_piece": 3389,
+        "intra_piece": 193
+       }
+      },
+      "W2_own_mesh": {
+       "host": "SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl",
+       "copied_polygons": 1472,
+       "shift_m": 0.003,
+       "below": {
+        "cross_object": 2620,
+        "inter_piece": 47,
+        "intra_piece": 9
+       },
+       "delta_below": {
+        "cross_object": 1950,
+        "inter_piece": 0,
+        "intra_piece": 0
+       },
+       "delta_all": {
+        "cross_object": 4066,
+        "inter_piece": 0,
+        "intra_piece": 193
+       }
+      },
+      "member": "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx"
+     }
+    ]
+   },
+   "outcome": "confirmed"
+  },
+  "starvpm": {
+   "zip_sha256": "32e415f872c58caaa8ab1b941ef96103027222664e27291ac6ab9225ff338bf0",
+   "official": {
+    "stages_v001_v007": {
+     "V001": "not_run",
+     "V002": "pass",
+     "V003": "fail",
+     "V004": "fail",
+     "V005": "pass",
+     "V007": "review"
+    },
+    "failed_count": 2,
+    "not_measured_stages": [
+     "V001",
+     "V007"
+    ],
+    "absent_stages": [
+     "V006"
+    ],
+    "nonpass_findings": {
+     "V001": [
+      [
+       "build manifest",
+       "not_run",
+       "no build manifest SM_ProezdStaropetrovskyi_ZU_7_A_Ground.build.json beside the package: delivery set consistency not proven (agr build-manifest build)"
+      ]
+     ],
+     "V002": [],
+     "V003": [
+      [
+       "triangle count",
+       "review",
+       "SM_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: 791863; ground_area_m2 (site minus OKS footprint, m2) missing, band not selected"
+      ],
+      [
+       "ground footprint coverage",
+       "not_run",
+       "SM_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: ground_area_m2 missing"
+      ],
+      [
+       "ground footprint hole coverage",
+       "not_run",
+       "SM_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: footprint hole reference missing"
+      ],
+      [
+       "ground skirt depth",
+       "fail",
+       "SM_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: broken face geometry: SM_ProezdStaropetrovskyi_ZU_7_A_Ground"
+      ],
+      [
+       "master quads",
+       "not_run",
+       "quad work FBX not given (--master)"
+      ]
+     ],
+     "V004": [
+      [
+       "topology defects",
+       "fail",
+       "SM_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: ['SM_ProezdStaropetrovskyi_ZU_7_A_Ground (duplicates_and_self_intersections=4035258)']"
+      ],
+      [
+       "co-directional clearance",
+       "fail",
+       "SM_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: 195981 co-directional overlapping pairs: 1755 < 5 mm, 2529 in band, 191697 > 20 mm; distance mm min/median/max 0/284"
+      ]
+     ],
+     "V005": [],
+     "V007": [
+      [
+       "DirectX normal",
+       "review",
+       "T_ProezdStaropetrovskyi_ZU_7_A_Ground_Normal_1.1001.png: convention undecidable, correlation 0.00"
+      ],
+      [
+       "DirectX normal",
+       "review",
+       "T_ProezdStaropetrovskyi_ZU_7_A_Ground_Normal_1.1002.png: convention undecidable, correlation -0.00"
+      ],
+      [
+       "DirectX normal",
+       "review",
+       "T_ProezdStaropetrovskyi_ZU_7_A_Ground_Normal_1.1003.png: convention undecidable, correlation 0.01"
+      ],
+      [
+       "DirectX normal",
+       "review",
+       "T_ProezdStaropetrovskyi_ZU_7_A_Ground_Normal_1.1004.png: convention undecidable, correlation -0.00"
+      ],
+      [
+       "DirectX normal",
+       "review",
+       "T_ProezdStaropetrovskyi_ZU_7_A_Ground_Normal_1.1005.png: convention undecidable, correlation 0.00"
+      ],
+      [
+       "DirectX normal",
+       "review",
+       "T_ProezdStaropetrovskyi_ZU_7_A_Ground_Normal_1.1006.png: convention undecidable, correlation 0.01"
+      ],
+      [
+       "DirectX normal",
+       "review",
+       "T_ProezdStaropetrovskyi_ZU_7_A_Ground_Normal_1.1007.png: convention undecidable, correlation 0.00"
+      ],
+      [
+       "DirectX normal",
+       "review",
+       "T_ProezdStaropetrovskyi_ZU_7_A_Ground_Normal_1.1008.png: convention undecidable, correlation 0.00"
+      ],
+      [
+       "DirectX normal",
+       "review",
+       "T_ProezdStaropetrovskyi_ZU_7_A_Ground_Normal_1.1009.png: convention undecidable, correlation -0.00"
+      ],
+      [
+       "DirectX normal",
+       "review",
+       "T_ProezdStaropetrovskyi_ZU_7_A_Ground_Normal_1.1010.png: convention undecidable, correlation 0.00"
+      ],
+      [
+       "DirectX normal",
+       "review",
+       "T_ProezdStaropetrovskyi_ZU_7_A_Ground_Normal_1.1011.png: convention undecidable, correlation -0.01"
+      ],
+      [
+       "DirectX normal",
+       "review",
+       "T_ProezdStaropetrovskyi_ZU_7_A_Ground_Normal_1.1013.png: convention undecidable, correlation 0.00"
+      ],
+      [
+       "DirectX normal",
+       "review",
+       "T_ProezdStaropetrovskyi_ZU_7_A_Ground_Normal_1.1014.png: convention undecidable, correlation 0.01"
+      ],
+      [
+       "DirectX normal",
+       "review",
+       "T_ProezdStaropetrovskyi_ZU_7_A_Ground_Normal_1.1015.png: convention undecidable, correlation 0.22"
+      ],
+      [
+       "DirectX normal",
+       "review",
+       "T_ProezdStaropetrovskyi_ZU_7_A_Ground_Normal_1.1016.png: convention undecidable, correlation -0.00"
+      ],
+      [
+       "DirectX normal",
+       "review",
+       "T_ProezdStaropetrovskyi_ZU_7_A_Ground_Normal_1.1017.png: convention undecidable, correlation 0.01"
+      ],
+      [
+       "DirectX normal",
+       "review",
+       "T_ProezdStaropetrovskyi_ZU_7_A_Ground_Normal_1.1026.png: convention undecidable, correlation -0.01"
+      ]
+     ]
+    },
+    "identical_3_runs": true,
+    "wall_s": [
+     678.603,
+     668.308,
+     674.85
+    ],
+    "wall_median_s": 674.85,
+    "code_commit": "98947fdc2a588ad79efb3251a9768f8db96f2b63",
+    "report_sha256": [
+     "5acfe2108838acb6a2e74460880e24b006f7ba798236aafa8eb79d5d3272a40b",
+     "887bfac05f1be1c624ac7de6686581b63291a6453a8dfd8f99e9ee11ffeb670c",
+     "887bfac05f1be1c624ac7de6686581b63291a6453a8dfd8f99e9ee11ffeb670c"
+    ]
+   },
+   "topology": {
+    "runs": 1,
+    "deterministic_3of3": false,
+    "wall_s": [
+     699.551
+    ],
+    "meshes": [
+     {
+      "member": "SM_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx",
+      "mesh": "SM_ProezdStaropetrovskyi_ZU_7_A_Ground",
+      "polygons": 791863,
+      "components": 94994,
+      "total": 4035258,
+      "official_total": 4035258,
+      "parity": true,
+      "intra_si": 55,
+      "inter_si": 4035178,
+      "inter_share": 0.999986,
+      "best_component_local_total": 4035178,
+      "fails_limit": true,
+      "component_local_can_pass": false,
+      "inject": {
+       "total": 4048094,
+       "inter_si": 4045965,
+       "intra_si": 2101
+      }
+     }
+    ],
+    "not_measured": []
+   },
+   "clearance": {
+    "runs": 1,
+    "deterministic_3of3": false,
+    "wall_s": [
+     825.916
+    ],
+    "members": [
+     {
+      "official_status": "fail",
+      "parity": true,
+      "distribution": {
+       "pairs": 195981,
+       "below_band": 1755,
+       "in_band": 2529,
+       "above_band": 191697
+      },
+      "bands": {
+       "below": {
+        "cross_object": 0,
+        "inter_piece": 1716,
+        "intra_piece": 39
+       },
+       "in": {
+        "cross_object": 0,
+        "inter_piece": 2524,
+        "intra_piece": 5
+       },
+       "above": {
+        "cross_object": 0,
+        "inter_piece": 180644,
+        "intra_piece": 11053
+       }
+      },
+      "below_lt_1mm": {
+       "cross_object": 0,
+       "inter_piece": 360,
+       "intra_piece": 5
+      },
+      "below_by_object_pair": {
+       "SM_ProezdStaropetrovskyi_ZU_7_A_Ground / SM_ProezdStaropetrovskyi_ZU_7_A_Ground": 1755
+      },
+      "left_after_best_per_piece": 1716,
+      "left_after_best_per_mesh": 0,
+      "pieces": {
+       "SM_ProezdStaropetrovskyi_ZU_7_A_Ground": 94994
+      },
+      "not_measured": null,
+      "skipped": null,
+      "W1_same_mesh": {
+       "host": "SM_ProezdStaropetrovskyi_ZU_7_A_Ground",
+       "copied_polygons": 52870,
+       "shift_m": 0.003,
+       "below": {
+        "cross_object": 0,
+        "inter_piece": 3261,
+        "intra_piece": 59982
+       },
+       "delta_below": {
+        "cross_object": 0,
+        "inter_piece": 1545,
+        "intra_piece": 59943
+       },
+       "delta_all": {
+        "cross_object": 0,
+        "inter_piece": 28886,
+        "intra_piece": 74027
+       }
+      },
+      "W2_own_mesh": {
+       "host": "SM_ProezdStaropetrovskyi_ZU_7_A_Ground",
+       "copied_polygons": 52870,
+       "shift_m": 0.003,
+       "below": {
+        "cross_object": 61454,
+        "inter_piece": 1716,
+        "intra_piece": 73
+       },
+       "delta_below": {
+        "cross_object": 61454,
+        "inter_piece": 0,
+        "intra_piece": 34
+       },
+       "delta_all": {
+        "cross_object": 97297,
+        "inter_piece": 0,
+        "intra_piece": 5616
+       }
+      },
+      "member": "SM_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx"
+     }
+    ]
+   },
+   "outcome": "inconclusive"
+  },
+  "ac08npm": {
+   "zip_sha256": "8f0cb8b7e922850eab15198d0bd40cf2ca1e2bfed12e9c4912173b4aef565ab3",
+   "official": {
+    "stages_v001_v007": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "not_run",
+     "V004": "review",
+     "V005": "pass",
+     "V006": "not_run"
+    },
+    "failed_count": 1,
+    "not_measured_stages": [
+     "V003",
+     "V004",
+     "V006"
+    ],
+    "absent_stages": [
+     "V007"
+    ],
+    "nonpass_findings": {
+     "V001": [
+      [
+       "FBX count",
+       "fail",
+       "1"
+      ],
+      [
+       "Ground FBX",
+       "fail",
+       "['0000_Nku_1_01.fbx']"
+      ],
+      [
+       "build manifest",
+       "not_run",
+       "no build manifest 0000_Nku_1.build.json beside the package: delivery set consistency not proven (agr build-manifest build)"
+      ]
+     ],
+     "V002": [],
+     "V003": [
+      [
+       "master quads",
+       "not_run",
+       "quad work FBX not given (--master)"
+      ]
+     ],
+     "V004": [
+      [
+       "co-directional clearance",
+       "review",
+       "0000_Nku_1_01.fbx: 171 co-directional overlapping pairs: 0 < 5 mm, 12 in band, 159 > 20 mm; distance mm min/median/max 16.9625/2334.692/5959.3201; histogram {'0"
+      ]
+     ],
+     "V005": [],
+     "V006": [
+      [
+       "UV atlas padding",
+       "not_run",
+       "0000_Nku_1_01.fbx: npm_atlas.json not given (--npm-atlas 0000_Nku_1_01.fbx=PATH)"
+      ]
+     ]
+    },
+    "identical_3_runs": true,
+    "wall_s": [
+     1.812,
+     1.714,
+     1.738
+    ],
+    "wall_median_s": 1.738,
+    "code_commit": "7f0ec0428dc3af25466821474f9ac4e4370f5045",
+    "report_sha256": [
+     "cd83308a91193d96b6606ecff5acafd9fcbd2787f857bee48c80e4885e4e8418",
+     "cd83308a91193d96b6606ecff5acafd9fcbd2787f857bee48c80e4885e4e8418",
+     "cd83308a91193d96b6606ecff5acafd9fcbd2787f857bee48c80e4885e4e8418"
+    ]
+   },
+   "topology": {
+    "runs": 3,
+    "deterministic_3of3": true,
+    "wall_s": [
+     1.21,
+     1.182,
+     1.187
+    ],
+    "meshes": [
+     {
+      "member": "0000_Nku_1_01.fbx",
+      "mesh": "SM_Nku_1_001_Main",
+      "polygons": 386,
+      "components": 3,
+      "total": 44,
+      "official_total": 44,
+      "parity": true,
+      "intra_si": 0,
+      "inter_si": 44,
+      "inter_share": 1.0,
+      "best_component_local_total": 44,
+      "fails_limit": false,
+      "component_local_can_pass": true,
+      "inject": {
+       "total": 119,
+       "inter_si": 119,
+       "intra_si": 0
+      }
+     }
+    ],
+    "not_measured": []
+   },
+   "clearance": {
+    "runs": 3,
+    "deterministic_3of3": true,
+    "wall_s": [
+     1.567,
+     1.55,
+     1.521
+    ],
+    "members": [
+     {
+      "official_status": "review",
+      "parity": true,
+      "distribution": {
+       "pairs": 171,
+       "below_band": 0,
+       "in_band": 12,
+       "above_band": 159
+      },
+      "bands": {
+       "below": {
+        "cross_object": 0,
+        "inter_piece": 0,
+        "intra_piece": 0
+       },
+       "in": {
+        "cross_object": 0,
+        "inter_piece": 12,
+        "intra_piece": 0
+       },
+       "above": {
+        "cross_object": 0,
+        "inter_piece": 75,
+        "intra_piece": 84
+       }
+      },
+      "below_lt_1mm": {
+       "cross_object": 0,
+       "inter_piece": 0,
+       "intra_piece": 0
+      },
+      "below_by_object_pair": {},
+      "left_after_best_per_piece": 0,
+      "left_after_best_per_mesh": 0,
+      "pieces": {
+       "SM_Nku_1_001_Main": 3
+      },
+      "not_measured": null,
+      "skipped": null,
+      "W1_same_mesh": {
+       "host": "SM_Nku_1_001_Main",
+       "copied_polygons": 324,
+       "shift_m": 0.003,
+       "below": {
+        "cross_object": 0,
+        "inter_piece": 0,
+        "intra_piece": 695
+       },
+       "delta_below": {
+        "cross_object": 0,
+        "inter_piece": 0,
+        "intra_piece": 695
+       },
+       "delta_all": {
+        "cross_object": 0,
+        "inter_piece": 62,
+        "intra_piece": 1102
+       }
+      },
+      "W2_own_mesh": {
+       "host": "SM_Nku_1_001_Main",
+       "copied_polygons": 324,
+       "shift_m": 0.003,
+       "below": {
+        "cross_object": 695,
+        "inter_piece": 0,
+        "intra_piece": 0
+       },
+       "delta_below": {
+        "cross_object": 695,
+        "inter_piece": 0,
+        "intra_piece": 0
+       },
+       "delta_all": {
+        "cross_object": 1080,
+        "inter_piece": 0,
+        "intra_piece": 84
+       }
+      },
+      "member": "0000_Nku_1_01.fbx"
+     }
+    ]
+   },
+   "outcome": "not_exercised"
+  }
+ },
+ "stops": [
+  "count drift"
+ ],
+ "summary": {
+  "primary_failed_stage_counts": {
+   "starnpm": 3,
+   "starvpm": 2,
+   "ac08npm": 1
+  },
+  "topology_failing_meshes": [
+   "starnpm:SM_ProezdStaropetrovskyi_ZU_7_A_Flora",
+   "starnpm:SM_ProezdStaropetrovskyi_ZU_7_A_Ground",
+   "starnpm:SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl",
+   "starvpm:SM_ProezdStaropetrovskyi_ZU_7_A_Ground"
+  ],
+  "clearance_failing_members": [
+   "starnpm:0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx",
+   "starvpm:SM_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx"
+  ],
+  "component_local_can_pass": [],
+  "parity_all": true,
+  "deterministic_all": false,
+  "per_archive": {
+   "starnpm": "confirmed",
+   "starvpm": "inconclusive",
+   "ac08npm": "not_exercised"
+  },
+  "H201": "inconclusive"
+ }
+}

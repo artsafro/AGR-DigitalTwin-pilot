@@ -42,3 +42,16 @@ def test_outcome(tmp_path, topo_local, clear_left, drift, want):
     out = json.loads((tmp_path / "out.json").read_text(encoding="utf-8"))
     assert out["summary"]["H201"] == want
     assert rc == (1 if drift else 0)
+
+
+def test_budget_stop_single_run_is_inconclusive(tmp_path):
+    for tag in receipt.TAGS:
+        _write(tmp_path, tag, False, 7)
+    for kind in ("decompose", "clearance"):
+        for r in (2, 3):
+            (tmp_path / f"{kind}_starvpm_r{r}.json").unlink()
+    receipt.main(tmp_path, tmp_path / "out.json")
+    out = json.loads((tmp_path / "out.json").read_text(encoding="utf-8"))
+    assert out["summary"]["per_archive"] == {"starnpm": "confirmed", "starvpm": "inconclusive", "ac08npm": "confirmed"}
+    assert out["archives"]["starvpm"]["topology"]["runs"] == 1
+    assert out["summary"]["H201"] == "inconclusive"

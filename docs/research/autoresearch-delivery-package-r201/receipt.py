@@ -35,6 +35,11 @@ def walls(run_dir: Path) -> dict:
     return out
 
 
+def _runs(run_dir, kind, tag):
+    """Existing fresh runs r1..r3 (a budget stop may leave fewer; then determinism is not shown)."""
+    return [load(p) for r in (1, 2, 3) if (p := run_dir / f"{kind}_{tag}_r{r}.json").exists()]
+
+
 def official(run_dir, tag, w):
     reps = [load(run_dir / f"official_{tag}_r{r}.json") for r in (1, 2, 3)]
     sig = [[(s["id"], s["status"], [(f["name"], f["status"], f["observed"]) for f in s["findings"]])
@@ -53,7 +58,7 @@ def official(run_dir, tag, w):
 
 
 def topology(run_dir, tag, target):
-    runs = [load(run_dir / f"decompose_{tag}_r{r}.json") for r in (1, 2, 3)]
+    runs = _runs(run_dir, "decompose", tag)
     if any(r["zip_sha256"] != target for r in runs):
         raise SystemExit(f"{tag}: decompose input differs from the official target")
 
@@ -73,21 +78,21 @@ def topology(run_dir, tag, target):
                            "inject": {"total": (inj.get("total") or {}).get("duplicates_and_self_intersections"),
                                       "inter_si": inj.get("inter_self_intersections"),
                                       "intra_si": inj.get("intra_self_intersections")} if inj else "not_exercised"})
-    return {"deterministic_3of3": sig(runs[0]) == sig(runs[1]) == sig(runs[2]),
+    return {"runs": len(runs), "deterministic_3of3": len(runs) == 3 and sig(runs[0]) == sig(runs[1]) == sig(runs[2]),
             "wall_s": [r["wall_s"] for r in runs], "meshes": meshes,
             "not_measured": [{"member": m["member"], "reason": str(m["not_measured"])[:120]}
                              for m in runs[0]["members"] if m.get("not_measured")]}
 
 
 def clearance(run_dir, tag, target):
-    runs = [load(run_dir / f"clearance_{tag}_r{r}.json") for r in (1, 2, 3)]
+    runs = _runs(run_dir, "clearance", tag)
     if any(r["zip_sha256"] != target for r in runs):
         raise SystemExit(f"{tag}: clearance input differs from the official target")
     keys = ("official_status", "parity", "distribution", "bands", "below_lt_1mm", "below_by_object_pair",
             "left_after_best_per_piece", "left_after_best_per_mesh", "pieces", "not_measured", "skipped",
             "W1_same_mesh", "W2_own_mesh")
     per = [[{k: m.get(k) for k in keys} | {"member": m["member"]} for m in r["members"]] for r in runs]
-    return {"deterministic_3of3": per[0] == per[1] == per[2], "wall_s": [r["wall_s"] for r in runs],
+    return {"runs": len(runs), "deterministic_3of3": len(runs) == 3 and per[0] == per[1] == per[2], "wall_s": [r["wall_s"] for r in runs],
             "members": per[0]}
 
 
@@ -100,6 +105,16 @@ def main(run_dir: Path, out: Path) -> int:
         rec["archives"][tag] = {"zip_sha256": target, "official": off,
                                 "topology": topology(run_dir, tag, target),
                                 "clearance": clearance(run_dir, tag, target)}
+    for k, a in rec["archives"].items():
+        tf = [x for x in a["topology"]["meshes"] if x["fails_limit"]]
+        cf = [m for m in a["clearance"]["members"] if m["official_status"] == "fail"]
+        ok = (all(x["parity"] for x in a["topology"]["meshes"])
+              and all(m["parity"] is not False for m in a["clearance"]["members"]))
+        det = (a["official"]["identical_3_runs"] and a["topology"]["deterministic_3of3"]
+               and a["clearance"]["deterministic_3of3"])
+        loc = [x for x in tf if x["component_local_can_pass"]] + [m for m in cf if not m["left_after_best_per_piece"]]
+        a["outcome"] = ("not_exercised" if not (tf or cf) else "inconclusive" if not (ok and det)
+                        else "refuted" if loc else "confirmed")
     arch = rec["archives"].values()
     parity = (all(x["parity"] for a in arch for x in a["topology"]["meshes"])
               and all(m["parity"] is not False for a in arch for m in a["clearance"]["members"]))
@@ -122,7 +137,7 @@ def main(run_dir: Path, out: Path) -> int:
         "topology_failing_meshes": [f"{k}:{x['mesh']}" for k, x in t_fail],
         "clearance_failing_members": [f"{k}:{m['member']}" for k, m in c_fail],
         "component_local_can_pass": local, "parity_all": parity, "deterministic_all": determ,
-        "H201": outcome}
+        "per_archive": {k: a["outcome"] for k, a in rec["archives"].items()}, "H201": outcome}
     out.write_text(json.dumps(rec, indent=1, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(rec["summary"], ensure_ascii=False))
     return 1 if rec["stops"] else 0

@@ -92,3 +92,79 @@ Replay: `bash docs/research/autoresearch-delivery-package-r201/series.sh`
 (paths inside), then `python
 docs/research/autoresearch-delivery-package-r201/receipt.py C:/x/ar201 <out>`.
 Replay limited to readers with the local Star snapshot and the Drive mount.
+
+## Round 201 — observed result
+
+**Кратко (для Артёма).** На сданном Staropetrovskiy v007 официальный
+валидатор `--scene` даёт проваленных стадий V001–V007: NPM **3** (V001 —
+нет ОКС в архиве; V003 «ground skirt: broken face geometry»; V004), VPM **2**
+(V003 то же; V004), 3/3 прогона одинаковы. V001 у VPM и V006/V007 — `not_run`
+/`review`/нет стадии, то есть **не измерены**, а не «пройдены». Провал V004
+и здесь, как на KPP1/ЭЛВ, почти целиком — пересечения **между отдельными
+кусками/объектами**: NPM топология 99,9–100 % между кусками (Flora 8 805,
+Ground 2 843 из 2 855, GroundEl 63 793 из 63 802); зазор < 5 мм 726 пар =
+670 Ground↔GroundEl + 47 между кусками + 9 внутри куска. Лучший «почини
+каждый кусок» оставляет 8 805 / 2 843 / 63 793 (порог 100) и 717 пар зазора —
+не проходит ни один провальный меш. VPM (весь участок — один меш, 791 863
+полигона, 94 994 куска): 4 035 178 из 4 035 258 пар между кусками, зазор 1 716
+из 1 755; тот же вывод, но VPM-разбиения измерены 1 раз из 3 (стоп по
+бюджету), поэтому для VPM — **inconclusive**. Итог H201: NPM **confirmed**,
+VPM **inconclusive (budget)**, в целом **inconclusive** по правилу контракта.
+Принятые файлы не тронуты, валидаторы не менялись, Sokolniki не открывался.
+
+| Archive (SHA-256) | Failed V001–V007 (3/3 identical) | Not measured | Official wall s |
+|---|---:|---|---|
+| Star NPM `5cbf2d88` | 3 (V001 FBX count 1; V003 ground skirt; V004 topology, clearance, MAF smoothing 7 050 soft edges, MAF flipped normals 6 055) | V006 not_run, V007 absent | 77.0 / 67.4 / 67.3 |
+| Star VPM `32e415f8` | 2 (V003 ground skirt; V004 topology, clearance) | V001 not_run (no build manifest), V006 absent, V007 review (17 normal maps undecidable) | 678.6 / 668.3 / 674.9 |
+| AC08 NPM `8f0cb8b7` (pass control) | 1 (V001) — reproduces round 197 | V003 not_run, V004 review, V006 not_run | 1.8 / 1.7 / 1.7 |
+
+| Render mesh (topology) | Polygons | Pieces | Official = split | Inter | Intra | Best per-piece | Runs |
+|---|---:|---:|---:|---:|---:|---:|---|
+| NPM `…_Flora` | 4 336 | 2 168 | 8 805 | 8 805 | 0 | 8 805 (fail) | 3/3 identical |
+| NPM `…_Ground` | 10 938 | 17 | 2 855 | 2 843 | 2 | 2 843 (fail) | 3/3 identical |
+| NPM `…_GroundEl` | 141 098 | 4 134 | 63 802 | 63 793 | 0 | 63 793 (fail) | 3/3 identical |
+| VPM `…_Ground` (whole site) | 791 863 | 94 994 | 4 035 258 | 4 035 178 | 55 | 4 035 178 (fail) | 1/3 (budget) |
+| AC08 `SM_Nku_1_001_Main` (control) | 386 | 3 | 44 | 44 | 0 | 44 (pass) | 3/3 identical |
+
+| FBX (clearance < 5 mm) | Official | cross / inter / intra | < 1 mm | Left after per-piece / per-mesh fix | Runs |
+|---|---|---|---|---|---|
+| Star NPM | fail, parity ✓ | 670 / 47 / 9 | 254 / 3 / 9 | 717 / 670 | 3/3 identical |
+| Star VPM | fail, parity ✓ | 0 / 1 716 / 39 | 0 / 360 / 5 | 1 716 / 0 | 1/3 (budget) |
+| AC08 NPM (control) | review, parity ✓ | 0 / 0 / 0 | — | 0 / 0 | 3/3 identical |
+
+Parity: topology split total equals the official readback count on all 5
+meshes; clearance split agrees with the unchanged `_clearance_finding` on all
+3 FBX. Witnesses (`--inject`): topology inter rose on every mesh (e.g. NPM
+Ground 2 843 → 4 440, AC08 44 → 119); clearance W1 rose inter_piece (NPM
++1 950, VPM +1 545; on VPM the copy also welded to its host, +59 943 intra —
+the conservative piece rule, as round 197), W2 rose cross_object (NPM
++1 950, VPM +61 454, AC08 +695). First non-zero intra-piece clearance pairs
+in this harness (NPM 9, VPM 39, all < 5 mm, 9/5 at < 1 mm): a per-piece fix
+could remove them, but it would still leave 717 / 1 716 > 0.
+
+Run log (honest). Original series stopped at its budget (VPM official 679 s);
+amendment 1 resumed VPM; that resume was contaminated by the surviving
+original bash (both runs discarded to `killed/resume1/`); amendment 2 reran
+unchanged and hit the 60 min budget after VPM official 3/3 + topo + one
+decompose/clearance pair (`decompose_starvpm_r2` killed at 03:47:31). The AC08
+control ran after the budget, outside the scored series (1.2–1.8 s per run).
+Wall times are recorded, not used for any decision.
+
+Not measured: pixel diff and vertex move (no candidate archive: 0 by
+construction), MAF smoothing/flipped-normal split (V004 sub-findings with no
+decomposition), V003 «broken face geometry» cause, V006 atlas padding, V001
+placement/MSK-77, VPM split determinism, Sokolniki (#2001 open).
+
+Recommendation (unchanged from 197/199, now on a site/MAF package): a shared
+package-fix step must **not** try per-piece cleanup for V004; build the
+report-only `agr` step (core = `decompose.py` + `clearance_split.py`) that
+prints official / inter / intra / best per-piece bound per failing mesh and
+routes inter-piece crossings to the user (conflict #44, [D313]). New lead:
+V003 «ground skirt depth: broken face geometry» fails on 3 of 7 delivered
+archives measured so far (KPP1 NPM, Star NPM, Star VPM) — find out whether it
+is a real defect or a readback limitation before any repair.
+
+Receipt `docs/research/autoresearch-delivery-package-r201/receipt.json`
+(from `receipt.py C:/x/ar201`), evidence
+`G:/Мой диск/AGR-evidence/201-star-v007-v004-split/` (61 files, SHA256SUMS
+`eb013aa88abd0b9cf6f26f418c387a569a0e271cc07b6cb5cd3661e51e7875b1`).
