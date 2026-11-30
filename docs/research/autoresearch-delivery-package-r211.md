@@ -53,6 +53,12 @@ infrastructure crash (recorded). Over budget → `inconclusive` for the unfinish
 **Forbidden.** Editing validators/tolerances/standards, delivered packages or oracle files; deselecting tests;
 opening Sokolniki; touching #1507/#2124/#2135/#2001/#432 files.
 
+**Addendum (before measuring, after listing the drive).** The drive listing (`find`, 72 paths; a first listing
+returned only 24 while Drive was indexing) shows `tec26-oks/FINAL-2026-10-22/*/VPM/*.zip` (TEC26 finals). They are
+labelled `delivered-by-path` (folder name only, no acceptance receipt): a P fire there is reported as probable
+collateral, still an open question for the user, not a result. AC08 `sintez-summary.json` lists failures as
+`failed.hp[].req`; the per-PNG set is taken from its text.
+
 **Replay.** `uv run --offline --locked python docs/research/autoresearch-delivery-package-r211/run.py OUT_DIR`
 (stages `pins`, `scan`, `oracle`, `perturb`, `card`; `receipt.json` beside it). Inputs: Drive `AGR-evidence` +
 `C:/x/staropetrovskiy-maf-claude/site5/sintez_vpm` (replay limited to this host for the Star set).
