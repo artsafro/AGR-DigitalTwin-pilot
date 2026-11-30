@@ -412,6 +412,11 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/agent-step-waste-1273 | [research/agent-step-waste-1273.md](../research/agent-step-waste-1273.md) |  |
 | research/agent-step-waste-1273/data/sessions-csv | [research/agent-step-waste-1273/data/sessions.csv](../research/agent-step-waste-1273/data/sessions.csv) |  |
 | research/agent-step-waste-1273/measure-py | [research/agent-step-waste-1273/measure.py](../research/agent-step-waste-1273/measure.py) |  |
+| research/autoresearch-delivery-package-r213 | [research/autoresearch-delivery-package-r213.md](../research/autoresearch-delivery-package-r213.md) |  |
+| research/autoresearch-delivery-package-r213/blender-r213-py | [research/autoresearch-delivery-package-r213/blender_r213.py](../research/autoresearch-delivery-package-r213/blender_r213.py) |  |
+| research/autoresearch-delivery-package-r213/receipt-json | [research/autoresearch-delivery-package-r213/receipt.json](../research/autoresearch-delivery-package-r213/receipt.json) |  |
+| research/autoresearch-delivery-package-r213/run-py | [research/autoresearch-delivery-package-r213/run.py](../research/autoresearch-delivery-package-r213/run.py) |  |
+| research/autoresearch-delivery-package-r213/star-slots-json | [research/autoresearch-delivery-package-r213/star_slots.json](../research/autoresearch-delivery-package-r213/star_slots.json) |  |
 | research/autoresearch-pdf-dimensions | [research/autoresearch-pdf-dimensions.md](../research/autoresearch-pdf-dimensions.md) |  |
 | research/autoresearch-trainer-artifact-first | [research/autoresearch-trainer-artifact-first.md](../research/autoresearch-trainer-artifact-first.md) |  |
 | research/autoresearch-trainer-g22-adapter | [research/autoresearch-trainer-g22-adapter.md](../research/autoresearch-trainer-g22-adapter.md) |  |
