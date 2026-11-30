@@ -63,3 +63,21 @@ uv run --offline --locked python docs/research/autoresearch-delivery-package-r20
 Default operands: the documented Drive KPP1 paths and Vatutino etalon, plus
 `C:/x/staropetrovskiy-maf-claude` for Star. Replay limited to those with access to
 those snapshots. No ZIP-adjacent inputs are consumed by this finding-only route.
+
+### Instrumentation repair before the replacement series
+
+The original `54e890ef` tracer used `frame.f_code` as a hash-set key on every
+Python call. Its first Star VPM native extraction completed (791,863 faces),
+but instrumentation still had not emitted its finding after >4 min, so that
+run cannot meet the frozen repeat budget. A one-off profile on those same facts
+reached the return site in 13.754 s including JSON read. Preserve the original
+partial results and rerun the identical case matrix with an identity-based,
+return-only profile hook; no change to the validator, fixture, oracle or
+threshold. Replacement budget is at most 8 min, same three fresh repeats, and
+at most the remaining card time. No reduced series counts towards H202.
+
+Correction to the historical baseline scope: #197 has **one** official KPP1
+NPM run; its three repeats were topology splits, not full package checks. KPP1
+VPM #197 contains no Ground skirt finding and is not a passing control. No real
+passing accepted package has yet been bound. #201 has three full runs per Star
+profile.

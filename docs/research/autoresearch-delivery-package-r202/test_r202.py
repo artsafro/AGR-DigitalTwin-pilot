@@ -19,3 +19,19 @@ def test_return_traces_and_witnesses():
     assert duplicate['boundary']['incident_top_edge_counts'][3] == 1
     assert 'boundary_rings' not in malformed['return_lines']
     assert malformed['status'] == 'fail' and malformed['measured'] is None
+
+
+def test_projected_ray_witness_retains_distinct_elevations():
+    from witness import witness
+
+    mesh = {'name': 'Test_Ground', 'face_geometry': {
+        'vertices': [[0, 0, 0], [2, 0, 0], [0, 2, 0], [0, -1, 0], [1, 0, 1]],
+        'polygons': [[0, 1, 2], [0, 3, 4]],
+    }}
+    result = witness(mesh)
+    assert result is not None
+    assert result['abs_angle_rad'] == 0
+    assert result['overlap_xy_m'] == 1
+    assert result['separation_at_overlap_end_z_m'] == 1
+    assert result['incident_faces_pv'] == [1]
+    assert result['incident_faces_vw'] == [0]

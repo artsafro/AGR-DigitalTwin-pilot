@@ -45,23 +45,22 @@ def write(path, data):
 
 def observe(mesh, src='test.fbx', raw=None):
     lines, operands = {}, {}
-    codes = {scene._skirt_perimeter_drop.__code__, scene._boundary_rings.__code__}
+    skirt_code = scene._skirt_perimeter_drop.__code__
+    ring_code = scene._boundary_rings.__code__
 
     def trace(frame, event, value):
-        if frame.f_code not in codes:
-            return None
-        if event == 'return':
-            name = frame.f_code.co_name.lstrip('_')
-            lines[name] = frame.f_lineno
-            operands.update({key: frame.f_locals[key] for key in ('top', 'boundary') if key in frame.f_locals})
-        return trace
+        if event != 'return' or (frame.f_code is not skirt_code and frame.f_code is not ring_code):
+            return
+        name = frame.f_code.co_name.lstrip('_')
+        lines[name] = frame.f_lineno
+        operands.update({key: frame.f_locals[key] for key in ('top', 'boundary') if key in frame.f_locals})
 
-    prior = sys.gettrace()
-    sys.settrace(trace)
+    prior = sys.getprofile()
+    sys.setprofile(trace)
     try:
         finding = scene._ground_skirt_finding([mesh], [], src)
     finally:
-        sys.settrace(prior)
+        sys.setprofile(prior)
     shape = mesh['face_geometry']
     polys, verts = shape['polygons'], shape['vertices']
     row = {**asdict(finding), 'mesh': mesh['name'], 'return_lines': lines,
@@ -90,7 +89,7 @@ def observe(mesh, src='test.fbx', raw=None):
         'top_faces': len(top), 'edges': len(boundary), 'imbalanced_vertices': len(bad),
         'incident_top_edge_counts': dict(Counter(counts.values())),
         'raw_ordered_polygon_parity': raw_parity if raw is not None else None,
-        'raw_selected_top_incidence_equal': incidence(raw[1]) == counts if raw_parity else None,
+        'raw_selected_top_incidence_equal': incidence(raw[1]) == counts if raw is not None and raw_parity else None,
         'witnesses': [{'vertex': v, 'world_m': verts[v], 'in': incoming[v], 'out': outgoing[v],
                        'top_faces': [i for i in sorted(top) if v in polys[i]]} for v in bad[:4]],
     }
@@ -119,12 +118,15 @@ def main():
     ap.add_argument('output', type=Path)
     ap.add_argument('--drive', type=Path, default=Path('G:/Мой диск/AGR-evidence'))
     ap.add_argument('--star', type=Path, default=Path('C:/x/staropetrovskiy-maf-claude'))
+    ap.add_argument('--only', nargs='+', choices=CASES, help='Replay an explicitly limited diagnostic series')
     args = ap.parse_args()
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
     start = time.monotonic()
     cases = {}
     for tag, (root, rel, pin, member, obj) in CASES.items():
+        if args.only and tag not in args.only:
+            continue
         source = getattr(args, root) / rel
         if digest(source) != pin:
             raise ValueError(f'{tag}: source hash drift')
@@ -154,7 +156,7 @@ def main():
             stem = out / f'{tag}-{repeat}'
             facts = stem.with_suffix('.facts.json')
             rb = run_blender(Path(__file__).with_name('native.py'), [str(local), str(facts)],
-                             output_json=facts, timeout=min(budget, 120), log_path=stem.with_suffix('.log'))
+                             output_json=facts, timeout=max(1, int(min(budget, 120))), log_path=stem.with_suffix('.log'))
             if obj and [m['name'] for m in rb['meshes']] != [obj]:
                 raise ValueError(f'{tag}: wrong native mesh set')
             rows = [observe(m, local.name if fbx_hash else 'controls', raw.get(tag)) for m in rb['meshes']]
