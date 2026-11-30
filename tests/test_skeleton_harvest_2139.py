@@ -1,5 +1,7 @@
 """#2139 weekly skeleton harvest: the plan-section and recess helpers live in the body core, jobs call them.
 
+Pattern: n/a | new-case: owner + call-site checks for a hook helper promoted into tools/methods/body/contours.py.
+
 Before: `section` (jobs/garibaldi22/body-training-1619/hooks/floor_from_dump.py) and `pockets_of`
 (.../hooks/envelope_check.py) were imported by jobs/POLY63-A/hooks/{zones_from_types,pockets_self}.py through a
 sys.path into another job. After: one owner `tools/methods/body/contours.py` (`section_segments`, `pockets_of`);
