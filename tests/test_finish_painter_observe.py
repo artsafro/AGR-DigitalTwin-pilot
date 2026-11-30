@@ -137,3 +137,18 @@ def test_verified_input_cannot_change_before_publication(tmp_path):
         snapshot([a], expected=before)
     with pytest.raises(ValueError, match='duplicate'):
         snapshot([a, a])
+    alias = tmp_path / 'alias'
+    alias.hardlink_to(a)
+    with pytest.raises(ValueError, match='duplicate'):
+        snapshot([a, alias])
+
+
+def test_mask_sheet_contains_no_original_slide_pixels():
+    from PIL import Image
+
+    panels = adapter()['mask_panel']
+    crops = [Image.new('RGB', (24, 12), color) for color in ('#ff0000', '#00ff00')]
+    mask = np.indices((12, 24))[1] < 10
+    views = [panels(crop.size, {'window': mask}, {'window': '#123456'}) for crop in crops]
+    assert views[0].tobytes() == views[1].tobytes()
+    assert views[0].getpixel((0, 0)) == (18, 52, 86)
