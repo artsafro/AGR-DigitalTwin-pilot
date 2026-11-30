@@ -92,4 +92,83 @@ and `C:/x/staropetrovskiy-maf-claude` snapshots.
 
 ## Round log
 
-(filled after the series)
+**Кратко (RU).** Гипотеза H203 — **inconclusive** (по замороженному правилу):
+на Star NPM все 22 отказа — замкнутые внутренние подступенки (riser) с
+поверхностью с обеих сторон; на Star VPM 158 из 160; на KPP1 NPM оба отказа —
+замкнутый подступенок высотой 4 м, но **на внешней кромке** (поверхность с одной
+стороны). Кандидат C1 (только наблюдение, копия кода проверки) ни на одном пакете
+не даёт `pass`: KPP1 становится измеримым и честно падает (0.000 м, 4 330 из 4 387
+рёбер периметра ниже 1 м), Star NPM/VPM всё равно отказываются из‑за другого
+класса — конфликт «два входящих ребра на одно исходящее» (3 / 654). Число
+падающих проверок V001–V007 предсказуемо не меняется. Пакеты, валидатор и
+допуски не тронуты; рекомендация ниже.
+
+Series `C:/x/ev_ar203/series` (Blender 5.1.2, harness commit `b8c2e661`), all
+inputs hash-verified before/after, `finished.json` 177.2 s (< 600 s budget).
+Parity: native geometry SHA-256 equals #202 on all four members; the first
+`overlap` of the full scan equals #202's traced witness; C1 with the hooks
+disabled reproduced production on every input and control. 3/3 identical per
+input.
+
+| Input | Production | Witnesses (kind: n) | Overlap classes | C1 | Wall median / spread s |
+|---|---|---|---|---|---:|
+| controls (6) | as frozen | — | step controls `riser_closed/two_sided` | as frozen 6/6 | 0.980 / 0.051 |
+| KPP1 NPM Ground | fail (refusal) | overlap 2 | riser_closed/one_sided 2 (dz 4.0 m, 3-face riser) | **ok 0.000 m** (fail) | 2.780 / 0.094 |
+| Star NPM Ground | fail (refusal) | overlap 22, claim 11 | riser_closed/two_sided 22 | fail (refusal) | 2.218 / 0.036 |
+| Star VPM Ground | fail (refusal) | overlap 160, tie 16, claim 746 | riser_closed/two_sided 158, riser_closed/one_sided 1, no_common_face/two_sided 1 | fail (refusal) | 45.397 / 0.553 |
+| Vatutino v015 | ok 0.000 m | none | — | ok 0.000 m (unchanged) | 7.329 / 0.178 |
+
+Controls: clean `ok 1.25` / missing side `ok 0.0` / duplicate top refusal under
+both; `step_clean` production refusal via the same `overlap` predicate (line
+1210) → C1 `ok 1.25` (positive trigger witness); `step_missing_side` C1
+`ok 0.0` and `step_open_riser` C1 refusal (known-bad stay failing).
+
+Post-hoc readback of repeat 1 (`posthoc.py`, diagnosis, not part of the
+verdict): KPP1 under C1 measures 4 387 perimeter edges, 4 330 below 1 m
+(505 at 0 m, 13 497 m XY length) — the refusal hides a real sub-1 m
+perimeter, not a passing skirt. Star NPM C1 boundary 1 846 edges, 20 vertical
+edges contracted, residual refusal = `claim` 3; Star VPM 314 558 edges, 214
+contracted, residual `claim` 654, `tie` 16, `overlap` 1; contraction never
+merged two edges.
+
+**Result: H203 inconclusive** — not every witness is `riser_closed/two_sided`
+(KPP1 0/2, Star VPM 158/160), and no witness is open/no-face **and**
+one-sided, so the refute rule does not fire either. Partial, measured: on Star
+NPM 22/22 overlap refusals are closed interior risers in 3/3 runs.
+**No KEEP**: C1 changes no V003 verdict (fail→fail on all three members, Vatutino
+unchanged), so the failing-check count is predicted unchanged; fresh
+whole-package counts, acceptance-sheet pixels and real passing/rejected
+calibration remain **not measured**.
+
+**Recommendation (shared package step, not adopted).** A package fixer for the
+skirt is not specifiable yet: on KPP1 the real defect behind the refusal is a
+missing ≥ 1 m skirt along most of the measured perimeter (D313 accepted
+exception — Artem's call, not a fix), and on Star the next blocker is the
+`claim` class. Add the report-only diagnostic (core = `scan` + `classify` of
+this round, `agr` command printing kinds/classes and vertex IDs) so a package
+author sees *which* refusal class blocks V003; keep the V003 verdict, the 1 m
+threshold and all tolerances unchanged. A validator change like C1 needs its own
+issue and Artem's decision because it changes what counts as perimeter.
+
+Replay (series, receipt, post-hoc):
+
+```bash
+uv run --offline --locked python docs/research/autoresearch-delivery-package-r203/run.py tmp/ar203
+cd docs/research/autoresearch-delivery-package-r203 && uv run --offline --locked python posthoc.py ../../../tmp/ar203
+uv run --offline --locked python docs/research/autoresearch-delivery-package-r203/receipt.py tmp/ar203 tmp/ar203-receipt.json
+```
+
+Receipt [`receipt.json`](autoresearch-delivery-package-r203/receipt.json)
+(per-file SHA-256 of all 30 series files + posthoc). Evidence
+`G:/Мой диск/AGR-evidence/203-v003-riser-rim/` + `SHA256SUMS.txt` (48 files,
+SHA-256 `86ebc02775e42ba4bf26b6faa4b8ecc95c43962f21350e12408a71ee52568ac5`).
+
+Next targets: (1) the `claim` refusal class on Star NPM (3 residual vertices
+under C1): bow-tie pinch vs coincident boundary, read-only, with a constructed
+pinch control; (2) ask Artem (with these numbers) whether GND-03 applies to the
+KPP1 measured outer rings (4 330 / 4 387 edges < 1 m) or D313 covers them;
+(3) bind a real passing Ground delivery as the active control before any
+validator or package change.
+
+Affected tests: `uv run --offline --locked python -m pytest -q -o addopts= --basetemp C:/x/ar203-tests docs/research/autoresearch-delivery-package-r203/test_r203.py docs/research/autoresearch-delivery-package-r202/test_r202.py` — 5 passed.
+Full suite: deferred to merge batch (rule 68).

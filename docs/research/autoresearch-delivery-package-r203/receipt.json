@@ -1,0 +1,579 @@
+{
+ "cases": {
+  "controls": {
+   "identical_3of3": true,
+   "rows": [
+    {
+     "c1": [
+      "ok",
+      1.25
+     ],
+     "c1_identity": [
+      "ok",
+      1.25
+     ],
+     "closed_riser_faces": 0,
+     "first_overlap": null,
+     "geometry_sha256": "b0230278880b952440d307842411fe39986a5608be280f68a90038184d802e6f",
+     "mesh": "clean_Ground",
+     "overlap_classes": {},
+     "overlap_dz_max_m": null,
+     "production": [
+      "ok",
+      1.25
+     ],
+     "r202_first_witness": null,
+     "witness_counts": {
+      "claim": 0
+     }
+    },
+    {
+     "c1": [
+      "ok",
+      0.0
+     ],
+     "c1_identity": [
+      "ok",
+      0.0
+     ],
+     "closed_riser_faces": 0,
+     "first_overlap": null,
+     "geometry_sha256": "73135c22d1be95db69fc471de7abf5a7cc5c31ede8544eae69977771bebb1f79",
+     "mesh": "missing_side_Ground",
+     "overlap_classes": {},
+     "overlap_dz_max_m": null,
+     "production": [
+      "ok",
+      0.0
+     ],
+     "r202_first_witness": null,
+     "witness_counts": {
+      "claim": 0
+     }
+    },
+    {
+     "c1": [
+      "fail",
+      0.0
+     ],
+     "c1_identity": [
+      "fail",
+      0.0
+     ],
+     "closed_riser_faces": 0,
+     "first_overlap": null,
+     "geometry_sha256": "fa5655b0ee56c2a06b2f915cce6bfdb28992edee711702950cf29b00bcbbc12d",
+     "mesh": "duplicate_top_Ground",
+     "overlap_classes": {},
+     "overlap_dz_max_m": null,
+     "production": [
+      "fail",
+      0.0
+     ],
+     "r202_first_witness": null,
+     "witness_counts": {
+      "claim": 0,
+      "imbalance": 2
+     }
+    },
+    {
+     "c1": [
+      "ok",
+      1.25
+     ],
+     "c1_identity": [
+      "fail",
+      0.0
+     ],
+     "closed_riser_faces": 4,
+     "first_overlap": [
+      7,
+      8,
+      11
+     ],
+     "geometry_sha256": "4b8686abe9cb8791c0c9051b818cd9a67d81cfa791701d83211caad47708959f",
+     "mesh": "step_clean_Ground",
+     "overlap_classes": {
+      "riser_closed/two_sided": 2
+     },
+     "overlap_dz_max_m": 0.3,
+     "production": [
+      "fail",
+      0.0
+     ],
+     "r202_first_witness": [
+      7,
+      8,
+      11
+     ],
+     "witness_counts": {
+      "claim": 0,
+      "overlap": 2
+     }
+    },
+    {
+     "c1": [
+      "ok",
+      0.0
+     ],
+     "c1_identity": [
+      "fail",
+      0.0
+     ],
+     "closed_riser_faces": 4,
+     "first_overlap": [
+      7,
+      8,
+      11
+     ],
+     "geometry_sha256": "4f6a7e34e419909d185fe10a4cb733296ed5f413a4ffd0b806d7553dc6cc4a99",
+     "mesh": "step_missing_side_Ground",
+     "overlap_classes": {
+      "riser_closed/two_sided": 2
+     },
+     "overlap_dz_max_m": 0.3,
+     "production": [
+      "fail",
+      0.0
+     ],
+     "r202_first_witness": [
+      7,
+      8,
+      11
+     ],
+     "witness_counts": {
+      "claim": 0,
+      "overlap": 2
+     }
+    },
+    {
+     "c1": [
+      "fail",
+      0.0
+     ],
+     "c1_identity": [
+      "fail",
+      0.0
+     ],
+     "closed_riser_faces": 3,
+     "first_overlap": [
+      7,
+      8,
+      11
+     ],
+     "geometry_sha256": "3023c988fe7a0c8ac6e7d9eb27e81f3d41a1866f1e9daade093276734ad76f85",
+     "mesh": "step_open_riser_Ground",
+     "overlap_classes": {
+      "no_common_face/two_sided": 1,
+      "riser_closed/two_sided": 1
+     },
+     "overlap_dz_max_m": 0.3,
+     "production": [
+      "fail",
+      0.0
+     ],
+     "r202_first_witness": [
+      7,
+      8,
+      11
+     ],
+     "witness_counts": {
+      "claim": 0,
+      "overlap": 2
+     }
+    }
+   ],
+   "wall_median_s": 0.98,
+   "wall_spread_s": 0.051
+  },
+  "kppnpm": {
+   "identical_3of3": true,
+   "rows": [
+    {
+     "c1": [
+      "ok",
+      0.0
+     ],
+     "c1_identity": [
+      "fail",
+      0.0
+     ],
+     "closed_riser_faces": 3,
+     "first_overlap": [
+      3606,
+      1615,
+      3099
+     ],
+     "geometry_sha256": "c52f494c986e687ecc64c34a84e1c493df73993ee64438c52dd4e652e8f30359",
+     "mesh": "SM_Kpp_1_Ground",
+     "overlap_classes": {
+      "riser_closed/one_sided": 2
+     },
+     "overlap_dz_max_m": 4.0,
+     "production": [
+      "fail",
+      0.0
+     ],
+     "r202_first_witness": [
+      3606,
+      1615,
+      3099
+     ],
+     "witness_counts": {
+      "claim": 0,
+      "overlap": 2
+     }
+    }
+   ],
+   "wall_median_s": 2.78,
+   "wall_spread_s": 0.094
+  },
+  "starnpm": {
+   "identical_3of3": true,
+   "rows": [
+    {
+     "c1": [
+      "fail",
+      0.0
+     ],
+     "c1_identity": [
+      "fail",
+      0.0
+     ],
+     "closed_riser_faces": 381,
+     "first_overlap": [
+      636,
+      638,
+      637
+     ],
+     "geometry_sha256": "454ad83fb2d8a1df63d5fa2cdead2079b338123dc0912a5940284136520262c2",
+     "mesh": "SM_ProezdStaropetrovskyi_ZU_7_A_Ground",
+     "overlap_classes": {
+      "riser_closed/two_sided": 22
+     },
+     "overlap_dz_max_m": 0.106003,
+     "production": [
+      "fail",
+      0.0
+     ],
+     "r202_first_witness": [
+      636,
+      638,
+      637
+     ],
+     "witness_counts": {
+      "claim": 11,
+      "overlap": 22
+     }
+    }
+   ],
+   "wall_median_s": 2.218,
+   "wall_spread_s": 0.036
+  },
+  "starvpm": {
+   "identical_3of3": true,
+   "rows": [
+    {
+     "c1": [
+      "fail",
+      0.0
+     ],
+     "c1_identity": [
+      "fail",
+      0.0
+     ],
+     "closed_riser_faces": 12912,
+     "first_overlap": [
+      116,
+      130,
+      115
+     ],
+     "geometry_sha256": "d182ac31dc0a6294c85c1fbea77c93462ed124a91d34f8f84071d834e1336381",
+     "mesh": "SM_ProezdStaropetrovskyi_ZU_7_A_Ground",
+     "overlap_classes": {
+      "no_common_face/two_sided": 1,
+      "riser_closed/one_sided": 1,
+      "riser_closed/two_sided": 158
+     },
+     "overlap_dz_max_m": 0.309998,
+     "production": [
+      "fail",
+      0.0
+     ],
+     "r202_first_witness": [
+      116,
+      130,
+      115
+     ],
+     "witness_counts": {
+      "claim": 746,
+      "overlap": 160,
+      "tie": 16
+     }
+    }
+   ],
+   "wall_median_s": 45.397,
+   "wall_spread_s": 0.553
+  },
+  "vatutino": {
+   "identical_3of3": true,
+   "rows": [
+    {
+     "c1": [
+      "ok",
+      0.0
+     ],
+     "c1_identity": [
+      "ok",
+      0.0
+     ],
+     "closed_riser_faces": 4,
+     "first_overlap": null,
+     "geometry_sha256": "a1f6785b533bc68fb2c03e6281eb9d3fd0a94481ffdc6e489bead9e6f0cbe98a",
+     "mesh": "SM_Vatutino_Ground",
+     "overlap_classes": {},
+     "overlap_dz_max_m": null,
+     "production": [
+      "ok",
+      0.0
+     ],
+     "r202_first_witness": null,
+     "witness_counts": {
+      "claim": 0
+     }
+    }
+   ],
+   "wall_median_s": 7.329,
+   "wall_spread_s": 0.178
+  }
+ },
+ "files_sha256": {
+  "controls-1.facts.json": "a8cb3d2d716ddb8ae8796ecd29784b0b37e4d886a91047320eac89f4eb64ea9b",
+  "controls-1.json": "526472f56eb75518a0e7bf30f566ce04c177a19f39310623381118fe8afe1253",
+  "controls-2.facts.json": "a8cb3d2d716ddb8ae8796ecd29784b0b37e4d886a91047320eac89f4eb64ea9b",
+  "controls-2.json": "85ef9580d5e8fe91a6fc6a4e1445128408ba9ce02500ddb9278282556cf4fb03",
+  "controls-3.facts.json": "a8cb3d2d716ddb8ae8796ecd29784b0b37e4d886a91047320eac89f4eb64ea9b",
+  "controls-3.json": "6e9653b9ef917c848bc30d3816535dc6016b51b381ddcf7fc9f92b79d73c1225",
+  "kppnpm-1.facts.json": "febb602e293d2665a40be36f735aa6c97436e2c74bdd37568c1969200f9d8bfe",
+  "kppnpm-1.json": "b3bf12d3d5fd4d6630dab99b3b260ae116ec47b653ccc6c39188df9c5ddd0091",
+  "kppnpm-2.facts.json": "febb602e293d2665a40be36f735aa6c97436e2c74bdd37568c1969200f9d8bfe",
+  "kppnpm-2.json": "68be617fb9e7c3bf5760211764dde40688b863682937c63010c8d3210d308017",
+  "kppnpm-3.facts.json": "febb602e293d2665a40be36f735aa6c97436e2c74bdd37568c1969200f9d8bfe",
+  "kppnpm-3.json": "542c9acb14fc1dc3a69988b7f7473edccc919d73362c2be35ec4b49fc815ff8a",
+  "posthoc.json": "0f6cd59a14aa7ea5db8c8367775de6f98a2684faa6ff8fa120db23800c2e711b",
+  "starnpm-1.facts.json": "1d9f315d4b6a33cab2bc753b1c11d0f06d622465ab7865aa290bc00fa2d86ad7",
+  "starnpm-1.json": "28c4a7d41fd031de4525df188b2ea21b22e3ab790e0b9a147f1e292ad21ee683",
+  "starnpm-2.facts.json": "1d9f315d4b6a33cab2bc753b1c11d0f06d622465ab7865aa290bc00fa2d86ad7",
+  "starnpm-2.json": "ae8ac3a0d0e236454e6c88461a35d1d10f05390e7ea2f3168633b8fab289654a",
+  "starnpm-3.facts.json": "1d9f315d4b6a33cab2bc753b1c11d0f06d622465ab7865aa290bc00fa2d86ad7",
+  "starnpm-3.json": "7d78c5cbdcdc7a4cc7f9532dfb4056d062d950002cee589b06abf489deff7a03",
+  "starvpm-1.facts.json": "1c4b9d557c2877fcc0dd0e733a4e1ce40e2ac4310a9391f77091d0709d9448b7",
+  "starvpm-1.json": "5fe709a5a8105b31dee6786ed29324ef4ea92c6c388a492cd1958aca20537e16",
+  "starvpm-2.facts.json": "1c4b9d557c2877fcc0dd0e733a4e1ce40e2ac4310a9391f77091d0709d9448b7",
+  "starvpm-2.json": "5570e7d8626a41689936f35ebd3de7e853d6c97dceb6ba3a2a4f819a128a0e1e",
+  "starvpm-3.facts.json": "1c4b9d557c2877fcc0dd0e733a4e1ce40e2ac4310a9391f77091d0709d9448b7",
+  "starvpm-3.json": "26a7b603e750bb77011a531b9257ba80ab6ebeffe2a7d75dde6b93056028087a",
+  "vatutino-1.facts.json": "ee754bb7ce8f93c234704a24b362defc7702e58e1a6de0d764dda554915bcde4",
+  "vatutino-1.json": "627074ec4289771a326b5670787e8ba092cceb35cb78d882ebd985fd61100cff",
+  "vatutino-2.facts.json": "ee754bb7ce8f93c234704a24b362defc7702e58e1a6de0d764dda554915bcde4",
+  "vatutino-2.json": "f80562f26959283cd418a8ec909cedcd1c9f969f539c36e906eca5152446b809",
+  "vatutino-3.facts.json": "ee754bb7ce8f93c234704a24b362defc7702e58e1a6de0d764dda554915bcde4",
+  "vatutino-3.json": "771f8f7c66fa4cb79abeb1758118fee61e22320121f7f1cb9fa0267f2358688d"
+ },
+ "finished": {
+  "inputs_unchanged": true,
+  "wall_s": 177.20229909999762
+ },
+ "inputs": {
+  "controls": {
+   "fbx_sha256": null,
+   "source_sha256": null
+  },
+  "kppnpm": {
+   "fbx_sha256": "8006f0a3904d91f4793c7eb0dcbac6e934c16c470b29c994b7ff7c7a66c9c6d4",
+   "source_sha256": "0ee309e7a6c5e51b297a38a1b9be255e4e73e986ca353b2b39a1bb6d7e228bfe"
+  },
+  "starnpm": {
+   "fbx_sha256": "bcd9f40cb95937c30d7484adcd86ca5c96a3028de42ca3d2cbfc265d2cef0e52",
+   "source_sha256": "5cbf2d884a079c2a497ba52334c00dec00fd53b185cd72e9ec66b40f2b43a46f"
+  },
+  "starvpm": {
+   "fbx_sha256": "6aa6cfa1ba68b9bcd7f3cb8cbcff23e9615f9be2d99d760c2e6367108e0910f0",
+   "source_sha256": "32e415f872c58caaa8ab1b941ef96103027222664e27291ac6ab9225ff338bf0"
+  },
+  "vatutino": {
+   "fbx_sha256": "39a45ab7004be8a1cf47a0c85b2d22f83d0e7b9a639c1c324344f5b914d3b188",
+   "source_sha256": "39a45ab7004be8a1cf47a0c85b2d22f83d0e7b9a639c1c324344f5b914d3b188"
+  }
+ },
+ "posthoc_repeat1": {
+  "kppnpm": [
+   {
+    "below_xy_length_m": 13497.161,
+    "c1": [
+     "ok",
+     0.0
+    ],
+    "c1_boundary_edges": 4534,
+    "c1_flat_edges": 3,
+    "c1_surface_faces": 10478,
+    "edges_at_0m": 505,
+    "edges_below_1m": 4330,
+    "min_edges_head": [
+     {
+      "a": [
+       7725.3935546875,
+       -9755.4599609375,
+       169.6798553466797
+      ],
+      "b": [
+       7731.0419921875,
+       -9757.560546875,
+       169.6798553466797
+      ],
+      "drop_m": 0.0
+     },
+     {
+      "a": [
+       7726.18115234375,
+       -9752.9306640625,
+       169.6798553466797
+      ],
+      "b": [
+       7725.75048828125,
+       -9754.314453125,
+       169.6798553466797
+      ],
+      "drop_m": 0.0
+     },
+     {
+      "a": [
+       7727.0029296875,
+       -9750.2919921875,
+       169.67984008789062
+      ],
+      "b": [
+       7726.18115234375,
+       -9752.9306640625,
+       169.6798553466797
+      ],
+      "drop_m": 0.0
+     }
+    ],
+    "perimeter_edges_measured": 4387
+   }
+  ],
+  "starnpm": [
+   {
+    "c1_boundary_edges": 1846,
+    "c1_claim_head": [
+     {
+      "v": 1059,
+      "w": 828,
+      "xyz_v": [
+       293.0508728027344,
+       17564.41796875,
+       166.13270568847656
+      ],
+      "xyz_w": [
+       290.50506591796875,
+       17569.6484375,
+       166.49000549316406
+      ]
+     },
+     {
+      "v": 1061,
+      "w": 255,
+      "xyz_v": [
+       289.21319580078125,
+       17562.779296875,
+       166.13111877441406
+      ],
+      "xyz_w": [
+       287.93896484375,
+       17565.41015625,
+       166.33468627929688
+      ]
+     },
+     {
+      "v": 1219,
+      "w": 835,
+      "xyz_v": [
+       296.0487976074219,
+       17567.6484375,
+       166.3873291015625
+      ],
+      "xyz_w": [
+       294.0869445800781,
+       17571.669921875,
+       166.49000549316406
+      ]
+     }
+    ],
+    "c1_flat_edges": 20,
+    "c1_refusal": {
+     "claim": 3,
+     "contraction_duplicates": 0
+    },
+    "c1_surface_faces": 7542
+   }
+  ],
+  "starvpm": [
+   {
+    "c1_boundary_edges": 314558,
+    "c1_claim_head": [
+     {
+      "v": 570385,
+      "w": 570383,
+      "xyz_v": [
+       -142.32167053222656,
+       56.75390625,
+       1.507436990737915
+      ],
+      "xyz_w": [
+       -142.39407348632812,
+       56.71875,
+       1.507436990737915
+      ]
+     },
+     {
+      "v": 529711,
+      "w": 575473,
+      "xyz_v": [
+       8.464935302734375,
+       37.828125,
+       0.45417168736457825
+      ],
+      "xyz_w": [
+       8.448822021484375,
+       37.8125,
+       0.5628295540809631
+      ]
+     },
+     {
+      "v": 575293,
+      "w": 527857,
+      "xyz_v": [
+       -104.48782348632812,
+       74.5,
+       1.0523254871368408
+      ],
+      "xyz_w": [
+       -104.4936294555664,
+       74.4765625,
+       1.0693390369415283
+      ]
+     }
+    ],
+    "c1_flat_edges": 214,
+    "c1_refusal": {
+     "claim": 654,
+     "contraction_duplicates": 0,
+     "overlap": 1,
+     "tie": 16
+    },
+    "c1_surface_faces": 411742
+   }
+  ]
+ }
+}
