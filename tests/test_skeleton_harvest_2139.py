@@ -89,7 +89,7 @@ def test_poly63a_hooks_call_the_core():
 
 
 def test_no_job_hook_imports_another_jobs_body_hooks():
-    pat = re.compile(r"garibaldi22[\"', /\\]+body-training-1619")
+    pat = re.compile(r"garibaldi22[\"',\s/\\]+body-training-1619")  # \s: the path may wrap onto the next line
     offenders = [str(p.relative_to(ROOT)) for p in (ROOT / "jobs").glob("**/hooks/*.py")
                  if "garibaldi22" not in p.parts and pat.search(p.read_text(encoding="utf-8"))]
     assert offenders == []
