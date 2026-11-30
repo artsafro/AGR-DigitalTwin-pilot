@@ -526,6 +526,52 @@ def test_zero_cli_pointwise_rows(built_site, shift, code):
     assert out["checked_vertices"] > 0 and out["status"] == ("pass" if code == 0 else "fail")
 
 
+@pytest.mark.parametrize("cli", [("agr", "zero"), ("main", "ground", "zero")], ids=["agr", "dt"])
+@pytest.mark.parametrize("face,error", [
+    *(pytest.param(" ".join(f"{bad if i == corner else i}/{i}" for i in (1, 2, 3)),
+                   "vertex index", id=f"vertex-{bad}-corner-{corner}")
+      for bad in (0, 4, 99) for corner in (1, 2, 3)),
+    pytest.param("1/1 2/2 3/4", "texture index", id="missing-uv"),
+    pytest.param("1/1 2/2", "non-triangle face", id="truncated"),
+    pytest.param("1/1 2/2 3/3 1/1", "non-triangle face", id="unsupported-quad"),
+    pytest.param(None, "OBJ has no ground group", id="empty"),
+    pytest.param("nan", "non-finite vertex value", id="nan"),
+    pytest.param("inf", "non-finite vertex value", id="inf"),
+    pytest.param("1/1 2/2 3/3", None, id="measured-fail"),
+])
+def test_zero_cli_refusal_is_not_measured_failure(tmp_path, cli, face, error):
+    module, *args = cli
+    obj = tmp_path / "ground.obj"
+    pts = tmp_path / "relief.json"
+    pts.write_text("[[0, 0, 100], [4, 0, 100], [0, 4, 100]]", encoding="utf-8")
+    # The first valid triangle is exactly at tolerance for malformed cases; dropping
+    # the bad record instead of rejecting it would yield a false measured pass.
+    z = face if face in {"nan", "inf"} else "0.25" if error is None else "0.125"
+    valid = "1/1 2/2 3/3"
+    text = (f"g ground\nusemtl ground\nv 0 0 {z}\nv 1 0 {z}\nv 0 1 {z}\n"
+            f"vt 0.1 0.1\nvt 0.2 0.1\nvt 0.1 0.2\nf {valid}\n")
+    if face is None:
+        text = ""
+    elif face not in {valid, "nan", "inf"}:
+        text += f"f {face}\n"
+    obj.write_text(text, encoding="utf-8", newline="\n")
+    before = {p.name: p.read_bytes() for p in tmp_path.iterdir()}
+    r = run("-m", f"dt_ai.cli.{module}", *args, "--project-zero-m", 100, "--zero-source", "synthetic",
+            "--obj", obj, "--relief-points", pts, "--origin-xy", 0, 0, "--tol-m", 0.125)
+    if error is None:
+        assert r.returncode == 1, r.stdout + r.stderr
+        assert r.stderr == ""
+        out = json.loads(r.stdout)
+        assert out["status"] == "fail" and out["checked_vertices"] == 3
+    else:
+        assert r.returncode == 2, r.stdout + r.stderr
+        assert r.stdout == ""
+        assert r.stderr.startswith("ERROR:") and error in r.stderr and "Traceback" not in r.stderr
+        if face is not None:
+            assert obj.name in r.stderr
+    assert {p.name: p.read_bytes() for p in tmp_path.iterdir()} == before
+
+
 def test_zero_cli_relief_points_and_outside_tin(built_site, tmp_path):
     spec, obj = built_site
     pts = tmp_path / "relief.json"
