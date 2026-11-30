@@ -14,8 +14,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/trainer"))
 import trainer as T  # noqa: E402
 
-_E = {"key": {"path": "C:/x/review-k2/K2_v002r1_body_quad.fbx", "sha256": "ab" * 32},
-      "rejected": [{"path": "C:/x/review-k2/k2_v001_body_quad.fbx", "sha256": "cd" * 32}],
+_E = {"key": {"path": "C:/synthetic/review-k2/K2_v002r1_body_quad.fbx", "sha256": "ab" * 32},
+      "rejected": [{"path": "C:/synthetic/review-k2/k2_v001_body_quad.fbx", "sha256": "cd" * 32}],
       "hidden_repo_paths": ["jobs/G22"]}
 _ETALON = {**_E, "id": "synthetic", "practice_ready": True, "scenario": "fixture", "sources": [],
            "task": "Synthetic pre-flight probe."}
