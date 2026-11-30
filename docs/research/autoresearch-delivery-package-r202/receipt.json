@@ -1,0 +1,1599 @@
+{
+  "ar202-native": {
+    "cases": {
+      "controls": {
+        "blender": [
+          "5.1.2"
+        ],
+        "findings_per_run": null,
+        "first_findings": [
+          {
+            "boundary": {
+              "edges": 4,
+              "imbalanced_vertices": 0,
+              "incident_top_edge_counts": {
+                "1": 4,
+                "2": 1
+              },
+              "raw_ordered_polygon_parity": null,
+              "raw_selected_top_incidence_equal": null,
+              "top_faces": 2,
+              "witnesses": []
+            },
+            "conflicts": [],
+            "data": {},
+            "evidence": "controls",
+            "expected": "perimeter polygons extruded down >= 1 m [GND-03] (reg p.7 §3.4, p.28 §3.7)",
+            "faces": 10,
+            "geometry_sha256": "b0230278880b952440d307842411fe39986a5608be280f68a90038184d802e6f",
+            "margin": 0.25,
+            "measured": 1.25,
+            "mesh": "clean_Ground",
+            "name": "ground skirt depth",
+            "observed": "controls: perimeter drop >= 1 m (min 1.250 m)",
+            "return_lines": {
+              "boundary_rings": 1247,
+              "skirt_perimeter_drop": 1480
+            },
+            "source_pdf_pages": [
+              7,
+              28
+            ],
+            "status": "pass",
+            "threshold": 1.0,
+            "vertices": 8
+          },
+          {
+            "boundary": {
+              "edges": 4,
+              "imbalanced_vertices": 0,
+              "incident_top_edge_counts": {
+                "1": 4,
+                "2": 1
+              },
+              "raw_ordered_polygon_parity": null,
+              "raw_selected_top_incidence_equal": null,
+              "top_faces": 2,
+              "witnesses": []
+            },
+            "conflicts": [],
+            "data": {},
+            "evidence": "controls",
+            "expected": "perimeter polygons extruded down >= 1 m [GND-03] (reg p.7 §3.4, p.28 §3.7)",
+            "faces": 8,
+            "geometry_sha256": "73135c22d1be95db69fc471de7abf5a7cc5c31ede8544eae69977771bebb1f79",
+            "margin": -1.0,
+            "measured": 0.0,
+            "mesh": "missing_side_Ground",
+            "name": "ground skirt depth",
+            "observed": "controls: missing_side_Ground perimeter drop 0.000 m",
+            "return_lines": {
+              "boundary_rings": 1247,
+              "skirt_perimeter_drop": 1480
+            },
+            "source_pdf_pages": [
+              7,
+              28
+            ],
+            "status": "fail",
+            "threshold": 1.0,
+            "vertices": 8
+          },
+          {
+            "boundary": {
+              "edges": 2,
+              "imbalanced_vertices": 2,
+              "incident_top_edge_counts": {
+                "1": 2,
+                "2": 2,
+                "3": 1
+              },
+              "raw_ordered_polygon_parity": null,
+              "raw_selected_top_incidence_equal": null,
+              "top_faces": 3,
+              "witnesses": [
+                {
+                  "in": 1,
+                  "out": 0,
+                  "top_faces": [
+                    0,
+                    1,
+                    10
+                  ],
+                  "vertex": 0,
+                  "world_m": [
+                    0.0,
+                    0.0,
+                    0.0
+                  ]
+                },
+                {
+                  "in": 0,
+                  "out": 1,
+                  "top_faces": [
+                    0,
+                    1,
+                    10
+                  ],
+                  "vertex": 2,
+                  "world_m": [
+                    4.0,
+                    4.0,
+                    0.0
+                  ]
+                }
+              ]
+            },
+            "conflicts": [],
+            "data": {},
+            "evidence": "controls",
+            "expected": "perimeter polygons extruded down >= 1 m [GND-03] (reg p.7 §3.4, p.28 §3.7)",
+            "faces": 11,
+            "geometry_sha256": "fa5655b0ee56c2a06b2f915cce6bfdb28992edee711702950cf29b00bcbbc12d",
+            "margin": null,
+            "measured": null,
+            "mesh": "duplicate_top_Ground",
+            "name": "ground skirt depth",
+            "observed": "controls: broken face geometry: duplicate_top_Ground",
+            "return_lines": {
+              "boundary_rings": 1188,
+              "skirt_perimeter_drop": 1404
+            },
+            "source_pdf_pages": [
+              7,
+              28
+            ],
+            "status": "fail",
+            "threshold": null,
+            "vertices": 8
+          }
+        ],
+        "identical_verdict_and_geometry_3_of_3": false,
+        "median_s": null,
+        "ray_readback": null,
+        "repeat_report_sha256": [
+          "e8ff395701e1757229997438d0fe75352486a96e9550875fc8c1f06663ace671"
+        ],
+        "repeats": [
+          1
+        ],
+        "spread_s": null,
+        "wall_s": [
+          1.09
+        ]
+      },
+      "kppnpm": {
+        "blender": [
+          "5.1.2"
+        ],
+        "findings_per_run": null,
+        "first_findings": [
+          {
+            "boundary": {
+              "edges": 4537,
+              "imbalanced_vertices": 0,
+              "incident_top_edge_counts": {
+                "1": 4537,
+                "2": 13444
+              },
+              "raw_ordered_polygon_parity": true,
+              "raw_selected_top_incidence_equal": true,
+              "top_faces": 10475,
+              "witnesses": []
+            },
+            "conflicts": [],
+            "data": {},
+            "evidence": "0000_Kpp_1_Ground.fbx",
+            "expected": "perimeter polygons extruded down >= 1 m [GND-03] (reg p.7 §3.4, p.28 §3.7)",
+            "faces": 18891,
+            "geometry_sha256": "c52f494c986e687ecc64c34a84e1c493df73993ee64438c52dd4e652e8f30359",
+            "margin": null,
+            "measured": null,
+            "mesh": "SM_Kpp_1_Ground",
+            "name": "ground skirt depth",
+            "observed": "0000_Kpp_1_Ground.fbx: broken face geometry: SM_Kpp_1_Ground",
+            "return_lines": {
+              "boundary_rings": 1210,
+              "skirt_perimeter_drop": 1404
+            },
+            "source_pdf_pages": [
+              7,
+              28
+            ],
+            "status": "fail",
+            "threshold": null,
+            "vertices": 12071
+          }
+        ],
+        "identical_verdict_and_geometry_3_of_3": false,
+        "median_s": null,
+        "ray_readback": null,
+        "repeat_report_sha256": [
+          "fe320d2fb92eada4cb4199ff287cf93c902326dfb3f7ecdc6c43f6a98032eb95"
+        ],
+        "repeats": [
+          1
+        ],
+        "spread_s": null,
+        "wall_s": [
+          7.73
+        ]
+      },
+      "starnpm": {
+        "blender": [
+          "5.1.2"
+        ],
+        "findings_per_run": null,
+        "first_findings": [
+          {
+            "boundary": {
+              "edges": 2281,
+              "imbalanced_vertices": 0,
+              "incident_top_edge_counts": {
+                "1": 2281,
+                "2": 9601
+              },
+              "raw_ordered_polygon_parity": true,
+              "raw_selected_top_incidence_equal": true,
+              "top_faces": 7161,
+              "witnesses": []
+            },
+            "conflicts": [],
+            "data": {},
+            "evidence": "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx",
+            "expected": "perimeter polygons extruded down >= 1 m [GND-03] (reg p.7 §3.4, p.28 §3.7)",
+            "faces": 10938,
+            "geometry_sha256": "454ad83fb2d8a1df63d5fa2cdead2079b338123dc0912a5940284136520262c2",
+            "margin": null,
+            "measured": null,
+            "mesh": "SM_ProezdStaropetrovskyi_ZU_7_A_Ground",
+            "name": "ground skirt depth",
+            "observed": "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: broken face geometry: SM_ProezdStaropetrovskyi_ZU_7_A_Ground",
+            "return_lines": {
+              "boundary_rings": 1210,
+              "skirt_perimeter_drop": 1404
+            },
+            "source_pdf_pages": [
+              7,
+              28
+            ],
+            "status": "fail",
+            "threshold": null,
+            "vertices": 6252
+          }
+        ],
+        "identical_verdict_and_geometry_3_of_3": false,
+        "median_s": null,
+        "ray_readback": null,
+        "repeat_report_sha256": [
+          "5b25503760bcf5d3a042c21bd90dab0ac07f6568cf05547fe09819b08ad5fc5e"
+        ],
+        "repeats": [
+          1
+        ],
+        "spread_s": null,
+        "wall_s": [
+          5.534
+        ]
+      },
+      "starvpm": {
+        "blender": [
+          "5.1.2"
+        ],
+        "findings_per_run": null,
+        "first_findings": [
+          {
+            "boundary": {
+              "edges": 327518,
+              "imbalanced_vertices": 0,
+              "incident_top_edge_counts": {
+                "1": 327518,
+                "2": 434486
+              },
+              "raw_ordered_polygon_parity": true,
+              "raw_selected_top_incidence_equal": true,
+              "top_faces": 398830,
+              "witnesses": []
+            },
+            "conflicts": [],
+            "data": {},
+            "evidence": "SM_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx",
+            "expected": "perimeter polygons extruded down >= 1 m [GND-03] (reg p.7 §3.4, p.28 §3.7)",
+            "faces": 791863,
+            "geometry_sha256": "d182ac31dc0a6294c85c1fbea77c93462ed124a91d34f8f84071d834e1336381",
+            "margin": null,
+            "measured": null,
+            "mesh": "SM_ProezdStaropetrovskyi_ZU_7_A_Ground",
+            "name": "ground skirt depth",
+            "observed": "SM_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: broken face geometry: SM_ProezdStaropetrovskyi_ZU_7_A_Ground",
+            "return_lines": {
+              "boundary_rings": 1210,
+              "skirt_perimeter_drop": 1404
+            },
+            "source_pdf_pages": [
+              7,
+              28
+            ],
+            "status": "fail",
+            "threshold": null,
+            "vertices": 677454
+          }
+        ],
+        "identical_verdict_and_geometry_3_of_3": false,
+        "median_s": null,
+        "ray_readback": null,
+        "repeat_report_sha256": [
+          "cd5f84ab77b3a937b58a531d8de6585e11f3cfd20459690eca11230192961671"
+        ],
+        "repeats": [
+          1
+        ],
+        "spread_s": null,
+        "wall_s": [
+          270.321
+        ]
+      },
+      "vatutino": {
+        "blender": [],
+        "findings_per_run": null,
+        "first_findings": null,
+        "identical_verdict_and_geometry_3_of_3": false,
+        "median_s": null,
+        "ray_readback": null,
+        "repeat_report_sha256": [],
+        "repeats": [],
+        "spread_s": null,
+        "wall_s": []
+      }
+    },
+    "inputs": {
+      "kppnpm": {
+        "fbx_sha256": "8006f0a3904d91f4793c7eb0dcbac6e934c16c470b29c994b7ff7c7a66c9c6d4",
+        "member": "0000_Kpp_1_Ground.fbx",
+        "mesh": "SM_Kpp_1_Ground",
+        "source_sha256": "0ee309e7a6c5e51b297a38a1b9be255e4e73e986ca353b2b39a1bb6d7e228bfe"
+      },
+      "starnpm": {
+        "fbx_sha256": "bcd9f40cb95937c30d7484adcd86ca5c96a3028de42ca3d2cbfc265d2cef0e52",
+        "member": "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx",
+        "mesh": "SM_ProezdStaropetrovskyi_ZU_7_A_Ground",
+        "source_sha256": "5cbf2d884a079c2a497ba52334c00dec00fd53b185cd72e9ec66b40f2b43a46f"
+      },
+      "starvpm": {
+        "fbx_sha256": "6aa6cfa1ba68b9bcd7f3cb8cbcff23e9615f9be2d99d760c2e6367108e0910f0",
+        "member": "SM_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx",
+        "mesh": "SM_ProezdStaropetrovskyi_ZU_7_A_Ground",
+        "source_sha256": "32e415f872c58caaa8ab1b941ef96103027222664e27291ac6ab9225ff338bf0"
+      },
+      "vatutino": {
+        "fbx_sha256": "39a45ab7004be8a1cf47a0c85b2d22f83d0e7b9a639c1c324344f5b914d3b188",
+        "member": "SM_Vatutino_Ground.fbx",
+        "mesh": null,
+        "source_sha256": "39a45ab7004be8a1cf47a0c85b2d22f83d0e7b9a639c1c324344f5b914d3b188"
+      }
+    },
+    "series_finished": null
+  },
+  "ar202-npm-completion": {
+    "cases": {
+      "controls": {
+        "blender": [
+          "5.1.2"
+        ],
+        "findings_per_run": null,
+        "first_findings": [
+          {
+            "boundary": {
+              "edges": 4,
+              "imbalanced_vertices": 0,
+              "incident_top_edge_counts": {
+                "1": 4,
+                "2": 1
+              },
+              "raw_ordered_polygon_parity": null,
+              "raw_selected_top_incidence_equal": null,
+              "top_faces": 2,
+              "witnesses": []
+            },
+            "conflicts": [],
+            "data": {},
+            "evidence": "controls",
+            "expected": "perimeter polygons extruded down >= 1 m [GND-03] (reg p.7 §3.4, p.28 §3.7)",
+            "faces": 10,
+            "geometry_sha256": "b0230278880b952440d307842411fe39986a5608be280f68a90038184d802e6f",
+            "margin": 0.25,
+            "measured": 1.25,
+            "mesh": "clean_Ground",
+            "name": "ground skirt depth",
+            "observed": "controls: perimeter drop >= 1 m (min 1.250 m)",
+            "return_lines": {
+              "boundary_rings": 1247,
+              "skirt_perimeter_drop": 1480
+            },
+            "source_pdf_pages": [
+              7,
+              28
+            ],
+            "status": "pass",
+            "threshold": 1.0,
+            "vertices": 8
+          },
+          {
+            "boundary": {
+              "edges": 4,
+              "imbalanced_vertices": 0,
+              "incident_top_edge_counts": {
+                "1": 4,
+                "2": 1
+              },
+              "raw_ordered_polygon_parity": null,
+              "raw_selected_top_incidence_equal": null,
+              "top_faces": 2,
+              "witnesses": []
+            },
+            "conflicts": [],
+            "data": {},
+            "evidence": "controls",
+            "expected": "perimeter polygons extruded down >= 1 m [GND-03] (reg p.7 §3.4, p.28 §3.7)",
+            "faces": 8,
+            "geometry_sha256": "73135c22d1be95db69fc471de7abf5a7cc5c31ede8544eae69977771bebb1f79",
+            "margin": -1.0,
+            "measured": 0.0,
+            "mesh": "missing_side_Ground",
+            "name": "ground skirt depth",
+            "observed": "controls: missing_side_Ground perimeter drop 0.000 m",
+            "return_lines": {
+              "boundary_rings": 1247,
+              "skirt_perimeter_drop": 1480
+            },
+            "source_pdf_pages": [
+              7,
+              28
+            ],
+            "status": "fail",
+            "threshold": 1.0,
+            "vertices": 8
+          },
+          {
+            "boundary": {
+              "edges": 2,
+              "imbalanced_vertices": 2,
+              "incident_top_edge_counts": {
+                "1": 2,
+                "2": 2,
+                "3": 1
+              },
+              "raw_ordered_polygon_parity": null,
+              "raw_selected_top_incidence_equal": null,
+              "top_faces": 3,
+              "witnesses": [
+                {
+                  "in": 1,
+                  "out": 0,
+                  "top_faces": [
+                    0,
+                    1,
+                    10
+                  ],
+                  "vertex": 0,
+                  "world_m": [
+                    0.0,
+                    0.0,
+                    0.0
+                  ]
+                },
+                {
+                  "in": 0,
+                  "out": 1,
+                  "top_faces": [
+                    0,
+                    1,
+                    10
+                  ],
+                  "vertex": 2,
+                  "world_m": [
+                    4.0,
+                    4.0,
+                    0.0
+                  ]
+                }
+              ]
+            },
+            "conflicts": [],
+            "data": {},
+            "evidence": "controls",
+            "expected": "perimeter polygons extruded down >= 1 m [GND-03] (reg p.7 §3.4, p.28 §3.7)",
+            "faces": 11,
+            "geometry_sha256": "fa5655b0ee56c2a06b2f915cce6bfdb28992edee711702950cf29b00bcbbc12d",
+            "margin": null,
+            "measured": null,
+            "mesh": "duplicate_top_Ground",
+            "name": "ground skirt depth",
+            "observed": "controls: broken face geometry: duplicate_top_Ground",
+            "return_lines": {
+              "boundary_rings": 1188,
+              "skirt_perimeter_drop": 1404
+            },
+            "source_pdf_pages": [
+              7,
+              28
+            ],
+            "status": "fail",
+            "threshold": null,
+            "vertices": 8
+          }
+        ],
+        "identical_verdict_and_geometry_3_of_3": false,
+        "median_s": null,
+        "ray_readback": null,
+        "repeat_report_sha256": [
+          "f82fa3ebb4add0d44100ac134193929dedeabc4ca7229a5d5e0c78546290ab56",
+          "03076b6316b2b211cb2a5ed0de5bc3995692b2ac2ea1dcaf8f814cd267af5cc4"
+        ],
+        "repeats": [
+          1,
+          2
+        ],
+        "spread_s": null,
+        "wall_s": [
+          1.071,
+          1.087
+        ]
+      },
+      "kppnpm": {
+        "blender": [
+          "5.1.2"
+        ],
+        "findings_per_run": null,
+        "first_findings": [
+          {
+            "boundary": {
+              "edges": 4537,
+              "imbalanced_vertices": 0,
+              "incident_top_edge_counts": {
+                "1": 4537,
+                "2": 13444
+              },
+              "raw_ordered_polygon_parity": true,
+              "raw_selected_top_incidence_equal": true,
+              "top_faces": 10475,
+              "witnesses": []
+            },
+            "conflicts": [],
+            "data": {},
+            "evidence": "0000_Kpp_1_Ground.fbx",
+            "expected": "perimeter polygons extruded down >= 1 m [GND-03] (reg p.7 §3.4, p.28 §3.7)",
+            "faces": 18891,
+            "geometry_sha256": "c52f494c986e687ecc64c34a84e1c493df73993ee64438c52dd4e652e8f30359",
+            "margin": null,
+            "measured": null,
+            "mesh": "SM_Kpp_1_Ground",
+            "name": "ground skirt depth",
+            "observed": "0000_Kpp_1_Ground.fbx: broken face geometry: SM_Kpp_1_Ground",
+            "return_lines": {
+              "boundary_rings": 1210,
+              "skirt_perimeter_drop": 1404
+            },
+            "source_pdf_pages": [
+              7,
+              28
+            ],
+            "status": "fail",
+            "threshold": null,
+            "vertices": 12071
+          }
+        ],
+        "identical_verdict_and_geometry_3_of_3": false,
+        "median_s": null,
+        "ray_readback": null,
+        "repeat_report_sha256": [
+          "e3da88598f553cab6aee051d8ef767c1e406d094321080cda95515e5901766df",
+          "27e0673c328f1b8e24917bb6f6de9f3f80a0c872691e78c91364a435c412bc70"
+        ],
+        "repeats": [
+          1,
+          2
+        ],
+        "spread_s": null,
+        "wall_s": [
+          7.483,
+          7.909
+        ]
+      },
+      "starnpm": {
+        "blender": [
+          "5.1.2"
+        ],
+        "findings_per_run": null,
+        "first_findings": [
+          {
+            "boundary": {
+              "edges": 2281,
+              "imbalanced_vertices": 0,
+              "incident_top_edge_counts": {
+                "1": 2281,
+                "2": 9601
+              },
+              "raw_ordered_polygon_parity": true,
+              "raw_selected_top_incidence_equal": true,
+              "top_faces": 7161,
+              "witnesses": []
+            },
+            "conflicts": [],
+            "data": {},
+            "evidence": "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx",
+            "expected": "perimeter polygons extruded down >= 1 m [GND-03] (reg p.7 §3.4, p.28 §3.7)",
+            "faces": 10938,
+            "geometry_sha256": "454ad83fb2d8a1df63d5fa2cdead2079b338123dc0912a5940284136520262c2",
+            "margin": null,
+            "measured": null,
+            "mesh": "SM_ProezdStaropetrovskyi_ZU_7_A_Ground",
+            "name": "ground skirt depth",
+            "observed": "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: broken face geometry: SM_ProezdStaropetrovskyi_ZU_7_A_Ground",
+            "return_lines": {
+              "boundary_rings": 1210,
+              "skirt_perimeter_drop": 1404
+            },
+            "source_pdf_pages": [
+              7,
+              28
+            ],
+            "status": "fail",
+            "threshold": null,
+            "vertices": 6252
+          }
+        ],
+        "identical_verdict_and_geometry_3_of_3": false,
+        "median_s": null,
+        "ray_readback": null,
+        "repeat_report_sha256": [
+          "0f42a2c09a30ea1d88fee24d40576e361d93493a51e64fb4ee2f57d0facfc9dc"
+        ],
+        "repeats": [
+          1
+        ],
+        "spread_s": null,
+        "wall_s": [
+          5.442
+        ]
+      },
+      "starvpm": {
+        "blender": [],
+        "findings_per_run": null,
+        "first_findings": null,
+        "identical_verdict_and_geometry_3_of_3": false,
+        "median_s": null,
+        "ray_readback": null,
+        "repeat_report_sha256": [],
+        "repeats": [],
+        "spread_s": null,
+        "wall_s": []
+      },
+      "vatutino": {
+        "blender": [
+          "5.1.2"
+        ],
+        "findings_per_run": null,
+        "first_findings": [
+          {
+            "boundary": {
+              "edges": 10744,
+              "imbalanced_vertices": 0,
+              "incident_top_edge_counts": {
+                "1": 10744,
+                "2": 34735
+              },
+              "raw_ordered_polygon_parity": null,
+              "raw_selected_top_incidence_equal": null,
+              "top_faces": 22439,
+              "witnesses": []
+            },
+            "conflicts": [],
+            "data": {},
+            "evidence": "SM_Vatutino_Ground.fbx",
+            "expected": "perimeter polygons extruded down >= 1 m [GND-03] (reg p.7 §3.4, p.28 §3.7)",
+            "faces": 28167,
+            "geometry_sha256": "a1f6785b533bc68fb2c03e6281eb9d3fd0a94481ffdc6e489bead9e6f0cbe98a",
+            "margin": -1.0,
+            "measured": 0.0,
+            "mesh": "SM_Vatutino_Ground",
+            "name": "ground skirt depth",
+            "observed": "SM_Vatutino_Ground.fbx: SM_Vatutino_Ground perimeter drop 0.000 m",
+            "return_lines": {
+              "boundary_rings": 1247,
+              "skirt_perimeter_drop": 1480
+            },
+            "source_pdf_pages": [
+              7,
+              28
+            ],
+            "status": "fail",
+            "threshold": 1.0,
+            "vertices": 27431
+          }
+        ],
+        "identical_verdict_and_geometry_3_of_3": false,
+        "median_s": null,
+        "ray_readback": null,
+        "repeat_report_sha256": [
+          "bb1b01b5c60e3c77f680d74c47bf67241587d8ed2df1c9e645cd771978d4bf15"
+        ],
+        "repeats": [
+          1
+        ],
+        "spread_s": null,
+        "wall_s": [
+          70.6
+        ]
+      }
+    },
+    "inputs": {
+      "kppnpm": {
+        "fbx_sha256": "8006f0a3904d91f4793c7eb0dcbac6e934c16c470b29c994b7ff7c7a66c9c6d4",
+        "member": "0000_Kpp_1_Ground.fbx",
+        "mesh": "SM_Kpp_1_Ground",
+        "source_sha256": "0ee309e7a6c5e51b297a38a1b9be255e4e73e986ca353b2b39a1bb6d7e228bfe"
+      },
+      "starnpm": {
+        "fbx_sha256": "bcd9f40cb95937c30d7484adcd86ca5c96a3028de42ca3d2cbfc265d2cef0e52",
+        "member": "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx",
+        "mesh": "SM_ProezdStaropetrovskyi_ZU_7_A_Ground",
+        "source_sha256": "5cbf2d884a079c2a497ba52334c00dec00fd53b185cd72e9ec66b40f2b43a46f"
+      },
+      "vatutino": {
+        "fbx_sha256": "39a45ab7004be8a1cf47a0c85b2d22f83d0e7b9a639c1c324344f5b914d3b188",
+        "member": "SM_Vatutino_Ground.fbx",
+        "mesh": null,
+        "source_sha256": "39a45ab7004be8a1cf47a0c85b2d22f83d0e7b9a639c1c324344f5b914d3b188"
+      }
+    },
+    "series_finished": null
+  },
+  "ar202-profile": {
+    "cases": {
+      "controls": {
+        "blender": [
+          "5.1.2"
+        ],
+        "findings_per_run": null,
+        "first_findings": [
+          {
+            "boundary": {
+              "edges": 4,
+              "imbalanced_vertices": 0,
+              "incident_top_edge_counts": {
+                "1": 4,
+                "2": 1
+              },
+              "raw_ordered_polygon_parity": null,
+              "raw_selected_top_incidence_equal": null,
+              "top_faces": 2,
+              "witnesses": []
+            },
+            "conflicts": [],
+            "data": {},
+            "evidence": "controls",
+            "expected": "perimeter polygons extruded down >= 1 m [GND-03] (reg p.7 §3.4, p.28 §3.7)",
+            "faces": 10,
+            "geometry_sha256": "b0230278880b952440d307842411fe39986a5608be280f68a90038184d802e6f",
+            "margin": 0.25,
+            "measured": 1.25,
+            "mesh": "clean_Ground",
+            "name": "ground skirt depth",
+            "observed": "controls: perimeter drop >= 1 m (min 1.250 m)",
+            "return_lines": {
+              "boundary_rings": 1247,
+              "skirt_perimeter_drop": 1480
+            },
+            "source_pdf_pages": [
+              7,
+              28
+            ],
+            "status": "pass",
+            "threshold": 1.0,
+            "vertices": 8
+          },
+          {
+            "boundary": {
+              "edges": 4,
+              "imbalanced_vertices": 0,
+              "incident_top_edge_counts": {
+                "1": 4,
+                "2": 1
+              },
+              "raw_ordered_polygon_parity": null,
+              "raw_selected_top_incidence_equal": null,
+              "top_faces": 2,
+              "witnesses": []
+            },
+            "conflicts": [],
+            "data": {},
+            "evidence": "controls",
+            "expected": "perimeter polygons extruded down >= 1 m [GND-03] (reg p.7 §3.4, p.28 §3.7)",
+            "faces": 8,
+            "geometry_sha256": "73135c22d1be95db69fc471de7abf5a7cc5c31ede8544eae69977771bebb1f79",
+            "margin": -1.0,
+            "measured": 0.0,
+            "mesh": "missing_side_Ground",
+            "name": "ground skirt depth",
+            "observed": "controls: missing_side_Ground perimeter drop 0.000 m",
+            "return_lines": {
+              "boundary_rings": 1247,
+              "skirt_perimeter_drop": 1480
+            },
+            "source_pdf_pages": [
+              7,
+              28
+            ],
+            "status": "fail",
+            "threshold": 1.0,
+            "vertices": 8
+          },
+          {
+            "boundary": {
+              "edges": 2,
+              "imbalanced_vertices": 2,
+              "incident_top_edge_counts": {
+                "1": 2,
+                "2": 2,
+                "3": 1
+              },
+              "raw_ordered_polygon_parity": null,
+              "raw_selected_top_incidence_equal": null,
+              "top_faces": 3,
+              "witnesses": [
+                {
+                  "in": 1,
+                  "out": 0,
+                  "top_faces": [
+                    0,
+                    1,
+                    10
+                  ],
+                  "vertex": 0,
+                  "world_m": [
+                    0.0,
+                    0.0,
+                    0.0
+                  ]
+                },
+                {
+                  "in": 0,
+                  "out": 1,
+                  "top_faces": [
+                    0,
+                    1,
+                    10
+                  ],
+                  "vertex": 2,
+                  "world_m": [
+                    4.0,
+                    4.0,
+                    0.0
+                  ]
+                }
+              ]
+            },
+            "conflicts": [],
+            "data": {},
+            "evidence": "controls",
+            "expected": "perimeter polygons extruded down >= 1 m [GND-03] (reg p.7 §3.4, p.28 §3.7)",
+            "faces": 11,
+            "geometry_sha256": "fa5655b0ee56c2a06b2f915cce6bfdb28992edee711702950cf29b00bcbbc12d",
+            "margin": null,
+            "measured": null,
+            "mesh": "duplicate_top_Ground",
+            "name": "ground skirt depth",
+            "observed": "controls: broken face geometry: duplicate_top_Ground",
+            "return_lines": {
+              "boundary_rings": 1188,
+              "skirt_perimeter_drop": 1404
+            },
+            "source_pdf_pages": [
+              7,
+              28
+            ],
+            "status": "fail",
+            "threshold": null,
+            "vertices": 8
+          }
+        ],
+        "identical_verdict_and_geometry_3_of_3": true,
+        "median_s": 1.031,
+        "ray_readback": null,
+        "repeat_report_sha256": [
+          "328d954d0119d823a5eada69c66359eb9d5348fb42e8048dda48f894ab8338e7",
+          "5e3176c0f7fe1ab6b0a72d6379b19e59df7c512ef28933881f3f5693afcf9af3",
+          "a4b152f0060c1d43d84f9c8578b47b2443ef2f94f0dd2246bcd83bbfda382794"
+        ],
+        "repeats": [
+          1,
+          2,
+          3
+        ],
+        "spread_s": 0.064,
+        "wall_s": [
+          0.996,
+          1.031,
+          1.06
+        ]
+      },
+      "kppnpm": {
+        "blender": [
+          "5.1.2"
+        ],
+        "findings_per_run": null,
+        "first_findings": [
+          {
+            "boundary": {
+              "edges": 4537,
+              "imbalanced_vertices": 0,
+              "incident_top_edge_counts": {
+                "1": 4537,
+                "2": 13444
+              },
+              "raw_ordered_polygon_parity": true,
+              "raw_selected_top_incidence_equal": true,
+              "top_faces": 10475,
+              "witnesses": []
+            },
+            "conflicts": [],
+            "data": {},
+            "evidence": "0000_Kpp_1_Ground.fbx",
+            "expected": "perimeter polygons extruded down >= 1 m [GND-03] (reg p.7 §3.4, p.28 §3.7)",
+            "faces": 18891,
+            "geometry_sha256": "c52f494c986e687ecc64c34a84e1c493df73993ee64438c52dd4e652e8f30359",
+            "margin": null,
+            "measured": null,
+            "mesh": "SM_Kpp_1_Ground",
+            "name": "ground skirt depth",
+            "observed": "0000_Kpp_1_Ground.fbx: broken face geometry: SM_Kpp_1_Ground",
+            "return_lines": {
+              "boundary_rings": 1210,
+              "skirt_perimeter_drop": 1404
+            },
+            "source_pdf_pages": [
+              7,
+              28
+            ],
+            "status": "fail",
+            "threshold": null,
+            "vertices": 12071
+          }
+        ],
+        "identical_verdict_and_geometry_3_of_3": true,
+        "median_s": 2.151,
+        "ray_readback": [
+          {
+            "facts_sha256": "febb602e293d2665a40be36f735aa6c97436e2c74bdd37568c1969200f9d8bfe",
+            "repeat": 1,
+            "witnesses": [
+              {
+                "abs_angle_rad": 0.0,
+                "incident_faces_pv": [
+                  2650,
+                  13123
+                ],
+                "incident_faces_vw": [
+                  9084,
+                  13123
+                ],
+                "indices": [
+                  3606,
+                  1615,
+                  3099
+                ],
+                "overlap_xy_m": 0.25120634847989326,
+                "separation_at_overlap_end_z_m": 4.0,
+                "world_m": [
+                  [
+                    8071.91064453125,
+                    -9765.091796875,
+                    165.67977905273438
+                  ],
+                  [
+                    8071.79248046875,
+                    -9765.3134765625,
+                    169.67977905273438
+                  ],
+                  [
+                    8071.91064453125,
+                    -9765.091796875,
+                    169.67977905273438
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "facts_sha256": "febb602e293d2665a40be36f735aa6c97436e2c74bdd37568c1969200f9d8bfe",
+            "repeat": 2,
+            "witnesses": [
+              {
+                "abs_angle_rad": 0.0,
+                "incident_faces_pv": [
+                  2650,
+                  13123
+                ],
+                "incident_faces_vw": [
+                  9084,
+                  13123
+                ],
+                "indices": [
+                  3606,
+                  1615,
+                  3099
+                ],
+                "overlap_xy_m": 0.25120634847989326,
+                "separation_at_overlap_end_z_m": 4.0,
+                "world_m": [
+                  [
+                    8071.91064453125,
+                    -9765.091796875,
+                    165.67977905273438
+                  ],
+                  [
+                    8071.79248046875,
+                    -9765.3134765625,
+                    169.67977905273438
+                  ],
+                  [
+                    8071.91064453125,
+                    -9765.091796875,
+                    169.67977905273438
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "facts_sha256": "febb602e293d2665a40be36f735aa6c97436e2c74bdd37568c1969200f9d8bfe",
+            "repeat": 3,
+            "witnesses": [
+              {
+                "abs_angle_rad": 0.0,
+                "incident_faces_pv": [
+                  2650,
+                  13123
+                ],
+                "incident_faces_vw": [
+                  9084,
+                  13123
+                ],
+                "indices": [
+                  3606,
+                  1615,
+                  3099
+                ],
+                "overlap_xy_m": 0.25120634847989326,
+                "separation_at_overlap_end_z_m": 4.0,
+                "world_m": [
+                  [
+                    8071.91064453125,
+                    -9765.091796875,
+                    165.67977905273438
+                  ],
+                  [
+                    8071.79248046875,
+                    -9765.3134765625,
+                    169.67977905273438
+                  ],
+                  [
+                    8071.91064453125,
+                    -9765.091796875,
+                    169.67977905273438
+                  ]
+                ]
+              }
+            ]
+          }
+        ],
+        "repeat_report_sha256": [
+          "f725835ccd8d01fb6ccddfb6fef855e9e76faa54d1c9fdc32c11c163d6ebdf8f",
+          "a70fd26efd1bd0ccaf732fc8550cca7d61e8f5539c1607aa05db78e026f31a42",
+          "1e03dcebae27551060b3efc52fa2a7cf8fac3e9ef28f873649e34a36b6f0001a"
+        ],
+        "repeats": [
+          1,
+          2,
+          3
+        ],
+        "spread_s": 0.149,
+        "wall_s": [
+          2.272,
+          2.123,
+          2.151
+        ]
+      },
+      "starnpm": {
+        "blender": [
+          "5.1.2"
+        ],
+        "findings_per_run": null,
+        "first_findings": [
+          {
+            "boundary": {
+              "edges": 2281,
+              "imbalanced_vertices": 0,
+              "incident_top_edge_counts": {
+                "1": 2281,
+                "2": 9601
+              },
+              "raw_ordered_polygon_parity": true,
+              "raw_selected_top_incidence_equal": true,
+              "top_faces": 7161,
+              "witnesses": []
+            },
+            "conflicts": [],
+            "data": {},
+            "evidence": "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx",
+            "expected": "perimeter polygons extruded down >= 1 m [GND-03] (reg p.7 §3.4, p.28 §3.7)",
+            "faces": 10938,
+            "geometry_sha256": "454ad83fb2d8a1df63d5fa2cdead2079b338123dc0912a5940284136520262c2",
+            "margin": null,
+            "measured": null,
+            "mesh": "SM_ProezdStaropetrovskyi_ZU_7_A_Ground",
+            "name": "ground skirt depth",
+            "observed": "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: broken face geometry: SM_ProezdStaropetrovskyi_ZU_7_A_Ground",
+            "return_lines": {
+              "boundary_rings": 1210,
+              "skirt_perimeter_drop": 1404
+            },
+            "source_pdf_pages": [
+              7,
+              28
+            ],
+            "status": "fail",
+            "threshold": null,
+            "vertices": 6252
+          }
+        ],
+        "identical_verdict_and_geometry_3_of_3": true,
+        "median_s": 2.198,
+        "ray_readback": [
+          {
+            "facts_sha256": "1d9f315d4b6a33cab2bc753b1c11d0f06d622465ab7865aa290bc00fa2d86ad7",
+            "repeat": 1,
+            "witnesses": [
+              {
+                "abs_angle_rad": 0.0,
+                "incident_faces_pv": [
+                  176,
+                  511
+                ],
+                "incident_faces_vw": [
+                  511,
+                  6472
+                ],
+                "indices": [
+                  636,
+                  638,
+                  637
+                ],
+                "overlap_xy_m": 2.0048083720442933,
+                "separation_at_overlap_end_z_m": 0.0281524658203125,
+                "world_m": [
+                  [
+                    36.0865478515625,
+                    17702.109375,
+                    166.4618377685547
+                  ],
+                  [
+                    38.08641815185547,
+                    17701.96875,
+                    166.47122192382812
+                  ],
+                  [
+                    36.0865478515625,
+                    17702.109375,
+                    166.489990234375
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "facts_sha256": "1d9f315d4b6a33cab2bc753b1c11d0f06d622465ab7865aa290bc00fa2d86ad7",
+            "repeat": 2,
+            "witnesses": [
+              {
+                "abs_angle_rad": 0.0,
+                "incident_faces_pv": [
+                  176,
+                  511
+                ],
+                "incident_faces_vw": [
+                  511,
+                  6472
+                ],
+                "indices": [
+                  636,
+                  638,
+                  637
+                ],
+                "overlap_xy_m": 2.0048083720442933,
+                "separation_at_overlap_end_z_m": 0.0281524658203125,
+                "world_m": [
+                  [
+                    36.0865478515625,
+                    17702.109375,
+                    166.4618377685547
+                  ],
+                  [
+                    38.08641815185547,
+                    17701.96875,
+                    166.47122192382812
+                  ],
+                  [
+                    36.0865478515625,
+                    17702.109375,
+                    166.489990234375
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "facts_sha256": "1d9f315d4b6a33cab2bc753b1c11d0f06d622465ab7865aa290bc00fa2d86ad7",
+            "repeat": 3,
+            "witnesses": [
+              {
+                "abs_angle_rad": 0.0,
+                "incident_faces_pv": [
+                  176,
+                  511
+                ],
+                "incident_faces_vw": [
+                  511,
+                  6472
+                ],
+                "indices": [
+                  636,
+                  638,
+                  637
+                ],
+                "overlap_xy_m": 2.0048083720442933,
+                "separation_at_overlap_end_z_m": 0.0281524658203125,
+                "world_m": [
+                  [
+                    36.0865478515625,
+                    17702.109375,
+                    166.4618377685547
+                  ],
+                  [
+                    38.08641815185547,
+                    17701.96875,
+                    166.47122192382812
+                  ],
+                  [
+                    36.0865478515625,
+                    17702.109375,
+                    166.489990234375
+                  ]
+                ]
+              }
+            ]
+          }
+        ],
+        "repeat_report_sha256": [
+          "b2334c4267ef6eea2d5390c04e971ad5616b59e6bd590e66091d898f37f7ec63",
+          "91ce657c381621af7df659f19c5d00aaa6e8e25a805b2a191052fb50c85c2108",
+          "b151f75cec333a40d91c676905518ab17bb57ff02dc9193ffc4cfad3f09e4d2e"
+        ],
+        "repeats": [
+          1,
+          2,
+          3
+        ],
+        "spread_s": 0.217,
+        "wall_s": [
+          2.248,
+          2.031,
+          2.198
+        ]
+      },
+      "starvpm": {
+        "blender": [
+          "5.1.2"
+        ],
+        "findings_per_run": null,
+        "first_findings": [
+          {
+            "boundary": {
+              "edges": 327518,
+              "imbalanced_vertices": 0,
+              "incident_top_edge_counts": {
+                "1": 327518,
+                "2": 434486
+              },
+              "raw_ordered_polygon_parity": true,
+              "raw_selected_top_incidence_equal": true,
+              "top_faces": 398830,
+              "witnesses": []
+            },
+            "conflicts": [],
+            "data": {},
+            "evidence": "SM_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx",
+            "expected": "perimeter polygons extruded down >= 1 m [GND-03] (reg p.7 §3.4, p.28 §3.7)",
+            "faces": 791863,
+            "geometry_sha256": "d182ac31dc0a6294c85c1fbea77c93462ed124a91d34f8f84071d834e1336381",
+            "margin": null,
+            "measured": null,
+            "mesh": "SM_ProezdStaropetrovskyi_ZU_7_A_Ground",
+            "name": "ground skirt depth",
+            "observed": "SM_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx: broken face geometry: SM_ProezdStaropetrovskyi_ZU_7_A_Ground",
+            "return_lines": {
+              "boundary_rings": 1210,
+              "skirt_perimeter_drop": 1404
+            },
+            "source_pdf_pages": [
+              7,
+              28
+            ],
+            "status": "fail",
+            "threshold": null,
+            "vertices": 677454
+          }
+        ],
+        "identical_verdict_and_geometry_3_of_3": true,
+        "median_s": 30.583,
+        "ray_readback": [
+          {
+            "facts_sha256": "1c4b9d557c2877fcc0dd0e733a4e1ce40e2ac4310a9391f77091d0709d9448b7",
+            "repeat": 1,
+            "witnesses": [
+              {
+                "abs_angle_rad": 0.0,
+                "incident_faces_pv": [
+                  45,
+                  21533
+                ],
+                "incident_faces_vw": [
+                  21533,
+                  515541
+                ],
+                "indices": [
+                  116,
+                  130,
+                  115
+                ],
+                "overlap_xy_m": 0.15380519378779522,
+                "separation_at_overlap_end_z_m": 0.022510528564453125,
+                "world_m": [
+                  [
+                    -160.16551208496094,
+                    49.627410888671875,
+                    -0.583885669708252
+                  ],
+                  [
+                    -160.04554748535156,
+                    49.723663330078125,
+                    -0.583885669708252
+                  ],
+                  [
+                    -160.16551208496094,
+                    49.627410888671875,
+                    -0.6063961982727051
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "facts_sha256": "1c4b9d557c2877fcc0dd0e733a4e1ce40e2ac4310a9391f77091d0709d9448b7",
+            "repeat": 2,
+            "witnesses": [
+              {
+                "abs_angle_rad": 0.0,
+                "incident_faces_pv": [
+                  45,
+                  21533
+                ],
+                "incident_faces_vw": [
+                  21533,
+                  515541
+                ],
+                "indices": [
+                  116,
+                  130,
+                  115
+                ],
+                "overlap_xy_m": 0.15380519378779522,
+                "separation_at_overlap_end_z_m": 0.022510528564453125,
+                "world_m": [
+                  [
+                    -160.16551208496094,
+                    49.627410888671875,
+                    -0.583885669708252
+                  ],
+                  [
+                    -160.04554748535156,
+                    49.723663330078125,
+                    -0.583885669708252
+                  ],
+                  [
+                    -160.16551208496094,
+                    49.627410888671875,
+                    -0.6063961982727051
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "facts_sha256": "1c4b9d557c2877fcc0dd0e733a4e1ce40e2ac4310a9391f77091d0709d9448b7",
+            "repeat": 3,
+            "witnesses": [
+              {
+                "abs_angle_rad": 0.0,
+                "incident_faces_pv": [
+                  45,
+                  21533
+                ],
+                "incident_faces_vw": [
+                  21533,
+                  515541
+                ],
+                "indices": [
+                  116,
+                  130,
+                  115
+                ],
+                "overlap_xy_m": 0.15380519378779522,
+                "separation_at_overlap_end_z_m": 0.022510528564453125,
+                "world_m": [
+                  [
+                    -160.16551208496094,
+                    49.627410888671875,
+                    -0.583885669708252
+                  ],
+                  [
+                    -160.04554748535156,
+                    49.723663330078125,
+                    -0.583885669708252
+                  ],
+                  [
+                    -160.16551208496094,
+                    49.627410888671875,
+                    -0.6063961982727051
+                  ]
+                ]
+              }
+            ]
+          }
+        ],
+        "repeat_report_sha256": [
+          "a937999b07d661f223dd5a6bcbbca12056bd5440175f3c827088250d73494e21",
+          "a8f30f0d821f771ecd2830553c7ccfe947d12bc4060d63c9bff62684286b7571",
+          "28c62d62a7399f8dda85442ad4b30eebd8b11a38fa60b5f7d118485560cd6b64"
+        ],
+        "repeats": [
+          1,
+          2,
+          3
+        ],
+        "spread_s": 3.225,
+        "wall_s": [
+          29.951,
+          33.176,
+          30.583
+        ]
+      },
+      "vatutino": {
+        "blender": [
+          "5.1.2"
+        ],
+        "findings_per_run": null,
+        "first_findings": [
+          {
+            "boundary": {
+              "edges": 10744,
+              "imbalanced_vertices": 0,
+              "incident_top_edge_counts": {
+                "1": 10744,
+                "2": 34735
+              },
+              "raw_ordered_polygon_parity": null,
+              "raw_selected_top_incidence_equal": null,
+              "top_faces": 22439,
+              "witnesses": []
+            },
+            "conflicts": [],
+            "data": {},
+            "evidence": "SM_Vatutino_Ground.fbx",
+            "expected": "perimeter polygons extruded down >= 1 m [GND-03] (reg p.7 §3.4, p.28 §3.7)",
+            "faces": 28167,
+            "geometry_sha256": "a1f6785b533bc68fb2c03e6281eb9d3fd0a94481ffdc6e489bead9e6f0cbe98a",
+            "margin": -1.0,
+            "measured": 0.0,
+            "mesh": "SM_Vatutino_Ground",
+            "name": "ground skirt depth",
+            "observed": "SM_Vatutino_Ground.fbx: SM_Vatutino_Ground perimeter drop 0.000 m",
+            "return_lines": {
+              "boundary_rings": 1247,
+              "skirt_perimeter_drop": 1480
+            },
+            "source_pdf_pages": [
+              7,
+              28
+            ],
+            "status": "fail",
+            "threshold": 1.0,
+            "vertices": 27431
+          }
+        ],
+        "identical_verdict_and_geometry_3_of_3": true,
+        "median_s": 5.62,
+        "ray_readback": [
+          {
+            "facts_sha256": "ee754bb7ce8f93c234704a24b362defc7702e58e1a6de0d764dda554915bcde4",
+            "repeat": 1,
+            "witnesses": [
+              null
+            ]
+          },
+          {
+            "facts_sha256": "ee754bb7ce8f93c234704a24b362defc7702e58e1a6de0d764dda554915bcde4",
+            "repeat": 2,
+            "witnesses": [
+              null
+            ]
+          },
+          {
+            "facts_sha256": "ee754bb7ce8f93c234704a24b362defc7702e58e1a6de0d764dda554915bcde4",
+            "repeat": 3,
+            "witnesses": [
+              null
+            ]
+          }
+        ],
+        "repeat_report_sha256": [
+          "7b1e2573e7ef0e4c407b74df78a0d04e3390cde9aeb59516028f752ccb9d85af",
+          "fc86128b3bf4b723b3bdaef010166d34df41797fdaadde090b6d763f8ab0d5e1",
+          "27ff1d142f21a6b9e32f43a5bd35a7a2dac90b3797ef0edc3c6210c35c5391a0"
+        ],
+        "repeats": [
+          1,
+          2,
+          3
+        ],
+        "spread_s": 0.423,
+        "wall_s": [
+          5.514,
+          5.937,
+          5.62
+        ]
+      }
+    },
+    "inputs": {
+      "kppnpm": {
+        "fbx_sha256": "8006f0a3904d91f4793c7eb0dcbac6e934c16c470b29c994b7ff7c7a66c9c6d4",
+        "member": "0000_Kpp_1_Ground.fbx",
+        "mesh": "SM_Kpp_1_Ground",
+        "source_sha256": "0ee309e7a6c5e51b297a38a1b9be255e4e73e986ca353b2b39a1bb6d7e228bfe"
+      },
+      "starnpm": {
+        "fbx_sha256": "bcd9f40cb95937c30d7484adcd86ca5c96a3028de42ca3d2cbfc265d2cef0e52",
+        "member": "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx",
+        "mesh": "SM_ProezdStaropetrovskyi_ZU_7_A_Ground",
+        "source_sha256": "5cbf2d884a079c2a497ba52334c00dec00fd53b185cd72e9ec66b40f2b43a46f"
+      },
+      "starvpm": {
+        "fbx_sha256": "6aa6cfa1ba68b9bcd7f3cb8cbcff23e9615f9be2d99d760c2e6367108e0910f0",
+        "member": "SM_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx",
+        "mesh": "SM_ProezdStaropetrovskyi_ZU_7_A_Ground",
+        "source_sha256": "32e415f872c58caaa8ab1b941ef96103027222664e27291ac6ab9225ff338bf0"
+      },
+      "vatutino": {
+        "fbx_sha256": "39a45ab7004be8a1cf47a0c85b2d22f83d0e7b9a639c1c324344f5b914d3b188",
+        "member": "SM_Vatutino_Ground.fbx",
+        "mesh": null,
+        "source_sha256": "39a45ab7004be8a1cf47a0c85b2d22f83d0e7b9a639c1c324344f5b914d3b188"
+      }
+    },
+    "series_finished": {
+      "inputs_unchanged": true,
+      "wall_s": 131.42831190000288
+    }
+  }
+}

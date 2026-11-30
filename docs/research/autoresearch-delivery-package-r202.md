@@ -81,3 +81,81 @@ NPM run; its three repeats were topology splits, not full package checks. KPP1
 VPM #197 contains no Ground skirt finding and is not a passing control. No real
 passing accepted package has yet been bound. #201 has three full runs per Star
 profile.
+
+## Round log and recommendation
+
+The top-boundary walk hits the same `scene.py:1210` refusal (an outgoing XY ray
+runs back along the incoming ray) before `scene.py:1418` can classify closed
+interior wall chains or the validator can measure depth. The three exported
+FBX polygon arrays exactly match native ordered polygons, and edge incidence
+agrees on the selected native top faces. No malformed lists or index errors
+were needed to explain these findings. This does not independently prove the
+whole partition into surface and wall faces, or establish construction intent.
+
+| Export | Boundary edges | Imbalanced vertices | First trigger's XY overlap | Z separation at overlap end | Common incident face |
+|---|---:|---:|---:|---:|---:|
+| KPP1 NPM | 4,537 | 0 | 0.251206 m | 4.000000 m | 13123 |
+| Star NPM | 2,281 | 0 | 2.004808 m | 0.028152 m | 511 |
+| Star VPM | 327,518 | 0 | 0.153805 m | 0.022511 m | 21533 |
+
+At each first witness the XY angle is exactly zero in the measured native
+coordinates; the two edges share a third triangle, whose other side joins
+vertices at different elevations with the same XY. This shows a vertical
+connection *at the witness*, not a complete closed chain, a compliant skirt,
+or a basis for automatically flattening/merging those edges. Vatutino is a
+contrast: traversal succeeds and the checker returns numeric minimum `0 m`.
+The constructed clean / missing-side / duplicated-top controls exercise the
+three distinct outcomes: `pass 1.25 m` / `fail 0 m` / ring refusal (`fail`, no
+depth, 2 imbalanced vertices). Injection changes −2 / +1 triangles and 0
+vertices; delivery packages and the validator are unchanged.
+
+Recommendation: add a report-only `agr` package diagnostic that exposes the
+reason and face/edge IDs before any package fixer is considered. On a follow-up
+with independent SPOZU boundaries and matched native sections, prove whether
+these are closed interior step chains or actual outer rims. Only then evaluate
+a profile-preserving treatment on copies with all official stages, a real
+passing control and operator-rejected control, and the same-camera sheet gate.
+Keep `fail` for all currently failing packages, including D313's accepted
+exception; no relief from the 1 m check or wider tolerances.
+
+Historical full-package counts (not fresh here): KPP1 NPM `2` (one read,
+#197 `d38072b81dfe15856b571ea3866ea8a5947f4a95`, `receipt_r197.json`);
+Star NPM `[3,3,3]` median `3`; Star VPM `[2,2,2]` median `2` (#201
+`df747b46d06f5d3a8985b6b40b248adc932a040a`, `receipt.json`). The historical
+`ground skirt depth` text matches the three targeted member findings.
+All other stages, whole-package after-count, acceptance pixels, and active
+real passing/rejected calibration are not measured here. No candidate was
+applied; accepted files retained identical SHA-256, hence no displacement on
+those files. This is not a visual parity measurement.
+
+Supplemental witness replay and receipt generation (once the fresh series
+has emitted `finished.json`):
+
+```bash
+uv run --offline --locked python docs/research/autoresearch-delivery-package-r202/witness.py tmp/ar202-new
+uv run --offline --locked python docs/research/autoresearch-delivery-package-r202/receipt.py tmp/ar202-new-receipt.json tmp/ar202-new
+```
+
+The initial full series and a limited NPM completion probe were stopped when
+the faster instrumentation had demonstrated the same return site from the
+first Star VPM facts. Their completed rows remain separately identified in
+the receipt; they are not pooled into confirmation. A supplemental witness
+probe initially hit `TypeError: '<=' not supported between instances of
+'set' and 'list'` on the Python 3.14 locals proxy; fixed with `issubset` and
+verified on fresh facts plus a two-elevation regression.
+
+**H202 confirmed; package-fix adoption inconclusive (no KEEP).** All three
+selected members returned the same finding, branch, native geometry digest
+and raw polygon parity in 3/3 fresh processes; both injections and the clean
+control agreed in 3/3. The revised series completed in 131.428 s (Blender 5.1.2,
+measurement revision `64270249a49c30a18b5692724d946857bf33cc41`). Per-input
+wall medians / max-minus-min spreads (seconds): controls 1.031 / 0.064,
+KPP1 NPM 2.151 / 0.149, Star NPM 2.198 / 0.217, Star VPM 30.583 / 3.225,
+Vatutino 5.620 / 0.423. First-ray measurements reproduced in all three
+native readbacks of every failing export. Full compact receipt:
+[`receipt.json`](autoresearch-delivery-package-r202/receipt.json), SHA-256
+`ec7135b1952c97e169472513f458507edfd47c405e4556040ebe6e7c290f9e11`.
+
+Affected tests: `uv run --offline --locked python -m pytest -q -o addopts= --basetemp C:/x/ar202-profile-affected docs/research/autoresearch-delivery-package-r202/test_r202.py tests/qa/test_decision_checks.py tests/qa/test_archive_diff.py` — 325 passed.
+Pilot guards: `bash C:/Users/artsafro/hermes_kanban/scripts/repo_guards.sh` — duplicate guard green; 582 passed (one warning).
+Full suite: deferred to merge batch (rule 68).
