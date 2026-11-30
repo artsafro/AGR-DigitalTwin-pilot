@@ -1,0 +1,23 @@
+{
+ "card": "t_c5146867",
+ "round": 219,
+ "hypothesis": "H219: every failing V004 topology mesh on TEC26 FINAL is inter-piece only (best per-piece > 100)",
+ "result": "confirmed (5 control-valid meshes / 10 ZIPs); Truba consistent but control_deviation (inject intra 0->1730)",
+ "contract_commit": "dc405fec27bb4c5b3af861b483353abedd0f35ac",
+ "production_base": "bba6b7a7",
+ "inputs_root": "G:/Мой диск/AGR-evidence/tec26-oks/FINAL-2026-10-22/",
+ "inputs_sha256": "see run.py INPUTS (14 ZIPs, re-hashed equal after the run)",
+ "result_json_sha256": "84a254bfa3e8ca5cde20bdaa559f4ef337d01949045c5c6b94714f151e93ffbb",
+ "evidence_dir": "G:/Мой диск/AGR-evidence/219-tec26-v004-split/",
+ "evidence_sha256sums_sha256": "236c635dd32fbdc3ff7f9f333f853971327c887fe46975fc5a07b9316f29ff81",
+ "evidence_files": 266,
+ "wall_s": 321.875,
+ "m1_failed_v001_v007": {"AC04 NPM": 2, "AC04 VPM": 3, "AC05 NPM": 2, "AC05 VPM": 3, "AC06 NPM": 2, "AC06 VPM": 3,
+                         "AC07 NPM": 2, "AC07 VPM": 3, "AC08 NPM": 1, "AC08 VPM": 2, "AC09 NPM": 2, "AC09 VPM": 2,
+                         "Truba NPM": 3, "Truba VPM": 3, "median": 2, "spread": "0 on 14/14 (3 runs)"},
+ "m2_split": {"Los_1": [497, 0, 485], "Bmpp_1": [680, 0, 680], "Prg_1": [6992, 0, 6992], "Prg_2": [6994, 0, 6994],
+              "Sakv_1": [124, 0, 124], "Truba_1": [13129, 0, 13129], "columns": "total, intra, inter",
+              "parity_official": "12/12", "stable": "3/3 on 12/12"},
+ "not_measured": ["acceptance-sheet pixels (no geometry change)", "repair collateral (no repair)", "SINTEZ", "Sokolniki (held out, #2001 open)"],
+ "replay": "uv run --offline --locked python docs/research/autoresearch-delivery-package-r219/run.py NEW_EMPTY_DIR; summarize.py NEW_EMPTY_DIR/result.json (host/Drive-limited)"
+}
