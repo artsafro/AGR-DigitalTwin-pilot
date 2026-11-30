@@ -63,9 +63,12 @@ def test_gap_reference_preserves_local_ledgers_and_unique_counts():
     assert [(row["at"], row["status"]) for row in vpm["duplicates"]] == [(KPP1, "own-duty"), (PSU, "own-duty")]
     assert not any(row.get("duplicates") for name in ("ground-route", "vpm-route")
                    for row in route_map.load_routes(ROOT)[name]["local_contexts"] if row["id"] == "ucx")
-    rows = route_map.duplicate_guard.rows_of(maps)
+    guard = route_map.duplicate_guard
+    rows = guard.rows_of(maps)
+    raw_rows = guard.rows_of(guard.load_maps(ROOT))
     for at in (VATUTINO, KPP1, PSU):
         assert sum(row.owner == GAPS and row.at == at for row in rows) == 1
+        assert [row for row in raw_rows if row.at == at] == [row for row in rows if row.at == at]
         # The generated ledger is a repository-wide roll-up by owner, not a local declaration.
         for name in ("ground", "vpm-oks"):
             assert (ARCH / f"{name}-route-owners.md").read_text(encoding="utf-8").count(f"`{at}`") == 1

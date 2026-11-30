@@ -152,6 +152,8 @@ contexts:
     grid: "3/3"
     ru: "Коллизии UCX рельефа (только ВПМ)"
     ref: vpm-oks-contexts.yaml#ucx
+    # duplicate_guard reads the raw map for local registry rows; rendering resolves the owner from ref.
+    owner: adapters/max/agr_tools/ucx10_core.py
     isolated_ru: "agr ucx принимает FBX / Blend, но передатчик на этом маршруте не зафиксирован: OBJ сборщика не подключён, вход из helper поверхности не проверен"
     # Override the source map's ledger: Vatutino stays local; KPP1 and PSU275 stay in VPM OKS.
     duplicates:

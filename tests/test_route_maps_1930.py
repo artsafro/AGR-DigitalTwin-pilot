@@ -163,7 +163,7 @@ def test_ground_map_has_no_unexplained_isolated_node():
     assert _hints(_check(events, contexts, cmap)) == []
     incident = {e for r in cmap["relations"] for e in (r["from"], r["to"])}
     documented = {c["id"] for c in cmap["contexts"] if "isolated_ru" in c}
-    assert documented == {"dcc", "uv-atlas", "npm", "ucx"}
+    assert documented == {"dcc", "uv-atlas", "npm", "ucx", "ucx-build"}
     assert not documented & incident
 
 
