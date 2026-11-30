@@ -60,3 +60,52 @@ census and renders separately capped at 900 s each. A budget stop = `inconclusiv
 folders, opening Sokolniki, counting `not_run`/`review` as pass, keeping on private scratch alone.
 
 Replay (empty output dir): `uv run --offline --locked python docs/research/autoresearch-delivery-package-r217/run.py C:/x/ar217-replay`.
+
+## Результат (RU)
+
+**H217 подтверждена.** Чисто-Python шаг, который переписывает только массивы полигонов затронутой
+геометрии FBX (без 3ds Max/Blender-переэкспорта), снимает V003 `triangulated` на AC08 v010 VPM:
+провалов V001–V007 2 → 1 (медиана из 3, парные разности −1/−1/−1), V004 и V010 без изменений,
+вершины не двигались (0 м), рендер-меш и PNG байт-в-байт. На контроле с квадами из принятой
+поставки (рендер-меш 187 квадов) результат совпадает с принятой треугольной версией: 0 изменённых
+пикселей на 4 фасадах, 0,0002 % (на 1 уровень яркости) на изометрии — та же разница, что между
+исходным файлом с квадами и принятой версией, т.е. не от шага. Разбор→сборка без правок байт-в-байт
+на 105/105 уникальных FBX из Drive. Пост-хок (вне замороженного контракта): AC04, AC05, AC07 —
+3 → 2 каждый, 3/3. Предел: на неплоских квадах (Труба 2,6 мм, Ground Ватутино 6,1 мм) шаг
+отказывается — правило для них решает пользователь. Рекомендация: общий шаг пакета
+`agr package triangulate` (core = `fbx_tri.py`), сначала report-only, на примерах выше.
+
+## Results (measured 2026-11-30, contract commit `d25f2f4a`)
+
+| Item | Frozen expectation | Measured | Verdict |
+|---|---|---|---|
+| 1 Parity | parse→serialise identical on all census FBX | 105/105 unique FBX identical (188 ZIPs, 151 with FBX, 75 duplicates); one harness bug fixed first (footer pad: writers add +16 differently — keep the source writer's extra) | pass |
+| 2 Trigger T | 2 → 1 in 3/3, only V003 `triangulated` | failed [2,2,2] → [1,1,1], paired −1 ×3, stable; remaining `V001 GeoJSON` (pilot by design); NPM control [1,1,1]; `archive_diff` pass (only `UCX_SM_Nku_1_Main_001:geometry`); `Vertices` identical (0 m); render mesh 0 children changed; PNG identical; UCX area/volume 73.5727 m² / 38.2723 m³ before = after | confirmed |
+| 3 Reference R (#1016 Max) | report triangle agreement | 10/12 triangles shared (one quad split on the other diagonal); same vertex set, equal area and volume → same collision surface | reported |
+| 4 Active control A | all-tri, area ≤1e-6 rel, ≤0.5 % px | 187 quads + 12 tris → 386 tris (= delivered count), area rel diff 1.5e-16, max vertex move 0 m both ways; Qt vs delivered: 0 px on S/E/N/W, iso 0.0002 % (max 1/255, 0 px >8) — identical to Q vs delivered, Q vs Qt = 0 px | pass |
+| 4a Sensitivity witness K (added in render run 2, after run 1 had shown 0 px for Qt) | renderer must see a known-bad | 0.30 m lift of the top vertex: 2 207–2 232 px (0.05 %) on N/S, 0.07 % iso, 0 on E/W | renderer sensitive, **but the 0.5 % sheet bound alone does not flag a local 0.3 m defect** — keep max vertex move as the binding guard |
+| 5 Collateral census | all-tri → byte no-op | 69 all-triangle FBX: no-op (`not_exercised`); 36 FBX with n-gons: 113 UCX + 155 render geometries triangulated in memory, 16 render geometries refused (non-planar quads beyond 0.1 mm: Truba packages 2.64 mm, Vatutino Ground v015 6.12 mm, UCX_Cases Domashniy 1.77 mm) | reported |
+
+Post-hoc transfer (**not in the frozen contract**, census-found VPM packages, 3 fresh pairs each):
+AC04 `SM_Los_1` 3→2, AC05 `SM_Bmpp_1` 3→2, AC07 `SM_Prg_2` (build-v006) 3→2; paired −1 ×3 each,
+stable, V004/V010 identical, vertices and render bytes identical, volume delta 0. Remaining failures
+there: `V001 GeoJSON`, `V004 topology defects` (inter-piece, conflict #44 territory).
+
+Attempts: render run 1 had no sensitivity witness (results identical for Q/Qt/D); run 2 added K.
+Official runs ≈ 2–3 s each (small FBX); total driver time 20.4 s (series) + 75.6 s (post-hoc) +
+33.5 s (render) + 192.6 s (census), all inside the frozen caps.
+
+**Not measured:** Sokolniki transfer (held out, #2001 OPEN); SINTEZ, xView, 3ds Max / FBX SDK import
+of the rewritten file; textured acceptance sheet (workbench solid only); a rule for non-planar quads.
+
+**Recommendation (shared package-fix step, OBSERVE until PR + review):** `agr package triangulate
+<zip> --out <new zip>` with core `fbx_tri.py` semantics: refuse on parity mismatch, refuse non-planar
+(>0.1 mm) or non-convex polygons with face IDs, rewrite only affected geometry arrays, copy all other
+members byte for byte, then run the unchanged `agr validate --scene` before/after and
+`tools/qa/archive_diff.py --expect-changed <geom>:geometry`. Before default use: (1) FBX SDK / 3ds Max
+and SINTEZ read the rewritten file; (2) Artem decides the non-planar quad rule (Truba, Ground);
+(3) Sokolniki transfer after #2001 closes.
+
+Evidence: `G:/Мой диск/AGR-evidence/217-fbx-ngon-triangulation/` (113 files, `SHA256SUMS.txt`
+SHA-256 `ea5f28c2…0b3e`); machine receipt `docs/research/autoresearch-delivery-package-r217/receipt.json`.
+Replay commands in the receipt (`run.py`, `render_ab.py`, `census.py`, `posthoc.py`).

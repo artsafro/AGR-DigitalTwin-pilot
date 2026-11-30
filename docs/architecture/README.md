@@ -412,6 +412,15 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/agent-step-waste-1273 | [research/agent-step-waste-1273.md](../research/agent-step-waste-1273.md) |  |
 | research/agent-step-waste-1273/data/sessions-csv | [research/agent-step-waste-1273/data/sessions.csv](../research/agent-step-waste-1273/data/sessions.csv) |  |
 | research/agent-step-waste-1273/measure-py | [research/agent-step-waste-1273/measure.py](../research/agent-step-waste-1273/measure.py) |  |
+| research/autoresearch-delivery-package-r217 | [research/autoresearch-delivery-package-r217.md](../research/autoresearch-delivery-package-r217.md) |  |
+| research/autoresearch-delivery-package-r217/census-py | [research/autoresearch-delivery-package-r217/census.py](../research/autoresearch-delivery-package-r217/census.py) |  |
+| research/autoresearch-delivery-package-r217/fbx-tri-py | [research/autoresearch-delivery-package-r217/fbx_tri.py](../research/autoresearch-delivery-package-r217/fbx_tri.py) |  |
+| research/autoresearch-delivery-package-r217/posthoc-py | [research/autoresearch-delivery-package-r217/posthoc.py](../research/autoresearch-delivery-package-r217/posthoc.py) |  |
+| research/autoresearch-delivery-package-r217/probe-py | [research/autoresearch-delivery-package-r217/probe.py](../research/autoresearch-delivery-package-r217/probe.py) |  |
+| research/autoresearch-delivery-package-r217/receipt-json | [research/autoresearch-delivery-package-r217/receipt.json](../research/autoresearch-delivery-package-r217/receipt.json) |  |
+| research/autoresearch-delivery-package-r217/render-ab-py | [research/autoresearch-delivery-package-r217/render_ab.py](../research/autoresearch-delivery-package-r217/render_ab.py) |  |
+| research/autoresearch-delivery-package-r217/render-views-py | [research/autoresearch-delivery-package-r217/render_views.py](../research/autoresearch-delivery-package-r217/render_views.py) |  |
+| research/autoresearch-delivery-package-r217/run-py | [research/autoresearch-delivery-package-r217/run.py](../research/autoresearch-delivery-package-r217/run.py) |  |
 | research/autoresearch-pdf-dimensions | [research/autoresearch-pdf-dimensions.md](../research/autoresearch-pdf-dimensions.md) |  |
 | research/autoresearch-trainer-artifact-first | [research/autoresearch-trainer-artifact-first.md](../research/autoresearch-trainer-artifact-first.md) |  |
 | research/autoresearch-trainer-g22-adapter | [research/autoresearch-trainer-g22-adapter.md](../research/autoresearch-trainer-g22-adapter.md) |  |

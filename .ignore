@@ -605,6 +605,15 @@
 /docs/research/autoresearch-body-mesh-r3-localize-harness/r19.json
 /docs/research/autoresearch-body-mesh-r3-localize.md
 /docs/research/autoresearch-checker-mutation.md
+/docs/research/autoresearch-delivery-package-r217.md
+/docs/research/autoresearch-delivery-package-r217/census.py
+/docs/research/autoresearch-delivery-package-r217/fbx_tri.py
+/docs/research/autoresearch-delivery-package-r217/posthoc.py
+/docs/research/autoresearch-delivery-package-r217/probe.py
+/docs/research/autoresearch-delivery-package-r217/receipt.json
+/docs/research/autoresearch-delivery-package-r217/render_ab.py
+/docs/research/autoresearch-delivery-package-r217/render_views.py
+/docs/research/autoresearch-delivery-package-r217/run.py
 /docs/research/autoresearch-ground-core-localize-r37.json
 /docs/research/autoresearch-ground-core-localize-r37.py
 /docs/research/autoresearch-ground-core-localize.md

@@ -1,0 +1,65 @@
+{
+ "card": "t_aca67f35",
+ "round": 217,
+ "hypothesis": "H217",
+ "result": "confirmed",
+ "adoption": "recommended for a shared step (report-only/OBSERVE until PR + review); not applied to any delivered package",
+ "contract_commit": "d25f2f4a9135f15ed072a5bd3b467c447c95911b",
+ "production_base": "e2745330",
+ "evidence_dir": "G:/Мой диск/AGR-evidence/217-fbx-ngon-triangulation/",
+ "evidence_sha256sums_sha256": "ea5f28c23b07b24e1197e114363f9e0557cdc3708a37b3db350dbfd868380b3e",
+ "evidence_files": 113,
+ "inputs": {
+  "T_ac08_v010_vpm": "2fe983791566477e297aeefa09f04a1b7d176312c3fce1a8c9f1cf26138013bb",
+  "R_1016_max_reexport": "f550a44f2da8a7a6d6bf3f3929e88d986b483ecb1db12dfedc483183ecf6a717",
+  "C_ac08_v010_npm": "8f0cb8b7e922850eab15198d0bd40cf2ca1e2bfed12e9c4912173b4aef565ab3",
+  "A_quads_review_vpm": "c09b02acce7c8516ef2b7139691b55b6ea47e6912f69292532dacf7f785be9fa",
+  "A_quads_review_npm": "3f466df52fbfd528b487571d99600d8ccf2d3a6bc0d4104b073e7c5dc981f378",
+  "renders_json": "b9929d3e69b59ece98cfdc97fb747df6dd48cb4cd9689ddc11a3790017687d6b"
+ },
+ "series": {
+  "result_json_sha256": "07e10eb3d62b9612b1dbd76487a5a2ed9d609fb650ef5751cdb0e237893f09a6",
+  "failed_V001_V007": {"orig": [2, 2, 2], "fixed": [1, 1, 1], "control_npm": [1, 1, 1]},
+  "median": {"orig": 2, "fixed": 1, "control_npm": 1},
+  "paired_delta": [-1, -1, -1],
+  "triangulated": {"orig": "fail x3", "fixed": "pass x3"},
+  "remaining_fail": "V001 GeoJSON (by design, no customer GeoJSON in the pilot)",
+  "V004_identical": true, "V010_identical": true, "stable": true,
+  "archive_diff": "pass, only UCX_SM_Nku_1_Main_001:geometry changed",
+  "vertices_identical": true, "max_vertex_move_m": 0.0,
+  "ucx_area_volume_before_after": [[73.5726507301306, 38.27226604402259], [73.5726507301306, 38.27226604402259]],
+  "render_mesh_children_changed": 0, "png_members_identical": true,
+  "fixed_zip_sha256": "64bd0c911fc8c412ae3d128813d9b4d1a5f36dc7d3ab4bba14af0c65ddaff3af",
+  "vs_1016_max": {"same_triangle_set": false, "shared_triangles": "10/12", "area_volume_equal": true}
+ },
+ "active_control_A": {
+  "render_ab_json_sha256": "93da1512a99753d58969546ea678efa18f548d69f294867bebdec4a3b72826a3",
+  "render_meshes_triangulated": "187 quads + 12 tris -> 386 tris per side (= delivered face count), all-triangle after",
+  "Qt_vs_delivered_changed_px_pct_object": {"south": 0, "east": 0, "north": 0, "west": 0, "iso": 0.0002},
+  "Qt_vs_delivered_max_abs": 1, "Qt_vs_delivered_changed_gt8": 0,
+  "max_vertex_move_m": 0.0, "area_rel_diff": 1.457e-16,
+  "known_bad_K_0p30m_vertex_lift_changed_px_pct_object": {"iso": 0.0695, "north": 0.05, "south": 0.0503, "east": 0, "west": 0},
+  "note": "renderer sensitive (K changes 2 207-2 232 px) but K stays below the 0.5 % sheet bound: pixel bound alone does not catch a local 0.3 m defect; max vertex move does"
+ },
+ "census": {
+  "census_json_sha256": "3fdf58a0b879dee04282e5cbc808195642cdae337ec532b346233bffddb54485",
+  "zips_total": 188, "zips_with_fbx": 151, "unique_fbx": 105, "parity_roundtrip_identical": "105/105",
+  "all_triangle_fbx_noop": 69, "fbx_with_ngons": 36,
+  "geometries": {"ucx_triangulated": 113, "render_triangulated": 155, "render_refused_nonplanar": 16},
+  "refusal_max_off_plane_m": {"Truba_package_npm_vpm": 0.00264, "Vatutino_Ground_v015": 0.00612, "UCX_Cases_Domashniy": 0.00177}
+ },
+ "posthoc_transfer_not_frozen": {
+  "posthoc_json_sha256": "5bb6ef0579723e667dd0fafffe61af4341f13c3bef5cc9eea2940bc69390b0f9",
+  "AC04_SM_Los_1": {"median": "3->2", "paired": [-1, -1, -1]},
+  "AC05_SM_Bmpp_1": {"median": "3->2", "paired": [-1, -1, -1]},
+  "AC07_SM_Prg_2_v006": {"median": "3->2", "paired": [-1, -1, -1]},
+  "all": "stable, V004/V010 identical, vertices identical, render bytes identical, volume delta 0"
+ },
+ "not_measured": ["Sokolniki transfer (held out, #2001 open)", "SINTEZ / xView / 3ds Max import of the rewritten FBX", "textured acceptance sheet (workbench solid only)", "non-planar quad policy (Truba, Vatutino Ground)"],
+ "replay": [
+  "uv run --offline --locked python docs/research/autoresearch-delivery-package-r217/run.py NEW_EMPTY_DIR",
+  "uv run --offline --locked python docs/research/autoresearch-delivery-package-r217/render_ab.py NEW_EMPTY_DIR",
+  "python docs/research/autoresearch-delivery-package-r217/census.py NEW.json",
+  "uv run --offline --locked python docs/research/autoresearch-delivery-package-r217/posthoc.py NEW_EMPTY_DIR"
+ ]
+}
