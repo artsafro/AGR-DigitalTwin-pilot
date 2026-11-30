@@ -35,7 +35,7 @@ ROOT = Path(__file__).resolve().parents[1]
 POLICY = ROOT / "docs" / "agents" / "MERGE_POLICY.yaml"
 TRAINER_EVIDENCE = Path("G:/Мой диск/AGR-evidence")
 KANBAN_KPI = Path(r"C:/Users/artsafro/hermes_kanban/kpi")
-PR_FIELDS = ("number,title,body,baseRefName,headRefName,headRefOid,isDraft,mergeable,additions,deletions,"
+PR_FIELDS = ("number,title,body,baseRefName,baseRefOid,headRefName,headRefOid,isDraft,mergeable,additions,deletions,"
              "files,comments,closingIssuesReferences")
 READ_ONLY_GH = {("pr", "view"), ("pr", "list")}
 NEGATION = re.compile(r"\b(no|not|never|without|none|nor|n't)\b[^.;\n]{0,40}$", re.I)
@@ -101,8 +101,52 @@ def _reject_json_constant(value: str) -> None:
     raise ValueError(f"not a JSON constant: {value}")
 
 
-def _trainer_receipt(value: str) -> bool:
-    """Read the trainer's ab.json, not an author-supplied verdict, command or guessed run ID."""
+FULL_SHA = re.compile(r"[0-9a-f]{40}")
+BRANCH_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_./-]*")
+
+
+def _git_ok(*args: str) -> subprocess.CompletedProcess | None:
+    """Read-only git query in ROOT; None when git cannot run."""
+    try:
+        return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def _base_commit(pr: dict | None) -> str | None:
+    """The PR base commit: gh `baseRefOid` when given (authoritative), else local `origin/<baseRefName>`."""
+    pr = pr or {}
+    if "baseRefOid" in pr:
+        oid = pr["baseRefOid"]
+        return oid if isinstance(oid, str) and FULL_SHA.fullmatch(oid) else None
+    name = pr.get("baseRefName")
+    if not isinstance(name, str) or not BRANCH_NAME.fullmatch(name) or ".." in name:
+        return None
+    r = _git_ok("rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{name}^{{commit}}")
+    out = r.stdout.strip() if r and r.returncode == 0 else ""
+    return out if FULL_SHA.fullmatch(out) else None
+
+
+def _bound_to_pr(report: dict, files, pr: dict | None) -> bool:
+    """#2155: the report measured THIS PR's process files on a main the PR base contains."""
+    files = list(files or ())
+    if not files or not all(isinstance(f, str) for f in files):
+        return False
+    edit = report.get("edit")
+    got = edit.get("files") if isinstance(edit, dict) else None
+    if not isinstance(got, list) or not all(isinstance(f, str) for f in got) or not set(files) <= set(got):
+        return False
+    origin, base = report.get("origin_main"), _base_commit(pr)
+    if not isinstance(origin, str) or not FULL_SHA.fullmatch(origin) or base is None:
+        return False
+    r = _git_ok("merge-base", "--is-ancestor", origin, base)
+    return r is not None and r.returncode == 0
+
+
+def _trainer_receipt(value: str, files=(), pr: dict | None = None) -> bool:
+    """Read the trainer's ab.json, not an author-supplied verdict, command or guessed run ID; the report
+    must cover the PR's changed process `files` and its origin_main must be an ancestor of the PR base."""
     if re.search(r'[\\<>"|?*\x00-\x1f\x7f]', value) or value.startswith("//"):
         return False
     path = Path(value)
@@ -138,11 +182,12 @@ def _trainer_receipt(value: str) -> bool:
         score = arm.get("score")
         if not isinstance(score, dict) or "error" in score or not isinstance(score.get("steps"), dict) or not score["steps"]:
             return False
-    return True
+    return _bound_to_pr(report, files, pr)
 
 
-def _receipt_lines(labels, text: str) -> list[str]:
-    """Return only labelled lines whose entire value is a recognised evidence reference."""
+def _receipt_lines(labels, text: str, *, files=(), pr: dict | None = None) -> list[str]:
+    """Return only labelled lines whose entire value is a recognised evidence reference; a Trainer A/B
+    report must be bound to the PR's changed process `files` and base (#2155)."""
     hits = []
     for label in labels or ():
         key = label.lower()
@@ -158,7 +203,7 @@ def _receipt_lines(labels, text: str) -> list[str]:
                 value = value[:-1].strip()
             if value.startswith("`") and value.endswith("`"):
                 value = value[1:-1]
-            if (key == TRAINER_LABEL and _trainer_receipt(value)
+            if (key == TRAINER_LABEL and _trainer_receipt(value, files, pr)
                     or key == BUG_FIX_LABEL and TEST_NODE_ID.fullmatch(value)):
                 hits.append(m.group(0).strip())
                 break
@@ -206,8 +251,9 @@ def _rule_hits(rule: dict, pr: dict, files: list[str], text: str, ctx: dict) -> 
     ev: list[str] = []
     if "head_branch" in rule and fnmatch.fnmatchcase(pr.get("headRefName") or "", rule["head_branch"]):
         ev.append(f"head branch {pr.get('headRefName')} ~ {rule['head_branch']}")
+    process: list[str] = []  # changed files that matched this rule's paths; a trainer report must cover them
     if rule.get("paths"):
-        hit = [f for f in files if _match(f, rule["paths"])]
+        process = hit = [f for f in files if _match(f, rule["paths"])]
         if hit:
             ev.append("paths: " + ", ".join(hit[:3]) + (f" (+{len(hit) - 3})" if len(hit) > 3 else ""))
     if rule.get("text"):
@@ -229,11 +275,12 @@ def _rule_hits(rule: dict, pr: dict, files: list[str], text: str, ctx: dict) -> 
         if lines <= ctx["max_lines"] or not any(e.startswith("paths: ") for e in ev):
             return []
         ev.append(f"{lines} changed lines > {ctx['max_lines']}")
-    if ev and rule.get("exempt_receipt"):  # D432 (#2071): a labelled receipt line in the PR lifts it
+    if ev and rule.get("exempt_receipt"):  # D432 (#2071, #2130, #2155): a bound receipt line in the PR lifts it
         pr_text = "\n".join([pr.get("title") or "", pr.get("body") or ""])
-        if _receipt_lines(rule["exempt_receipt"], pr_text):
+        if _receipt_lines(rule["exempt_receipt"], pr_text, files=process, pr=pr):
             return []
-        ev.append("no valid Trainer A/B report reference or regression test node ID in the PR title/body")
+        ev.append("no Trainer A/B report bound to this PR's process files and base, or regression test node ID,"
+                  " in the PR title/body")
     return ev
 
 

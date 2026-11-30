@@ -192,7 +192,8 @@ rules:
     consent: artem_word
     # D432 (#2071): a tool / skill / memory / architecture change merges by itself only with a trainer A/B
     # receipt or as an obvious bug fix proven by a regression test. `exempt_receipt` lists literal labels.
-    # The entire value must identify a readable, usable trainer ab.json or a pytest test node (#2130).
+    # The entire value must identify a readable, usable trainer ab.json or a pytest test node (#2130);
+    # the ab.json must cover the PR's files under `paths` and its origin_main must precede the PR base (#2155).
     why: "process change (tool, skill, memory, architecture) without a trainer baseline comparison (D432)"
     paths:
       - "tools/*"
