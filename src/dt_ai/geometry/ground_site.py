@@ -739,7 +739,7 @@ def _obj_faces(path: Path, verts: list):
     """Lazy OBJ face reader shared by ``read_obj`` and ``udim_seam_comparison``: appends ``v`` rows to ``verts``
     and yields ``(group, material, vertex indices, corner UVs)`` per triangle in file order."""
     uvs, group, mat = [], None, None
-    for line in Path(path).read_text(encoding="utf-8").splitlines():
+    for lineno, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), start=1):
         head, _, rest = line.partition(" ")
         if head == "v":
             verts.append([float(t) for t in rest.split()])
@@ -752,9 +752,21 @@ def _obj_faces(path: Path, verts: list):
         elif head == "f":
             corners = [c.split("/") for c in rest.split()]
             if len(corners) != 3:
-                raise ValueError(f"{path}: non-triangle face {rest!r}")
-            vis = [int(vi) - 1 for vi, _ in corners]
-            yield group, mat, vis, [uvs[int(ti) - 1] for _, ti in corners]
+                raise ValueError(f"{path}:{lineno}: non-triangle face {rest!r}")
+            vis, us = [], []
+            for corner in corners:
+                try:
+                    vi, ti = map(int, corner)
+                except ValueError as exc:
+                    raise ValueError(f"{path}:{lineno}: invalid face indices {'/'.join(corner)!r}") from exc
+                # Site OBJ exports use positive one-based indices into preceding rows.
+                if not 1 <= vi <= len(verts):
+                    raise ValueError(f"{path}:{lineno}: vertex index {vi} outside 1..{len(verts)}")
+                if not 1 <= ti <= len(uvs):
+                    raise ValueError(f"{path}:{lineno}: texture index {ti} outside 1..{len(uvs)}")
+                vis.append(vi - 1)
+                us.append(uvs[ti - 1])
+            yield group, mat, vis, us
 
 
 def read_obj(path: Path) -> dict:
