@@ -152,3 +152,18 @@ def test_mask_sheet_contains_no_original_slide_pixels():
     views = [panels(crop.size, {'window': mask}, {'window': '#123456'}) for crop in crops]
     assert views[0].tobytes() == views[1].tobytes()
     assert views[0].getpixel((0, 0)) == (18, 52, 86)
+
+
+def test_conflicting_views_never_yield_a_combined_candidate():
+    merge = adapter()['merge_proposals']
+
+    def face(key, mid, visible=10):
+        return dict(face=key, source_material_id=1, material_id=mid, visible_pixels=visible)
+
+    views = {'a': [face('A', 2), face('B', None), face('C', None, 0)],
+             'b': [face('A', 3), face('B', 4), face('C', None, 0)]}
+    assert [(r['face'], r['material_id'], r['reason']) for r in merge(views)] == [
+        ('A', None, 'conflicting_views'), ('B', 4, None), ('C', None, 'not_visible')]
+    views['b'].pop()
+    with pytest.raises(ValueError, match='inventory'):
+        merge(views)

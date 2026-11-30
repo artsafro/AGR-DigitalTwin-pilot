@@ -156,11 +156,17 @@ def current_reading(owner, mids, view):
             'door': visible_ids == 4, 'plinth': (visible_ids == 1) & ~above_zero}
 
 
-def rgba_overlay(crop, layers, colors):
-    result = crop.convert('RGB')
+def mask_panel(size, layers, colors):
+    """Flat evidence image: the customer raster is never an input to publication."""
+    result = Image.new('RGB', size, '#f8f9fa')
+    overlaps = np.zeros((size[1], size[0]), dtype=np.int32)
+    yy, xx = np.ogrid[:size[1], :size[0]]
     for key, mask in layers.items():
-        tint = Image.blend(result, Image.new('RGB', result.size, colors[key]), 0.57)
-        result.paste(tint, mask=Image.fromarray(mask))
+        if key == 'window' and 'glazing' in layers:
+            mask = mask & ~layers['glazing']
+        result.paste(Image.new('RGB', size, colors[key]), mask=Image.fromarray(mask))
+        overlaps += mask
+    result.paste('#311529', (0, 0, *size), mask=Image.fromarray((overlaps > 1) & ((xx + yy) % 6 < 2)))
     return result
 
 
@@ -173,8 +179,8 @@ def png_bytes(image):
 def comparison_sheet(rows, font_path=None):
     width = max(row[1][0].width for row in rows)
     font = ImageFont.truetype(str(font_path) if font_path else 'DejaVuSans.ttf', 16)
-    headings = ['Слайд 53', 'Ручная разметка', 'DINO + SAM2', 'Предложение ID']
-    page = Image.new('RGB', (4 * (width + 8), 90 + sum(29 + panels[0].height for _, panels in rows)), '#eef2f6')
+    headings = ['Ручная разметка слайда 53', 'Текущие ID модели', 'DINO + SAM2', 'Предложение ID']
+    page = Image.new('RGB', (4 * (width + 8), 112 + sum(29 + panels[0].height for _, panels in rows)), '#eef2f6')
     draw = ImageDraw.Draw(page)
     draw.text((8, 5), 'АС.09 · Только наблюдение: модели не изменены', fill='black', font=font)
     for i, title in enumerate(headings):
@@ -190,6 +196,8 @@ def comparison_sheet(rows, font_path=None):
         draw.rectangle((x, y + 7, x + 14, y + 21), fill=COLORS[key])
         suffix = f' / ID {MATERIALS[key]}' if key in MATERIALS else ' / нет ID'
         draw.text((x + 19, y + 4), CAPTIONS[key] + suffix, fill='black', font=font)
+    draw.text((6, y + 26), 'Штриховка: пересечение классов; пусто в предложении: нет уверенного ID.',
+              fill='black', font=font)
     return page
 
 
@@ -207,12 +215,19 @@ def run(root, name, font_path=None):
     if os.path.lexists(root / name):
         raise FileExistsError(root / name)
     inputs = root / 'inputs'
-    lock = read_json(HERE / 'facade_mask_models.json')
+    lock_file = HERE / 'facade_mask_models.json'
+    ref_file = HERE / 'facade_mask_reference.json'
+    recipe = snapshot([lock_file, ref_file])
+    lock = read_json(lock_file)
     expected = {inputs / filename: digest for filename, digest in INPUTS.items()}
     for model, spec in lock.items():
-        expected.update({root / 'models' / model / filename: sha for filename, (_, sha) in spec['files'].items()})
+        directory = root / 'models' / model
+        extras = {p.name for p in directory.iterdir()} - spec['files'].keys() - {'.cache'}
+        if extras:
+            raise ValueError(f'{model}: unpinned files {sorted(extras)}')
+        expected.update({directory / filename: sha for filename, (_, sha) in spec['files'].items()})
+    expected.update(recipe)
     snapshot(expected, expected=expected)
-    ref_file = HERE / 'facade_mask_reference.json'
     reference = read_json(ref_file)
     if reference['slide_sha256'] != INPUTS['slide53.png']:
         raise ValueError('reference is bound to a different slide')
@@ -242,15 +257,16 @@ def run(root, name, font_path=None):
         predicted_ids = np.array([row['material_id'] or 0 for row in faces])
         per_pixel = np.where(owner >= 0, predicted_ids[owner], 0)
         colored = {key: per_pixel == mid for key, mid in MATERIALS.items()}
-        sheet_rows.append((view['label'], [crop, rgba_overlay(crop, reference_masks, COLORS),
-                                          rgba_overlay(crop, predicted, COLORS), rgba_overlay(crop, colored, COLORS)]))
+        baseline = current_reading(owner, mids, view)
+        sheet_rows.append((view['label'], [mask_panel(crop.size, m, COLORS)
+                                          for m in (reference_masks, baseline, predicted, colored)]))
         for prefix, masks in (('prediction', predicted), ('reference', reference_masks)):
             for key, mask in masks.items():
                 files[f'{prefix}-{label}-{key}.png'] = png_bytes(Image.fromarray(mask).convert('L'))
         files[f'faces-{label}.json'] = dump(faces)
         records[label] = dict(crop=view['crop'], registration={k: view[k] for k in ('body', 'outward', 'width_m')},
                               metrics=metric(predicted, reference_masks, roi), boxes=boxes,
-                              baseline=metric(current_reading(owner, mids, view), reference_masks, roi))
+                              baseline=metric(baseline, reference_masks, roi))
         print(f'{label}: {len(boxes)} boxes; {sum(row["material_id"] is not None for row in faces)}/{len(faces)} proposed',
               flush=True)
         if label == 'south':
@@ -265,7 +281,10 @@ def run(root, name, font_path=None):
             }
     files['proposal.png'] = png_bytes(comparison_sheet(sheet_rows, font_path))
     files['metrics.json'] = dump(dict(mode='observe', schema=1, source_size=source.size, source_sha256=INPUTS['slide53.png'],
-                                      prompts=PROMPTS, dino_threshold=DINO_THRESHOLD, inputs=INPUTS, models=lock,
+                                      prompts=PROMPTS, material_id_candidates=MATERIALS,
+                                      omitted_from_projection={'curtain_wall': 'no approved source material ID'},
+                                      dino_threshold=DINO_THRESHOLD, inputs=INPUTS, models=lock,
+                                      reference_sha256=recipe[ref_file], model_lock_sha256=recipe[lock_file],
                                       runtime_seconds=time.perf_counter()-start, views=records))
     snapshot(expected, expected=expected)
     out = reserve_output(root, name)
