@@ -15,6 +15,8 @@ ground-terrain reads the benchmark source FBX as the reference (sha256 checked) 
 sidecars for the world frame; a missing reference or sidecar gives null figures with the reason.
 Every ground readback (output and reference) is bound to its FBX by `source_sha256`: computed here, or carried by
 a supplied --readback / --extra JSON; unbound evidence is null with the reason, another FBX's evidence an error.
+For ucx-collisions a supplied main readback must claim the measured FBX digest to yield UCX checks or fit;
+a missing digest leaves them unmeasured, and a mismatched digest prevents the append.
 A metric that cannot be measured is null with a reason, never a made-up number.
 Exit 0 row appended; 2 measurement error (nothing appended); 4 refused (bad arguments, unknown benchmark or
 class, results path aliasing an input).
@@ -224,7 +226,21 @@ def build_row(*, rb: dict, extra: dict | None, output: Path, bench: dict, cls: s
 
     if not rb.get("readback_ok"):
         raise metrics.MetricError(f"readback failed: {rb.get('error')}")
+    ucx_unmeasured = None
+    if cls == "ucx-collisions":
+        if not fbx_sha256:
+            raise metrics.MetricError("UCX checks need the measured FBX digest")
+        # Matching the digest binds the readback's claim, not the process that produced it.
+        if metrics._bound(rb, fbx_sha256, "readback") != metrics.BOUND:
+            ucx_unmeasured = "not measured: readback without source_sha256"
+        metrics._bound(extra, fbx_sha256, "extra readback")  # check even if there will be no fit
     triangles, objects = metrics.counts(rb)
+    if ucx_unmeasured:
+        ucx = {"status": "not_run", "checks": None, "reason": ucx_unmeasured}
+    elif objects["ucx"]:
+        ucx = metrics.ucx_check(rb, load_profiles().profile("vpm"))
+    else:
+        ucx = {"status": "fail", "checks": {"UCX present": "fail"}, "pieces": 0, "reason": "no UCX mesh"}
     row = {
         "schema": metrics.SCHEMA, "class": cls, "variant": variant, "benchmark": bench["id"],
         "benchmark_source_sha256": bench["source"]["sha256"], "output": output.name,
@@ -232,8 +248,7 @@ def build_row(*, rb: dict, extra: dict | None, output: Path, bench: dict, cls: s
         "wall_time_s": wall[0], "wall_time_reason": wall[1],
         "triangles": triangles, "objects": objects,
         "xview": metrics.xview(rb, "VPM"),
-        "ucx": metrics.ucx_check(rb, load_profiles().profile("vpm")) if objects["ucx"] else
-        {"status": "fail", "checks": {"UCX present": "fail"}, "pieces": 0, "reason": "no UCX mesh"},
+        "ucx": ucx,
         "texel": metrics.texel(rb, tile_sides),
         "matid": metrics.matid(rb, extra),
         "render_score": metrics.render_score(refs, renders),
@@ -241,7 +256,10 @@ def build_row(*, rb: dict, extra: dict | None, output: Path, bench: dict, cls: s
         "blender": rb.get("blender"),
     }
     if cls == "ucx-collisions":
-        row["class_metrics"]["ucx_fit"] = metrics.ucx_fit(rb, extra, sha256=fbx_sha256)
+        row["class_metrics"]["ucx_fit"] = (
+            {"reason": ucx_unmeasured, "model_to_ucx_max_m": None} if ucx_unmeasured
+            else metrics.ucx_fit(rb, extra, sha256=fbx_sha256)
+        )
     if cls == "windows-glazing":
         row["class_metrics"]["windows"] = metrics.windows_glazing(rb, extra)
     if cls == "ground-terrain":
@@ -357,7 +375,7 @@ def main(argv=None) -> int:
         refs = references(bench)
         with tempfile.TemporaryDirectory(prefix="methods_") as tmp:
             fbx = fbx_from(a.output, Path(tmp))
-            fbx_sha = sha256(fbx)  # bind Ground and UCX fit readbacks to the measured FBX
+            fbx_sha = sha256(fbx)  # bind Ground and UCX readbacks to the measured FBX
             if a.readback:
                 rb = json.loads(a.readback.read_text(encoding="utf-8"))
             else:
