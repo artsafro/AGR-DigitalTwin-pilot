@@ -169,6 +169,7 @@ def main(harness, output, receipt):
     if spec is None or spec.loader is None:
         raise RuntimeError('Cannot load frozen #203 harness')
     replay = importlib.util.module_from_spec(spec)
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # archived #202 imports tools.qa
     spec.loader.exec_module(replay)
     vars(replay)['BUDGET_S'] = 180
     sys.argv = [str(folder / 'run.py'), str(output), '--only', 'controls', 'starnpm']
