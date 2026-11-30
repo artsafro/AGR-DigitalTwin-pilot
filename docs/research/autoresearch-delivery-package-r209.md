@@ -147,10 +147,13 @@ full-size map); the rule's effect on an accepted delivery with such a map is unk
    round: score V003/V004 `ours_only` with `--scene` on the Star family (8 oracles, ~11 min/run) before any further
    geometry fix — a fix that SINTEZ does not require should not be ranked first.
 
-Replay: `uv run --offline --locked python docs/research/autoresearch-delivery-package-r209/run.py NEW_DIR`,
-`analyze.py NEW_DIR/raw.json OUT.json`, `run_transfer.py NEW_DIR2`, `predicate.py OUT.json <zips>`, then
-`receipt.py MAIN TRANSFER PREDICATE OUT.json`. Inputs: Drive `AGR-evidence` (pinned in `run.py`) + local
-`C:/x/staropetrovskiy-maf-claude/site5/sintez_vpm` (pinned in `run_transfer.py`; replay limited to this host).
-Evidence: `G:/Мой диск/AGR-evidence/209-sintez-calibration/` `SHA256SUMS.txt`
-`9586b4b07528c5a34b83977f80701c2d1b22d972cdc10fc9ead6b386406a071e` (80 files). Receipt:
+Replay: `uv run --offline --locked python docs/research/autoresearch-delivery-package-r209/run.py NEW_DIR`. The
+follow-up scripts (`analyze.py`, `run_transfer.py`, `predicate.py`, `receipt.py`; hashes in `receipt.json` and the
+Drive `SHA256SUMS.txt`) live in `G:/Мой диск/AGR-evidence/209-sintez-calibration/scripts/` because the #1614
+docs-visibility budget (`tests/test_search_noise_1614.py`) allows only three new files here; copy them into
+`docs/research/autoresearch-delivery-package-r209/` (they resolve the repo root from that location) and run `analyze.py NEW_DIR/raw.json OUT.json`, `run_transfer.py NEW_DIR2`,
+`predicate.py OUT.json <zips>`, `receipt.py MAIN TRANSFER PREDICATE OUT.json` from the repo root. Inputs: Drive
+`AGR-evidence` (pinned in `run.py`) + local `C:/x/staropetrovskiy-maf-claude/site5/sintez_vpm` (pinned in
+`run_transfer.py`; replay limited to this host). Evidence: `G:/Мой диск/AGR-evidence/209-sintez-calibration/`
+`SHA256SUMS.txt` `f17c4805bcc6409401f412218bb2e762aab6ddf5c11bb4518b3e773a1fd960b3` (85 files). Receipt:
 `docs/research/autoresearch-delivery-package-r209/receipt.json`. Validator code: `1adcb647` (unchanged).
