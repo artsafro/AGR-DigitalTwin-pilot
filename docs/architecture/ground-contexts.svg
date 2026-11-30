@@ -9,13 +9,14 @@
 <rect x="1870.0" y="731.5" width="470" height="35.0" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
 <rect x="1260.0" y="1215.0" width="470" height="247.5" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
 <rect x="650.0" y="1215.0" width="470" height="475.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
-<rect x="1870.0" y="1750.0" width="470" height="195.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
-<rect x="1870.0" y="1959.0" width="470" height="35.0" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
+<rect x="1870.0" y="1750.0" width="470" height="370.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
+<rect x="1870.0" y="2134.0" width="470" height="35.0" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
 <rect x="1260.0" y="1750.0" width="470" height="457.5" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
 <rect x="1870.0" y="2267.5" width="470" height="195.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
 <rect x="1870.0" y="2476.5" width="470" height="35.0" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
 <rect x="1260.0" y="2267.5" width="470" height="317.5" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
 <rect x="1260.0" y="2645.0" width="470" height="615.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
+<rect x="1870.0" y="2645.0" width="470" height="265.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
 <polyline points="1120.0,672.5 1240.0,672.5 1240.0,520.0 1750.0,520.0 1750.0,847.5 1730.0,847.5" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
 <polyline points="1425.0,295.0 1445.0,295.0 1445.0,520.0 1750.0,520.0 1750.0,847.5 1730.0,847.5" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
 <polyline points="1425.0,295.0 1445.0,295.0 1445.0,520.0 1750.0,520.0 1750.0,1978.75 1730.0,1978.75" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
@@ -176,16 +177,26 @@
 <text x="1878.0" y="1760.0" font-size="14" text-anchor="start" fill="#1e1e1e">
 <tspan x="1878.0" dy="14">Коллизии UCX рельефа (только ВПМ)</tspan>
 <tspan x="1878.0" dy="17.5">Владелец: adapters/max/agr_tools/ucx10_core.py</tspan>
-<tspan x="1878.0" dy="17.5">agr ucx: FBX / Blend → FBX (#1404); OBJ сборщика напрямую</tspan>
-<tspan x="1878.0" dy="17.5">не подключён. Строит src/dt_ai/geometry/ucx_build.py,</tspan>
-<tspan x="1878.0" dy="17.5">зазоры — здесь (D330).</tspan>
+<tspan x="1878.0" dy="17.5">ucx10_core.plan — измерение зазоров в agr ucx после</tspan>
+<tspan x="1878.0" dy="17.5">чтения нового FBX и план правки в Max (D330). Из</tspan>
+<tspan x="1878.0" dy="17.5">adapters/max/agr_tools/ucx_core.py берёт вспомогательные</tspan>
+<tspan x="1878.0" dy="17.5">функции оболочки (convexity, _convex_hull и</tspan>
+<tspan x="1878.0" dy="17.5">accept_hull_volume), не построители панели Max (D393).</tspan>
+<tspan x="1878.0" dy="17.5">V010 отдельно проверяет тот же readback через</tspan>
+<tspan x="1878.0" dy="17.5">src/twinqa/scene.py. tools/blender/fbx_readback.py</tspan>
+<tspan x="1878.0" dy="17.5">различает обычный импорт и baked-пробу трансформов;</tspan>
+<tspan x="1878.0" dy="17.5">tools/blender/ucx_mesh_dump.py для --simplify-report</tspan>
+<tspan x="1878.0" dy="17.5">импортирует с bake_space_transform=True, как проба, а не</tspan>
+<tspan x="1878.0" dy="17.5">обычное чтение.</tspan>
 <tspan x="1878.0" dy="17.5"></tspan>
 <tspan x="1878.0" dy="17.5">piece: вершины, треугольники -&gt; выпуклый кусок с</tspan>
 <tspan x="1878.0" dy="17.5">нормалями и рёбрами</tspan>
-<tspan x="1878.0" dy="17.5">plan: куски, опции -&gt; зазор каждой соседней пары каждого</tspan>
-<tspan x="1878.0" dy="17.5">семейства UCX</tspan>
+<tspan x="1878.0" dy="17.5">separation: два выпуклых куска -&gt; нижняя оценка зазора,</tspan>
+<tspan x="1878.0" dy="17.5">м, и ось</tspan>
+<tspan x="1878.0" dy="17.5">plan: куски, опции → находки по зазорам соседних пар и</tspan>
+<tspan x="1878.0" dy="17.5">план правки; CLI измеряет, не применяет правку</tspan>
 </text>
-<text x="1878.0" y="1969.0" font-size="12" text-anchor="start" fill="#1e1e1e">
+<text x="1878.0" y="2144.0" font-size="12" text-anchor="start" fill="#1e1e1e">
 <tspan x="1878.0" dy="12">Дубли вне владельца: 1</tspan>
 </text>
 <text x="1268.0" y="1760.0" font-size="14" text-anchor="start" fill="#1e1e1e">
@@ -284,6 +295,22 @@
 <tspan x="1268.0" dy="17.5">add_build_manifest: ZIP, build.json, --master [role=]путь</tspan>
 <tspan x="1268.0" dy="17.5">-&gt; сверка SHA-256 роли с манифестом в V001, без сравнения</tspan>
 <tspan x="1268.0" dy="17.5">поверхностей FBX</tspan>
+</text>
+<text x="1878.0" y="2655.0" font-size="14" text-anchor="start" fill="#1e1e1e">
+<tspan x="1878.0" dy="14">Построение UCX Ground</tspan>
+<tspan x="1878.0" dy="17.5">Владелец: src/dt_ai/geometry/ucx_build.py</tspan>
+<tspan x="1878.0" dy="17.5">agr ucx (src/dt_ai/geometry/ucx_command.py) запускает</tspan>
+<tspan x="1878.0" dy="17.5">tools/blender/ucx_build.py → build (D329/D330). Только</tspan>
+<tspan x="1878.0" dy="17.5">Main: по умолчанию section-boxes из</tspan>
+<tspan x="1878.0" dy="17.5">tools/methods/ucx/ucx_variants.py (D440), посадка на</tspan>
+<tspan x="1878.0" dy="17.5">основную стену и кровлю через</tspan>
+<tspan x="1878.0" dy="17.5">src/dt_ai/geometry/ucx_seat.py (D441; seat=none</tspan>
+<tspan x="1878.0" dy="17.5">отключает); kernel-boxes выбирают явно для строгого</tspan>
+<tspan x="1878.0" dy="17.5">бюджета. Ground → build_ground. Зазоры и V010 — после</tspan>
+<tspan x="1878.0" dy="17.5">чтения FBX, не работа построителя.</tspan>
+<tspan x="1878.0" dy="17.5"></tspan>
+<tspan x="1878.0" dy="17.5">build: цель Main или Ground, вершины, треугольники и</tspan>
+<tspan x="1878.0" dy="17.5">параметры → куски UCX и диагностический отчёт</tspan>
 </text>
 <rect x="1465.0" y="476.25" width="60" height="87.5" fill="#ffffff" opacity="0.9"/>
 <text x="1495.0" y="476.25" font-size="14" text-anchor="middle" fill="#1e1e1e">

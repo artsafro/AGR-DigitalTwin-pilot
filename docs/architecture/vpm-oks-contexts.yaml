@@ -197,14 +197,14 @@ contexts:
     ru: "Коллизии UCX (только ВПМ)"
     area: docs/domain/areas/ucx.md
     owner: adapters/max/agr_tools/ucx10_core.py
-    owner_ru: "зазоры UCX (D330: ядро на функцию); строит src/dt_ai/geometry/ucx_build.py; команда agr ucx (#1404)"
+    owner_ru: "ucx10_core.plan — измерение зазоров в agr ucx после чтения нового FBX и план правки в Max (D330). Из adapters/max/agr_tools/ucx_core.py берёт вспомогательные функции оболочки (convexity, _convex_hull и accept_hull_volume), не построители панели Max (D393). V010 отдельно проверяет тот же readback через src/twinqa/scene.py. tools/blender/fbx_readback.py различает обычный импорт и baked-пробу трансформов; tools/blender/ucx_mesh_dump.py для --simplify-report импортирует с bake_space_transform=True, как проба, а не обычное чтение."
     functions:
       - name: piece
         contract: "вершины, треугольники -> выпуклый кусок с нормалями и рёбрами"
       - name: separation
         contract: "два выпуклых куска -> нижняя оценка зазора, м, и ось"
       - name: plan
-        contract: "куски, опции -> зазор каждой соседней пары каждого семейства UCX"
+        contract: "куски, опции → находки по зазорам соседних пар и план правки; CLI измеряет, не применяет правку"
     duplicates:
       - at: "jobs/KPP1/scripts/vpm_ucx.py:50"
         match: "def pieces("
@@ -258,6 +258,11 @@ contexts:
     ref: package-contexts.yaml#sintez
   - id: parts
     ref: contexts.yaml#parts
+  - id: ucx-build
+    ref: contexts.yaml#ucx-build
+    ru: "Построение UCX Main"
+    no_stage: "Construction is part of the UCX stage, not a separate stage"
+    isolated_ru: "построитель вызывается внутри agr ucx с целью Main, а не отдельной стадией маршрута"
 relations:
   - from: dcc
     to: body

@@ -444,9 +444,9 @@
 <tspan x="2045.0" dy="17.5">D330</tspan>
 </text>
 <text x="2045.0" y="792.5" font-size="14" text-anchor="middle" fill="#1e1e1e">
-<tspan x="2045.0" dy="14">Контекст: Коллизии UCX: agr</tspan>
-<tspan x="2045.0" dy="17.5">ucx (строит ucx_build,</tspan>
-<tspan x="2045.0" dy="17.5">зазоры ucx10_core, D330)</tspan>
+<tspan x="2045.0" dy="14">Контекст: agr ucx Ground:</tspan>
+<tspan x="2045.0" dy="17.5">ucx-build для рельефа →</tspan>
+<tspan x="2045.0" dy="17.5">чтение FBX → зазоры и V010</tspan>
 </text>
 <text x="2045.0" y="882.5" font-size="13" text-anchor="middle" fill="#1e1e1e">
 <tspan x="2045.0" dy="13">⚠ agr ucx принимает FBX или</tspan>
