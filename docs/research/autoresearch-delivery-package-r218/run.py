@@ -39,23 +39,51 @@ def load_fan(out):
     file = out / 'prior_fbx_tri.py'
     file.write_bytes(raw)
     spec = importlib.util.spec_from_file_location('r217_fan', file)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f'No loader for {file}')
     fan = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = fan
     spec.loader.exec_module(fan)
     return fan, digest(raw)
 
 
-def ucx(name):
-    return name.startswith('UCX_')
+def model_owners(fan, doc):
+    objects, connections = ([n for n in doc['nodes'] if n.name == k] for k in (b'Objects', b'Connections'))
+    if len(objects) != 1 or len(connections) != 1:
+        raise ValueError('missing or ambiguous FBX Objects/Connections')
+    nodes = objects[0].children
+    geometries = list(fan.geometries(doc))
+    models = {n.props[0]: fan.string(n.props[1]).split('\x00', 1)[0].removeprefix('Model::')
+              for n in nodes if n.name == b'Model' and fan.string(n.props[2]) == 'Mesh'}
+    ids = [n.props[0] for n in nodes]
+    if len(ids) != len(set(ids)) or len(set(models.values())) != len(models) or '' in models.values():
+        raise ValueError('duplicate FBX identity or missing mesh name')
+    links = {}
+    used = set()
+    geom_ids = {g.props[0]: fan.geometry_name(g) for g in geometries}
+    for link in connections[0].children:
+        if link.name != b'C' or len(link.props) != 3 or fan.string(link.props[0]) != 'OO':
+            continue
+        _, src, dst = link.props
+        if src not in geom_ids:
+            continue
+        name = geom_ids[src]
+        if dst not in models or name in links or dst in used:
+            raise ValueError('non-bijective FBX Geometry→Model binding')
+        links[name] = models[dst]
+        used.add(dst)
+    if len(links) != len(geometries) or used != set(models):
+        raise ValueError('incomplete FBX Geometry→Model binding')
+    return links
 
 
-def geometry_parity(fan, before, after, edited):
+def geometry_parity(fan, before, after, edited, owners):
     b, a = fan.parse(before), fan.parse(after)
     bg, ag = [list(fan.geometries(doc)) for doc in (b, a)]
     names = [fan.geometry_name(g) for g in bg]
     assert names == [fan.geometry_name(g) for g in ag] and len(set(names)) == len(names)
     observed = {n for n, x, y in zip(names, bg, ag) if x != y}
-    assert observed == edited and all(ucx(n) for n in observed)
+    assert observed == edited and all(owners[n].startswith('UCX_') for n in observed)
     for x, y in zip(bg, ag):
         assert fan.child(x, b'Vertices') == fan.child(y, b'Vertices')
         if x != y:
@@ -63,7 +91,8 @@ def geometry_parity(fan, before, after, edited):
             x.children = y.children
     assert b['version'] == a['version'] and b['nodes'] == a['nodes']
     return {'objects': len(bg), 'edited': sorted(edited), 'protected': len(bg) - len(edited),
-            'render_objects': sum(not ucx(n) for n in names), 'max_vertex_move_file_units': 0}
+            'render_objects': sum(not owners[n].startswith('UCX_') for n in names),
+            'max_vertex_move_file_units': 0}
 
 
 def prepare(fan, root, name, data, expected):
@@ -74,11 +103,18 @@ def prepare(fan, root, name, data, expected):
     member = before.with_suffix('.fbx').name
     with zipfile.ZipFile(before) as src:
         original = src.read(member)
+        doc = fan.parse(original)
+        owners = model_owners(fan, doc)
+
+        def ucx(name):
+            return owners[name].startswith('UCX_')
+
         updated, actions = fan.triangulate(original, only=ucx)
         edited = {a['geometry'] for a in actions if a['action'] == 'triangulated'}
-        assert len(edited) == expected
+        assert len(edited) == expected, (len(edited), expected)
+        assert sum(n.startswith('UCX_') and ucx(n) for n in owners) == (expected if expected == 1 else 0)
         diag = [fan.triangulate_geometry(copy.deepcopy(g))
-                for g in fan.geometries(fan.parse(original)) if not ucx(fan.geometry_name(g))]
+                for g in fan.geometries(doc) if not ucx(fan.geometry_name(g))]
         with zipfile.ZipFile(after, 'x') as dst:
             for info in src.infolist():
                 dst.writestr(copy.copy(info), updated if info.filename == member else src.read(info))
@@ -89,7 +125,7 @@ def prepare(fan, root, name, data, expected):
     return (before, after), {
         'archives': [digest(path.read_bytes()) for path in (before, after)],
         'fbx': [digest(original), digest(updated)], 'immutable_other_members': len(unchanged),
-        'geometry': geometry_parity(fan, original, updated, edited),
+        'geometry': geometry_parity(fan, original, updated, edited, owners), 'model_owners': owners,
         'before_edited': 0, 'after_edited': len(edited), 'render_eligibility': diag, 'actions': actions,
     }
 
