@@ -27,7 +27,7 @@
 <tspan x="30" dy="24">Маршрут «Пакет и сдача» (НПМ + ВПМ) — короткая схема</tspan>
 </text>
 <text x="30" y="80" font-size="13" text-anchor="start" fill="#1e1e1e">
-<tspan x="30" dy="13">Редакция YAML SHA-256: 28fd43893ba3ada583a4646769895a4beb4994b1664b9c092624e4fc1591b7f9</tspan>
+<tspan x="30" dy="13">Редакция YAML SHA-256: 804647f7e7f6a8c2ef65ef265d0e31886bc85a971a71d3c27c6c0e6b2b9a8919</tspan>
 </text>
 <text x="555.0" y="150.0" font-size="15" text-anchor="middle" fill="#1e1e1e">
 <tspan x="555.0" dy="15">Ревизия исходников: Сцена НПМ / ВПМ, ревизия и SHA-256 исходников; связь с FBX через существующий export_meta</tspan>

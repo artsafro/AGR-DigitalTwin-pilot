@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 -30 4210 1637" width="4210" height="1637" font-family="Segoe UI, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 -30 4210 1917" width="4210" height="1917" font-family="Segoe UI, Arial, sans-serif">
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e1e1e"/></marker></defs>
-<rect x="10" y="-30" width="4210" height="1637" fill="#ffffff"/>
+<rect x="10" y="-30" width="4210" height="1917" fill="#ffffff"/>
 <rect x="955.0" y="110" width="470" height="177.5" rx="8" fill="#ffec99" stroke="#1e1e1e"/>
 <rect x="40" y="347.5" width="470" height="195.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
 <rect x="650" y="347.5" width="470" height="177.5" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
@@ -16,25 +16,25 @@
 <rect x="1870.0" y="634.0" width="470" height="317.5" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
 <rect x="40.0" y="1011.5" width="470" height="160.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
 <rect x="40.0" y="1185.5" width="470" height="35.0" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
-<rect x="650.0" y="1011.5" width="470" height="212.5" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
-<rect x="650.0" y="1238.0" width="470" height="35.0" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
+<rect x="650.0" y="1011.5" width="470" height="492.5" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
+<rect x="650.0" y="1518.0" width="470" height="35.0" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
 <rect x="1260.0" y="1011.5" width="470" height="107.5" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
 <rect x="1260.0" y="1133.0" width="470" height="35.0" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
 <rect x="1870.0" y="1011.5" width="470" height="125.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
 <rect x="1870.0" y="1150.5" width="470" height="35.0" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
-<rect x="650.0" y="1333.0" width="470" height="195.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
-<rect x="650.0" y="1542.0" width="470" height="35.0" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
-<rect x="1260.0" y="1333.0" width="470" height="125.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
+<rect x="650.0" y="1613.0" width="470" height="195.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
+<rect x="650.0" y="1822.0" width="470" height="35.0" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
+<rect x="1260.0" y="1613.0" width="470" height="125.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
 <polyline points="510,445.0 530,445.0 530,527.5 1140,527.5 1140,436.25 1120,436.25" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
 <polyline points="1120,436.25 1140,436.25 1140,766.5 1120.0,766.5" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
 <polyline points="1120.0,766.5 1240.0,766.5 1240.0,614.0 1750.0,614.0 1750.0,766.5 1730.0,766.5" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
-<polyline points="1730.0,766.5 1750.0,766.5 1750.0,991.5 1240.0,991.5 1240.0,1117.75 1120.0,1117.75" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
+<polyline points="1730.0,766.5 1750.0,766.5 1750.0,1257.75 1120.0,1257.75" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
 <polyline points="1120,436.25 1140,436.25 1140,527.5 2360,527.5 2360,436.25 2340,436.25" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
 <polyline points="1425.0,198.75 1445.0,198.75 1445.0,327.5 2360.0,327.5 2360.0,436.25 2340.0,436.25" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
 <polyline points="2340,436.25 2360,436.25 2360,527.5 1850,527.5 1850,427.5 1730,427.5" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
 <polyline points="1730,427.5 1750,427.5 1750,614.0 530.0,614.0 530.0,722.75 510.0,722.75" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
 <polyline points="510.0,722.75 630.0,722.75 630.0,614.0 2360.0,614.0 2360.0,792.75 2340.0,792.75" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
-<polyline points="1120.0,1117.75 1140.0,1117.75 1140.0,968.0 2360.0,968.0 2360.0,792.75 2340.0,792.75" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
+<polyline points="1120.0,1257.75 1140.0,1257.75 1140.0,968.0 2360.0,968.0 2360.0,792.75 2340.0,792.75" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
 <polyline points="2340.0,792.75 2360.0,792.75 2360.0,991.5 530.0,991.5 530.0,1091.5 510.0,1091.5" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
 <text x="40" y="0" font-size="28" text-anchor="start" fill="#1e1e1e">
 <tspan x="40" dy="28">Карта контекстов маршрута ВПМ / ОКС (UCX) — D293 (#1392)</tspan>
@@ -187,8 +187,24 @@
 <text x="658.0" y="1021.5" font-size="14" text-anchor="start" fill="#1e1e1e">
 <tspan x="658.0" dy="14">Коллизии UCX (только ВПМ)</tspan>
 <tspan x="658.0" dy="17.5">Владелец: adapters/max/agr_tools/ucx10_core.py</tspan>
-<tspan x="658.0" dy="17.5">зазоры UCX (D330: ядро на функцию); строит</tspan>
-<tspan x="658.0" dy="17.5">src/dt_ai/geometry/ucx_build.py; команда agr ucx (#1404)</tspan>
+<tspan x="658.0" dy="17.5">зазоры UCX (D330: ядро на функцию), общий источник для</tspan>
+<tspan x="658.0" dy="17.5">карт ВПМ ОКС и Ground; команда agr ucx (#1404) только</tspan>
+<tspan x="658.0" dy="17.5">меряет: свежий Blender читает OUT (twinqa.scene.readback,</tspan>
+<tspan x="658.0" dy="17.5">обычный импорт tools/blender/fbx_readback.py), plan по</tspan>
+<tspan x="658.0" dy="17.5">прочитанным кускам, затем приёмка V010 (twinqa.scene);</tspan>
+<tspan x="658.0" dy="17.5">исправление — ucx.gap в Max на копии или agr ucx</tspan>
+<tspan x="658.0" dy="17.5">--resolve (ucx10_core.resolve). Строит не здесь:</tspan>
+<tspan x="658.0" dy="17.5">contexts.yaml#ucx-build</tspan>
+<tspan x="658.0" dy="17.5">(src/dt_ai/geometry/ucx_build.py::build через</tspan>
+<tspan x="658.0" dy="17.5">tools/blender/ucx_build.py; Main по умолчанию</tspan>
+<tspan x="658.0" dy="17.5">section-boxes [D440] с посадкой ucx_seat [D441], по</tspan>
+<tspan x="658.0" dy="17.5">выбору kernel-boxes; Ground — build_ground, OKS-дефолт к</tspan>
+<tspan x="658.0" dy="17.5">Ground не относится). Из</tspan>
+<tspan x="658.0" dy="17.5">adapters/max/agr_tools/ucx_core.py ucx10_core берёт</tspan>
+<tspan x="658.0" dy="17.5">только помощники оболочки (_hull_core: convexity,</tspan>
+<tspan x="658.0" dy="17.5">accept_hull_volume) — это не дубль; панельные построители</tspan>
+<tspan x="658.0" dy="17.5">ucx_core (build, publish — кнопка AGR Tools в Max) agr</tspan>
+<tspan x="658.0" dy="17.5">ucx не вызывает</tspan>
 <tspan x="658.0" dy="17.5"></tspan>
 <tspan x="658.0" dy="17.5">piece: вершины, треугольники -&gt; выпуклый кусок с</tspan>
 <tspan x="658.0" dy="17.5">нормалями и рёбрами</tspan>
@@ -197,7 +213,7 @@
 <tspan x="658.0" dy="17.5">plan: куски, опции -&gt; зазор каждой соседней пары каждого</tspan>
 <tspan x="658.0" dy="17.5">семейства UCX</tspan>
 </text>
-<text x="658.0" y="1248.0" font-size="12" text-anchor="start" fill="#1e1e1e">
+<text x="658.0" y="1528.0" font-size="12" text-anchor="start" fill="#1e1e1e">
 <tspan x="658.0" dy="12">Дубли вне владельца: 2</tspan>
 </text>
 <text x="1268.0" y="1021.5" font-size="14" text-anchor="start" fill="#1e1e1e">
@@ -221,7 +237,7 @@
 <text x="1878.0" y="1160.5" font-size="12" text-anchor="start" fill="#1e1e1e">
 <tspan x="1878.0" dy="12">Дубли вне владельца: 2</tspan>
 </text>
-<text x="658.0" y="1343.0" font-size="14" text-anchor="start" fill="#1e1e1e">
+<text x="658.0" y="1623.0" font-size="14" text-anchor="start" fill="#1e1e1e">
 <tspan x="658.0" dy="14">Чекер СИНТЕЗ и загрузка архива</tspan>
 <tspan x="658.0" dy="17.5">Владелец: tools/qa/sintez_checker.py</tspan>
 <tspan x="658.0" dy="17.5">agr checker: ZIP папки -&gt; чекер AGR 1.6.1 в Blender</tspan>
@@ -233,10 +249,10 @@
 <tspan x="658.0" dy="17.5">run: папка, выход -&gt; копия ZIP, запуск чекера, сводка</tspan>
 <tspan x="658.0" dy="17.5">NEW.json; изменение ZIP во время прогона — отказ</tspan>
 </text>
-<text x="658.0" y="1552.0" font-size="12" text-anchor="start" fill="#1e1e1e">
+<text x="658.0" y="1832.0" font-size="12" text-anchor="start" fill="#1e1e1e">
 <tspan x="658.0" dy="12">Дубли вне владельца: 1</tspan>
 </text>
-<text x="1268.0" y="1343.0" font-size="14" text-anchor="start" fill="#1e1e1e">
+<text x="1268.0" y="1623.0" font-size="14" text-anchor="start" fill="#1e1e1e">
 <tspan x="1268.0" dy="14">Состав частей (PartsList)</tspan>
 <tspan x="1268.0" dy="17.5">Владелец: src/dt_ai/parts/model.py</tspan>
 <tspan x="1268.0" dy="17.5">модель состава частей и подтверждение Gate 1</tspan>
@@ -257,10 +273,10 @@
 <text x="1495.0" y="605.25" font-size="14" text-anchor="middle" fill="#1e1e1e">
 <tspan x="1495.0" dy="14">проёмы врезаны</tspan>
 </text>
-<rect x="1465.0" y="974.0" width="60" height="35.0" fill="#ffffff" opacity="0.9"/>
-<text x="1495.0" y="974.0" font-size="14" text-anchor="middle" fill="#1e1e1e">
-<tspan x="1495.0" dy="14">оболочка с</tspan>
-<tspan x="1495.0" dy="17.5">кровлей</tspan>
+<rect x="1405.0" y="1240.25" width="60" height="35.0" fill="#ffffff" opacity="0.9"/>
+<text x="1435.0" y="1240.25" font-size="14" text-anchor="middle" fill="#1e1e1e">
+<tspan x="1435.0" dy="14">оболочка с</tspan>
+<tspan x="1435.0" dy="17.5">кровлей</tspan>
 </text>
 <rect x="1720.0" y="518.75" width="60" height="17.5" fill="#ffffff" opacity="0.9"/>
 <text x="1750.0" y="518.75" font-size="14" text-anchor="middle" fill="#1e1e1e">

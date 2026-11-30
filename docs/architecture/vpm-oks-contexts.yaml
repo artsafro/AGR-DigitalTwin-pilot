@@ -197,7 +197,7 @@ contexts:
     ru: "Коллизии UCX (только ВПМ)"
     area: docs/domain/areas/ucx.md
     owner: adapters/max/agr_tools/ucx10_core.py
-    owner_ru: "зазоры UCX (D330: ядро на функцию); строит src/dt_ai/geometry/ucx_build.py; команда agr ucx (#1404)"
+    owner_ru: "зазоры UCX (D330: ядро на функцию), общий источник для карт ВПМ ОКС и Ground; команда agr ucx (#1404) только меряет: свежий Blender читает OUT (twinqa.scene.readback, обычный импорт tools/blender/fbx_readback.py), plan по прочитанным кускам, затем приёмка V010 (twinqa.scene); исправление — ucx.gap в Max на копии или agr ucx --resolve (ucx10_core.resolve). Строит не здесь: contexts.yaml#ucx-build (src/dt_ai/geometry/ucx_build.py::build через tools/blender/ucx_build.py; Main по умолчанию section-boxes [D440] с посадкой ucx_seat [D441], по выбору kernel-boxes; Ground — build_ground, OKS-дефолт к Ground не относится). Из adapters/max/agr_tools/ucx_core.py ucx10_core берёт только помощники оболочки (_hull_core: convexity, accept_hull_volume) — это не дубль; панельные построители ucx_core (build, publish — кнопка AGR Tools в Max) agr ucx не вызывает"
     functions:
       - name: piece
         contract: "вершины, треугольники -> выпуклый кусок с нормалями и рёбрами"

@@ -1211,7 +1211,7 @@
    "x": 650.0,
    "y": 1011.5,
    "width": 470,
-   "height": 212.5,
+   "height": 492.5,
    "angle": 0,
    "strokeColor": "#1e1e1e",
    "backgroundColor": "#b2f2bb",
@@ -1253,7 +1253,7 @@
    "x": 658.0,
    "y": 1021.5,
    "width": 454,
-   "height": 192.5,
+   "height": 472.5,
    "angle": 0,
    "strokeColor": "#1e1e1e",
    "backgroundColor": "transparent",
@@ -1273,13 +1273,13 @@
    "updated": 1,
    "link": null,
    "locked": false,
-   "text": "Коллизии UCX (только ВПМ)\nВладелец: adapters/max/agr_tools/ucx10_core.py\nзазоры UCX (D330: ядро на функцию); строит\nsrc/dt_ai/geometry/ucx_build.py; команда agr ucx (#1404)\n\npiece: вершины, треугольники -> выпуклый кусок с\nнормалями и рёбрами\nseparation: два выпуклых куска -> нижняя оценка зазора,\nм, и ось\nplan: куски, опции -> зазор каждой соседней пары каждого\nсемейства UCX",
+   "text": "Коллизии UCX (только ВПМ)\nВладелец: adapters/max/agr_tools/ucx10_core.py\nзазоры UCX (D330: ядро на функцию), общий источник для\nкарт ВПМ ОКС и Ground; команда agr ucx (#1404) только\nмеряет: свежий Blender читает OUT (twinqa.scene.readback,\nобычный импорт tools/blender/fbx_readback.py), plan по\nпрочитанным кускам, затем приёмка V010 (twinqa.scene);\nисправление — ucx.gap в Max на копии или agr ucx\n--resolve (ucx10_core.resolve). Строит не здесь:\ncontexts.yaml#ucx-build\n(src/dt_ai/geometry/ucx_build.py::build через\ntools/blender/ucx_build.py; Main по умолчанию\nsection-boxes [D440] с посадкой ucx_seat [D441], по\nвыбору kernel-boxes; Ground — build_ground, OKS-дефолт к\nGround не относится). Из\nadapters/max/agr_tools/ucx_core.py ucx10_core берёт\nтолько помощники оболочки (_hull_core: convexity,\naccept_hull_volume) — это не дубль; панельные построители\nucx_core (build, publish — кнопка AGR Tools в Max) agr\nucx не вызывает\n\npiece: вершины, треугольники -> выпуклый кусок с\nнормалями и рёбрами\nseparation: два выпуклых куска -> нижняя оценка зазора,\nм, и ось\nplan: куски, опции -> зазор каждой соседней пары каждого\nсемейства UCX",
    "fontSize": 14,
    "fontFamily": 2,
    "textAlign": "left",
    "verticalAlign": "middle",
    "containerId": "ec200d9f38e404b3",
-   "originalText": "Коллизии UCX (только ВПМ)\nВладелец: adapters/max/agr_tools/ucx10_core.py\nзазоры UCX (D330: ядро на функцию); строит\nsrc/dt_ai/geometry/ucx_build.py; команда agr ucx (#1404)\n\npiece: вершины, треугольники -> выпуклый кусок с\nнормалями и рёбрами\nseparation: два выпуклых куска -> нижняя оценка зазора,\nм, и ось\nplan: куски, опции -> зазор каждой соседней пары каждого\nсемейства UCX",
+   "originalText": "Коллизии UCX (только ВПМ)\nВладелец: adapters/max/agr_tools/ucx10_core.py\nзазоры UCX (D330: ядро на функцию), общий источник для\nкарт ВПМ ОКС и Ground; команда agr ucx (#1404) только\nмеряет: свежий Blender читает OUT (twinqa.scene.readback,\nобычный импорт tools/blender/fbx_readback.py), plan по\nпрочитанным кускам, затем приёмка V010 (twinqa.scene);\nисправление — ucx.gap в Max на копии или agr ucx\n--resolve (ucx10_core.resolve). Строит не здесь:\ncontexts.yaml#ucx-build\n(src/dt_ai/geometry/ucx_build.py::build через\ntools/blender/ucx_build.py; Main по умолчанию\nsection-boxes [D440] с посадкой ucx_seat [D441], по\nвыбору kernel-boxes; Ground — build_ground, OKS-дефолт к\nGround не относится). Из\nadapters/max/agr_tools/ucx_core.py ucx10_core берёт\nтолько помощники оболочки (_hull_core: convexity,\naccept_hull_volume) — это не дубль; панельные построители\nucx_core (build, publish — кнопка AGR Tools в Max) agr\nucx не вызывает\n\npiece: вершины, треугольники -> выпуклый кусок с\nнормалями и рёбрами\nseparation: два выпуклых куска -> нижняя оценка зазора,\nм, и ось\nplan: куски, опции -> зазор каждой соседней пары каждого\nсемейства UCX",
    "autoResize": true,
    "lineHeight": 1.25
   },
@@ -1287,7 +1287,7 @@
    "id": "e60d41a03d1639d1",
    "type": "rectangle",
    "x": 650.0,
-   "y": 1238.0,
+   "y": 1518.0,
    "width": 470,
    "height": 35.0,
    "angle": 0,
@@ -1321,7 +1321,7 @@
    "id": "ed13348e89d7b0b7",
    "type": "text",
    "x": 658.0,
-   "y": 1248.0,
+   "y": 1528.0,
    "width": 454,
    "height": 15.0,
    "angle": 0,
@@ -1637,7 +1637,7 @@
    "id": "e89f7e0e63e2fdf9",
    "type": "rectangle",
    "x": 650.0,
-   "y": 1333.0,
+   "y": 1613.0,
    "width": 470,
    "height": 195.0,
    "angle": 0,
@@ -1671,7 +1671,7 @@
    "id": "ef7093cdc86ed328",
    "type": "text",
    "x": 658.0,
-   "y": 1343.0,
+   "y": 1623.0,
    "width": 454,
    "height": 175.0,
    "angle": 0,
@@ -1707,7 +1707,7 @@
    "id": "ed319371ca8c4f40",
    "type": "rectangle",
    "x": 650.0,
-   "y": 1542.0,
+   "y": 1822.0,
    "width": 470,
    "height": 35.0,
    "angle": 0,
@@ -1741,7 +1741,7 @@
    "id": "e7ce9eed157c440c",
    "type": "text",
    "x": 658.0,
-   "y": 1552.0,
+   "y": 1832.0,
    "width": 454,
    "height": 15.0,
    "angle": 0,
@@ -1777,7 +1777,7 @@
    "id": "efce5e1877483387",
    "type": "rectangle",
    "x": 1260.0,
-   "y": 1333.0,
+   "y": 1613.0,
    "width": 470,
    "height": 125.0,
    "angle": 0,
@@ -1811,7 +1811,7 @@
    "id": "eac930d140cf2789",
    "type": "text",
    "x": 1268.0,
-   "y": 1343.0,
+   "y": 1623.0,
    "width": 454,
    "height": 105.0,
    "angle": 0,
@@ -2165,7 +2165,7 @@
    "x": 1730.0,
    "y": 766.5,
    "width": 630.0,
-   "height": 351.25,
+   "height": 491.25,
    "angle": 0,
    "strokeColor": "#1e1e1e",
    "backgroundColor": "transparent",
@@ -2201,19 +2201,11 @@
     ],
     [
      20.0,
-     225.0
-    ],
-    [
-     -490.0,
-     225.0
-    ],
-    [
-     -490.0,
-     351.25
+     491.25
     ],
     [
      -610.0,
-     351.25
+     491.25
     ]
    ],
    "lastCommittedPoint": null,
@@ -2234,8 +2226,8 @@
   {
    "id": "e46226a57bf78b1e",
    "type": "text",
-   "x": 1435.0,
-   "y": 974.0,
+   "x": 1375.0,
+   "y": 1240.25,
    "width": 120,
    "height": 35.0,
    "angle": 0,
@@ -2811,9 +2803,9 @@
    "id": "e2031080d0e8f8a0",
    "type": "arrow",
    "x": 1120.0,
-   "y": 1117.75,
+   "y": 1257.75,
    "width": 1240.0,
-   "height": 325.0,
+   "height": 465.0,
    "angle": 0,
    "strokeColor": "#1e1e1e",
    "backgroundColor": "transparent",
@@ -2849,19 +2841,19 @@
     ],
     [
      20.0,
-     -149.75
+     -289.75
     ],
     [
      1240.0,
-     -149.75
+     -289.75
     ],
     [
      1240.0,
-     -325.0
+     -465.0
     ],
     [
      1220.0,
-     -325.0
+     -465.0
     ]
    ],
    "lastCommittedPoint": null,
