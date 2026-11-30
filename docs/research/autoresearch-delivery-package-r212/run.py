@@ -72,7 +72,7 @@ def main(out):
         if Path(data['folder']) != archive.parent or data['error'] is not None or not data['has_lp']:
             raise ValueError(f'{fid}: oracle folder/side/error mismatch')
         states[fid] = {r['req_num']: {k: r[k] for k in ('state', 'errors_count', 'errors', 'name')}
-                       for r in data['lp'] if r['auto']}
+                       | {'recommendations': r['recommendations']} for r in data['lp'] if r['auto']}
         copy = out / 'in' / fid / ZIP
         copy.parent.mkdir(parents=True)
         shutil.copyfile(archive, copy)
@@ -89,7 +89,7 @@ def main(out):
         med = {fid: statistics.median(r['count'] for r in rr) if stable[fid] else None for fid, rr in rows.items()}
         paired = [b['count'] - a['count'] for a, b in zip(rows['v013'], rows['v015'])]
         hypothesis = 'inconclusive'
-        if all(stable.values()):
+        if all(stable.values()) and med['v015'] is not None and med['v013'] is not None:
             hypothesis = 'confirmed' if med['v015'] < med['v013'] else 'refuted'
         result = dict(base=BASE, head=head, prior_mapping=PRIOR, status=status, hypothesis=hypothesis,
                       stable=stable, medians=med, paired_delta=paired, wall_s=round(time.monotonic()-start, 3),
@@ -123,7 +123,7 @@ def main(out):
             findings = {k: by_id[k]['findings'] for k in SCOPE if k in by_id}
             native = [f for k in ('V003', 'V004') for f in findings.get(k, [])]
             if (proc.returncode not in (0, 1, 2) or d.get('code_commit') != head
-                    or not any(f['name'] == 'triangulation' and f['status'] in {'pass', 'fail'} for f in native)):
+                    or not any(f['name'] == 'triangulated' and f['status'] in {'pass', 'fail'} for f in native)):
                 raise ValueError(f'{tag}: missing native findings, unexpected exit or revision')
             groups = {k: {r: states[fid][r]['state'] for r in mapping if mapping[r] == k and r in states[fid]} for k in SCOPE}
             cells = {k: classify(st[k], groups[k]) for k in SCOPE}
