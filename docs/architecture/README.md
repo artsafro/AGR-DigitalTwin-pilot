@@ -335,6 +335,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | experiments/udim-matid-unwrap | [experiments/udim.matid_unwrap.md](../experiments/udim.matid_unwrap.md) |  |
 | experiments/udim-rescale | [experiments/udim.rescale.md](../experiments/udim.rescale.md) |  |
 | experiments/vlm-6view-checklist-objects-json | [experiments/vlm-6view-checklist.objects.json](../experiments/vlm-6view-checklist.objects.json) |  |
+| experiments/vlm-judge-2143 | [experiments/vlm-judge-2143.md](../experiments/vlm-judge-2143.md) |  |
 | experiments/vpm-build | [experiments/vpm.build.md](../experiments/vpm.build.md) |  |
 | experiments/vpm-build-maps | [experiments/vpm.build-maps.md](../experiments/vpm.build-maps.md) |  |
 | experiments/win-generate | [experiments/win.generate.md](../experiments/win.generate.md) |  |
