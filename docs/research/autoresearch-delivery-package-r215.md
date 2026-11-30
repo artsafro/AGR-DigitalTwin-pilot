@@ -98,4 +98,67 @@ W copy hash-pinned; preflight + post-check of the source SHA-256). Receipt: `<ou
 
 ## Result
 
-(filled after the series)
+**Кратко (RU):** H215 опровергнута. Слияние тела разметки с рельефом (Boolean EXACT UNION + триангуляция) на копии
+Московского NPM v001 не уменьшает число проваленных проверок: 3 → 3 (3/3 прогона, и для второго derive, и для
+варианта со сваркой 1e-5 м). V003 меняется с «перепад 0,018 м» на отказ «broken face geometry»; в SM_Ground V004 6 289 →
+291 самопересечений + 25 рёбер нулевой длины, дубли вершин 12 → 93. Удаление разметки (контроль D) даёт 3 → 2 (V003
+pass 1,000 м) — атрибуция #213 подтверждена официальной командой на пересобранном пакете. Пиксельный гейт «вид не
+изменился» не откалиброван: контроль D меняет ≤ 0,22 % пикселей (разметка 8 мм тонет в точности z-буфера дальней
+камеры) — вид **не измерен**. Наивный boolean — не годный общий шаг; вопрос Артёму (#213) остаётся, теперь с
+измеренной ценой. Побочно: официальный CLI падает (GEOSException в V004 clearance) на нетриангулированных n-gon.
+
+Hypothesis result: **refuted** (attempts 2 and 3; adoption: no KEEP, no production change).
+
+| state | M1 runs | V003 skirt | SM_Ground V004 topology | dup verts SM_Ground | clearance < 5 mm |
+|---|---|---|---|---|---|
+| O original | 3, 3, 3 | fail 0.018 m | 6 289 | 12 | 970 |
+| N null re-export | 3, 3, 3 | fail 0.018 m | 6 289 | 12 | 970 |
+| U union + triangulate | 3, 3, 3 | fail: broken face geometry | 291 + 25 zero-length edges | 93 | 970 |
+| U2 (2nd derive, post-hoc, 1 run) | 3 | fail: broken face geometry | 291 + 25 | — | — |
+| C U + weld 1e-5 (attempt 3) | 3, 3, 3 | fail: broken face geometry | 274 + 20 zero-length edges | 89 | 970 |
+| D markings deleted (control) | 2, 2, 2 | **pass 1.000 m** | absent | absent | 956 |
+
+All official triplets identical (stages + failing finding names); wall 59–65 s/run; series 806.354 s (cap 2 400 s).
+Every stage outside V001–V007 equal to N except V012 `archive name` on O (pass) vs derived states (fail) — harness
+artifact: derived ZIPs are named `<state>_0000_….zip` (as in #207); it also leaves the V001 `Ground FBX` name check
+unexercised in derived states.
+
+Geometry (U vs O, BVH nearest surface): max U vertex → O surface 0.488 mm (≤ 1 mm), O marking-top vertices (2 223) →
+U surface 0.000 mm; marking upward area 117.575 → 117.823 m², terrain under markings removed (e.g. slot 4
+1 559.1 → 1 504.8 m²). C identical bounds. SM_Ground 42 → 1 component, 11 736 → 19 986 triangles. Step
+determinism: U vs U2 and C vs C2 same counts and verdicts, geometry hash differs at 1e-6 m print precision (EXACT
+boolean not byte-deterministic) — reported, does not change the verdict.
+
+Look (frozen gate, not measured): STUDIO/material renders U vs N max 1.92 % (oblique), but the known-bad control D
+changed only 0.005 % (≤ 0.5 %), so the gate does not bite. Post-hoc flat per-material colours: D 0.22 % max, 0.000 %
+from the top; U 0.435 % from the top. Likely cause (not verified): camera at ≈ 1.2 × site size with `clip_start` 0.05 m gives depth
+resolution of the order of 0.1 m (estimate, not measured) ≫ the 8 mm marking lift, so in O/N the terrain under the markings z-fights the marking top; U
+removes that terrain and makes markings visible. No acceptance sheet bound. **Look = not measured.**
+
+Collateral: KPP1 v004 NPM Ground (1 material) and Star v007 NPM Ground (7 materials, no `_Ground_10`): selector does not
+fire → `not_exercised` (not measured). No human-rejected fixture.
+
+Side finding (not fixed here, outside scope): `tools/qa/validate_package.py --scene` crashes on a Ground FBX with
+non-triangulated union n-gons (`shapely.errors.GEOSException: TopologyException: side location conflict` in
+`src/twinqa/clearance.py::_areas_uniform`) — a crash instead of a finding (attempt 1 log in evidence).
+
+Evidence: `G:/Мой диск/AGR-evidence/215-moskovsky-markings-union/` (`SHA256SUMS.txt` SHA-256
+`adc1abf00232e4325c56e7e816bbed0d3bf64c9681de2b1ed6abaa107247f8c1`, 277 files; ZIPs and the O FBX excluded, they
+are rebuilt from the pinned W copy). Receipts in this directory: `receipt.json` (a51c6849…a46a), `attempt3.json`
+(4cc7f8c6…7956), `posthoc.json` (fc363814…afbd6) — SHA-256 of the evidence files on disk (Git may normalize EOL).
+
+Replay: at this branch head, `uv run --offline --locked python docs/research/autoresearch-delivery-package-r215/run.py
+NEW_DIR`, then `posthoc.py NEW_DIR` and `attempt3.py NEW_DIR` (Blender 5.1.2; W copy at `C:/x/ar205/in/W/` hash-pinned,
+original on Drive). Note: `blender_r215.py` changed after the series (flat-colour option, state C); states N/U/D code
+paths are unchanged.
+
+## Recommendation (OBSERVE)
+
+Not a package-fix step: a naive EXACT union leaves degenerate geometry (zero-length edges, near-duplicate vertices,
+residual self-intersections) that the V003 skirt probe refuses. Next:
+1. Ask Artem (#213 question, now measured): markings as part of the terrain surface (imprint, coplanar or +8 mm
+   with shared rim) vs the closed −10 mm body; deletion alone gives 3 → 2 but removes the markings.
+2. If he agrees, prototype an imprint that cuts marking outlines into the terrain from 2D outlines (as ground_cake
+   cover zones), not a 3D boolean, and measure with the same harness.
+3. Calibrate the look gate first: close-up cameras on marking areas with `clip_start` scaled to the camera distance,
+   D control must exceed 0.5 %.
