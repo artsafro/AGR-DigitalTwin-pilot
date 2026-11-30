@@ -18,9 +18,8 @@ ROOT = Path(__file__).resolve().parents[3]
 BASE = '8de45d00a8944f4716c41e1c60dfe2dacc8739dd'
 PREFIX = 'docs/research/autoresearch-delivery-package-r214'
 STAR_NAME = '0205_ProezdStaropetrovskyi_ZU_7_A.zip'
-STAR_ROOT = Path('C:/x/staropetrovskiy-maf-claude')
 FIXTURES = {
-    'star': (STAR_ROOT / 'site4/package_v015' / STAR_NAME,
+    'star': (Path('site4/package_v015') / STAR_NAME,
              '5cbf2d884a079c2a497ba52334c00dec00fd53b185cd72e9ec66b40f2b43a46f',
              'M_ProezdStaropetrovskyi_ZU_7_A_Flora_1', True),
     'moskovsky': (Path('G:/Мой диск/AGR-evidence/1979-moskovsky-sosh1200/outputs/site-npm-v001/0000_MoskovskySosh1200.zip'),
@@ -94,14 +93,15 @@ def recover(blob, reference, offset, opacity, diffuse):
     return change(blob, offset, opacity)
 
 
-def main(out):
+def main(out, star_root):
     head = git('rev-parse', 'HEAD')
     if any(not path.startswith(PREFIX) for path in git('diff', '--name-only', BASE).splitlines()):
         raise ValueError('production tree drifted from frozen base')
     agr = Path(sys.executable).with_name('agr.exe' if sys.platform == 'win32' else 'agr')
     out.mkdir(parents=True, exist_ok=False)
-    manifest = {zip_path: digest for zip_path, digest, *_ in FIXTURES.values()}
-    manifest[STAR_ROOT / 'final_2026-11-20/NPM' / STAR_NAME] = FIXTURES['star'][1]
+    manifest = {(path if path.is_absolute() else star_root / path): digest
+                for path, digest, *_ in FIXTURES.values()}
+    manifest[star_root / 'final_2026-11-20/NPM' / STAR_NAME] = FIXTURES['star'][1]
     staged = {}
     rows = {key: {} for key in FIXTURES}
     facts = {}
@@ -116,7 +116,10 @@ def main(out):
             raise ValueError('HEAD drift')
 
     verify()
-    for fid, (zip_path, _, material, wrong_control) in FIXTURES.items():
+    for fid in ('moskovsky', 'star'):
+        zip_path, _, material, wrong_control = FIXTURES[fid]
+        if not zip_path.is_absolute():
+            zip_path = star_root / zip_path
         with ZipFile(zip_path) as zf:
             member = only(zf.namelist())
             if not member.endswith('_Ground.fbx'):
@@ -173,11 +176,13 @@ def main(out):
         before = time.monotonic()
         report = out / f'{fid}-{state}-{repeat}.json'
         with (out / f'{fid}-{state}-{repeat}.err').open('xb') as err, report.open('xb') as stdout:
-            p = subprocess.run([str(agr), 'validate', str(path), '--scene'], cwd=ROOT,
+            p = subprocess.run([str(agr), 'validate', str(path), '--scene', '--profile', 'npm', '--json'], cwd=ROOT,
                                stdout=stdout, stderr=err, timeout=min(115, 720 - (before - start)))
         if p.returncode not in (0, 1):
             raise ValueError(f'validator exited {p.returncode}: {report}')
         data = json.loads(report.read_bytes())
+        if data.get('code_commit') != head or data.get('target_sha256') != manifest[path]:
+            raise ValueError('official report is not bound to the measured head and archive')
         stages = {s['id']: s for s in data['stages']}
         material = facts[fid]['material']
         v005 = only(f for f in stages['V005']['findings'] if f['name'] == f'Flora maps: {material}')
@@ -193,6 +198,12 @@ def main(out):
                     raise TimeoutError('measurement exceeded frozen 720 s budget')
                 rows[fid][state].append(measure(fid, state, path, repeat))
                 save('measuring')
+            if repeat == 1 and 3 * (time.monotonic() - start) > 720:
+                verify()
+                save('inconclusive', error='one measured round projects beyond the frozen 720 s series budget',
+                     projected_wall_s=round(3 * (time.monotonic() - start), 3))
+                print('Budget stop after one measured round; no median of three.')
+                return
             verify()
     except (TimeoutError, subprocess.TimeoutExpired, ValueError) as exc:
         save('inconclusive', error=str(exc))
@@ -217,4 +228,4 @@ def main(out):
 
 
 if __name__ == '__main__':
-    main(Path(sys.argv[1]).resolve())
+    main(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve())
