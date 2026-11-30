@@ -18,7 +18,7 @@ import uuid
 from fractions import Fraction
 from pathlib import Path
 
-from dt_ai.core.blender_runner import blender_executable, run_blender
+from dt_ai.core.blender_runner import blender_executable, run_blender, temporary_workspace
 from twinqa.fbx_header import fbx_application, fbx_units
 from twinqa.maf_checks import SMOOTHING_ANGLE_DEG, maf_findings
 from twinqa.flora import FLORA_SHARE, flora_findings
@@ -66,7 +66,7 @@ def readback_log_dir() -> Path:
 
 def readback(fbx_path: Path, blender: str | None = None, timeout: int = 600, *, observe_passages: bool = False) -> dict:
     log = readback_log_dir() / f"readback-{uuid.uuid4().hex}.log"
-    with tempfile.TemporaryDirectory() as tmp:
+    with temporary_workspace('readback-', cleanup_log=log) as tmp:
         out = Path(tmp) / "readback.json"
         args = [str(fbx_path), str(out)]
         if observe_passages:

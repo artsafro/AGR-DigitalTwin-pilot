@@ -60,14 +60,22 @@ def test_sixteen_rows_were_moved_or_reclassified():
     assert sum(len(h) for h in MOVED.values()) == 14 and len(RECLASSIFIED) == 2
 
 
+CHECKED_CALLERS = {  # #1920 removed the original wrappers; preserve their historical baseline keys above.
+    "tools/materials/bind_ground_textures.py::_run_blender": ("default_dcc",),
+    "tools/methods/ground/build_variant.py::_blender": ("build_mesh", "main"),
+}
+
+
 @pytest.mark.parametrize("at", sorted(MOVED))
 def test_moved_caller_holds_no_own_launch_and_calls_blender_command(at):
     rel, qual = at.split("::")
     tree = guard.ast.parse((ROOT / rel).read_bytes(), filename=rel)
     assert guard._blender_hits(tree) == [], rel
-    row = guard.Row("contexts", "dcc", OWNER, at, rel, qual, None, "wrapper", None, "", "#1530", "", "", "DCC",
-                    "blender-launch")
-    assert guard.calls_owner(ROOT, row), f"{at} does not call blender_command / run_blender"
+    for caller in CHECKED_CALLERS.get(at, (qual,)):
+        current = f"{rel}::{caller}"
+        row = guard.Row("contexts", "dcc", OWNER, current, rel, caller, None, "wrapper", None, "", "#1530", "", "", "DCC",
+                        "blender-launch")
+        assert guard.calls_owner(ROOT, row), f"{current} does not call blender_command / run_blender"
 
 
 def test_no_live_bypass_left_in_the_dcc_area():
@@ -155,12 +163,17 @@ def test_check_library_native_inspect(capture, tmp_path):
     assert _is_owner_line(capture[0], "B.exe", script, [str(tmp_path / "a.blend")])
 
 
-def test_bind_ground_textures(capture, monkeypatch):
+def test_bind_ground_textures(capture, monkeypatch, tmp_path):
     mod = _load("tools/materials/bind_ground_textures.py", "bind_ground_1530")
     monkeypatch.setenv("TWINQA_BLENDER", "B.exe")
-    with pytest.raises(Launched):
-        mod._run_blender(Path("s.py"), ["a", 2])
-    assert _is_owner_line(capture[0], "B.exe", "s.py", ["a", "2"])
+    monkeypatch.chdir(tmp_path)
+    source = tmp_path / "source.fbx"
+    source.write_bytes(b"source")
+    with pytest.raises(mod.BindError, match="Launched"):
+        mod.default_dcc("npm", source, tmp_path, [], tmp_path / "out.fbx")
+    args = capture[0][-3:]
+    assert args[0] == "fingerprint" and Path(str(args[2])).name == "before.json"
+    assert _is_owner_line(capture[0], "B.exe", Path(mod.__file__).with_name("bind_ground_textures_blender.py"), args)
 
 
 def test_methods_body(capture, tmp_path):
@@ -171,12 +184,16 @@ def test_methods_body(capture, tmp_path):
     assert _is_owner_line(capture[0], "B.exe", str(mod.HERE / "body_blender.py"), args)
 
 
-def test_methods_ground(capture, monkeypatch):
+def test_methods_ground(capture, monkeypatch, tmp_path):
     mod = _load("tools/methods/ground/build_variant.py", "ground_variant_1530")
     monkeypatch.setenv("TWINQA_BLENDER", "B.exe")
-    with pytest.raises(Launched):
-        mod._blender(Path("s.py"), "a", "b")
-    assert _is_owner_line(capture[0], "B.exe", "s.py", ["a", "b"])
+    adapter = tmp_path / "adapter.json"
+    adapter.write_bytes(b"{}")
+    mesh, out = tmp_path / "mesh.json", tmp_path / "out"
+    monkeypatch.setattr(mod, "build_mesh", lambda *args: (mesh, {}))
+    assert mod.main(["cdt", str(adapter), "--cell", "4", "--out", str(out)]) == 1
+    assert _is_owner_line(capture[0], "B.exe", mod.FBX_WRITER,
+                          ["build", mesh, out / "SM_Vatutino_Ground.fbx", "Vatutino"])
 
 
 def test_methods_run_extra(capture, monkeypatch, tmp_path):

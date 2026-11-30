@@ -378,6 +378,103 @@ def test_ucx_fit_cli_rejects_fbx_changed_during_readback(tmp_path, monkeypatch, 
     assert not (tmp_path / "results.jsonl").exists()
 
 
+def test_ucx_main_readback_binding_without_extra(tmp_path):
+    rb, extra = scene()
+    args = cli_args(tmp_path, rb, extra)
+    i = args.index("--extra")
+    del args[i:i + 2]
+    command = [sys.executable, str(TOOLS / "run_variant.py"), *args]
+    results, readback = tmp_path / "results.jsonl", tmp_path / "rb.json"
+
+    def run():
+        readback.write_text(json.dumps(rb), encoding="utf-8")
+        before = {p.name: p.read_bytes() for p in tmp_path.iterdir()}
+        proc = subprocess.run(command, capture_output=True, text=True)
+        return proc, before == {p.name: p.read_bytes() for p in tmp_path.iterdir()}
+
+    clean, _ = run()
+    assert (clean.returncode, last_row(results)["ucx"]["checks"]["UCX shape"]) == (0, "pass")
+    original = results.read_bytes()
+    # Generated stale hashes differ by one nibble (including the last nibble).
+    stale = [SYNTHETIC_SHA[:i] + ("1" if SYNTHETIC_SHA[i] == "0" else "0") + SYNTHETIC_SHA[i + 1:]
+             for i in (0, 63)]
+    for digest in (*stale, "", "f", [], float("nan"), float("inf")):
+        rb["source_sha256"] = digest
+        for _ in range(2) if digest == stale[0] else range(1):
+            rejected, unchanged = run()
+            observed_shape = None if unchanged else last_row(results)["ucx"]["checks"]["UCX shape"]
+            assert (rejected.returncode, unchanged, observed_shape) == (2, True, None)
+            assert "readback: source_sha256" in rejected.stderr and "is not the intended FBX" in rejected.stderr
+    rb["source_sha256"] = SYNTHETIC_SHA
+    reset, _ = run()
+    assert reset.returncode == 0 and results.read_bytes().startswith(original)
+    assert last_row(results)["row"] == "R2"
+
+
+@pytest.mark.parametrize("with_extra", [False, True])
+def test_ucx_unbound_main_readback_is_not_measured(tmp_path, with_extra):
+    rb, extra = scene()
+    del rb["source_sha256"]
+    args = cli_args(tmp_path, rb, extra)
+    if not with_extra:
+        i = args.index("--extra")
+        del args[i:i + 2]
+    proc = subprocess.run([sys.executable, str(TOOLS / "run_variant.py"), *args], capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stderr
+    row = last_row(tmp_path / "results.jsonl")
+    reason = "not measured: readback without source_sha256"
+    assert {key: row["ucx"].get(key) for key in ("status", "checks", "reason")} == {
+        "status": "not_run", "checks": None, "reason": reason,
+    }
+    assert row["class_metrics"]["ucx_fit"] == {"reason": reason, "model_to_ucx_max_m": None}
+
+
+def test_ucx_unbound_main_readback_rejects_foreign_extra(tmp_path, capsys):
+    rb, extra = scene()
+    del rb["source_sha256"]
+    extra["source_sha256"] = "f" * 64
+    args = cli_args(tmp_path, rb, extra)
+    before = {p.name: p.read_bytes() for p in tmp_path.iterdir()}
+    assert rv.main(args) == 2
+    assert "extra readback: source_sha256" in capsys.readouterr().err
+    assert {p.name: p.read_bytes() for p in tmp_path.iterdir()} == before
+
+
+def test_ucx_zip_binding_uses_extracted_fbx(tmp_path, capsys):
+    rb, extra = scene()
+    args = cli_args(tmp_path, rb, extra)
+    i = args.index("--extra")
+    del args[i:i + 2]
+    archive = tmp_path / "output.zip"
+    with zipfile.ZipFile(archive, "w") as z:
+        z.writestr("SM_Test.fbx", SYNTHETIC_FBX)
+    args[0] = str(archive)
+    assert rv.main(args) == 0
+    row = last_row(tmp_path / "results.jsonl")
+    assert row["ucx"]["checks"]["UCX shape"] == "pass"
+    rb["source_sha256"] = hashlib.sha256(archive.read_bytes()).hexdigest()
+    (tmp_path / "rb.json").write_text(json.dumps(rb), encoding="utf-8")
+    before = {p.name: p.read_bytes() for p in tmp_path.iterdir()}
+    assert rv.main(args) == 2
+    assert "readback: source_sha256" in capsys.readouterr().err
+    assert {p.name: p.read_bytes() for p in tmp_path.iterdir()} == before
+
+
+def test_ucx_fresh_readback_uses_measured_fbx_sha(tmp_path, monkeypatch):
+    from twinqa import scene as scene_module
+
+    rb, extra = scene()
+    del rb["source_sha256"]
+    args = cli_args(tmp_path, rb, extra)
+    i = args.index("--readback")
+    del args[i:i + 2]
+    monkeypatch.setattr(scene_module, "readback", lambda fbx: rb)
+    assert rv.main(args) == 0
+    row = last_row(tmp_path / "results.jsonl")
+    assert row["ucx"]["checks"]["UCX shape"] == "pass"
+    assert row["class_metrics"]["ucx_fit"]["model_to_ucx_max_m"] == 0
+
+
 def test_point_triangle_distance_matches_dense_brute_force():
     """Probe: exact distance == min over a dense barycentric grid (within grid error), 200 random cases."""
     rng = np.random.default_rng(706)
@@ -457,6 +554,23 @@ def test_no_ucx_gives_fail_status(tmp_path):
 
 
 # ---- rows and RESULTS.md -------------------------------------------------------------------------------------------------
+
+def test_ucx_md_distinguishes_unmeasured_from_missing_mesh(tmp_path):
+    results = tmp_path / "results.jsonl"
+    reason = "not measured: readback without source_sha256"
+    for ucx in ({"status": "not_run", "checks": None, "reason": reason},
+                {"status": "fail", "checks": {"UCX present": "fail"}, "reason": "no UCX mesh", "pieces": 0}):
+        rv.append_row(results, {"class": "ucx-collisions", "variant": "v1", "benchmark": "synth", "ucx": ucx})
+    table, _, notes = rmd.write(results).read_text(encoding="utf-8").partition("Null metrics and why:")
+    assert "| R1 | synth |" in table and "| not_run | - |" in table
+    assert "| R2 | synth |" in table and "| fail | UCX present: fail |" in table
+    assert notes.strip() == f"- ucx: {reason} (R1)"
+
+
+def test_ucx_md_empty_has_no_unmeasured_notes():
+    rendered = rmd.render([], "ucx-collisions")
+    assert "(0 rows)" in rendered and "Null metrics and why:" not in rendered
+
 
 def test_rows_are_numbered_and_results_md_generated(tmp_path):
     rb, extra = scene()
@@ -855,14 +969,18 @@ def test_docs_structure_six_classes():
             assert (base / cls / f).is_file(), (cls, f)
 
 
-def test_ucx_class_has_nine_measured_rows_and_when_rules_cite_rows():
+def test_ucx_class_has_nine_measured_rows_and_when_rules_cite_rows(tmp_path):
     base = ROOT / "docs" / "methods" / "ucx-collisions"
     rows = rmd.read_rows(base / "results.jsonl")
     measured = [r for r in rows if not r.get("build_error")]
     pairs = {(r["variant"], r["benchmark"]) for r in measured}
     assert len({v for v, _ in pairs}) >= 3 and {"kpp1", "ac08", "tow02"} <= {b for _, b in pairs}
     assert len(measured) >= 9
-    assert (base / "RESULTS.md").read_text(encoding="utf-8") == rmd.render(rows, "ucx-collisions")
+    committed_results = (base / "results.jsonl").read_bytes()
+    copied_results = tmp_path / "results.jsonl"
+    copied_results.write_bytes(committed_results)
+    assert rmd.write(copied_results).read_bytes() == (base / "RESULTS.md").read_bytes()
+    assert copied_results.read_bytes() == committed_results
     ids = {r["row"] for r in rows}
     rules = [ln for ln in (base / "WHEN.md").read_text(encoding="utf-8").splitlines() if ln.startswith("- ")]
     assert 1 <= len(rules) <= 15

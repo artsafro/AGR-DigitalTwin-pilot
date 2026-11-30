@@ -29,6 +29,8 @@ import numpy as np
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon
 from shapely.ops import unary_union
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "tools", "methods", "body"))
+from contours import pockets_of  # noqa: E402,F401  (body core, #2139)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from zones_from_etalon import etalon_cut, register  # noqa: E402
 
@@ -41,21 +43,6 @@ def envelope(segs, close):
     if env.geom_type != "Polygon":
         env = max(env.geoms, key=lambda p: p.area)
     return Polygon(env.exterior)
-
-
-def pockets_of(poly, r, min_area=0.05):
-    closed = poly.buffer(r, join_style="mitre").buffer(-r, join_style="mitre")
-    diff = closed.difference(poly)
-    geoms = [g for g in getattr(diff, "geoms", [diff]) if g.geom_type == "Polygon" and g.area > min_area]
-    out = []
-    for g in geoms:
-        mouth = g.boundary.difference(poly.exterior.buffer(1e-3))  # the open side of the pocket
-        mouth_len = mouth.length
-        # depth = farthest pocket point from the mouth line (from the closed outline)
-        pts = np.array(g.exterior.coords)
-        dep = max(closed.exterior.distance(Point(p)) for p in pts) if mouth_len > 0 else 0.0
-        out.append((g, round(float(dep), 3), round(float(mouth_len), 3)))
-    return out
 
 
 def steps_of(ring_xy, simplify=0.03, max_depth=1.0, min_run=1.0):
