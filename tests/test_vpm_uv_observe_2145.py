@@ -57,12 +57,65 @@ def test_generated_padding_boundary(profile, px, need, offset, code):
 
 
 @pytest.mark.parametrize('shift,stackable,kind', [(0, True, 'stack'), (0, False, 'overlap'),
-                                                 (16, True, 'overlap'), (512, True, 'touch')])
+                                                 (16, True, 'tileable_overlap'), (512, True, 'touch')])
 def test_overlap_vs_stack(shift, stackable, kind):
     result = observe(triangle(64, 64), triangle(64+shift, 64, name='b'), stackable=stackable)
     assert [pair['kind'] for pair in result.get('contacts', [])] == [kind]
-    assert result['shells'][0]['nearest_gap_px'] == (None if kind == 'stack' else 0)
+    assert result['shells'][0]['nearest_gap_px'] == (None if kind in {'stack', 'tileable_overlap'} else 0)
     assert (result['contacts'][0]['area_uv2'] > 0) == (kind != 'touch')
+
+
+def quad(x, *, name, flipped=False):
+    mesh = triangle(x, 64, 200, 200, metres=.25, name=name)
+    u, v, w = mesh['triangles'][0][3]
+    mesh['vertices'].append((.25, .25, 0))
+    mesh['triangles'].append([0, 'finish', [1, 3, 2], [v, (v[0], w[1]), w]])
+    if flipped:
+        for row in mesh['triangles']:
+            row[3] = [(2 * u[0] + 200 / 4096 - a, b) for a, b in row[3]]
+    mesh.update(polygons=1, polygon_degrees=[4])
+    return mesh
+
+
+@pytest.mark.parametrize('shift', [0, 1, 50, 199, 200])
+@pytest.mark.parametrize('stackable', [False, True])
+@pytest.mark.parametrize('reverse', [False, True])
+def test_quad_contact_oracle(shift, stackable, reverse):
+    meshes = [quad(64, name='a'), quad(64 + shift, name='b')]
+    if reverse:
+        meshes.reverse()
+    report = observe(*meshes, stackable=stackable)
+    kind = ('touch' if shift == 200 else 'overlap' if not stackable else
+            'tileable_overlap' if shift else 'stack')
+    contact, = report['contacts']
+    assert (contact['kind'], contact['pair_count'], contact['area_px2']) == (kind, 1, (200 - shift) * 200)
+    assert report['contact_counts'][kind] == sum(report['contact_counts'].values()) == 1
+    expected = {'overlap': ['overlap', 'shell_gap'], 'touch': ['shell_gap']}.get(kind, [])
+    assert [s['findings'] for s in report['shells']] == [expected, expected]
+    gap = 0 if expected else None
+    assert [s['nearest_gap_px'] for s in report['shells']] == [gap, gap]
+
+
+@pytest.mark.parametrize('gap,expected', [(31, ['shell_gap']), (32, ['shell_gap_at_threshold']), (33, [])])
+def test_allowed_overlap_does_not_hide_a_real_gap(gap, expected):
+    report = observe(quad(64, name='a'), quad(114, name='b'),
+                     quad(314 + gap, name='c'), stackable=True)
+    a, b, c = report['shells']
+    assert (b['nearest_gap_px'], b['nearest_shell'], b['findings']) == (gap, c['id'], expected)
+    assert (a['nearest_gap_px'], a['nearest_shell'], a['findings']) == (gap + 50, c['id'], [])
+
+
+def test_mixed_footprint_partitions():
+    report = observe(quad(64, name='a'), quad(64, name='copy'), quad(64, name='flipped', flipped=True),
+                     quad(114, name='b'), stackable=True)
+    assert report['contact_counts'] == {'stack': 1, 'tileable_overlap': 2, 'overlap': 3, 'touch': 0}
+    assert [(c['groups'], c['partition'], c['kind'], c['pair_count']) for c in report['contacts']] == [
+        ([0, 0], 'eligible', 'stack', 1), ([0, 0], 'not_both_eligible', 'overlap', 2),
+        ([0, 1], 'eligible', 'tileable_overlap', 2), ([0, 1], 'not_both_eligible', 'overlap', 1),
+    ]
+    assert [s['nearest_shell'] for s in report['shells']] == [2, 2, 0, 2]
+    assert all({'overlap', 'shell_gap'} <= set(s['findings']) for s in report['shells'])
+    assert 'flipped' in report['shells'][2]['findings']
 
 
 def test_crossing_shell_and_exact_tile_border():
@@ -106,7 +159,7 @@ def test_dense_equal_footprints_are_counted_without_pair_expansion():
     meshes.append(triangle(64, 64, flipped=True, name='mirrored'))
     meshes.append(triangle(592, 64, name='separate'))
     report = observe(*meshes, stackable=True)
-    assert report['contact_counts'] == {'stack': 3160, 'overlap': 80, 'touch': 0}
+    assert report['contact_counts'] == {'stack': 3160, 'tileable_overlap': 0, 'overlap': 80, 'touch': 0}
     assert len(report['contacts']) == 2
     assert report['shells'][0]['nearest_gap_px'] == 0
     assert report['shells'][0]['nearest_shell'] == 80
@@ -120,14 +173,17 @@ def test_partial_native_quad_is_rejected():
         observe(mesh)
 
 
-def test_contact_sampling_keeps_exhaustive_counts_and_findings(monkeypatch):
+@pytest.mark.parametrize('stackable,kind', [(False, 'overlap'), (True, 'tileable_overlap')])
+def test_contact_sampling_keeps_exhaustive_counts_and_findings(monkeypatch, stackable, kind):
     monkeypatch.setattr(policy, 'CONTACT_LIMIT', 1)
     meshes = [triangle(64 + i, 64, name=f'part-{i}') for i in range(5)]
-    report = observe(*meshes)
-    assert report['contact_counts']['overlap'] == 10
-    assert report['omitted_contact_rows']['overlap'] == 9
+    report = observe(*meshes, stackable=stackable)
+    assert report['contact_counts'][kind] == 10
+    assert report['omitted_contact_rows'][kind] == 9
     assert len(report['contacts']) == 1
-    assert all('overlap' in shell['findings'] and shell['nearest_gap_px'] == 0 for shell in report['shells'])
+    for shell in report['shells']:
+        assert ('overlap' in shell['findings']) == ('shell_gap' in shell['findings']) == (not stackable)
+        assert shell['nearest_gap_px'] == (None if stackable else 0)
 
 
 @pytest.mark.parametrize('case', ['empty', 'partial', 'stale', 'failed_status', 'nan', 'inf', 'unmapped',
@@ -160,8 +216,9 @@ def test_invalid_input(case):
 
 def test_cli_in_fresh_process(tmp_path):
     source, config, output, alias = (tmp_path / p for p in ('source.json', 'config.json', 'out.json', 'alias.json'))
-    source.write_text(json.dumps(readback(triangle(16, 512))), encoding='utf-8')
-    config.write_text(json.dumps(bindings()), encoding='utf-8')
+    source.write_text(json.dumps(readback(triangle(16, 512), quad(64, name='a'), quad(114, name='b'))),
+                      encoding='utf-8')
+    config.write_text(json.dumps(bindings(stackable=True)), encoding='utf-8')
     alias.hardlink_to(source)
     source_bytes, config_bytes = source.read_bytes(), config.read_bytes()
 
@@ -180,6 +237,10 @@ def test_cli_in_fresh_process(tmp_path):
     report = json.loads(output.read_text(encoding='utf-8'))
     assert report['mode'] == 'OBSERVE' and report['shells'][0]['tile_edge_px'] == 16
     assert report['shells'][0]['findings']  # observations do not drive the process exit
+    assert report['contact_counts']['tileable_overlap'] == 1
+    assert report['readback_sha256'] == hashlib.sha256(source_bytes).hexdigest()
+    assert report['bindings_sha256'] == hashlib.sha256(config_bytes).hexdigest()
+    assert all(not shell['findings'] for shell in report['shells'][1:])
     assert run(bad, output).returncode != 0
     assert run(source, output).returncode != 0
     assert json.loads(output.read_text(encoding='utf-8')) == report
