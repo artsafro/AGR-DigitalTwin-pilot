@@ -3,12 +3,12 @@
 new-case: tests/test_merge_policy_2038.py - tests of the merge-policy classifier.
 """
 import json
-from itertools import product
 from pathlib import Path
 
 import pytest
 
 from tools import merge_policy as mp
+from tools.trainer.trainer_ab import contrast  # pyright: ignore[reportMissingImports]
 
 ROOT = Path(__file__).resolve().parents[1]
 HEAD = "5b7a5a7fd00dfeedd00dfeedd00dfeedd00dfeed"
@@ -21,7 +21,10 @@ def review(verdict="CLEAN", head=HEAD, extra="", reviewer: str | None = "dt-revi
 
 
 TRACE = "## Agent trace\n- Written by: Hermes / Claude (dt-worker, t_x)\n"
-BUG_FIX = "Regression test only (bug fix): tests/test_x.py fails before, passes after.\n"  # D432 exemption (#2071)
+TRAINER_LABEL = "Trainer A/B"
+BUG_LABEL = "Regression test only (bug fix)"
+NODE_ID = "tests/test_merge_policy_2038.py::test_clean_small_pr_would_merge_auto"
+BUG_FIX = f"{BUG_LABEL}: {NODE_ID}\n"
 
 
 def pr(**kw):
@@ -328,14 +331,6 @@ def test_2071_small_unmeasured_tool_change_goes_artem(path):
     assert (r["bucket"], r["rule"], r["would_merge"]) == ("artem", "unmeasured_process_change", False)
 
 
-@pytest.mark.parametrize("marker", [
-    "Trainer A/B: agr trainer ab KPP1 --ab OLD NEW -> fixed (3/3 vs 1/3).",
-    "Regression test only (bug fix): tests/test_x.py fails before, passes after."])
-def test_2071_measured_or_bug_fix_marker_keeps_small_pr_auto(marker):
-    r = run(pr(body=TRACE + marker + "\n"))
-    assert (r["bucket"], r["rule"]) == ("auto", "small_pr")
-
-
 def test_2071_negated_marker_does_not_exempt():
     r = run(pr(body=TRACE + "No trainer A/B was run.\n"))
     assert r["rule"] == "unmeasured_process_change"
@@ -349,6 +344,7 @@ def test_2071_negated_marker_does_not_exempt():
     "Trainer A/B: -",
     "Trainer A/B: skipped (no time)",
     "Trainer A/B:",
+    "Regression test only (bug fix):",
     "Regression test only (bug fix): no",
     "We should run agr trainer ab later.",
     "Per D432 obvious fixes need a regression test only.",
@@ -356,19 +352,6 @@ def test_2071_negated_marker_does_not_exempt():
 def test_2071_empty_negated_or_free_mention_does_not_exempt(body):
     r = run(pr(body=TRACE + body + "\n"))
     assert (r["bucket"], r["rule"], r["would_merge"]) == ("artem", "unmeasured_process_change", False)
-
-
-@pytest.mark.parametrize("line", [
-    "- Trainer A/B: agr trainer ab KPP1 --ab OLD NEW -> fixed (3/3 vs 1/3).",
-    "| Regression test only (bug fix): tests/test_x.py fails before, passes after. |"])
-def test_2071_receipt_line_in_list_or_table_still_exempts(line):
-    r = run(pr(body=TRACE + line + "\n"))
-    assert (r["bucket"], r["rule"]) == ("auto", "small_pr")
-
-
-TRAINER_LABEL = "Trainer A/B"
-BUG_LABEL = "Regression test only (bug fix)"
-NODE_ID = "tests/test_merge_policy_2038.py::test_clean_small_pr_would_merge_auto"
 
 
 def assert_unmeasured(body):
@@ -382,11 +365,20 @@ def test_2130_void_values_do_not_exempt(label, value):
     assert_unmeasured(f"{label}: {value}")
 
 
-@pytest.mark.parametrize(("value", "wrapper"), product(
-    ["none", "нет", "0", "NaN", "inf"], ["`{}`", "({})", "[{}]", "~~{}~~", "**{}**"],
-))
+@pytest.mark.parametrize("value", ["none", "нет", "0", "NaN", "inf"])
+@pytest.mark.parametrize("wrapper", ["`{}`", "({})", "[{}]", "~~{}~~", "**{}**"])
 def test_2130_wrapped_non_receipts(value, wrapper):
     assert_unmeasured(f"{TRAINER_LABEL}: {wrapper.format(value)}")
+
+
+@pytest.mark.parametrize("line", [
+    "Trainer A/B: —", "Trainer A/B: –", "Trainer A/B: `none`", "Trainer A/B: (none)",
+    "Trainer A/B: nothing", "Trainer A/B: TBD", "Trainer A/B: pending", "Trainer A/B: todo",
+    "", "Trainer A/B: []", "Trainer A/B: (", "Trainer A: tmp/trainer/ab/report.json",
+    "Trainer A/B: NaN", "Trainer A/B: inf",
+])
+def test_2130_keeps_2088_placeholders_unmeasured(line):
+    assert_unmeasured(line)
 
 
 @pytest.fixture
@@ -395,9 +387,14 @@ def trainer_report(tmp_path, monkeypatch):
     monkeypatch.setattr(mp, "ROOT", root)
     path = root / "evidence/run 1/ab.json"
     path.parent.mkdir(parents=True)
-    arm = {"exit": 0, "score": {"steps": {"artifact": {"status": "pass"}}}}
-    report = {"schema": "trainer-ab/1", "etalon": "synthetic", "verdict": "unchanged",
-              "inconclusive_reason": None, "old": arm, "new": dict(arm)}
+
+    def arm():
+        return {"exit": 0, "score": {"steps": {"artifact": {"status": "pass"}}},
+                "stages_used": [], "stages_bypassed": [], "deliverable": {}, "wrong_turns": 0,
+                "tokens_in": 0, "commands": 0, "first_command_tokens": [], "first_command": ""}
+
+    report = contrast(arm(), arm(), {"scope": "INVARIANT", "edits": ["AGENTS.md"], "scope_warnings": []})
+    report["etalon"] = "synthetic"
     return path, report
 
 
@@ -469,9 +466,18 @@ def test_2130_bug_fix_node_id(value, exempt):
         assert_unmeasured(body)
 
 
-def test_2130_mixed_receipts():
+def test_2130_mixed_receipts(trainer_report):
+    path, report = trainer_report
     valid = f"{BUG_LABEL}: {NODE_ID}"
     stale = f"{TRAINER_LABEL}: missing/ab.json"
     assert_unmeasured(stale)
     for lines in [(valid, stale), (stale, valid), (stale, valid, valid)]:
-        assert run(pr(body="\n".join(lines)))["rule"] == "small_pr"
+        body = "\n".join(lines)
+        assert run(pr(body=body))["rule"] == "small_pr"
+        assert mp._receipt_lines([TRAINER_LABEL, BUG_LABEL], body) == [valid]
+    path.write_text(json.dumps(report), encoding="utf-8")
+    trainer = f"{TRAINER_LABEL}: evidence/run 1/ab.json"
+    for lines in [(stale, trainer), (trainer, stale), (stale, trainer, stale)]:
+        body = "\n".join(lines)
+        assert run(pr(body=body))["rule"] == "small_pr"
+        assert mp._receipt_lines([TRAINER_LABEL], body) == [trainer]
