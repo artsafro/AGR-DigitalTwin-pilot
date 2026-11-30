@@ -1,5 +1,6 @@
 """new-case: known-answer synthetic UV shell observations and read-only CLI (#2145)."""
 import copy
+import hashlib
 import json
 import subprocess
 import sys
@@ -8,11 +9,12 @@ from pathlib import Path
 import pytest
 
 from tools.blender import vpm_uv_policy as policy
+from twinqa.scene import find_blender
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def triangle(x, y, w=512, h=512, *, px=4096, metres=1, flipped=False, name='mesh'):
+def triangle(x, y, w: float = 512, h: float = 512, *, px=4096, metres: float = 1, flipped=False, name='mesh'):
     uv = [(x / px, y / px), ((x+w) / px, y / px), (x / px, (y+h) / px)]
     if flipped:
         uv.reverse()
@@ -141,3 +143,49 @@ def test_cli_in_fresh_process(tmp_path):
     assert run(source, output).returncode != 0
     assert json.loads(output.read_text(encoding='utf-8')) == report
     assert source.read_bytes() == alias.read_bytes() == source_bytes and config.read_bytes() == config_bytes
+
+
+@pytest.mark.blender
+@pytest.mark.parametrize('suffix', ['.blend', '.fbx'])
+def test_native_readback_drives_observe(tmp_path, suffix):
+    exe = find_blender()
+    if not exe:
+        pytest.skip('Blender not found')
+    source = tmp_path / ('mesh' + suffix)
+    report = tmp_path / 'readback.json'
+    script = tmp_path / 'write_fixture.py'
+    script.write_text('''import bpy, sys
+path = sys.argv[-1]
+bpy.ops.wm.read_factory_settings(use_empty=True)
+mesh = bpy.data.meshes.new('Mesh')
+mesh.from_pydata([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)], [], [(0, 1, 2, 3)])
+obj = bpy.data.objects.new('Witness', mesh)
+bpy.context.collection.objects.link(obj)
+mesh.materials.append(bpy.data.materials.new('finish'))
+uv = mesh.uv_layers.new()
+for loop, point in zip(uv.data, [(16/4096, .125), (528/4096, .125), (528/4096, .25), (16/4096, .25)]):
+    loop.uv = point
+if path.endswith('.blend'):
+    bpy.context.scene.unit_settings.system = 'METRIC'
+    bpy.context.scene.unit_settings.scale_length = 0.5
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+else:
+    bpy.ops.export_scene.fbx(filepath=path, object_types={'MESH'})
+''', encoding='utf-8')
+
+    def run(script_path, *args):
+        return subprocess.run([exe, '--background', '--factory-startup', '--disable-autoexec', '--threads', '1',
+                               '--python-exit-code', '1', '--python', str(script_path), '--', *map(str, args)],
+                              capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=120)
+
+    result = run(script, source)
+    assert result.returncode == 0 and source.is_file(), result.stdout + result.stderr
+    before = hashlib.sha256(source.read_bytes()).hexdigest()
+    result = run(ROOT / 'tools/blender/fbx_readback.py', source, report, '--observe-uv-input')
+    assert result.returncode == 0 and report.is_file(), result.stdout + result.stderr
+    raw = json.loads(report.read_text(encoding='utf-8'))
+    assert raw['source_sha256'] == hashlib.sha256(source.read_bytes()).hexdigest() == before
+    shell, = policy.observe_uv_shells(raw, bindings())['shells']
+    assert shell['faces'] == [0]
+    assert shell['tile_edge_px'] == 16
+    assert shell['density_px_per_m'] == pytest.approx(1024 if suffix == '.blend' else 512)
