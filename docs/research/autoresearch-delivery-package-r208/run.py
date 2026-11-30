@@ -166,7 +166,7 @@ def winding_delta(a, b):
             'changed_winding_faces': (before - after).total()}
 
 
-def main(srcroot, out):
+def main(srcroot, out, *, diagnostic=False):
     ref = subprocess.check_output(['git', 'show', REF], cwd=ROOT)
     if hashlib.sha256(ref).hexdigest() != REF_SHA:
         raise RuntimeError('predecessor receipt hash mismatch')
@@ -196,6 +196,8 @@ def main(srcroot, out):
     started = time.monotonic()
     rows = []
     env = os.environ | {'PYTHONUTF8': '1', 'BLENDER_EXE': str(BLENDER)}
+    budget = 300 if diagnostic else 1200
+    worker = Path(__file__).with_name('blender_groundel.py')
     for repeat in range(1, 4):
         run_root = out / str(repeat)
         row = {}
@@ -203,31 +205,41 @@ def main(srcroot, out):
             result_dir = run_root / label
             result_dir.mkdir(parents=True)
             t0 = time.monotonic()
+            cmd = ([str(BLENDER), '-b', '--factory-startup', '--disable-autoexec', '-noaudio',
+                    '--python-exit-code', '1', '--python', str(worker), '--', str(path), str(result_dir)]
+                   if diagnostic else [sys.executable, __file__, '--one', str(path), str(result_dir)])
+            remaining = budget - (t0 - started)
+            if remaining <= 0:
+                raise RuntimeError('measurement cap reached')
             with (result_dir / 'run.log').open('x', encoding='utf-8') as log:
-                subprocess.run([sys.executable, __file__, '--one', str(path), str(result_dir)],
-                               cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, env=env,
-                               check=True, timeout=max(1, 1200 - (t0 - started)))
+                subprocess.run(cmd, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, env=env,
+                               check=True, timeout=remaining)
             result = json.loads((result_dir / 'finding.json').read_text(encoding='utf-8'))
-            if result['validator_head'] != identity or result['fbx_sha256'] != hashes[path]:
+            if not diagnostic and (result['validator_head'] != identity or result['fbx_sha256'] != hashes[path]):
                 raise RuntimeError('run binding drift')
             if result['maf_findings']['MAF flipped normals'] != EXPECTED_OFFICIAL[label]:
                 raise RuntimeError(f'official flip witness drift: {label}')
             result['wall_s'] = round(time.monotonic() - t0, 3)
             row[label] = result
             print(repeat, label, result['wall_s'], result['candidate'], flush=True)
-            if repeat == 1 and label == 'A2-KR':
+            if not diagnostic and repeat == 1 and label == 'A2-KR':
                 first_pair_s = sum(v['wall_s'] for v in row.values())
                 if first_pair_s * 9 > 1200:
                     raise RuntimeError(f'first pair {first_pair_s:.1f}s projects beyond 20-minute cap')
         for label in ('A2-K', 'A2-KR'):
             delta = winding_delta(run_root / 'A2-N', run_root / label)
             delta['indexed_positions_equal'] = row['A2-N']['indexed_position_sha256'] == row[label]['indexed_position_sha256']
+            delta['position_multiset_equal'] = row['A2-N']['position_sha256'] == row[label]['position_sha256']
             row[label]['delta_from_A2-N'] = delta
         rows.append(row)
         dump(run_root / 'pair.json', row)
     if any(sha(p) != h for p, h in hashes.items()):
         raise RuntimeError('source/input bytes changed')
+    if subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip() != identity:
+        raise RuntimeError('HEAD changed during replay')
     dump(out / 'receipt.json', {'head': identity, 'harness_sha256': sha(Path(__file__)), 'runs': rows,
+                                'scope': 'GroundEl surface only' if diagnostic else 'single Ground FBX',
+                                'worker_sha256': sha(worker) if diagnostic else None,
                                 'operand_sha256': {str(k): v for k, v in hashes.items()},
                                 'wall_s': round(time.monotonic() - started, 3)})
 
@@ -235,5 +247,7 @@ def main(srcroot, out):
 if __name__ == '__main__':
     if sys.argv[1] == '--one':
         one(*map(Path, sys.argv[2:]))
+    elif sys.argv[1] == '--diagnostic-only':
+        main(*(Path(s).resolve() for s in sys.argv[2:]), diagnostic=True)
     else:
         main(*(Path(s).resolve() for s in sys.argv[1:]))
