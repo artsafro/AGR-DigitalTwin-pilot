@@ -71,4 +71,86 @@ Star VPM v007 `32e415f8`; all T packages. If P fires on an accepted control, the
 
 ## Round log — result
 
-(filled after the series)
+**Кратко (RU).** Впервые сверили наши официальные проверки V001–V007 с **сохранёнными** вердиктами SINTEZ 1.6.1
+на тех же реальных ZIP (KPP1 #1278 v001–v004 NPM+VPM, AC08 пилот v007/v009/v010; перенос — Старопетровский VPM
+customer + v001–v007). SINTEZ, Max и пакеты не трогали. **H209 опровергнута:** 5 промахов вместо 0. Разбор:
+4 промаха KPP1 VPM V001 — это SINTEZ 2.1.1 (нет файла подписи `.sig`; по [D163] это ответственность заявителя,
+только info) и 2.2.1 (формат `fno_code`), который наша V011 ловит («FNO_code empty») — реального пробела V001 нет.
+**1 настоящий пробел V007:** в KPP1 v002 (и v001 — те же байты PNG) четыре одноцветные Diffuse 2048×2048
+(UDIM 1004–1007) — SINTEZ 2.5.3.1 «одноцветная текстура», наша V007 `pass`; в v003 команда заменила их заглушками
+256 px. Ложных срабатываний наших архивных стадий (`ours_only`) — 0. Перенос на Старопетровский: 8/8 промахов только
+2.1.1 (подпись), 0 промахов V007 — предсказание подтвердилось. Кандидат P (только отчёт, не подключён): «PNG VPM
+одного цвета и не 256×256» — срабатывает 4/4 на KPP1 v001/v002, 0 на v003/v004 и 0 на 13 других VPM, включая все
+принятые (KPP1 #1609 v004, ELV, AC08 v010, Старопетровский v007); 3/3 одинаково, совпадает с SINTEZ везде, где
+SINTEZ дал вердикт. Число карточки (провалено V001–V007, медиана 3) на этих архивах не меняется: KPP1 NPM 1, VPM 0,
+AC08 NPM 1, VPM 2. С P ранняя KPP1 v002 получила бы 1 > 0 у v003 — отвергнутая версия станет хуже принятой.
+Рекомендация ниже; без PR в продуктовый код.
+
+### Main series (14 fixtures × 3 fresh official `--scene` runs, 249.9 s, all 14 stable 3/3)
+
+Cells (fixture × V001–V007 = 98): agree_fail 13, **miss 5**, ours_only 0, agree_ok 59, not_measured 21.
+
+| Fixture | failed V001–V007 (3 runs) | non-ok cells (our status / SINTEZ failed mapped reqs) |
+| --- | --- | --- |
+| KPP1 #1278 v001–v004 NPM | 1,1,1 each | V001 agree_fail (2.1.1, 2.1.2, 2.1.6) |
+| KPP1 #1278 v001, v003, v004 VPM | 0,0,0 each | V001 miss (`not_run` / 2.1.1, 2.2.1) |
+| KPP1 #1278 v002 VPM | 0,0,0 | V001 miss (as above); **V007 miss (`pass` / 2.5.3.1)** |
+| AC08 v007/v009/v010 NPM | 1,1,1 each | V001 agree_fail (2.1.1, 2.1.2, 2.1.6) |
+| AC08 v007/v009/v010 VPM | 2,2,2 each | V001 agree_fail (2.1.1, 2.2.1); V003 agree_fail (2.3.17) |
+
+SINTEZ failures outside V001–V007 (listed, not scored): NPM 2.10.3.1 archive code (all), 4.1.4 height (AC08),
+KPP1 v001 2.10.3.5 / 2.4.3; VPM 2.2.6 GeoJSON fields (KPP1), 2.10.4.1 GeoJSON name (AC08).
+
+Miss decomposition (post-hoc, read from SINTEZ `errors`/`recommendations`): 2.1.1 = «файл подписи не найден …
+SM_Kpp_1.sig» (D163: info only, no package step can sign); 2.2.1 = «fno_code: код не соответствует шаблонам» on a
+present GeoJSON with empty FNO fields — our V011 fails `FNO_code empty` and has a `FNO_code format` rule
+(`src/twinqa/geojson.py:155`), so the mapping 2.2.1 → V001 over-assigns. V007 miss: PNG decode confirms
+Diffuse 1004–1007 are exactly one colour at 2048 px in v001/v002 (identical PNG set), 256 px in v003/v004.
+
+Binding (frozen checks): v002/v003 NPM share bytes and the oracle side is identical (consistent);
+v003/v004 `agr_check.json` is byte-identical for different ZIP bytes → `binding_suspect` (v004 oracle may be a
+copy). SINTEZ itself returned 2.5.3.x `undefined` on v001 but `failed` on v002 for identical PNG bytes, so v001 is
+not an oracle-confirmed witness; v002 is.
+
+### T — Staropetrovskiy VPM transfer (8 packages × 3 archive-only runs, ~6 s each, all stable)
+
+56 cells: miss 8, agree_ok 16, not_measured 32 (scene stages). All 8 misses = V001 `not_run` vs SINTEZ 2.1.1 only;
+V007 `review` vs SINTEZ 2.5.x verified → agree_ok. Prediction confirmed. Not measured here: V003/V004 — #201
+measured Star VPM v007 `--scene` V003 `fail` and V004 `fail`, while this oracle has 2.3.17 / 2.3.11 / 2.3.18
+`verified` on v007: those are stricter-than-SINTEZ (`ours_only`) cells, cited from #201, not re-measured.
+
+### P — report-only candidate (`predicate.py`, 3/3 byte-identical outputs)
+
+| Package | PNG | would flag |
+| --- | --- | --- |
+| KPP1 #1278 v001 / v002 VPM | 21 / 21 | Diffuse 1004–1007 (4) / same 4 |
+| KPP1 #1278 v003 / v004 VPM | 21 / 21 | 0 / 0 |
+| AC08 v007 / v009 / v010 VPM | 12 / 15 / 15 | 0 |
+| KPP1 #1609 v004 VPM (accepted, `d84d1df0`) | 24 | 0 |
+| ELV delivered (`23aac6a5`) | 96 | 0 |
+| Star VPM customer, v001–v007 (v007 delivered `32e415f8`) | 93–147 | 0 (SINTEZ 2.5.3.1 `verified` on all 8) |
+
+No accepted control fires, so the collateral test is **not exercised** (no accepted package carries a one-colour
+full-size map); the rule's effect on an accepted delivery with such a map is unknown.
+
+### Recommendation (OBSERVE)
+
+1. Issue + PR (stricter, not weaker): V007 fails a VPM PNG that is exactly one colour and not the 256 px
+   placeholder, citing SINTEZ 2.5.3.1 and `standards/VPM_STANDARD.yaml` `flat_placeholder`; regression = KPP1 #1278
+   v002 VPM (fail) vs v003 (pass). Before adopting, confirm the regulation text requires the placeholder (not only
+   allows it) — otherwise it is a SINTEZ-parity `review`. Also correct `docs/domain/validation.md` inventory row
+   `hp_png` («same» is contradicted for 2.5.3.1 on real bytes).
+2. Shared package-fix step that follows from it: replace one-colour full-size VPM maps by the 256 px placeholder
+   (what KPP1 did by hand v002→v003), pixel-gated on the same-camera sheet (a uniform map renders identically).
+3. The remaining official failures on delivered packages are not archive defects SINTEZ sees: V001 is composition
+   by design (pilot without Ground/GeoJSON, D235/D163), V003/V004 on Star are stricter than SINTEZ (#201). Next
+   round: score V003/V004 `ours_only` with `--scene` on the Star family (8 oracles, ~11 min/run) before any further
+   geometry fix — a fix that SINTEZ does not require should not be ranked first.
+
+Replay: `uv run --offline --locked python docs/research/autoresearch-delivery-package-r209/run.py NEW_DIR`,
+`analyze.py NEW_DIR/raw.json OUT.json`, `run_transfer.py NEW_DIR2`, `predicate.py OUT.json <zips>`, then
+`receipt.py MAIN TRANSFER PREDICATE OUT.json`. Inputs: Drive `AGR-evidence` (pinned in `run.py`) + local
+`C:/x/staropetrovskiy-maf-claude/site5/sintez_vpm` (pinned in `run_transfer.py`; replay limited to this host).
+Evidence: `G:/Мой диск/AGR-evidence/209-sintez-calibration/` `SHA256SUMS.txt`
+`9586b4b07528c5a34b83977f80701c2d1b22d972cdc10fc9ead6b386406a071e` (80 files). Receipt:
+`docs/research/autoresearch-delivery-package-r209/receipt.json`. Validator code: `1adcb647` (unchanged).
