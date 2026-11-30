@@ -3,6 +3,7 @@
 import argparse
 from hashlib import file_digest, sha256
 import json
+from os.path import lexists
 from pathlib import Path
 from shutil import copyfileobj
 from statistics import median
@@ -83,6 +84,17 @@ def measure(path, profile, full, deadline):
             'size_status': [f['status'] for f in stages['V001']['findings'] if f['name'] == 'archive size']}
 
 
+def check_sidecars(target, delivery=None):
+    receipt = target.with_suffix('.zip.delivery.json')
+    expected_absent = [target.with_suffix('.build.json'), target.parent / 'package_report.json']
+    if delivery is None:
+        expected_absent.append(receipt)
+    elif file_sha(receipt) != delivery:
+        raise ValueError('delivery sidecar digest mismatch')
+    if any(lexists(p) for p in expected_absent):
+        raise ValueError('unpinned adjacent validator input')
+
+
 def check(rows):
     clean, loss, recovered = (rows[key] for key in ('clean', 'loss', 'restored'))
     loss_v1 = loss['findings']['V001']
@@ -119,6 +131,7 @@ def run(root, star, evidence):
     for path, expected in inputs.values():
         if file_sha(path) != expected:
             raise ValueError(f'pinned input drift: {path}')
+    delivery = '70afa8dce133310e9dccc1683f8b0350e8e3b5927d4e7ce430369bb5dfc819d9'
     original = inputs['clean'][0]
     original_inventory = inventory(original)
     donor = inputs['donor'][0].read_bytes()
@@ -138,8 +151,12 @@ def run(root, star, evidence):
         restore(lost, original_inventory, MEMBER, donor, recovered)
         targets = {'clean': original, 'loss': lost, 'restored': recovered,
                    **{k: inputs[k][0] for k in ('star_npm', 'moskovsky')}}
+        for key, target in targets.items():
+            check_sidecars(target, delivery if key == 'moskovsky' else None)
         rows = {k: measure(p, 'npm' if k in ('star_npm', 'moskovsky') else 'vpm',
                            pair / (k + '.json'), deadline) for k, p in targets.items()}
+        for key, target in targets.items():
+            check_sidecars(target, delivery if key == 'moskovsky' else None)
         report_hashes = {k: file_sha(pair / (k + '.json')) for k in targets}
         result = {'rows': rows, 'archive_hashes': {k: file_sha(p) for k, p in targets.items()},
                   'member_delta_from_clean': {'loss': 1, 'restored': 0}, 'restored_insertions': 1}
@@ -162,6 +179,7 @@ def run(root, star, evidence):
     dump(root / 'receipt.json', {**pairs[0], 'pair_seconds': times, 'pair_count': len(pairs),
                                  'median_pair_seconds': median(times), 'spread_seconds': max(times) - min(times),
                                  'input_hashes': {k: v[1] for k, v in inputs.items()},
+                                 'moskovsky_delivery_sha256': delivery,
                                  'inventory_sha256': file_sha(root / 'inventory.json'),
                                  'measured_git_head': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
                                  'driver_sha256': file_sha(Path(__file__))})

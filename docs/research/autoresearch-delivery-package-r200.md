@@ -31,6 +31,13 @@ no frozen independent acceptance record here; do not mix it with v007.
 | Local Star / `vpm_in/zu7a_2026-11-20/SM_ProezdStaropetrovskyi_ZU_7_A_Ground.geojson` (also exact ZIP member) | `6c7b819d11aa2718b9f88369e09467835113d0241aadea3572ab06b69cdba500` |
 | Local Star / `final_2026-11-20/NPM/0205_ProezdStaropetrovskyi_ZU_7_A.zip` | `5cbf2d884a079c2a497ba52334c00dec00fd53b185cd72e9ec66b40f2b43a46f` |
 | Drive / `1979-moskovsky-sosh1200/outputs/site-npm-v001/0000_MoskovskySosh1200.zip` | `ca5b21281d4bdec791695c9d28fd4813dff71793de600b5545aa1f92cdcff14d` |
+| Drive / delivery receipt adjacent to the above ZIP (`.zip.delivery.json`) | `70afa8dce133310e9dccc1683f8b0350e8e3b5927d4e7ce430369bb5dfc819d9` |
+
+Attempt 1 exposed the automatically discovered Moskovsky delivery receipt in
+the raw V001 finding. It was not pinned at first, so the first series is
+preliminary. Before the authoritative replay pin its bytes and require absent
+`.build.json`, `package_report.json` and all other `.zip.delivery.json` inputs.
+No criterion, archive, stimulus, or runtime budget changed.
 
 Base CLI/standards/lock `b3e5d21840673b0f5926774756e7cd17a3be05c3`. Replay:
 `uv run --offline --locked python docs/research/autoresearch-delivery-package-r200/run.py <fresh-output> --star <local-Star-root> --evidence <Drive-AGR-evidence-root>`.
