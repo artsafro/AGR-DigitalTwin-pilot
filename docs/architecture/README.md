@@ -420,6 +420,9 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/autoresearch-delivery-package-r200 | [research/autoresearch-delivery-package-r200.md](../research/autoresearch-delivery-package-r200.md) |  |
 | research/autoresearch-delivery-package-r200/run-py | [research/autoresearch-delivery-package-r200/run.py](../research/autoresearch-delivery-package-r200/run.py) |  |
 | research/autoresearch-delivery-package-r200/test-run-py | [research/autoresearch-delivery-package-r200/test_run.py](../research/autoresearch-delivery-package-r200/test_run.py) |  |
+| research/autoresearch-delivery-package-r201 | [research/autoresearch-delivery-package-r201.md](../research/autoresearch-delivery-package-r201.md) |  |
+| research/autoresearch-delivery-package-r201/receipt-py | [research/autoresearch-delivery-package-r201/receipt.py](../research/autoresearch-delivery-package-r201/receipt.py) |  |
+| research/autoresearch-delivery-package-r201/test-receipt-py | [research/autoresearch-delivery-package-r201/test_receipt.py](../research/autoresearch-delivery-package-r201/test_receipt.py) |  |
 | research/autoresearch-view-face-arrow | [research/autoresearch-view-face-arrow.md](../research/autoresearch-view-face-arrow.md) |  |
 | research/autoresearch-view-face-arrow/fixture-json | [research/autoresearch-view-face-arrow/fixture.json](../research/autoresearch-view-face-arrow/fixture.json) |  |
 | research/autoresearch-view-face-arrow/receipt-json | [research/autoresearch-view-face-arrow/receipt.json](../research/autoresearch-view-face-arrow/receipt.json) |  |

@@ -14,8 +14,8 @@ HERE = Path(__file__).resolve().parent
 H = HERE.parent / "autoresearch-delivery-package"
 TAGS = {"starnpm": "npm", "starvpm": "vpm", "ac08npm": "npm"}
 STAGES = [f"V00{i}" for i in range(1, 8)]
-SCRIPTS = [HERE / "series.sh", HERE / "receipt.py", H / "decompose.py", H / "decompose_blender.py",
-           H / "topo_breakdown.py", H / "clearance_split.py"]
+SCRIPTS = [HERE / "series.sh", HERE / "series_resume.sh", HERE / "receipt.py", H / "decompose.py",
+           H / "decompose_blender.py", H / "topo_breakdown.py", H / "clearance_split.py"]
 
 
 def sha(p: Path) -> str:

@@ -80,6 +80,14 @@ from its start (forecast 2 × 680 + ≈ 1 100 s ≈ 41 min); same stop rules,
 criteria, fixtures and outcome labels — nothing else changes. A second budget
 stop leaves VPM `inconclusive` with the exact command recorded.
 
+Amendment 2 (committed before the rerun): the first resume was contaminated —
+`process_manage kill` stopped only the launcher, the original `series.sh`
+bash survived and ran VPM official r2/r3 concurrently with the resume (both
+writing `official_starvpm_r3.json`). Both were killed; all resume-1 outputs
+moved to `C:/x/ar201/killed/resume1/`, not scored. `series_resume.sh` reruns
+unchanged from a fresh start with the same 60 min budget; no criterion,
+fixture or script changed.
+
 Replay: `bash docs/research/autoresearch-delivery-package-r201/series.sh`
 (paths inside), then `python
 docs/research/autoresearch-delivery-package-r201/receipt.py C:/x/ar201 <out>`.
