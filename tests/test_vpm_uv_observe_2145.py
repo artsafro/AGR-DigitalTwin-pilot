@@ -216,8 +216,9 @@ def test_invalid_input(case):
 
 def test_cli_in_fresh_process(tmp_path):
     source, config, output, alias = (tmp_path / p for p in ('source.json', 'config.json', 'out.json', 'alias.json'))
-    source.write_text(json.dumps(readback(triangle(16, 512))), encoding='utf-8')
-    config.write_text(json.dumps(bindings()), encoding='utf-8')
+    source.write_text(json.dumps(readback(triangle(16, 512), quad(64, name='a'), quad(114, name='b'))),
+                      encoding='utf-8')
+    config.write_text(json.dumps(bindings(stackable=True)), encoding='utf-8')
     alias.hardlink_to(source)
     source_bytes, config_bytes = source.read_bytes(), config.read_bytes()
 
@@ -236,6 +237,10 @@ def test_cli_in_fresh_process(tmp_path):
     report = json.loads(output.read_text(encoding='utf-8'))
     assert report['mode'] == 'OBSERVE' and report['shells'][0]['tile_edge_px'] == 16
     assert report['shells'][0]['findings']  # observations do not drive the process exit
+    assert report['contact_counts']['tileable_overlap'] == 1
+    assert report['readback_sha256'] == hashlib.sha256(source_bytes).hexdigest()
+    assert report['bindings_sha256'] == hashlib.sha256(config_bytes).hexdigest()
+    assert all(not shell['findings'] for shell in report['shells'][1:])
     assert run(bad, output).returncode != 0
     assert run(source, output).returncode != 0
     assert json.loads(output.read_text(encoding='utf-8')) == report

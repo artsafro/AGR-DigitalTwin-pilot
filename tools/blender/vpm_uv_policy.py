@@ -250,10 +250,10 @@ def _shell_contacts(shells, groups, geometry):
     import numpy as np
     from shapely import STRtree, relate_pattern
 
-    contacts, counts = [], dict.fromkeys(('stack', 'overlap', 'touch'), 0)
+    contacts, counts = [], dict.fromkeys(('stack', 'tileable_overlap', 'overlap', 'touch'), 0)
     retained, omitted = counts.copy(), counts.copy()
     by_material, external_overlap = defaultdict(list), set()
-    members = [_group_members(group) for group in groups]
+    first = [min(_group_members(group)) for group in groups]
     zero_neighbours = {}
 
     def add(kind, i, j, partition, n, area):
@@ -263,15 +263,16 @@ def _shell_contacts(shells, groups, geometry):
         if retained[kind] >= CONTACT_LIMIT:
             omitted[kind] += 1
             return
-        a = shells[members[i][0]]
+        a = shells[first[i]]
         same_tile = a['tile'] is not None and a['tile'] == groups[j]['tile']
         measured_area = area() if callable(area) else area
         contacts.append({'groups': [i, j], 'partition': partition, 'kind': kind, 'pair_count': n,
                          'area_uv2': measured_area, 'area_px2': measured_area * a['tile_px']**2 if same_tile else None})
         retained[kind] += 1
 
-    def zero(i, shell_id):
-        zero_neighbours[i] = min(zero_neighbours.get(i, shell_id), shell_id)
+    def zero(i, partition, shell_id):
+        key = (i, partition)
+        zero_neighbours[key] = min(zero_neighbours.get(key, shell_id), shell_id)
 
     for i, group in enumerate(groups):
         by_material[group['material']].append(i)
@@ -281,7 +282,7 @@ def _shell_contacts(shells, groups, geometry):
         add('stack', i, i, 'eligible', math.comb(e, 2), area)
         add('overlap' if area > 0 else 'touch', i, i, 'not_both_eligible', math.comb(o, 2) + e * o, area)
         if area > 0 and o and e + o > 1:
-            external_overlap.add(i)
+            external_overlap.update(((i, 'eligible'), (i, 'other')))
     for ids in by_material.values():
         geoms = np.array([geometry[i] for i in ids], dtype=object)
         tree = STRtree(geoms)
@@ -294,22 +295,39 @@ def _shell_contacts(shells, groups, geometry):
                 np.zeros(len(candidates), dtype=bool))
             for other, overlap in zip(candidates, overlaps):
                 j = ids[other]
-                add('overlap' if overlap else 'touch', i, j, 'all', len(members[i]) * len(members[j]),
-                    (lambda: shape.intersection(geoms[other]).area) if overlap else 0)
-                if overlap:
-                    external_overlap.update((i, j))
-                if groups[i]['tile'] is not None and groups[i]['tile'] == groups[j]['tile']:
-                    zero(i, members[j][0])
-                    zero(j, members[i][0])
-    for i in external_overlap:
-        for j in members[i]:
+                a, b = groups[i], groups[j]
+                same_tile = a['tile'] is not None and a['tile'] == b['tile']
+                total = (len(a['eligible']) + len(a['other'])) * (len(b['eligible']) + len(b['other']))
+                allowed = len(a['eligible']) * len(b['eligible']) if overlap and same_tile else 0
+                if not overlap:
+                    add('touch', i, j, 'all', total, 0)
+                else:
+                    area = lambda: shape.intersection(geoms[other]).area
+                    add('tileable_overlap', i, j, 'eligible', allowed, area)
+                    add('overlap', i, j, 'not_both_eligible' if allowed else 'all', total - allowed, area)
+                if allowed == total:
+                    continue
+                for src, dst in ((i, j), (j, i)):
+                    for partition in ('eligible', 'other'):
+                        if not groups[src][partition]:
+                            continue
+                        # An eligible shell cannot use an eligible positive-area neighbour.
+                        neighbours = groups[dst]['other'] if allowed and partition == 'eligible' else [first[dst]]
+                        if neighbours:
+                            if overlap:
+                                external_overlap.add((src, partition))
+                            if same_tile:
+                                zero(src, partition, neighbours[0])
+    for i, partition in external_overlap:
+        for j in groups[i][partition]:
             shells[j]['findings'].append('overlap')
     return contacts, counts, omitted, zero_neighbours
 
 
 def _nearest_gaps(shells, groups, geometry, zero_neighbours):
     from collections import defaultdict
-    from shapely import STRtree
+    import numpy as np
+    from shapely import STRtree, distance
 
     by_tile = defaultdict(list)
     for i, group in enumerate(groups):
@@ -317,17 +335,28 @@ def _nearest_gaps(shells, groups, geometry, zero_neighbours):
             by_tile[group['material'], group['tile']].append(i)
     first = [min(group['eligible'] + group['other']) for group in groups]
     for ids in by_tile.values():
-        geoms = [geometry[i] for i in ids]
+        geoms = np.array([geometry[i] for i in ids], dtype=object)
         tree = STRtree(geoms)
         for i, shape in zip(ids, geoms):
             group = groups[i]
-            if i in zero_neighbours:
-                hit = (0.0, zero_neighbours[i])
-            else:
-                nearest, distances = tree.query_nearest(shape, exclusive=True, return_distance=True)
-                hit = min(((float(d), first[ids[k]]) for k, d in zip(nearest, distances)), default=None)
             members = _group_members(group)
-            for subset, same_shape_candidates in ((group['eligible'], group['other']), (group['other'], members)):
+            for partition, same_shape_candidates in (('eligible', group['other']), ('other', members)):
+                subset = group[partition]
+                if not subset:
+                    continue
+                key = (i, partition)
+                if key in zero_neighbours:
+                    hit = (0.0, zero_neighbours[key])
+                else:
+                    nearest, distances = tree.query_nearest(shape, exclusive=True, return_distance=True)
+                    if partition == 'eligible' and len(distances) and distances[0] == 0:
+                        # With no admissible zero neighbour, all intersecting footprints
+                        # are excluded for this partition. Find the closest remaining one.
+                        keep = np.ones(len(ids), dtype=bool)
+                        keep[tree.query(shape, predicate='intersects')] = False
+                        nearest = np.flatnonzero(keep)
+                        distances = distance(shape, geoms[nearest])
+                    hit = min(((float(d), first[ids[k]]) for k, d in zip(nearest, distances)), default=None)
                 for shell_id in subset:
                     other = next((j for j in same_shape_candidates[:2] if j != shell_id), None)
                     equivalent = (0.0, other) if other is not None else None
@@ -350,6 +379,8 @@ def observe_uv_shells(readback, bindings, *, profile='vpm'):
     A subpixel finding means either axis extent <1 px or footprint area <1 px².
     Contact counts include every shell pair; contact rows are compact samples with
     explicit omission counts. Group partitions identify members without expanding stacks.
+    Equal eligible footprints are stacks; unequal eligible overlaps are tileable_overlap.
+    Neither is a gap neighbour. Touches and overlaps involving ineligible shells still are.
     """
     if not isinstance(profile, str) or profile not in PADDING_BY_PROFILE:
         raise ValueError(f'unsupported UV observation profile {profile!r}')
