@@ -531,6 +531,7 @@ def test_zero_cli_pointwise_rows(built_site, shift, code):
     *(pytest.param(" ".join(f"{bad if i == corner else i}/{i}" for i in (1, 2, 3)),
                    "vertex index", id=f"vertex-{bad}-corner-{corner}")
       for bad in (0, 4, 99) for corner in (1, 2, 3)),
+    pytest.param("1/1 2/2 /3", "invalid face indices", id="blank-vertex"),
     pytest.param("1/1 2/2 3/4", "texture index", id="missing-uv"),
     pytest.param("1/1 2/2", "non-triangle face", id="truncated"),
     pytest.param("1/1 2/2 3/3 1/1", "non-triangle face", id="unsupported-quad"),
