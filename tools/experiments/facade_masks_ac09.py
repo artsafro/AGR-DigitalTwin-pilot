@@ -14,8 +14,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-HERE = Path(__file__).resolve().parent
-REPO = HERE.parents[2]
+REPO = Path(__file__).resolve().parents[2]
+JOB = REPO / 'jobs/TEC26-OKS/AC09'
 
 PROMPTS = {'window': 'window', 'glazing': 'glass pane', 'curtain_wall': 'curtain wall',
            'blue_finish': 'blue wall cladding', 'door': 'grey door', 'plinth': 'grey plinth'}
@@ -243,8 +243,8 @@ def run(root, name, font_path=None):
     if os.path.lexists(root / name):
         raise FileExistsError(root / name)
     inputs = root / 'inputs'
-    lock_file = HERE / 'facade_mask_models.json'
-    ref_file = HERE / 'facade_mask_reference.json'
+    lock_file = JOB / 'facade_mask_models.json'
+    ref_file = JOB / 'facade_mask_reference.json'
     recipe = snapshot([lock_file, ref_file])
     lock = read_json(lock_file)
     expected = {inputs / filename: digest for filename, digest in INPUTS.items()}

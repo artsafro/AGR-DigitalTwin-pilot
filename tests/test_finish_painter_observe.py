@@ -103,7 +103,7 @@ def test_metrics_reject_partial_measurement(variant):
 
 
 def adapter():
-    return runpy.run_path(str(Path(__file__).resolve().parents[1] / 'jobs/TEC26-OKS/AC09/observe_facades.py'))
+    return runpy.run_path(str(Path(__file__).resolve().parents[1] / 'tools/experiments/facade_masks_ac09.py'))
 
 
 def test_depth_selects_nearest_face_in_either_input_order():

@@ -19,7 +19,7 @@ hf="$root/runtime/Scripts/hf.exe"
 "$hf" download facebook/sam2.1-hiera-tiny --revision de431c4043854a71d8101e17995dfe596bf101a5 \
   --include model.safetensors config.json preprocessor_config.json processor_config.json \
   --local-dir "$root/models/sam"
-PYTHONUTF8=1 "$root/runtime/Scripts/python.exe" "$job/observe_facades.py" "$root" run-v002 \
+PYTHONUTF8=1 "$root/runtime/Scripts/python.exe" tools/experiments/facade_masks_ac09.py "$root" run-v002 \
   --font C:/Windows/Fonts/arial.ttf
 ```
 
