@@ -67,3 +67,33 @@ def test_strict_majority_boundary(support):
     row, = painter.observe_facade_materials(owner, ('M:0',), {'blue': np.arange(8)[None] < support},
                                             {'blue': 2}, min_fraction=0.5)
     assert row['material_id'] == (2 if support > 4 else None)
+
+
+def test_class_metrics_preserve_unmeasured_and_false_positive_classes():
+    def raster(*bits):
+        return np.array([bits], dtype=bool)
+
+    predicted = {'window': raster(1, 1, 0, 1), 'curtain_wall': raster(0, 1, 0, 0),
+                 'plinth': raster(0, 0, 0, 0)}
+    reference = {'window': raster(1, 0, 1, 0), 'curtain_wall': raster(0, 0, 0, 0),
+                 'plinth': raster(0, 0, 0, 0)}
+    assert painter.facade_mask_metrics(predicted, reference, raster(1, 1, 1, 0)) == {
+        'window': dict(tp=1, fp=1, fn=1, precision=0.5, recall=0.5, iou=1 / 3),
+        'curtain_wall': dict(tp=0, fp=1, fn=0, precision=0, recall=None, iou=0),
+        'plinth': dict(tp=0, fp=0, fn=0, precision=None, recall=None, iou=None),
+    }
+
+
+@pytest.mark.parametrize('variant', ['empty_roi', 'no_classes', 'truncated_reference'])
+def test_metrics_reject_partial_measurement(variant):
+    roi = np.ones((2, 3), dtype=bool)
+    predicted = {'glass': roi.copy(), 'blue': roi.copy()}
+    reference = predicted.copy()
+    if variant == 'empty_roi':
+        roi[:] = False
+    elif variant == 'no_classes':
+        predicted = reference = {}
+    else:
+        reference['blue'] = roi[:, :-1]
+    with pytest.raises(ValueError):
+        painter.facade_mask_metrics(predicted, reference, roi)

@@ -223,3 +223,57 @@ def make_full(t, size):
     erm = erm.round().astype(np.uint8)
     nrm = normal_from_height(h, 0.5) if pat not in ("railing", "ladder", "cage") else None
     return dif, alpha, erm, nrm
+
+
+def _mask_stack(masks, shape, classes):
+    missing, extra = set(classes) - masks.keys(), masks.keys() - set(classes)
+    if missing or extra:
+        raise ValueError(f"mask classes: missing {sorted(missing)}, unmapped {sorted(extra)}")
+    stack = []
+    for name in classes:
+        mask = np.asarray(masks[name])
+        if mask.dtype != np.bool_ or mask.shape != shape:
+            raise ValueError(f"{name}: expected boolean mask with shape {shape}")
+        stack.append(mask)
+    return np.stack(stack)
+
+
+def observe_facade_materials(owner, face_keys, masks, material_ids, *, min_fraction=0.65):
+    """Report-only projection onto an externally registered, depth-tested face raster.
+
+    ``owner[y, x]`` indexes ``face_keys``; -1 is background. Only exclusive class
+    pixels count towards a proposal, and the denominator includes *all* visible
+    pixels of that face. Every face gets a row, including invisible faces. Inputs
+    are not mutated; no mesh, material, or filesystem object is written.
+    """
+    owner = np.asarray(owner)
+    keys = tuple(face_keys)
+    classes = tuple(material_ids)
+    if not keys or any(not isinstance(key, str) or not key for key in keys) or len(set(keys)) != len(keys):
+        raise ValueError("need unique nonempty source face keys")
+    if owner.ndim != 2 or not owner.size or owner.dtype.kind != 'i':
+        raise ValueError("owner must be a nonempty 2D signed integer raster")
+    if owner.min() < -1 or owner.max() >= len(keys):
+        raise ValueError(f"unmapped face index in raster: range [{owner.min()}, {owner.max()}]")
+    if not classes or any(not isinstance(name, str) or not name for name in classes):
+        raise ValueError("need named material classes")
+    for name, mid in material_ids.items():
+        if type(mid) is not int or not 1 <= mid <= 35:
+            raise ValueError(f"{name}: invalid working-mesh material ID {mid!r}")
+    if not math.isfinite(min_fraction) or not 0.5 <= min_fraction < 1:
+        raise ValueError("min_fraction must be finite and in [0.5, 1)")
+    stack = _mask_stack(masks, owner.shape, classes)
+    visible = owner >= 0
+    exclusive = (stack.sum(axis=0) == 1) & visible
+    total = np.bincount(owner[visible], minlength=len(keys))
+    support = np.stack([np.bincount(owner[mask & exclusive], minlength=len(keys)) for mask in stack])
+    winners = support.argmax(axis=0)
+    rows = []
+    for i, key in enumerate(keys):
+        count = int(total[i])
+        fraction = int(support[winners[i], i]) / count if count else 0.0
+        name = classes[winners[i]] if fraction > min_fraction else None
+        rows.append(dict(face=key, visible_pixels=count, coverage=fraction, **{'class': name},
+                         material_id=material_ids[name] if name else None,
+                         reason=None if name else 'insufficient_exclusive_support' if count else 'not_visible'))
+    return rows
