@@ -89,6 +89,12 @@ W copy hash-pinned; preflight + post-check of the source SHA-256). Receipt: `<ou
 - Amendment for attempt 2 (before any further measurement): U := union **+ triangulate every non-triangle SM_Ground
   face in place** (bmesh BEAUTY; no vertex added or moved) — the delivered convention (O is all triangles). Hypothesis,
   gates, controls and budget unchanged; fresh output directory.
+- Attempt 2 (`d55963ca`, out `C:/x/ar215/series2`, 806 s): measured, see Result. U V003 = `broken face geometry`
+  (refusal), SM_Ground V004 6 289 → 291 self-intersections + 25 zero-length edges, duplicate vertices 12 → 93.
+- Amendment for attempt 3 (recorded before measuring C): C := U + `bmesh.ops.remove_doubles(dist=1e-5)` +
+  `dissolve_degenerate(dist=1e-5)` before the triangulation. 1e-5 m = the readback position weld grid (#207), not a
+  validator tolerance; it moves geometry by ≤ 1e-5 m. Same official ×3, surface distances vs O; derive twice (C, C2).
+  Run on the attempt-2 directory (`attempt3.py`), after the post-hoc.
 
 ## Result
 

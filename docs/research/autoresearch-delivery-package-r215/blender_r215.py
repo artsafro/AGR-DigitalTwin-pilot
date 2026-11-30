@@ -4,6 +4,7 @@ derive: import a packaged Ground FBX copy, apply one state to the *_Ground mesh,
         export settings, write a JSON report.
   blender -b --factory-startup -noaudio --python blender_r215.py -- derive <in.fbx> <out.fbx> <state> <report.json>
   state: N (no change) | U (marking polygons -> separate object -> Boolean EXACT UNION into the terrain)
+         | C (U + weld / dissolve degenerates at 1e-5 m before triangulation; attempt 3)
          | D (marking polygons deleted)
 render: import an FBX, render fixed cameras (Workbench, MATERIAL colour), measure surface distances vs a reference FBX.
   blender ... -- render <in.fbx> <out_dir> <cams.json|-> <ref.fbx|->
@@ -99,7 +100,8 @@ def derive(src, out, state, report):
            "in": {"verts": len(g.data.vertices), "faces": len(g.data.polygons), "components": components(g),
                   "geom": geom_hash(g), "slots": [s.material.name if s.material else None for s in g.material_slots]},
            "others_in": {o.name: geom_hash(o) for o in meshes() if o is not g}}
-    if state in ("U", "D"):
+    state_c = state == "C"  # attempt 3: U + weld/dissolve degenerates at 1e-5 m
+    if state in ("U", "D", "C"):
         activate(g)
         rep["marking_polygons"] = select_marking(g)
         bpy.ops.object.mode_set(mode="EDIT")
@@ -129,6 +131,11 @@ def derive(src, out, state, report):
             # triangulate them in place, no vertex added or moved
             bm = bmesh.new()
             bm.from_mesh(g.data)
+            if state_c:
+                # attempt 3: weld + dissolve degenerates at the readback weld grid (1e-5 m), before triangulation
+                rd = bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+                rep["welded_verts"] = len(rd.get("targetmap", {})) if isinstance(rd, dict) else None
+                bmesh.ops.dissolve_degenerate(bm, dist=1e-5, edges=bm.edges)
             faces = [f for f in bm.faces if len(f.verts) > 3]
             rep["triangulated_faces"] = len(faces)
             bmesh.ops.triangulate(bm, faces=faces, quad_method="BEAUTY", ngon_method="BEAUTY")
@@ -244,6 +251,16 @@ def render(src, out_dir, cams_path, ref_fbx):
     sc.render.engine = "BLENDER_WORKBENCH"
     sc.display.shading.light = "STUDIO"
     sc.display.shading.color_type = "MATERIAL"
+    if os.environ.get("R215_FLAT_MATCOLOR") == "1":
+        # post-hoc calibration view: flat light, one distinct colour per material name (marking slot = white)
+        sc.display.shading.light = "FLAT"
+        for m in bpy.data.materials:
+            base = m.name.split(".")[0]
+            if is_marking(base):
+                m.diffuse_color = (1.0, 1.0, 1.0, 1.0)
+            else:
+                h = hashlib.sha256(base.encode()).digest()
+                m.diffuse_color = (h[0] / 400, h[1] / 400, h[2] / 400, 1.0)
     sc.render.resolution_x, sc.render.resolution_y = 1200, 900
     sc.render.image_settings.file_format = "PNG"
     cam = bpy.data.objects.new("Cam215", bpy.data.cameras.new("Cam215"))
