@@ -1,5 +1,8 @@
 """new-case: synthetic tests for read-only facade-mask material proposals."""
 
+import runpy
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -97,3 +100,40 @@ def test_metrics_reject_partial_measurement(variant):
         reference['blue'] = roi[:, :-1]
     with pytest.raises(ValueError):
         painter.facade_mask_metrics(predicted, reference, roi)
+
+
+def adapter():
+    return runpy.run_path(str(Path(__file__).resolve().parents[1] / 'jobs/TEC26-OKS/AC09/observe_facades.py'))
+
+
+def test_depth_selects_nearest_face_in_either_input_order():
+    raster = adapter()['rasterize']
+    far = np.array([[0, 0, 1], [3, 0, 1], [0, 3, 1]], dtype=float)
+    near = np.array([[0, 0, 2], [3, 0, 2], [0, 3, 2]], dtype=float)
+    expected = [[1, 1, 1], [1, 1, -1], [1, -1, -1]]
+    assert raster([(0, far), (1, near)], (3, 3)).tolist() == expected
+    assert raster([(1, near), (0, far)], (3, 3)).tolist() == expected
+
+
+def test_evidence_output_refuses_existing_and_alias(tmp_path):
+    reserve = adapter()['reserve_output']
+    run = reserve(tmp_path, 'run-v001')
+    witness = run / 'kept.txt'
+    witness.write_bytes(b'input')
+    for name in ('run-v001', '.', 'run-v002/../run-v001', 'inputs'):
+        with pytest.raises((ValueError, FileExistsError)):
+            reserve(tmp_path, name)
+    assert witness.read_bytes() == b'input'
+    assert list(tmp_path.iterdir()) == [run]
+
+
+def test_verified_input_cannot_change_before_publication(tmp_path):
+    snapshot = adapter()['snapshot']
+    a = tmp_path / 'a'
+    a.write_bytes(b'source')
+    before = snapshot([a])
+    a.write_bytes(b'differs')
+    with pytest.raises(ValueError, match='changed.*a'):
+        snapshot([a], expected=before)
+    with pytest.raises(ValueError, match='duplicate'):
+        snapshot([a, a])

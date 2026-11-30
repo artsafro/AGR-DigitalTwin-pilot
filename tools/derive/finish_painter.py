@@ -277,3 +277,80 @@ def observe_facade_materials(owner, face_keys, masks, material_ids, *, min_fract
                          material_id=material_ids[name] if name else None,
                          reason=None if name else 'insufficient_exclusive_support' if count else 'not_visible'))
     return rows
+
+
+def facade_mask_metrics(predicted, reference, roi):
+    """Pixel-level class scores in an explicit ROI; absent denominators yield None."""
+    roi = np.asarray(roi)
+    classes = tuple(reference)
+    if not classes or roi.ndim != 2 or roi.dtype != np.bool_ or not roi.any():
+        raise ValueError("need named classes and a nonempty 2D boolean ROI")
+    actual = _mask_stack(predicted, roi.shape, classes)
+    expected = _mask_stack(reference, roi.shape, classes)
+    scores = {}
+    for name, found, truth in zip(classes, actual, expected, strict=True):
+        tp = int(np.count_nonzero(found & truth & roi))
+        fp = int(np.count_nonzero(found & ~truth & roi))
+        fn = int(np.count_nonzero(~found & truth & roi))
+        scores[name] = dict(tp=tp, fp=fp, fn=fn, precision=tp / (tp + fp) if tp + fp else None,
+                            recall=tp / (tp + fn) if tp + fn else None,
+                            iou=tp / (tp + fp + fn) if tp + fp + fn else None)
+    return scores
+
+
+def load_facade_mask_predictor(dino_dir, sam_dir):
+    """Load local CPU safetensors; caller must pin/verify the two model directories."""
+    from pathlib import Path
+
+    import torch
+    from transformers import (AutoModelForZeroShotObjectDetection, AutoProcessor,
+                              Sam2Model, Sam2Processor)
+
+    paths = tuple(Path(p).resolve(strict=True) for p in (dino_dir, sam_dir))
+    if any(not p.is_dir() or not (p / 'model.safetensors').is_file() for p in paths):
+        raise ValueError('expected two local safetensors model directories')
+    dino_dir, sam_dir = paths
+    load = dict(local_files_only=True, trust_remote_code=False)
+    dino_proc = AutoProcessor.from_pretrained(dino_dir, use_fast=False, **load)
+    dino = AutoModelForZeroShotObjectDetection.from_pretrained(dino_dir, use_safetensors=True, **load).eval()
+    sam_proc = Sam2Processor.from_pretrained(sam_dir, use_fast=False, local_files_only=True)
+    # The pinned SAM 2.1 repo has a video config; Transformers extracts its image model.
+    sam = Sam2Model.from_pretrained(sam_dir, use_safetensors=True, local_files_only=True).eval()
+
+    @torch.inference_mode()
+    def predict(image, prompts, *, threshold=0.25):
+        """Union binary SAM masks independently per class; retain every DINO box and score."""
+        if image.mode != 'RGB' or not prompts or not 0 < threshold < 1:
+            raise ValueError('expected an RGB image, named prompts and a threshold in (0, 1)')
+        height, width = image.height, image.width
+        masks = {name: np.zeros((height, width), dtype=bool) for name in prompts}
+        records = []
+        for name, prompt in prompts.items():
+            inputs = dino_proc(images=image, text=prompt + '.', return_tensors='pt')
+            proposals = dino_proc.post_process_grounded_object_detection(
+                dino(**inputs), inputs.input_ids, threshold=threshold, text_threshold=0.25,
+                target_sizes=[(height, width)])[0]
+            for box, score in zip(proposals['boxes'].tolist(), proposals['scores'].tolist(), strict=True):
+                if not all(map(math.isfinite, (*box, score))) or score <= threshold:
+                    raise ValueError(f'{name}: invalid detector result')
+                x0, y0, x1, y1 = box
+                clipped = [max(x0, 0.0), max(y0, 0.0), min(x1, width), min(y1, height)]
+                status = 'segmented' if clipped[0] < clipped[2] and clipped[1] < clipped[3] else 'outside_or_empty'
+                records.append(dict(label=name, box=box, box_clipped=clipped, score=score, status=status))
+        eligible = [r for r in records if r['status'] == 'segmented']
+        if len(eligible) > 64:
+            raise ValueError('more than 64 boxes in one crop; split the source view explicitly')
+        if eligible:
+            inputs = sam_proc(images=image, input_boxes=[[r['box_clipped'] for r in eligible]], return_tensors='pt')
+            result = sam(pixel_values=inputs.pixel_values, input_boxes=inputs.input_boxes, multimask_output=False)
+            if not torch.isfinite(result.pred_masks).all():
+                raise ValueError('nonfinite SAM logits')
+            segmented = sam_proc.post_process_masks(result.pred_masks, inputs.original_sizes)[0]
+            if tuple(segmented.shape) != (len(eligible), 1, height, width):
+                raise ValueError('SAM masks are not aligned to detector boxes and image size')
+            for row, mask in zip(eligible, segmented[:, 0].numpy(), strict=True):
+                row['mask_pixels'] = int(mask.sum())
+                masks[row['label']] |= mask
+        return masks, records
+
+    return predict
