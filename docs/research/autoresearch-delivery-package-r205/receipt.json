@@ -1,0 +1,827 @@
+{
+ "card": "t_ebe6b7bc",
+ "round": 205,
+ "scope": [
+  "V001",
+  "V002",
+  "V003",
+  "V004",
+  "V005",
+  "V006",
+  "V007"
+ ],
+ "fixtures": {
+  "W": {
+   "zip": "G:/Мой диск/AGR-evidence/1979-moskovsky-sosh1200/outputs/site-npm-v001/0000_MoskovskySosh1200.zip",
+   "zip_sha256": "ca5b21281d4bdec791695c9d28fd4813dff71793de600b5545aa1f92cdcff14d",
+   "byte_rule_fail_images": 7,
+   "official_count_median": 3,
+   "overlay_count_median": 4,
+   "official_wall_s": [
+    69.024,
+    66.882,
+    67.907
+   ],
+   "deterministic_statuses": true,
+   "runs": [
+    {
+     "wall_s": 69.024,
+     "statuses": {
+      "V001": "fail",
+      "V002": "pass",
+      "V003": "fail",
+      "V004": "fail",
+      "V005": "pass",
+      "V006": "not_run",
+      "V007": "absent"
+     },
+     "official_fail": [
+      "V001",
+      "V003",
+      "V004"
+     ],
+     "overlay_fail": [
+      "V001",
+      "V003",
+      "V004",
+      "V006"
+     ],
+     "v006_findings": [
+      [
+       "pass",
+       "embedded textures"
+      ],
+      [
+       "pass",
+       "texture dimensions"
+      ],
+      [
+       "not_run",
+       "UV atlas padding"
+      ]
+     ]
+    },
+    {
+     "wall_s": 66.882,
+     "statuses": {
+      "V001": "fail",
+      "V002": "pass",
+      "V003": "fail",
+      "V004": "fail",
+      "V005": "pass",
+      "V006": "not_run",
+      "V007": "absent"
+     },
+     "official_fail": [
+      "V001",
+      "V003",
+      "V004"
+     ],
+     "overlay_fail": [
+      "V001",
+      "V003",
+      "V004",
+      "V006"
+     ],
+     "v006_findings": [
+      [
+       "pass",
+       "embedded textures"
+      ],
+      [
+       "pass",
+       "texture dimensions"
+      ],
+      [
+       "not_run",
+       "UV atlas padding"
+      ]
+     ]
+    },
+    {
+     "wall_s": 67.907,
+     "statuses": {
+      "V001": "fail",
+      "V002": "pass",
+      "V003": "fail",
+      "V004": "fail",
+      "V005": "pass",
+      "V006": "not_run",
+      "V007": "absent"
+     },
+     "official_fail": [
+      "V001",
+      "V003",
+      "V004"
+     ],
+     "overlay_fail": [
+      "V001",
+      "V003",
+      "V004",
+      "V006"
+     ],
+     "v006_findings": [
+      [
+       "pass",
+       "embedded textures"
+      ],
+      [
+       "pass",
+       "texture dimensions"
+      ],
+      [
+       "not_run",
+       "UV atlas padding"
+      ]
+     ]
+    }
+   ],
+   "extraction": {
+    "0000_MoskovskySosh1200_Ground.fbx": {
+     "extracted": 13,
+     "parity_readback": true,
+     "parity_detail": {
+      "extracted_unique": 13,
+      "readback_packed": [
+       13,
+       13,
+       13
+      ],
+      "readback_deterministic": true
+     },
+     "parity_tex_dir": {
+      "tex_files": 13,
+      "extracted_in_tex": 13,
+      "tex_in_extracted": 13
+     }
+    }
+   }
+  },
+  "A1": {
+   "zip": "G:/Мой диск/AGR-evidence/559-tec26-oks-ac08-pilot-v010/0000_Nku_1.zip",
+   "zip_sha256": "8f0cb8b7e922850eab15198d0bd40cf2ca1e2bfed12e9c4912173b4aef565ab3",
+   "byte_rule_fail_images": 0,
+   "official_count_median": 1,
+   "overlay_count_median": 1,
+   "official_wall_s": [
+    1.702,
+    1.737,
+    1.791
+   ],
+   "deterministic_statuses": true,
+   "runs": [
+    {
+     "wall_s": 1.702,
+     "statuses": {
+      "V001": "fail",
+      "V002": "pass",
+      "V003": "not_run",
+      "V004": "review",
+      "V005": "pass",
+      "V006": "not_run",
+      "V007": "absent"
+     },
+     "official_fail": [
+      "V001"
+     ],
+     "overlay_fail": [
+      "V001"
+     ],
+     "v006_findings": [
+      [
+       "pass",
+       "embedded textures"
+      ],
+      [
+       "pass",
+       "texture dimensions"
+      ],
+      [
+       "not_run",
+       "UV atlas padding"
+      ]
+     ]
+    },
+    {
+     "wall_s": 1.737,
+     "statuses": {
+      "V001": "fail",
+      "V002": "pass",
+      "V003": "not_run",
+      "V004": "review",
+      "V005": "pass",
+      "V006": "not_run",
+      "V007": "absent"
+     },
+     "official_fail": [
+      "V001"
+     ],
+     "overlay_fail": [
+      "V001"
+     ],
+     "v006_findings": [
+      [
+       "pass",
+       "embedded textures"
+      ],
+      [
+       "pass",
+       "texture dimensions"
+      ],
+      [
+       "not_run",
+       "UV atlas padding"
+      ]
+     ]
+    },
+    {
+     "wall_s": 1.791,
+     "statuses": {
+      "V001": "fail",
+      "V002": "pass",
+      "V003": "not_run",
+      "V004": "review",
+      "V005": "pass",
+      "V006": "not_run",
+      "V007": "absent"
+     },
+     "official_fail": [
+      "V001"
+     ],
+     "overlay_fail": [
+      "V001"
+     ],
+     "v006_findings": [
+      [
+       "pass",
+       "embedded textures"
+      ],
+      [
+       "pass",
+       "texture dimensions"
+      ],
+      [
+       "not_run",
+       "UV atlas padding"
+      ]
+     ]
+    }
+   ],
+   "extraction": {
+    "0000_Nku_1_01.fbx": {
+     "extracted": 2,
+     "parity_readback": true,
+     "parity_detail": {
+      "extracted_unique": 2,
+      "readback_packed": [
+       2,
+       2,
+       2
+      ],
+      "readback_deterministic": true
+     }
+    }
+   }
+  },
+  "A2": {
+   "zip": "G:/Мой диск/AGR-evidence/1609-kpp1-package-v004/draft-b25-r1/npm/0000_Kpp_1.zip",
+   "zip_sha256": "0ee309e7a6c5e51b297a38a1b9be255e4e73e986ca353b2b39a1bb6d7e228bfe",
+   "byte_rule_fail_images": 0,
+   "official_count_median": 2,
+   "overlay_count_median": 2,
+   "official_wall_s": [
+    91.45,
+    91.875,
+    92.097
+   ],
+   "deterministic_statuses": true,
+   "runs": [
+    {
+     "wall_s": 91.45,
+     "statuses": {
+      "V001": "not_run",
+      "V002": "pass",
+      "V003": "fail",
+      "V004": "fail",
+      "V005": "pass",
+      "V006": "not_run",
+      "V007": "absent"
+     },
+     "official_fail": [
+      "V003",
+      "V004"
+     ],
+     "overlay_fail": [
+      "V003",
+      "V004"
+     ],
+     "v006_findings": [
+      [
+       "pass",
+       "embedded textures"
+      ],
+      [
+       "pass",
+       "texture dimensions"
+      ],
+      [
+       "not_run",
+       "UV atlas padding"
+      ],
+      [
+       "pass",
+       "embedded textures"
+      ],
+      [
+       "pass",
+       "texture dimensions"
+      ],
+      [
+       "not_run",
+       "UV atlas padding"
+      ]
+     ]
+    },
+    {
+     "wall_s": 91.875,
+     "statuses": {
+      "V001": "not_run",
+      "V002": "pass",
+      "V003": "fail",
+      "V004": "fail",
+      "V005": "pass",
+      "V006": "not_run",
+      "V007": "absent"
+     },
+     "official_fail": [
+      "V003",
+      "V004"
+     ],
+     "overlay_fail": [
+      "V003",
+      "V004"
+     ],
+     "v006_findings": [
+      [
+       "pass",
+       "embedded textures"
+      ],
+      [
+       "pass",
+       "texture dimensions"
+      ],
+      [
+       "not_run",
+       "UV atlas padding"
+      ],
+      [
+       "pass",
+       "embedded textures"
+      ],
+      [
+       "pass",
+       "texture dimensions"
+      ],
+      [
+       "not_run",
+       "UV atlas padding"
+      ]
+     ]
+    },
+    {
+     "wall_s": 92.097,
+     "statuses": {
+      "V001": "not_run",
+      "V002": "pass",
+      "V003": "fail",
+      "V004": "fail",
+      "V005": "pass",
+      "V006": "not_run",
+      "V007": "absent"
+     },
+     "official_fail": [
+      "V003",
+      "V004"
+     ],
+     "overlay_fail": [
+      "V003",
+      "V004"
+     ],
+     "v006_findings": [
+      [
+       "pass",
+       "embedded textures"
+      ],
+      [
+       "pass",
+       "texture dimensions"
+      ],
+      [
+       "not_run",
+       "UV atlas padding"
+      ],
+      [
+       "pass",
+       "embedded textures"
+      ],
+      [
+       "pass",
+       "texture dimensions"
+      ],
+      [
+       "not_run",
+       "UV atlas padding"
+      ]
+     ]
+    }
+   ],
+   "extraction": {
+    "0000_Kpp_1_Ground.fbx": {
+     "extracted": 9,
+     "parity_readback": true,
+     "parity_detail": {
+      "extracted_unique": 9,
+      "readback_packed": [
+       9,
+       9,
+       9
+      ],
+      "readback_deterministic": true
+     }
+    },
+    "0000_Kpp_1_01.fbx": {
+     "extracted": 2,
+     "parity_readback": true,
+     "parity_detail": {
+      "extracted_unique": 2,
+      "readback_packed": [
+       2,
+       2,
+       2
+      ],
+      "readback_deterministic": true
+     }
+    }
+   }
+  },
+  "A3": {
+   "zip": "C:/x/staropetrovskiy-maf-claude/final_2026-11-20/NPM/0205_ProezdStaropetrovskyi_ZU_7_A.zip",
+   "zip_sha256": "5cbf2d884a079c2a497ba52334c00dec00fd53b185cd72e9ec66b40f2b43a46f",
+   "byte_rule_fail_images": 0,
+   "official_count_median": 3,
+   "overlay_count_median": 3,
+   "official_wall_s": [
+    65.366,
+    65.079,
+    65.404
+   ],
+   "deterministic_statuses": true,
+   "runs": [
+    {
+     "wall_s": 65.366,
+     "statuses": {
+      "V001": "fail",
+      "V002": "pass",
+      "V003": "fail",
+      "V004": "fail",
+      "V005": "pass",
+      "V006": "not_run",
+      "V007": "absent"
+     },
+     "official_fail": [
+      "V001",
+      "V003",
+      "V004"
+     ],
+     "overlay_fail": [
+      "V001",
+      "V003",
+      "V004"
+     ],
+     "v006_findings": [
+      [
+       "pass",
+       "embedded textures"
+      ],
+      [
+       "pass",
+       "texture dimensions"
+      ],
+      [
+       "not_run",
+       "UV atlas padding"
+      ]
+     ]
+    },
+    {
+     "wall_s": 65.079,
+     "statuses": {
+      "V001": "fail",
+      "V002": "pass",
+      "V003": "fail",
+      "V004": "fail",
+      "V005": "pass",
+      "V006": "not_run",
+      "V007": "absent"
+     },
+     "official_fail": [
+      "V001",
+      "V003",
+      "V004"
+     ],
+     "overlay_fail": [
+      "V001",
+      "V003",
+      "V004"
+     ],
+     "v006_findings": [
+      [
+       "pass",
+       "embedded textures"
+      ],
+      [
+       "pass",
+       "texture dimensions"
+      ],
+      [
+       "not_run",
+       "UV atlas padding"
+      ]
+     ]
+    },
+    {
+     "wall_s": 65.404,
+     "statuses": {
+      "V001": "fail",
+      "V002": "pass",
+      "V003": "fail",
+      "V004": "fail",
+      "V005": "pass",
+      "V006": "not_run",
+      "V007": "absent"
+     },
+     "official_fail": [
+      "V001",
+      "V003",
+      "V004"
+     ],
+     "overlay_fail": [
+      "V001",
+      "V003",
+      "V004"
+     ],
+     "v006_findings": [
+      [
+       "pass",
+       "embedded textures"
+      ],
+      [
+       "pass",
+       "texture dimensions"
+      ],
+      [
+       "not_run",
+       "UV atlas padding"
+      ]
+     ]
+    }
+   ],
+   "extraction": {
+    "0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx": {
+     "extracted": 27,
+     "parity_readback": true,
+     "parity_detail": {
+      "extracted_unique": 22,
+      "readback_packed": [
+       27,
+       27,
+       27
+      ],
+      "readback_deterministic": true
+     }
+    }
+   }
+  }
+ },
+ "files": {
+  "fix_preliminary.json": "8a8f74f5977ff9e61c84d6dacae1417a633e57abac0d5d2c8564d3523cead56d",
+  "fix_r1.json": "f3ab4368e9f9517e470841b30a8bf47deeff75d0f387ce4ad6ef0b80673a339d",
+  "fix_r2.json": "d9ac54a5cc286309ea10f1e529fec050b3f8b329b804d86bca2cab66fb491b54",
+  "fix_r3.json": "57200a2c311272923d9b76b6ac9c345b36f97c8435b297e9cfb96898df6818fb",
+  "official_A1_r1.json": "abf624946eca2dd3cba3a909d7ca290b4d82d1f66e68d3d0c6a02c1ed4438c6a",
+  "official_A1_r2.json": "1d574e1e2e269e55278c8ed6c2b0d4b8284595424a9c84d597743e721877afb7",
+  "official_A1_r3.json": "3a617a633c8d0a12831bf1d39b8f416418e656246ab015a5e7d8eb4044ac3651",
+  "official_A2_r1.json": "a3c5123ffee77369aa6feca638e82d35deaeb360919442eb7834c2021917824d",
+  "official_A2_r2.json": "22f1f460a4d18d3fcf0e15f25a2ea0acb730b5d289eedbba36e34c5d28b85c2d",
+  "official_A2_r3.json": "c93545cf2fd2ef25785fb30e8386d4f66df197f730ca7396cf5ddb1e30746f51",
+  "official_A3_r1.json": "518e9ce759da40d10205f6e7806cf51d25137fd15eea1e00971e4f0d60604774",
+  "official_A3_r2.json": "7386a8ab9b0e8b20e8d7773fa83841d8b95ed4e980a78c1c0414caadcc76fafd",
+  "official_A3_r3.json": "f62135e26302a953d36a4cbcbf804080dd60e85b265585bf0d1e02d6e84e2265",
+  "official_W_r1.json": "d2a315ba9c82f30f5ca1cee6b2820d934ef2333da8bd814c4c3db53bcd6bfb10",
+  "official_W_r2.json": "8bd153b4dbf5c4f2d825cf97824b5851c332b081c408d55c00507fdf5ec3b06a",
+  "official_W_r3.json": "97dea5a1d92cd3827dde0cb9f060852a6ad538c8ca79f8a00ead4485984ba2d3",
+  "perturb.json": "17692707c05b3016466a48811d6d14fd059ff77ea6338c0a33b62cea54a0e87f",
+  "readback.json": "bd66f9d6f4a8141d427dbcb2cabdb303908fa632555598168733a9084cac5533",
+  "fix_r1.log": "2302599cf5e273956591350d3c2b0e2e68c77843fc6af2ef466850367148f4e9",
+  "fix_r2.log": "aa5664668d4ccd6ec104f88c37f927f8c78ba350aae1d87cf37f27c99891e8bd",
+  "fix_r3.log": "b1caa9da0dae5a02187f53b6a08fec5a45ba968e1c071e49664933e887f7e181",
+  "series.log": "1e8629ebb3fc71dc56b1b7ef48c11ab479834719affb893a9f1095d17a708466"
+ },
+ "fix_W": {
+  "T_MoskovskySosh1200_Ground_d_3.png": {
+   "bytes_in": 4297753,
+   "lossless_bytes": 4168649,
+   "encoding": "palette_dithered",
+   "colours": 187,
+   "rmse": 0.012709,
+   "max_channel_error": 14,
+   "out_bytes": 2064989,
+   "out_sha256": "0750866f06bd888e7d5552393f4d1f38ed72735370e85861c0dbb2a6df833ea4",
+   "out_color_type": 3,
+   "changed_pixel_fraction": 0.9980080127716064,
+   "pixel_identical": false,
+   "out_byte_rule": [
+    [
+     "pass",
+     "NPM atlases"
+    ]
+   ],
+   "pillow_optimize_bytes": 4109535,
+   "distinct_colours": 36650,
+   "deterministic_3": true
+  },
+  "T_MoskovskySosh1200_Ground_d_4.png": {
+   "bytes_in": 5188568,
+   "lossless_bytes": 3580378,
+   "encoding": "palette_exact",
+   "colours": 189,
+   "rmse": 0.0,
+   "max_channel_error": 0,
+   "out_bytes": 2621795,
+   "out_sha256": "93fb330a24d2c12135cfc4d449181c441f4f6eb42d1a3bce73eaaae0ed718c4e",
+   "out_color_type": 3,
+   "changed_pixel_fraction": 0.0,
+   "pixel_identical": true,
+   "out_byte_rule": [
+    [
+     "pass",
+     "NPM atlases"
+    ]
+   ],
+   "pillow_optimize_bytes": 4966850,
+   "distinct_colours": 189,
+   "deterministic_3": true
+  },
+  "T_MoskovskySosh1200_Ground_d_5.png": {
+   "bytes_in": 5141603,
+   "lossless_bytes": 3538068,
+   "encoding": "palette_exact",
+   "colours": 130,
+   "rmse": 0.0,
+   "max_channel_error": 0,
+   "out_bytes": 2605572,
+   "out_sha256": "54f0cfb89eb826a239a13ecc500d319253b9e48e5ab8164fb8628d04f659388e",
+   "out_color_type": 3,
+   "changed_pixel_fraction": 0.0,
+   "pixel_identical": true,
+   "out_byte_rule": [
+    [
+     "pass",
+     "NPM atlases"
+    ]
+   ],
+   "pillow_optimize_bytes": 4909978,
+   "distinct_colours": 130,
+   "deterministic_3": true
+  },
+  "T_MoskovskySosh1200_Ground_d_6.png": {
+   "bytes_in": 5144227,
+   "lossless_bytes": 3537854,
+   "encoding": "palette_exact",
+   "colours": 130,
+   "rmse": 0.0,
+   "max_channel_error": 0,
+   "out_bytes": 2605572,
+   "out_sha256": "4f94a705edacf45e1d3f05ef0452cb504220954795123a5bfccc40d29a405553",
+   "out_color_type": 3,
+   "changed_pixel_fraction": 0.0,
+   "pixel_identical": true,
+   "out_byte_rule": [
+    [
+     "pass",
+     "NPM atlases"
+    ]
+   ],
+   "pillow_optimize_bytes": 4908034,
+   "distinct_colours": 130,
+   "deterministic_3": true
+  },
+  "T_MoskovskySosh1200_Ground_d_7.png": {
+   "bytes_in": 5143432,
+   "lossless_bytes": 3538452,
+   "encoding": "palette_exact",
+   "colours": 130,
+   "rmse": 0.0,
+   "max_channel_error": 0,
+   "out_bytes": 2605572,
+   "out_sha256": "cddff5fc685eeb5a5bff870175c90f6448e62b6958f777d35c33a41e3e35a5f3",
+   "out_color_type": 3,
+   "changed_pixel_fraction": 0.0,
+   "pixel_identical": true,
+   "out_byte_rule": [
+    [
+     "pass",
+     "NPM atlases"
+    ]
+   ],
+   "pillow_optimize_bytes": 4903938,
+   "distinct_colours": 130,
+   "deterministic_3": true
+  },
+  "T_MoskovskySosh1200_Ground_d_8.png": {
+   "bytes_in": 7159501,
+   "lossless_bytes": 4830297,
+   "encoding": "palette_dithered",
+   "colours": 35,
+   "rmse": 0.006405,
+   "max_channel_error": 9,
+   "out_bytes": 1816923,
+   "out_sha256": "c7dd65edb2e1fbdb40304adbc38bb51ce0264373aafc13c5fffa8ade49136869",
+   "out_color_type": 3,
+   "changed_pixel_fraction": 0.8706128597259521,
+   "pixel_identical": false,
+   "out_byte_rule": [
+    [
+     "pass",
+     "NPM atlases"
+    ]
+   ],
+   "pillow_optimize_bytes": 7837189,
+   "distinct_colours": 270,
+   "deterministic_3": true
+  },
+  "T_MoskovskySosh1200_Ground_d_9.png": {
+   "bytes_in": 5465598,
+   "lossless_bytes": 3677253,
+   "encoding": "palette_exact",
+   "colours": 143,
+   "rmse": 0.0,
+   "max_channel_error": 0,
+   "out_bytes": 2697134,
+   "out_sha256": "e12854d49b31cfa56b8b149c634afd0adaeb3ac4424420fdf614601252d52c6c",
+   "out_color_type": 3,
+   "changed_pixel_fraction": 0.0,
+   "pixel_identical": true,
+   "out_byte_rule": [
+    [
+     "pass",
+     "NPM atlases"
+    ]
+   ],
+   "pillow_optimize_bytes": 5223601,
+   "distinct_colours": 143,
+   "deterministic_3": true
+  }
+ },
+ "fix_W_summary": {
+  "images_over_limit": 7,
+  "pixel_identical_fix": 5,
+  "lossy_only": 2
+ },
+ "perturb": {
+  "max_file_bytes": 3145728,
+  "P1_at_limit": {
+   "bytes": 3145728,
+   "findings": [
+    [
+     "pass",
+     "NPM atlases"
+    ]
+   ]
+  },
+  "P2_over_limit": {
+   "bytes": 3145729,
+   "findings": [
+    [
+     "fail",
+     "atlas file size"
+    ]
+   ]
+  },
+  "P4_rgba": {
+   "bytes": 1106466,
+   "findings": [
+    [
+     "fail",
+     "no alpha"
+    ]
+   ]
+  },
+  "P3_accepted_fail_counts": {
+   "A1/0000_Nku_1_01.fbx": 0,
+   "A2/0000_Kpp_1_Ground.fbx": 0,
+   "A2/0000_Kpp_1_01.fbx": 0,
+   "A3/0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx": 0
+  }
+ }
+}

@@ -56,10 +56,81 @@ unfinished series is `inconclusive` with the next command.
 **Forbidden.** Editing any fixture or delivered output; weakening or retuning any validator or tolerance; changing
 production code in this branch; deselecting tests; opening Sokolniki inputs; touching other cards' files.
 
-**Replay.** `uv run --offline --locked python docs/research/autoresearch-delivery-package-r205/run.py C:/x/ar205`
+**Replay.** `uv run --offline --locked python docs/research/autoresearch-delivery-package-r205/run.py C:/x/ar205` (then `--phase fix --run 2` and `--run 3` after renaming the first `fix_r1`; phases skip finished official runs)
 then `... receipt.py C:/x/ar205 docs/research/autoresearch-delivery-package-r205/receipt.json`. Replay limited to
 the pinned Drive + `C:/x/staropetrovskiy-maf-claude` snapshot.
 
 ## Round log
 
-(filled after the series)
+### Итог (по-русски)
+
+Официальная проверка V006 в `validate_package.py --scene` для NPM **не проверяет вес, alpha и битность
+встроенных в FBX PNG**: на Московском диагностическом пакете v001 (7 атласов Ground > 3 МиБ) V006 = `not_run`
+в 3/3 прогонах, хотя тот же продакшн-код `twinqa.png.npm_texture_findings`, применённый к извлечённым байтам,
+даёт ровно 7 отказов «atlas file size». На принятых AC08 v010, KPP1 v004 и Старопетровском v007 правило
+срабатывает на 0 картинках из 2 / 11 / 27. **H205 подтверждена.** Число упавших V001–V007 (медиана 3):
+Московский 3 → 4 с видимым V006, контрольные 1 / 2 / 3 без изменений. Исправление общим шагом
+`tex_core.fix_one` (по умолчанию): 5 из 7 атласов сжимаются точной палитрой без потерь (пиксели идентичны),
+2 (`Ground_d_3`, `Ground_d_8`) — только с потерями (дизеринг, RMSE 0.0127 / 0.0064, изменено 99.8 % / 87.1 %
+пикселей) — это решение Артёма, не агента. Сдвиг вершин 0 м (геометрия не трогалась). Лист приёмки и перепаковка
+FBX **не измерялись**. Изменений в продакшн-коде нет.
+
+### Series (C:/x/ar205, 2026-11-30)
+
+Official CLI, 3 fresh processes per fixture, statuses identical in 3/3 for every fixture:
+
+| id | V001 | V002 | V003 | V004 | V005 | V006 | V007 | official fails | overlay fails | byte-rule fails | wall s (3 runs) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| W Moskovsky v001 | fail | pass | fail | fail | pass | **not_run** | absent | 3 | **4** | 7 / 13 images | 69.0 / 66.9 / 67.9 |
+| A1 AC08 v010 | fail | pass | not_run | review | pass | not_run | absent | 1 | 1 | 0 / 2 | 1.7 / 1.7 / 1.8 |
+| A2 KPP1 v004 | not_run | pass | fail | fail | pass | not_run | absent | 2 | 2 | 0 / 11 | 91.5 / 91.9 / 92.1 |
+| A3 Star v007 | fail | pass | fail | fail | pass | not_run | absent | 3 | 3 | 0 / 27 | 65.4 / 65.1 / 65.4 |
+
+V006 findings on every fixture: `embedded textures` pass, `texture dimensions` pass, `UV atlas padding` not_run;
+no byte/alpha/bit-depth finding exists in the scene path. Counts reproduce #196/#197/#201 (A1 1, A2 2, A3 3).
+
+Parity: stdlib extraction = production readback `packed_sha256` multiset in 3/3 readbacks for all 5 FBX
+(13, 2, 9, 2, 27 images; A3 has 5 duplicate embeds, 22 unique, matched as a multiset); W extraction = the 13
+`_tex/` assembler files (13/13 both ways). Perturbations as frozen: P1 3 145 728 B pass, P2 3 145 729 B
+`atlas file size` fail, P4 RGBA `no alpha` fail, P3 accepted controls 0 fails (exercised: 2/11/27 images).
+
+Fix measurement on the 7 W failures, `tex_core.fix_one` defaults (3 MiB, palette+dither, max_rmse 0.03),
+3/3 identical output SHA-256:
+
+| image | in B | RGB lossless B | encoding | out B | RMSE | max ch. err | changed px | byte rule on output |
+|---|---|---|---|---|---|---|---|---|
+| Ground_d_3 | 4 297 753 | 4 168 649 | palette_dithered | 2 064 989 | 0.012709 | 14 | 99.80 % | pass |
+| Ground_d_4 | 5 188 568 | 3 580 378 | palette_exact | 2 621 795 | 0 | 0 | 0 | pass |
+| Ground_d_5 | 5 141 603 | 3 538 068 | palette_exact | 2 605 572 | 0 | 0 | 0 | pass |
+| Ground_d_6 | 5 144 227 | 3 537 854 | palette_exact | 2 605 572 | 0 | 0 | 0 | pass |
+| Ground_d_7 | 5 143 432 | 3 538 452 | palette_exact | 2 605 572 | 0 | 0 | 0 | pass |
+| Ground_d_8 | 7 159 501 | 4 830 297 | palette_dithered | 1 816 923 | 0.006405 | 9 | 87.06 % | pass |
+| Ground_d_9 | 5 465 598 | 3 677 253 | palette_exact | 2 697 134 | 0 | 0 | 0 | pass |
+
+Pillow `optimize` RGB is no better (4.11–7.84 MB). d_5/d_6/d_7 decode to the same pixels (identical palette
+output). Output is colour type 3 (indexed); our byte rule accepts it, the external SINTEZ/customer reading of
+indexed PNG is **not measured**.
+
+Not measured: acceptance-sheet pixel diff; FBX re-embedding of the fixed PNGs and a fresh package count after
+the fix (predicted W overlay 4 → 3 with all 7 fixed, 4 with lossless-only); SINTEZ/xView; Sokolniki (held out).
+
+### Result
+
+- Hypothesis H205: **confirmed** (V006 misses the known-bad control; rule exercised on accepted controls with 0
+  collateral; parity and perturbations as frozen).
+- Package-fix adoption: **inconclusive** (5/7 lossless, 2/7 need a look decision; no re-embedded package measured).
+- No KEEP of production code (OBSERVE). Review readiness is separate.
+
+### Recommendation (for a normal issue + PR, not applied here)
+
+1. Validator gap (no weakening, a stricter check): in the NPM scene path run `npm_texture_findings` on the
+   readback's packed image bytes (or the extracted PNGs) so V006 fails on > 3 MiB / alpha / not 8-bit embedded
+   atlases. Regression: W must turn V006 `fail` with 7 `atlas file size` findings; A1–A3 must stay without one.
+2. Shared package-fix step `agr` (core = `tex_core.fix_one` lossless-first): apply only pixel-identical results
+   automatically (palette_exact); a lossy result is a question to Artem with RMSE + changed-pixel share and the
+   same-camera sheet. Re-embed into the FBX by re-export from the work scene (not by patching the delivery).
+3. Open question for Artem: is indexed (palette) PNG acceptable in NPM for the customer checker?
+
+Receipt: `docs/research/autoresearch-delivery-package-r205/receipt.json`; evidence
+`G:/Мой диск/AGR-evidence/205-v006-embedded-bytes/` (34 files) `SHA256SUMS.txt`
+`71b40809de9f97489795033b158cb32e8392652f64f66da9fd2eb366c8de7b54`.
