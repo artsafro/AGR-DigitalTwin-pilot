@@ -1,0 +1,16 @@
+Traceback (most recent call last):
+  File "C:\Users\artsafro\agr-pilot\AGR-DigitalTwin\.worktrees\t_545c75fc\docs\research\autoresearch-delivery-package-r208\blender_groundel.py", line 14, in <module>
+    from twinqa.maf_checks import maf_findings  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\artsafro\agr-pilot\AGR-DigitalTwin\.worktrees\t_545c75fc\src\twinqa\maf_checks.py", line 6, in <module>
+    from twinqa.report import Finding
+  File "C:\Users\artsafro\agr-pilot\AGR-DigitalTwin\.worktrees\t_545c75fc\src\twinqa\report.py", line 16, in <module>
+    from twinqa.io import digest
+  File "C:\Users\artsafro\agr-pilot\AGR-DigitalTwin\.worktrees\t_545c75fc\src\twinqa\io.py", line 9, in <module>
+    import yaml
+ModuleNotFoundError: No module named 'yaml'
+
+Error: script failed, file: 'C:\Users\artsafro\agr-pilot\AGR-DigitalTwin\.worktrees\t_545c75fc\docs\research\autoresearch-delivery-package-r208\blender_groundel.py', exiting.
+Blender 5.1.2 (hash ec6e62d40fa9 built 2026-05-19 01:37:34)
+
+Blender quit

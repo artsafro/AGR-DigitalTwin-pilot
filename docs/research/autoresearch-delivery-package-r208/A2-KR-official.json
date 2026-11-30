@@ -1,0 +1,588 @@
+{
+  "profile": "npm",
+  "target": "C:\\Users\\artsafro\\agr-pilot\\AGR-DigitalTwin\\.worktrees\\t_545c75fc\\tmp\\ar208-series\\inputs\\A2-KR\\0000_Kpp_1_Ground.fbx",
+  "target_sha256": "ab7066ef441a0e835b394aed7fdcb9d05c1be4bd3513ecc5ff4128bf333da13c",
+  "source_sha256": "933f6b700c074d0db6b82030fc79d1dbe9db4a0067495ca716e0636acd544222",
+  "source_pdf_verified": true,
+  "passed": false,
+  "exit_code": 1,
+  "machine_stage_counts": {
+    "pass": 3,
+    "fail": 2,
+    "review": 0,
+    "not_run": 3
+  },
+  "manual_reviews_pending": [
+    "V015",
+    "V017"
+  ],
+  "stages": [
+    {
+      "id": "V001",
+      "check": "архив читается; нет битых и посторонних файлов; размер и состав по профилю",
+      "gate": "blocking",
+      "source_pdf_pages": [
+        6,
+        7
+      ],
+      "findings": [],
+      "status": "not_run"
+    },
+    {
+      "id": "V002",
+      "check": "binary FBX 7.4/2014, 1 unit = 1 m, scale 1:1",
+      "gate": "blocking",
+      "source_pdf_pages": [
+        4
+      ],
+      "findings": [
+        {
+          "name": "FBX header",
+          "status": "pass",
+          "observed": "0000_Kpp_1_Ground.fbx: binary FBX version 7400",
+          "expected": "binary FBX 7400 (7.4/2014)",
+          "source_pdf_pages": [
+            4
+          ],
+          "evidence": "0000_Kpp_1_Ground.fbx",
+          "conflicts": [],
+          "measured": null,
+          "threshold": null,
+          "margin": null
+        },
+        {
+          "name": "system units",
+          "status": "pass",
+          "observed": "0000_Kpp_1_Ground.fbx: 1 unit = 100 cm (UnitScaleFactor 100, OriginalUnitScaleFactor 100.0)",
+          "expected": "1 unit = 1 m (UnitScaleFactor 100)",
+          "source_pdf_pages": [
+            4,
+            24
+          ],
+          "evidence": "0000_Kpp_1_Ground.fbx",
+          "conflicts": [],
+          "measured": null,
+          "threshold": null,
+          "margin": null
+        },
+        {
+          "name": "scale 1:1",
+          "status": "pass",
+          "observed": "0000_Kpp_1_Ground.fbx: scale 1 on every mesh",
+          "expected": "local and effective (inherited) scale 1 on every mesh (1:1)",
+          "source_pdf_pages": [
+            4,
+            24
+          ],
+          "evidence": "0000_Kpp_1_Ground.fbx",
+          "conflicts": [],
+          "measured": null,
+          "threshold": null,
+          "margin": null
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "V003",
+      "check": "триангуляция, количество треугольников, типы объектов, отсутствие пустых объектов и недопустимых модификаторов",
+      "gate": "blocking",
+      "source_pdf_pages": [
+        6,
+        7,
+        8
+      ],
+      "findings": [
+        {
+          "name": "triangulated",
+          "status": "pass",
+          "observed": "0000_Kpp_1_Ground.fbx: all triangles",
+          "expected": "triangulated on export",
+          "source_pdf_pages": [
+            7,
+            28
+          ],
+          "evidence": "0000_Kpp_1_Ground.fbx",
+          "conflicts": [],
+          "measured": null,
+          "threshold": null,
+          "margin": null
+        },
+        {
+          "name": "triangle count",
+          "status": "pass",
+          "observed": "0000_Kpp_1_Ground.fbx: 179816",
+          "expected": "<= 180000",
+          "source_pdf_pages": [
+            7,
+            28,
+            29
+          ],
+          "evidence": "0000_Kpp_1_Ground.fbx",
+          "conflicts": [],
+          "measured": 179816,
+          "threshold": 180000,
+          "margin": 0.0010222222222222223
+        },
+        {
+          "name": "ground footprint coverage",
+          "status": "not_run",
+          "observed": "0000_Kpp_1_Ground.fbx: ground_area_m2 missing",
+          "expected": "|top-down area - ground_area_m2| < 0.25 m2",
+          "source_pdf_pages": [
+            28,
+            29
+          ],
+          "evidence": "0000_Kpp_1_Ground.fbx",
+          "conflicts": [],
+          "measured": null,
+          "threshold": null,
+          "margin": null,
+          "data": {
+            "measured_m2": 71546.40843304903,
+            "expected_m2": null,
+            "difference_m2": null
+          }
+        },
+        {
+          "name": "ground footprint hole coverage",
+          "status": "not_run",
+          "observed": "0000_Kpp_1_Ground.fbx: footprint hole reference missing",
+          "expected": "top-down coverage inside the footprint hole < 0.25 m2",
+          "source_pdf_pages": [
+            28,
+            29
+          ],
+          "evidence": "0000_Kpp_1_Ground.fbx",
+          "conflicts": [],
+          "measured": null,
+          "threshold": null,
+          "margin": null,
+          "data": {
+            "hole_coverage_m2": null,
+            "tolerance_m2": 0.25
+          }
+        },
+        {
+          "name": "ground skirt depth",
+          "status": "fail",
+          "observed": "0000_Kpp_1_Ground.fbx: broken face geometry: SM_Kpp_1_Ground",
+          "expected": "perimeter polygons extruded down >= 1 m [GND-03] (reg p.7 §3.4, p.28 §3.7)",
+          "source_pdf_pages": [
+            7,
+            28
+          ],
+          "evidence": "0000_Kpp_1_Ground.fbx",
+          "conflicts": [],
+          "measured": null,
+          "threshold": null,
+          "margin": null
+        },
+        {
+          "name": "Flora triangle share",
+          "status": "review",
+          "observed": "0000_Kpp_1_Ground.fbx: Flora 109327 of share 70000; Ground total 179816 of 180000 (within)",
+          "expected": "Flora <= 70000 project share [D097] (planning target); Ground total <= 180000 (reg p.7 §3.6, V003 triangle count)",
+          "source_pdf_pages": [
+            7
+          ],
+          "evidence": "0000_Kpp_1_Ground.fbx",
+          "conflicts": [],
+          "measured": null,
+          "threshold": null,
+          "margin": null
+        },
+        {
+          "name": "master quads",
+          "status": "not_run",
+          "observed": "quad work FBX not given (--master)",
+          "expected": "quad master; VPM faces <= 4 m [D021]",
+          "source_pdf_pages": [
+            8,
+            29
+          ],
+          "evidence": "DER-03",
+          "conflicts": [],
+          "measured": null,
+          "threshold": null,
+          "margin": null
+        }
+      ],
+      "status": "fail"
+    },
+    {
+      "id": "V004",
+      "check": "дубликаты, изолированные элементы, нулевые рёбра; применённые трансформации",
+      "gate": "blocking",
+      "source_pdf_pages": [
+        7,
+        8
+      ],
+      "findings": [
+        {
+          "name": "applied transforms",
+          "status": "pass",
+          "observed": "0000_Kpp_1_Ground.fbx: rotation 0, scale 1",
+          "expected": "rotation 0, scale 1 after reset",
+          "source_pdf_pages": [
+            8,
+            29,
+            33
+          ],
+          "evidence": "0000_Kpp_1_Ground.fbx",
+          "conflicts": [],
+          "measured": null,
+          "threshold": null,
+          "margin": null
+        },
+        {
+          "name": "topology defects",
+          "status": "fail",
+          "observed": "0000_Kpp_1_Ground.fbx: ['SM_Kpp_1_Flora (duplicates_and_self_intersections=150567)', 'SM_Kpp_1_Ground (duplicates_and_self_intersections=15976)', 'SM_Kpp_1_GroundEl (duplicates_and_self_intersections=63537)']",
+          "expected": "<= 100 duplicates/self-intersections at 0.002 m per mesh; 0 isolated vertices/edges/polygons; 0 zero-length edges",
+          "source_pdf_pages": [
+            8,
+            29
+          ],
+          "evidence": "0000_Kpp_1_Ground.fbx",
+          "conflicts": [],
+          "measured": null,
+          "threshold": null,
+          "margin": null
+        },
+        {
+          "name": "MAF smoothing",
+          "status": "pass",
+          "observed": "0000_Kpp_1_Ground.fbx: no soft edges above 40 deg",
+          "expected": "hard edge / split normals where faces meet above 40 deg",
+          "source_pdf_pages": [
+            8,
+            29
+          ],
+          "evidence": "0000_Kpp_1_Ground.fbx",
+          "conflicts": [],
+          "measured": null,
+          "threshold": null,
+          "margin": null
+        },
+        {
+          "name": "MAF flipped normals",
+          "status": "not_run",
+          "observed": "0000_Kpp_1_Ground.fbx: SM_Kpp_1_GroundEl: 561 orientation undetermined",
+          "expected": "outward faces, consistent winding (single-sided only for NPM Flora)",
+          "source_pdf_pages": [
+            8,
+            29
+          ],
+          "evidence": "0000_Kpp_1_Ground.fbx",
+          "conflicts": [],
+          "measured": null,
+          "threshold": null,
+          "margin": null
+        },
+        {
+          "name": "co-directional clearance",
+          "status": "fail",
+          "observed": "0000_Kpp_1_Ground.fbx: 408164 co-directional overlapping pairs: 406 < 5 mm, 10731 in band, 397027 > 20 mm; distance mm min/median/max 0/18229.6295/356981.4314; histogram {'0-1': 92, '1-5': 314, '5-10': 5621, '10-20': 5110, '20-50': 10478, '50-100': 15251, '100-1000': 21279, '1000+': 350019}; worst: ['SM_Kpp_1_Ground#7932/SM_Kpp_1_Ground#14872 d=0.0 mm', 'SM_Kpp_1_Ground#7959/SM_Kpp_1_Ground#14825 d=0.0 mm', 'SM_Kpp_1_Ground#14872/SM_Kpp_1_Ground#18076 d=0.0 mm', 'SM_Kpp_1_GroundEl#37034/SM_Kpp_1_GroundEl#37339 d=0.0 mm', 'SM_Kpp_1_GroundEl#37035/SM_Kpp_1_GroundEl#37338 d=0.0 mm']",
+          "expected": "co-directional overlapping faces 5-20 mm apart (pairs beyond 20 mm: review)",
+          "source_pdf_pages": [
+            8,
+            29
+          ],
+          "evidence": "0000_Kpp_1_Ground.fbx",
+          "conflicts": [
+            30
+          ],
+          "measured": 356.9814313944393,
+          "threshold": 0.02,
+          "margin": -17848.071569721968
+        },
+        {
+          "name": "unwrapped UV polygons",
+          "status": "review",
+          "observed": "0000_Kpp_1_Ground.fbx: SM_Kpp_1_GroundEl: 29 polygon(s)",
+          "expected": "no polygon with UV collapsed to a point/line or zero 3D area (SINTEZ 4.1.3 recommendation; fix it)",
+          "source_pdf_pages": [
+            8
+          ],
+          "evidence": "sintez_uv 1.6.1",
+          "conflicts": [],
+          "measured": 29,
+          "threshold": 0,
+          "margin": null,
+          "data": {
+            "sintez_req": "4.1.3",
+            "sintez_group": "lp_uv",
+            "sintez_severity": "recommendation",
+            "sintez_version": "1.6.1",
+            "counts": {
+              "SM_Kpp_1_GroundEl": 29
+            },
+            "faces": {
+              "SM_Kpp_1_GroundEl": [
+                25340,
+                25375,
+                25410,
+                25445,
+                25909,
+                25971,
+                26035,
+                26108,
+                26434,
+                26468,
+                26715,
+                27031,
+                27097,
+                27387,
+                27463,
+                27496,
+                27531,
+                27567,
+                27793,
+                28031
+              ]
+            },
+            "per_issue": {
+              "uv_zero": {
+                "SM_Kpp_1_GroundEl": 29
+              },
+              "geo_zero": {}
+            }
+          }
+        },
+        {
+          "name": "duplicate vertices",
+          "status": "pass",
+          "observed": "0000_Kpp_1_Ground.fbx: none",
+          "expected": "0 duplicate vertices at 0.002 m per mesh (SINTEZ 2.3.7: 1..100 recommendation, > 100 error)",
+          "source_pdf_pages": [
+            8
+          ],
+          "evidence": "sintez_uv 1.6.1",
+          "conflicts": [],
+          "measured": 0,
+          "threshold": 0,
+          "margin": null,
+          "data": {
+            "sintez_req": "2.3.7",
+            "sintez_group": "lp_duplicates",
+            "sintez_version": "1.6.1",
+            "recommendation": {},
+            "error": {},
+            "blocked": []
+          }
+        },
+        {
+          "name": "MAF dimensions vs specification",
+          "status": "not_run",
+          "observed": "0000_Kpp_1_Ground.fbx: MAF schedule (maf_sizes) not given to package validation; unmeasured: SM_Kpp_1_GroundEl",
+          "expected": "|bbox - spec| <= 0.1 m per axis on overall dimensions; the 10 cm sink is a translation [D094, D095]",
+          "source_pdf_pages": [
+            4,
+            24
+          ],
+          "evidence": "0000_Kpp_1_Ground.fbx",
+          "conflicts": [],
+          "measured": null,
+          "threshold": null,
+          "margin": null
+        }
+      ],
+      "status": "fail"
+    },
+    {
+      "id": "V005",
+      "check": "только разрешённые шейдеры; карты, слоты и прозрачность по профилю",
+      "gate": "blocking",
+      "source_pdf_pages": [
+        8,
+        9
+      ],
+      "findings": [
+        {
+          "name": "color attributes",
+          "status": "pass",
+          "observed": "0000_Kpp_1_Ground.fbx: 0 color attributes on 3 mesh(es)",
+          "expected": "no color attributes (reg 4.1.1: recommended to remove)",
+          "source_pdf_pages": [],
+          "evidence": "0000_Kpp_1_Ground.fbx",
+          "conflicts": [],
+          "measured": 0,
+          "threshold": 0,
+          "margin": null,
+          "data": {
+            "objects": {}
+          }
+        },
+        {
+          "name": "material assignments",
+          "status": "pass",
+          "observed": "0000_Kpp_1_Ground.fbx: every opaque material has a bound diffuse image",
+          "expected": "each NPM opaque material resolves to its diffuse texture; glass excluded",
+          "source_pdf_pages": [
+            8,
+            9
+          ],
+          "evidence": "0000_Kpp_1_Ground.fbx",
+          "conflicts": [],
+          "measured": null,
+          "threshold": null,
+          "margin": null
+        },
+        {
+          "name": "Flora maps: M_77_05_0009005_117_Flora_1",
+          "status": "pass",
+          "observed": "0000_Kpp_1_Ground.fbx: diffuse + opacity",
+          "expected": "diffuse map + separate opacity map only (reg p.10 §5.13; no alpha in NPM images, reg p.9 §5.5 [D020])",
+          "source_pdf_pages": [
+            9,
+            10
+          ],
+          "evidence": "0000_Kpp_1_Ground.fbx",
+          "conflicts": [],
+          "measured": null,
+          "threshold": null,
+          "margin": null
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "V006",
+      "check": "PNG встроены в FBX; допустимые размеры, <=3 МБ, без alpha, 8 px padding; наборы и имена",
+      "gate": "blocking",
+      "source_pdf_pages": [
+        9,
+        11,
+        12,
+        13
+      ],
+      "findings": [
+        {
+          "name": "embedded textures",
+          "status": "pass",
+          "observed": "0000_Kpp_1_Ground.fbx: all embedded",
+          "expected": "PNG embedded in FBX",
+          "source_pdf_pages": [
+            9
+          ],
+          "evidence": "0000_Kpp_1_Ground.fbx",
+          "conflicts": [],
+          "measured": null,
+          "threshold": null,
+          "margin": null
+        },
+        {
+          "name": "texture dimensions",
+          "status": "pass",
+          "observed": "0000_Kpp_1_Ground.fbx: all measured sides <= 2048 px",
+          "expected": "positive measured NPM image dimensions, each side <= 2048 px; PNG-byte checks separate",
+          "source_pdf_pages": [
+            9
+          ],
+          "evidence": "0000_Kpp_1_Ground.fbx",
+          "conflicts": [],
+          "measured": null,
+          "threshold": null,
+          "margin": null
+        },
+        {
+          "name": "UV atlas padding",
+          "status": "not_run",
+          "observed": "0000_Kpp_1_Ground.fbx: npm_atlas.json not given (--npm-atlas 0000_Kpp_1_Ground.fbx=PATH)",
+          "expected": "every face inside its atlas region, 8 px padding (reg p.9 §5.4)",
+          "source_pdf_pages": [
+            9
+          ],
+          "evidence": "0000_Kpp_1_Ground.fbx",
+          "conflicts": [],
+          "measured": null,
+          "threshold": null,
+          "margin": null
+        }
+      ],
+      "status": "not_run"
+    },
+    {
+      "id": "V012",
+      "check": "имена архива/FBX/mesh/material/texture и сквозная нумерация по соответствующему профилю",
+      "gate": "blocking",
+      "source_pdf_pages": [
+        11,
+        12,
+        13
+      ],
+      "findings": [
+        {
+          "name": "mesh names",
+          "status": "pass",
+          "observed": "0000_Kpp_1_Ground.fbx: 3 name(s) follow the grammar",
+          "expected": "SM_{Address}_Ground|GroundGlass|GroundEl|GroundElGlass|Flora; <= 254 characters, A-Z a-z 0-9 _",
+          "source_pdf_pages": [
+            11,
+            12
+          ],
+          "evidence": "0000_Kpp_1_Ground.fbx",
+          "conflicts": [],
+          "measured": null,
+          "threshold": null,
+          "margin": null
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "V014",
+      "check": "геометрия в московских проектных координатах и высотах; углы соответствуют плану",
+      "gate": "blocking",
+      "source_pdf_pages": [
+        10
+      ],
+      "findings": [],
+      "status": "not_run"
+    },
+    {
+      "id": "V015",
+      "check": "силуэт, этажи, фасады, материалы, оконные типы, первый этаж, крыша, благоустройство совпадают с утверждённым проектом",
+      "gate": "manual_review",
+      "source_pdf_pages": [
+        4,
+        7,
+        8
+      ],
+      "findings": [
+        {
+          "name": "Flora dimensions",
+          "status": "not_run",
+          "observed": "0000_Kpp_1_Ground.fbx: no planting schedule supplied",
+          "expected": "height and crown within 20 % of the schedule [D099]",
+          "source_pdf_pages": [
+            4,
+            24
+          ],
+          "evidence": "0000_Kpp_1_Ground.fbx",
+          "conflicts": [],
+          "measured": null,
+          "threshold": null,
+          "margin": null
+        }
+      ],
+      "status": "not_run"
+    },
+    {
+      "id": "V017",
+      "check": "сверка точки вставки, отметки 0 и геопривязки с утверждённым DWG/СПОЗУ; у ВПМ допуск 0.5 м",
+      "gate": "manual_review",
+      "source_pdf_pages": [
+        10
+      ],
+      "findings": [],
+      "status": "not_run"
+    }
+  ],
+  "notes": [
+    "scene readback: 0000_Kpp_1_Ground.fbx in Blender 5.1.2"
+  ],
+  "standards_sha256": "533991c8de3a319f46f7da08d1d23ccf79dd9e910fa4a376513d46a474d44058",
+  "code_commit": "f012c1e80e06e0ac51eb10bc1fdce90c72984cf7"
+}

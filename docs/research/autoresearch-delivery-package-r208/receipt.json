@@ -1,0 +1,516 @@
+{
+  "harness_sha256": "251be66f9976620096551c097eb36d0915913407fd5c911ab717e06c1024acdb",
+  "head": "6dd9b3be0168726cda99b606ce94f566cbc7e0ce",
+  "operand_sha256": {
+    "C:\\Program Files\\Blender Foundation\\Blender 5.1\\blender.exe": "1e6624af112b3c936f4b038b025ebd2bf00ae72c4b62881a6787166d71c58fa5",
+    "C:\\Users\\artsafro\\agr-pilot\\AGR-DigitalTwin\\.worktrees\\t_545c75fc\\tmp\\ar208-diagnostic-r2\\inputs\\A2-KR\\0000_Kpp_1_Ground.fbx": "ab7066ef441a0e835b394aed7fdcb9d05c1be4bd3513ecc5ff4128bf333da13c",
+    "C:\\Users\\artsafro\\agr-pilot\\AGR-DigitalTwin\\.worktrees\\t_545c75fc\\tmp\\ar208-diagnostic-r2\\inputs\\A2-K\\0000_Kpp_1_Ground.fbx": "ce2b89481c9cbc198dd632538ecc98016fffa9da080d0a7ebd17c118abe03471",
+    "C:\\Users\\artsafro\\agr-pilot\\AGR-DigitalTwin\\.worktrees\\t_545c75fc\\tmp\\ar208-diagnostic-r2\\inputs\\A2-N\\0000_Kpp_1_Ground.fbx": "db579b40746e4f2a4f8a6d601cbf7697d5501e0449ffb75e0d8a0707756ff7e0",
+    "C:\\Users\\artsafro\\agr-pilot\\AGR-DigitalTwin\\.worktrees\\t_545c75fc\\tmp\\ar208-diagnostic-r2\\inputs\\A2-O\\0000_Kpp_1_Ground.fbx": "8006f0a3904d91f4793c7eb0dcbac6e934c16c470b29c994b7ff7c7a66c9c6d4",
+    "C:\\Users\\artsafro\\agr-pilot\\AGR-DigitalTwin\\.worktrees\\t_545c75fc\\tmp\\ar208-diagnostic-r2\\inputs\\S-O\\0205_ProezdStaropetrovskyi_ZU_7_A_Ground.fbx": "bcd9f40cb95937c30d7484adcd86ca5c96a3028de42ca3d2cbfc265d2cef0e52",
+    "C:\\Users\\artsafro\\agr-pilot\\AGR-DigitalTwin\\.worktrees\\t_545c75fc\\tmp\\ar208-diagnostic-r2\\inputs\\W-O\\0000_MoskovskySosh1200_Ground.fbx": "0514cbe9517e4c57c010c6292c65009012c8cb98b9ec3dc7e7a2d4951fe12d7e",
+    "C:\\x\\ar207\\A2\\0000_Kpp_1.zip": "0ee309e7a6c5e51b297a38a1b9be255e4e73e986ca353b2b39a1bb6d7e228bfe",
+    "C:\\x\\ar207\\A2\\KR_0000_Kpp_1.zip": "2c78556ff93218bab852daafe7b5316c8c238ec590c5ce36694dfd1bd96fd1ec",
+    "C:\\x\\ar207\\A2\\K_0000_Kpp_1.zip": "1e91f74157dd96c61407e280093c1575236f3422436a99d46461474fa0f0261d",
+    "C:\\x\\ar207\\A2\\N_0000_Kpp_1.zip": "e3406edbd6117378f043363736dc30a2fe68ff5abd924a64b4004168a633a612",
+    "C:\\x\\ar207\\S\\0205_ProezdStaropetrovskyi_ZU_7_A.zip": "5cbf2d884a079c2a497ba52334c00dec00fd53b185cd72e9ec66b40f2b43a46f",
+    "C:\\x\\ar207\\W\\0000_MoskovskySosh1200.zip": "ca5b21281d4bdec791695c9d28fd4813dff71793de600b5545aa1f92cdcff14d"
+  },
+  "runs": [
+    {
+      "A2-K": {
+        "blender": "5.1.2",
+        "candidate": {
+          "candidates": 0,
+          "components": 4213,
+          "faces": 0,
+          "undetermined_components": 561,
+          "xy_area_m2": 0.0
+        },
+        "delta_from_A2-N": {
+          "changed_winding_faces": 51598,
+          "indexed_positions_equal": true,
+          "position_multiset_equal": true,
+          "unoriented_equal": true
+        },
+        "groundel": "SM_Kpp_1_GroundEl",
+        "indexed_position_sha256": "e2065069de8f16f6e91bd3f73a5b67b4f96638d9e65b15fcca8901f78dd93af6",
+        "maf_findings": {
+          "MAF flipped normals": "fail",
+          "MAF smoothing": "pass"
+        },
+        "n_vertices": 40518,
+        "native": {
+          "components": 4213,
+          "flipped_faces": 50476,
+          "inconsistent_edges": 0,
+          "undetermined_components": 561
+        },
+        "position_sha256": "fb333ab44d85a8f8cca896136c4447cfd2b71dabc62ed5375ed1ba4bbb766e63",
+        "wall_s": 3.704
+      },
+      "A2-KR": {
+        "blender": "5.1.2",
+        "candidate": {
+          "candidates": 0,
+          "components": 4213,
+          "faces": 0,
+          "undetermined_components": 561,
+          "xy_area_m2": 0.0
+        },
+        "delta_from_A2-N": {
+          "changed_winding_faces": 1122,
+          "indexed_positions_equal": true,
+          "position_multiset_equal": true,
+          "unoriented_equal": true
+        },
+        "groundel": "SM_Kpp_1_GroundEl",
+        "indexed_position_sha256": "e2065069de8f16f6e91bd3f73a5b67b4f96638d9e65b15fcca8901f78dd93af6",
+        "maf_findings": {
+          "MAF flipped normals": "not_run",
+          "MAF smoothing": "pass"
+        },
+        "n_vertices": 40518,
+        "native": {
+          "components": 4213,
+          "flipped_faces": 0,
+          "inconsistent_edges": 0,
+          "undetermined_components": 561
+        },
+        "position_sha256": "fb333ab44d85a8f8cca896136c4447cfd2b71dabc62ed5375ed1ba4bbb766e63",
+        "wall_s": 4.804
+      },
+      "A2-N": {
+        "blender": "5.1.2",
+        "candidate": {
+          "candidates": 0,
+          "components": 4213,
+          "faces": 0,
+          "undetermined_components": 561,
+          "xy_area_m2": 0.0
+        },
+        "groundel": "SM_Kpp_1_GroundEl",
+        "indexed_position_sha256": "e2065069de8f16f6e91bd3f73a5b67b4f96638d9e65b15fcca8901f78dd93af6",
+        "maf_findings": {
+          "MAF flipped normals": "not_run",
+          "MAF smoothing": "pass"
+        },
+        "n_vertices": 40518,
+        "native": {
+          "components": 4213,
+          "flipped_faces": 0,
+          "inconsistent_edges": 0,
+          "undetermined_components": 561
+        },
+        "position_sha256": "fb333ab44d85a8f8cca896136c4447cfd2b71dabc62ed5375ed1ba4bbb766e63",
+        "wall_s": 4.471
+      },
+      "A2-O": {
+        "blender": "5.1.2",
+        "candidate": {
+          "candidates": 0,
+          "components": 4213,
+          "faces": 0,
+          "undetermined_components": 561,
+          "xy_area_m2": 0.0
+        },
+        "groundel": "SM_Kpp_1_GroundEl",
+        "indexed_position_sha256": "e2065069de8f16f6e91bd3f73a5b67b4f96638d9e65b15fcca8901f78dd93af6",
+        "maf_findings": {
+          "MAF flipped normals": "not_run",
+          "MAF smoothing": "pass"
+        },
+        "n_vertices": 40518,
+        "native": {
+          "components": 4213,
+          "flipped_faces": 0,
+          "inconsistent_edges": 0,
+          "undetermined_components": 561
+        },
+        "position_sha256": "fb333ab44d85a8f8cca896136c4447cfd2b71dabc62ed5375ed1ba4bbb766e63",
+        "wall_s": 3.879
+      },
+      "S-O": {
+        "blender": "5.1.2",
+        "candidate": {
+          "candidates": 0,
+          "components": 4137,
+          "faces": 0,
+          "undetermined_components": 33,
+          "xy_area_m2": 0.0
+        },
+        "groundel": "SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl",
+        "indexed_position_sha256": "4d700a4f23a027869f7e9fa6be35aa55f3d826fe984a577cee63d57b0dc83567",
+        "maf_findings": {
+          "MAF flipped normals": "fail",
+          "MAF smoothing": "fail"
+        },
+        "n_vertices": 87186,
+        "native": {
+          "components": 4137,
+          "flipped_faces": 6055,
+          "inconsistent_edges": 4,
+          "undetermined_components": 33
+        },
+        "position_sha256": "b0828a617f10ed7afa7f2987ce6faf1079c6f81c26d78799a5609ace4140f70f",
+        "wall_s": 7.99
+      },
+      "W-O": {
+        "blender": "5.1.2",
+        "candidate": {
+          "candidates": 0,
+          "components": 3720,
+          "faces": 0,
+          "undetermined_components": 43,
+          "xy_area_m2": 0.0
+        },
+        "groundel": "SM_MoskovskySosh1200_GroundEl",
+        "indexed_position_sha256": "016aac1f144a147f9d3f2f8e1fa77a529c3bc8cdbdae93064e0d3bca6a5e0e25",
+        "maf_findings": {
+          "MAF flipped normals": "fail",
+          "MAF smoothing": "fail"
+        },
+        "n_vertices": 37795,
+        "native": {
+          "components": 3720,
+          "flipped_faces": 220,
+          "inconsistent_edges": 0,
+          "undetermined_components": 43
+        },
+        "position_sha256": "390fa7143c3e0246a97308a0f9817fde1bba769fa738166910caa2107bde5bd9",
+        "wall_s": 3.89
+      }
+    },
+    {
+      "A2-K": {
+        "blender": "5.1.2",
+        "candidate": {
+          "candidates": 0,
+          "components": 4213,
+          "faces": 0,
+          "undetermined_components": 561,
+          "xy_area_m2": 0.0
+        },
+        "delta_from_A2-N": {
+          "changed_winding_faces": 51598,
+          "indexed_positions_equal": true,
+          "position_multiset_equal": true,
+          "unoriented_equal": true
+        },
+        "groundel": "SM_Kpp_1_GroundEl",
+        "indexed_position_sha256": "e2065069de8f16f6e91bd3f73a5b67b4f96638d9e65b15fcca8901f78dd93af6",
+        "maf_findings": {
+          "MAF flipped normals": "fail",
+          "MAF smoothing": "pass"
+        },
+        "n_vertices": 40518,
+        "native": {
+          "components": 4213,
+          "flipped_faces": 50476,
+          "inconsistent_edges": 0,
+          "undetermined_components": 561
+        },
+        "position_sha256": "fb333ab44d85a8f8cca896136c4447cfd2b71dabc62ed5375ed1ba4bbb766e63",
+        "wall_s": 3.71
+      },
+      "A2-KR": {
+        "blender": "5.1.2",
+        "candidate": {
+          "candidates": 0,
+          "components": 4213,
+          "faces": 0,
+          "undetermined_components": 561,
+          "xy_area_m2": 0.0
+        },
+        "delta_from_A2-N": {
+          "changed_winding_faces": 1122,
+          "indexed_positions_equal": true,
+          "position_multiset_equal": true,
+          "unoriented_equal": true
+        },
+        "groundel": "SM_Kpp_1_GroundEl",
+        "indexed_position_sha256": "e2065069de8f16f6e91bd3f73a5b67b4f96638d9e65b15fcca8901f78dd93af6",
+        "maf_findings": {
+          "MAF flipped normals": "not_run",
+          "MAF smoothing": "pass"
+        },
+        "n_vertices": 40518,
+        "native": {
+          "components": 4213,
+          "flipped_faces": 0,
+          "inconsistent_edges": 0,
+          "undetermined_components": 561
+        },
+        "position_sha256": "fb333ab44d85a8f8cca896136c4447cfd2b71dabc62ed5375ed1ba4bbb766e63",
+        "wall_s": 3.808
+      },
+      "A2-N": {
+        "blender": "5.1.2",
+        "candidate": {
+          "candidates": 0,
+          "components": 4213,
+          "faces": 0,
+          "undetermined_components": 561,
+          "xy_area_m2": 0.0
+        },
+        "groundel": "SM_Kpp_1_GroundEl",
+        "indexed_position_sha256": "e2065069de8f16f6e91bd3f73a5b67b4f96638d9e65b15fcca8901f78dd93af6",
+        "maf_findings": {
+          "MAF flipped normals": "not_run",
+          "MAF smoothing": "pass"
+        },
+        "n_vertices": 40518,
+        "native": {
+          "components": 4213,
+          "flipped_faces": 0,
+          "inconsistent_edges": 0,
+          "undetermined_components": 561
+        },
+        "position_sha256": "fb333ab44d85a8f8cca896136c4447cfd2b71dabc62ed5375ed1ba4bbb766e63",
+        "wall_s": 3.722
+      },
+      "A2-O": {
+        "blender": "5.1.2",
+        "candidate": {
+          "candidates": 0,
+          "components": 4213,
+          "faces": 0,
+          "undetermined_components": 561,
+          "xy_area_m2": 0.0
+        },
+        "groundel": "SM_Kpp_1_GroundEl",
+        "indexed_position_sha256": "e2065069de8f16f6e91bd3f73a5b67b4f96638d9e65b15fcca8901f78dd93af6",
+        "maf_findings": {
+          "MAF flipped normals": "not_run",
+          "MAF smoothing": "pass"
+        },
+        "n_vertices": 40518,
+        "native": {
+          "components": 4213,
+          "flipped_faces": 0,
+          "inconsistent_edges": 0,
+          "undetermined_components": 561
+        },
+        "position_sha256": "fb333ab44d85a8f8cca896136c4447cfd2b71dabc62ed5375ed1ba4bbb766e63",
+        "wall_s": 3.706
+      },
+      "S-O": {
+        "blender": "5.1.2",
+        "candidate": {
+          "candidates": 0,
+          "components": 4137,
+          "faces": 0,
+          "undetermined_components": 33,
+          "xy_area_m2": 0.0
+        },
+        "groundel": "SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl",
+        "indexed_position_sha256": "4d700a4f23a027869f7e9fa6be35aa55f3d826fe984a577cee63d57b0dc83567",
+        "maf_findings": {
+          "MAF flipped normals": "fail",
+          "MAF smoothing": "fail"
+        },
+        "n_vertices": 87186,
+        "native": {
+          "components": 4137,
+          "flipped_faces": 6055,
+          "inconsistent_edges": 4,
+          "undetermined_components": 33
+        },
+        "position_sha256": "b0828a617f10ed7afa7f2987ce6faf1079c6f81c26d78799a5609ace4140f70f",
+        "wall_s": 7.933
+      },
+      "W-O": {
+        "blender": "5.1.2",
+        "candidate": {
+          "candidates": 0,
+          "components": 3720,
+          "faces": 0,
+          "undetermined_components": 43,
+          "xy_area_m2": 0.0
+        },
+        "groundel": "SM_MoskovskySosh1200_GroundEl",
+        "indexed_position_sha256": "016aac1f144a147f9d3f2f8e1fa77a529c3bc8cdbdae93064e0d3bca6a5e0e25",
+        "maf_findings": {
+          "MAF flipped normals": "fail",
+          "MAF smoothing": "fail"
+        },
+        "n_vertices": 37795,
+        "native": {
+          "components": 3720,
+          "flipped_faces": 220,
+          "inconsistent_edges": 0,
+          "undetermined_components": 43
+        },
+        "position_sha256": "390fa7143c3e0246a97308a0f9817fde1bba769fa738166910caa2107bde5bd9",
+        "wall_s": 3.646
+      }
+    },
+    {
+      "A2-K": {
+        "blender": "5.1.2",
+        "candidate": {
+          "candidates": 0,
+          "components": 4213,
+          "faces": 0,
+          "undetermined_components": 561,
+          "xy_area_m2": 0.0
+        },
+        "delta_from_A2-N": {
+          "changed_winding_faces": 51598,
+          "indexed_positions_equal": true,
+          "position_multiset_equal": true,
+          "unoriented_equal": true
+        },
+        "groundel": "SM_Kpp_1_GroundEl",
+        "indexed_position_sha256": "e2065069de8f16f6e91bd3f73a5b67b4f96638d9e65b15fcca8901f78dd93af6",
+        "maf_findings": {
+          "MAF flipped normals": "fail",
+          "MAF smoothing": "pass"
+        },
+        "n_vertices": 40518,
+        "native": {
+          "components": 4213,
+          "flipped_faces": 50476,
+          "inconsistent_edges": 0,
+          "undetermined_components": 561
+        },
+        "position_sha256": "fb333ab44d85a8f8cca896136c4447cfd2b71dabc62ed5375ed1ba4bbb766e63",
+        "wall_s": 4.291
+      },
+      "A2-KR": {
+        "blender": "5.1.2",
+        "candidate": {
+          "candidates": 0,
+          "components": 4213,
+          "faces": 0,
+          "undetermined_components": 561,
+          "xy_area_m2": 0.0
+        },
+        "delta_from_A2-N": {
+          "changed_winding_faces": 1122,
+          "indexed_positions_equal": true,
+          "position_multiset_equal": true,
+          "unoriented_equal": true
+        },
+        "groundel": "SM_Kpp_1_GroundEl",
+        "indexed_position_sha256": "e2065069de8f16f6e91bd3f73a5b67b4f96638d9e65b15fcca8901f78dd93af6",
+        "maf_findings": {
+          "MAF flipped normals": "not_run",
+          "MAF smoothing": "pass"
+        },
+        "n_vertices": 40518,
+        "native": {
+          "components": 4213,
+          "flipped_faces": 0,
+          "inconsistent_edges": 0,
+          "undetermined_components": 561
+        },
+        "position_sha256": "fb333ab44d85a8f8cca896136c4447cfd2b71dabc62ed5375ed1ba4bbb766e63",
+        "wall_s": 3.963
+      },
+      "A2-N": {
+        "blender": "5.1.2",
+        "candidate": {
+          "candidates": 0,
+          "components": 4213,
+          "faces": 0,
+          "undetermined_components": 561,
+          "xy_area_m2": 0.0
+        },
+        "groundel": "SM_Kpp_1_GroundEl",
+        "indexed_position_sha256": "e2065069de8f16f6e91bd3f73a5b67b4f96638d9e65b15fcca8901f78dd93af6",
+        "maf_findings": {
+          "MAF flipped normals": "not_run",
+          "MAF smoothing": "pass"
+        },
+        "n_vertices": 40518,
+        "native": {
+          "components": 4213,
+          "flipped_faces": 0,
+          "inconsistent_edges": 0,
+          "undetermined_components": 561
+        },
+        "position_sha256": "fb333ab44d85a8f8cca896136c4447cfd2b71dabc62ed5375ed1ba4bbb766e63",
+        "wall_s": 3.931
+      },
+      "A2-O": {
+        "blender": "5.1.2",
+        "candidate": {
+          "candidates": 0,
+          "components": 4213,
+          "faces": 0,
+          "undetermined_components": 561,
+          "xy_area_m2": 0.0
+        },
+        "groundel": "SM_Kpp_1_GroundEl",
+        "indexed_position_sha256": "e2065069de8f16f6e91bd3f73a5b67b4f96638d9e65b15fcca8901f78dd93af6",
+        "maf_findings": {
+          "MAF flipped normals": "not_run",
+          "MAF smoothing": "pass"
+        },
+        "n_vertices": 40518,
+        "native": {
+          "components": 4213,
+          "flipped_faces": 0,
+          "inconsistent_edges": 0,
+          "undetermined_components": 561
+        },
+        "position_sha256": "fb333ab44d85a8f8cca896136c4447cfd2b71dabc62ed5375ed1ba4bbb766e63",
+        "wall_s": 3.907
+      },
+      "S-O": {
+        "blender": "5.1.2",
+        "candidate": {
+          "candidates": 0,
+          "components": 4137,
+          "faces": 0,
+          "undetermined_components": 33,
+          "xy_area_m2": 0.0
+        },
+        "groundel": "SM_ProezdStaropetrovskyi_ZU_7_A_GroundEl",
+        "indexed_position_sha256": "4d700a4f23a027869f7e9fa6be35aa55f3d826fe984a577cee63d57b0dc83567",
+        "maf_findings": {
+          "MAF flipped normals": "fail",
+          "MAF smoothing": "fail"
+        },
+        "n_vertices": 87186,
+        "native": {
+          "components": 4137,
+          "flipped_faces": 6055,
+          "inconsistent_edges": 4,
+          "undetermined_components": 33
+        },
+        "position_sha256": "b0828a617f10ed7afa7f2987ce6faf1079c6f81c26d78799a5609ace4140f70f",
+        "wall_s": 8.093
+      },
+      "W-O": {
+        "blender": "5.1.2",
+        "candidate": {
+          "candidates": 0,
+          "components": 3720,
+          "faces": 0,
+          "undetermined_components": 43,
+          "xy_area_m2": 0.0
+        },
+        "groundel": "SM_MoskovskySosh1200_GroundEl",
+        "indexed_position_sha256": "016aac1f144a147f9d3f2f8e1fa77a529c3bc8cdbdae93064e0d3bca6a5e0e25",
+        "maf_findings": {
+          "MAF flipped normals": "fail",
+          "MAF smoothing": "fail"
+        },
+        "n_vertices": 37795,
+        "native": {
+          "components": 3720,
+          "flipped_faces": 220,
+          "inconsistent_edges": 0,
+          "undetermined_components": 43
+        },
+        "position_sha256": "390fa7143c3e0246a97308a0f9817fde1bba769fa738166910caa2107bde5bd9",
+        "wall_s": 4.12
+      }
+    }
+  ],
+  "scope": "GroundEl surface only",
+  "wall_s": 85.034,
+  "worker_sha256": "079ae36ba52336f64ae128dcfe290443283f97ec415b6d0525004e611afe2ea2"
+}

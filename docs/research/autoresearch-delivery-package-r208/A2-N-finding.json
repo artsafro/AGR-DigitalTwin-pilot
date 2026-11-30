@@ -1,0 +1,41 @@
+{
+  "blender": "5.1.2",
+  "candidate": {
+    "candidates": 0,
+    "components": 4213,
+    "faces": 0,
+    "undetermined_components": 561,
+    "xy_area_m2": 0.0
+  },
+  "failed_v001_v007": 2,
+  "fbx_sha256": "db579b40746e4f2a4f8a6d601cbf7697d5501e0449ffb75e0d8a0707756ff7e0",
+  "groundel": "SM_Kpp_1_GroundEl",
+  "indexed_position_sha256": "e2065069de8f16f6e91bd3f73a5b67b4f96638d9e65b15fcca8901f78dd93af6",
+  "maf_findings": {
+    "MAF flipped normals": "not_run",
+    "MAF smoothing": "pass"
+  },
+  "n_vertices": 40518,
+  "native": {
+    "components": 4213,
+    "flipped_faces": 0,
+    "inconsistent_edges": 0,
+    "undetermined_components": 561
+  },
+  "official_exit": 1,
+  "official_sha256": "fe1fd828e590b0890f90311a1b93376e803100764ce4c294755bef0cd9f2abf9",
+  "position_sha256": "fb333ab44d85a8f8cca896136c4447cfd2b71dabc62ed5375ed1ba4bbb766e63",
+  "stages": {
+    "V001": "not_run",
+    "V002": "pass",
+    "V003": "fail",
+    "V004": "fail",
+    "V005": "pass",
+    "V006": "not_run",
+    "V012": "pass",
+    "V014": "not_run",
+    "V015": "not_run",
+    "V017": "not_run"
+  },
+  "validator_head": "f012c1e80e06e0ac51eb10bc1fdce90c72984cf7"
+}

@@ -15,3 +15,26 @@ H208: a zero-cutoff alert for any near-horizontal entirely downward volume-undet
 ### Contingency: mechanism only if the official series stops for budget
 
 Preserve the first official pair and do not retry that timed-out scope within this card. A separately labelled `--diagnostic-only` run may perform three new native imports per same six hash-pinned inputs. Reuse the candidate unchanged. Compute only GroundEl world polygons and corner normals with the production readback conventions and feed the actual surface-facts and MAF finding owners without volume or threshold overrides. This cannot fill any missing official stage measurement. Require the same pair-level acceptance and winding/position parity and a 5-minute cap; use the fresh official N/KR observations as a cross-check for the subset only. Record diagnostic hypothesis and official count-series status separately.
+
+## Round log and recommendation
+
+**H208 refuted; official stage-count series inconclusive on budget.** No production change retained. The proposed `all normals within 5° of downward` alert missed the known winding reversal even though the geometry readback exercised it. Do not ship this orientation heuristic, even as a default warning. No validator or standard was changed.
+
+| Native state (3 independent imports each) | `MAF flipped normals` | Flipped / inconsistent / undetermined | Winding changes vs N | Diagnostic projected area, median [min, max] |
+| --- | --- | --- | --- | --- |
+| KPP1 O, accepted original | `not_run` | 0 / 0 / 561 | not measured | 0 [0, 0] m² |
+| KPP1 N, null export | `not_run` | 0 / 0 / 561 | baseline | 0 [0, 0] m² |
+| KPP1 K, full reversal | `fail` | 50,476 / 0 / 561 | 51,598 | 0 [0, 0] m² |
+| KPP1 KR, partial repair | `not_run` | 0 / 0 / 561 | 1,122 | 0 [0, 0] m² |
+| Moskovsky O, transfer observation | `fail` | 220 / 0 / 43 | not measured | 0 [0, 0] m² |
+| Staropetrovsky O, transfer observation | `fail` | 6,055 / 4 / 33 | not measured | 0 [0, 0] m² |
+
+- All 18 reads agreed on non-timing facts within state. K/KR have the same 40,518 indexed GroundEl positions and the same unoriented polygon multiset as N in all pairs: max GroundEl displacement **0 m**. Winding-change count is the deficit of orientation-sensitive cyclic face signatures after matching unoriented multisets; no vertex-order guess or proximity tolerance was needed. O/W/S are not geometry mutations. No accepted state activated the rule; collateral impact on active accepted shapes is **not measured**. A constructed 0.5 m² horizontal triangle separately gave 0 m² upward and 0.5 m² reversed, so the implementation can fire; it does not establish a real acceptable tolerance.
+- First fresh official single-FBX pair (revision `f012c1e80e06e0ac51eb10bc1fdce90c72984cf7`): V001/V006 `not_run`, V002/V005 `pass`, V003/V004 `fail`, V007 not applicable. Official failed count **2 → 2**, one pair only, no median. N 90.594 s, KR 92.019 s, nine-pair projection 1,643.517 s > 1,200 s. Stopped on budget, not validator failure. The current CLI was not run on whole ZIPs. Historical #207 package medians W/S/A2 3/3/2 are not current measurements.
+- The 85.034 s contingency run (revision `6dd9b3be0168726cda99b606ce94f566cbc7e0ce`) reproduced the official pair's candidate/native facts, positions and MAF verdicts. First scoped attempt at `c468bfb8` failed importing `yaml` in embedded Blender; fixed by running the unchanged finding classifier in the project interpreter and preserving the native arguments. No routine backup of acceptance-sheet pixels was used: acceptance-sheet diff, VPM transfer and Sokolniki **not measured**. #207's 2.0037% culled GroundEl proxy on KR is historical, not an acceptance sheet.
+- **Next shared package-fix design:** start `agr` in report-only mode. Where a separately approved same-geometry reference exists, compare orientation-sensitive face signatures after exact point/multiset parity; report named changed faces, and refuse auto-fix if geometry or reference approval differs. Where no such reference exists, report volume-undetermined components and request a same-camera review rather than infer the desired side. Before any repair is kept, exercise an active accepted control and a real rejected package, then run whole-archive V001–V007 ×3 and the actual sheet comparison. Consider the #207 world-frame Newell smoothing replay separately; it does not resolve KR winding.
+
+## Replay and evidence
+
+- Git prerequisite: #207 object named above, available through `origin/research/autoresearch-standing-207`. Native archives at `C:/x/ar207` (replay limited to the machine with the exact #207 derived K/KR/N ZIPs; hashes in the peer-readable receipt). Originals #207 references are read-only. For the budget stop replay at `f012c1e8`, use the exact no-flag command in the contract and a fresh output root. For the diagnostic series at `6dd9b3be`, use `uv run --offline --locked python docs/research/autoresearch-delivery-package-r208/run.py --diagnostic-only C:/x/ar207 NEW_EMPTY_ROOT`.
+- `receipt.json` SHA-256 `cf2356f3cc3bbe47b0e9f48c59841b9700141c2afafda71b107bf180ab3eb12a`; `A2-{N,KR}-official.json` are the original official reports and `A2-{N,KR}-finding.json` the same-readback observations. No large model or render is checked in.
