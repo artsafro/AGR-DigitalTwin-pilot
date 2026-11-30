@@ -84,8 +84,11 @@ def test_ucx_dump_documentation_distinguishes_baked_probe_from_ordinary_import()
                 for call in ast.walk(tree)
                 if isinstance(call, ast.Call) and ast.unparse(call.func) == "bpy.ops.import_scene.fbx"]
 
+    readback_functions = {node.name: node for node in readback.body if isinstance(node, ast.FunctionDef)}
     assert bake_args(dump) == [True]
-    assert sorted(bake_args(readback), key=lambda flag: flag is not None) == [None, True]
+    assert bake_args(readback_functions["baked_transforms"]) == [True]
+    assert bake_args(readback_functions["structural_readback"]) == [None]
+    assert bake_args(readback_functions["uv_input_readback"]) == [None]
     doc = ast.get_docstring(dump) or ""
     assert "bake_space_transform=True" in doc
     assert "baked probe" in doc and "not its ordinary import" in doc
