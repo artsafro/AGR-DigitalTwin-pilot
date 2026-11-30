@@ -11,3 +11,20 @@ Readiness `2026-11-30_2051`, blocker 3. Continue the official ZIP replay of roun
 **Replay:** `uv run --offline --locked python docs/research/autoresearch-delivery-package-r214/run.py NEW_EMPTY_OUT C:/x/staropetrovskiy-maf-claude`. Stop after three rounds, 720 seconds for measurements, or the first provenance/coverage error. Write progress after each CLI result; incomplete pairs remain inconclusive. Replay is host-limited to the final lineage snapshot and Drive. The separate untouched final is not a geometry or visual benchmark.
 
 **Attempt 1 and pre-retry amendment:** `e2b4856a` produced a text report, not JSON (`JSONDecodeError` before the first paired observation). Retry adds `--profile npm --json`, checks exact emitted revision and target SHA-256, makes the local Star root an explicit operand, and measures Moskovsky first. This does not alter the states, threshold, three-round requirement or hard cap. After the first measured round, stop as `inconclusive` if triple its wall time projects beyond 720 s; report the actual observed rows, not a median.
+
+## Result and recommendation
+
+**H214: inconclusive (budget stop); no KEEP.** At `4c7ad134a008e7ac17436ac90368d0746e7682e2`, seven fresh `agr validate` runs took 437.840 s. Projected 1,313.521 s exceeded 720 s, so runs 2–3 were not started. No three-run median or spread was measured.
+
+| NPM | Clean | Aliased | Restored | Distinct wrong |
+|---|---|---|---|---|
+| Moskovsky v001 | 3 / V005 pass | 3 / pass | 3 / pass | Not exercised |
+| Staropetrovskiy v015 | 3 / V005 pass | 3 / pass | 3 / pass | 3 / pass (recovery refused) |
+
+Both pairs had signed deltas `[0]`, `[0]`; V001/V003/V004 failed, V002 passed, V006 was `not_run`, V007 absent (NPM). Each injected archive changed four bytes of one FBX connection ID, nowhere else in the FBX. Both restored FBXs matched the clean bytes; their ZIP containers were rebuilt. Zero vertices changed, maximum movement 0 m by byte parity. The clean accepted reference was unchanged (`not_exercised` for repair). Original archive hashes were rechecked. VPM, independently rejected deliveries, final package readiness, and acceptance-sheet pixels were not measured.
+
+In the post-hoc Moskovsky import, Blender 5.1.2 produced `..._Flora_d_1.png` at Base Color and `..._Flora_d_1.png.001` at Alpha. Both packed images had SHA-256 `52b295ac51ace66ace9df000f8ba28b5c7278d0ed22508ead3503ce91e11f365`; the clean Alpha digest was `6119a05d3e7175ea40affef0af5bcca377b72e7232c0d7ac3ea85873d5409c6e`. The unchanged V005 classifier compares imported image names, so the duplicated datablock escaped. A separate native control using the same datablock on both sockets made the unchanged classifier fail on both imports. This covers the checker boundary, not a second ZIP round.
+
+Recommend a report-only `agr` packaging preflight first: read raw FBX material-to-texture connections, flag the same source ID at Diffuse and Opacity, and distinguish two different IDs containing the same packed bytes. Emit material and link IDs and do not choose replacement images. The production fix should rebuild only a versioned copy from the package's hash-bound approved opacity binding, and refuse missing/ambiguous references. Before adoption: calibrate on an independently rejected delivery, measure three official pairs and <=0.5% same-camera sheet difference; report correct-reference restore and distinct-wrong refusal separately.
+
+Evidence: `G:/Мой диск/AGR-evidence/214-flora-opacity-recovery/`, `SHA256SUMS.txt` SHA-256 `0ff9a524ff1c6ce6cb1ffeef2217d98de0f90a91236741cacb579c7d5f9931f6` (29 files), `ar214-run2/receipt.json` SHA-256 `c4d733a4ccb7ec436d6adf2393e02a0ba1ea027176773b54bf5040ecfafd37b6`. Use the measured revision and the same replay command above, replacing the final argument with `G:/Мой диск/AGR-evidence/214-flora-opacity-recovery/star` (quoted); the two mirrored inputs were verified against the original hashes. The budget stop is conditional on wall time and remains active on replay. `posthoc/` holds the probe and both socket reports.
