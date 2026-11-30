@@ -108,6 +108,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | agents/review-checklist | [agents/REVIEW_CHECKLIST.md](../agents/REVIEW_CHECKLIST.md) |  |
 | agents/roles | [agents/ROLES.md](../agents/ROLES.md) |  |
 | agents/skeleton-harvest/2026-11-23 | [agents/skeleton-harvest/2026-11-23.md](../agents/skeleton-harvest/2026-11-23.md) |  |
+| agents/skeleton-harvest/2026-11-30 | [agents/skeleton-harvest/2026-11-30.md](../agents/skeleton-harvest/2026-11-30.md) |  |
 | agents/skeleton-template-json | [agents/skeleton.template.json](../agents/skeleton.template.json) |  |
 | agents/skeletons | [agents/SKELETONS.md](../agents/SKELETONS.md) | [agents/SKELETONS-stages.md](../agents/SKELETONS-stages.md) |
 | agents/skeletons-json | [agents/skeletons.json](../agents/skeletons.json) |  |

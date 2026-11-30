@@ -58,6 +58,8 @@ import numpy as np
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import substring, unary_union
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "tools", "methods", "body"))
+from contours import section_segments as section  # noqa: E402  (body core, #2139)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from module_build import capsule_module, load_core, window_entry  # noqa: E402  (stage-2 core adapters, pure)
 
@@ -112,25 +114,6 @@ def _turn(a, b, c):
     """Signed turn at b of the path a -> b -> c, degrees (CCW positive)."""
     t = math.atan2(c[1] - b[1], c[0] - b[0]) - math.atan2(b[1] - a[1], b[0] - a[0])
     return math.degrees((t + math.pi) % (2 * math.pi) - math.pi)
-
-
-def section(tris, z):
-    """Segments where the plane z cuts each triangle (xy)."""
-    segs = []
-    for t in tris:
-        d = t[:, 2] - z
-        if d.min() > 0 or d.max() < 0:
-            continue
-        pts = []
-        for i in range(3):
-            a, b = t[i], t[(i + 1) % 3]
-            da, db = a[2] - z, b[2] - z
-            if (da < 0) != (db < 0) and da != db:
-                u = da / (da - db)
-                pts.append((a[0] + u * (b[0] - a[0]), a[1] + u * (b[1] - a[1])))
-        if len(pts) == 2 and math.dist(*pts) > 1e-4:
-            segs.append(pts)
-    return segs
 
 
 def levels(vals, tol=0.05):

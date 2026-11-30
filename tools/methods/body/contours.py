@@ -30,7 +30,7 @@ from pathlib import Path
 
 import numpy as np
 import shapely
-from shapely.geometry import LineString, Polygon
+from shapely.geometry import LineString, Point, Polygon
 from shapely.geometry.polygon import orient
 
 LEVEL_ROUND_M = 0.05
@@ -101,6 +101,50 @@ def section(v: np.ndarray, t: np.ndarray, z: float) -> list[LineString]:
         if len(pts) == 2 and pts[0] != pts[1]:
             segs.append(LineString(pts))
     return segs
+
+
+def section_segments(tris, z):
+    """Segments where the plane z cuts each triangle (xy) - the Revit-crop plan section of the jobs' body hooks.
+
+    Moved verbatim from jobs/garibaldi22/body-training-1619/hooks/floor_from_dump.py `section` (#2139 harvest): the
+    G22 and POLY63-A hooks call it here. `tris` is an (n, 3, 3) array; a triangle that only touches the plane gives
+    no segment unless two of its edges change sign; cuts shorter than 0.1 mm are dropped.
+    """
+    segs = []
+    for t in tris:
+        d = t[:, 2] - z
+        if d.min() > 0 or d.max() < 0:
+            continue
+        pts = []
+        for i in range(3):
+            a, b = t[i], t[(i + 1) % 3]
+            da, db = a[2] - z, b[2] - z
+            if (da < 0) != (db < 0) and da != db:
+                u = da / (da - db)
+                pts.append((a[0] + u * (b[0] - a[0]), a[1] + u * (b[1] - a[1])))
+        if len(pts) == 2 and math.dist(*pts) > 1e-4:
+            segs.append(pts)
+    return segs
+
+
+def pockets_of(poly, r, min_area=0.05):
+    """Recesses of a plan contour [D341]: closing(poly, r) minus poly -> [(pocket, depth m, mouth length m)].
+
+    Moved verbatim from jobs/garibaldi22/body-training-1619/hooks/envelope_check.py (#2139 harvest); G22
+    `envelope_check` and POLY63-A `pockets_self` call it here. Pockets of area <= min_area are not listed.
+    """
+    closed = poly.buffer(r, join_style="mitre").buffer(-r, join_style="mitre")
+    diff = closed.difference(poly)
+    geoms = [g for g in getattr(diff, "geoms", [diff]) if g.geom_type == "Polygon" and g.area > min_area]
+    out = []
+    for g in geoms:
+        mouth = g.boundary.difference(poly.exterior.buffer(1e-3))  # the open side of the pocket
+        mouth_len = mouth.length
+        # depth = farthest pocket point from the mouth line (from the closed outline)
+        pts = np.array(g.exterior.coords)
+        dep = max(closed.exterior.distance(Point(p)) for p in pts) if mouth_len > 0 else 0.0
+        out.append((g, round(float(dep), 3), round(float(mouth_len), 3)))
+    return out
 
 
 def band_contour(v, t, z0: float, z1: float) -> tuple[list[Polygon], list[float]]:
