@@ -20,15 +20,15 @@ scheme:
     - stages: "sources,zero"
       ru: "Сверить покрытия с легендой, взять границу и ноль из проекта"
       artifact_ru: "Граница, покрытия, отметки и реестр исходников"
-      gate_ru: "Ноль уточнить, если не указан; agr inspect читает манифест, agr zero проверяет OBJ по заданному нулю"
+      gate_ru: "Если граница или ноль не указаны, уточнить; agr inspect читает манифест"
     - stages: "surfaces,quads,textures"
-      ru: "Собрать плоский Ground, назначить UV / UDIM до проекции"
-      artifact_ru: "ground-flat.obj — треугольники с UV, без файлов текстур"
-      gate_ru: "Покрытия сверены с легендой проекта"
+      ru: "Собрать плоский Ground: цель D293 — бесшовные UV до проекции"
+      artifact_ru: "ground-flat.obj — промежуточный меш с UV; сборщик пишет .mtl и diffuse PNG только при materials, атлас НПМ не создаёт"
+      gate_ru: "Сверить покрытия с легендой. Уточнённый меш строится заново; UDIM назначаются независимо по общей таблице. stages.textures не доказывает перенос UV на рельеф или наличие атласа НПМ"
     - stages: "relief,skirt,ucx"
       ru: "Спроецировать Ground, обработать UV юбки; отдельно построить UCX ВПМ"
       artifact_ru: "SM_<site>_Ground.obj и ground-report.json; UCX отдельно (вход FBX / Blend)"
-      gate_ru: "Прямого перехода от OBJ к agr ucx нет в общем маршруте; швы и юбку проверить"
+      gate_ru: "agr zero / dt ground zero проверяет уже спроецированный OBJ по заданному нулю; источник передаётся явно, со spec.zero команда не сверяет. Проверить швы и юбку; прямого перехода от OBJ к agr ucx нет"
     - stages: "placement,npm"
       ru: "Расставить МАФ / Флору и получить НПМ"
       artifact_ru: "Сцены НПМ / ВПМ, engine_report.json и results.json (список excluded с причинами / stopped)"
@@ -92,9 +92,6 @@ stages:
     event_ru: "Граница участка и нулевая отметка: из проекта или агент уточняет"
     actor: agent
     context: heights
-    commands:
-      - "agr zero"
-      - "dt ground zero"
     rules:
       - D279
       - D018
@@ -148,12 +145,14 @@ stages:
       - jobs/VATUTINO-SITE/ground-textures.md
       - jobs/VATUTINO-SITE/ground-v015-texel-contract-checkpoint.md
   - id: relief
-    event_ru: "Рельеф: плоский Ground спроецирован на рельеф"
+    event_ru: "Рельеф: Ground спроецирован на рельеф; проверка Z готового OBJ по заданному нулю"
     actor: agent-dcc
     context: ground
     commands:
       - "agr ground site"
       - "dt ground site"
+      - "agr zero"
+      - "dt ground zero"
     rules:
       - D293
       - D153
@@ -320,7 +319,7 @@ hotspots:
       - jobs/VATUTINO-SITE/ground-material-ids-v015.json
   - id: project-zero
     stage: zero
-    ru: "Граница участка и ноль приходят из проекта (или агент уточняет, D293); agr zero / dt ground zero (tools/ground/project_zero.py → export_z_check) проверяет OBJ по рельефу и заданной отметке, не определяет ноль и не извлекает границу. h_relief = ноль проекта (D279); Силикатный (#1315) — ±0.000 из ПЗУ / ВП_5, система высот КПП1 / ТЭЦ26 — unknown."
+    ru: "Граница участка и ноль приходят из проекта (или агент уточняет, D293). После сборки agr zero / dt ground zero (tools/ground/project_zero.py → export_z_check) проверяет OBJ, уже спроецированный на рельеф (--obj), по заданному нулю (--project-zero-m); источник передаётся через --zero-source. Команда не определяет ноль, не извлекает границу и не сверяет эти аргументы со spec.zero. h_relief = ноль проекта (D279); Силикатный (#1315) — ±0.000 из ПЗУ / ВП_5, система высот КПП1 / ТЭЦ26 — unknown."
     rules:
       - D279
       - D293
@@ -341,7 +340,7 @@ hotspots:
       - tools/ground/build_ground_v015.py
   - id: flat-uv
     stage: textures
-    ru: "ground_site назначает плоским граням UV / UDIM по ID до проекции: плотный индекс занятых покрытий с 1001 независимо от рабочих ID, таблица ground-udim.json / .md (D399, #1898); без блока materials в спецификации — без файлов текстур и атласа НПМ, с ним — .mtl и diffuse PNG из библиотеки, атласа НПМ нет и тогда. Отдельно: опциональный VPM readback поверхности Ground в ground_json_to_fbx.py (#1876) сверяет тайлы по материалам с переданным JSON-эталоном и явным export_meta.json; это не валидация итогового сводного FBX участка (agr validate --scene, V008 в twinqa.scene)."
+    ru: "ground-flat.obj — промежуточный меш: ground_site назначает ему UV / UDIM до проекции. .mtl и diffuse PNG из библиотеки сборщик пишет только при materials; атлас НПМ не создаёт. Уточнённый меш строится заново: UDIM обоим мешам назначаются независимо по общей таблице ground-udim.json / .md, без переноса UV-углов (занятые покрытия с 1001, не номера рабочих ID, D399, #1898). Отчёт stages.textures не доказывает перенос UV на итоговый рельефный меш или наличие атласа НПМ. Отдельно: опциональный VPM readback поверхности Ground в ground_json_to_fbx.py (#1876) сверяет тайлы по материалам с переданным JSON-эталоном и явным export_meta.json; это не валидация итогового сводного FBX участка (agr validate --scene, V008 в twinqa.scene)."
     evidence:
       - src/dt_ai/geometry/ground_site.py
       - tools/ground/build_ground_site.py

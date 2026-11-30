@@ -10,10 +10,10 @@
 <rect x="350" y="100" width="150" height="38.75" rx="8" fill="#fff3bf" stroke="#1e1e1e"/>
 <rect x="310" y="170" width="230" height="110" rx="8" fill="#ffc078" stroke="#1e1e1e"/>
 <line x1="270" y1="233.12" x2="310" y2="225.0" stroke="#1e1e1e" marker-end="url(#arrow)"/>
-<rect x="310" y="582.5" width="230" height="90" rx="8" fill="#a5d8ff" stroke="#1e1e1e"/>
+<rect x="310" y="582.5" width="230" height="90" rx="8" fill="#a5d8ff" stroke="#1e1e1e" stroke-dasharray="6 4"/>
 <rect x="310" y="702.5" width="230" height="60" rx="8" fill="#d0bfff" stroke="#1e1e1e"/>
 <rect x="310" y="782.5" width="230" height="60" rx="8" fill="#e9ecef" stroke="#1e1e1e"/>
-<rect x="310" y="872.5" width="230" height="247.5" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
+<rect x="310" y="872.5" width="230" height="345.0" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
 <rect x="590" y="100" width="210" height="57.5" rx="8" fill="#fff3bf" stroke="#1e1e1e"/>
 <rect x="580" y="170" width="230" height="110" rx="8" fill="#ffc078" stroke="#1e1e1e"/>
 <line x1="540" y1="225.0" x2="580" y2="225.0" stroke="#1e1e1e" marker-end="url(#arrow)"/>
@@ -34,17 +34,17 @@
 <rect x="1120" y="582.5" width="230" height="90" rx="8" fill="#a5d8ff" stroke="#1e1e1e"/>
 <rect x="1120" y="702.5" width="230" height="60" rx="8" fill="#d0bfff" stroke="#1e1e1e"/>
 <rect x="1120" y="782.5" width="230" height="72.5" rx="8" fill="#e9ecef" stroke="#1e1e1e"/>
-<rect x="1120" y="872.5" width="230" height="393.75" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
+<rect x="1120" y="872.5" width="230" height="491.25" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
 <rect x="1400" y="100" width="210" height="57.5" rx="8" fill="#fff3bf" stroke="#1e1e1e"/>
-<rect x="1390" y="170" width="230" height="110" rx="8" fill="#ffc078" stroke="#1e1e1e"/>
-<line x1="1350" y1="233.12" x2="1390" y2="225.0" stroke="#1e1e1e" marker-end="url(#arrow)"/>
-<rect x="1390" y="582.5" width="230" height="90" rx="8" fill="#a5d8ff" stroke="#1e1e1e"/>
+<rect x="1390" y="170" width="230" height="126.25" rx="8" fill="#ffc078" stroke="#1e1e1e"/>
+<line x1="1350" y1="233.12" x2="1390" y2="233.12" stroke="#1e1e1e" marker-end="url(#arrow)"/>
+<rect x="1390" y="582.5" width="230" height="107.5" rx="8" fill="#a5d8ff" stroke="#1e1e1e"/>
 <rect x="1390" y="702.5" width="230" height="60" rx="8" fill="#d0bfff" stroke="#1e1e1e"/>
 <rect x="1390" y="782.5" width="230" height="72.5" rx="8" fill="#e9ecef" stroke="#1e1e1e"/>
 <rect x="1390" y="872.5" width="230" height="150.0" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
 <rect x="1670" y="100" width="210" height="57.5" rx="8" fill="#fff3bf" stroke="#1e1e1e"/>
 <rect x="1660" y="170" width="230" height="110" rx="8" fill="#ffc078" stroke="#1e1e1e"/>
-<line x1="1620" y1="225.0" x2="1660" y2="225.0" stroke="#1e1e1e" marker-end="url(#arrow)"/>
+<line x1="1620" y1="233.12" x2="1660" y2="225.0" stroke="#1e1e1e" marker-end="url(#arrow)"/>
 <rect x="1660" y="582.5" width="230" height="90" rx="8" fill="#a5d8ff" stroke="#1e1e1e"/>
 <rect x="1660" y="702.5" width="230" height="60" rx="8" fill="#d0bfff" stroke="#1e1e1e"/>
 <rect x="1660" y="782.5" width="230" height="72.5" rx="8" fill="#e9ecef" stroke="#1e1e1e"/>
@@ -150,10 +150,8 @@
 <tspan x="425.0" dy="21.25">проекта или агент</tspan>
 <tspan x="425.0" dy="21.25">уточняет</tspan>
 </text>
-<text x="425.0" y="601.25" font-size="14" text-anchor="middle" fill="#1e1e1e">
-<tspan x="425.0" dy="14">Команда:</tspan>
-<tspan x="425.0" dy="17.5">agr zero</tspan>
-<tspan x="425.0" dy="17.5">dt ground zero</tspan>
+<text x="425.0" y="618.75" font-size="14" text-anchor="middle" fill="#1e1e1e">
+<tspan x="425.0" dy="14">Нет команды agr/dt</tspan>
 </text>
 <text x="425.0" y="715.0" font-size="14" text-anchor="middle" fill="#1e1e1e">
 <tspan x="425.0" dy="14">Правила: D279, D018, D135,</tspan>
@@ -166,13 +164,19 @@
 <text x="425.0" y="882.5" font-size="13" text-anchor="middle" fill="#1e1e1e">
 <tspan x="425.0" dy="13">⚠ Граница участка и ноль</tspan>
 <tspan x="425.0" dy="16.25">приходят из проекта (или</tspan>
-<tspan x="425.0" dy="16.25">агент уточняет, D293); agr</tspan>
-<tspan x="425.0" dy="16.25">zero / dt ground zero</tspan>
+<tspan x="425.0" dy="16.25">агент уточняет, D293). После</tspan>
+<tspan x="425.0" dy="16.25">сборки agr zero / dt ground</tspan>
+<tspan x="425.0" dy="16.25">zero</tspan>
 <tspan x="425.0" dy="16.25">(tools/ground/project_zero.py</tspan>
 <tspan x="425.0" dy="16.25">→ export_z_check) проверяет</tspan>
-<tspan x="425.0" dy="16.25">OBJ по рельефу и заданной</tspan>
-<tspan x="425.0" dy="16.25">отметке, не определяет ноль и</tspan>
-<tspan x="425.0" dy="16.25">не извлекает границу.</tspan>
+<tspan x="425.0" dy="16.25">OBJ, уже спроецированный на</tspan>
+<tspan x="425.0" dy="16.25">рельеф (--obj), по заданному</tspan>
+<tspan x="425.0" dy="16.25">нулю (--project-zero-m);</tspan>
+<tspan x="425.0" dy="16.25">источник передаётся через</tspan>
+<tspan x="425.0" dy="16.25">--zero-source. Команда не</tspan>
+<tspan x="425.0" dy="16.25">определяет ноль, не извлекает</tspan>
+<tspan x="425.0" dy="16.25">границу и не сверяет эти</tspan>
+<tspan x="425.0" dy="16.25">аргументы со spec.zero.</tspan>
 <tspan x="425.0" dy="16.25">h_relief = ноль проекта</tspan>
 <tspan x="425.0" dy="16.25">(D279); Силикатный (#1315) —</tspan>
 <tspan x="425.0" dy="16.25">±0.000 из ПЗУ / ВП_5, система</tspan>
@@ -292,21 +296,27 @@
 <tspan x="1235.0" dy="17.5">юбка)</tspan>
 </text>
 <text x="1235.0" y="882.5" font-size="13" text-anchor="middle" fill="#1e1e1e">
-<tspan x="1235.0" dy="13">⚠ ground_site назначает</tspan>
-<tspan x="1235.0" dy="16.25">плоским граням UV / UDIM по</tspan>
-<tspan x="1235.0" dy="16.25">ID до проекции: плотный</tspan>
-<tspan x="1235.0" dy="16.25">индекс занятых покрытий с</tspan>
-<tspan x="1235.0" dy="16.25">1001 независимо от рабочих</tspan>
-<tspan x="1235.0" dy="16.25">ID, таблица ground-udim.json</tspan>
-<tspan x="1235.0" dy="16.25">/ .md (D399, #1898); без</tspan>
-<tspan x="1235.0" dy="16.25">блока materials в</tspan>
-<tspan x="1235.0" dy="16.25">спецификации — без файлов</tspan>
-<tspan x="1235.0" dy="16.25">текстур и атласа НПМ, с ним —</tspan>
-<tspan x="1235.0" dy="16.25">.mtl и diffuse PNG из</tspan>
-<tspan x="1235.0" dy="16.25">библиотеки, атласа НПМ нет и</tspan>
-<tspan x="1235.0" dy="16.25">тогда. Отдельно: опциональный</tspan>
-<tspan x="1235.0" dy="16.25">VPM readback поверхности</tspan>
-<tspan x="1235.0" dy="16.25">Ground в</tspan>
+<tspan x="1235.0" dy="13">⚠ ground-flat.obj —</tspan>
+<tspan x="1235.0" dy="16.25">промежуточный меш:</tspan>
+<tspan x="1235.0" dy="16.25">ground_site назначает ему UV</tspan>
+<tspan x="1235.0" dy="16.25">/ UDIM до проекции. .mtl и</tspan>
+<tspan x="1235.0" dy="16.25">diffuse PNG из библиотеки</tspan>
+<tspan x="1235.0" dy="16.25">сборщик пишет только при</tspan>
+<tspan x="1235.0" dy="16.25">materials; атлас НПМ не</tspan>
+<tspan x="1235.0" dy="16.25">создаёт. Уточнённый меш</tspan>
+<tspan x="1235.0" dy="16.25">строится заново: UDIM обоим</tspan>
+<tspan x="1235.0" dy="16.25">мешам назначаются независимо</tspan>
+<tspan x="1235.0" dy="16.25">по общей таблице</tspan>
+<tspan x="1235.0" dy="16.25">ground-udim.json / .md, без</tspan>
+<tspan x="1235.0" dy="16.25">переноса UV-углов (занятые</tspan>
+<tspan x="1235.0" dy="16.25">покрытия с 1001, не номера</tspan>
+<tspan x="1235.0" dy="16.25">рабочих ID, D399, #1898).</tspan>
+<tspan x="1235.0" dy="16.25">Отчёт stages.textures не</tspan>
+<tspan x="1235.0" dy="16.25">доказывает перенос UV на</tspan>
+<tspan x="1235.0" dy="16.25">итоговый рельефный меш или</tspan>
+<tspan x="1235.0" dy="16.25">наличие атласа НПМ. Отдельно:</tspan>
+<tspan x="1235.0" dy="16.25">опциональный VPM readback</tspan>
+<tspan x="1235.0" dy="16.25">поверхности Ground в</tspan>
 <tspan x="1235.0" dy="16.25">ground_json_to_fbx.py (#1876)</tspan>
 <tspan x="1235.0" dy="16.25">сверяет тайлы по материалам с</tspan>
 <tspan x="1235.0" dy="16.25">переданным JSON-эталоном и</tspan>
@@ -320,15 +330,19 @@
 <tspan x="1505.0" dy="15">Агент: Blender / Max /</tspan>
 <tspan x="1505.0" dy="18.75">AGR Tools</tspan>
 </text>
-<text x="1505.0" y="193.12" font-size="17" text-anchor="middle" fill="#1e1e1e">
-<tspan x="1505.0" dy="17">6. Рельеф: плоский</tspan>
-<tspan x="1505.0" dy="21.25">Ground спроецирован на</tspan>
-<tspan x="1505.0" dy="21.25">рельеф</tspan>
+<text x="1505.0" y="180.0" font-size="17" text-anchor="middle" fill="#1e1e1e">
+<tspan x="1505.0" dy="17">6. Рельеф: Ground</tspan>
+<tspan x="1505.0" dy="21.25">спроецирован на</tspan>
+<tspan x="1505.0" dy="21.25">рельеф; проверка Z</tspan>
+<tspan x="1505.0" dy="21.25">готового OBJ по</tspan>
+<tspan x="1505.0" dy="21.25">заданному нулю</tspan>
 </text>
-<text x="1505.0" y="601.25" font-size="14" text-anchor="middle" fill="#1e1e1e">
+<text x="1505.0" y="592.5" font-size="14" text-anchor="middle" fill="#1e1e1e">
 <tspan x="1505.0" dy="14">Команда:</tspan>
 <tspan x="1505.0" dy="17.5">agr ground site</tspan>
 <tspan x="1505.0" dy="17.5">dt ground site</tspan>
+<tspan x="1505.0" dy="17.5">agr zero</tspan>
+<tspan x="1505.0" dy="17.5">dt ground zero</tspan>
 </text>
 <text x="1505.0" y="723.75" font-size="14" text-anchor="middle" fill="#1e1e1e">
 <tspan x="1505.0" dy="14">Правила: D293, D153, D154</tspan>

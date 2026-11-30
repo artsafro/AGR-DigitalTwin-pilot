@@ -2,7 +2,7 @@
 
 Сгенерировано route_map.py из тех же YAML, что короткая схема; не редактировать вручную.
 
-Редакция YAML SHA-256: `886cda661da3b4688e288ac5e5a30c63f3d135237f83119d9078de319095e6a5`.
+Редакция YAML SHA-256: `7e773fe5a440f9813d896e925c82ae9f01bd5442593b1113cdc8e4e59ef47b9f`.
 
 Ревизия исходников: КПП1: sources.json — состав исходников фиксируется путями и SHA-256 (кроме RVT); build manifest отказывает при смешении ревизий одного источника (#1592), ревизию альбома сверяем вручную (D274).
 
@@ -136,7 +136,7 @@
 
 - jobs/KPP1/REPORT.md — отчёт сборки, не акт сдачи: строки 5–6 сами отделяют приёмку производственного цикла от сдачи пакета; записи передачи в репозитории пока нет: [`jobs/KPP1/REPORT.md`](../../jobs/KPP1/REPORT.md)
 - Агент выбирает Blender / Max / AGR Tools на каждом шаге и пишет почему одной строкой; инструмент не назначен всему маршруту. D312: мастер — квады где возможно; неизбежные треугольники считаем по объекту и доле граней, n-gon >4 запрещён до триангуляции экспорта<br>D293(1): решено человеком, машиной не проверено: [`docs/domain/areas/body.md`](../../docs/domain/areas/body.md)
-- 4096 tile: сторона квада 3.8–4 m; UV-острова могут перекрываться / stack (Артём 2026-11-15, #1380 comment-6893094521); это не универсальный лимит НПМ ОКС: [`docs/architecture/report-1359.md`](../../docs/architecture/report-1359.md)
+- ВПМ: сторона квада 3.8–4 м для тайла 4096; тайловые UV-острова можно накладывать (stack); это не универсальный лимит НПМ ОКС: [`docs/architecture/report-1359.md`](../../docs/architecture/report-1359.md)
 - Только если в задании есть участок (D293): плоский Ground → ID/текстуры → проекция на рельеф → поправка текстур + юбка → UCX только ВПМ → МАФ/Flora → НПМ на атласе до экспорта. МАФ-ограды/навесы без UCX; не попавшие на поверхность объекты удаляем с записью причины: [`docs/architecture/ground-route.events.yaml`](../../docs/architecture/ground-route.events.yaml); [`docs/architecture/maf-route.events.yaml`](../../docs/architecture/maf-route.events.yaml)
 - Запуск Blender (#1378): канон — run_blender; известный обход на стадии npm: [`src/dt_ai/core/blender_runner.py`](../../src/dt_ai/core/blender_runner.py); [`docs/architecture/contexts.yaml`](../../docs/architecture/contexts.yaml)
 - dt derive npm запускает Blender без run_blender; переход на общий запуск — открытая задача #1663<br>Открыто: [`src/dt_ai/cli/shared_tools.py`](../../src/dt_ai/cli/shared_tools.py)

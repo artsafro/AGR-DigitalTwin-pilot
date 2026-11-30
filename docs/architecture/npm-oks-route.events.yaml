@@ -300,9 +300,10 @@ hotspots:
       - docs/domain/areas/body.md
   - id: tile-scale
     stage: uv
-    ru: "4096 tile: сторона квада 3.8–4 m; UV-острова могут перекрываться / stack (Артём 2026-11-15, #1380 comment-6893094521); это не универсальный лимит НПМ ОКС"
+    ru: "ВПМ: сторона квада 3.8–4 м для тайла 4096; тайловые UV-острова можно накладывать (stack); это не универсальный лимит НПМ ОКС"
     rules:
-      - D021
+      - D320
+      - D400
     evidence:
       - docs/architecture/report-1359.md
   - id: site-interface
