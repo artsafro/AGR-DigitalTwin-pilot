@@ -179,7 +179,9 @@ CODEX = {"ucx-codex-02-garibaldi-k2", "ucx-codex-10-polyani", "ucx-codex-06-geo0
          "ucx-codex-07-geo004-arch", "ucx-codex-08-geo004-round"}
 
 
-def test_codex_ucx_etalons_in_bank():
+def test_codex_ucx_etalons_in_bank(monkeypatch):
+    # The trainer script imports its sibling user_proxy as a top-level module.
+    monkeypatch.syspath_prepend(str(ROOT / "tools/trainer"))
     from tools.trainer import trainer as T
 
     bank = json.loads((ROOT / "docs/trainer/etalons.json").read_text(encoding="utf-8"))
