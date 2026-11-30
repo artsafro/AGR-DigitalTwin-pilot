@@ -66,6 +66,20 @@ Forbidden: changing any validator, tolerance, limit or standard; writing to
 fixtures; counting `not_run`/`review` as pass; Max/SINTEZ/xView; Sokolniki
 (#2001 open); fabricated sidecars.
 
+### Budget amendment (committed after the budget stop, before resuming)
+
+The frozen series hit its stop at ~26 min: Star NPM finished 3/3 (official
+67–77 s, split pairs ≈ 210 s), but the first Star VPM official run took
+678.6 s (147 PNG texture checks), so 3× it plus the splits could not fit the
+remaining 34 min. Per the stop rule the original series is **inconclusive
+(budget)** for VPM and AC08; the killed VPM r2 partial is kept in
+`C:/x/ar201/killed/` and not scored. Resumed measurement, frozen now from the
+measured pair: `series_resume.sh` runs, unchanged, VPM official r2–r3 +
+topo + 3 decompose + 3 clearance, then the AC08 block; budget 60 min wall
+from its start (forecast 2 × 680 + ≈ 1 100 s ≈ 41 min); same stop rules,
+criteria, fixtures and outcome labels — nothing else changes. A second budget
+stop leaves VPM `inconclusive` with the exact command recorded.
+
 Replay: `bash docs/research/autoresearch-delivery-package-r201/series.sh`
 (paths inside), then `python
 docs/research/autoresearch-delivery-package-r201/receipt.py C:/x/ar201 <out>`.
