@@ -60,6 +60,37 @@ def test_independent_judges_accepted(judge, builder):
     J.check_independent(judge, builder)
 
 
+# --- review r1 P1-1: the CLI that runs is derived from the judge's family, not its label -------------------
+def _cli_spy(monkeypatch, seen):
+    def run(cmd, cwd=None, input=None, **kw):
+        seen.append(cmd[0])
+        return subprocess.CompletedProcess(cmd, 0, stdout='{"verdict":"Match","score":8}', stderr="")
+    monkeypatch.setattr(J.shutil, "which", lambda n: n)
+    monkeypatch.setattr(J.subprocess, "run", run)
+
+
+@pytest.mark.parametrize("judge,builder,cli", [("claude-opus", "gpt-5", "claude"), ("sonnet", "o3", "claude"),
+                                               ("gpt-6.1-sol", "claude-opus-5-5", "codex")])
+def test_runner_follows_judge_family(imgs, tmp_path, monkeypatch, judge, builder, cli):
+    seen = []
+    _cli_spy(monkeypatch, seen)
+    jl = J.reference_jobs([{"id": "a", "reference": imgs["ref"], "candidate": imgs["acc"]}], judge, builder)
+    J.run(jl, tmp_path / "calls", tmp_path / "scratch", workers=1)
+    assert seen == [cli, cli] and J.model_family(builder) != J.model_family(cli)
+
+
+@pytest.mark.parametrize("judge,builder", [("gemini", "codex"), ("gemini-3", "claude-opus")])
+def test_judge_without_runner_refused_before_any_call(imgs, tmp_path, monkeypatch, judge, builder):
+    monkeypatch.setattr(J.subprocess, "run", lambda *a, **k: pytest.fail("judge called"))
+    with pytest.raises(J.JudgeError, match="no runner.*google"):
+        J.reference_jobs([{"id": "a", "reference": imgs["ref"], "candidate": imgs["acc"]}], judge, builder)
+    job = {"id": "j1", "pair": "a", "judge": judge, "question": "reference", "order": "AB",
+           "imgs": [imgs["ref"], imgs["acc"]]}
+    with pytest.raises(J.JudgeError, match="no runner.*google"):
+        J.run_call(job, tmp_path / "calls", tmp_path / "scratch")
+    assert not (tmp_path / "calls").exists() or not any((tmp_path / "calls").iterdir())
+
+
 # --- order swap and <= 2 images -----------------------------------------------------------------------------
 def test_swap_jobs_have_two_images_in_both_orders(imgs):
     jl = J.reference_jobs([{"id": "a", "reference": imgs["ref"], "candidate": imgs["acc"]}], "codex", "claude")

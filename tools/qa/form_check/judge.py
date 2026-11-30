@@ -88,8 +88,21 @@ def model_family(name):
     raise JudgeError(f"unknown model {name!r}: cannot tell its family")
 
 
+_RUNNERS = {"anthropic": "claude", "openai": "codex"}   # family -> the CLI run_call can start
+
+
+def runner_for(judge):
+    """CLI that judges for this model, derived from its family (never from the bare label); a family with
+    no runner is an error, not a silent fallback to another CLI (review r1 P1-1)."""
+    fam = model_family(judge)
+    if fam not in _RUNNERS:
+        raise JudgeError(f"judge {judge!r}: no runner for the {fam} family (have {sorted(_RUNNERS)})")
+    return _RUNNERS[fam]
+
+
 def check_independent(judge, builder):
-    """The judge must be a different model family than the one that built the candidate."""
+    """The judge must be a different model family than the one that built the candidate, and runnable."""
+    runner_for(judge)
     if not builder:
         raise JudgeError("builder model unknown: a judge cannot be proven independent")
     if model_family(judge) == model_family(builder):
@@ -220,6 +233,7 @@ def run_call(job, calls_dir, scratch_dir, timeout=420):
     calls_dir, scratch_dir = Path(calls_dir), Path(scratch_dir)
     if len(job["imgs"]) > MAX_IMAGES_PER_CALL:
         raise JudgeError(f"{len(job['imgs'])} images in one call; the protocol allows {MAX_IMAGES_PER_CALL}")
+    cli = runner_for(job["judge"])
     out = calls_dir / f"{job['id']}.json"
     if out.exists():
         return json.loads(out.read_text(encoding="utf-8"))
@@ -231,7 +245,7 @@ def run_call(job, calls_dir, scratch_dir, timeout=420):
         prompt = reference_prompt(*(("X.png", "Y.png") if job["order"] == "AB" else ("Y.png", "X.png")))
     else:
         prompt = QUESTIONS[job["question"]][0]()
-    if job["judge"] == "claude":
+    if cli == "claude":
         cmd = [shutil.which("claude"), "-p", prompt, "--allowedTools", "Read", "--no-session-persistence",
                "--strict-mcp-config"]
         stdin, inp = subprocess.DEVNULL, None
