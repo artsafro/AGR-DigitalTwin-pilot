@@ -410,6 +410,185 @@ def test_cmd_run_does_not_use_git_worktree():
     assert '"worktree", "add"' not in src and "practice_tree(ROOT" in src
 
 
+def test_practice_archive_drains_pipe_after_tar_end_marker(tmp_path, monkeypatch):
+    import tarfile
+
+    source = tmp_path / "source.txt"
+    source.write_bytes(b"synthetic builder file")
+    archive = tmp_path / "fixture.tar"
+    with tarfile.open(archive, "w") as tar:
+        tar.add(source, arcname="source.txt")
+
+    def popen(argv, **kwargs):
+        assert "archive" in argv
+        child = subprocess.Popen([sys.executable, "-c", "import sys; from pathlib import Path; "
+                                  "sys.stdout.buffer.write(Path(sys.argv[1]).read_bytes() + bytes(262144))",
+                                  str(archive)], **kwargs)
+        native_wait = child.wait
+
+        def bounded_wait(timeout: float | None = None) -> int:
+            try:
+                return native_wait(timeout=4 if timeout is None else timeout)
+            except subprocess.TimeoutExpired:
+                child.kill()
+                native_wait(timeout=4)
+                raise AssertionError("archive producer blocked on unread tar padding") from None
+
+        child.wait = bounded_wait
+        return child
+
+    monkeypatch.setattr(T, "subprocess", SimpleNamespace(Popen=popen, PIPE=subprocess.PIPE, run=subprocess.run))
+    builder = tmp_path / "wt"
+    assert T.practice_tree(tmp_path, "HEAD", builder, _E) == []
+    assert (builder / "source.txt").read_bytes() == source.read_bytes()
+
+
+def test_g22_practice_lists_verified_finish_reference(tmp_path):
+    task = T.etalon(T.load_bank(), "g22-k2-stage1")
+    text = T.task_text(task, tmp_path / "inputs", tmp_path / "built", proxy=tmp_path / "proxy")
+    supplement = next((s for s in task["sources"] if s["path"].endswith("g22_k2_finish_zones.json")), None)
+    assert supplement is not None, "G22 must supply the missing facade finish zones"
+    source = Path(supplement["path"])
+    assert supplement["sha256"] == "aad6961a0eec679ca2c355f86122b890b09a42fd10e387f72933e3d2b7195cc8"
+    assert f"{source.name}  sha256 {supplement['sha256']}" in text
+    assert "nine typical floors" in text and "5.30 to 32.30 m" in text
+    assert "Exclude the non-typical base and top" in text
+    assert "gate1=practice-self" in text and "bm12=practice-self" in text
+    assert T.proxy_pack(task)["answers"] == []
+
+
+
+def test_practice_provisions_locked_python_in_builder(tmp_path, monkeypatch):
+    import shutil
+
+    uv = shutil.which("uv")
+    if uv is None:
+        pytest.skip("uv is required for the native runtime probe")
+    wt = tmp_path / "new builder"
+    wt.mkdir()
+    (wt / "pyproject.toml").write_text(
+        '[project]\nname = "synthetic-builder"\nversion = "0.0.1"\nrequires-python = ">=3.12"\n', encoding="utf-8"
+    )
+    parent_env = tmp_path / "must not be used"
+    monkeypatch.setenv("UV_PROJECT_ENVIRONMENT", str(parent_env))
+    monkeypatch.setenv("UV_PYTHON", str(parent_env / "bad-python"))
+    with pytest.raises(T.TrainerError, match="locked.*uv.lock"):
+        T.prepare_practice_python(wt)
+    assert not parent_env.exists()
+    assert not (wt / ".venv").exists()
+    subprocess.run(["uv", "lock", "--offline", "--python", sys.executable], cwd=wt, check=True)
+    py = T.prepare_practice_python(wt)
+    probe = subprocess.run([str(py), "-I", "-c", "import sys; print(sys.prefix)"], cwd=wt,
+                           text=True, capture_output=True, check=True)
+    assert Path(probe.stdout.strip()).resolve() == (wt / ".venv").resolve()
+    assert not parent_env.exists()
+
+
+def test_practice_runtime_is_not_committed_as_overlay(tmp_path, monkeypatch):
+    src = _repo(tmp_path, {"docs/agents/skeletons.json": '{"cells": {}}'})
+    _git(src, "-c", "user.name=test", "-c", "user.email=t@t", "commit", "-qm", "fixture")
+    monkeypatch.setattr(T, "ROOT", src)
+    monkeypatch.setattr(T, "_windows_profile", lambda: None)
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "no-auth"))
+    variant = tmp_path / "variant"
+    variant.mkdir()
+    (variant / "AGENTS.md").write_text("Synthetic overlay instructions.\n", encoding="utf-8")
+
+    def prepare(wt):
+        (wt / ".venv").mkdir()
+        (wt / ".venv" / "sentinel").touch()
+
+    monkeypatch.setattr(T, "prepare_practice_python", prepare)
+    real_run = subprocess.run
+
+    def run(cmd, **kwargs):
+        if len(cmd) > 1 and cmd[1] == "exec":
+            return subprocess.CompletedProcess(cmd, 0)
+        return real_run(cmd, **kwargs)
+
+    monkeypatch.setattr(T.subprocess, "run", run)
+    monkeypatch.setattr(T, "_run_windows_codex", lambda cmd, **kwargs: run(cmd, **kwargs).returncode)
+    entry = {**_E, "id": "synthetic", "practice_ready": True, "scenario": "fixture", "sources": [],
+             "task": "Synthetic runtime probe.", "prepare_python": True}
+    out = tmp_path / "run"
+    args = SimpleNamespace(etalon="synthetic", lane="codex", out=out, head="HEAD", dry_run=False,
+                           timeout_s=30, overlay=variant)
+    assert T.cmd_run(args, {"etalons": [entry]}) == 0
+    assert (out / "wt/.venv/sentinel").exists()
+    tracked = subprocess.check_output(["git", "ls-files"], cwd=out / "wt", text=True).splitlines()
+    assert "AGENTS.md" in tracked
+    assert ".venv/sentinel" not in tracked
+
+
+def test_practice_child_uses_run_local_temp(tmp_path, monkeypatch):
+    import os
+
+    src = _repo(tmp_path, {"docs/agents/skeletons.json": '{"cells": {}}'})
+    _git(src, "-c", "user.name=test", "-c", "user.email=t@t", "commit", "-qm", "fixture")
+    monkeypatch.setattr(T, "ROOT", src)
+    monkeypatch.setattr(T, "_windows_profile", lambda: None)
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "no-auth"))
+    inherited = tmp_path / "outside temp"
+    inherited.mkdir()
+    keys = ("TMP", "TEMP", "TMPDIR")
+    for key in keys:
+        monkeypatch.setenv(key, str(inherited))
+
+    probe = """
+import os, sys, tempfile
+from pathlib import Path
+expected = Path(sys.argv[1])
+assert {os.environ[k] for k in ('TMP', 'TEMP', 'TMPDIR')} == {str(expected)}, os.environ['TMP']
+assert Path(tempfile.gettempdir()) == expected
+with tempfile.TemporaryDirectory() as path:
+    child = Path(path)
+    assert child.parent == expected
+    (child / 'marker').write_bytes(b'written')
+    assert (child / 'marker').read_bytes() == b'written'
+assert not child.exists()
+assert os.environ['AGR_PRACTICE_TMP'] == str(expected)
+if expected.parent.name == 'run with spaces':
+    (expected / 'agr-scratch-config-denied').mkdir()
+    (expected / 'twinqa').mkdir()  # logs are not managed temporary workspaces
+"""
+    real_run = subprocess.run
+
+    def run(cmd, **kwargs):
+        if len(cmd) > 1 and cmd[1] == "exec":
+            expected = str(Path(cmd[cmd.index("--add-dir") + 1]) / "tmp")
+            grandchild = repr([sys.executable, "-I", "-c", probe, expected])
+            return real_run([sys.executable, "-I", "-c",
+                             f"import subprocess; subprocess.run({grandchild}, check=True)"], **kwargs)
+        return real_run(cmd, **kwargs)
+
+    monkeypatch.setattr(T.subprocess, "run", run)
+    monkeypatch.setattr(T, "_run_windows_codex",
+                        lambda cmd, **kwargs: run(cmd, text=True, encoding="utf-8", **kwargs).returncode)
+    entry = {**_E, "id": "synthetic", "practice_ready": True, "scenario": "fixture", "sources": [],
+             "task": "Synthetic temp inheritance probe."}
+    bank = {"etalons": [entry]}
+    args = SimpleNamespace(etalon="synthetic", lane="codex", head="HEAD", dry_run=False, timeout_s=30)
+    for name in ("run with spaces", "independent run"):
+        args.out = tmp_path / name
+        assert T.cmd_run(args, bank) == 0
+        stderr = (args.out / "stderr.txt").read_text(encoding="utf-8")
+        receipt = json.loads((args.out / "run.json").read_bytes())
+        assert receipt["exit"] == 0, stderr
+        expected = ["tmp/agr-scratch-config-denied"] if name == "run with spaces" else []
+        assert receipt["leftover_temp_paths"] == expected
+    assert {os.environ[k] for k in keys} == {str(inherited)}
+    assert not list(inherited.iterdir())
+
+    args.out = tmp_path / "existing run"
+    args.out.mkdir()
+    marker = args.out / "marker"
+    marker.write_bytes(b"unchanged")
+    with pytest.raises(T.TrainerError, match="NEW folder"):
+        T.cmd_run(args, bank)
+    assert list(args.out.iterdir()) == [marker]
+    assert marker.read_bytes() == b"unchanged"
+
+
 def test_practice_child_discovers_only_repository_skills(tmp_path, monkeypatch):
     """Synthetic child observes the discovery roots, not the parent's env or argv alone."""
     skill = ".agents/skills/repo-skill/SKILL.md"

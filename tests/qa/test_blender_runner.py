@@ -3,7 +3,9 @@ import importlib
 import itertools
 import json
 import os
+from contextlib import contextmanager
 from pathlib import Path
+import shutil
 import subprocess
 
 import pytest
@@ -12,6 +14,68 @@ import pytest
 @pytest.fixture
 def runner():
     return importlib.import_module('dt_ai.core.blender_runner')
+
+
+@pytest.mark.parametrize('child_rc', [0, 7])
+def test_cli_reports_cleanup_denial_without_masking_result(runner, tmp_path, monkeypatch, capsys, child_rc):
+    report, log = tmp_path / 'result.json', tmp_path / 'blender.log'
+    scratch = tmp_path / 'run-tmp'
+    scratch.mkdir()
+    monkeypatch.setenv('AGR_PRACTICE_TMP', str(scratch))
+    owned = []
+
+    def child(cmd, *, env, **kwargs):
+        owned.append(Path(env['BLENDER_USER_CONFIG']).parent)
+        if child_rc == 0:
+            report.write_text('{"actual":true}', encoding='utf-8')
+        return subprocess.CompletedProcess(cmd, child_rc, '', 'child diagnostic')
+
+    def deny(path, *args, **kwargs):
+        assert Path(path) == owned[0]
+        raise PermissionError('synthetic rmtree denial')
+
+    with monkeypatch.context() as patch:
+        patch.setattr(subprocess, 'run', child)
+        patch.setattr(shutil, 'rmtree', deny)
+        rc = runner.main(['--script', 'fixture.py', '--output-json', str(report), '--log', str(log)])
+    stderr = capsys.readouterr().err
+    assert rc == (1 if child_rc else 0)
+    if child_rc:
+        assert json.loads(stderr)['code'] == 'nonzero_exit'
+        assert not report.exists()
+    else:
+        assert json.loads(report.read_bytes()) == {'actual': True}
+    assert owned[0].parent == scratch
+    assert owned[0].is_dir()
+    assert f'Temporary cleanup incomplete: {owned[0]}' in log.read_text(encoding='utf-8')
+
+
+def test_practice_scratch_is_writable_unique_and_scoped(runner, tmp_path, monkeypatch):
+    scratch = tmp_path / 'run-tmp'
+    scratch.mkdir()
+    monkeypatch.setenv('AGR_PRACTICE_TMP', str(scratch))
+    decoy = scratch / 'agr-scratch-config-decoy'
+    decoy.mkdir()
+    marker = decoy / 'original'
+    marker.write_bytes(b'original')
+    with runner.temporary_workspace('config-', directory=tmp_path) as first:
+        with runner.temporary_workspace('config-', directory=tmp_path) as second:
+            assert first != second
+            for path in (first, second):
+                assert path.parent == scratch and path != decoy
+                (path / 'nested').mkdir()
+                (path / 'nested/marker').write_bytes(b'work')
+    assert sorted(scratch.iterdir()) == [decoy]
+    assert marker.read_bytes() == b'original'
+
+
+def test_cli_rejects_missing_practice_scratch(runner, tmp_path, monkeypatch, capsys):
+    scratch, report, log = (tmp_path / p for p in ('absent', 'result.json', 'blender.log'))
+    monkeypatch.setenv('AGR_PRACTICE_TMP', str(scratch))
+    monkeypatch.setattr(subprocess, 'run', lambda *a, **k: pytest.fail('spawned without scratch'))
+    assert runner.main(['--script', 'fixture.py', '--output-json', str(report), '--log', str(log)]) == 1
+    assert str(scratch) in json.loads(capsys.readouterr().err)['message']
+    assert not scratch.exists() and not report.exists()
 
 
 @pytest.mark.parametrize('override', [None, 'explicit blender.exe', Path('custom/blender.exe')])
@@ -220,27 +284,24 @@ def test_reading_future_dated_report_does_not_make_it_fresh(runner, monkeypatch,
 
 
 @pytest.mark.parametrize('preexisting', [False, True])
-def test_report_written_during_config_setup_is_still_stale(runner, monkeypatch, tmp_path, preexisting):
+@pytest.mark.parametrize('practice', [False, True])
+def test_report_written_during_config_setup_is_still_stale(runner, monkeypatch, tmp_path, preexisting, practice):
     """Evidence must be produced by the child, not during pre-launch setup."""
     out = tmp_path / 'report.json'
     if preexisting:
         out.write_text('{"old": true}')
         os.utime(out, (1, 1))
-    temporary_directory = runner.tempfile.TemporaryDirectory
+    if practice:
+        monkeypatch.setenv('AGR_PRACTICE_TMP', str(tmp_path))
+    workspace = runner.temporary_workspace
 
-    class SetupWritesReport:
-        def __init__(self, *args, **kwargs):
-            self.directory = temporary_directory(*args, **kwargs)
-
-        def __enter__(self):
-            directory = self.directory.__enter__()
+    @contextmanager
+    def setup_writes_report(*args, **kwargs):
+        with workspace(*args, **kwargs) as directory:
             out.write_text('{"synthetic": true}')
-            return directory
+            yield directory
 
-        def __exit__(self, *args):
-            return self.directory.__exit__(*args)
-
-    monkeypatch.setattr(runner.tempfile, 'TemporaryDirectory', SetupWritesReport)
+    monkeypatch.setattr(runner, 'temporary_workspace', setup_writes_report)
     monkeypatch.setattr(subprocess, 'run', lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, '', ''))
     with pytest.raises(runner.BlenderRunError) as caught:
         runner.run_blender('probe.py', output_json=out, log_path=tmp_path / 'setup.log')
