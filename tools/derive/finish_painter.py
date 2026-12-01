@@ -223,3 +223,134 @@ def make_full(t, size):
     erm = erm.round().astype(np.uint8)
     nrm = normal_from_height(h, 0.5) if pat not in ("railing", "ladder", "cage") else None
     return dif, alpha, erm, nrm
+
+
+def _mask_stack(masks, shape, classes):
+    missing, extra = set(classes) - masks.keys(), masks.keys() - set(classes)
+    if missing or extra:
+        raise ValueError(f"mask classes: missing {sorted(missing)}, unmapped {sorted(extra)}")
+    stack = []
+    for name in classes:
+        mask = np.asarray(masks[name])
+        if mask.dtype != np.bool_ or mask.shape != shape:
+            raise ValueError(f"{name}: expected boolean mask with shape {shape}")
+        stack.append(mask)
+    return np.stack(stack)
+
+
+def observe_facade_materials(owner, face_keys, masks, material_ids, *, min_fraction=0.65):
+    """Report-only projection onto an externally registered, depth-tested face raster.
+
+    ``owner[y, x]`` indexes ``face_keys``; -1 is background. Only exclusive class
+    pixels count towards a proposal, and the denominator includes *all* visible
+    pixels of that face. Every face gets a row, including invisible faces. Inputs
+    are not mutated; no mesh, material, or filesystem object is written.
+    """
+    owner = np.asarray(owner)
+    keys = tuple(face_keys)
+    classes = tuple(material_ids)
+    if not keys or any(not isinstance(key, str) or not key for key in keys) or len(set(keys)) != len(keys):
+        raise ValueError("need unique nonempty source face keys")
+    if owner.ndim != 2 or not owner.size or owner.dtype.kind != 'i':
+        raise ValueError("owner must be a nonempty 2D signed integer raster")
+    if owner.min() < -1 or owner.max() >= len(keys):
+        raise ValueError(f"unmapped face index in raster: range [{owner.min()}, {owner.max()}]")
+    if not classes or any(not isinstance(name, str) or not name for name in classes):
+        raise ValueError("need named material classes")
+    for name, mid in material_ids.items():
+        if type(mid) is not int or not 1 <= mid <= 35:
+            raise ValueError(f"{name}: invalid working-mesh material ID {mid!r}")
+    if not math.isfinite(min_fraction) or not 0.5 <= min_fraction < 1:
+        raise ValueError("min_fraction must be finite and in [0.5, 1)")
+    stack = _mask_stack(masks, owner.shape, classes)
+    visible = owner >= 0
+    exclusive = (stack.sum(axis=0) == 1) & visible
+    total = np.bincount(owner[visible], minlength=len(keys))
+    support = np.stack([np.bincount(owner[mask & exclusive], minlength=len(keys)) for mask in stack])
+    winners = support.argmax(axis=0)
+    rows = []
+    for i, key in enumerate(keys):
+        count = int(total[i])
+        fraction = int(support[winners[i], i]) / count if count else 0.0
+        name = classes[winners[i]] if fraction > min_fraction else None
+        rows.append(dict(face=key, visible_pixels=count, coverage=fraction, **{'class': name},
+                         material_id=material_ids[name] if name else None,
+                         reason=None if name else 'insufficient_exclusive_support' if count else 'not_visible'))
+    return rows
+
+
+def facade_mask_metrics(predicted, reference, roi):
+    """Pixel-level class scores in an explicit ROI; absent denominators yield None."""
+    roi = np.asarray(roi)
+    classes = tuple(reference)
+    if not classes or roi.ndim != 2 or roi.dtype != np.bool_ or not roi.any():
+        raise ValueError("need named classes and a nonempty 2D boolean ROI")
+    actual = _mask_stack(predicted, roi.shape, classes)
+    expected = _mask_stack(reference, roi.shape, classes)
+    scores = {}
+    for name, found, truth in zip(classes, actual, expected, strict=True):
+        tp = int(np.count_nonzero(found & truth & roi))
+        fp = int(np.count_nonzero(found & ~truth & roi))
+        fn = int(np.count_nonzero(~found & truth & roi))
+        scores[name] = dict(tp=tp, fp=fp, fn=fn, precision=tp / (tp + fp) if tp + fp else None,
+                            recall=tp / (tp + fn) if tp + fn else None,
+                            iou=tp / (tp + fp + fn) if tp + fp + fn else None)
+    return scores
+
+
+def load_facade_mask_predictor(dino_dir, sam_dir):
+    """Load local CPU safetensors; caller must pin/verify the two model directories."""
+    from pathlib import Path
+
+    import torch
+    from transformers import (AutoModelForZeroShotObjectDetection, AutoProcessor,
+                              Sam2Model, Sam2Processor)
+
+    paths = tuple(Path(p).resolve(strict=True) for p in (dino_dir, sam_dir))
+    if any(not p.is_dir() or not (p / 'model.safetensors').is_file() for p in paths):
+        raise ValueError('expected two local safetensors model directories')
+    dino_dir, sam_dir = paths
+    load = dict(local_files_only=True, trust_remote_code=False)
+    dino_proc = AutoProcessor.from_pretrained(dino_dir, use_fast=False, **load)
+    dino = AutoModelForZeroShotObjectDetection.from_pretrained(dino_dir, use_safetensors=True, **load).eval()
+    sam_proc = Sam2Processor.from_pretrained(sam_dir, use_fast=False, local_files_only=True)
+    # The pinned SAM 2.1 repo has a video config; Transformers extracts its image model.
+    sam = Sam2Model.from_pretrained(sam_dir, use_safetensors=True, local_files_only=True).eval()
+
+    @torch.inference_mode()
+    def predict(image, prompts, *, threshold=0.25):
+        """Union binary SAM masks independently per class; retain every DINO box and score."""
+        if image.mode != 'RGB' or not prompts or not 0 < threshold < 1:
+            raise ValueError('expected an RGB image, named prompts and a threshold in (0, 1)')
+        height, width = image.height, image.width
+        masks = {name: np.zeros((height, width), dtype=bool) for name in prompts}
+        records = []
+        for name, prompt in prompts.items():
+            inputs = dino_proc(images=image, text=prompt + '.', return_tensors='pt')
+            proposals = dino_proc.post_process_grounded_object_detection(
+                dino(**inputs), inputs.input_ids, threshold=threshold, text_threshold=0.25,
+                target_sizes=[(height, width)])[0]
+            for box, score in zip(proposals['boxes'].tolist(), proposals['scores'].tolist(), strict=True):
+                if not all(map(math.isfinite, (*box, score))) or score <= threshold:
+                    raise ValueError(f'{name}: invalid detector result')
+                x0, y0, x1, y1 = box
+                clipped = [max(x0, 0.0), max(y0, 0.0), min(x1, width), min(y1, height)]
+                status = 'segmented' if clipped[0] < clipped[2] and clipped[1] < clipped[3] else 'outside_or_empty'
+                records.append(dict(label=name, box=box, box_clipped=clipped, score=score, status=status))
+        eligible = [r for r in records if r['status'] == 'segmented']
+        if len(eligible) > 64:
+            raise ValueError('more than 64 boxes in one crop; split the source view explicitly')
+        if eligible:
+            inputs = sam_proc(images=image, input_boxes=[[r['box_clipped'] for r in eligible]], return_tensors='pt')
+            result = sam(pixel_values=inputs.pixel_values, input_boxes=inputs.input_boxes, multimask_output=False)
+            if not torch.isfinite(result.pred_masks).all():
+                raise ValueError('nonfinite SAM logits')
+            segmented = sam_proc.post_process_masks(result.pred_masks, inputs.original_sizes)[0]
+            if tuple(segmented.shape) != (len(eligible), 1, height, width):
+                raise ValueError('SAM masks are not aligned to detector boxes and image size')
+            for row, mask in zip(eligible, segmented[:, 0].numpy(), strict=True):
+                row['mask_pixels'] = int(mask.sum())
+                masks[row['label']] |= mask
+        return masks, records
+
+    return predict

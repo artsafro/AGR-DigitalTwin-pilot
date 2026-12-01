@@ -149,22 +149,25 @@ contexts:
       - name: report_json
         contract: "отчёт -> строгий JSON: тот же seed и вход -> те же байты"
   - id: ucx
-    # #2141: owner, owner_ru and functions come from the shared gap contract; layout, isolation and the
-    # Vatutino history stay local (a local `duplicates` list replaces the source's, never adds to it).
-    # `owner` is repeated only because duplicate_guard reads the raw map for this local ledger; it must equal the
-    # source owner (pinned by tests/test_route_maps_2141.py) and route_map takes the source's value anyway.
-    ref: vpm-oks-contexts.yaml#ucx
-    owner: adapters/max/agr_tools/ucx10_core.py
     grid: "3/3"
     ru: "Коллизии UCX рельефа (только ВПМ)"
-    area: docs/domain/areas/ucx.md
+    ref: vpm-oks-contexts.yaml#ucx
+    # duplicate_guard reads the raw map for local registry rows; rendering resolves the owner from ref.
+    owner: adapters/max/agr_tools/ucx10_core.py
     isolated_ru: "agr ucx принимает FBX / Blend, но передатчик на этом маршруте не зафиксирован: OBJ сборщика не подключён, вход из helper поверхности не проверен"
+    # Override the source map's ledger: Vatutino stays local; KPP1 and PSU275 stay in VPM OKS.
     duplicates:
       - at: "jobs/VATUTINO-SITE/assemble_delivery.py:25"
         match: "GROUND_UCX"
         issue: "#1383"
         ru: "UCX Ground v014 / v015 — выходы ucx_build для сданного Ватутино; agr ucx повторяет v014 (#1404)"
         status: historical
+  - id: ucx-build
+    grid: "3/5"
+    ref: contexts.yaml#ucx-build
+    ru: "Построение UCX Ground"
+    no_stage: "Construction is part of the UCX stage, not a separate stage"
+    isolated_ru: "построитель вызывается внутри agr ucx с целью Ground; прямой передачи OBJ сборщика нет"
   - id: ground-export
     grid: "2/3"
     ru: "Helper экспорта поверхности Ground (отдельно от сводного экспорта участка и ZIP)"

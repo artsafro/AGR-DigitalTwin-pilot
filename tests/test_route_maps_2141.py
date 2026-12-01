@@ -1,169 +1,161 @@
-"""#2141: AI Council map fixes (week of 2026-11-30) - UCX construction, shared gap ref, FBX dump docstring.
+"""UCX ownership and reader documentation contracts; no native DCC execution.
 
-Documentation/map contracts only; no runtime behavior, import flag, validator or DCC changes. Pins:
-- `contexts.yaml#ucx-build` = `src/dt_ai/geometry/ucx_build.py::build` via `tools/blender/ucx_build.py` [D329] [D330]
-  [D440] [D441]: Main `section-boxes` default (ucx_variants + ucx_seat), selectable `kernel-boxes`, Ground
-  `build_ground` without the OKS default; distinct from `ucx10_core.plan` gap work and V010 acceptance; never the
-  Max panel builder `ucx_core.build`. Every mapped function exists in the owner.
-- `ground-contexts.yaml#ucx` takes owner/owner_ru/functions from `vpm-oks-contexts.yaml#ucx` via `ref:` and keeps its
-  layout, handoff limitation and Vatutino history local; no duplicate row is inherited or counted twice.
-- `ucx10_core` uses only hull helpers of `ucx_core.py` (not its panel builders); the map says so.
-- `tools/blender/ucx_mesh_dump.py` docstring: bake_space_transform=True like the `baked_transforms` probe of
-  `fbx_readback.py`, not its ordinary import; import calls themselves unchanged.
-
-Pattern: n/a | new-case: architecture map and docstring regression test (#2141).
+Pattern: n/a | new-case: UCX route-map ownership regression (#2141).
 """
 import ast
 import copy
-import re
 import sys
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tools" / "architecture"))
-import duplicate_guard as guard  # noqa: E402
-import mini_yaml  # noqa: E402
+ARCH = ROOT / "docs/architecture"
+sys.path.insert(0, str(ROOT / "tools/architecture"))
 import route_map  # noqa: E402
 
-UCX10 = "adapters/max/agr_tools/ucx10_core.py"
+BUILDER = "src/dt_ai/geometry/ucx_build.py"
+GAPS = "adapters/max/agr_tools/ucx10_core.py"
+VATUTINO = "jobs/VATUTINO-SITE/assemble_delivery.py:25"
+KPP1 = "jobs/KPP1/scripts/vpm_ucx.py:50"
+PSU = "jobs/PSU275/scripts/vpm_ucx.py:45"
+
+
+def _context(cmap, cid):
+    return next(row for row in cmap["contexts"] if row["id"] == cid)
+
+
+def test_builder_documents_dispatch_and_ground_method_refusal():
+    builder = _context(route_map.load_context_maps(ROOT)["contexts"], "ucx-build")
+    for term in ("build_sections", "ucx_variants.py::section_boxes", "ucx_seat.py::seat_boxes",
+                 "build_main", "build_ground", "ucx_core.py::build", "method= не принимает"):
+        assert term in builder["owner_ru"]
+    assert "неизвестный method" in builder["functions"][0]["contract"]
+    src = (ROOT / BUILDER).read_text(encoding="utf-8")
+    assert 'DEFAULT_MAIN_METHOD = "section-boxes"' in src
+    assert '"method= is for the Main target only"' in src
+    for path, names in ((BUILDER, {"build", "build_sections", "build_main", "build_ground"}),
+                        ("tools/methods/ucx/ucx_variants.py", {"section_boxes"}),
+                        ("src/dt_ai/geometry/ucx_seat.py", {"seat_boxes"})):
+        tree = ast.parse((ROOT / path).read_text(encoding="utf-8"))
+        assert names <= {node.name for node in tree.body if isinstance(node, ast.FunctionDef)}
+
+
+@pytest.mark.parametrize("name,target,other", [("vpm-oks", "Main", "Ground"), ("ground", "Ground", "Main")])
+def test_ucx_route_renders_canonical_builder_and_profile_scope(name, target, other):
+    maps = route_map.load_context_maps(ROOT)
+    route = "ground-route" if name == "ground" else "vpm-route"
+    events = route_map.load_routes(ROOT)[route]
+    cmap = maps[route_map.ROUTE_MAP_OF[route]]
+    builder = _context(cmap, "ucx-build")
+    canonical = _context(maps["contexts"], "ucx-build")
+    for field in ("owner", "owner_ru", "functions"):
+        assert builder[field] == canonical[field]
+    assert builder["owner"] == BUILDER
+    assert [func["name"] for func in builder["functions"]] == ["build"]
+    assert target in builder["ru"] and other not in builder["ru"]
+    stage = next(row for row in events["stages"] if row["id"] == "ucx")
+    assert {"D440", "D441"}.intersection(stage["rules"]) == ({"D440", "D441"} if target == "Main" else set())
+    rendered = route_map.owners_markdown(events, cmap, maps)
+    assert rendered == (ARCH / f"{name}-route-owners.md").read_text(encoding="utf-8")
+    builder_row = next(line for line in rendered.splitlines() if line.startswith(f"| {builder['ru']} |"))
+    for term in (BUILDER, "tools/blender/ucx_build.py", "section-boxes", "kernel-boxes", "ucx_variants.py", "ucx_seat.py"):
+        assert term in builder_row
+    assert "Только Main: по умолчанию section-boxes" in builder_row
+    assert "V010" in rendered and "fbx_readback.py" in rendered
+
+
+def test_gap_reference_preserves_local_ledgers_and_unique_counts():
+    maps = route_map.load_context_maps(ROOT)
+    ground = _context(maps["ground-contexts"], "ucx")
+    vpm = _context(maps["vpm-contexts"], "ucx")
+    assert ground["ref"] == "vpm-oks-contexts.yaml#ucx"
+    assert ground["owner"] == vpm["owner"] == GAPS
+    assert ground["owner_ru"] == vpm["owner_ru"]
+    assert all(term in vpm["owner_ru"] for term in ("ucx_core.py", "convexity", "_convex_hull", "V010"))
+    assert ground["functions"] == vpm["functions"]
+    assert [func["name"] for func in vpm["functions"]] == ["piece", "separation", "plan"]
+    assert ground["grid"] == "3/3" and "OBJ сборщика не подключён" in ground["isolated_ru"]
+    assert [(row["at"], row["status"]) for row in ground["duplicates"]] == [(VATUTINO, "historical")]
+    assert [(row["at"], row["status"]) for row in vpm["duplicates"]] == [(KPP1, "own-duty"), (PSU, "own-duty")]
+    assert not any(row.get("duplicates") for name in ("ground-route", "vpm-route")
+                   for row in route_map.load_routes(ROOT)[name]["local_contexts"] if row["id"] == "ucx")
+    guard = route_map.duplicate_guard
+    rows = guard.rows_of(maps)
+    raw_rows = guard.rows_of(guard.load_maps(ROOT))
+    for at in (VATUTINO, KPP1, PSU):
+        assert sum(row.owner == GAPS and row.at == at for row in rows) == 1
+        assert [row for row in raw_rows if row.at == at] == [row for row in rows if row.at == at]
+        # The generated ledger is a repository-wide roll-up by owner, not a local declaration.
+        for name in ("ground", "vpm-oks"):
+            assert (ARCH / f"{name}-route-owners.md").read_text(encoding="utf-8").count(f"`{at}`") == 1
+
+
+def test_gap_owner_keeps_cli_repair_separate_from_panel_and_builder():
+    maps = route_map.load_context_maps(ROOT)
+    gap = _context(maps["vpm-contexts"], "ucx")
+    for term in ("contexts.yaml#ucx-build", "agr ucx --resolve", "ucx10_core.resolve", "ucx.gap",
+                 "не дубль", "_convex_hull", "accept_hull_volume", "fbx_readback.py", "ucx_mesh_dump.py"):
+        assert term in gap["owner_ru"]
+    for cmap in maps.values():
+        assert all("agr_tools/ucx_core.py" not in row["at"]
+                   for context in cmap["contexts"] for row in context.get("duplicates", []))
 
 
 def _raw_maps():
-    return {name: mini_yaml.load(ROOT / rel) for name, rel in route_map.context_maps().items()}
+    return {name: route_map.mini_yaml.load(ROOT / rel) for name, rel in route_map.context_maps().items()}
 
 
-def _ctx(cmap, cid):
-    found = [c for c in cmap["contexts"] if c["id"] == cid]
-    assert len(found) == 1, cid
-    return found[0]
-
-
-def _defs(rel):
-    tree = ast.parse((ROOT / rel).read_text(encoding="utf-8"))
-    return {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
-
-
-@pytest.fixture(scope="module")
-def resolved():
-    return route_map.load_context_maps(ROOT)
-
-
-# ---- AC 1: UCX construction ownership
-def test_ucx_build_context_names_real_cli_path_and_roles(resolved):
-    ctx = _ctx(resolved["contexts"], "ucx-build")
-    assert ctx["owner"] == "src/dt_ai/geometry/ucx_build.py"
-    names = [f["name"] for f in ctx["functions"]]
-    assert names == ["build", "build_sections", "build_main", "build_ground"]
-    assert set(names) <= _defs(ctx["owner"])  # every mapped function exists in the owner
-    text = ctx["owner_ru"]
-    for token in ("D329", "D330", "D440", "D441", "src/dt_ai/geometry/ucx_command.py", "tools/blender/ucx_build.py",
-                  "section-boxes", "kernel-boxes", "tools/methods/ucx/ucx_variants.py::section_boxes",
-                  "src/dt_ai/geometry/ucx_seat.py::seat_boxes", "build_ground", "OKS-дефолт к Ground не относится",
-                  "ucx10_core.plan", "V010", "adapters/max/agr_tools/ucx_core.py::build"):
-        assert token in text, token
-    assert "СРЕDА" not in text and "-> build_main;" not in text  # the stale build_main-only wording is gone
-    assert "только для Main" in next(f["contract"] for f in ctx["functions"] if f["name"] == "build")
-    # the named dependencies exist in code
-    assert "section_boxes" in _defs("tools/methods/ucx/ucx_variants.py")
-    assert "seat_boxes" in _defs("src/dt_ai/geometry/ucx_seat.py")
-    src = (ROOT / "src/dt_ai/geometry/ucx_build.py").read_text(encoding="utf-8")
-    assert 'DEFAULT_MAIN_METHOD = "section-boxes"' in src
-    assert '"method= is for the Main target only"' in src  # Ground never takes the OKS default
-
-
-def test_vpm_and_ground_ucx_reference_canonical_builder_without_oks_default_on_ground(resolved):
-    for name in ("vpm-contexts", "ground-contexts"):
-        text = _ctx(resolved[name], "ucx")["owner_ru"]
-        for token in ("contexts.yaml#ucx-build", "src/dt_ai/geometry/ucx_build.py::build",
-                      "tools/blender/ucx_build.py", "section-boxes", "kernel-boxes", "build_ground",
-                      "OKS-дефолт к Ground не относится", "V010", "plan"):
-            assert token in text, (name, token)
-    # the referenced id exists exactly once in contexts.yaml
-    _ctx(resolved["contexts"], "ucx-build")
-
-
-# ---- AC 2: one gap source, local ledgers, ucx_core distinction
-def test_ground_ucx_resolves_shared_contract_and_keeps_local_fields():
+def test_ground_gap_ref_follows_source_but_overrides_its_ledger():
     raw = _raw_maps()
-    g = _ctx(raw["ground-contexts"], "ucx")
-    src = _ctx(raw["vpm-contexts"], "ucx")
-    assert g["ref"] == "vpm-oks-contexts.yaml#ucx"
-    assert "owner_ru" not in g and "functions" not in g
-    assert g["owner"] == src["owner"] == UCX10  # raw copy kept for duplicate_guard only; must equal the source
-    assert g["grid"] == "3/3" and "OBJ сборщика не подключён" in g["isolated_ru"]
-    assert g["ru"] != src["ru"]
+    ground = _context(raw["ground-contexts"], "ucx")
+    source = _context(raw["vpm-contexts"], "ucx")
+    assert "owner_ru" not in ground and "functions" not in ground
+    assert ground["owner"] == source["owner"] == GAPS
 
-    probe = copy.deepcopy(raw)  # mutate the source: owner fields follow it, local fields do not
-    s = _ctx(probe["vpm-contexts"], "ucx")
-    s.update(owner="synthetic/gap_owner.py", owner_ru="синтетика",
-             functions=[{"name": "synthetic_plan", "contract": "a -> b"}], grid="9/9", isolated_ru="src only")
-    out = route_map.resolve_context(g, probe)
-    assert out["owner"] == "synthetic/gap_owner.py" and out["owner_ru"] == "синтетика"
-    assert [f["name"] for f in out["functions"]] == ["synthetic_plan"]
-    assert out["grid"] == "3/3" and out["isolated_ru"] == g["isolated_ru"] and out["ru"] == g["ru"]
-    assert [d["at"] for d in out["duplicates"]] == ["jobs/VATUTINO-SITE/assemble_delivery.py:25"]
+    probe = copy.deepcopy(raw)
+    function = {"name": "synthetic_plan", "contract": "a -> b"}
+    _context(probe["vpm-contexts"], "ucx").update(
+        owner="synthetic/gap_owner.py", owner_ru="synthetic", functions=[function],
+        grid="9/9", isolated_ru="source only",
+    )
+    resolved = route_map.resolve_context(ground, probe)
+    assert (resolved["owner"], resolved["owner_ru"], resolved["functions"]) == (
+        "synthetic/gap_owner.py", "synthetic", [function],
+    )
+    for field in ("grid", "isolated_ru", "ru", "duplicates"):
+        assert resolved[field] == ground[field]
 
-
-def test_ucx_duplicate_ledgers_not_inherited_or_counted_twice(resolved):
-    v = [d["at"] for d in _ctx(resolved["vpm-contexts"], "ucx")["duplicates"]]
-    g = [d["at"] for d in _ctx(resolved["ground-contexts"], "ucx")["duplicates"]]
-    assert v == ["jobs/KPP1/scripts/vpm_ucx.py:50", "jobs/PSU275/scripts/vpm_ucx.py:45"]
-    assert g == ["jobs/VATUTINO-SITE/assemble_delivery.py:25"]
-    for label, maps in (("raw", guard.load_maps(ROOT)), ("resolved", resolved)):
-        rows = [(r.map, r.at) for r in guard.rows_of(maps) if r.owner == UCX10]
-        assert rows == [("vpm-contexts", v[0]), ("vpm-contexts", v[1]), ("ground-contexts", g[0])], label
-        assert len(rows) == len(set(r[1] for r in rows)), label
-
-
-def test_ref_without_local_duplicates_would_inherit_source_ledger():
-    """Witness for why Ground keeps its own `duplicates`: dropping it would inherit (and double-count) VPM rows."""
-    raw = _raw_maps()
-    g = {k: v for k, v in _ctx(raw["ground-contexts"], "ucx").items() if k != "duplicates"}
-    out = route_map.resolve_context(g, raw)
-    assert [d["at"] for d in out["duplicates"]] == [d["at"] for d in _ctx(raw["vpm-contexts"], "ucx")["duplicates"]]
+    without_ledger = {key: value for key, value in ground.items() if key != "duplicates"}
+    assert route_map.resolve_context(without_ledger, raw)["duplicates"] == source["duplicates"]
 
 
 @pytest.mark.parametrize("ref", ["", "vpm-oks-contexts.yaml#", "vpm-oks-contexts.yaml#no-such-id",
                                  "nope.yaml#ucx", "../vpm-oks-contexts.yaml#ucx"])
-def test_bad_ref_fails_closed(ref):
+def test_invalid_ground_gap_ref_fails_closed(ref):
     raw = _raw_maps()
-    g = dict(_ctx(raw["ground-contexts"], "ucx"), ref=ref)
+    ground = _context(raw["ground-contexts"], "ucx")
     with pytest.raises(route_map.SchemaError):
-        route_map.resolve_context(g, raw)
+        route_map.resolve_context(dict(ground, ref=ref), raw)
 
 
-def test_gap_context_separates_hull_helpers_from_max_panel_builders(resolved):
-    ctx = _ctx(resolved["vpm-contexts"], "ucx")
-    assert ctx["owner"] == UCX10
-    assert {"piece", "separation", "plan"} <= {f["name"] for f in ctx["functions"]} <= _defs(UCX10)
-    text = ctx["owner_ru"]
-    for token in ("adapters/max/agr_tools/ucx_core.py", "_hull_core", "convexity", "accept_hull_volume",
-                  "не дубль", "панельные построители", "не вызывает"):
-        assert token in text, token
-    # code facts behind the wording: ucx10_core reaches ucx_core only through _hull_core helpers
-    src10 = (ROOT / UCX10).read_text(encoding="utf-8")
-    assert set(re.findall(r"_hull_core\(\)\.(\w+)", src10)) == {"convexity", "accept_hull_volume"}
-    assert {"build", "publish", "convexity", "accept_hull_volume"} <= _defs("adapters/max/agr_tools/ucx_core.py")
-    cmd = (ROOT / "src/dt_ai/geometry/ucx_command.py").read_text(encoding="utf-8")
-    assert "ucx_core.py" not in cmd.replace("ucx10_core.py", "")  # the CLI never loads the panel module
-    for name, cmap in resolved.items():  # ucx_core.py is not filed as a duplicate anywhere
-        for c in cmap["contexts"]:
-            assert all("agr_tools/ucx_core.py" not in d["at"] for d in c.get("duplicates", [])), (name, c["id"])
+def test_ucx_dump_documentation_distinguishes_baked_probe_from_ordinary_import():
+    dump, readback = (ast.parse((ROOT / "tools/blender" / name).read_text(encoding="utf-8"))
+                      for name in ("ucx_mesh_dump.py", "fbx_readback.py"))
 
+    def bake_args(tree):
+        return [next((ast.literal_eval(kw.value) for kw in call.keywords
+                      if kw.arg == "bake_space_transform"), None)
+                for call in ast.walk(tree)
+                if isinstance(call, ast.Call) and ast.unparse(call.func) == "bpy.ops.import_scene.fbx"]
 
-# ---- AC 3: ucx_mesh_dump.py docstring
-def test_ucx_mesh_dump_docstring_matches_baked_probe_not_ordinary_readback():
-    dump = (ROOT / "tools/blender/ucx_mesh_dump.py").read_text(encoding="utf-8")
-    rb = (ROOT / "tools/blender/fbx_readback.py").read_text(encoding="utf-8")
-    doc = ast.get_docstring(ast.parse(dump)) or ""
-    for token in ("bake_space_transform=True", "`baked_transforms` probe", "tools/blender/fbx_readback.py",
-                  "not its ordinary readback import"):
-        assert token in doc, token
-    assert "Import as `tools/blender/fbx_readback.py`" not in doc
-    # the import calls themselves are unchanged (docstring-only scope)
-    assert dump.count("bpy.ops.import_scene.fbx(") == 1
-    assert "bpy.ops.import_scene.fbx(filepath=str(src), bake_space_transform=True, use_image_search=False)" in dump
-    assert "bpy.ops.import_scene.fbx(filepath=str(source), use_image_search=False)" in rb
-    assert "bpy.ops.import_scene.fbx(filepath=str(path), bake_space_transform=True, use_image_search=False)" in rb
+    readback_functions = {node.name: node for node in readback.body if isinstance(node, ast.FunctionDef)}
+    assert bake_args(dump) == [True]
+    assert bake_args(readback_functions["baked_transforms"]) == [True]
+    assert bake_args(readback_functions["structural_readback"]) == [None]
+    assert bake_args(readback_functions["uv_input_readback"]) == [None]
+    doc = ast.get_docstring(dump) or ""
+    assert "bake_space_transform=True" in doc
+    assert "baked probe" in doc and "not its ordinary import" in doc
+    assert "`baked_transforms`" in doc
+    assert "Different import flags alone are not a coordinate failure" in doc

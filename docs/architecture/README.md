@@ -108,6 +108,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | agents/review-checklist | [agents/REVIEW_CHECKLIST.md](../agents/REVIEW_CHECKLIST.md) |  |
 | agents/roles | [agents/ROLES.md](../agents/ROLES.md) |  |
 | agents/skeleton-harvest/2026-11-23 | [agents/skeleton-harvest/2026-11-23.md](../agents/skeleton-harvest/2026-11-23.md) |  |
+| agents/skeleton-harvest/2026-11-30 | [agents/skeleton-harvest/2026-11-30.md](../agents/skeleton-harvest/2026-11-30.md) |  |
 | agents/skeleton-template-json | [agents/skeleton.template.json](../agents/skeleton.template.json) |  |
 | agents/skeletons | [agents/SKELETONS.md](../agents/SKELETONS.md) | [agents/SKELETONS-stages.md](../agents/SKELETONS-stages.md) |
 | agents/skeletons-json | [agents/skeletons.json](../agents/skeletons.json) |  |
@@ -334,6 +335,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | experiments/udim-matid-unwrap | [experiments/udim.matid_unwrap.md](../experiments/udim.matid_unwrap.md) |  |
 | experiments/udim-rescale | [experiments/udim.rescale.md](../experiments/udim.rescale.md) |  |
 | experiments/vlm-6view-checklist-objects-json | [experiments/vlm-6view-checklist.objects.json](../experiments/vlm-6view-checklist.objects.json) |  |
+| experiments/vlm-judge-2143 | [experiments/vlm-judge-2143.md](../experiments/vlm-judge-2143.md) |  |
 | experiments/vpm-build | [experiments/vpm.build.md](../experiments/vpm.build.md) |  |
 | experiments/vpm-build-maps | [experiments/vpm.build-maps.md](../experiments/vpm.build-maps.md) |  |
 | experiments/win-generate | [experiments/win.generate.md](../experiments/win.generate.md) |  |
@@ -439,6 +441,11 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/autoresearch-view-face-transfer/receipt-json | [research/autoresearch-view-face-transfer/receipt.json](../research/autoresearch-view-face-transfer/receipt.json) |  |
 | research/autoresearch-view-face-transfer/run-py | [research/autoresearch-view-face-transfer/run.py](../research/autoresearch-view-face-transfer/run.py) |  |
 | research/autoresearch-view-face-transfer/test-run-py | [research/autoresearch-view-face-transfer/test_run.py](../research/autoresearch-view-face-transfer/test_run.py) |  |
+| research/autoresearch-view-face-veto | [research/autoresearch-view-face-veto.md](../research/autoresearch-view-face-veto.md) |  |
+| research/autoresearch-view-face-veto/receipt-json | [research/autoresearch-view-face-veto/receipt.json](../research/autoresearch-view-face-veto/receipt.json) |  |
+| research/autoresearch-view-face-veto/result | [research/autoresearch-view-face-veto/result.md](../research/autoresearch-view-face-veto/result.md) |  |
+| research/autoresearch-view-face-veto/run-py | [research/autoresearch-view-face-veto/run.py](../research/autoresearch-view-face-veto/run.py) |  |
+| research/autoresearch-view-face-veto/test-veto-py | [research/autoresearch-view-face-veto/test_veto.py](../research/autoresearch-view-face-veto/test_veto.py) |  |
 | research/autoresearch-view-face-wall | [research/autoresearch-view-face-wall.md](../research/autoresearch-view-face-wall.md) |  |
 | research/autoresearch-view-face-wall/rays-wall-py | [research/autoresearch-view-face-wall/rays_wall.py](../research/autoresearch-view-face-wall/rays_wall.py) |  |
 | research/autoresearch-view-face-wall/receipt-json | [research/autoresearch-view-face-wall/receipt.json](../research/autoresearch-view-face-wall/receipt.json) |  |
@@ -519,6 +526,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/source-face-concave-containment | [research/source-face-concave-containment.md](../research/source-face-concave-containment.md) |  |
 | research/source-finish-stream-cardinality | [research/source-finish-stream-cardinality.md](../research/source-finish-stream-cardinality.md) |  |
 | research/source-new-vertex-quantization-boundary | [research/source-new-vertex-quantization-boundary.md](../research/source-new-vertex-quantization-boundary.md) |  |
+| research/speckle-instances-2142 | [research/speckle-instances-2142.md](../research/speckle-instances-2142.md) |  |
 | research/spozu-vatutino-inventory | [research/spozu-vatutino-inventory.md](../research/spozu-vatutino-inventory.md) |  |
 | research/spozu-vatutino/main-inventory | [research/spozu-vatutino/main-inventory.md](../research/spozu-vatutino/main-inventory.md) |  |
 | research/spozu-vatutino/paving-inventory | [research/spozu-vatutino/paving-inventory.md](../research/spozu-vatutino/paving-inventory.md) |  |

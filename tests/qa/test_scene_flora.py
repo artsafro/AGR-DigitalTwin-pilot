@@ -1,8 +1,14 @@
 """Flora checks (#191) through the scene findings seam: fixed readbacks (RED / GREEN) plus a real
 background-Blender roundtrip for the material map facts (skipped without Blender)."""
+import hashlib
+import json
+import os
 import random
+import shutil
 import subprocess
+import sys
 from itertools import product
+from pathlib import Path
 
 import pytest
 
@@ -205,6 +211,46 @@ def test_maps_green_diffuse_plus_opacity():
     assert named(found, "V005", "Flora maps") == {"Flora maps: M_Test_Flora_1": "pass"}
 
 
+@pytest.mark.parametrize("alias", ["diffuse.png.001", "unrelated-name.png", "opacity.png"])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_maps_packed_alias_across_names_and_order(alias, reverse):
+    suspect = mat(Base_Color="diffuse.png", Alpha=alias)
+    suspect["maps"].append({"socket": "Alpha", "image": "other.png", "output": "Color"})
+    neighbour = mat("M_Test_Flora_2", Base_Color="diffuse.png", Alpha="other.png")
+    records = [suspect, neighbour]
+    images = [{"name": name, "packed": True, "packed_sha256": hashlib.sha256(payload).hexdigest()}
+              for name, payload in [("diffuse.png", b"diffuse"), (alias, b"diffuse"), ("other.png", b"other")]]
+    if reverse:
+        images.reverse()
+        records.reverse()
+        suspect["maps"].reverse()
+    data = rb(plant("SM_Test_Flora", 5, 3), materials=records)
+    data["images"] = images
+    for _ in range(2):
+        found = scene_findings(data, "npm", "ground", PROFILES.npm)
+        assert named(found, "V005", "Flora maps") == {
+            "Flora maps: M_Test_Flora_1": "fail", "Flora maps: M_Test_Flora_2": "pass",
+        }
+        failure = next(f for f in found["V005"] if f.name == "Flora maps: M_Test_Flora_1")
+        assert failure.observed.endswith("diffuse alpha channel wired to Alpha")
+        assert not failure.conflicts  # the second, genuinely distinct Alpha map is still present
+
+
+@pytest.mark.parametrize("identity", [None, "", "truncated", float("nan"), float("inf")])
+def test_maps_unavailable_packed_identity(identity):
+    # Legacy/partial identity facts don't prove a match; same-datablock wiring still fails.
+    data = rb(plant("SM_Test_Flora", 5, 3), materials=[
+        mat(Base_Color="d.png", Alpha="d.png.001"),
+        mat("M_Test_Flora_2", Base_Color="d.png", Alpha="d.png"),
+    ])
+    data["images"] = [{"name": name, "packed": True, "packed_sha256": identity}
+                      for name in ["d.png", "d.png.001"]]
+    found = scene_findings(data, "npm", "ground", PROFILES.npm)
+    assert named(found, "V005", "Flora maps") == {
+        "Flora maps: M_Test_Flora_1": "pass", "Flora maps: M_Test_Flora_2": "fail",
+    }
+
+
 def test_maps_missing_opacity_is_review_pointing_to_open_conflict_18():
     found = scene_findings(rb(plant("SM_Test_Flora", 5, 3), materials=[mat(Base_Color="T_Test_Flora_d_1")]),
                            "npm", "ground", PROFILES.npm)
@@ -364,15 +410,16 @@ o = bpy.context.object; o.name = 'SM_Test_Flora'
 bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 o.data.transform(__import__('mathutils').Matrix.Translation((0, 0, 1.4)))
 bpy.ops.object.modifier_add(type='TRIANGULATE'); bpy.ops.object.modifier_apply(modifier='Triangulate')
-def img(name):
+def img(name, color=(0.0, 0.0, 0.0, 1.0)):
     i = bpy.data.images.new(name, 8, 8)
+    i.pixels = color * 64
     i.filepath_raw = out[:-4] + '_' + name + '.png'; i.file_format = 'PNG'; i.save(); i.pack(); return i
 m = bpy.data.materials.new('M_Test_Flora_1'); m.use_nodes = True
 nt = m.node_tree; bsdf = nt.nodes['Principled BSDF']
 d = nt.nodes.new('ShaderNodeTexImage'); d.image = img('T_Test_Flora_d_1')
 nt.links.new(d.outputs['Color'], bsdf.inputs['Base Color'])
 if variant == 'good':
-    a = nt.nodes.new('ShaderNodeTexImage'); a.image = img('T_Test_Flora_o_1')
+    a = nt.nodes.new('ShaderNodeTexImage'); a.image = img('T_Test_Flora_o_1', (1.0, 1.0, 1.0, 1.0))
     nt.links.new(a.outputs['Color'], bsdf.inputs['Alpha'])
 else:
     n = nt.nodes.new('ShaderNodeTexImage'); n.image = img('T_Test_Flora_n_1')
@@ -404,4 +451,41 @@ def test_blender_roundtrip_flora_maps_and_dimensions(tmp_path, variant):
         assert maps == {"Base Color", "Normal"}
         assert named(found, "V005", "Flora") == {"Flora maps: M_Test_Flora_1": "fail"}  # Normal map
         assert named(found, "V015", "Flora") == {"Flora dimensions: SM_Test_Flora": "fail"}
-    assert named(found, "V003", "Flora") == {"Flora triangle share": "pass"}
+    assert named(found, "V003", "Flora triangle share") == {"Flora triangle share": "pass"}
+
+
+@pytest.mark.blender
+@pytest.mark.skipif(BLENDER is None, reason="Blender not installed")
+@pytest.mark.parametrize("site,variant", [
+    ("moskovsky", "clean"), ("moskovsky", "aliased"), ("moskovsky", "restored"),
+    ("star", "clean"), ("star", "aliased"), ("star", "restored"), ("star", "distinct_wrong"),
+], ids=lambda value: value)
+def test_archive_2162(tmp_path, site, variant):
+    """Replay #214's actual NPM ZIPs, never a saved V005 verdict or an edited readback."""
+    root = os.environ.get("AGR_FLORA_2162_STAGED")
+    receipt_path = os.environ.get("AGR_FLORA_2162_RECEIPT")
+    if not root and not receipt_path:
+        pytest.skip("set AGR_FLORA_2162_STAGED and AGR_FLORA_2162_RECEIPT for the #214 assets")
+    assert root and receipt_path, "both #214 asset paths are required"
+    receipt = Path(receipt_path).read_bytes()
+    assert hashlib.sha256(receipt).hexdigest() == "c4d733a4ccb7ec436d6adf2393e02a0ba1ea027176773b54bf5040ecfafd37b6"
+    facts = json.loads(receipt)["facts"][site]
+    archive = facts["member"].removesuffix("_Ground.fbx") + ".zip"
+    source = Path(root) / site / variant / archive
+    target = tmp_path / archive  # exact package name, independent sidecar-free copy
+    shutil.copyfile(source, target)
+    expected_hash = facts["versions"][variant]["zip_sha256"]
+    assert hashlib.sha256(target.read_bytes()).hexdigest() == expected_hash
+    proc = subprocess.run([sys.executable, "-m", "dt_ai.cli.agr", "validate", str(target),
+                           "--scene", "--profile", "npm", "--json"], capture_output=True, timeout=360)
+    assert proc.returncode in (0, 1), proc.stderr.decode("utf-8", errors="replace")
+    report = json.loads(proc.stdout)
+    assert report["target_sha256"] == expected_hash == hashlib.sha256(target.read_bytes()).hexdigest()
+    assert proc.returncode == report["exit_code"]
+    stage, = (s for s in report["stages"] if s["id"] == "V005")
+    flora, = (f for f in stage["findings"] if f["name"] == "Flora maps: " + facts["material"])
+    if variant == "aliased":
+        assert flora["status"] == "fail", flora
+        assert "diffuse alpha channel wired to Alpha" in flora["observed"]
+    else:
+        assert (flora["status"], flora["observed"].split(": ", 1)[-1]) == ("pass", "diffuse + opacity")

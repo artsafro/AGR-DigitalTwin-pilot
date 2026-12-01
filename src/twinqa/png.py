@@ -96,7 +96,8 @@ def _f(status, name, observed, expected, pages, evidence, conflicts=()):
 def vpm_texture_findings(pngs: dict[str, bytes], profile: dict, prefix: str | None):
     """V007 findings for VPM maps in the ZIP root. Returns (findings, sets) where
     sets = {(slot, udim): {map: PngFacts}} for the UDIM/UV stages, scoped to the
-    full texture stem (e.g. T_Address_Ground) when a prefix is supplied."""
+    full texture stem (e.g. T_Address_Ground) when a prefix is supplied. Other
+    parsed stems get independent V007 diagnostics but supply no UDIM/UV evidence."""
     tex = profile["textures"]
     sizes = tex["allowed_square_sizes_px"]
     placeholder = tex["flat_placeholder"]["size_px"]
@@ -106,11 +107,11 @@ def vpm_texture_findings(pngs: dict[str, bytes], profile: dict, prefix: str | No
         if not m:
             out.append(_f("fail", "texture name", name, "T_{Address}_{Diffuse|ERM|Normal}_{Slot}.{UDIM}.png", [34, 35], name))
             continue
-        if prefix and f"T_{m['address']}" != prefix:
+        scope = f"T_{m['address']}" if prefix else prefix
+        if scope != prefix:
             out.append(_f("fail", "texture address", name, f"{prefix}_...", [33, 34], name))
-            continue
         kind, slot, udim = m["map"], int(m["slot"]), int(m["udim"])
-        key = (slot, udim, kind)
+        key = (scope, slot, udim, kind)
         # Numeric aliases (e.g. _1 and _01) must not replace the first map.
         # Track names separately: a decode failure can remove its facts from sets.
         if key in seen:
@@ -123,7 +124,8 @@ def vpm_texture_findings(pngs: dict[str, bytes], profile: dict, prefix: str | No
         except ValueError as exc:
             out.append(_f("fail", "PNG readable", f"{name}: {exc}", "valid PNG", [30], name))
             continue
-        sets.setdefault((slot, udim), {})[kind] = facts
+        maps = sets.setdefault((scope, slot, udim), {})
+        maps[kind] = facts
         # 8 bit per channel, RGB 24 bit or RGBA 32 bit (reg p.30 §5.1.9)
         if facts.bit_depth != 8 or facts.color_type not in (2, 6):
             out.append(_f("fail", "8-bit RGB/RGBA", f"{name}: bit depth {facts.bit_depth}, colour type {facts.color_type}",
@@ -139,7 +141,7 @@ def vpm_texture_findings(pngs: dict[str, bytes], profile: dict, prefix: str | No
                 px = pixels(data)
             except OSError as exc:
                 out.append(_f("fail", "PNG readable", f"{name}: {exc}", "valid PNG", [30], name))
-                sets[(int(m["slot"]), udim)].pop(kind)
+                maps.pop(kind)
                 continue
             if facts.has_alpha or (px != px[0, 0]).any():
                 out.append(_f("fail", "flat placeholder", f"{name}: alpha or more than one colour",
@@ -150,7 +152,7 @@ def vpm_texture_findings(pngs: dict[str, bytes], profile: dict, prefix: str | No
                 px = pixels(data)
             except OSError as exc:
                 out.append(_f("fail", "PNG readable", f"{name}: {exc}", "valid PNG", [30], name))
-                sets[(int(m["slot"]), udim)].pop(kind)
+                maps.pop(kind)
                 continue
             lit = float((px[..., 0] > 0).mean())
             if lit >= 0.95:
@@ -161,7 +163,7 @@ def vpm_texture_findings(pngs: dict[str, bytes], profile: dict, prefix: str | No
                 px = pixels(data)
             except OSError as exc:
                 out.append(_f("fail", "PNG readable", f"{name}: {exc}", "valid PNG", [30], name))
-                sets[(int(m["slot"]), udim)].pop(kind)
+                maps.pop(kind)
                 continue
             convention, corr = normal_convention(px)
             if convention == "opengl":
@@ -170,22 +172,23 @@ def vpm_texture_findings(pngs: dict[str, bytes], profile: dict, prefix: str | No
             elif convention == "undecided":
                 out.append(_f("review", "DirectX normal", f"{name}: convention undecidable, correlation {corr:.2f}",
                               "DirectX", [23, 30], name, [6]))
-    for (slot, udim), maps in sorted(sets.items()):
+    for (scope, slot, udim), maps in sorted(sets.items()):
+        label = f"{scope}: slot {slot}" if scope != prefix else f"slot {slot}"
         missing = sorted({"Diffuse", "ERM", "Normal"} - set(maps))
         if missing:
-            out.append(_f("fail", "map set", f"slot {slot} UDIM {udim}: missing {missing}",
-                          "Diffuse + ERM + Normal for every used UDIM", [30], f"slot {slot}"))
+            out.append(_f("fail", "map set", f"{label} UDIM {udim}: missing {missing}",
+                          "Diffuse + ERM + Normal for every used UDIM", [30], label))
         d = maps.get("Diffuse")
         for other in ("ERM", "Normal"):
             o = maps.get(other)
             if d and o and d.width < o.width:
                 status = "review" if d.width == placeholder else "fail"
-                out.append(_f(status, "Diffuse >= ERM/Normal", f"slot {slot} UDIM {udim}: Diffuse {d.width} < {other} {o.width}",
+                out.append(_f(status, "Diffuse >= ERM/Normal", f"{label} UDIM {udim}: Diffuse {d.width} < {other} {o.width}",
                               "Diffuse resolution >= ERM and Normal", [30], d.name))
     if not out:
         out.append(_f("pass", "VPM maps", f"{len(pngs)} PNG: names, 8-bit, sizes, alpha rules, sets, ERM order, DirectX green",
                       "reg p.30-31", [23, 30, 31], "ZIP root"))
-    return out, sets
+    return out, {(slot, udim): maps for (scope, slot, udim), maps in sets.items() if scope == prefix}
 
 
 def npm_texture_findings(images: dict[str, bytes], profile: dict):
