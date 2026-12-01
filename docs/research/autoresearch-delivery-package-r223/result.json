@@ -1,0 +1,1803 @@
+{
+ "head": "a7399318e0b2e77e6961e2e68650a3509f92af23",
+ "preflight": {
+  "E": {
+   "zip": "G:\\Мой диск\\AGR-evidence\\1104-elv-delivered\\SM_Elevatornaya_1.zip",
+   "sha256": "23aac6a5f42579e8d30ce64dcaab275f2cfabf16b51aa5141d7f6a75113b2dc9",
+   "light_sha256": "3117e29c80f6bce503590c8764cf25c83ca7b95bdacf3722a6a44ad94b599b3e"
+  },
+  "K": {
+   "zip": "G:\\Мой диск\\AGR-assets\\KPP1\\delivered-customer-2026-11-14\\SM_77_05_0009005_117_Ground.zip",
+   "sha256": "a7dc3745ac587f9669e14d7020182495058eb648434006ad6269ea66b792f778",
+   "light_sha256": "d1776731f0d429f505b468936128d5d6cea5951f9320d61e3aaa0efeec369efc"
+  },
+  "J": {
+   "zip": "tmp\\r223-run\\SM_77_05_0009005_117_Ground.zip",
+   "sha256": "3d2fe3d8709e0241f25cac1045aa742ece05f8507c9f7d4b226fe790a6dccbff",
+   "changed": {
+    "member": "SM_77_05_0009005_117_Ground_Light.fbx",
+    "offset": 10348,
+    "before": "d1776731f0d429f505b468936128d5d6cea5951f9320d61e3aaa0efeec369efc",
+    "after": "ee28526f97cd6fe9fd0f83a72c7aff85ba1661f9cb3b091d0f87197904c9982c"
+   },
+   "survivors_identical": 83
+  }
+ },
+ "arms": {
+  "E0": [
+   {
+    "M1": 1,
+    "M2": 4,
+    "statuses": {
+     "V001": "not_run",
+     "V002": "not_run",
+     "V003": "not_run",
+     "V004": "fail",
+     "V005": "not_run",
+     "V007": "review"
+    },
+    "passed": false,
+    "finding_hash": "06083c5f2c93be97b7ee2ab7700af3246634bc0447f209e289a826a9bc4c738b",
+    "nonlight_hash": "57bc04903ac1d6a5d4c89d64063d89201901e76f9dee0da3e36fc2ffc505cae4",
+    "light_findings": [
+     [
+      "V002",
+      "FBX header",
+      "pass",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: binary FBX version 7400"
+     ],
+     [
+      "V002",
+      "units and scale",
+      "not_run",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: no scene result"
+     ],
+     [
+      "V003",
+      "scene checks",
+      "not_run",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: no scene result"
+     ],
+     [
+      "V004",
+      "scene checks",
+      "not_run",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: no scene result"
+     ],
+     [
+      "V005",
+      "scene checks",
+      "not_run",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: no scene result"
+     ]
+    ],
+    "notes": [
+     "scene readback: SM_Elevatornaya_1.fbx in Blender 5.1.2",
+     "scene readback skipped for SM_Elevatornaya_1_Light.fbx: {\"code\": \"nonzero_exit\", \"message\": \"Blender exit 2: [1] = blen_read_light(fbx_tmpl, fbx_obj, settings)\\n                  ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"C:\\\\Program Files\\\\Blender Foundation\\\\Blender 5.1\\\\5.1\\\\scripts\\\\addons_core\\\\io_scene_fbx\\\\import_fbx.py\\\", line 2247, in blen_read_light\\n    lamp.spot_blend = 1.0 - (spot_blend / spot_size)\\n                             ~~~~~~~~~~~^~~~~~~~~~~\\nZeroDivisionError: float division by zero\\n\", \"command\": [\"C:/Program Files/Blender Foundation/Blender 5.1/blender.exe\", \"--background\", \"--factory-startup\", \"--disable-autoexec\", \"--python-exit-code\", \"1\", \"--python\", \"C:\\\\Users\\\\artsafro\\\\agr-pilot\\\\AGR-DigitalTwin\\\\.worktrees\\\\t_af41f284\\\\tools\\\\blender\\\\fbx_readback.py\", \"--\", \"<tmp>\", \"<tmp>\"], \"log\": \"<tmp>\", \"returncode\": 2, \"timeout\": 600}",
+     "Historical ZIP: no delivery receipt; delivered bytes are not attested."
+    ],
+    "failing": [
+     [
+      "V004",
+      "co-directional clearance"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 74.143,
+    "exit": 1
+   },
+   {
+    "M1": 1,
+    "M2": 4,
+    "statuses": {
+     "V001": "not_run",
+     "V002": "not_run",
+     "V003": "not_run",
+     "V004": "fail",
+     "V005": "not_run",
+     "V007": "review"
+    },
+    "passed": false,
+    "finding_hash": "06083c5f2c93be97b7ee2ab7700af3246634bc0447f209e289a826a9bc4c738b",
+    "nonlight_hash": "57bc04903ac1d6a5d4c89d64063d89201901e76f9dee0da3e36fc2ffc505cae4",
+    "light_findings": [
+     [
+      "V002",
+      "FBX header",
+      "pass",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: binary FBX version 7400"
+     ],
+     [
+      "V002",
+      "units and scale",
+      "not_run",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: no scene result"
+     ],
+     [
+      "V003",
+      "scene checks",
+      "not_run",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: no scene result"
+     ],
+     [
+      "V004",
+      "scene checks",
+      "not_run",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: no scene result"
+     ],
+     [
+      "V005",
+      "scene checks",
+      "not_run",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: no scene result"
+     ]
+    ],
+    "notes": [
+     "scene readback: SM_Elevatornaya_1.fbx in Blender 5.1.2",
+     "scene readback skipped for SM_Elevatornaya_1_Light.fbx: {\"code\": \"nonzero_exit\", \"message\": \"Blender exit 2: [1] = blen_read_light(fbx_tmpl, fbx_obj, settings)\\n                  ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"C:\\\\Program Files\\\\Blender Foundation\\\\Blender 5.1\\\\5.1\\\\scripts\\\\addons_core\\\\io_scene_fbx\\\\import_fbx.py\\\", line 2247, in blen_read_light\\n    lamp.spot_blend = 1.0 - (spot_blend / spot_size)\\n                             ~~~~~~~~~~~^~~~~~~~~~~\\nZeroDivisionError: float division by zero\\n\", \"command\": [\"C:/Program Files/Blender Foundation/Blender 5.1/blender.exe\", \"--background\", \"--factory-startup\", \"--disable-autoexec\", \"--python-exit-code\", \"1\", \"--python\", \"C:\\\\Users\\\\artsafro\\\\agr-pilot\\\\AGR-DigitalTwin\\\\.worktrees\\\\t_af41f284\\\\tools\\\\blender\\\\fbx_readback.py\", \"--\", \"<tmp>\", \"<tmp>\"], \"log\": \"<tmp>\", \"returncode\": 2, \"timeout\": 600}",
+     "Historical ZIP: no delivery receipt; delivered bytes are not attested."
+    ],
+    "failing": [
+     [
+      "V004",
+      "co-directional clearance"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 76.34,
+    "exit": 1
+   },
+   {
+    "M1": 1,
+    "M2": 4,
+    "statuses": {
+     "V001": "not_run",
+     "V002": "not_run",
+     "V003": "not_run",
+     "V004": "fail",
+     "V005": "not_run",
+     "V007": "review"
+    },
+    "passed": false,
+    "finding_hash": "06083c5f2c93be97b7ee2ab7700af3246634bc0447f209e289a826a9bc4c738b",
+    "nonlight_hash": "57bc04903ac1d6a5d4c89d64063d89201901e76f9dee0da3e36fc2ffc505cae4",
+    "light_findings": [
+     [
+      "V002",
+      "FBX header",
+      "pass",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: binary FBX version 7400"
+     ],
+     [
+      "V002",
+      "units and scale",
+      "not_run",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: no scene result"
+     ],
+     [
+      "V003",
+      "scene checks",
+      "not_run",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: no scene result"
+     ],
+     [
+      "V004",
+      "scene checks",
+      "not_run",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: no scene result"
+     ],
+     [
+      "V005",
+      "scene checks",
+      "not_run",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: no scene result"
+     ]
+    ],
+    "notes": [
+     "scene readback: SM_Elevatornaya_1.fbx in Blender 5.1.2",
+     "scene readback skipped for SM_Elevatornaya_1_Light.fbx: {\"code\": \"nonzero_exit\", \"message\": \"Blender exit 2: [1] = blen_read_light(fbx_tmpl, fbx_obj, settings)\\n                  ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"C:\\\\Program Files\\\\Blender Foundation\\\\Blender 5.1\\\\5.1\\\\scripts\\\\addons_core\\\\io_scene_fbx\\\\import_fbx.py\\\", line 2247, in blen_read_light\\n    lamp.spot_blend = 1.0 - (spot_blend / spot_size)\\n                             ~~~~~~~~~~~^~~~~~~~~~~\\nZeroDivisionError: float division by zero\\n\", \"command\": [\"C:/Program Files/Blender Foundation/Blender 5.1/blender.exe\", \"--background\", \"--factory-startup\", \"--disable-autoexec\", \"--python-exit-code\", \"1\", \"--python\", \"C:\\\\Users\\\\artsafro\\\\agr-pilot\\\\AGR-DigitalTwin\\\\.worktrees\\\\t_af41f284\\\\tools\\\\blender\\\\fbx_readback.py\", \"--\", \"<tmp>\", \"<tmp>\"], \"log\": \"<tmp>\", \"returncode\": 2, \"timeout\": 600}",
+     "Historical ZIP: no delivery receipt; delivered bytes are not attested."
+    ],
+    "failing": [
+     [
+      "V004",
+      "co-directional clearance"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 72.588,
+    "exit": 1
+   }
+  ],
+  "K0": [
+   {
+    "M1": 2,
+    "M2": 1,
+    "statuses": {
+     "V001": "not_run",
+     "V002": "pass",
+     "V003": "fail",
+     "V004": "fail",
+     "V005": "not_run",
+     "V007": "pass"
+    },
+    "passed": false,
+    "finding_hash": "7fc6c17bd9324199bb87a1f8299b2661ae4651d78c77a3b76941e92e04b4ebf1",
+    "nonlight_hash": "322ae6bb25140924be5a4db190a9d57cbb8f2d60b187b0c592b5f0573258dcfc",
+    "light_findings": [
+     [
+      "V002",
+      "FBX header",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: binary FBX version 7400"
+     ],
+     [
+      "V002",
+      "scale 1:1",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: scale 1 on every mesh"
+     ],
+     [
+      "V002",
+      "system units",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: 1 unit = 100 cm (UnitScaleFactor 100, OriginalUnitScaleFactor 100.0)"
+     ],
+     [
+      "V003",
+      "triangulated",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: all triangles"
+     ],
+     [
+      "V004",
+      "applied transforms",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: rotation 0, scale 1"
+     ],
+     [
+      "V004",
+      "topology defects",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: max 0 duplicates/self-intersections, no isolated or zero-length elements"
+     ],
+     [
+      "V005",
+      "color attributes",
+      "not_run",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: no meshes in readback"
+     ]
+    ],
+    "notes": [
+     "scene readback: SM_77_05_0009005_117_Ground.fbx in Blender 5.1.2",
+     "scene readback: SM_77_05_0009005_117_Ground_Light.fbx in Blender 5.1.2",
+     "Historical ZIP: no delivery receipt; delivered bytes are not attested."
+    ],
+    "failing": [
+     [
+      "V003",
+      "ground skirt depth"
+     ],
+     [
+      "V004",
+      "co-directional clearance"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 212.039,
+    "exit": 1
+   },
+   {
+    "M1": 2,
+    "M2": 1,
+    "statuses": {
+     "V001": "not_run",
+     "V002": "pass",
+     "V003": "fail",
+     "V004": "fail",
+     "V005": "not_run",
+     "V007": "pass"
+    },
+    "passed": false,
+    "finding_hash": "7fc6c17bd9324199bb87a1f8299b2661ae4651d78c77a3b76941e92e04b4ebf1",
+    "nonlight_hash": "322ae6bb25140924be5a4db190a9d57cbb8f2d60b187b0c592b5f0573258dcfc",
+    "light_findings": [
+     [
+      "V002",
+      "FBX header",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: binary FBX version 7400"
+     ],
+     [
+      "V002",
+      "scale 1:1",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: scale 1 on every mesh"
+     ],
+     [
+      "V002",
+      "system units",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: 1 unit = 100 cm (UnitScaleFactor 100, OriginalUnitScaleFactor 100.0)"
+     ],
+     [
+      "V003",
+      "triangulated",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: all triangles"
+     ],
+     [
+      "V004",
+      "applied transforms",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: rotation 0, scale 1"
+     ],
+     [
+      "V004",
+      "topology defects",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: max 0 duplicates/self-intersections, no isolated or zero-length elements"
+     ],
+     [
+      "V005",
+      "color attributes",
+      "not_run",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: no meshes in readback"
+     ]
+    ],
+    "notes": [
+     "scene readback: SM_77_05_0009005_117_Ground.fbx in Blender 5.1.2",
+     "scene readback: SM_77_05_0009005_117_Ground_Light.fbx in Blender 5.1.2",
+     "Historical ZIP: no delivery receipt; delivered bytes are not attested."
+    ],
+    "failing": [
+     [
+      "V003",
+      "ground skirt depth"
+     ],
+     [
+      "V004",
+      "co-directional clearance"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 207.396,
+    "exit": 1
+   },
+   {
+    "M1": 2,
+    "M2": 1,
+    "statuses": {
+     "V001": "not_run",
+     "V002": "pass",
+     "V003": "fail",
+     "V004": "fail",
+     "V005": "not_run",
+     "V007": "pass"
+    },
+    "passed": false,
+    "finding_hash": "7fc6c17bd9324199bb87a1f8299b2661ae4651d78c77a3b76941e92e04b4ebf1",
+    "nonlight_hash": "322ae6bb25140924be5a4db190a9d57cbb8f2d60b187b0c592b5f0573258dcfc",
+    "light_findings": [
+     [
+      "V002",
+      "FBX header",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: binary FBX version 7400"
+     ],
+     [
+      "V002",
+      "scale 1:1",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: scale 1 on every mesh"
+     ],
+     [
+      "V002",
+      "system units",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: 1 unit = 100 cm (UnitScaleFactor 100, OriginalUnitScaleFactor 100.0)"
+     ],
+     [
+      "V003",
+      "triangulated",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: all triangles"
+     ],
+     [
+      "V004",
+      "applied transforms",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: rotation 0, scale 1"
+     ],
+     [
+      "V004",
+      "topology defects",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: max 0 duplicates/self-intersections, no isolated or zero-length elements"
+     ],
+     [
+      "V005",
+      "color attributes",
+      "not_run",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: no meshes in readback"
+     ]
+    ],
+    "notes": [
+     "scene readback: SM_77_05_0009005_117_Ground.fbx in Blender 5.1.2",
+     "scene readback: SM_77_05_0009005_117_Ground_Light.fbx in Blender 5.1.2",
+     "Historical ZIP: no delivery receipt; delivered bytes are not attested."
+    ],
+    "failing": [
+     [
+      "V003",
+      "ground skirt depth"
+     ],
+     [
+      "V004",
+      "co-directional clearance"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 206.744,
+    "exit": 1
+   }
+  ],
+  "E1": [
+   {
+    "M1": 1,
+    "M2": 1,
+    "statuses": {
+     "V001": "not_run",
+     "V002": "pass",
+     "V003": "not_run",
+     "V004": "fail",
+     "V005": "not_run",
+     "V007": "review"
+    },
+    "passed": false,
+    "finding_hash": "ad8f903b3800c9322d1bce239b57805e335c8060e5fee893d47c6441a518f58a",
+    "nonlight_hash": "57bc04903ac1d6a5d4c89d64063d89201901e76f9dee0da3e36fc2ffc505cae4",
+    "light_findings": [
+     [
+      "V002",
+      "FBX header",
+      "pass",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: binary FBX version 7400"
+     ],
+     [
+      "V002",
+      "scale 1:1",
+      "pass",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: scale 1 on every mesh"
+     ],
+     [
+      "V002",
+      "system units",
+      "pass",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: 1 unit = 100 cm (UnitScaleFactor 100, OriginalUnitScaleFactor 100.0)"
+     ],
+     [
+      "V003",
+      "triangulated",
+      "pass",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: all triangles"
+     ],
+     [
+      "V004",
+      "applied transforms",
+      "pass",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: rotation 0, scale 1"
+     ],
+     [
+      "V004",
+      "topology defects",
+      "pass",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: max 0 duplicates/self-intersections, no isolated or zero-length elements"
+     ],
+     [
+      "V005",
+      "color attributes",
+      "not_run",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: no meshes in readback"
+     ]
+    ],
+    "notes": [
+     "scene readback: SM_Elevatornaya_1.fbx in Blender 5.1.2",
+     "scene readback: SM_Elevatornaya_1_Light.fbx in Blender 5.1.2",
+     "Historical ZIP: no delivery receipt; delivered bytes are not attested."
+    ],
+    "failing": [
+     [
+      "V004",
+      "co-directional clearance"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 74.146,
+    "exit": 1
+   },
+   {
+    "M1": 1,
+    "M2": 1,
+    "statuses": {
+     "V001": "not_run",
+     "V002": "pass",
+     "V003": "not_run",
+     "V004": "fail",
+     "V005": "not_run",
+     "V007": "review"
+    },
+    "passed": false,
+    "finding_hash": "ad8f903b3800c9322d1bce239b57805e335c8060e5fee893d47c6441a518f58a",
+    "nonlight_hash": "57bc04903ac1d6a5d4c89d64063d89201901e76f9dee0da3e36fc2ffc505cae4",
+    "light_findings": [
+     [
+      "V002",
+      "FBX header",
+      "pass",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: binary FBX version 7400"
+     ],
+     [
+      "V002",
+      "scale 1:1",
+      "pass",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: scale 1 on every mesh"
+     ],
+     [
+      "V002",
+      "system units",
+      "pass",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: 1 unit = 100 cm (UnitScaleFactor 100, OriginalUnitScaleFactor 100.0)"
+     ],
+     [
+      "V003",
+      "triangulated",
+      "pass",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: all triangles"
+     ],
+     [
+      "V004",
+      "applied transforms",
+      "pass",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: rotation 0, scale 1"
+     ],
+     [
+      "V004",
+      "topology defects",
+      "pass",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: max 0 duplicates/self-intersections, no isolated or zero-length elements"
+     ],
+     [
+      "V005",
+      "color attributes",
+      "not_run",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: no meshes in readback"
+     ]
+    ],
+    "notes": [
+     "scene readback: SM_Elevatornaya_1.fbx in Blender 5.1.2",
+     "scene readback: SM_Elevatornaya_1_Light.fbx in Blender 5.1.2",
+     "Historical ZIP: no delivery receipt; delivered bytes are not attested."
+    ],
+    "failing": [
+     [
+      "V004",
+      "co-directional clearance"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 74.172,
+    "exit": 1
+   },
+   {
+    "M1": 1,
+    "M2": 1,
+    "statuses": {
+     "V001": "not_run",
+     "V002": "pass",
+     "V003": "not_run",
+     "V004": "fail",
+     "V005": "not_run",
+     "V007": "review"
+    },
+    "passed": false,
+    "finding_hash": "ad8f903b3800c9322d1bce239b57805e335c8060e5fee893d47c6441a518f58a",
+    "nonlight_hash": "57bc04903ac1d6a5d4c89d64063d89201901e76f9dee0da3e36fc2ffc505cae4",
+    "light_findings": [
+     [
+      "V002",
+      "FBX header",
+      "pass",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: binary FBX version 7400"
+     ],
+     [
+      "V002",
+      "scale 1:1",
+      "pass",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: scale 1 on every mesh"
+     ],
+     [
+      "V002",
+      "system units",
+      "pass",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: 1 unit = 100 cm (UnitScaleFactor 100, OriginalUnitScaleFactor 100.0)"
+     ],
+     [
+      "V003",
+      "triangulated",
+      "pass",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: all triangles"
+     ],
+     [
+      "V004",
+      "applied transforms",
+      "pass",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: rotation 0, scale 1"
+     ],
+     [
+      "V004",
+      "topology defects",
+      "pass",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: max 0 duplicates/self-intersections, no isolated or zero-length elements"
+     ],
+     [
+      "V005",
+      "color attributes",
+      "not_run",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: no meshes in readback"
+     ]
+    ],
+    "notes": [
+     "scene readback: SM_Elevatornaya_1.fbx in Blender 5.1.2",
+     "scene readback: SM_Elevatornaya_1_Light.fbx in Blender 5.1.2",
+     "Historical ZIP: no delivery receipt; delivered bytes are not attested."
+    ],
+    "failing": [
+     [
+      "V004",
+      "co-directional clearance"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 74.337,
+    "exit": 1
+   }
+  ],
+  "K1": [
+   {
+    "M1": 2,
+    "M2": 1,
+    "statuses": {
+     "V001": "not_run",
+     "V002": "pass",
+     "V003": "fail",
+     "V004": "fail",
+     "V005": "not_run",
+     "V007": "pass"
+    },
+    "passed": false,
+    "finding_hash": "7fc6c17bd9324199bb87a1f8299b2661ae4651d78c77a3b76941e92e04b4ebf1",
+    "nonlight_hash": "322ae6bb25140924be5a4db190a9d57cbb8f2d60b187b0c592b5f0573258dcfc",
+    "light_findings": [
+     [
+      "V002",
+      "FBX header",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: binary FBX version 7400"
+     ],
+     [
+      "V002",
+      "scale 1:1",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: scale 1 on every mesh"
+     ],
+     [
+      "V002",
+      "system units",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: 1 unit = 100 cm (UnitScaleFactor 100, OriginalUnitScaleFactor 100.0)"
+     ],
+     [
+      "V003",
+      "triangulated",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: all triangles"
+     ],
+     [
+      "V004",
+      "applied transforms",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: rotation 0, scale 1"
+     ],
+     [
+      "V004",
+      "topology defects",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: max 0 duplicates/self-intersections, no isolated or zero-length elements"
+     ],
+     [
+      "V005",
+      "color attributes",
+      "not_run",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: no meshes in readback"
+     ]
+    ],
+    "notes": [
+     "scene readback: SM_77_05_0009005_117_Ground.fbx in Blender 5.1.2",
+     "scene readback: SM_77_05_0009005_117_Ground_Light.fbx in Blender 5.1.2",
+     "Historical ZIP: no delivery receipt; delivered bytes are not attested."
+    ],
+    "failing": [
+     [
+      "V003",
+      "ground skirt depth"
+     ],
+     [
+      "V004",
+      "co-directional clearance"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 214.098,
+    "exit": 1
+   },
+   {
+    "M1": 2,
+    "M2": 1,
+    "statuses": {
+     "V001": "not_run",
+     "V002": "pass",
+     "V003": "fail",
+     "V004": "fail",
+     "V005": "not_run",
+     "V007": "pass"
+    },
+    "passed": false,
+    "finding_hash": "7fc6c17bd9324199bb87a1f8299b2661ae4651d78c77a3b76941e92e04b4ebf1",
+    "nonlight_hash": "322ae6bb25140924be5a4db190a9d57cbb8f2d60b187b0c592b5f0573258dcfc",
+    "light_findings": [
+     [
+      "V002",
+      "FBX header",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: binary FBX version 7400"
+     ],
+     [
+      "V002",
+      "scale 1:1",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: scale 1 on every mesh"
+     ],
+     [
+      "V002",
+      "system units",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: 1 unit = 100 cm (UnitScaleFactor 100, OriginalUnitScaleFactor 100.0)"
+     ],
+     [
+      "V003",
+      "triangulated",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: all triangles"
+     ],
+     [
+      "V004",
+      "applied transforms",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: rotation 0, scale 1"
+     ],
+     [
+      "V004",
+      "topology defects",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: max 0 duplicates/self-intersections, no isolated or zero-length elements"
+     ],
+     [
+      "V005",
+      "color attributes",
+      "not_run",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: no meshes in readback"
+     ]
+    ],
+    "notes": [
+     "scene readback: SM_77_05_0009005_117_Ground.fbx in Blender 5.1.2",
+     "scene readback: SM_77_05_0009005_117_Ground_Light.fbx in Blender 5.1.2",
+     "Historical ZIP: no delivery receipt; delivered bytes are not attested."
+    ],
+    "failing": [
+     [
+      "V003",
+      "ground skirt depth"
+     ],
+     [
+      "V004",
+      "co-directional clearance"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 213.246,
+    "exit": 1
+   },
+   {
+    "M1": 2,
+    "M2": 1,
+    "statuses": {
+     "V001": "not_run",
+     "V002": "pass",
+     "V003": "fail",
+     "V004": "fail",
+     "V005": "not_run",
+     "V007": "pass"
+    },
+    "passed": false,
+    "finding_hash": "7fc6c17bd9324199bb87a1f8299b2661ae4651d78c77a3b76941e92e04b4ebf1",
+    "nonlight_hash": "322ae6bb25140924be5a4db190a9d57cbb8f2d60b187b0c592b5f0573258dcfc",
+    "light_findings": [
+     [
+      "V002",
+      "FBX header",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: binary FBX version 7400"
+     ],
+     [
+      "V002",
+      "scale 1:1",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: scale 1 on every mesh"
+     ],
+     [
+      "V002",
+      "system units",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: 1 unit = 100 cm (UnitScaleFactor 100, OriginalUnitScaleFactor 100.0)"
+     ],
+     [
+      "V003",
+      "triangulated",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: all triangles"
+     ],
+     [
+      "V004",
+      "applied transforms",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: rotation 0, scale 1"
+     ],
+     [
+      "V004",
+      "topology defects",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: max 0 duplicates/self-intersections, no isolated or zero-length elements"
+     ],
+     [
+      "V005",
+      "color attributes",
+      "not_run",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: no meshes in readback"
+     ]
+    ],
+    "notes": [
+     "scene readback: SM_77_05_0009005_117_Ground.fbx in Blender 5.1.2",
+     "scene readback: SM_77_05_0009005_117_Ground_Light.fbx in Blender 5.1.2",
+     "Historical ZIP: no delivery receipt; delivered bytes are not attested."
+    ],
+    "failing": [
+     [
+      "V003",
+      "ground skirt depth"
+     ],
+     [
+      "V004",
+      "co-directional clearance"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 210.589,
+    "exit": 1
+   }
+  ],
+  "J0": [
+   {
+    "M1": 2,
+    "M2": 4,
+    "statuses": {
+     "V001": "not_run",
+     "V002": "not_run",
+     "V003": "fail",
+     "V004": "fail",
+     "V005": "not_run",
+     "V007": "pass"
+    },
+    "passed": false,
+    "finding_hash": "3682aea07e26bef38a0ec82c54205ac9d690fb43c9f36d9fbdc2bc4a1654179f",
+    "nonlight_hash": "ff48315f1effa12c296bed6e964b072d9def4607dc3cbe5f68f62066f6332324",
+    "light_findings": [
+     [
+      "V002",
+      "FBX header",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: binary FBX version 7400"
+     ],
+     [
+      "V002",
+      "units and scale",
+      "not_run",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: no scene result"
+     ],
+     [
+      "V003",
+      "scene checks",
+      "not_run",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: no scene result"
+     ],
+     [
+      "V004",
+      "scene checks",
+      "not_run",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: no scene result"
+     ],
+     [
+      "V005",
+      "scene checks",
+      "not_run",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: no scene result"
+     ]
+    ],
+    "notes": [
+     "scene readback: SM_77_05_0009005_117_Ground.fbx in Blender 5.1.2",
+     "scene readback skipped for SM_77_05_0009005_117_Ground_Light.fbx: {\"code\": \"nonzero_exit\", \"message\": \"Blender exit 2: [1] = blen_read_light(fbx_tmpl, fbx_obj, settings)\\n                  ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"C:\\\\Program Files\\\\Blender Foundation\\\\Blender 5.1\\\\5.1\\\\scripts\\\\addons_core\\\\io_scene_fbx\\\\import_fbx.py\\\", line 2247, in blen_read_light\\n    lamp.spot_blend = 1.0 - (spot_blend / spot_size)\\n                             ~~~~~~~~~~~^~~~~~~~~~~\\nZeroDivisionError: float division by zero\\n\", \"command\": [\"C:/Program Files/Blender Foundation/Blender 5.1/blender.exe\", \"--background\", \"--factory-startup\", \"--disable-autoexec\", \"--python-exit-code\", \"1\", \"--python\", \"C:\\\\Users\\\\artsafro\\\\agr-pilot\\\\AGR-DigitalTwin\\\\.worktrees\\\\t_af41f284\\\\tools\\\\blender\\\\fbx_readback.py\", \"--\", \"<tmp>\", \"<tmp>\"], \"log\": \"<tmp>\", \"returncode\": 2, \"timeout\": 600}",
+     "Historical ZIP: no delivery receipt; delivered bytes are not attested."
+    ],
+    "failing": [
+     [
+      "V003",
+      "ground skirt depth"
+     ],
+     [
+      "V004",
+      "co-directional clearance"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 206.118,
+    "exit": 1
+   },
+   {
+    "M1": 2,
+    "M2": 4,
+    "statuses": {
+     "V001": "not_run",
+     "V002": "not_run",
+     "V003": "fail",
+     "V004": "fail",
+     "V005": "not_run",
+     "V007": "pass"
+    },
+    "passed": false,
+    "finding_hash": "3682aea07e26bef38a0ec82c54205ac9d690fb43c9f36d9fbdc2bc4a1654179f",
+    "nonlight_hash": "ff48315f1effa12c296bed6e964b072d9def4607dc3cbe5f68f62066f6332324",
+    "light_findings": [
+     [
+      "V002",
+      "FBX header",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: binary FBX version 7400"
+     ],
+     [
+      "V002",
+      "units and scale",
+      "not_run",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: no scene result"
+     ],
+     [
+      "V003",
+      "scene checks",
+      "not_run",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: no scene result"
+     ],
+     [
+      "V004",
+      "scene checks",
+      "not_run",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: no scene result"
+     ],
+     [
+      "V005",
+      "scene checks",
+      "not_run",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: no scene result"
+     ]
+    ],
+    "notes": [
+     "scene readback: SM_77_05_0009005_117_Ground.fbx in Blender 5.1.2",
+     "scene readback skipped for SM_77_05_0009005_117_Ground_Light.fbx: {\"code\": \"nonzero_exit\", \"message\": \"Blender exit 2: [1] = blen_read_light(fbx_tmpl, fbx_obj, settings)\\n                  ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"C:\\\\Program Files\\\\Blender Foundation\\\\Blender 5.1\\\\5.1\\\\scripts\\\\addons_core\\\\io_scene_fbx\\\\import_fbx.py\\\", line 2247, in blen_read_light\\n    lamp.spot_blend = 1.0 - (spot_blend / spot_size)\\n                             ~~~~~~~~~~~^~~~~~~~~~~\\nZeroDivisionError: float division by zero\\n\", \"command\": [\"C:/Program Files/Blender Foundation/Blender 5.1/blender.exe\", \"--background\", \"--factory-startup\", \"--disable-autoexec\", \"--python-exit-code\", \"1\", \"--python\", \"C:\\\\Users\\\\artsafro\\\\agr-pilot\\\\AGR-DigitalTwin\\\\.worktrees\\\\t_af41f284\\\\tools\\\\blender\\\\fbx_readback.py\", \"--\", \"<tmp>\", \"<tmp>\"], \"log\": \"<tmp>\", \"returncode\": 2, \"timeout\": 600}",
+     "Historical ZIP: no delivery receipt; delivered bytes are not attested."
+    ],
+    "failing": [
+     [
+      "V003",
+      "ground skirt depth"
+     ],
+     [
+      "V004",
+      "co-directional clearance"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 206.921,
+    "exit": 1
+   },
+   {
+    "M1": 2,
+    "M2": 4,
+    "statuses": {
+     "V001": "not_run",
+     "V002": "not_run",
+     "V003": "fail",
+     "V004": "fail",
+     "V005": "not_run",
+     "V007": "pass"
+    },
+    "passed": false,
+    "finding_hash": "3682aea07e26bef38a0ec82c54205ac9d690fb43c9f36d9fbdc2bc4a1654179f",
+    "nonlight_hash": "ff48315f1effa12c296bed6e964b072d9def4607dc3cbe5f68f62066f6332324",
+    "light_findings": [
+     [
+      "V002",
+      "FBX header",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: binary FBX version 7400"
+     ],
+     [
+      "V002",
+      "units and scale",
+      "not_run",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: no scene result"
+     ],
+     [
+      "V003",
+      "scene checks",
+      "not_run",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: no scene result"
+     ],
+     [
+      "V004",
+      "scene checks",
+      "not_run",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: no scene result"
+     ],
+     [
+      "V005",
+      "scene checks",
+      "not_run",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: no scene result"
+     ]
+    ],
+    "notes": [
+     "scene readback: SM_77_05_0009005_117_Ground.fbx in Blender 5.1.2",
+     "scene readback skipped for SM_77_05_0009005_117_Ground_Light.fbx: {\"code\": \"nonzero_exit\", \"message\": \"Blender exit 2: [1] = blen_read_light(fbx_tmpl, fbx_obj, settings)\\n                  ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"C:\\\\Program Files\\\\Blender Foundation\\\\Blender 5.1\\\\5.1\\\\scripts\\\\addons_core\\\\io_scene_fbx\\\\import_fbx.py\\\", line 2247, in blen_read_light\\n    lamp.spot_blend = 1.0 - (spot_blend / spot_size)\\n                             ~~~~~~~~~~~^~~~~~~~~~~\\nZeroDivisionError: float division by zero\\n\", \"command\": [\"C:/Program Files/Blender Foundation/Blender 5.1/blender.exe\", \"--background\", \"--factory-startup\", \"--disable-autoexec\", \"--python-exit-code\", \"1\", \"--python\", \"C:\\\\Users\\\\artsafro\\\\agr-pilot\\\\AGR-DigitalTwin\\\\.worktrees\\\\t_af41f284\\\\tools\\\\blender\\\\fbx_readback.py\", \"--\", \"<tmp>\", \"<tmp>\"], \"log\": \"<tmp>\", \"returncode\": 2, \"timeout\": 600}",
+     "Historical ZIP: no delivery receipt; delivered bytes are not attested."
+    ],
+    "failing": [
+     [
+      "V003",
+      "ground skirt depth"
+     ],
+     [
+      "V004",
+      "co-directional clearance"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 206.672,
+    "exit": 1
+   }
+  ],
+  "J1": [
+   {
+    "M1": 2,
+    "M2": 1,
+    "statuses": {
+     "V001": "not_run",
+     "V002": "pass",
+     "V003": "fail",
+     "V004": "fail",
+     "V005": "not_run",
+     "V007": "pass"
+    },
+    "passed": false,
+    "finding_hash": "52e959133aa12b06f71f49e86c254b93ef21d19a05890be608249b43f75b5f06",
+    "nonlight_hash": "ff48315f1effa12c296bed6e964b072d9def4607dc3cbe5f68f62066f6332324",
+    "light_findings": [
+     [
+      "V002",
+      "FBX header",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: binary FBX version 7400"
+     ],
+     [
+      "V002",
+      "scale 1:1",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: scale 1 on every mesh"
+     ],
+     [
+      "V002",
+      "system units",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: 1 unit = 100 cm (UnitScaleFactor 100, OriginalUnitScaleFactor 100.0)"
+     ],
+     [
+      "V003",
+      "triangulated",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: all triangles"
+     ],
+     [
+      "V004",
+      "applied transforms",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: rotation 0, scale 1"
+     ],
+     [
+      "V004",
+      "topology defects",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: max 0 duplicates/self-intersections, no isolated or zero-length elements"
+     ],
+     [
+      "V005",
+      "color attributes",
+      "not_run",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: no meshes in readback"
+     ]
+    ],
+    "notes": [
+     "scene readback: SM_77_05_0009005_117_Ground.fbx in Blender 5.1.2",
+     "scene readback: SM_77_05_0009005_117_Ground_Light.fbx in Blender 5.1.2",
+     "Historical ZIP: no delivery receipt; delivered bytes are not attested."
+    ],
+    "failing": [
+     [
+      "V003",
+      "ground skirt depth"
+     ],
+     [
+      "V004",
+      "co-directional clearance"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 209.237,
+    "exit": 1
+   },
+   {
+    "M1": 2,
+    "M2": 1,
+    "statuses": {
+     "V001": "not_run",
+     "V002": "pass",
+     "V003": "fail",
+     "V004": "fail",
+     "V005": "not_run",
+     "V007": "pass"
+    },
+    "passed": false,
+    "finding_hash": "52e959133aa12b06f71f49e86c254b93ef21d19a05890be608249b43f75b5f06",
+    "nonlight_hash": "ff48315f1effa12c296bed6e964b072d9def4607dc3cbe5f68f62066f6332324",
+    "light_findings": [
+     [
+      "V002",
+      "FBX header",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: binary FBX version 7400"
+     ],
+     [
+      "V002",
+      "scale 1:1",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: scale 1 on every mesh"
+     ],
+     [
+      "V002",
+      "system units",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: 1 unit = 100 cm (UnitScaleFactor 100, OriginalUnitScaleFactor 100.0)"
+     ],
+     [
+      "V003",
+      "triangulated",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: all triangles"
+     ],
+     [
+      "V004",
+      "applied transforms",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: rotation 0, scale 1"
+     ],
+     [
+      "V004",
+      "topology defects",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: max 0 duplicates/self-intersections, no isolated or zero-length elements"
+     ],
+     [
+      "V005",
+      "color attributes",
+      "not_run",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: no meshes in readback"
+     ]
+    ],
+    "notes": [
+     "scene readback: SM_77_05_0009005_117_Ground.fbx in Blender 5.1.2",
+     "scene readback: SM_77_05_0009005_117_Ground_Light.fbx in Blender 5.1.2",
+     "Historical ZIP: no delivery receipt; delivered bytes are not attested."
+    ],
+    "failing": [
+     [
+      "V003",
+      "ground skirt depth"
+     ],
+     [
+      "V004",
+      "co-directional clearance"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 212.233,
+    "exit": 1
+   },
+   {
+    "M1": 2,
+    "M2": 1,
+    "statuses": {
+     "V001": "not_run",
+     "V002": "pass",
+     "V003": "fail",
+     "V004": "fail",
+     "V005": "not_run",
+     "V007": "pass"
+    },
+    "passed": false,
+    "finding_hash": "52e959133aa12b06f71f49e86c254b93ef21d19a05890be608249b43f75b5f06",
+    "nonlight_hash": "ff48315f1effa12c296bed6e964b072d9def4607dc3cbe5f68f62066f6332324",
+    "light_findings": [
+     [
+      "V002",
+      "FBX header",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: binary FBX version 7400"
+     ],
+     [
+      "V002",
+      "scale 1:1",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: scale 1 on every mesh"
+     ],
+     [
+      "V002",
+      "system units",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: 1 unit = 100 cm (UnitScaleFactor 100, OriginalUnitScaleFactor 100.0)"
+     ],
+     [
+      "V003",
+      "triangulated",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: all triangles"
+     ],
+     [
+      "V004",
+      "applied transforms",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: rotation 0, scale 1"
+     ],
+     [
+      "V004",
+      "topology defects",
+      "pass",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: max 0 duplicates/self-intersections, no isolated or zero-length elements"
+     ],
+     [
+      "V005",
+      "color attributes",
+      "not_run",
+      "SM_77_05_0009005_117_Ground_Light.fbx",
+      "SM_77_05_0009005_117_Ground_Light.fbx: no meshes in readback"
+     ]
+    ],
+    "notes": [
+     "scene readback: SM_77_05_0009005_117_Ground.fbx in Blender 5.1.2",
+     "scene readback: SM_77_05_0009005_117_Ground_Light.fbx in Blender 5.1.2",
+     "Historical ZIP: no delivery receipt; delivered bytes are not attested."
+    ],
+    "failing": [
+     [
+      "V003",
+      "ground skirt depth"
+     ],
+     [
+      "V004",
+      "co-directional clearance"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 211.489,
+    "exit": 1
+   }
+  ],
+  "N": [
+   {
+    "M1": 1,
+    "M2": 4,
+    "statuses": {
+     "V001": "not_run",
+     "V002": "not_run",
+     "V003": "not_run",
+     "V004": "fail",
+     "V005": "not_run",
+     "V007": "review"
+    },
+    "passed": false,
+    "finding_hash": "06083c5f2c93be97b7ee2ab7700af3246634bc0447f209e289a826a9bc4c738b",
+    "nonlight_hash": "57bc04903ac1d6a5d4c89d64063d89201901e76f9dee0da3e36fc2ffc505cae4",
+    "light_findings": [
+     [
+      "V002",
+      "FBX header",
+      "pass",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: binary FBX version 7400"
+     ],
+     [
+      "V002",
+      "units and scale",
+      "not_run",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: no scene result"
+     ],
+     [
+      "V003",
+      "scene checks",
+      "not_run",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: no scene result"
+     ],
+     [
+      "V004",
+      "scene checks",
+      "not_run",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: no scene result"
+     ],
+     [
+      "V005",
+      "scene checks",
+      "not_run",
+      "SM_Elevatornaya_1_Light.fbx",
+      "SM_Elevatornaya_1_Light.fbx: no scene result"
+     ]
+    ],
+    "notes": [
+     "scene readback: SM_Elevatornaya_1.fbx in Blender 5.1.2",
+     "scene readback skipped for SM_Elevatornaya_1_Light.fbx: {\"code\": \"nonzero_exit\", \"message\": \"Blender exit 2: [1] = blen_read_light(fbx_tmpl, fbx_obj, settings)\\n                  ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"C:\\\\Program Files\\\\Blender Foundation\\\\Blender 5.1\\\\5.1\\\\scripts\\\\addons_core\\\\io_scene_fbx\\\\import_fbx.py\\\", line 2247, in blen_read_light\\n    lamp.spot_blend = 1.0 - (spot_blend / spot_size)\\n                             ~~~~~~~~~~~^~~~~~~~~~~\\nZeroDivisionError: float division by zero\\n\", \"command\": [\"C:/Program Files/Blender Foundation/Blender 5.1/blender.exe\", \"--background\", \"--factory-startup\", \"--disable-autoexec\", \"--python-exit-code\", \"1\", \"--python\", \"C:\\\\Users\\\\artsafro\\\\agr-pilot\\\\AGR-DigitalTwin\\\\.worktrees\\\\t_af41f284\\\\tools\\\\blender\\\\fbx_readback.py\", \"--\", \"<tmp>\", \"<tmp>\"], \"log\": \"<tmp>\", \"returncode\": 2, \"timeout\": 600}",
+     "Historical ZIP: no delivery receipt; delivered bytes are not attested."
+    ],
+    "failing": [
+     [
+      "V004",
+      "co-directional clearance"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 72.462,
+    "exit": 1
+   }
+  ]
+ },
+ "light_readback": {
+  "E-official": {
+   "readback_ok": false,
+   "error": "{\"code\": \"nonzero_exit\", \"message\": \"Blender exit 2: [1] = blen_read_light(fbx_tmpl, fbx_obj, settings)\\n                  ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"C:\\\\Program Files\\\\Ble"
+  },
+  "E-cand": {
+   "readback_ok": true,
+   "objects": 30,
+   "substituted": 29,
+   "error": null
+  },
+  "K-official": {
+   "readback_ok": true,
+   "objects": 37,
+   "substituted": null,
+   "error": null
+  },
+  "K-cand": {
+   "readback_ok": true,
+   "objects": 37,
+   "substituted": 0,
+   "error": null
+  },
+  "J-official": {
+   "readback_ok": false,
+   "error": "{\"code\": \"nonzero_exit\", \"message\": \"Blender exit 2: [1] = blen_read_light(fbx_tmpl, fbx_obj, settings)\\n                  ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"C:\\\\Program Files\\\\Ble"
+  },
+  "J-cand": {
+   "readback_ok": true,
+   "objects": 37,
+   "substituted": 1,
+   "error": null
+  }
+ },
+ "status": "complete",
+ "projection_s": 2718.7,
+ "summary": {
+  "E0": {
+   "M1": [
+    1,
+    1,
+    1
+   ],
+   "M1_median": 1,
+   "M2": [
+    4,
+    4,
+    4
+   ],
+   "M2_median": 4,
+   "hash_stable": true,
+   "nonlight_hash_stable": true,
+   "passed": [
+    false,
+    false,
+    false
+   ],
+   "sec": [
+    74.143,
+    76.34,
+    72.588
+   ]
+  },
+  "K0": {
+   "M1": [
+    2,
+    2,
+    2
+   ],
+   "M1_median": 2,
+   "M2": [
+    1,
+    1,
+    1
+   ],
+   "M2_median": 1,
+   "hash_stable": true,
+   "nonlight_hash_stable": true,
+   "passed": [
+    false,
+    false,
+    false
+   ],
+   "sec": [
+    212.039,
+    207.396,
+    206.744
+   ]
+  },
+  "E1": {
+   "M1": [
+    1,
+    1,
+    1
+   ],
+   "M1_median": 1,
+   "M2": [
+    1,
+    1,
+    1
+   ],
+   "M2_median": 1,
+   "hash_stable": true,
+   "nonlight_hash_stable": true,
+   "passed": [
+    false,
+    false,
+    false
+   ],
+   "sec": [
+    74.146,
+    74.172,
+    74.337
+   ]
+  },
+  "K1": {
+   "M1": [
+    2,
+    2,
+    2
+   ],
+   "M1_median": 2,
+   "M2": [
+    1,
+    1,
+    1
+   ],
+   "M2_median": 1,
+   "hash_stable": true,
+   "nonlight_hash_stable": true,
+   "passed": [
+    false,
+    false,
+    false
+   ],
+   "sec": [
+    214.098,
+    213.246,
+    210.589
+   ]
+  },
+  "J0": {
+   "M1": [
+    2,
+    2,
+    2
+   ],
+   "M1_median": 2,
+   "M2": [
+    4,
+    4,
+    4
+   ],
+   "M2_median": 4,
+   "hash_stable": true,
+   "nonlight_hash_stable": true,
+   "passed": [
+    false,
+    false,
+    false
+   ],
+   "sec": [
+    206.118,
+    206.921,
+    206.672
+   ]
+  },
+  "J1": {
+   "M1": [
+    2,
+    2,
+    2
+   ],
+   "M1_median": 2,
+   "M2": [
+    1,
+    1,
+    1
+   ],
+   "M2_median": 1,
+   "hash_stable": true,
+   "nonlight_hash_stable": true,
+   "passed": [
+    false,
+    false,
+    false
+   ],
+   "sec": [
+    209.237,
+    212.233,
+    211.489
+   ]
+  },
+  "N": {
+   "M1": [
+    1
+   ],
+   "M1_median": 1,
+   "M2": [
+    4
+   ],
+   "M2_median": 4,
+   "hash_stable": true,
+   "nonlight_hash_stable": true,
+   "passed": [
+    false
+   ],
+   "sec": [
+    72.462
+   ]
+  },
+  "paired_E1_minus_E0_M2": [
+   -3,
+   -3,
+   -3
+  ],
+  "paired_E1_minus_E0_M1": [
+   0,
+   0,
+   0
+  ],
+  "K1_eq_K0_hash": [
+   true,
+   true,
+   true
+  ],
+  "J1_nonlight_eq_K1": [
+   false,
+   false,
+   false
+  ],
+  "N_eq_E0_hash": true
+ },
+ "wall_validator_s": 3034.97
+}

@@ -2,7 +2,24 @@
 
 ## Итог для Артёма
 
-_Заполняется после измерений (см. «Measured result»). Контракт ниже заморожен до первого запуска валидатора._
+Официальная проверка `agr validate --scene` не может прочитать световой файл принятого ELV (`SM_Elevatornaya_1_Light.fbx`):
+у всех 29 прожекторов `OuterAngle = 0`, импортёр FBX в Blender 5.1.2 делит на этот угол и падает. Из-за этого четыре
+проверки света (V002–V005) остаются `not_run` в 3 из 3 запусков, а пакет со световым файлом не может стать
+«пройденным». Защита в импортёре заменяет нулевой угол на штатное значение импортёра (45°) только внутри чтения
+света и записывает каждую замену. С ней свет читается в 3/3, `not_run` по свету 4 → 1, стадия V002 `not_run → pass`.
+Число проваленных стадий V001–V007 не изменилось (1 → 1, разница 0/0/0): у ELV остаётся V004 основной модели.
+На принятом KPP1 Ground (защита не срабатывает) все находки совпали байт-в-байт 3/3. На копии KPP1 с одним
+обнулённым углом официальный запуск падает так же (4 `not_run`), а с защитой даёт ровно находки исходного KPP1.
+
+Гипотеза в замороженном виде **опровергнута** по одному пункту: ждали 0 оставшихся `not_run`, получили 1.
+Эта единица не от импортёра: V005 «color attributes» ставит `not_run` («no meshes in readback») любому файлу
+только со светом — так же и на принятом KPP1. Значит, пакет со светом не пройдёт V005 даже после защиты.
+
+**Рекомендация:** (1) issue + PR: защита нулевого угла прожектора в `tools/blender/fbx_readback.py` рядом с
+`light_import_compat`, с записью числа замен в отчёт; регрессия — свет ELV (4 → 1 `not_run`) и синтетический
+FBX с одним нулевым углом. (2) Отдельный вопрос: что V005 «color attributes» должна отвечать файлу только со
+светом (сейчас `not_run`) — пусть решает владелец валидатора, допуск не ослаблять. (3) После закрытия #2001
+проверить свет Sokolniki тем же `run.py`.
 
 ## Frozen contract (before any validator run)
 
@@ -79,3 +96,42 @@ unchanged input bytes and is reported as such, not as a pixel result).
 
 **Replay.** From repo root: `uv run --offline --locked python docs/research/autoresearch-delivery-package-r223/run.py tmp/r223-replay`
 (Drive and Blender 5.1.2 required → replay host-limited). Receipt: `docs/research/autoresearch-delivery-package-r223/receipt.json`.
+
+## Measured result
+
+Status: **H223 refuted as frozen** (E1 M2 = 1, frozen expectation 0); the importer-guard part is **confirmed**
+(light readback refused 3/3 → ok 3/3, V002 `not_run → pass` 3/3, accepted control invariant 3/3, perturbation as
+predicted). Card number M1 unchanged. No product KEEP (OBSERVE); recommendation above.
+
+Series on harness commit `a7399318e0b2e77e6961e2e68650a3509f92af23` (contract frozen in `33c6afe0`), Blender 5.1.2,
+19 fresh validator processes, 3 034.97 s validator wall (projection after the first pair 2 718.7 s < 3 600 s budget;
+no fallback scope used). Every arm's full finding hash stable 3/3.
+
+| Arm | M1 failed V001–V007 (3 runs) | M2 light `not_run` | Stage statuses V001/V002/V003/V004/V005/V007 | s per run |
+|---|---|---|---|---|
+| E0 ELV official | 1, 1, 1 | 4, 4, 4 | not_run / **not_run** / not_run / fail / not_run / review | 74, 76, 73 |
+| E1 ELV candidate | 1, 1, 1 | 1, 1, 1 | not_run / **pass** / not_run / fail / not_run / review | 74, 74, 74 |
+| K0 KPP1 Ground official | 2, 2, 2 | 1, 1, 1 | not_run / pass / fail / fail / not_run / pass | 212, 207, 207 |
+| K1 KPP1 Ground candidate | 2, 2, 2 | 1, 1, 1 | identical to K0 | 214, 213, 211 |
+| J0 K + one spot OuterAngle 0, official | 2, 2, 2 | 4, 4, 4 | not_run / **not_run** / fail / fail / not_run / pass | 206, 207, 207 |
+| J1 same, candidate | 2, 2, 2 | 1, 1, 1 | identical to K1 | 209, 212, 211 |
+| N ELV launcher, READBACK unchanged | 1 | 4 | identical to E0 | 72 |
+
+- Paired E1 − E0: M2 −3/−3/−3, M1 0/0/0. Failing findings both arms: V004 `co-directional clearance`, `topology defects` (main FBX).
+- K1 full finding hash = K0 3/3; guard substitutions on K 0 (rule does not fire). J1 light findings = K1 light findings;
+  J1 non-light findings differ from K1 only in V001 `archive size` (repacked copy 339 239 337 B vs 339 204 555 B).
+- N finding hash = E0: the candidate launcher path is parity-equal to `agr validate`.
+- Direct light readback: E official refused (ZeroDivisionError at `import_fbx.py:2247`), E candidate 30 objects /
+  29 substituted; K official/candidate 37 objects / 0; J official refused, J candidate 37 / 1.
+- Residual M2 = 1 on every readable light FBX (E1, K0, K1, J1): V005 `color attributes` → `not_run`
+  «no meshes in readback» (`src/twinqa/scene.py:1789`). Not an importer effect; outside H223's mechanism.
+- Invariance / look: E and K input ZIPs were read only (SHA-256 preflight); J changes one 8-byte double in one member,
+  all 83 other members byte-identical (`build_j` assert). Max stored vertex move 0 m (no geometry bytes changed);
+  acceptance-sheet pixels **not measured**. Human-rejected fixture with a light FBX: **not measured** (none in the scan).
+- `passed` false in every run (ELV V004; KPP1 V003/V004) — no whole-package pass claimed.
+
+**Evidence:** `G:/Мой диск/AGR-evidence/223-light-spot-importer/` (series `.out/.err`, `result.json`, extracted light
+FBX copies incl. the J member, `run.log`); `SHA256SUMS.txt` 44 files, its SHA-256
+`27260dc5e94aebf66a2cb05a986ecba2519a25924dd911f5078fae6e9265d75e`. Repo copy of the receipt:
+`autoresearch-delivery-package-r223/result.json` (SHA-256 `887e4a260fc12cad8ae726976e62f52d919935c62824c3a0191c7b7a889ecddf`).
+J ZIP (regenerated by `build_j`) SHA-256 `3d2fe3d8709e0241f25cac1045aa742ece05f8507c9f7d4b226fe790a6dccbff`.
