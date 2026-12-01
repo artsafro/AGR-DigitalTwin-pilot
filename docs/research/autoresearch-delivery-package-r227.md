@@ -50,7 +50,7 @@ ELV light import; cap 3 600 s wall from replay start; after round 1, stop if rem
 (`budget_stop`, inconclusive, series not shortened). No retries of the same approach; one validator call per arm per
 round; no stored reports reused.
 
-**Budget amendment A1 (no exercised-fixture result read; seen only timings and the findings of the one non-exercised `all_tri` timing run below, which carry no H227 prediction).** The first launch (`C:/x/ev_t_b532e834/r227`,
+**Budget amendment A1 (no exercised-fixture result read beyond the AC07 v006 budget pair already recorded above; seen only timings and the findings of the one non-exercised `all_tri` timing run below, which carry no H227 prediction).** The first launch (`C:/x/ev_t_b532e834/r227`,
 driver `168b5388`) was killed by hand in round 1 after 12 before-arm runs (1.9–74 s, ELV 74 s) when fixture 13
 (Vatutino Ground, 188 MB) ran long; a standalone timing of that fixture took **584 s** (`C:/x/ev_t_b532e834/vat.json`).
 Three Vatutino Ground copies × 3 rounds ≈ 88 min alone, so the frozen 3 600 s cap could only end in `budget_stop`.
