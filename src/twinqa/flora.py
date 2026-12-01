@@ -26,6 +26,7 @@ from twinqa.report import Finding
 
 DIM_TOL, SINK_M, FLORA_SHARE, EPS = 0.20, 0.10, 70_000, 1e-9
 FLORA_TOKEN = re.compile(r"(?:^|_)Flora(?:_|$)")
+PACKED_SHA256 = re.compile(r"[0-9a-f]{64}")
 DIFFUSE, OPACITY = "Base Color", "Alpha"
 
 
@@ -122,6 +123,13 @@ def map_findings(rb: dict, flora_meshes: list[dict], src: str) -> list[Finding]:
         return [_f("not_run", "Flora maps", f"{src}: readback has no material map facts",
                    "diffuse + opacity map only (reg p.10 §5.13)", [9, 10], src)]
     materials = [m for m in facts if m["name"] in names or is_flora(m["name"])]
+    # Blender can import one FBX texture as different datablocks for Base Color and Alpha.
+    # Only measured packed payloads prove equality across names; keep name identity for older readbacks.
+    packed_hashes = {}
+    for image in rb.get("images") or []:
+        digest = image.get("packed_sha256")
+        if image.get("packed") is True and isinstance(digest, str) and PACKED_SHA256.fullmatch(digest):
+            packed_hashes[image["name"]] = digest
     out = []
     # coverage per Flora mesh: a good neighbour must not hide a plant with no / empty material slots
     for m in sorted(flora_meshes, key=lambda m: m["name"]):
@@ -136,7 +144,9 @@ def map_findings(rb: dict, flora_meshes: list[dict], src: str) -> list[Finding]:
         diffuse = {m["image"] for m in maps if m["socket"] == DIFFUSE}
         opacity = {m["image"] for m in maps if m["socket"] == OPACITY}
         other = sorted({m["socket"] for m in maps if m["socket"] not in (DIFFUSE, OPACITY)})
-        separate, alpha_channel = opacity - diffuse, opacity & diffuse
+        diffuse_hashes = {packed_hashes[name] for name in diffuse if name in packed_hashes}
+        alpha_channel = (opacity & diffuse) | {name for name in opacity if packed_hashes.get(name) in diffuse_hashes}
+        separate = opacity - alpha_channel
         fails = (["no diffuse map"] if not diffuse else []) + (["diffuse alpha channel wired to Alpha"]
                                                                  if alpha_channel else [])
         fails += [f"other maps on {other}"] if other else []
