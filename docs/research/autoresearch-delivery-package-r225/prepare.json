@@ -1,0 +1,855 @@
+{
+ "head": "07ecfa7c286015abfab41ca62d5d64ddc0095476",
+ "AC08": {
+  "zip": "559-tec26-oks-ac08-pilot-v010/SM_Nku_1.zip",
+  "zip_sha256": "2fe983791566477e297aeefa09f04a1b7d176312c3fce1a8c9f1cf26138013bb",
+  "member": "SM_Nku_1.fbx",
+  "O_fbx_sha256": "ca4715a446db660d2c82766d4be8547fac954c4fab1363ef171bde4b99a4277b",
+  "X_fbx_sha256": "18b518dd2445aa59213696fac3ca5771fc6f90068270bebb708a3e6861634531",
+  "X_zip_sha256": "64bd0c911fc8c412ae3d128813d9b4d1a5f36dc7d3ab4bba14af0c65ddaff3af",
+  "X_zip_equals_217_drive": true,
+  "changed_nodes": [
+   "UCX_SM_Nku_1_Main_001"
+  ],
+  "reports": [
+   {
+    "geometry": "SM_Nku_1_Main",
+    "action": "out_of_scope"
+   },
+   {
+    "geometry": "UCX_SM_Nku_1_Main_001",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 5.96046447753906e-08,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   }
+  ],
+  "K1": {
+   "node": "UCX_SM_Nku_1_Main_001",
+   "kind": "K1",
+   "triangle_before": [
+    3,
+    2,
+    0
+   ],
+   "triangle_after": [
+    0,
+    2,
+    3
+   ],
+   "sha256": "513e4cb9d02513a62502f262202236415e6770f94b2a0f412d23fde7f236a7bb"
+  },
+  "K2": {
+   "node": "UCX_SM_Nku_1_Main_001",
+   "kind": "K2",
+   "triangle_before": [
+    3,
+    2,
+    0
+   ],
+   "triangle_after": [
+    3,
+    2,
+    1
+   ],
+   "sha256": "5e1f82f67f2d83b220ca12d22923793e6ba1285b0481e3e6bc6381a2b96bb004"
+  }
+ },
+ "AC04": {
+  "zip": "tec26-oks/AC04/build-v003/packages/SM_Los_1.zip",
+  "zip_sha256": "805b51a6a5986f500307b90aea27133db72ef3ff73f0ae48ce1c68b38635af6e",
+  "member": "SM_Los_1.fbx",
+  "O_fbx_sha256": "842efa36000bf7b9370b37a5f84b90eb7e7d1000618d2c0cb3c89b00ad65c4bd",
+  "X_fbx_sha256": "64a632187f70a3658575669c918b7c30ee5fea83e5cffc3f8d060e590d2a2c5a",
+  "X_zip_sha256": "54ff222a07221df7711b3838cb7b1122d55412b76081fce30491032a3568843c",
+  "X_zip_equals_217_drive": true,
+  "changed_nodes": [
+   "UCX_SM_Los_1_Main_001",
+   "UCX_SM_Los_1_Main_002",
+   "UCX_SM_Los_1_Main_003",
+   "UCX_SM_Los_1_Main_004",
+   "UCX_SM_Los_1_Main_005",
+   "UCX_SM_Los_1_Main_006",
+   "UCX_SM_Los_1_Main_007",
+   "UCX_SM_Los_1_Main_008",
+   "UCX_SM_Los_1_Main_009",
+   "UCX_SM_Los_1_Main_010",
+   "UCX_SM_Los_1_Main_011",
+   "UCX_SM_Los_1_Main_012",
+   "UCX_SM_Los_1_Main_013",
+   "UCX_SM_Los_1_Main_014",
+   "UCX_SM_Los_1_Main_015",
+   "UCX_SM_Los_1_Main_016",
+   "UCX_SM_Los_1_Main_017"
+  ],
+  "reports": [
+   {
+    "geometry": "SM_Los_1_Main",
+    "action": "out_of_scope"
+   },
+   {
+    "geometry": "SM_Los_1_MainGlass",
+    "action": "out_of_scope"
+   },
+   {
+    "geometry": "UCX_SM_Los_1_Main_001",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 0.0,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Los_1_Main_002",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 0.0,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Los_1_Main_003",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 0.0,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Los_1_Main_004",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 0.0,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Los_1_Main_005",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 0.0,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Los_1_Main_006",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 0.0,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Los_1_Main_007",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 0.0,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Los_1_Main_008",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 0.0,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Los_1_Main_009",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 0.0,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Los_1_Main_010",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 0.0,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Los_1_Main_011",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 0.0,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Los_1_Main_012",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 0.0,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Los_1_Main_013",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 0.0,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Los_1_Main_014",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 0.0,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Los_1_Main_015",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 0.0,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Los_1_Main_016",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 0.0,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Los_1_Main_017",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 0.0,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   }
+  ]
+ },
+ "AC05": {
+  "zip": "562-tec26-oks-ac05-build-v004/package-vpm/SM_Bmpp_1.zip",
+  "zip_sha256": "e3b623086ee7aacf1dc0068a06ae2332b0535c08eee0b6940471edf61fede8c5",
+  "member": "SM_Bmpp_1.fbx",
+  "O_fbx_sha256": "689f8e48064fdb6b5cc1a8a4e2b334d5e15eea0c5bb238d45847ca6a2b515360",
+  "X_fbx_sha256": "d0432ba2cfe895be7feacc7f81dbc6fec799b9695b29ba1b68a797f6e254c820",
+  "X_zip_sha256": "18ed0fcdf6c615eb3ca0bb1a09dd1b84b6d666684597ffc869e3cb71d1dc873c",
+  "X_zip_equals_217_drive": true,
+  "changed_nodes": [
+   "UCX_SM_Bmpp_1_Main_001",
+   "UCX_SM_Bmpp_1_Main_002"
+  ],
+  "reports": [
+   {
+    "geometry": "SM_Bmpp_1_Main",
+    "action": "out_of_scope"
+   },
+   {
+    "geometry": "UCX_SM_Bmpp_1_Main_001",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 0.0,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Bmpp_1_Main_002",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 0.0,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   }
+  ]
+ },
+ "AC07": {
+  "zip": "tec26-oks/AC07/build-v006/SM_Prg_2.zip",
+  "zip_sha256": "f580890261004a0a3955d3b8ceea146ed2bfd7e823ff6a74e1dcae047393f986",
+  "member": "SM_Prg_2.fbx",
+  "O_fbx_sha256": "f2f152cdb52d4be1ccbfe05c3a85016cef43e8db41518ae88841b11376926421",
+  "X_fbx_sha256": "eddde69f97faabe260ff1ba510d169dfed362328f5e480bc90341c780ef56bb9",
+  "X_zip_sha256": "bcdc0a25462aab4cee998c508895a26360508fcc42ee0096eaed170d4bcaad59",
+  "X_zip_equals_217_drive": true,
+  "changed_nodes": [
+   "UCX_SM_Prg_2_Main_001",
+   "UCX_SM_Prg_2_Main_002",
+   "UCX_SM_Prg_2_Main_003",
+   "UCX_SM_Prg_2_Main_004",
+   "UCX_SM_Prg_2_Main_005",
+   "UCX_SM_Prg_2_Main_006",
+   "UCX_SM_Prg_2_Main_007",
+   "UCX_SM_Prg_2_Main_008",
+   "UCX_SM_Prg_2_Main_009",
+   "UCX_SM_Prg_2_Main_010",
+   "UCX_SM_Prg_2_Main_011",
+   "UCX_SM_Prg_2_Main_012",
+   "UCX_SM_Prg_2_Main_013",
+   "UCX_SM_Prg_2_Main_014",
+   "UCX_SM_Prg_2_Main_015",
+   "UCX_SM_Prg_2_Main_016",
+   "UCX_SM_Prg_2_Main_017",
+   "UCX_SM_Prg_2_Main_018",
+   "UCX_SM_Prg_2_Main_019",
+   "UCX_SM_Prg_2_Main_020",
+   "UCX_SM_Prg_2_Main_021"
+  ],
+  "reports": [
+   {
+    "geometry": "SM_Prg_2_Main",
+    "action": "out_of_scope"
+   },
+   {
+    "geometry": "SM_Prg_2_MainGlass",
+    "action": "out_of_scope"
+   },
+   {
+    "geometry": "UCX_SM_Prg_2_Main_001",
+    "degrees_before": {
+     "4": 12,
+     "12": 2
+    },
+    "max_off_plane_m": 4.871089281887192e-07,
+    "edges_before_after": [
+     36,
+     66
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 44,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Prg_2_Main_002",
+    "degrees_before": {
+     "4": 12,
+     "12": 2
+    },
+    "max_off_plane_m": 3.5312466757524254e-07,
+    "edges_before_after": [
+     36,
+     66
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 44,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Prg_2_Main_003",
+    "degrees_before": {
+     "4": 12,
+     "12": 2
+    },
+    "max_off_plane_m": 5.018859278579577e-07,
+    "edges_before_after": [
+     36,
+     66
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 44,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Prg_2_Main_004",
+    "degrees_before": {
+     "4": 12,
+     "12": 2
+    },
+    "max_off_plane_m": 5.604807490453432e-07,
+    "edges_before_after": [
+     36,
+     66
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 44,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Prg_2_Main_005",
+    "degrees_before": {
+     "4": 12,
+     "12": 2
+    },
+    "max_off_plane_m": 3.5312466757524254e-07,
+    "edges_before_after": [
+     36,
+     66
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 44,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Prg_2_Main_006",
+    "degrees_before": {
+     "4": 12,
+     "12": 2
+    },
+    "max_off_plane_m": 5.018859278579577e-07,
+    "edges_before_after": [
+     36,
+     66
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 44,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Prg_2_Main_007",
+    "degrees_before": {
+     "4": 12,
+     "12": 2
+    },
+    "max_off_plane_m": 5.604807490453432e-07,
+    "edges_before_after": [
+     36,
+     66
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 44,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Prg_2_Main_008",
+    "degrees_before": {
+     "4": 12,
+     "12": 2
+    },
+    "max_off_plane_m": 4.871089281887192e-07,
+    "edges_before_after": [
+     36,
+     66
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 44,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Prg_2_Main_009",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 1.0587911840678754e-22,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Prg_2_Main_010",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 2.3841857910041255e-07,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Prg_2_Main_011",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 4.7683715819338476e-07,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Prg_2_Main_012",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 5.293955920339377e-23,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Prg_2_Main_013",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 2.3841857910041255e-07,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Prg_2_Main_014",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 2.384185791011339e-07,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Prg_2_Main_015",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 9.5367431640625e-07,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Prg_2_Main_016",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 4.768371581933848e-07,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Prg_2_Main_017",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 0.0,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Prg_2_Main_018",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 4.7683715820156545e-07,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Prg_2_Main_019",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 4.7683715820156545e-07,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Prg_2_Main_020",
+    "degrees_before": {
+     "4": 6
+    },
+    "max_off_plane_m": 0.0,
+    "edges_before_after": [
+     12,
+     18
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 12,
+    "action": "triangulated"
+   },
+   {
+    "geometry": "UCX_SM_Prg_2_Main_021",
+    "degrees_before": {
+     "4": 10
+    },
+    "max_off_plane_m": 2.2080679277543446e-07,
+    "edges_before_after": [
+     20,
+     30
+    ],
+    "layers_remapped": [
+     "LayerElementSmoothing/Smoothing:poly",
+     "LayerElementNormal/NormalsIndex:pv"
+    ],
+    "triangles_after": 20,
+    "action": "triangulated"
+   }
+  ]
+ }
+}

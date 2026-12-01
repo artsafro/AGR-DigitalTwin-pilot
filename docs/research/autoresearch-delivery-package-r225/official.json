@@ -1,0 +1,587 @@
+{
+ "rounds": [
+  {
+   "AC08_O": {
+    "failed": 2,
+    "states": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "fail",
+     "V004": "review",
+     "V005": "pass",
+     "V007": "review"
+    },
+    "failing": [
+     [
+      "V001",
+      "GeoJSON"
+     ],
+     [
+      "V003",
+      "triangulated"
+     ]
+    ],
+    "sec": 2.924,
+    "exit": 1
+   },
+   "AC08_X": {
+    "failed": 1,
+    "states": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "not_run",
+     "V004": "review",
+     "V005": "pass",
+     "V007": "review"
+    },
+    "failing": [
+     [
+      "V001",
+      "GeoJSON"
+     ]
+    ],
+    "sec": 2.052,
+    "exit": 1
+   },
+   "AC04_O": {
+    "failed": 3,
+    "states": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "fail",
+     "V004": "fail",
+     "V005": "pass",
+     "V007": "pass"
+    },
+    "failing": [
+     [
+      "V001",
+      "GeoJSON"
+     ],
+     [
+      "V003",
+      "triangulated"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 4.287,
+    "exit": 1
+   },
+   "AC04_X": {
+    "failed": 2,
+    "states": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "not_run",
+     "V004": "fail",
+     "V005": "pass",
+     "V007": "pass"
+    },
+    "failing": [
+     [
+      "V001",
+      "GeoJSON"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 4.874,
+    "exit": 1
+   },
+   "AC05_O": {
+    "failed": 3,
+    "states": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "fail",
+     "V004": "fail",
+     "V005": "pass",
+     "V007": "review"
+    },
+    "failing": [
+     [
+      "V001",
+      "GeoJSON"
+     ],
+     [
+      "V003",
+      "triangulated"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 2.462,
+    "exit": 1
+   },
+   "AC05_X": {
+    "failed": 2,
+    "states": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "not_run",
+     "V004": "fail",
+     "V005": "pass",
+     "V007": "review"
+    },
+    "failing": [
+     [
+      "V001",
+      "GeoJSON"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 2.341,
+    "exit": 1
+   },
+   "AC07_O": {
+    "failed": 3,
+    "states": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "fail",
+     "V004": "fail",
+     "V005": "pass",
+     "V007": "pass"
+    },
+    "failing": [
+     [
+      "V001",
+      "GeoJSON"
+     ],
+     [
+      "V003",
+      "triangulated"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 3.974,
+    "exit": 1
+   },
+   "AC07_X": {
+    "failed": 2,
+    "states": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "not_run",
+     "V004": "fail",
+     "V005": "pass",
+     "V007": "pass"
+    },
+    "failing": [
+     [
+      "V001",
+      "GeoJSON"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 4.077,
+    "exit": 1
+   }
+  },
+  {
+   "AC08_O": {
+    "failed": 2,
+    "states": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "fail",
+     "V004": "review",
+     "V005": "pass",
+     "V007": "review"
+    },
+    "failing": [
+     [
+      "V001",
+      "GeoJSON"
+     ],
+     [
+      "V003",
+      "triangulated"
+     ]
+    ],
+    "sec": 2.035,
+    "exit": 1
+   },
+   "AC08_X": {
+    "failed": 1,
+    "states": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "not_run",
+     "V004": "review",
+     "V005": "pass",
+     "V007": "review"
+    },
+    "failing": [
+     [
+      "V001",
+      "GeoJSON"
+     ]
+    ],
+    "sec": 2.016,
+    "exit": 1
+   },
+   "AC04_O": {
+    "failed": 3,
+    "states": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "fail",
+     "V004": "fail",
+     "V005": "pass",
+     "V007": "pass"
+    },
+    "failing": [
+     [
+      "V001",
+      "GeoJSON"
+     ],
+     [
+      "V003",
+      "triangulated"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 4.398,
+    "exit": 1
+   },
+   "AC04_X": {
+    "failed": 2,
+    "states": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "not_run",
+     "V004": "fail",
+     "V005": "pass",
+     "V007": "pass"
+    },
+    "failing": [
+     [
+      "V001",
+      "GeoJSON"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 4.628,
+    "exit": 1
+   },
+   "AC05_O": {
+    "failed": 3,
+    "states": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "fail",
+     "V004": "fail",
+     "V005": "pass",
+     "V007": "review"
+    },
+    "failing": [
+     [
+      "V001",
+      "GeoJSON"
+     ],
+     [
+      "V003",
+      "triangulated"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 2.522,
+    "exit": 1
+   },
+   "AC05_X": {
+    "failed": 2,
+    "states": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "not_run",
+     "V004": "fail",
+     "V005": "pass",
+     "V007": "review"
+    },
+    "failing": [
+     [
+      "V001",
+      "GeoJSON"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 2.415,
+    "exit": 1
+   },
+   "AC07_O": {
+    "failed": 3,
+    "states": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "fail",
+     "V004": "fail",
+     "V005": "pass",
+     "V007": "pass"
+    },
+    "failing": [
+     [
+      "V001",
+      "GeoJSON"
+     ],
+     [
+      "V003",
+      "triangulated"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 3.927,
+    "exit": 1
+   },
+   "AC07_X": {
+    "failed": 2,
+    "states": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "not_run",
+     "V004": "fail",
+     "V005": "pass",
+     "V007": "pass"
+    },
+    "failing": [
+     [
+      "V001",
+      "GeoJSON"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 4.26,
+    "exit": 1
+   }
+  },
+  {
+   "AC08_O": {
+    "failed": 2,
+    "states": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "fail",
+     "V004": "review",
+     "V005": "pass",
+     "V007": "review"
+    },
+    "failing": [
+     [
+      "V001",
+      "GeoJSON"
+     ],
+     [
+      "V003",
+      "triangulated"
+     ]
+    ],
+    "sec": 2.17,
+    "exit": 1
+   },
+   "AC08_X": {
+    "failed": 1,
+    "states": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "not_run",
+     "V004": "review",
+     "V005": "pass",
+     "V007": "review"
+    },
+    "failing": [
+     [
+      "V001",
+      "GeoJSON"
+     ]
+    ],
+    "sec": 2.1,
+    "exit": 1
+   },
+   "AC04_O": {
+    "failed": 3,
+    "states": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "fail",
+     "V004": "fail",
+     "V005": "pass",
+     "V007": "pass"
+    },
+    "failing": [
+     [
+      "V001",
+      "GeoJSON"
+     ],
+     [
+      "V003",
+      "triangulated"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 4.411,
+    "exit": 1
+   },
+   "AC04_X": {
+    "failed": 2,
+    "states": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "not_run",
+     "V004": "fail",
+     "V005": "pass",
+     "V007": "pass"
+    },
+    "failing": [
+     [
+      "V001",
+      "GeoJSON"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 4.27,
+    "exit": 1
+   },
+   "AC05_O": {
+    "failed": 3,
+    "states": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "fail",
+     "V004": "fail",
+     "V005": "pass",
+     "V007": "review"
+    },
+    "failing": [
+     [
+      "V001",
+      "GeoJSON"
+     ],
+     [
+      "V003",
+      "triangulated"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 2.453,
+    "exit": 1
+   },
+   "AC05_X": {
+    "failed": 2,
+    "states": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "not_run",
+     "V004": "fail",
+     "V005": "pass",
+     "V007": "review"
+    },
+    "failing": [
+     [
+      "V001",
+      "GeoJSON"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 2.499,
+    "exit": 1
+   },
+   "AC07_O": {
+    "failed": 3,
+    "states": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "fail",
+     "V004": "fail",
+     "V005": "pass",
+     "V007": "pass"
+    },
+    "failing": [
+     [
+      "V001",
+      "GeoJSON"
+     ],
+     [
+      "V003",
+      "triangulated"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 4.461,
+    "exit": 1
+   },
+   "AC07_X": {
+    "failed": 2,
+    "states": {
+     "V001": "fail",
+     "V002": "pass",
+     "V003": "not_run",
+     "V004": "fail",
+     "V005": "pass",
+     "V007": "pass"
+    },
+    "failing": [
+     [
+      "V001",
+      "GeoJSON"
+     ],
+     [
+      "V004",
+      "topology defects"
+     ]
+    ],
+    "sec": 4.172,
+    "exit": 1
+   }
+  }
+ ],
+ "wall_sec": 79.743
+}
