@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import os
@@ -10,8 +11,8 @@ import re
 import shutil
 import statistics
 import subprocess
-import sys
 import time
+from typing import Any
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -40,6 +41,13 @@ def hashes(files):
     return {str(path): sha(path) for path in files}
 
 
+def member_digest(stream):
+    digest = hashlib.sha256()
+    for block in iter(lambda: stream.read(1 << 20), b''):
+        digest.update(block)
+    return digest.hexdigest()
+
+
 def write(path, data):
     path.write_bytes((json.dumps(data, ensure_ascii=False, indent=2) + '\n').encode('utf-8'))
 
@@ -51,7 +59,7 @@ def inventory(path):
             if item.filename in result:
                 raise ValueError(f'duplicate ZIP member: {item.filename}')
             with archive.open(item) as stream:
-                result[item.filename] = hashlib.file_digest(stream, 'sha256').hexdigest()
+                result[item.filename] = member_digest(stream)
         return result
 
 
@@ -91,7 +99,7 @@ def audit():
                         for item in archive.infolist():
                             if item.filename.casefold().endswith('.geojson'):
                                 with archive.open(item) as stream:
-                                    members.append([item.filename, hashlib.file_digest(stream, 'sha256').hexdigest()])
+                                    members.append([item.filename, member_digest(stream)])
                     zips[rel] = {'sha256': sha(path), 'members': members}
                 except (OSError, ValueError) as exc:
                     errors[rel] = repr(exc)
@@ -109,7 +117,7 @@ def signature(report):
             for stage in report['stages']]
 
 
-def run(out):
+def run(out, archive_control=False):
     immutable = ['src', 'tools', 'standards', 'adapters', 'uv.lock', 'pyproject.toml']
     if (git('diff', '--name-only', BASE, '--', *immutable)
             or git('ls-files', '--others', '--exclude-standard', '--', *immutable)):
@@ -117,7 +125,7 @@ def run(out):
     head = git('rev-parse', 'HEAD').decode().strip()
     if git('rev-parse', R219).strip() != b'21781b979c79518bddd3654abbbe70f82067fcc6':
         raise RuntimeError('R219 harness blob drift')
-    parent = {'__file__': str(ROOT / 'docs/research/autoresearch-delivery-package-r219/run.py'),
+    parent: dict[str, Any] = {'__file__': str(ROOT / 'docs/research/autoresearch-delivery-package-r219/run.py'),
               '__name__': 'frozen_r219'}
     exec(compile(git('show', R219), R219, 'exec'), parent)
     expected = {str(path): digest for path, digest in INPUTS.items()}
@@ -134,9 +142,9 @@ def run(out):
     reports = {arm: [] for arm in ARMS}
     rows = {arm: [] for arm in ARMS}
     receipt = {'inputs': expected, 'base': BASE, 'head': head, 'driver_sha256': sha(Path(__file__)),
-               'status': 'running', 'runs': rows}
+               'status': 'running', 'scope': 'archive-control' if archive_control else 'scene', 'runs': rows}
     argv = ['uv', 'run', '--offline', '--locked', 'agr', 'validate']
-    flags = ['--scene', '--profile', 'vpm', '--json']
+    flags = ([] if archive_control else ['--scene']) + ['--profile', 'vpm', '--json']
     start = time.monotonic()
     try:
         for lap in range(1, 4):
@@ -161,7 +169,8 @@ def run(out):
                 actual_fbx = sorted(note.split(' in Blender ', 1)[0].removeprefix('scene readback: ')
                                     for note in report['notes'] if note.startswith('scene readback: '))
                 expected_fbx = sorted(n for n in expected_members if n.casefold().endswith('.fbx'))
-                if code not in (0, 1, 2) or not expected_fbx or actual_fbx != expected_fbx:
+                expected_readbacks = [] if archive_control else expected_fbx
+                if code not in (0, 1, 2) or not expected_fbx or actual_fbx != expected_readbacks:
                     raise RuntimeError(f'official readback incomplete: {target} ({code}): {actual_fbx} != {expected_fbx}')
                 if sha(target) != before or not sidecars_absent(target):
                     raise RuntimeError(f'variant or sidecar changed: {target}')
@@ -201,4 +210,8 @@ def run(out):
 
 
 if __name__ == '__main__':
-    raise SystemExit(run((ROOT / sys.argv[1]).resolve()))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('output', type=Path)
+    parser.add_argument('--archive-control', action='store_true')
+    args = parser.parse_args()
+    raise SystemExit(run((ROOT / args.output).resolve(), args.archive_control))
