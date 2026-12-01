@@ -27,8 +27,10 @@ flowchart TD
   class N9 stage
   N10["package-vpm<br/>Is the VPM ZIP allowed now?"]
   class N10 stage
-  N11["validate<br/>Is a validator result a pass?"]
+  N11["package-triangulate<br/>Does the derived delivery ZIP need the optional V003 copy step?"]
   class N11 stage
+  N12["validate<br/>Is a validator result a pass?"]
+  class N12 stage
   N0 -->|"no jobs/<ID>/passport.json"| N0B0("AGENT (D397)")
   class N0B0 agent
   N0B0 --> N1
@@ -98,12 +100,21 @@ flowchart TD
   N10 -->|"every package"| N10B1("AGENT (D366, D198)")
   class N10B1 agent
   N10B1 --> N11
-  N11 -->|"unsupported, missing, review, not_run or partial"| N11B0("AGENT (fact)")
+  N11 -->|"triangulation finding on a derived binary FBX 7400 delivery ZIP"| N11B0("AGENT (fact)")
   class N11B0 agent
-  N11B0 --> DONE
-  N11 -->|"any mandatory check or manual gate open"| N11B1("AGENT (fact)")
+  N11B0 --> N12
+  N11 -->|"not selected"| N11B1("AGENT (fact)")
   class N11B1 agent
-  N11B1 --> DONE
+  N11B1 --> N12
+  N11 -->|"unsupported geometry or ambiguous polygon data"| N11B2("AGENT (fact)")
+  class N11B2 agent
+  N11B2 -.-> STOP
+  N12 -->|"unsupported, missing, review, not_run or partial"| N12B0("AGENT (fact)")
+  class N12B0 agent
+  N12B0 --> DONE
+  N12 -->|"any mandatory check or manual gate open"| N12B1("AGENT (fact)")
+  class N12B1 agent
+  N12B1 --> DONE
   STOP(["stop: wait for the answer"])
   DONE(["done"])
   classDef agent fill:#d8f0d8,stroke:#2e7d32
@@ -136,6 +147,9 @@ flowchart TD
 | 10 | `checker` | Run the checker on this conversion? | conversion plan blocked -> no checker and no package | AGENT | `docs/agents/SKELETONS-stages.md`: «no checker/package on a blocked conversion plan» | stop |
 |  |  |  | valid conversion -> agr checker; fix findings only when Artem asks | ARTEM (sheet: checker summary: codes, counts, recommended fixes) | [D365]: «we fix SINTEZ findings ONLY when Artem asks, never automatically» | package-vpm |
 | 11 | `package-vpm` | Is the VPM ZIP allowed now? | no export_meta of the new FBX and its readback -> stop before the ZIP | AGENT | `docs/agents/SKELETONS-stages.md`: «STOP до ZIP без `export_meta` нового FBX и его readback» | stop |
-|  |  |  | every package -> a quad work FBX next to the ZIP | AGENT | [D366, D198]: «Work FBX with quads is made for EVERY package type» | validate |
-| 12 | `validate` | Is a validator result a pass? | unsupported, missing, review, not_run or partial -> not a pass; report it | AGENT | `routes/npm-oks.md`: «Unsupported, missing, review, not_run and partial results are not passes» | done |
+|  |  |  | every package -> a quad work FBX next to the ZIP | AGENT | [D366, D198]: «Work FBX with quads is made for EVERY package type» | package-triangulate |
+| 12 | `package-triangulate` | Does the derived delivery ZIP need the optional V003 copy step? | triangulation finding on a derived binary FBX 7400 delivery ZIP -> triangulate a new copy only; retain the Model report and validate that copy | AGENT | `docs/agents/SKELETONS-stages.md`: «agr package triangulate --in ZIP --out NEW_DIR/SAME_NAME.zip» | validate |
+|  |  |  | not selected -> validate the original derived package without rewriting it | AGENT | `docs/agents/SKELETONS-stages.md`: «Optional `package-triangulate` before `validate`» | validate |
+|  |  |  | unsupported geometry or ambiguous polygon data -> stop the copy operation; preserve the source and the refusal reason | AGENT | `docs/agents/SKELETONS-stages.md`: «the entire operation. No remeshing or tolerance waiver» | stop |
+| 13 | `validate` | Is a validator result a pass? | unsupported, missing, review, not_run or partial -> not a pass; report it | AGENT | `routes/npm-oks.md`: «Unsupported, missing, review, not_run and partial results are not passes» | done |
 |  |  |  | any mandatory check or manual gate open -> passed=true forbidden | AGENT | `docs/agents/agents-reference.md`: «`passed=true` is forbidden while any mandatory check or manual gate is open.» | done |
