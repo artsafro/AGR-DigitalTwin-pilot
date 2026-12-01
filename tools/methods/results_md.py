@@ -80,7 +80,10 @@ def _row(r: dict) -> str:
     tris = r.get("triangles") or {}
     checks = ucx.get("checks") or {}
     bad = [f"{k}: {v}" for k, v in checks.items() if v != "pass" and "advisory" not in k]
-    if r.get("build_error"):
+    if r.get("failure_stage"):
+        reason = " ".join(ucx["reason"].split()).replace("|", r"\|")
+        bad = [f"{r['failure_stage']}: {reason}"]
+    elif r.get("build_error"):
         bad = [f"build: {r['build_error'][:80]}"]
     pcs = f"{_v(ucx.get('pieces'))} / {_v(ucx.get('triangles'))} / {_v(ucx.get('limit_triangles'))}"
     size = None if r.get("file_size_bytes") is None else round(r["file_size_bytes"] / 1024)
@@ -122,6 +125,9 @@ def render(rows: list[dict], cls: str) -> str:
         ucx_reason = (r.get("ucx") or {}).get("reason")
         if isinstance(ucx_reason, str) and ucx_reason.startswith("not measured:"):
             reasons.setdefault(f"ucx: {ucx_reason}", []).append(r["row"])
+        passages = (r.get("class_metrics") or {}).get("passages") or {}
+        if passages.get("status") == "not_measured":
+            reasons.setdefault(f"passages: not measured ({passages['reason']})", []).append(r["row"])
         if ground:
             g = (r.get("class_metrics") or {}).get("ground") or {}
             for key, label in (("dz_reason", "dz"), ("footprint_reason", "footprint"), ("uv_reason", "uv"),
@@ -149,6 +155,9 @@ def render(rows: list[dict], cls: str) -> str:
         lines += ["", "Methods-only rows (quality gate skipped by user decision, never a delivery):", ""]
         lines += [f"- {r['row']}: Ground gate skipped, failed gates: {', '.join(r['methods_only']['failed_gates']) or 'none'}"
                   for r in methods_only]
+    seats = [r["row"] for r in rows if (r.get("builder_self_report") or {}).get("seat_report") is not None]
+    if seats:
+        lines += ["", f"`seat_report` is builder self-report, not R12/R13 acceptance ({', '.join(seats)})."]
     if reasons:
         lines += ["", "Null metrics and why:", ""]
         lines += [f"- {k} ({', '.join(v)})" for k, v in sorted(reasons.items())]

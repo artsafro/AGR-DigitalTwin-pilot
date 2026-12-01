@@ -600,7 +600,7 @@ OWN_DUTY_BASELINE = frozenset({
     ("contexts", "tools/library/maf_material_ids.py::main", "7a61653774"),
     ("contexts", "tools/library/migrate_windows.py::main", "9d1268b5a7"),
     ("contexts", "tools/max/build_agr_tools.py::_zip", "7e7c2ad684"),
-    ("contexts", "tools/methods/ucx/run_benchmarks.py::package", "3235a265a9"),
+    ("contexts", "tools/methods/ucx/run_benchmarks.py::package", "2ab64586cb"),
     ("contexts", "tools/methods/windows/run_benchmarks.py::package", "0083df7615"),
     ("contexts", "tools/research/checker_mutation.py::freeze", "3457dc7d0e"),
     ("contexts", "tools/research/checker_mutation.py::freeze", "a1ec950117"),

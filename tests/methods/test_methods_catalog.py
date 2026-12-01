@@ -862,6 +862,16 @@ def test_batch_records_attempts(tmp_path, monkeypatch, capsys, fault, expected, 
     elif diagnostic:
         assert diagnostic in capsys.readouterr().err
     assert src.read_bytes() == SYNTHETIC_FBX and out.is_dir()
+    if fault == "positive-control":
+        # A row from a prior invocation of the same case is not a fresh receipt.
+        fault = "measure-exit"
+        partial = results.with_name("results.jsonl.partial")
+        partial.write_bytes(b"foreign temporary file")
+        assert rbm.main(args) == 1
+        updated = [json.loads(line) for line in results.read_text(encoding="utf-8").splitlines()]
+        assert updated[:2] == rows
+        assert [r["ucx"]["status"] for r in updated[2:]] == ["measure_failed", "open"]
+        assert partial.read_bytes() == b"foreign temporary file"
 
 
 def test_batch_rechecks_texture_at_packaging(tmp_path, monkeypatch):

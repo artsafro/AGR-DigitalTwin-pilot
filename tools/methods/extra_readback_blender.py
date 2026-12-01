@@ -27,7 +27,7 @@ try:
     # binds this evidence to the FBX bytes it was read from (#1954): a name or a triangle count never does
     report["source_sha256"] = hashlib.sha256(source.read_bytes()).hexdigest()
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.fbx(filepath=str(source))
+    bpy.ops.import_scene.fbx(filepath=str(source), use_image_search=False)
     for obj in bpy.context.scene.objects:
         if obj.type != "MESH":
             continue
