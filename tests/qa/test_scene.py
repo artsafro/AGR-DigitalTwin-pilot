@@ -64,6 +64,54 @@ def statuses(found, stage):
     return {f.name: f.status for f in found[stage]}
 
 
+_LIGHT_MESH_CHECKS = {
+    ("V002", "scale 1:1"),
+    ("V003", "triangulated"),
+    ("V004", "applied transforms"),
+    ("V004", "topology defects"),
+    ("V005", "color attributes"),
+}
+
+
+@pytest.mark.parametrize("kind,light_count,foreign_position", itertools.product(
+    ("npm", "vpm"), (1, 3), (None, 0, -1),
+))
+def test_mesh_checks_are_unmeasured_without_meshes(kind, light_count, foreign_position):
+    objects = [{"name": f"Light_{i}", "type": "LIGHT"} for i in range(light_count)]
+    if foreign_position is not None:
+        objects.insert(0 if foreign_position == 0 else len(objects), {"name": "Camera", "type": "CAMERA"})
+    read = rb(other=objects)
+    read["source"] = "SM_Test_K_1_Light.fbx"
+    found = scene_findings(read, kind, "light", PROFILES[kind])
+    checks = [(stage, f) for stage, findings in found.items() for f in findings
+              if (stage, f.name) in _LIGHT_MESH_CHECKS]
+    assert len(checks) == len(_LIGHT_MESH_CHECKS)
+    assert {(stage, f.name, f.status) for stage, f in checks} == {
+        (stage, name, "not_run") for stage, name in _LIGHT_MESH_CHECKS
+    }
+    assert all(f.evidence == read["source"] and "no meshes in readback" in f.observed for _, f in checks)
+    assert statuses(found, "V002")["system units"] == "pass"
+    assert statuses(found, "V003").get("object types") == (None if foreign_position is None else "fail")
+
+
+@pytest.mark.parametrize("kind", ["npm", "vpm"])
+def test_light_mesh_checks_still_measure_nonempty_readback(kind):
+    clean = dict(mesh(), color_attributes=[])
+    bad = dict(mesh("Quad", degrees={"4": 1}, scale=(2, 1, 1),
+                    topology={"isolated_vertices": 1}), color_attributes=[])
+    for meshes, status in [((clean,), "pass"), ((clean, bad), "fail"),
+                           ((bad, clean), "fail"), ((clean,), "pass")]:
+        found = scene_findings(rb(*meshes), kind, "light", PROFILES[kind])
+        for stage, name in _LIGHT_MESH_CHECKS:
+            assert statuses(found, stage)[name] == ("pass" if stage == "V005" else status)
+
+
+def test_failed_light_import_stays_failed():
+    found = scene_findings(dict(rb(), readback_ok=False), "vpm", "light", PROFILES["vpm"])
+    assert statuses(found, "V003") == {"FBX readback": "fail"}
+    assert all(f.status != "pass" for findings in found.values() for f in findings)
+
+
 def test_npm_customer_addendum_ucx_is_measured_per_fbx(tmp_path, monkeypatch):
     target = tmp_path / '0000_Test.zip'
     with zipfile.ZipFile(target, 'w') as archive:
