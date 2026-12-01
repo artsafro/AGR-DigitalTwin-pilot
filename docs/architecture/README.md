@@ -414,6 +414,13 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/agent-step-waste-1273 | [research/agent-step-waste-1273.md](../research/agent-step-waste-1273.md) |  |
 | research/agent-step-waste-1273/data/sessions-csv | [research/agent-step-waste-1273/data/sessions.csv](../research/agent-step-waste-1273/data/sessions.csv) |  |
 | research/agent-step-waste-1273/measure-py | [research/agent-step-waste-1273/measure.py](../research/agent-step-waste-1273/measure.py) |  |
+| research/autoresearch-delivery-package-r223 | [research/autoresearch-delivery-package-r223.md](../research/autoresearch-delivery-package-r223.md) |  |
+| research/autoresearch-delivery-package-r223/drive-zips-txt | [research/autoresearch-delivery-package-r223/drive_zips.txt](../research/autoresearch-delivery-package-r223/drive_zips.txt) |  |
+| research/autoresearch-delivery-package-r223/readback-guard-py | [research/autoresearch-delivery-package-r223/readback_guard.py](../research/autoresearch-delivery-package-r223/readback_guard.py) |  |
+| research/autoresearch-delivery-package-r223/result-json | [research/autoresearch-delivery-package-r223/result.json](../research/autoresearch-delivery-package-r223/result.json) |  |
+| research/autoresearch-delivery-package-r223/run-py | [research/autoresearch-delivery-package-r223/run.py](../research/autoresearch-delivery-package-r223/run.py) |  |
+| research/autoresearch-delivery-package-r223/scan-drive-json | [research/autoresearch-delivery-package-r223/scan_drive.json](../research/autoresearch-delivery-package-r223/scan_drive.json) |  |
+| research/autoresearch-delivery-package-r223/scan-lights-py | [research/autoresearch-delivery-package-r223/scan_lights.py](../research/autoresearch-delivery-package-r223/scan_lights.py) |  |
 | research/autoresearch-pdf-dimensions | [research/autoresearch-pdf-dimensions.md](../research/autoresearch-pdf-dimensions.md) |  |
 | research/autoresearch-trainer-artifact-first | [research/autoresearch-trainer-artifact-first.md](../research/autoresearch-trainer-artifact-first.md) |  |
 | research/autoresearch-trainer-g22-adapter | [research/autoresearch-trainer-g22-adapter.md](../research/autoresearch-trainer-g22-adapter.md) |  |
