@@ -219,7 +219,10 @@ def summarize(rows):
             require(all(d in (-1, 0) for d in delta), f'unexpected delta: {mode} {key}')
             require(all(r['foreign'] and r['foreign'][0]['status'] == 'fail' for r in arms[pre]),
                     f'known-bad foreign member missed: {mode} {key}')
-            require(all(not r['foreign'] for r in arms['separated']), f'foreign finding survived: {mode} {key}')
+            foreign_cleared = all(not r['foreign'] for r in arms['separated'])
+            summary[key]['foreign_cleared'] = foreign_cleared
+            if key not in KNOWN:
+                require(foreign_cleared, f'injected foreign finding survived: {mode} {key}')
             for after, before in zip(arms['separated'], arms[pre], strict=True):
                 require(after['parity_signature'] == before['parity_signature'], f'collateral drift: {mode} {key}')
             if key not in KNOWN:

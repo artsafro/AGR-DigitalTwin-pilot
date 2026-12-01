@@ -1,5 +1,26 @@
 # R230 — Can moving a non-delivery manifest out of a ZIP clear V001? (OBSERVE)
 
+## Results — H230 refuted; no product change or PR
+
+**Итог.** Вынос известного `manifest.json` не уменьшил число падающих V001–V007 ни в одном из двух реальных архивов Truba: **1 → 1** во всех трёх повторах. В VPM по-прежнему не было GeoJSON; в NPM остались лишние PNG и недостаточный состав FBX. В искусственном контроле KPP1 v002 лишний файл давал **0 → 1 → 0** при добавлении и удалении, но отсутствие `fail` не означало прохождение V001. Отдельный шаг исправления пакета не рекомендован.
+
+| Mode | Fixture | Original → injected (if applicable) → separated, median of 3 | Paired separated−before deltas [range] | Remaining V001 reason |
+|---|---|---|---|---|
+| Archive | Truba NPM | 1 → 1 | 0,0,0 [0,0] | `FBX count` and `foreign files` (24 external PNGs); official report lists only the first 5, unchanged. Manifest removal verified from member bytes, not by the truncated list. |
+| Archive | Truba VPM | 1 → 1 | 0,0,0 [0,0] | `GeoJSON`; `foreign files` disappears. |
+| Archive + scene, independently | KPP1 v004 accepted | 1 → 1 → 1 | 0,0,0 [0,0] in each | `GeoJSON`; both negatives refused; both archive negative arms score 1, with `flat archive` also present on the nested arm. |
+| Archive + scene, independently | KPP1 v002 historically rejected | 0 → 1 → 0 | −1,−1,−1 [−1,−1] in each | None with status `fail`; clean/separated V001 is `not_run`, not `pass`. |
+| Archive | Moskovsky NPM | 1 → 1 → 1 | 0,0,0 [0,0] | `FBX count`; this retained ZIP contains one FBX. |
+| Archive | Staropetrovsky NPM | 1 → 1 → 1 | 0,0,0 [0,0] | `FBX count`; this retained ZIP contains one FBX. |
+
+54 archive and 18 native reports, three stable rounds, exact clean/separated finding and stage parity on all four injected lineages (ZIP size text excluded). Each injected arm added one member, each separated arm removed one; pre-existing clean controls were not modified. Every retained member, including FBX, remained byte-identical (max stored vertex move 0 m). The official failed-stage KPI does not rank the historical rejection worse than the accepted exception: do not use this run as a quality ranking. Signed-sheet pixels, NPM/Truba native, MSK-77, and Sokolniki not measured. No validator change, no retained package output.
+
+Measurement at `8407269b88a8acc715cc9ef25277468da2b95dd8`: 333.314 s from inventory write to last saved report fact. The first driver exited 1 after all 72 reports: scorer incorrectly asserted absence of *all* `foreign files` findings in Truba NPM. Two scoring regressions failed before correction. Regraded the same 72 raw reports against their saved facts, retaining the unfulfilled secondary prediction; no validators rerun for the regrade, no stability claimed from rescoring. The frozen metric and thresholds are unchanged.
+
+Evidence: `G:/Мой диск/AGR-evidence/230-v001-manifest-separation/`; 224 verified files sealed by `SHA256SUMS.txt` SHA-256 `fa527247822af05260630ba249468a6a5e3616e460c2240c52bcbf63c575b009`; `result.json` SHA-256 `bc745c6a1173691bfaa0017bcc7b28f7e320163725222f498505695ddead380a`. Full stage vectors, raw reports, member hashes and exact quarantined metadata are there. Replay via the command above (Drive/Windows/Blender limited); requires a new output root.
+
+**Recommendation.** Treat non-delivery metadata as a preflight diagnostic in the existing packaging flow, not a shared repair command. V001 composition still needs the authorized deliverables: GeoJSON for VPM and the site Ground plus required OKS operands for NPM. Do not create missing metadata or remove additional files based on this result. Continue #2171 for the separately measured gain; for the next non-overlapping study, calibrate R229's baked-scale gap against an independent drawing dimension before proposing a report-only size check.
+
 ## Frozen contract
 
 Readiness `2026-12-01_0453`, blocker 3. Continue #221's archive census and #224's fresh paired CLI procedure, not #227/#2171's triangulation. #2162, #2165, #2169, #2170, #2172 and #2173 are owned; inter-piece repair and Ground/MSK-77 are out of scope. #2001 is open: no Sokolniki inputs. Validator/standards base `8f3b88dc7e547f93d030a4c5a6c6214c43abc00b`; use locked uv, no Max/SINTEZ/xView, validator/tolerance changes, accepted writes, new production code or data invention.
