@@ -2,7 +2,17 @@
 
 ## Кратко для Артёма
 
-(заполняется после измерения, см. «Result»)
+**H233 опровергнута (OBSERVE, без PR, без изменений валидатора/пакетов).** Проверял независимый от пакета
+эталон размера: габариты в плане из исходника (КПП1: углы фасадов из Revit 27,660 × 11,660 м; НКУ AC08: фасады
+из DXF 6,058 × 2,438 м) против пролёта между «доминирующими» плоскостями фасадов модели, допуск max(5 см; 0,5 %).
+- Ловит то, что штатный V002 пропускает: на НКУ вершины ×1,02 / ×0,98 / ×100 пойманы 6/6 (штатный V001–V007 не
+  меняется: 1→1), плюс U/L/G; всего плохих ячеек поймано 18/18; ×1,003 не флагуется (граница соблюдена).
+- Но **15 из 48 принятых/чистых пакетов КПП1 ложно флагуются**, в том числе сданный `1371 package-v008` и
+  `1278 package-v004` (штатно 0 провалов → «было бы» 1). Причина (пост-фактум, `diag`): в линии сдачи фасады
+  рельефные — 1157 мелких плоскостей по X вместо 368, ни одной доминирующей; правило «≥25 % от крупнейшей
+  плоскости» ломается. Другая линия КПП1 (1230/1246/1361/1423/1609) и все 10 НКУ совпадают до 0,1 мм.
+- Рекомендация: не встраивать c3. Следующий вариант (новая карточка) — огибающая по накопленной площади стен
+  (квантиль), а не доминирующая плоскость; калибровать на тех же 48 + плохих ячейках.
 
 ## Protocol (frozen before any c3 value was computed)
 
@@ -84,4 +94,38 @@ blobs; replay limited to this PC/Drive).
 
 ## Result
 
-(after measurement)
+Measured at `a642d5da` (harness; protocol `b2cfdd5e`), Windows, `uv run --offline --locked`. c3 census 3 rounds,
+31.3 s, **all values identical in 3/3 rounds**, 0 errors. Official: 45 fresh runs, 294.7 s, status `complete`,
+every cell's stage vector identical 3/3.
+
+**H233: refuted** (frozen criterion 1 fails: 15 corpus false alarms + F3 C/R/P03).
+
+| set | n | c3 flags | note |
+|---|---|---|---|
+| clean corpus `Nku_1` (AC08 v006/v007/v009/checker, R217/R218 inputs) | 10 | 0 | spans 6.0588 × 2.4380, excess −0.049 m |
+| clean corpus `Kpp_1` lineage 1230/1246/1361/1423/1609 + 2 #1261 stress copies | 23 | 0 | spans 27.660 × 11.660 (±0.1 mm) |
+| clean corpus `Kpp_1` lineage 1255/1278/1371/1416 (incl. delivered v008, v004) | 15 | **15** | two signatures: VPM 28.584 × 0.199 (7 ZIPs), NPM 28.662 × 12.549 (8 ZIPs) |
+| known-bad U/L/G/K2/K100/K098 × F1–F3 | 18 | 18 | Nku K2 excess +0.072 m (long axis), K098 +0.070 m |
+| C/R/P03 × F1–F2 | 6 | 0 | P03 excess −0.031 m (sub-threshold bound holds) |
+| C/R/P03 × F3 (KPP1 v004 VPM) | 3 | **3** | false alarm (same as corpus lineage) |
+
+Official failing V001–V007, median of 3 (paired spread 0 everywhere): F1/F2 (AC08) `[1,1,1]` in every arm
+(V001 fail; V002 pass even under K100); F3 (KPP1 v004) `[0,0,0]` in every arm. "Would-be" with c3: F1/F2 bad arms
+1→2 (caught), C/P03 1→1; **F3 0→1 in every arm including C** — c3 would add a false failure to an accepted
+delivery. Stored vertex move: 0 m for C/R/U/L/G; K arms by construction (`manifest.json` `max_stored_move_m`).
+Acceptance-sheet pixels: not measured (no package changed). Height: not measured.
+
+**Post-hoc diagnosis (`run.py diag`, after the verdict, not used for it):** the flagged KPP1 lineage has the same
+wall area (X normal 420.6 m² vs 420.8 m²) but 1157 X-planes vs 368, largest 6.8 m² vs 56.6 m² — relief facades
+(cassettes/joints) with no dominant plane, so the ≥ 25 % rule keeps a scattered set (X span 28.584, Z 0.199). The
+clean lineage keeps flat facades at −14.985 / 12.675 (= 27.660).
+
+**Would change (not applied):** nothing in the validator. Next variant to measure (new card, frozen first): an
+area-quantile envelope — the coordinate where cumulative axis-normal wall area from each side reaches q (e.g. 5 %),
+compared with the same source dims, same corpus and arms; plus a third object with drawing dims (AC09 needs a
+drawing-provenance size first).
+
+Evidence: `G:/Мой диск/AGR-evidence/233-source-plan-dims/` (125 files, `SHA256SUMS.txt`
+`49e7ebe1b784d9e122907c1571bea9e60261d57afa43f92f953319da2c44c740`), `result.json`
+`74e7959bcbaea963abf95e5d8b7bd09bdcf3fb92d4ceaf399b85a8364d50616b`, `manifest.json`
+`da73f8f309b13f0b762954047d71ecee6dfaab9303c48fc98d142ea72f03cf03`. Replay limited (Drive + this PC).

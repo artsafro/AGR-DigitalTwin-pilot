@@ -161,7 +161,7 @@ def judge(sp, src, up):
     valid = {u: e for u, e in res.items() if e is not None}
     if not valid:
         return {'flag': None, 'best_up': None, 'excess_m': None, 'declared_up': up, 'declared_flag': None}
-    best = min(valid, key=valid.get)
+    best = min(valid, key=lambda k: valid[k])
     dec = valid.get(up) if up in (0, 1, 2) else None
     return {'flag': valid[best] > 0, 'best_up': best, 'excess_m': round(valid[best], 6), 'declared_up': up,
             'declared_excess_m': None if dec is None else round(dec, 6),
@@ -293,6 +293,39 @@ def stage_vector(rep: Path):
     return {s['id']: s['status'] for s in d['stages'] if s['id'] in STAGES}
 
 
+def diag(out: Path):
+    """Post-hoc only (after the verdict): largest axis planes of a flagged vs a clean KPP1 lineage."""
+    M, F = load_r229(out)
+    picks = {'flagged_v004_vpm': out / 'fixtures' / 'F3' / 'C' / 'SM_Kpp_1.zip',
+             'flagged_v008_vpm': DRIVE / '1371-kpp1-delivered/package-v008/SM_Kpp_1.zip',
+             'clean_1423_r3_vpm': DRIVE / '1423-kpp1-build-manifest/r3/pkg-A/SM_Kpp_1.zip'}
+    res = {}
+    for key, path in picks.items():
+        faces = []
+        with zipfile.ZipFile(path) as z:
+            for n in M.main_fbx_members(z):
+                faces += member_faces(M, F, z.read(n))[0]
+        axes = []
+        for a in range(3):
+            cand = sorted((c[a], area) for n, area, c in faces if abs(n[a]) >= NORMAL_MIN)
+            planes, cur, last = [], [], None
+            for coord, area in cand:
+                if last is not None and coord - last > GAP_M:
+                    planes.append(cur)
+                    cur = []
+                cur.append((coord, area))
+                last = coord
+            if cur:
+                planes.append(cur)
+            rows = sorted(((round(sum(c * w for c, w in p) / sum(w for _, w in p), 4), round(sum(w for _, w in p), 3))
+                           for p in planes if sum(w for _, w in p) > 0), key=lambda r: -r[1])
+            axes.append({'planes': len(rows), 'top8_coord_area': rows[:8],
+                         'area_with_normal': round(sum(w for _, w in rows), 3)})
+        res[key] = {'sha256': sha(path.read_bytes()), 'faces': len(faces), 'axes': axes}
+    (out / 'diag.json').write_text(json.dumps(res, indent=1), encoding='utf-8')
+    print(json.dumps(res, indent=None)[:4000])
+
+
 def summarise(out: Path):
     man = json.loads((out / 'manifest.json').read_text(encoding='utf-8'))
     cen = json.loads((out / 'census.json').read_text(encoding='utf-8'))
@@ -342,4 +375,4 @@ def summarise(out: Path):
 if __name__ == '__main__':
     step, out = sys.argv[1], Path(sys.argv[2])
     out.mkdir(parents=True, exist_ok=True)
-    {'prepare': prepare, 'census': census, 'official': official, 'summarise': summarise}[step](out)
+    {'prepare': prepare, 'census': census, 'official': official, 'summarise': summarise, 'diag': diag}[step](out)
