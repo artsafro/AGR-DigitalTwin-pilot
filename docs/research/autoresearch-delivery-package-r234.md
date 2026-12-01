@@ -26,3 +26,35 @@ Replay from the measured harness commit (validator code at base `2d80602f24717a8
 ```bash
 uv run --offline --locked python docs/research/autoresearch-delivery-package-r234/run.py NEW_OUT
 ```
+
+## Result — refuted; no PR and no package-fix recommendation
+
+Measured at `f547e07fa38f0c978af9cdc446ab7e6795b189a3`. Three matching 75-input paired read passes in 66.166 s;
+45 fresh official validations in 282.321 s. All 45 raw reports bind to the measured head and the 15 exact target
+hashes, share one standards hash, and reproduce their R233 V001–V007 vectors. Overall wall time 348.638 s
+(measurement only); status `complete`. All 75 inputs exercised the replacement: 37 changed two reported axes,
+38 changed three, identically in every round. Per-input spans, active-axis counts and official statuses are in the receipt.
+
+| Calibration set | c4 outcome per round | Interpretation |
+|---|---:|---|
+| 48 clean corpus ZIPs | 15 false flags | The same 15 KPP1 lineage packages as c3. |
+| 9 C/R/P03 controls | 3 false flags | All three are F3 (accepted KPP1 v004 plus perturbations). |
+| 18 injected U/L/G/K2/K100/K098 controls | 18 flags | Calibrates recall for these injections, not historical human rejections for size. |
+| 15 fresh official cells, 3 reps each | AC08: 1→1; KPP1: 0→0 | Paired delta range [0, 0] per cell; all 45 reports `passed=false`. Zero failures is not zero incomplete gates. |
+
+F3 C/R c4 spans (X/Y/Z) were 28.155654 / 7.909003 / 13.403082 m. Even the best orientation-free pairing exceeded
+the unchanged plan tolerance by 1.684782 m. The estimator changes the measurement but not the false refusal. The
+candidate added no official finding, changed no bytes (candidate movement 0 m), and did not measure acceptance-sheet
+pixels or height. U/L/G were not remeasured officially; Sokolniki, Moskovsky and Staropetrovsky were not in this
+frozen source-dimension cohort. V001/V003/V004 package repair was not tested.
+
+Do not install the 5% envelope in a shared package-fix step or retune it on KPP1. If pursuing source-size preflight,
+bind each pair of plan axes to specific source wall/section references and add an independent third project with
+source plan dimensions first. For the package-fix goal, prefer a new V001-only replay on the R227 corpus after exact
+same-revision Ground/GeoJSON provenance is available; do not duplicate #2173 on the held-out project.
+
+Evidence `G:/Мой диск/AGR-evidence/234-area-envelope/`: `SHA256SUMS.txt` has 122 verified files, SHA-256
+`2fe3af3774e31e7c4866d938c29577449d1653087b19287a61fccd637450c35f`; `receipt.json` SHA-256
+`ab7f1c7ed17390371bc0cfe60df1299832bcce7dd548522fcd50806a45fb200e`. Replay limited to access to the Drive corpus,
+the cited Git objects and the Blender readback runtime. Files with hashes belong to the measured head, not this
+later report-only commit.
