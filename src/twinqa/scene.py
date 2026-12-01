@@ -512,6 +512,7 @@ def _topology_finding(meshes: list[dict], profile: dict, src: str) -> Finding:
     offenders = []
     max_dup = 0
     inter_report: dict[str, int] = {}
+    gate_report: dict[str, int] = {}
     split_invalid = []
     element_keys = ("isolated_vertices", "isolated_edges", "isolated_polygons", "zero_length_edges")
     for mesh in meshes:
@@ -525,6 +526,7 @@ def _topology_finding(meshes: list[dict], profile: dict, src: str) -> Finding:
             dup, inter = split
         if inter:
             inter_report[mesh["name"]] = inter
+        gate_report[mesh["name"]] = dup
         max_dup = max(max_dup, dup)
         nonzero = []
         if dup > 0:
@@ -545,7 +547,8 @@ def _topology_finding(meshes: list[dict], profile: dict, src: str) -> Finding:
                 f"{len(items)} mesh(es) {[f'{n}={c}' for n, c in items[:5]]}")
     if split_invalid:
         note += f"; no valid piece split, raw count used: {split_invalid[:5]}"
-    data = {"inter_piece_self_intersections": inter_report, "piece_split_invalid": split_invalid}
+    data = {"inter_piece_self_intersections": inter_report, "piece_split_invalid": split_invalid,
+            "gated_count": gate_report}
     if offenders:
         return _f("fail", "topology defects", f"{src}: {offenders[:5]}{note}", expected, [8, 29], src, data=data)
     return _f("pass", "topology defects",
