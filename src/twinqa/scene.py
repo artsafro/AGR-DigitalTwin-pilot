@@ -492,6 +492,8 @@ def _topology_finding(meshes: list[dict], profile: dict, src: str) -> Finding:
     expected = (f"<= {limit} duplicates/intra-piece self-intersections at {tol} m per mesh "
                 "(crossings between separate pieces reported, not failed [D443]); "
                 "0 isolated vertices/edges/polygons; 0 zero-length edges")
+    if not meshes:
+        return _f("not_run", "topology defects", f"{src}: no meshes in readback", expected, [8, 29], src)
     blocked = []
     for mesh in meshes:
         topo = mesh.get("topology")
@@ -624,7 +626,9 @@ def _v002_findings(rb: dict, meshes: list[dict], src: str) -> list[Finding]:
             units = _f("pass" if ok else "fail", "system units", observed, expected_units, UNIT_PAGES, src)
     bad = [m for m in meshes if _v002_scale_bad(m)]
     expected_scale = "local and effective (inherited) scale 1 on every mesh (1:1)"
-    if bad:
+    if not meshes:
+        scale = _f("not_run", "scale 1:1", f"{src}: no meshes in readback", expected_scale, UNIT_PAGES, src)
+    elif bad:
         shown = ", ".join(_v002_scale_text(m) for m in bad[:5])
         scale = _f("fail", "scale 1:1", f"{src}: {shown}", expected_scale, UNIT_PAGES, src)
     else:
@@ -1929,8 +1933,9 @@ def scene_findings(rb: dict, kind: str, role: str, profile: dict, flora_schedule
 
     # V003: triangulated on export, triangle limits, no foreign objects (reg p.6-8, 28-29)
     not_tri = [m["name"] for m in meshes if set(m["polygon_degrees"]) != {"3"}]
-    out["V003"].append(_f("fail" if not_tri else "pass", "triangulated", f"{src}: {not_tri or 'all triangles'}",
-                          "triangulated on export", [7, 28], src))
+    tri_status = "not_run" if not meshes else "fail" if not_tri else "pass"
+    tri_detail = "no meshes in readback" if not meshes else not_tri or "all triangles"
+    out["V003"].append(_f(tri_status, "triangulated", f"{src}: {tri_detail}", "triangulated on export", [7, 28], src))
     if role != "light":
         observed, data = f"{src}: {tris}", None
         measured = threshold_n = margin = None
@@ -1986,8 +1991,9 @@ def scene_findings(rb: dict, kind: str, role: str, profile: dict, flora_schedule
     detail = ", ".join(f"{m['name']} rotation {[round(a, 3) for a in m['rotation_euler_deg']]} scale "
                        f"{[round(s, 4) for s in m['scale']]}" for m in meshes if m["name"] in bad[:5])
     origin = f" ({rb.get('fbx_application')} FBX, default import)" if max_fbx else ""
-    out["V004"].append(_f("fail" if bad else "pass", "applied transforms",
-                          f"{src}: {detail or 'rotation 0, scale 1'}{origin}",
+    transform_status = "not_run" if not meshes else "fail" if bad else "pass"
+    transform_detail = "no meshes in readback" if not meshes else f"{detail or 'rotation 0, scale 1'}{origin}"
+    out["V004"].append(_f(transform_status, "applied transforms", f"{src}: {transform_detail}",
                           "rotation 0, scale 1 after reset", [8, 29, 33], src))
     out["V004"].append(_topology_finding(meshes, profile, src))
     angle = SMOOTHING_ANGLE_DEG if smoothing_angle_deg is None else smoothing_angle_deg
