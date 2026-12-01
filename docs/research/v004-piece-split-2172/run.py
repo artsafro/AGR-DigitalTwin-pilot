@@ -97,7 +97,7 @@ def main(argv=None) -> int:
         d = a.out / rel.replace("/", "__").removesuffix(".zip")
         d.mkdir()
         profile = "vpm" if "/VPM/" in rel else "npm"
-        rec = {"sha256": want, "profile": profile}
+        rec: dict = {"sha256": want, "profile": profile}
         for side, root in roots.items():
             runs = []
             for i in range(1, a.runs + 1):
