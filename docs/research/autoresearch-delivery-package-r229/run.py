@@ -362,8 +362,11 @@ def stage_vector(rep: Path):
     except Exception:
         return None, None
     st = {s['id']: s['status'] for s in d['stages'] if s['id'] in STAGES}
-    fx = {f"{s['id']}|{f.get('check')}": f.get('status') for s in d['stages'] if s['id'] in STAGES
-          for f in s.get('findings', [])}
+    fx = {}
+    for s in d['stages']:
+        if s['id'] in STAGES:
+            for i, f in enumerate(s.get('findings', [])):
+                fx[f"{s['id']}|{f.get('name')}|{i}"] = f.get('status')
     return st, fx
 
 

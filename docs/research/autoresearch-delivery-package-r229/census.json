@@ -1,0 +1,638 @@
+{
+ "corpus_rows": 89,
+ "errors": {},
+ "pairs": [
+  {
+   "dir": "1016-ac08-ucx\\checker",
+   "object": "Nku_1",
+   "npm": "1016-ac08-ucx/checker/0000_Nku_1.zip",
+   "vpm": "1016-ac08-ucx/checker/SM_Nku_1.zip",
+   "npm_extent": [
+    6.058753967285156,
+    2.438000202178955,
+    4.59675407409668
+   ],
+   "vpm_extent": [
+    6.058753967285156,
+    2.438000202178955,
+    4.59675407409668
+   ],
+   "stratum": [
+    "delivered_or_checker",
+    "delivered_or_checker"
+   ],
+   "max_abs_diff_m": 0.0,
+   "flag": false
+  },
+  {
+   "dir": "1255-kpp1-msk77\\site-v003",
+   "object": "Kpp_1",
+   "npm": "1255-kpp1-msk77/site-v003/0000_Kpp_1.zip",
+   "vpm": "1255-kpp1-msk77/site-v003/SM_Kpp_1.zip",
+   "npm_extent": [
+    31.89839744567871,
+    8.650003984604496,
+    14.511720000709829
+   ],
+   "vpm_extent": [
+    32.1107702255249,
+    8.650003984604494,
+    14.867806038959843
+   ],
+   "stratum": [
+    "delivered_or_checker",
+    "delivered_or_checker"
+   ],
+   "max_abs_diff_m": 0.35608603825001417,
+   "flag": true
+  },
+  {
+   "dir": "1255-kpp1-msk77\\site-v004",
+   "object": "Kpp_1",
+   "npm": "1255-kpp1-msk77/site-v004/0000_Kpp_1.zip",
+   "vpm": "1255-kpp1-msk77/site-v004/SM_Kpp_1.zip",
+   "npm_extent": [
+    31.89839744567871,
+    8.650003984604496,
+    14.511720000709829
+   ],
+   "vpm_extent": [
+    32.1107702255249,
+    8.650003984604494,
+    14.867806038959843
+   ],
+   "stratum": [
+    "delivered_or_checker",
+    "delivered_or_checker"
+   ],
+   "max_abs_diff_m": 0.35608603825001417,
+   "flag": true
+  },
+  {
+   "dir": "1278-kpp1-package\\package-v002",
+   "object": "Kpp_1",
+   "npm": "1278-kpp1-package/package-v002/0000_Kpp_1.zip",
+   "vpm": "1278-kpp1-package/package-v002/SM_Kpp_1.zip",
+   "npm_extent": [
+    31.89839744567871,
+    8.650003984604496,
+    14.511720000709829
+   ],
+   "vpm_extent": [
+    32.1107702255249,
+    8.650003984604494,
+    14.867806038959843
+   ],
+   "stratum": [
+    "delivered_or_checker",
+    "delivered_or_checker"
+   ],
+   "max_abs_diff_m": 0.35608603825001417,
+   "flag": true
+  },
+  {
+   "dir": "1278-kpp1-package\\package-v004",
+   "object": "Kpp_1",
+   "npm": "1278-kpp1-package/package-v004/0000_Kpp_1.zip",
+   "vpm": "1278-kpp1-package/package-v004/SM_Kpp_1.zip",
+   "npm_extent": [
+    31.89839744567871,
+    8.650003984604496,
+    14.511720000709829
+   ],
+   "vpm_extent": [
+    32.1107702255249,
+    8.650003984604494,
+    14.867804967462227
+   ],
+   "stratum": [
+    "delivered_or_checker",
+    "delivered_or_checker"
+   ],
+   "max_abs_diff_m": 0.3560849667523982,
+   "flag": true
+  },
+  {
+   "dir": "1278-kpp1-package\\site-r1-v003",
+   "object": "Kpp_1",
+   "npm": "1278-kpp1-package/site-r1-v003/0000_Kpp_1.zip",
+   "vpm": "1278-kpp1-package/site-r1-v003/SM_Kpp_1.zip",
+   "npm_extent": [
+    31.89839744567871,
+    8.650003984604496,
+    14.511720000709829
+   ],
+   "vpm_extent": [
+    32.1107702255249,
+    8.650003984604494,
+    14.867804967462227
+   ],
+   "stratum": [
+    "delivered_or_checker",
+    "delivered_or_checker"
+   ],
+   "max_abs_diff_m": 0.3560849667523982,
+   "flag": true
+  },
+  {
+   "dir": "1423-kpp1-build-manifest\\r2\\pkg-A",
+   "object": "Kpp_1",
+   "npm": "1423-kpp1-build-manifest/r2/pkg-A/0000_Kpp_1.zip",
+   "vpm": "1423-kpp1-build-manifest/r2/pkg-A/SM_Kpp_1.zip",
+   "npm_extent": [
+    31.86050033569336,
+    13.059630393981934,
+    8.649999618530273
+   ],
+   "vpm_extent": [
+    31.860501289367676,
+    8.65000310555199,
+    13.0596313250103
+   ],
+   "stratum": [
+    "delivered_or_checker",
+    "delivered_or_checker"
+   ],
+   "max_abs_diff_m": 4.4096317064800274,
+   "flag": true
+  },
+  {
+   "dir": "1423-kpp1-build-manifest\\r3\\pkg-A",
+   "object": "Kpp_1",
+   "npm": "1423-kpp1-build-manifest/r3/pkg-A/0000_Kpp_1.zip",
+   "vpm": "1423-kpp1-build-manifest/r3/pkg-A/SM_Kpp_1.zip",
+   "npm_extent": [
+    31.86050033569336,
+    13.059630393981934,
+    8.649999618530273
+   ],
+   "vpm_extent": [
+    31.860501289367676,
+    8.65000310555199,
+    13.0596313250103
+   ],
+   "stratum": [
+    "delivered_or_checker",
+    "delivered_or_checker"
+   ],
+   "max_abs_diff_m": 4.4096317064800274,
+   "flag": true
+  },
+  {
+   "dir": "559-tec26-oks-ac08-pilot-v006",
+   "object": "Nku_1",
+   "npm": "559-tec26-oks-ac08-pilot-v006/0000_Nku_1.zip",
+   "vpm": "559-tec26-oks-ac08-pilot-v006/SM_Nku_1.zip",
+   "npm_extent": [
+    6.058753967285156,
+    2.438000202178955,
+    4.59675407409668
+   ],
+   "vpm_extent": [
+    6.058753967285156,
+    2.438000202178955,
+    4.59675407409668
+   ],
+   "stratum": [
+    "delivered_or_checker",
+    "delivered_or_checker"
+   ],
+   "max_abs_diff_m": 0.0,
+   "flag": false
+  },
+  {
+   "dir": "559-tec26-oks-ac08-pilot-v007",
+   "object": "Nku_1",
+   "npm": "559-tec26-oks-ac08-pilot-v007/0000_Nku_1.zip",
+   "vpm": "559-tec26-oks-ac08-pilot-v007/SM_Nku_1.zip",
+   "npm_extent": [
+    6.058753967285156,
+    2.438000202178955,
+    4.59675407409668
+   ],
+   "vpm_extent": [
+    6.058753967285156,
+    2.438000202178955,
+    4.59675407409668
+   ],
+   "stratum": [
+    "delivered_or_checker",
+    "delivered_or_checker"
+   ],
+   "max_abs_diff_m": 0.0,
+   "flag": false
+  },
+  {
+   "dir": "559-tec26-oks-ac08-pilot-v009",
+   "object": "Nku_1",
+   "npm": "559-tec26-oks-ac08-pilot-v009/0000_Nku_1.zip",
+   "vpm": "559-tec26-oks-ac08-pilot-v009/SM_Nku_1.zip",
+   "npm_extent": [
+    6.058753967285156,
+    2.438000202178955,
+    4.59675407409668
+   ],
+   "vpm_extent": [
+    6.058753967285156,
+    2.438000202178955,
+    4.59675407409668
+   ],
+   "stratum": [
+    "delivered_or_checker",
+    "delivered_or_checker"
+   ],
+   "max_abs_diff_m": 0.0,
+   "flag": false
+  },
+  {
+   "dir": "tec26-oks\\AC04\\build-v003\\packages",
+   "object": "Los_1",
+   "npm": "tec26-oks/AC04/build-v003/packages/0000_Los_1.zip",
+   "vpm": "tec26-oks/AC04/build-v003/packages/SM_Los_1.zip",
+   "npm_extent": [
+    2.930002212524414,
+    15.213356018066406,
+    6.4844279289245605
+   ],
+   "vpm_extent": [
+    2.930002212524414,
+    15.213356018066406,
+    6.4844279289245605
+   ],
+   "stratum": [
+    "delivered_or_checker",
+    "delivered_or_checker"
+   ],
+   "max_abs_diff_m": 0.0,
+   "flag": false
+  },
+  {
+   "dir": "tec26-oks\\AC06\\build-v014",
+   "object": "Prg_1",
+   "npm": "tec26-oks/AC06/build-v014/0000_Prg_1-NPM.zip",
+   "vpm": "tec26-oks/AC06/build-v014/SM_Prg_1-VPM.zip",
+   "npm_extent": [
+    14.199801445007324,
+    12.959871292114258,
+    5.983184814453125
+   ],
+   "vpm_extent": [
+    14.199801445007324,
+    12.959871292114258,
+    5.983184814453125
+   ],
+   "stratum": [
+    "delivered_or_checker",
+    "delivered_or_checker"
+   ],
+   "max_abs_diff_m": 0.0,
+   "flag": false
+  },
+  {
+   "dir": "tec26-oks\\AC07\\build-v006",
+   "object": "Prg_2",
+   "npm": "tec26-oks/AC07/build-v006/0000_Prg_2.zip",
+   "vpm": "tec26-oks/AC07/build-v006/SM_Prg_2.zip",
+   "npm_extent": [
+    14.199799537658691,
+    12.959871292114258,
+    5.983190059661865
+   ],
+   "vpm_extent": [
+    14.199799537658691,
+    12.959871292114258,
+    5.983190059661865
+   ],
+   "stratum": [
+    "delivered_or_checker",
+    "delivered_or_checker"
+   ],
+   "max_abs_diff_m": 0.0,
+   "flag": false
+  },
+  {
+   "dir": "tec26-oks\\AC09\\build-v001",
+   "object": "Sakv_1",
+   "npm": "tec26-oks/AC09/build-v001/0000_Sakv_1.zip",
+   "vpm": "tec26-oks/AC09/build-v001/SM_Sakv_1.zip",
+   "npm_extent": [
+    2.4499549865722656,
+    3.000352382659912,
+    4.605757713317871
+   ],
+   "vpm_extent": [
+    2.4499549865722656,
+    3.000352382659912,
+    4.605757713317871
+   ],
+   "stratum": [
+    "delivered_or_checker",
+    "delivered_or_checker"
+   ],
+   "max_abs_diff_m": 0.0,
+   "flag": false
+  }
+ ],
+ "geometric_in_corpus": {},
+ "arm_flags": {
+  "F1_C": {
+   "c1": false,
+   "c2": false,
+   "extent_m": [
+    6.058753967285156,
+    2.438000202178955,
+    4.59675407409668
+   ],
+   "reference_extent_m": [
+    6.058753967285156,
+    2.438000202178955,
+    4.59675407409668
+   ]
+  },
+  "F1_R": {
+   "c1": false,
+   "c2": false,
+   "extent_m": [
+    6.058753967285156,
+    2.438000202178955,
+    4.59675407409668
+   ],
+   "reference_extent_m": [
+    6.058753967285156,
+    2.438000202178955,
+    4.59675407409668
+   ]
+  },
+  "F1_U": {
+   "c1": false,
+   "c2": true,
+   "extent_m": [
+    0.06058753967285156,
+    0.02438000202178955,
+    0.045967540740966796
+   ],
+   "reference_extent_m": [
+    6.058753967285156,
+    2.438000202178955,
+    4.59675407409668
+   ]
+  },
+  "F1_L": {
+   "c1": false,
+   "c2": true,
+   "extent_m": [
+    6.17992904663086,
+    2.486760206222534,
+    4.688689155578613
+   ],
+   "reference_extent_m": [
+    6.058753967285156,
+    2.438000202178955,
+    4.59675407409668
+   ]
+  },
+  "F1_G": {
+   "c1": true,
+   "c2": true,
+   "extent_m": [
+    6.17992904663086,
+    2.486760206222534,
+    4.688689155578613
+   ],
+   "reference_extent_m": [
+    6.058753967285156,
+    2.438000202178955,
+    4.59675407409668
+   ]
+  },
+  "F1_K2": {
+   "c1": false,
+   "c2": true,
+   "extent_m": [
+    6.17992904663086,
+    2.486760206222534,
+    4.688689155578613
+   ],
+   "reference_extent_m": [
+    6.058753967285156,
+    2.438000202178955,
+    4.59675407409668
+   ]
+  },
+  "F1_K100": {
+   "c1": false,
+   "c2": true,
+   "extent_m": [
+    605.8753967285156,
+    243.8000202178955,
+    459.67540740966797
+   ],
+   "reference_extent_m": [
+    6.058753967285156,
+    2.438000202178955,
+    4.59675407409668
+   ]
+  },
+  "F2_C": {
+   "c1": false,
+   "c2": false,
+   "extent_m": [
+    6.058753967285156,
+    2.438000202178955,
+    4.59675407409668
+   ],
+   "reference_extent_m": [
+    6.058753967285156,
+    2.438000202178955,
+    4.59675407409668
+   ]
+  },
+  "F2_R": {
+   "c1": false,
+   "c2": false,
+   "extent_m": [
+    6.058753967285156,
+    2.438000202178955,
+    4.59675407409668
+   ],
+   "reference_extent_m": [
+    6.058753967285156,
+    2.438000202178955,
+    4.59675407409668
+   ]
+  },
+  "F2_U": {
+   "c1": false,
+   "c2": true,
+   "extent_m": [
+    0.06058753967285156,
+    0.02438000202178955,
+    0.045967540740966796
+   ],
+   "reference_extent_m": [
+    6.058753967285156,
+    2.438000202178955,
+    4.59675407409668
+   ]
+  },
+  "F2_L": {
+   "c1": false,
+   "c2": true,
+   "extent_m": [
+    6.17992904663086,
+    2.486760206222534,
+    4.688689155578613
+   ],
+   "reference_extent_m": [
+    6.058753967285156,
+    2.438000202178955,
+    4.59675407409668
+   ]
+  },
+  "F2_G": {
+   "c1": true,
+   "c2": true,
+   "extent_m": [
+    6.17992904663086,
+    2.486760206222534,
+    4.688689155578613
+   ],
+   "reference_extent_m": [
+    6.058753967285156,
+    2.438000202178955,
+    4.59675407409668
+   ]
+  },
+  "F2_K2": {
+   "c1": false,
+   "c2": true,
+   "extent_m": [
+    6.17992904663086,
+    2.486760206222534,
+    4.688689155578613
+   ],
+   "reference_extent_m": [
+    6.058753967285156,
+    2.438000202178955,
+    4.59675407409668
+   ]
+  },
+  "F2_K100": {
+   "c1": false,
+   "c2": true,
+   "extent_m": [
+    605.8753967285156,
+    243.8000202178955,
+    459.67540740966797
+   ],
+   "reference_extent_m": [
+    6.058753967285156,
+    2.438000202178955,
+    4.59675407409668
+   ]
+  },
+  "F3_C": {
+   "c1": false,
+   "c2": true,
+   "extent_m": [
+    32.1107702255249,
+    8.650003984604494,
+    14.867804967462227
+   ],
+   "reference_extent_m": [
+    31.89839744567871,
+    8.650003984604496,
+    14.511720000709829
+   ]
+  },
+  "F3_R": {
+   "c1": false,
+   "c2": true,
+   "extent_m": [
+    32.1107702255249,
+    8.650003984604494,
+    14.867804967462227
+   ],
+   "reference_extent_m": [
+    31.89839744567871,
+    8.650003984604496,
+    14.511720000709829
+   ]
+  },
+  "F3_U": {
+   "c1": false,
+   "c2": true,
+   "extent_m": [
+    0.32110770225524904,
+    0.08650003984604494,
+    0.14867804967462228
+   ],
+   "reference_extent_m": [
+    31.89839744567871,
+    8.650003984604496,
+    14.511720000709829
+   ]
+  },
+  "F3_L": {
+   "c1": false,
+   "c2": true,
+   "extent_m": [
+    32.7529856300354,
+    8.823004064296585,
+    15.165161066811471
+   ],
+   "reference_extent_m": [
+    31.89839744567871,
+    8.650003984604496,
+    14.511720000709829
+   ]
+  },
+  "F3_G": {
+   "c1": true,
+   "c2": true,
+   "extent_m": [
+    32.7529856300354,
+    8.823004064296585,
+    15.165161066811471
+   ],
+   "reference_extent_m": [
+    31.89839744567871,
+    8.650003984604496,
+    14.511720000709829
+   ]
+  },
+  "F3_K2": {
+   "c1": false,
+   "c2": true,
+   "extent_m": [
+    32.7529856300354,
+    8.823004064296585,
+    15.165161066811471
+   ],
+   "reference_extent_m": [
+    31.89839744567871,
+    8.650003984604496,
+    14.511720000709829
+   ]
+  },
+  "F3_K100": {
+   "c1": false,
+   "c2": true,
+   "extent_m": [
+    3211.0770225524902,
+    865.0003984604494,
+    1486.7804967462225
+   ],
+   "reference_extent_m": [
+    31.89839744567871,
+    8.650003984604496,
+    14.511720000709829
+   ]
+  }
+ },
+ "kpp1_npm_reference": {
+  "rel": "1278-kpp1-package/package-v004/0000_Kpp_1.zip",
+  "sha256": "800bb2af034255f9662837cf080c324fdc9f9dc3975751874386b5d3a4fca972"
+ },
+ "wall_s": 6.497
+}

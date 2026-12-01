@@ -1,0 +1,595 @@
+{
+ "cells": {
+  "F1_C": {
+   "outcomes": [
+    "missed",
+    "missed",
+    "missed"
+   ],
+   "median": "missed",
+   "stable_stage_vector": true,
+   "statuses_r1": {
+    "V001": "fail",
+    "V002": "pass",
+    "V003": "not_run",
+    "V004": "review",
+    "V005": "pass",
+    "V007": "review"
+   },
+   "changed_findings_r1": {},
+   "failed_V001_V007": [
+    1,
+    1,
+    1
+   ]
+  },
+  "F1_R": {
+   "outcomes": [
+    "missed",
+    "missed",
+    "missed"
+   ],
+   "median": "missed",
+   "stable_stage_vector": true,
+   "statuses_r1": {
+    "V001": "fail",
+    "V002": "pass",
+    "V003": "not_run",
+    "V004": "review",
+    "V005": "pass",
+    "V007": "review"
+   },
+   "changed_findings_r1": {},
+   "failed_V001_V007": [
+    1,
+    1,
+    1
+   ]
+  },
+  "F1_U": {
+   "outcomes": [
+    "caught",
+    "caught",
+    "caught"
+   ],
+   "median": "caught",
+   "stable_stage_vector": true,
+   "statuses_r1": {
+    "V001": "fail",
+    "V002": "fail",
+    "V003": "not_run",
+    "V004": "fail",
+    "V005": "pass",
+    "V007": "review"
+   },
+   "changed_findings_r1": {
+    "V002|system units|1": [
+     "pass",
+     "fail"
+    ],
+    "V002|scale 1:1|2": [
+     "pass",
+     "fail"
+    ],
+    "V004|topology defects|1": [
+     "pass",
+     "fail"
+    ]
+   },
+   "failed_V001_V007": [
+    3,
+    3,
+    3
+   ]
+  },
+  "F1_L": {
+   "outcomes": [
+    "caught",
+    "caught",
+    "caught"
+   ],
+   "median": "caught",
+   "stable_stage_vector": true,
+   "statuses_r1": {
+    "V001": "fail",
+    "V002": "fail",
+    "V003": "not_run",
+    "V004": "fail",
+    "V005": "pass",
+    "V007": "review"
+   },
+   "changed_findings_r1": {
+    "V002|scale 1:1|2": [
+     "pass",
+     "fail"
+    ],
+    "V004|applied transforms|0": [
+     "pass",
+     "fail"
+    ]
+   },
+   "failed_V001_V007": [
+    3,
+    3,
+    3
+   ]
+  },
+  "F1_G": {
+   "outcomes": [
+    "caught",
+    "caught",
+    "caught"
+   ],
+   "median": "caught",
+   "stable_stage_vector": true,
+   "statuses_r1": {
+    "V001": "fail",
+    "V002": "fail",
+    "V003": "not_run",
+    "V004": "fail",
+    "V005": "pass",
+    "V007": "review"
+   },
+   "changed_findings_r1": {
+    "V002|scale 1:1|2": [
+     "pass",
+     "fail"
+    ],
+    "V004|applied transforms|0": [
+     "pass",
+     "fail"
+    ]
+   },
+   "failed_V001_V007": [
+    3,
+    3,
+    3
+   ]
+  },
+  "F1_K2": {
+   "outcomes": [
+    "missed",
+    "missed",
+    "missed"
+   ],
+   "median": "missed",
+   "stable_stage_vector": true,
+   "statuses_r1": {
+    "V001": "fail",
+    "V002": "pass",
+    "V003": "not_run",
+    "V004": "review",
+    "V005": "pass",
+    "V007": "review"
+   },
+   "changed_findings_r1": {},
+   "failed_V001_V007": [
+    1,
+    1,
+    1
+   ]
+  },
+  "F1_K100": {
+   "outcomes": [
+    "missed",
+    "missed",
+    "missed"
+   ],
+   "median": "missed",
+   "stable_stage_vector": true,
+   "statuses_r1": {
+    "V001": "fail",
+    "V002": "pass",
+    "V003": "not_run",
+    "V004": "review",
+    "V005": "pass",
+    "V007": "review"
+   },
+   "changed_findings_r1": {},
+   "failed_V001_V007": [
+    1,
+    1,
+    1
+   ]
+  },
+  "F2_C": {
+   "outcomes": [
+    "missed",
+    "missed",
+    "missed"
+   ],
+   "median": "missed",
+   "stable_stage_vector": true,
+   "statuses_r1": {
+    "V001": "fail",
+    "V002": "pass",
+    "V003": "not_run",
+    "V004": "review",
+    "V005": "pass",
+    "V006": "not_run"
+   },
+   "changed_findings_r1": {},
+   "failed_V001_V007": [
+    1,
+    1,
+    1
+   ]
+  },
+  "F2_R": {
+   "outcomes": [
+    "missed",
+    "missed",
+    "missed"
+   ],
+   "median": "missed",
+   "stable_stage_vector": true,
+   "statuses_r1": {
+    "V001": "fail",
+    "V002": "pass",
+    "V003": "not_run",
+    "V004": "review",
+    "V005": "pass",
+    "V006": "not_run"
+   },
+   "changed_findings_r1": {},
+   "failed_V001_V007": [
+    1,
+    1,
+    1
+   ]
+  },
+  "F2_U": {
+   "outcomes": [
+    "caught",
+    "caught",
+    "caught"
+   ],
+   "median": "caught",
+   "stable_stage_vector": true,
+   "statuses_r1": {
+    "V001": "fail",
+    "V002": "fail",
+    "V003": "not_run",
+    "V004": "fail",
+    "V005": "pass",
+    "V006": "not_run"
+   },
+   "changed_findings_r1": {
+    "V004|duplicate vertices|4": [
+     "pass",
+     "fail"
+    ],
+    "V002|system units|1": [
+     "pass",
+     "fail"
+    ],
+    "V002|scale 1:1|2": [
+     "pass",
+     "fail"
+    ],
+    "V004|topology defects|1": [
+     "pass",
+     "fail"
+    ]
+   },
+   "failed_V001_V007": [
+    3,
+    3,
+    3
+   ]
+  },
+  "F2_L": {
+   "outcomes": [
+    "caught",
+    "caught",
+    "caught"
+   ],
+   "median": "caught",
+   "stable_stage_vector": true,
+   "statuses_r1": {
+    "V001": "fail",
+    "V002": "fail",
+    "V003": "not_run",
+    "V004": "fail",
+    "V005": "pass",
+    "V006": "not_run"
+   },
+   "changed_findings_r1": {
+    "V004|applied transforms|0": [
+     "pass",
+     "fail"
+    ],
+    "V002|scale 1:1|2": [
+     "pass",
+     "fail"
+    ]
+   },
+   "failed_V001_V007": [
+    3,
+    3,
+    3
+   ]
+  },
+  "F2_G": {
+   "outcomes": [
+    "caught",
+    "caught",
+    "caught"
+   ],
+   "median": "caught",
+   "stable_stage_vector": true,
+   "statuses_r1": {
+    "V001": "fail",
+    "V002": "fail",
+    "V003": "not_run",
+    "V004": "fail",
+    "V005": "pass",
+    "V006": "not_run"
+   },
+   "changed_findings_r1": {
+    "V004|applied transforms|0": [
+     "pass",
+     "fail"
+    ],
+    "V002|scale 1:1|2": [
+     "pass",
+     "fail"
+    ]
+   },
+   "failed_V001_V007": [
+    3,
+    3,
+    3
+   ]
+  },
+  "F2_K2": {
+   "outcomes": [
+    "missed",
+    "missed",
+    "missed"
+   ],
+   "median": "missed",
+   "stable_stage_vector": true,
+   "statuses_r1": {
+    "V001": "fail",
+    "V002": "pass",
+    "V003": "not_run",
+    "V004": "review",
+    "V005": "pass",
+    "V006": "not_run"
+   },
+   "changed_findings_r1": {},
+   "failed_V001_V007": [
+    1,
+    1,
+    1
+   ]
+  },
+  "F2_K100": {
+   "outcomes": [
+    "missed",
+    "missed",
+    "missed"
+   ],
+   "median": "missed",
+   "stable_stage_vector": true,
+   "statuses_r1": {
+    "V001": "fail",
+    "V002": "pass",
+    "V003": "not_run",
+    "V004": "review",
+    "V005": "pass",
+    "V006": "not_run"
+   },
+   "changed_findings_r1": {},
+   "failed_V001_V007": [
+    1,
+    1,
+    1
+   ]
+  },
+  "F3_C": {
+   "outcomes": [
+    "missed",
+    "missed",
+    "missed"
+   ],
+   "median": "missed",
+   "stable_stage_vector": true,
+   "statuses_r1": {
+    "V001": "not_run",
+    "V002": "pass",
+    "V003": "not_run",
+    "V004": "review",
+    "V005": "pass",
+    "V007": "pass"
+   },
+   "changed_findings_r1": {},
+   "failed_V001_V007": [
+    0,
+    0,
+    0
+   ]
+  },
+  "F3_R": {
+   "outcomes": [
+    "missed",
+    "missed",
+    "missed"
+   ],
+   "median": "missed",
+   "stable_stage_vector": true,
+   "statuses_r1": {
+    "V001": "not_run",
+    "V002": "pass",
+    "V003": "not_run",
+    "V004": "review",
+    "V005": "pass",
+    "V007": "pass"
+   },
+   "changed_findings_r1": {},
+   "failed_V001_V007": [
+    0,
+    0,
+    0
+   ]
+  },
+  "F3_U": {
+   "outcomes": [
+    "caught",
+    "caught",
+    "caught"
+   ],
+   "median": "caught",
+   "stable_stage_vector": true,
+   "statuses_r1": {
+    "V001": "not_run",
+    "V002": "fail",
+    "V003": "not_run",
+    "V004": "fail",
+    "V005": "pass",
+    "V007": "pass"
+   },
+   "changed_findings_r1": {
+    "V002|system units|1": [
+     "pass",
+     "fail"
+    ],
+    "V002|scale 1:1|2": [
+     "pass",
+     "fail"
+    ],
+    "V004|applied transforms|0": [
+     "pass",
+     "fail"
+    ],
+    "V004|topology defects|1": [
+     "pass",
+     "fail"
+    ],
+    "V004|co-directional clearance|2": [
+     "review",
+     "fail"
+    ]
+   },
+   "failed_V001_V007": [
+    2,
+    2,
+    2
+   ]
+  },
+  "F3_L": {
+   "outcomes": [
+    "caught",
+    "caught",
+    "caught"
+   ],
+   "median": "caught",
+   "stable_stage_vector": true,
+   "statuses_r1": {
+    "V001": "not_run",
+    "V002": "fail",
+    "V003": "not_run",
+    "V004": "fail",
+    "V005": "pass",
+    "V007": "pass"
+   },
+   "changed_findings_r1": {
+    "V002|scale 1:1|2": [
+     "pass",
+     "fail"
+    ],
+    "V004|applied transforms|0": [
+     "pass",
+     "fail"
+    ]
+   },
+   "failed_V001_V007": [
+    2,
+    2,
+    2
+   ]
+  },
+  "F3_G": {
+   "outcomes": [
+    "caught",
+    "caught",
+    "caught"
+   ],
+   "median": "caught",
+   "stable_stage_vector": true,
+   "statuses_r1": {
+    "V001": "not_run",
+    "V002": "fail",
+    "V003": "not_run",
+    "V004": "fail",
+    "V005": "pass",
+    "V007": "pass"
+   },
+   "changed_findings_r1": {
+    "V002|scale 1:1|2": [
+     "pass",
+     "fail"
+    ],
+    "V004|applied transforms|0": [
+     "pass",
+     "fail"
+    ]
+   },
+   "failed_V001_V007": [
+    2,
+    2,
+    2
+   ]
+  },
+  "F3_K2": {
+   "outcomes": [
+    "missed",
+    "missed",
+    "missed"
+   ],
+   "median": "missed",
+   "stable_stage_vector": true,
+   "statuses_r1": {
+    "V001": "not_run",
+    "V002": "pass",
+    "V003": "not_run",
+    "V004": "review",
+    "V005": "pass",
+    "V007": "pass"
+   },
+   "changed_findings_r1": {},
+   "failed_V001_V007": [
+    0,
+    0,
+    0
+   ]
+  },
+  "F3_K100": {
+   "outcomes": [
+    "missed",
+    "missed",
+    "missed"
+   ],
+   "median": "missed",
+   "stable_stage_vector": true,
+   "statuses_r1": {
+    "V001": "not_run",
+    "V002": "pass",
+    "V003": "not_run",
+    "V004": "review",
+    "V005": "pass",
+    "V007": "pass"
+   },
+   "changed_findings_r1": {},
+   "failed_V001_V007": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "M_missed": 6,
+ "caught": 9,
+ "unmeasured": 0
+}

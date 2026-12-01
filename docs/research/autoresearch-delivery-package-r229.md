@@ -62,4 +62,57 @@ Replay: `uv run --offline --locked python docs/research/autoresearch-delivery-pa
 
 ## Results
 
-(filled after the runs)
+**Кратко по-русски.** Впервые проверили V002 (единицы и масштаб) на заведомо испорченных копиях трёх принятых
+пакетов (AC08 VPM, AC08 NPM, KPP1 v004 VPM), 63 свежих официальных прогона `agr validate --scene`, 3 круга,
+все стабильны. Объявленные ошибки масштаба ловятся 9/9: `UnitScaleFactor` 1 (V002 + V004), `Lcl Scaling` 1.02 и
+`GeometricScaling` 1.02 (V002 `scale 1:1` + V004 `applied transforms`; GeometricScaling мы ошибочно ждали
+пропущенным). Но ошибка, «запечённая» в вершины, проходит V001–V007 без единого изменения статуса на 6/6:
+здание на 2 % больше (AC08 6.06→6.18 м) и здание в 100 раз больше (606 м, «сантиметры как метры») дают ровно
+тот же набор статусов, что и чистый пакет; readback при этом сам видит расстояния 595 932 мм, но ни одна
+проверка не ограничивает размер. Кандидат «сравнить габариты NPM и VPM одного объекта» как заморожен — ложная
+тревога на 6/15 чистых парах (KPP1: VPM реально больше NPM на 0.21/0.36 м; #1423 r2/r3: другая ось вверх), то
+есть не годится. Рекомендация: общий шаг должен сверять габарит модели с независимым источником (размеры с
+чертежа / паспорта объекта, отверстие под ОКС в Ground), а не с самим пакетом; сначала измерить такой эталон.
+Пакеты и валидаторы не менялись.
+
+**H229 refuted as frozen** (G was caught, not missed); the core gap is **confirmed**: baked size errors are
+invisible to V001–V007.
+
+| fixture | C | R (rezip) | U | L | G | K2 | K100 |
+|---|---|---|---|---|---|---|---|
+| F1 AC08 VPM, failed V001–V007 | 1 | 1 | 3 | 3 | 3 | 1 | 1 |
+| F2 AC08 NPM | 1 | 1 | 3 | 3 | 3 | 1 | 1 |
+| F3 KPP1 v004 VPM | 0 | 0 | 2 | 2 | 2 | 0 | 0 |
+| outcome (3/3 rounds each) | — | parity | caught | caught | caught | **missed** | **missed** |
+
+- M (missed known-bad cells of 15, median of 3) = **6** (K2, K100 × 3 fixtures); predicted 9. Caught 9/9 U/L/G.
+  Every cell has an identical stage vector in all 3 rounds (`stable`), 63/63 runs rc 1 (expected: failing
+  packages), 456.3 s, `complete`, head `a129e3f1`.
+- Caught via: U → V002 `system units` + `scale 1:1`, V004 `topology defects` (geometry 100× smaller merges);
+  F3 U also V004 `applied transforms` and clearance review→fail. L and G → V002 `scale 1:1` + V004
+  `applied transforms` (Blender 5.1.2 importer turns GeometricScaling into object scale, not baked vertices).
+- K2/K100: no finding changes status on any fixture; only V001 `archive size` text and V004 clearance distances
+  change (F1 K100 `d=595932.0 mm` for a 6 m building). R parity: only `archive size` text differs (F3: none).
+- Stored vertex move: C/R/U/L/G 0 m; K2 max 0.061 m (F1/F2) / 0.328 m (F3), K100 max 299.9 m / 1 623.3 m — by construction.
+- Candidate c1 (raw FBX `Geometric*` non-identity): 0/89 corpus fixtures fire, catches G 3/3 — **redundant**
+  (official V002/V004 already catch G). Candidate c2 (NPM↔VPM extents, frozen 0.05 m and 1 %): 15 clean pairs,
+  **6 false alarms** (KPP1 ×5: VPM 32.111×8.65×14.868 m vs NPM 31.898×8.65×14.512 m; #1423 r2/r3: Y/Z swapped,
+  c2 ignores `UpAxis`); 9 TEC26/AC08 pairs exactly equal (0.0 m). On the arms c2 fires on every perturbed arm and
+  on clean F3 → no discrimination on KPP1. **c2 refuted as frozen**; not tuned after seeing it.
+- Not measured: acceptance-sheet pixels (not applicable — known-bad arms change the look by design), SINTEZ/Max,
+  NPM Ground pieces, held-out Sokolniki, any size reference outside the package.
+- Harness fix after the series, before reading results: `summarise` keyed findings by a non-existent `check`
+  field; changed to `name` + index (stage statuses — the metric — unaffected).
+
+**Recommendation (OBSERVE, no PR).** Do not build a V002 extension from inside the package: units and node/
+geometric scale are already enforced; what is missing is a *real-size* reference. Next measurable step: a
+report-only "overall dimensions vs source" check — model extents (UpAxis-aware) vs an independent number
+(building height / plan dimensions from the passport or drawings, or the OKS hole in the site Ground), calibrated
+first on accepted pairs for false alarms, with K2/K100 as known-bad controls. `export_meta` Z bounds (V013) are
+not independent (computed from the same Max scene).
+
+Evidence: `G:/Мой диск/AGR-evidence/229-v002-scale-known-bad/` (153 files, `SHA256SUMS.txt`
+`377b93a4cfa47f3a463f9697b82544137eb105a75d7173acc0faf198eb0559f2`); in Git:
+`autoresearch-delivery-package-r229/{result,census,manifest,validate_log}.json` (result `cdc0aadd…ec84`,
+census `f01b41b9…df35`, manifest `3fa17fa3…8337`). Replay: `prepare`, `validate`, `census`, `summarise` into a new
+OUT dir (Drive + Blender limited; prepare re-checks every fixture SHA-256 and the pinned `fbx_tri.py`).

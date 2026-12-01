@@ -1,0 +1,448 @@
+{
+ "head": "a129e3f108e7d426a73a600f3f1640703fc0d04a",
+ "status": "complete",
+ "runs": [
+  {
+   "round": 1,
+   "fixture": "F1",
+   "arm": "C",
+   "rc": 1,
+   "wall_s": 2.609
+  },
+  {
+   "round": 1,
+   "fixture": "F1",
+   "arm": "R",
+   "rc": 1,
+   "wall_s": 2.334
+  },
+  {
+   "round": 1,
+   "fixture": "F1",
+   "arm": "U",
+   "rc": 1,
+   "wall_s": 2.324
+  },
+  {
+   "round": 1,
+   "fixture": "F1",
+   "arm": "L",
+   "rc": 1,
+   "wall_s": 2.623
+  },
+  {
+   "round": 1,
+   "fixture": "F1",
+   "arm": "G",
+   "rc": 1,
+   "wall_s": 2.988
+  },
+  {
+   "round": 1,
+   "fixture": "F1",
+   "arm": "K2",
+   "rc": 1,
+   "wall_s": 2.742
+  },
+  {
+   "round": 1,
+   "fixture": "F1",
+   "arm": "K100",
+   "rc": 1,
+   "wall_s": 2.251
+  },
+  {
+   "round": 1,
+   "fixture": "F2",
+   "arm": "C",
+   "rc": 1,
+   "wall_s": 1.862
+  },
+  {
+   "round": 1,
+   "fixture": "F2",
+   "arm": "R",
+   "rc": 1,
+   "wall_s": 1.814
+  },
+  {
+   "round": 1,
+   "fixture": "F2",
+   "arm": "U",
+   "rc": 1,
+   "wall_s": 1.871
+  },
+  {
+   "round": 1,
+   "fixture": "F2",
+   "arm": "L",
+   "rc": 1,
+   "wall_s": 1.87
+  },
+  {
+   "round": 1,
+   "fixture": "F2",
+   "arm": "G",
+   "rc": 1,
+   "wall_s": 1.871
+  },
+  {
+   "round": 1,
+   "fixture": "F2",
+   "arm": "K2",
+   "rc": 1,
+   "wall_s": 1.954
+  },
+  {
+   "round": 1,
+   "fixture": "F2",
+   "arm": "K100",
+   "rc": 1,
+   "wall_s": 1.975
+  },
+  {
+   "round": 1,
+   "fixture": "F3",
+   "arm": "C",
+   "rc": 1,
+   "wall_s": 14.395
+  },
+  {
+   "round": 1,
+   "fixture": "F3",
+   "arm": "R",
+   "rc": 1,
+   "wall_s": 13.918
+  },
+  {
+   "round": 1,
+   "fixture": "F3",
+   "arm": "U",
+   "rc": 1,
+   "wall_s": 14.251
+  },
+  {
+   "round": 1,
+   "fixture": "F3",
+   "arm": "L",
+   "rc": 1,
+   "wall_s": 14.006
+  },
+  {
+   "round": 1,
+   "fixture": "F3",
+   "arm": "G",
+   "rc": 1,
+   "wall_s": 14.374
+  },
+  {
+   "round": 1,
+   "fixture": "F3",
+   "arm": "K2",
+   "rc": 1,
+   "wall_s": 15.12
+  },
+  {
+   "round": 1,
+   "fixture": "F3",
+   "arm": "K100",
+   "rc": 1,
+   "wall_s": 15.878
+  },
+  {
+   "round": 2,
+   "fixture": "F1",
+   "arm": "C",
+   "rc": 1,
+   "wall_s": 2.898
+  },
+  {
+   "round": 2,
+   "fixture": "F1",
+   "arm": "R",
+   "rc": 1,
+   "wall_s": 2.711
+  },
+  {
+   "round": 2,
+   "fixture": "F1",
+   "arm": "U",
+   "rc": 1,
+   "wall_s": 3.096
+  },
+  {
+   "round": 2,
+   "fixture": "F1",
+   "arm": "L",
+   "rc": 1,
+   "wall_s": 2.827
+  },
+  {
+   "round": 2,
+   "fixture": "F1",
+   "arm": "G",
+   "rc": 1,
+   "wall_s": 3.117
+  },
+  {
+   "round": 2,
+   "fixture": "F1",
+   "arm": "K2",
+   "rc": 1,
+   "wall_s": 3.527
+  },
+  {
+   "round": 2,
+   "fixture": "F1",
+   "arm": "K100",
+   "rc": 1,
+   "wall_s": 3.697
+  },
+  {
+   "round": 2,
+   "fixture": "F2",
+   "arm": "C",
+   "rc": 1,
+   "wall_s": 1.86
+  },
+  {
+   "round": 2,
+   "fixture": "F2",
+   "arm": "R",
+   "rc": 1,
+   "wall_s": 2.14
+  },
+  {
+   "round": 2,
+   "fixture": "F2",
+   "arm": "U",
+   "rc": 1,
+   "wall_s": 2.305
+  },
+  {
+   "round": 2,
+   "fixture": "F2",
+   "arm": "L",
+   "rc": 1,
+   "wall_s": 2.944
+  },
+  {
+   "round": 2,
+   "fixture": "F2",
+   "arm": "G",
+   "rc": 1,
+   "wall_s": 2.507
+  },
+  {
+   "round": 2,
+   "fixture": "F2",
+   "arm": "K2",
+   "rc": 1,
+   "wall_s": 2.238
+  },
+  {
+   "round": 2,
+   "fixture": "F2",
+   "arm": "K100",
+   "rc": 1,
+   "wall_s": 2.037
+  },
+  {
+   "round": 2,
+   "fixture": "F3",
+   "arm": "C",
+   "rc": 1,
+   "wall_s": 14.687
+  },
+  {
+   "round": 2,
+   "fixture": "F3",
+   "arm": "R",
+   "rc": 1,
+   "wall_s": 14.791
+  },
+  {
+   "round": 2,
+   "fixture": "F3",
+   "arm": "U",
+   "rc": 1,
+   "wall_s": 16.089
+  },
+  {
+   "round": 2,
+   "fixture": "F3",
+   "arm": "L",
+   "rc": 1,
+   "wall_s": 16.685
+  },
+  {
+   "round": 2,
+   "fixture": "F3",
+   "arm": "G",
+   "rc": 1,
+   "wall_s": 16.241
+  },
+  {
+   "round": 2,
+   "fixture": "F3",
+   "arm": "K2",
+   "rc": 1,
+   "wall_s": 14.894
+  },
+  {
+   "round": 2,
+   "fixture": "F3",
+   "arm": "K100",
+   "rc": 1,
+   "wall_s": 16.166
+  },
+  {
+   "round": 3,
+   "fixture": "F1",
+   "arm": "C",
+   "rc": 1,
+   "wall_s": 3.978
+  },
+  {
+   "round": 3,
+   "fixture": "F1",
+   "arm": "R",
+   "rc": 1,
+   "wall_s": 4.783
+  },
+  {
+   "round": 3,
+   "fixture": "F1",
+   "arm": "U",
+   "rc": 1,
+   "wall_s": 4.098
+  },
+  {
+   "round": 3,
+   "fixture": "F1",
+   "arm": "L",
+   "rc": 1,
+   "wall_s": 4.111
+  },
+  {
+   "round": 3,
+   "fixture": "F1",
+   "arm": "G",
+   "rc": 1,
+   "wall_s": 4.098
+  },
+  {
+   "round": 3,
+   "fixture": "F1",
+   "arm": "K2",
+   "rc": 1,
+   "wall_s": 3.692
+  },
+  {
+   "round": 3,
+   "fixture": "F1",
+   "arm": "K100",
+   "rc": 1,
+   "wall_s": 4.454
+  },
+  {
+   "round": 3,
+   "fixture": "F2",
+   "arm": "C",
+   "rc": 1,
+   "wall_s": 2.844
+  },
+  {
+   "round": 3,
+   "fixture": "F2",
+   "arm": "R",
+   "rc": 1,
+   "wall_s": 2.922
+  },
+  {
+   "round": 3,
+   "fixture": "F2",
+   "arm": "U",
+   "rc": 1,
+   "wall_s": 2.397
+  },
+  {
+   "round": 3,
+   "fixture": "F2",
+   "arm": "L",
+   "rc": 1,
+   "wall_s": 2.282
+  },
+  {
+   "round": 3,
+   "fixture": "F2",
+   "arm": "G",
+   "rc": 1,
+   "wall_s": 2.439
+  },
+  {
+   "round": 3,
+   "fixture": "F2",
+   "arm": "K2",
+   "rc": 1,
+   "wall_s": 2.345
+  },
+  {
+   "round": 3,
+   "fixture": "F2",
+   "arm": "K100",
+   "rc": 1,
+   "wall_s": 2.049
+  },
+  {
+   "round": 3,
+   "fixture": "F3",
+   "arm": "C",
+   "rc": 1,
+   "wall_s": 13.759
+  },
+  {
+   "round": 3,
+   "fixture": "F3",
+   "arm": "R",
+   "rc": 1,
+   "wall_s": 17.416
+  },
+  {
+   "round": 3,
+   "fixture": "F3",
+   "arm": "U",
+   "rc": 1,
+   "wall_s": 16.443
+  },
+  {
+   "round": 3,
+   "fixture": "F3",
+   "arm": "L",
+   "rc": 1,
+   "wall_s": 21.218
+  },
+  {
+   "round": 3,
+   "fixture": "F3",
+   "arm": "G",
+   "rc": 1,
+   "wall_s": 22.601
+  },
+  {
+   "round": 3,
+   "fixture": "F3",
+   "arm": "K2",
+   "rc": 1,
+   "wall_s": 19.905
+  },
+  {
+   "round": 3,
+   "fixture": "F3",
+   "arm": "K100",
+   "rc": 1,
+   "wall_s": 17.729
+  }
+ ],
+ "wall_s": 456.322
+}
