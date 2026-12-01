@@ -22,7 +22,7 @@ non-integer, negative, inconsistent sums) falls back to the raw count, so it is 
 ## 14 TEC26 FINAL packages, before / after (OBSERVE on copies)
 
 Runner `docs/research/v004-piece-split-2172/run.py` (inputs pinned by SHA-256 from #219, fresh copy per run,
-inputs re-hashed equal after the run), table by `table.py`. Before = `origin/main` `b8fff3e8`, after = branch
+inputs re-hashed equal after the run), table by `run.py --table`. Before = `origin/main` `b8fff3e8`, after = branch
 `2cef2718`, official `agr validate <copy> --scene --profile {npm|vpm} --json`, 2 runs per side, identical
 on 14/14. Receipts: `G:/Мой диск/AGR-evidence/2172-v004-piece-split/` (`SHA256SUMS.txt` SHA-256
 `369872fa…6753`, 114 files; `run1/result.json` `7dd2f28f…66be`).

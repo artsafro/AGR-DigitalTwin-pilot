@@ -7,6 +7,7 @@ and AFTER (this branch), RUNS times each. Recorded per run: failed V001-V007 sta
 inter-piece pair count reported under [D443]). Inputs are re-hashed after the run; nothing is edited.
 
 usage: uv run python docs/research/v004-piece-split-2172/run.py BEFORE_ROOT AFTER_ROOT NEW_EMPTY_OUT_DIR [--runs N]
+       uv run python docs/research/v004-piece-split-2172/run.py --table OUT/result.json   (markdown table)
 """
 from __future__ import annotations
 
@@ -67,7 +68,42 @@ def validate(root: Path, copy: Path, profile: str, stem: Path) -> dict:
     return summarise(rep) | {"exit": proc.returncode, "seconds": round(time.monotonic() - t0, 1)}
 
 
+def table(result: Path) -> int:
+    """Print the markdown before/after table from result.json."""
+    res = json.loads(result.read_text(encoding="utf-8"))
+    print(f"before `{res['heads']['before'][:8]}` -> after `{res['heads']['after'][:8]}`, {res['runs']} runs per side, "
+          f"wall {res['wall_s']} s, inputs unchanged: {res['inputs_unchanged']}\n")
+    print("| Package | failed V001-V007 before -> after | V004 stage | V004 topology | max gated (dup + intra) after "
+          "| inter-piece pairs after (report) | stable |")
+    print("|---|---|---|---|---|---|---|")
+    remaining = []
+    for rel, rec in res["inputs"].items():
+        b, a = rec["before"][0], rec["after"][0]
+        gated = a["v004_data"].get("gated_count", {})
+        inter = a["v004_data"].get("inter_piece_self_intersections", {})
+        remaining += [f"{rel}: {m} = {c}" for m, c in gated.items() if c > 0]
+        worst = max(gated.items(), key=lambda kv: kv[1]) if gated else ("-", 0)
+        inter_txt = ", ".join(f"{m} {c}" for m, c in inter.items()) or "0"
+        print(f"| {rel} | {[r['failed'] for r in rec['before']]} -> {[r['failed'] for r in rec['after']]} "
+              f"| {b['states'].get('V004')} -> {a['states'].get('V004')} | {b['v004_topology']} -> {a['v004_topology']} "
+              f"| {worst[1]} ({worst[0]}) | {inter_txt} | {rec['before_stable'] and rec['after_stable']} |")
+    print("\nMeshes with a non-zero gated count after (duplicates + intra-piece pairs; limit 100):")
+    for row in remaining:
+        print(f"- {row}")
+    print("\nFailing findings after (all packages):")
+    seen = {}
+    for rel, rec in res["inputs"].items():
+        for f in rec["after"][0]["failing_findings"]:
+            seen.setdefault(f, []).append(rel.split("/")[0] + "/" + rel.split("/")[1])
+    for f, rels in sorted(seen.items()):
+        print(f"- {f}: {len(rels)} finding(s) ({', '.join(sorted(set(rels)))})")
+    return 0
+
+
 def main(argv=None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if len(argv) == 2 and argv[0] == "--table":
+        return table(Path(argv[1]))
     ap = argparse.ArgumentParser()
     ap.add_argument("before", type=Path)
     ap.add_argument("after", type=Path)
