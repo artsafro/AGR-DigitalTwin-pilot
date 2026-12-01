@@ -84,7 +84,9 @@ piece moved out by the gap (the plane that removes the least volume and leaves >
 plane stays closed and convex, pieces only shrink, so a resolved pair stays resolved. A pair no face plane can
 resolve (nested) is ambiguous and not cut; a non-convex input piece is reported, not touched. The report
 `OUT.ucx_resolve.json` lists per pair the plane, gap before/after and volume removed, the [D012] file budget and
-the model -> UCX distance [D134] before/after; steps readback / gap check / V010 then run on OUT. Method source:
+the model -> UCX distance [D134] before/after (only for a whole set of closed convex pieces: a set with an open or
+non-convex piece reports the distance and `within_D134` / `D134_not_worse` as null and names the piece in
+`D134_unmeasured`, #2186); steps readback / gap check / V010 then run on OUT. Method source:
 retro of elv-tc-vpm v008 (`docs/cases.md`).
 
 Budget and convexity [D433] [D436] (#2050): the [D012] budget is a reported number, never a refusal. The builder,

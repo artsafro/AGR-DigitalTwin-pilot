@@ -12,7 +12,9 @@ cut by the plane of a face of the larger one moved out by the gap. The cut piece
 objects (same names, same transforms); every other object is exported unchanged. Before export the driver checks
 the whole-file UCX triangle budget [D012] (reported with its 'over D012 budget by N tris' line, never a failure
 [D433]) and the model -> UCX distance [D134] (surface samples of every non-UCX
-mesh, exact distance to the union of the UCX hulls, limit `limit=` metres, default 1 m = remaining OKS R13).
+mesh, exact distance to the union of the UCX hulls, limit `limit=` metres, default 1 m = remaining OKS R13). The
+distance exists only for a whole set of closed convex hulls: when the before or after set holds an open /
+non-convex piece its distance and booleans are null and `D134_unmeasured.before|after` names the piece (#2186).
 The report `<out>.ucx_resolve.json` lists per pair the plane, the gap before/after and the volume removed, and
 the SINTEZ-style intersection count (twinqa ucx_audit) before and after.
 
@@ -76,6 +78,41 @@ def intersections(rows, ua, reach=0.1):
                                                      (rows[j]["verts"], rows[j]["tris"]))}
         bad += bool(kinds & {"intersect", "nested", "too_close"})
     return bad
+
+
+def unsupported_hulls(rows, core):
+    """Pieces of one hull set the D134 distance cannot measure (#2186): the resolve shape check
+    (`ucx10_core.piece`, closed convex), every failing piece named with its reason, never dropped."""
+    bad = []
+    for r in rows:
+        try:
+            if not all(len(v) == 3 and all(math.isfinite(float(c)) for c in v) for v in r["verts"]):
+                raise ValueError("non-finite or malformed vertex")
+            core.piece(r["verts"], r["tris"])
+        except (ValueError, TypeError, IndexError, ZeroDivisionError) as exc:
+            bad.append({"item": str(r["name"]), "reason": f"{exc}"})
+    return bad
+
+
+def d134_report(pts, rows, rows_after, limit, ub, core):
+    """Model -> UCX [D134] fields for the whole before / after hull sets (#2186).
+
+    `hull_deviation` assumes closed convex hulls; a set with an unsupported piece has no whole-set measurement:
+    its distance is None, `within_D134` / `D134_not_worse` are None (not a pass) and `D134_unmeasured[side]`
+    names each such piece and its reason. No piece is replaced, dropped or measured as a partial set."""
+    rep = {"D134_unmeasured": {"before": unsupported_hulls(rows, core),
+                               "after": unsupported_hulls(rows_after, core)},
+           "model_to_ucx_before_max_m": None, "model_to_ucx_max_m": None, "within_D134": None, "D134_not_worse": None}
+    before = dev = None
+    if not rep["D134_unmeasured"]["before"]:
+        before = float(ub.hull_deviation(pts, [(r["verts"], r["tris"]) for r in rows]).max())
+        rep["model_to_ucx_before_max_m"] = round(before, 4)
+    if not rep["D134_unmeasured"]["after"]:
+        dev = float(ub.hull_deviation(pts, [(r["verts"], r["tris"]) for r in rows_after]).max())
+        rep.update(model_to_ucx_max_m=round(dev, 4), within_D134=bool(dev <= limit))
+    if before is not None and dev is not None:
+        rep["D134_not_worse"] = bool(dev <= before + 1e-4)
+    return rep
 
 
 def _ucx_row(o, handle, core, np):
@@ -164,11 +201,7 @@ def main():
                       over_D012_by=budget["over_by"], budget_line=budget["line"])
         mv, mt = _world(model, np)
         pts = ub.sample_surface(mv, mt, SAMPLE_M)
-        before = ub.hull_deviation(pts, [(r["verts"], r["tris"]) for r in rows if r["tris"]])
-        dev = ub.hull_deviation(pts, [(r["verts"], r["tris"]) for r in rows_after if r["tris"]])
-        report.update(model_points=int(len(pts)), model_to_ucx_before_max_m=round(float(before.max()), 4),
-                      model_to_ucx_max_m=round(float(dev.max()), 4), within_D134=bool(dev.max() <= limit),
-                      D134_not_worse=bool(dev.max() <= before.max() + 1e-4))
+        report.update(model_points=int(len(pts)), **d134_report(pts, rows, rows_after, limit, ub, core))
         bpy.ops.object.select_all(action="DESELECT")
         for o in meshes:
             o.select_set(True)
