@@ -16,8 +16,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 DRIVE = Path('G:/Мой диск/AGR-evidence')
 SCOPE = [f'V00{i}' for i in range(1, 8)]
-CAP = 3600.0
-CALL_TIMEOUT = 900
+CAP = 12600.0
+CALL_TIMEOUT = 1500
 EXERCISED = ('ucx_only_fixable', 'mixed')
 
 

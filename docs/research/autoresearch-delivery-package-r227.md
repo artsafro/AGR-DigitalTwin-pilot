@@ -50,6 +50,14 @@ ELV light import; cap 3 600 s wall from replay start; after round 1, stop if rem
 (`budget_stop`, inconclusive, series not shortened). No retries of the same approach; one validator call per arm per
 round; no stored reports reused.
 
+**Budget amendment A1 (before any result was read; only timings seen).** The first launch (`C:/x/ev_t_b532e834/r227`,
+driver `168b5388`) was killed by hand in round 1 after 12 before-arm runs (1.9–74 s, ELV 74 s) when fixture 13
+(Vatutino Ground, 188 MB) ran long; a standalone timing of that fixture took **584 s** (`C:/x/ev_t_b532e834/vat.json`).
+Three Vatutino Ground copies × 3 rounds ≈ 88 min alone, so the frozen 3 600 s cap could only end in `budget_stop`.
+Cap raised to **12 600 s**, per-call timeout 900 → 1 500 s; fixture set, metric, predictions and outcome rule
+unchanged; no fixture deselected. The killed partial run is not used as evidence. Run detached via
+`suite_slot.py --card t_b532e834`; the card blocks with «measuring, resume when `C:/x/ev_t_b532e834/r227b/receipt.json` exists».
+
 **Forbidden.** Editing deliveries or Drive inputs (hash-checked before and after), weakening validators or
 tolerances, deselecting fixtures after seeing results, Sokolniki, reading stored reports instead of fresh runs.
 
