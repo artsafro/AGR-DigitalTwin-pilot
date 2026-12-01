@@ -9,6 +9,7 @@ metric shows as "-" and its reason is listed under the table; nothing is filled 
 """
 from __future__ import annotations
 
+import html
 import json
 import sys
 from pathlib import Path
@@ -81,7 +82,7 @@ def _row(r: dict) -> str:
     checks = ucx.get("checks") or {}
     bad = [f"{k}: {v}" for k, v in checks.items() if v != "pass" and "advisory" not in k]
     if r.get("failure_stage"):
-        reason = " ".join(ucx["reason"].split()).replace("|", r"\|")
+        reason = html.escape(" ".join(ucx["reason"].split())).replace("|", "&#124;")
         bad = [f"{r['failure_stage']}: {reason}"]
     elif r.get("build_error"):
         bad = [f"build: {r['build_error'][:80]}"]

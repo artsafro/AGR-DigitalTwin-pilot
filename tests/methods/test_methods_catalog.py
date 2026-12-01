@@ -891,7 +891,7 @@ def test_batch_records_attempts(tmp_path, monkeypatch, capsys, fault, expected, 
             with zipfile.ZipFile(out / "synth" / variant / "SM_Test.zip") as z:
                 assert z.read("textures/retained.txt") == b"synthetic package member"
                 assert z.read(src.name) == SYNTHETIC_FBX
-        assert rv.sha256(archive) == archive_sha
+        assert rv.sha256(tmp_path / "source.zip") == rows[0]["benchmark_source_sha256"]
     if fault == "positive-control":
         # A row from a prior invocation of the same case is not a fresh receipt.
         fault = "measure-exit"
