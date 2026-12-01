@@ -273,3 +273,155 @@ def test_driver_and_cores_are_the_owners():
     assert uc.UCX10 == ROOT / "adapters/max/agr_tools/ucx10_core.py" and uc.UCX10.is_file()
     src = uc.DRIVER.read_text(encoding="utf-8")
     assert "src/dt_ai/geometry/ucx_build.py" in src
+
+
+# --- #2181: readback BlenderRunError reporting --------------------------------------------------------------------
+@pytest.mark.parametrize("target,envelope", [
+    ("Main", {"code": "timeout", "message": "Blender timed out after 600 seconds",
+              "log": "readback-timeout.log", "returncode": None, "timeout": 600}),
+    ("Ground", {"code": "nonzero_exit", "message": "Blender exit 1: FBX import failed",
+                "log": "readback-exit1.log", "returncode": 1, "timeout": 600}),
+    ("Main", {"code": "invalid_json", "message": "Blender left invalid JSON: readback.json",
+              "returncode": 0}),
+])
+def test_main_readback_blender_error_reports_exit_2_and_preserves_artifacts(target, envelope, model, tmp_path,
+                                                                            monkeypatch):
+    import dt_ai.core.blender_runner as br
+    import twinqa.scene as sc
+
+    out = tmp_path / "o.fbx"
+    build_report = tmp_path / "o.fbx.ucx_build.json"
+    report_path = tmp_path / "o.fbx.agr_ucx.json"
+    receipt = dict(BUILD, model_triangles_excl_ucx=1000, file_ucx_triangles=24)
+    err_env = dict(envelope)
+    if "log" in err_env:
+        err_env["log"] = str(tmp_path / err_env["log"])
+
+    def fake_build(*_a, **_k):
+        out.write_bytes(b"synthetic built fbx")
+        build_report.write_text(json.dumps(receipt), encoding="utf-8")
+        return dict(receipt)
+
+    gap_mock = Mock()
+    v010_mock = Mock()
+    monkeypatch.setattr(br, "run_blender", fake_build)
+    monkeypatch.setattr(sc, "readback", Mock(side_effect=BlenderRunError(err_env)))
+    monkeypatch.setattr(uc, "gap_check", gap_mock)
+    monkeypatch.setattr(uc, "_v010", v010_mock)
+
+    code = uc.main([str(model), str(out), target])
+    assert code == 2
+    assert model.read_bytes() == b"synthetic model"
+    assert out.read_bytes() == b"synthetic built fbx"
+    assert json.loads(build_report.read_text(encoding="utf-8")) == receipt
+    assert report_path.is_file()
+
+    rep = json.loads(report_path.read_text(encoding="utf-8"))
+    assert rep["exit"] == 2
+    assert rep["steps"]["build"]["ok"] is True
+    assert rep["steps"]["build"]["pieces"] == 2
+    assert rep["steps"]["build"]["report"] == str(build_report)
+    assert rep["budget_D012"]["within_D012"] is True
+
+    rb_step = rep["steps"]["readback"]
+    assert rb_step["ok"] is False
+    assert rb_step["code"] == err_env["code"]
+    assert rb_step["error"] == err_env["message"]
+    assert rb_step["exit"] == err_env.get("returncode")
+    if "timeout" in err_env:
+        assert rb_step["timeout"] == err_env["timeout"]
+    if "log" in err_env:
+        assert rb_step["log"] == err_env["log"]
+    else:
+        assert "log" not in rb_step
+
+    assert "gap_check" not in rep["steps"]
+    assert "V010" not in rep["steps"]
+    assert "passages" not in rep["steps"]
+    assert "passed_checks" not in rep
+    gap_mock.assert_not_called()
+    v010_mock.assert_not_called()
+
+
+def test_main_readback_via_scene_readback_records_log_reference(model, tmp_path, monkeypatch):
+    import dt_ai.core.blender_runner as br
+    import twinqa.scene as sc
+
+    log_dir = tmp_path / "rb_logs"
+    monkeypatch.setenv("TWINQA_LOG_DIR", str(log_dir))
+    out = tmp_path / "o.fbx"
+    build_report = tmp_path / "o.fbx.ucx_build.json"
+    report_path = tmp_path / "o.fbx.agr_ucx.json"
+
+    def fake_build(*_a, **_k):
+        out.write_bytes(b"synthetic built fbx")
+        build_report.write_text(json.dumps(BUILD), encoding="utf-8")
+        return dict(BUILD)
+
+    def fake_readback_blender(*_a, **kwargs):
+        raise BlenderRunError({
+            "code": "timeout",
+            "message": "Blender timed out after 600 seconds",
+            "log": str(kwargs["log_path"]),
+            "returncode": None,
+            "timeout": kwargs["timeout"],
+        })
+
+    monkeypatch.setattr(br, "run_blender", fake_build)
+    monkeypatch.setattr(sc, "run_blender", fake_readback_blender)
+
+    code = uc.main([str(model), str(out), "Main"])
+    assert code == 2
+    assert out.read_bytes() == b"synthetic built fbx"
+    assert build_report.is_file()
+    rep = json.loads(report_path.read_text(encoding="utf-8"))
+    assert rep["exit"] == 2
+    assert rep["steps"]["build"]["ok"] is True
+    assert rep["steps"]["readback"]["ok"] is False
+    assert rep["steps"]["readback"]["code"] == "timeout"
+    assert rep["steps"]["readback"]["timeout"] == 600
+    assert Path(rep["steps"]["readback"]["log"]).parent == log_dir
+    assert "gap_check" not in rep["steps"]
+    assert "V010" not in rep["steps"]
+    assert "passed_checks" not in rep
+
+
+def test_main_readback_negative_result_and_positive_control(model, tmp_path, monkeypatch):
+    import dt_ai.core.blender_runner as br
+    import twinqa.scene as sc
+
+    # Negative-result readback control (readback_ok=False)
+    out_neg = tmp_path / "neg.fbx"
+    build_neg = tmp_path / "neg.fbx.ucx_build.json"
+    rep_neg_path = tmp_path / "neg.fbx.agr_ucx.json"
+
+    def fake_build_neg(*_a, **_k):
+        out_neg.write_bytes(b"neg fbx")
+        build_neg.write_text(json.dumps(BUILD), encoding="utf-8")
+        return dict(BUILD)
+
+    monkeypatch.setattr(br, "run_blender", fake_build_neg)
+    monkeypatch.setattr(sc, "readback", Mock(return_value={"readback_ok": False, "error": "import failed"}))
+    monkeypatch.setattr(uc, "_v010", Mock(return_value=V_OK))
+
+    assert uc.main([str(model), str(out_neg), "Ground"]) == 2
+    assert out_neg.read_bytes() == b"neg fbx"
+    assert build_neg.is_file()
+    rep_neg = json.loads(rep_neg_path.read_text(encoding="utf-8"))
+    assert rep_neg["exit"] == 2
+    assert rep_neg["steps"]["build"]["ok"] is True
+    assert rep_neg["steps"]["readback"] == {"ok": False, "error": "import failed"}
+    assert "gap_check" not in rep_neg["steps"]
+    assert "V010" not in rep_neg["steps"]
+    assert "passed_checks" not in rep_neg
+
+    # Positive control
+    out_ok = tmp_path / "ok.fbx"
+    rep_ok_path = tmp_path / "ok.fbx.agr_ucx.json"
+    monkeypatch.setattr(br, "run_blender", Mock(return_value=dict(BUILD)))
+    monkeypatch.setattr(sc, "readback", Mock(return_value=RB))
+    assert uc.main([str(model), str(out_ok), "Ground"]) == 0
+    rep_ok = json.loads(rep_ok_path.read_text(encoding="utf-8"))
+    assert rep_ok["exit"] == 0
+    assert rep_ok["steps"]["readback"]["ok"] is True
+    assert rep_ok["passed_checks"] == {"build_within_tol": True, "gap": True, "V010_no_fail": True}
