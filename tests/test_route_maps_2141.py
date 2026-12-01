@@ -3,6 +3,7 @@
 Pattern: n/a | new-case: UCX route-map ownership regression (#2141).
 """
 import ast
+import copy
 import sys
 from pathlib import Path
 
@@ -22,6 +23,22 @@ PSU = "jobs/PSU275/scripts/vpm_ucx.py:45"
 
 def _context(cmap, cid):
     return next(row for row in cmap["contexts"] if row["id"] == cid)
+
+
+def test_builder_documents_dispatch_and_ground_method_refusal():
+    builder = _context(route_map.load_context_maps(ROOT)["contexts"], "ucx-build")
+    for term in ("build_sections", "ucx_variants.py::section_boxes", "ucx_seat.py::seat_boxes",
+                 "build_main", "build_ground", "ucx_core.py::build", "method= не принимает"):
+        assert term in builder["owner_ru"]
+    assert "неизвестный method" in builder["functions"][0]["contract"]
+    src = (ROOT / BUILDER).read_text(encoding="utf-8")
+    assert 'DEFAULT_MAIN_METHOD = "section-boxes"' in src
+    assert '"method= is for the Main target only"' in src
+    for path, names in ((BUILDER, {"build", "build_sections", "build_main", "build_ground"}),
+                        ("tools/methods/ucx/ucx_variants.py", {"section_boxes"}),
+                        ("src/dt_ai/geometry/ucx_seat.py", {"seat_boxes"})):
+        tree = ast.parse((ROOT / path).read_text(encoding="utf-8"))
+        assert names <= {node.name for node in tree.body if isinstance(node, ast.FunctionDef)}
 
 
 @pytest.mark.parametrize("name,target,other", [("vpm-oks", "Main", "Ground"), ("ground", "Ground", "Main")])
@@ -74,6 +91,54 @@ def test_gap_reference_preserves_local_ledgers_and_unique_counts():
             assert (ARCH / f"{name}-route-owners.md").read_text(encoding="utf-8").count(f"`{at}`") == 1
 
 
+def test_gap_owner_keeps_cli_repair_separate_from_panel_and_builder():
+    maps = route_map.load_context_maps(ROOT)
+    gap = _context(maps["vpm-contexts"], "ucx")
+    for term in ("contexts.yaml#ucx-build", "agr ucx --resolve", "ucx10_core.resolve", "ucx.gap",
+                 "не дубль", "_convex_hull", "accept_hull_volume", "fbx_readback.py", "ucx_mesh_dump.py"):
+        assert term in gap["owner_ru"]
+    for cmap in maps.values():
+        assert all("agr_tools/ucx_core.py" not in row["at"]
+                   for context in cmap["contexts"] for row in context.get("duplicates", []))
+
+
+def _raw_maps():
+    return {name: route_map.mini_yaml.load(ROOT / rel) for name, rel in route_map.context_maps().items()}
+
+
+def test_ground_gap_ref_follows_source_but_overrides_its_ledger():
+    raw = _raw_maps()
+    ground = _context(raw["ground-contexts"], "ucx")
+    source = _context(raw["vpm-contexts"], "ucx")
+    assert "owner_ru" not in ground and "functions" not in ground
+    assert ground["owner"] == source["owner"] == GAPS
+
+    probe = copy.deepcopy(raw)
+    function = {"name": "synthetic_plan", "contract": "a -> b"}
+    _context(probe["vpm-contexts"], "ucx").update(
+        owner="synthetic/gap_owner.py", owner_ru="synthetic", functions=[function],
+        grid="9/9", isolated_ru="source only",
+    )
+    resolved = route_map.resolve_context(ground, probe)
+    assert (resolved["owner"], resolved["owner_ru"], resolved["functions"]) == (
+        "synthetic/gap_owner.py", "synthetic", [function],
+    )
+    for field in ("grid", "isolated_ru", "ru", "duplicates"):
+        assert resolved[field] == ground[field]
+
+    without_ledger = {key: value for key, value in ground.items() if key != "duplicates"}
+    assert route_map.resolve_context(without_ledger, raw)["duplicates"] == source["duplicates"]
+
+
+@pytest.mark.parametrize("ref", ["", "vpm-oks-contexts.yaml#", "vpm-oks-contexts.yaml#no-such-id",
+                                 "nope.yaml#ucx", "../vpm-oks-contexts.yaml#ucx"])
+def test_invalid_ground_gap_ref_fails_closed(ref):
+    raw = _raw_maps()
+    ground = _context(raw["ground-contexts"], "ucx")
+    with pytest.raises(route_map.SchemaError):
+        route_map.resolve_context(dict(ground, ref=ref), raw)
+
+
 def test_ucx_dump_documentation_distinguishes_baked_probe_from_ordinary_import():
     dump, readback = (ast.parse((ROOT / "tools/blender" / name).read_text(encoding="utf-8"))
                       for name in ("ucx_mesh_dump.py", "fbx_readback.py"))
@@ -92,3 +157,5 @@ def test_ucx_dump_documentation_distinguishes_baked_probe_from_ordinary_import()
     doc = ast.get_docstring(dump) or ""
     assert "bake_space_transform=True" in doc
     assert "baked probe" in doc and "not its ordinary import" in doc
+    assert "`baked_transforms`" in doc
+    assert "Different import flags alone are not a coordinate failure" in " ".join(doc.split())

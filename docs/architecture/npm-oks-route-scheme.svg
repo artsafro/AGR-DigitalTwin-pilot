@@ -27,7 +27,7 @@
 <tspan x="30" dy="24">Маршрут НПМ / ОКС v2 на КПП1 — короткая схема</tspan>
 </text>
 <text x="30" y="80" font-size="13" text-anchor="start" fill="#1e1e1e">
-<tspan x="30" dy="13">Редакция YAML SHA-256: 697614076bdfca50e24be24420db2dd76a2b9c7648de426a8b8d7d866c3c1555</tspan>
+<tspan x="30" dy="13">Редакция YAML SHA-256: 31901544c47d28b3d78181edbfb989c18fd5881cb38890f591afe6f0304ef56e</tspan>
 </text>
 <text x="555.0" y="150.0" font-size="15" text-anchor="middle" fill="#1e1e1e">
 <tspan x="555.0" dy="15">Ревизия исходников: КПП1: sources.json — состав исходников фиксируется путями и SHA-256 (кроме RVT); build manifest</tspan>

@@ -197,7 +197,7 @@ contexts:
     ru: "Коллизии UCX (только ВПМ)"
     area: docs/domain/areas/ucx.md
     owner: adapters/max/agr_tools/ucx10_core.py
-    owner_ru: "ucx10_core.plan — измерение зазоров в agr ucx после чтения нового FBX и план правки в Max (D330). Из adapters/max/agr_tools/ucx_core.py берёт вспомогательные функции оболочки (convexity, _convex_hull и accept_hull_volume), не построители панели Max (D393). V010 отдельно проверяет тот же readback через src/twinqa/scene.py. tools/blender/fbx_readback.py различает обычный импорт и baked-пробу трансформов; tools/blender/ucx_mesh_dump.py для --simplify-report импортирует с bake_space_transform=True, как проба, а не обычное чтение."
+    owner_ru: "Общий контракт ВПМ ОКС и Ground: ucx10_core.plan измеряет зазоры в agr ucx после чтения нового FBX [D330]. Правка — ucx.gap в Max на копии или agr ucx --resolve (ucx10_core.resolve). Построение отдельно: contexts.yaml#ucx-build. Из adapters/max/agr_tools/ucx_core.py берёт только помощники оболочки (convexity, _convex_hull и accept_hull_volume): это не дубль; agr ucx не вызывает построители панели Max [D393]. V010 отдельно проверяет тот же readback через src/twinqa/scene.py. tools/blender/fbx_readback.py различает обычный импорт и baked-пробу трансформов; tools/blender/ucx_mesh_dump.py для --simplify-report импортирует с bake_space_transform=True, как проба, а не обычное чтение."
     functions:
       - name: piece
         contract: "вершины, треугольники -> выпуклый кусок с нормалями и рёбрами"
