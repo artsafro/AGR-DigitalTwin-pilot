@@ -112,7 +112,7 @@ first on accepted pairs for false alarms, with K2/K100 as known-bad controls. `e
 not independent (computed from the same Max scene).
 
 Evidence: `G:/Мой диск/AGR-evidence/229-v002-scale-known-bad/` (153 files, `SHA256SUMS.txt`
-`377b93a4cfa47f3a463f9697b82544137eb105a75d7173acc0faf198eb0559f2`); in Git:
-`autoresearch-delivery-package-r229/{result,census,manifest,validate_log}.json` (result `cdc0aadd…ec84`,
-census `f01b41b9…df35`, manifest `3fa17fa3…8337`). Replay: `prepare`, `validate`, `census`, `summarise` into a new
+`377b93a4cfa47f3a463f9697b82544137eb105a75d7173acc0faf198eb0559f2`) holds arms, 63 reports and
+`{result,census,manifest,validate_log}.json` (result `cdc0aadd…ec84`,
+census `f01b41b9…df35`, manifest `3fa17fa3…8337`; kept off Git — the #1614 search-noise cut). Replay: `prepare`, `validate`, `census`, `summarise` into a new
 OUT dir (Drive + Blender limited; prepare re-checks every fixture SHA-256 and the pinned `fbx_tri.py`).
