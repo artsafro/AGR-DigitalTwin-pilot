@@ -41,7 +41,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from adapters.max.agr_tools import build_manifest  # noqa: E402  (#1423 delivery set consistency)
-from adapters.max.agr_tools.package_core import ADDRESS  # noqa: E402  (#1919 the one package address grammar)
+from adapters.max.agr_tools.package_core import ADDRESS, NPM_FBX  # noqa: E402  (#1919 shared package grammar)
 
 from twinqa.bundle import BundleError, read_bundle, size_status  # noqa: E402
 from twinqa.fbx_header import check_fbx_header  # noqa: E402
@@ -417,6 +417,25 @@ def validate_npm_zip(stem: str, files: dict[str, bytes], profile: dict, st: dict
     if not m:
         v12.findings.append(finding("fail", "archive name", stem, "{territory_code_4}_{Address}; Address = A-Z a-z 0-9 "
                                     "words joined by single _ (package_core.ADDRESS)", v12.source_pdf_pages))
+        # The malformed archive stem cannot bind members, but their own names
+        # and Ground cardinality are still checkable.
+        grounds = sorted(n for n in fbx if "/" not in n and n.endswith("_Ground.fbx"))
+        ground_ok = len(grounds) == 1 and NPM_FBX.fullmatch(grounds[0]) is not None
+        v1.findings.append(finding("pass" if ground_ok else "fail", "Ground FBX", str(grounds),
+                                   "exactly one root {code}_{Address}_Ground.fbx", pages))
+        bad, member_stems = [], set()
+        for n in sorted(fbx):
+            match = NPM_FBX.fullmatch(n)
+            if match is None:
+                bad.append(n)
+            else:
+                member_stems.add(f"{match['code']}_{match['address']}")
+        if len(member_stems) > 1:
+            bad.append(f"mixed FBX stems: {sorted(member_stems)}")
+        observed = str(bad) if bad else ("all match" if fbx else "no FBX files")
+        v12.findings.append(finding("fail" if bad or not fbx else "pass", "FBX names", observed,
+                                    "{code}_{Address}_01..20.fbx and {code}_{Address}_Ground.fbx with one common stem",
+                                    v12.source_pdf_pages))
     else:
         ground_name, part = f"{stem}_Ground.fbx", re.compile(rf"^{re.escape(stem)}_(0[1-9]|1[0-9]|20)\.fbx$")
         if ground_name not in fbx:

@@ -596,6 +596,27 @@ def test_vpm_wrong_prefix_fails():
     assert sets == {}
 
 
+@pytest.mark.parametrize("foreign_mask", range(1, 8))
+def test_vpm_foreign_subsets_are_diagnosed_without_supply(foreign_mask):
+    kinds = ("Diffuse", "ERM", "Normal")
+    foreign = {kind for i, kind in enumerate(kinds) if foreign_mask & (1 << i)}
+    local = set(kinds) - foreign
+    other = f"{PREFIX}_Annex"
+    pngs = {f"{other if kind in foreign else PREFIX}_{kind}_1.1001.png":
+            _solid_png_bytes((0, 128, 128), (32, 32)) for kind in kinds}
+
+    findings, sets = vpm_texture_findings(pngs, SYNTHETIC_PROFILE, PREFIX)
+    assert {f.evidence for f in findings if f.name == "texture address" and f.status == "fail"} == {
+        f"{other}_{kind}_1.1001.png" for kind in foreign
+    }
+    expected_missing = set()
+    if local:
+        expected_missing = {f"slot 1 UDIM 1001: missing {sorted(foreign)}",
+                            f"{other}: slot 1 UDIM 1001: missing {sorted(local)}"}
+    assert {f.observed for f in findings if f.name == "map set" and f.status == "fail"} == expected_missing
+    assert {key: set(maps) for key, maps in sets.items()} == ({(1, 1001): local} if local else {})
+
+
 def test_vpm_unreadable_png_fails():
     corrupt_name = f"{PREFIX}_Diffuse_1.1001.png"
     pngs = {corrupt_name: b"corrupted_non_png_bytes"}

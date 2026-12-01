@@ -146,6 +146,45 @@ def v001_without_manifest_ok(stage):
             and [(f.status, f.data.get("code")) for f in manifest] == [("not_run", "manifest_missing")])
 
 
+@pytest.mark.parametrize(("members", "ground_failure", "bad_names"), [
+    pytest.param(("01.fbx", "21.fbx"), True, True, id="missing"),
+    pytest.param(("01.fbx", "Ground.fbx"), False, False, id="one"),
+    pytest.param(("01.fbx", "Ground.fbx", "Other_Ground.fbx"), True, True, id="two"),
+    pytest.param((), True, True, id="empty"),
+    pytest.param(("01.fbx", "Ground.FBX"), True, True, id="alternate-case"),
+    pytest.param(("01.fbx", "sub/0000_Kpp_1_Ground.fbx"), True, True, id="nested"),
+])
+def test_npm_malformed_archive_still_checks_fbx(tmp_path, members, ground_failure, bad_names):
+    files = {n if "/" in n else f"0000_Kpp_1_{n}": fbx() for n in members}
+    report, st = run(tmp_path, files, "0000_Kpp_1-X.zip", "npm")
+    assert report.exit_code == 1
+    assert [f.status for f in st["V012"].findings if f.name == "archive name"] == ["fail"]
+    assert [f.status for f in st["V001"].findings if f.name == "Ground FBX"] == [
+        "fail" if ground_failure else "pass"
+    ]
+    assert [f.status for f in st["V012"].findings if f.name == "FBX names"] == [
+        "fail" if bad_names else "pass"
+    ]
+
+
+def test_vpm_archive_rename_retains_incomplete_map_set(tmp_path):
+    stem = "SM_Vatutino_Ground"
+    prefix = "T_Vatutino_Ground"
+    files = {f"{stem}.fbx": fbx(), f"{stem}.geojson": geojson()}
+    files.update({f"{prefix}_{kind}_1.1001.png": png() for kind in ("ERM", "Normal")})
+    _, canonical = run(tmp_path, files, f"{stem}.zip", "vpm")
+    report, renamed = run(tmp_path, files, f"{stem}-X.zip", "vpm")
+    assert report.exit_code == 1
+    assert [f.status for f in renamed["V012"].findings if f.name == "archive name"] == ["fail"]
+    assert {f.evidence for f in renamed["V007"].findings if f.name == "texture address" and f.status == "fail"} == {
+        f"{prefix}_{kind}_1.1001.png" for kind in ("ERM", "Normal")
+    }
+    for stages in (canonical, renamed):
+        assert [f.status for f in stages["V007"].findings
+                if f.name == "map set" and "missing ['Diffuse']" in f.observed] == ["fail"]
+    assert not any(f.name == "UDIM sequence" for f in renamed["V008"].findings)
+
+
 def test_good_vpm_package_has_no_fail_but_is_not_passed(tmp_path):
     report, st = run(tmp_path, good_files())
     assert {k: st[k].status for k in ("V007", "V011")} == {"V007": "pass", "V011": "pass"}
