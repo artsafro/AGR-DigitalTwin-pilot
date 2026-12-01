@@ -789,6 +789,18 @@ def test_batch_refuses_invalid_request(tmp_path, monkeypatch, selection):
     assert not results.parent.exists() and not out.exists() and src.read_bytes() == SYNTHETIC_FBX
 
 
+def test_batch_fresh_cli_refuses_changed_source(tmp_path):
+    src = tmp_path / "SM_Test.fbx"
+    src.write_bytes(SYNTHETIC_FBX)
+    results, out, args = _batch_args(tmp_path, _batch_bench(tmp_path, src), "--bench", "synth", "--variant", "part-boxes")
+    src.write_bytes(b"changed FBX")
+    proc = subprocess.run([sys.executable, str(TOOLS / "ucx" / "run_benchmarks.py"), *args], cwd=tmp_path,
+                          capture_output=True, text=True, timeout=30)
+    assert proc.returncode == 4
+    assert "RUN_BENCHMARKS refused: synth:" in proc.stderr and "sha256 differs" in proc.stderr
+    assert not results.parent.exists() and not out.exists() and src.read_bytes() == b"changed FBX"
+
+
 def _stub_build(cmd):
     out = Path(cmd[cmd.index("--") + 2])
     out.write_bytes(SYNTHETIC_FBX)
@@ -805,11 +817,23 @@ def _stub_build(cmd):
     ("measure-row-exit", "open", "exit 2"),
     ("measure-row-timeout", "open", "timed out"),
     ("positive-control", "open", None),
+    ("positive-zip", "open", None),
 ])
 def test_batch_records_attempts(tmp_path, monkeypatch, capsys, fault, expected, diagnostic):
     src = tmp_path / "SM_Test.fbx"
     src.write_bytes(SYNTHETIC_FBX)
-    results, out, args = _batch_args(tmp_path, _batch_bench(tmp_path, src), "--bench", "synth",
+    manifest = _batch_bench(tmp_path, src)
+    if fault == "positive-zip":
+        archive = tmp_path / "source.zip"
+        with zipfile.ZipFile(archive, "w") as z:
+            z.write(src, src.name)
+            z.writestr("textures/retained.txt", "synthetic package member")
+        archive_sha = rv.sha256(archive)
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        data["objects"][0]["source"].update(kind="zip", local_path=str(archive), sha256=archive_sha,
+                                            fbx_local_path=str(src), fbx_sha256=SYNTHETIC_SHA)
+        manifest.write_text(json.dumps(data), encoding="utf-8")
+    results, out, args = _batch_args(tmp_path, manifest, "--bench", "synth",
                                     "--variant", "part-boxes", "--variant", "single-hull")
     rb, extra = scene()
     rb_path, extra_path = tmp_path / "rb.json", tmp_path / "extra.json"
@@ -835,7 +859,7 @@ def test_batch_records_attempts(tmp_path, monkeypatch, capsys, fault, expected, 
         variant = cmd[cmd.index("--variant") + 1]
         calls.append((variant, "measure"))
         case = fault if variant == "part-boxes" else "positive-control"
-        if case in {"positive-control", "measure-row-exit", "measure-row-timeout"}:
+        if case in {"positive-control", "positive-zip", "measure-row-exit", "measure-row-timeout"}:
             assert rv.main(cmd[2:] + ["--readback", str(rb_path), "--extra", str(extra_path)]) == 0
         if case in {"measure-timeout", "measure-row-timeout"}:
             raise subprocess.TimeoutExpired(cmd, kw["timeout"], stderr=stderr.encode())
@@ -862,6 +886,12 @@ def test_batch_records_attempts(tmp_path, monkeypatch, capsys, fault, expected, 
     elif diagnostic:
         assert diagnostic in capsys.readouterr().err
     assert src.read_bytes() == SYNTHETIC_FBX and out.is_dir()
+    if fault == "positive-zip":
+        for variant in ("part-boxes", "single-hull"):
+            with zipfile.ZipFile(out / "synth" / variant / "SM_Test.zip") as z:
+                assert z.read("textures/retained.txt") == b"synthetic package member"
+                assert z.read(src.name) == SYNTHETIC_FBX
+        assert rv.sha256(archive) == archive_sha
     if fault == "positive-control":
         # A row from a prior invocation of the same case is not a fresh receipt.
         fault = "measure-exit"
@@ -874,7 +904,8 @@ def test_batch_records_attempts(tmp_path, monkeypatch, capsys, fault, expected, 
         assert partial.read_bytes() == b"foreign temporary file"
 
 
-def test_batch_rechecks_texture_at_packaging(tmp_path, monkeypatch):
+@pytest.mark.parametrize("fault", ["texture-drift", "zip-alias"])
+def test_batch_rechecks_texture_at_packaging(tmp_path, monkeypatch, fault):
     src = tmp_path / "SM_Test.fbx"
     src.write_bytes(SYNTHETIC_FBX)
     texture = tmp_path / "map.png"
@@ -887,14 +918,22 @@ def test_batch_rechecks_texture_at_packaging(tmp_path, monkeypatch):
 
     def child(cmd, **kw):
         assert "--" in cmd  # never measure a changed texture
-        texture.write_bytes(b"changed after preflight")
+        if fault == "texture-drift":
+            texture.write_bytes(b"changed after preflight")
+        else:
+            os.link(src, Path(cmd[-2]).with_suffix(".zip"))
         return _stub_build(cmd)
 
     monkeypatch.setattr(rbm.subprocess, "run", child)
     assert rbm.main(args) == 1
     row = last_row(results)
     assert row["ucx"]["status"] == "build_failed" and row["failure_stage"] == "package"
-    assert "map.png" in row["ucx"]["reason"] and not list(out.rglob("*.zip"))
+    if fault == "texture-drift":
+        assert "map.png" in row["ucx"]["reason"] and not list(out.rglob("*.zip"))
+    else:
+        assert "FileExistsError" in row["ucx"]["reason"]
+        assert [path.read_bytes() for path in out.rglob("*.zip")] == [SYNTHETIC_FBX]
+    assert src.read_bytes() == SYNTHETIC_FBX
 
 
 def test_batch_reports_processing_and_render_errors(tmp_path, monkeypatch, capsys):

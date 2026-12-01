@@ -76,8 +76,8 @@ def package(bench: dict, fbx: Path) -> Path:
     if src["kind"] != "zip" and not src.get("textures"):
         return fbx
     textures = verified_textures(bench)
-    out = fbx.with_suffix(".zip")
-    with zipfile.ZipFile(out, "x", zipfile.ZIP_DEFLATED) as zout:
+    target = fbx.with_suffix(".zip")
+    with target.open("xb") as out, zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zout:
         zout.write(fbx, fbx.name)
         if src["kind"] == "zip":
             with zipfile.ZipFile(src["local_path"]) as zin:
@@ -86,7 +86,7 @@ def package(bench: dict, fbx: Path) -> Path:
                         zout.writestr(name, zin.read(name))
         for path in textures:
             zout.write(path, path.name)
-    return out
+    return target
 
 
 def protected_inputs(manifest: Path, benches: list[dict]) -> list[Path]:

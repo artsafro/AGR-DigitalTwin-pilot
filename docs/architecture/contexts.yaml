@@ -587,7 +587,7 @@ contexts:
       - at: "tools/methods/ucx/run_benchmarks.py::package"
         rule: delivery-zip
         issue: "#1377"
-        hash: "2ab64586cb"
+        hash: "3235a265a9"
         ru: "вход бенчмарка методов UCX (FBX варианта + текстуры исходника), не пакет сдачи"
         status: own-duty
         why: "вход бенчмарка методов UCX (FBX варианта + текстуры), не пакет сдачи"
