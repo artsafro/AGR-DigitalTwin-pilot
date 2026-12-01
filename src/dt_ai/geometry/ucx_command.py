@@ -294,11 +294,37 @@ def run(a: dict) -> tuple[int, dict]:
     return _check(a, report, build, readback, {"build_within_tol": build.get("within_tol") is True})
 
 
+def _readback_error(exc: Exception) -> dict:
+    """JSON-safe readback failure step from a BlenderRunError envelope (#2181)."""
+    raw = getattr(exc, "envelope", None)
+    info = raw if isinstance(raw, dict) else {}
+    rc = info.get("returncode")
+    step = {
+        "ok": False,
+        "exit": rc if isinstance(rc, int) and not isinstance(rc, bool) else None,
+        "error": str(info["message"]) if info.get("message") else str(exc),
+    }
+    if info.get("code"):
+        step["code"] = str(info["code"])
+    timeout = info.get("timeout")
+    if isinstance(timeout, (int, float)) and not isinstance(timeout, bool) and math.isfinite(timeout):
+        step["timeout"] = timeout
+    if info.get("log"):
+        step["log"] = str(info["log"])
+    return step
+
+
 def _check(a: dict, report: dict, build: dict, readback, first: dict) -> tuple[int, dict]:
     """Steps 2-4 on OUT: a fresh readback, the ucx10_core gap check and V010."""
+    from dt_ai.core.blender_runner import BlenderRunError
+
     observe = a["target"] == "Main"
     options = {"observe_passages": True} if observe else {}
-    rb = readback(a["out"], a["blender"], **options)
+    try:
+        rb = readback(a["out"], a["blender"], **options)
+    except BlenderRunError as exc:
+        report["steps"]["readback"] = _readback_error(exc)
+        return 2, report
     if not rb.get("readback_ok"):
         report["steps"]["readback"] = {"ok": False, "error": rb.get("error", "readback failed")}
         return 2, report

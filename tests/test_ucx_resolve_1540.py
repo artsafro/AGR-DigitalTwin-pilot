@@ -464,3 +464,113 @@ def test_resolve_fresh_process_input_alias_writes_nothing(alias_kind, model, tmp
 
 def test_resolve_driver_is_a_real_file():
     assert uc.RESOLVE_DRIVER.is_file()
+
+
+# --- #2181: --resolve readback BlenderRunError reporting --------------------------------------------------------
+@pytest.mark.parametrize("envelope", [
+    {"code": "timeout", "message": "Blender timed out after 600 seconds",
+     "log": "readback-resolve-timeout.log", "returncode": None, "timeout": 600},
+    {"code": "nonzero_exit", "message": "Blender exit 1: import failed",
+     "log": "readback-resolve-exit1.log", "returncode": 1, "timeout": 600},
+    {"code": "missing_json", "message": "Blender produced no report/output: readback.json",
+     "returncode": 0},
+])
+def test_resolve_main_readback_blender_error_reports_exit_2_and_preserves_artifacts(envelope, model, tmp_path,
+                                                                                    monkeypatch):
+    from dt_ai.core import blender_runner as br
+    from twinqa import scene as sc
+
+    out = tmp_path / "o.fbx"
+    resolve_report = tmp_path / "o.fbx.ucx_resolve.json"
+    report_path = tmp_path / "o.fbx.agr_ucx.json"
+    receipt = dict(RESOLVE_OK, model_triangles_excl_ucx=1000)
+    err_env = dict(envelope)
+    if "log" in err_env:
+        err_env["log"] = str(tmp_path / err_env["log"])
+
+    def fake_resolve(*_a, **_k):
+        out.write_bytes(b"synthetic resolved fbx")
+        resolve_report.write_text(json.dumps(receipt), encoding="utf-8")
+        return dict(receipt)
+
+    gap_mock = Mock()
+    v010_mock = Mock()
+    monkeypatch.setattr(br, "run_blender", fake_resolve)
+    monkeypatch.setattr(sc, "readback", Mock(side_effect=br.BlenderRunError(err_env)))
+    monkeypatch.setattr(uc, "gap_check", gap_mock)
+    monkeypatch.setattr(uc, "_v010", v010_mock)
+
+    code = uc.main([str(model), str(out), "Main", "--resolve"])
+    assert code == 2
+    assert model.read_bytes() == b"synthetic model"
+    assert out.read_bytes() == b"synthetic resolved fbx"
+    assert json.loads(resolve_report.read_text(encoding="utf-8")) == receipt
+    assert report_path.is_file()
+
+    rep = json.loads(report_path.read_text(encoding="utf-8"))
+    assert rep["exit"] == 2
+    assert "build" not in rep["steps"]
+    assert rep["steps"]["resolve"]["ok"] is True
+    assert rep["steps"]["resolve"]["pairs_resolved"] == 2
+    assert rep["steps"]["resolve"]["report"] == str(resolve_report)
+    assert rep["budget_D012"]["within_D012"] is True
+
+    rb_step = rep["steps"]["readback"]
+    assert rb_step["ok"] is False
+    assert rb_step["code"] == err_env["code"]
+    assert rb_step["error"] == err_env["message"]
+    assert rb_step["exit"] == err_env.get("returncode")
+    if "timeout" in err_env:
+        assert rb_step["timeout"] == err_env["timeout"]
+    if "log" in err_env:
+        assert rb_step["log"] == err_env["log"]
+    else:
+        assert "log" not in rb_step
+
+    assert "gap_check" not in rep["steps"]
+    assert "V010" not in rep["steps"]
+    assert "passages" not in rep["steps"]
+    assert "passed_checks" not in rep
+    gap_mock.assert_not_called()
+    v010_mock.assert_not_called()
+
+
+def test_resolve_main_readback_negative_and_positive_controls(model, tmp_path, monkeypatch):
+    from dt_ai.core import blender_runner as br
+    from twinqa import scene as sc
+
+    # Negative-result readback control
+    out_neg = tmp_path / "neg.fbx"
+    resolve_neg = tmp_path / "neg.fbx.ucx_resolve.json"
+    rep_neg_path = tmp_path / "neg.fbx.agr_ucx.json"
+
+    def fake_resolve_neg(*_a, **_k):
+        out_neg.write_bytes(b"resolved neg fbx")
+        resolve_neg.write_text(json.dumps(RESOLVE_OK), encoding="utf-8")
+        return dict(RESOLVE_OK)
+
+    monkeypatch.setattr(br, "run_blender", fake_resolve_neg)
+    monkeypatch.setattr(sc, "readback", Mock(return_value={"readback_ok": False, "error": "import failed"}))
+    monkeypatch.setattr(uc, "_v010", Mock(return_value=[{"name": "x", "status": "pass"}]))
+
+    assert uc.main([str(model), str(out_neg), "Main", "--resolve"]) == 2
+    assert out_neg.read_bytes() == b"resolved neg fbx"
+    assert resolve_neg.is_file()
+    rep_neg = json.loads(rep_neg_path.read_text(encoding="utf-8"))
+    assert rep_neg["exit"] == 2
+    assert rep_neg["steps"]["resolve"]["ok"] is True
+    assert rep_neg["steps"]["readback"] == {"ok": False, "error": "import failed"}
+    assert "gap_check" not in rep_neg["steps"]
+    assert "V010" not in rep_neg["steps"]
+    assert "passed_checks" not in rep_neg
+
+    # Positive control
+    out_ok = tmp_path / "ok.fbx"
+    rep_ok_path = tmp_path / "ok.fbx.agr_ucx.json"
+    monkeypatch.setattr(br, "run_blender", Mock(return_value=dict(RESOLVE_OK)))
+    monkeypatch.setattr(sc, "readback", Mock(return_value=_resolved_rb()))
+    assert uc.main([str(model), str(out_ok), "Main", "--resolve"]) == 0
+    rep_ok = json.loads(rep_ok_path.read_text(encoding="utf-8"))
+    assert rep_ok["exit"] == 0
+    assert rep_ok["steps"]["readback"]["ok"] is True
+    assert rep_ok["passed_checks"] == {"resolve": True, "gap": True, "V010_no_fail": True}
