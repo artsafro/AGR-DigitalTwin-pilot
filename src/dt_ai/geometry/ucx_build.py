@@ -57,7 +57,8 @@ GROUND_TOL_M = 0.10  # R11, reg p.36 §13.5
 PEDESTRIAN_TOL_M = 0.30  # R12
 OKS_TOL_M = 1.0  # R13
 MAX_PIECES = 999  # reg p.34 §4.2: index 001..999
-_ADDRESS = re.compile(r"^[A-Za-z0-9_]+$")
+_MAX_NAME_CHARS = 254  # R08; standards/VPM_STANDARD.yaml, naming.max_characters
+_ADDRESS = re.compile(r"[A-Za-z0-9_]+")
 
 # hexahedron: corners 0-3 bottom (x0y0, x1y0, x1y1, x0y1), 4-7 the same on top
 _BOX_TRIS = np.array([
@@ -146,11 +147,15 @@ def ucx_names(address: str, target: str, count: int) -> list[str]:
     """UCX_SM_{Address}_{Main|Ground}_{001..999} (reg p.34 §4.2, R08), contiguous from 001."""
     if target not in TARGETS:
         raise UcxBuildError(f"target must be one of {TARGETS}, got {target!r}")
-    if not address or not _ADDRESS.match(address):
+    if not address or not _ADDRESS.fullmatch(address):
         raise UcxBuildError(f"address must be A-Z a-z 0-9 _ only, got {address!r}")
     if not 1 <= count <= MAX_PIECES:
         raise UcxBuildError(f"piece count {count} outside 1..{MAX_PIECES}")
-    return [f"UCX_SM_{address}_{target}_{k:03d}" for k in range(1, count + 1)]
+    prefix = f"UCX_SM_{address}_{target}_"
+    name_chars = len(prefix) + 3  # every index in 001..999 has the same width
+    if name_chars > _MAX_NAME_CHARS:
+        raise UcxBuildError(f"{target} UCX name would have {name_chars} characters; maximum is {_MAX_NAME_CHARS}")
+    return [f"{prefix}{k:03d}" for k in range(1, count + 1)]
 
 
 def select_inputs(names, target: str, object: str | None = None, with_=None) -> tuple[str, list[str], str]:

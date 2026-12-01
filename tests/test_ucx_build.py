@@ -14,6 +14,7 @@ import pytest
 
 from dt_ai.geometry import ucx_build as ub
 from twinqa.geometry import ucx_audit as ua
+from twinqa.naming import mesh_name_findings
 from twinqa.scene import ucx_triangle_limit as checker_limit
 
 BOX_TRIS = ub._BOX_TRIS
@@ -259,6 +260,45 @@ def test_unknown_target_and_names_fail_closed():
     assert ub.ucx_names("Kpp_1", "Main", 999)[-1] == "UCX_SM_Kpp_1_Main_999"
 
 
+@pytest.mark.parametrize("target,max_address", [("Main", 238), ("Ground", 236)])
+@pytest.mark.parametrize("boundary", [False, True], ids=["ordinary", "254-chars"])
+def test_r08_writer_preserves_valid_names(target, max_address, boundary):
+    address, count = ("A" * (max_address - 3) + "_z9", 999) if boundary else ("Kpp_1", 3)
+    mesh = f"SM_{address}_{target}"
+    assert ub.select_inputs([mesh], target) == (mesh, [], address)
+    names = ub.ucx_names(address, target, count)
+    assert names == [f"UCX_{mesh}_{index:03d}" for index in range(1, count + 1)]
+    if boundary:
+        assert {len(name) for name in names} == {254}
+    role, stem = ("oks", f"SM_{address}") if target == "Main" else ("ground", mesh)
+    findings = mesh_name_findings([mesh, *names], "vpm", role, stem, 254, f"{stem}.fbx")
+    assert {f.name: f.status for f in findings} == {"mesh names": "pass", "UCX names": "pass"}
+
+
+@pytest.mark.parametrize("target", ["Main", "Ground"])
+@pytest.mark.parametrize("address", ["KPP1\n", "Kpp_1\r\n", "Kpp_1\t", "Kpp_é", ""])
+def test_r08_writer_rejects_invalid_address(target, address):
+    _, _, selected = ub.select_inputs([f"SM_{address}_{target}"], target)
+    assert selected == address
+    with pytest.raises(ub.UcxBuildError, match="address must be A-Z a-z 0-9 _ only"):
+        ub.ucx_names(selected, target, 1)
+
+
+@pytest.mark.parametrize("target,address_length", [("Main", 239), ("Ground", 237)])
+def test_r08_writer_rejects_overlong_name(target, address_length):
+    with pytest.raises(ub.UcxBuildError, match="255 characters.*254"):
+        ub.ucx_names("A" * address_length, target, 1)
+
+
+@pytest.mark.parametrize("target", ["Main", "Ground"])
+def test_r08_writer_resets_after_rejection(target):
+    expected = ub.ucx_names("Kpp_1", target, 2)
+    for _ in range(2):
+        with pytest.raises(ub.UcxBuildError, match="254"):
+            ub.ucx_names("A" * 300, target, 2)
+    assert ub.ucx_names("Kpp_1", target, 2) == expected
+
+
 def test_bad_cell_fails_closed():
     v, t = courtyard_building()
     for cell in (0.0, -1.0, float("nan"), float("inf"), 0.008):
@@ -267,6 +307,52 @@ def test_bad_cell_fails_closed():
 
 
 DRIVER = __import__("pathlib").Path(__file__).resolve().parents[1] / "tools" / "blender" / "ucx_build.py"
+
+
+@pytest.mark.parametrize("variant_driver", [False, True], ids=["builder", "variant"])
+@pytest.mark.parametrize("target,overlong", [("Main", 239), ("Ground", 237)])
+@pytest.mark.parametrize("bad_length", [False, True], ids=["newline", "255-chars"])
+def test_r08_driver_reports_error_before_fbx(tmp_path, monkeypatch, variant_driver, target, overlong, bad_length):
+    import json
+    import runpy
+    import sys
+    from types import SimpleNamespace as NS
+    from unittest.mock import Mock
+
+    address = "A" * overlong if bad_length else "KPP1\n"
+    variant = "kernel-boxes" if target == "Main" else "ground-coarse-faces"
+    script = DRIVER.parents[1] / "methods/ucx/build_variant_blender.py" if variant_driver else DRIVER
+    suffix = ".variant.json" if variant_driver else ".ucx_build.json"
+    # Exercise real driver entry points and writer; replace only DCC I/O and the unrelated geometry build.
+    src = tmp_path / ("source.fbx" if variant_driver else "source.blend")
+    src.write_bytes(b"synthetic input")
+    out = tmp_path / "output.fbx"
+    verts, tris = box_mesh((0, 0, 0), (1, 1, 1))
+    obj = NS(type="MESH", name=f"SM_{address}_{target}", data=NS(calc_loop_triangles=Mock(), loop_triangles=tris))
+    allocate, export = Mock(), Mock()
+    bpy = NS(app=NS(version_string="synthetic"), context=NS(scene=NS(objects=[obj])),
+             data=NS(meshes=NS(new=allocate)),
+             ops=NS(wm=NS(read_factory_settings=Mock(), open_mainfile=Mock()),
+                    import_scene=NS(fbx=Mock()), export_scene=NS(fbx=export)))
+    # Both path-loaders register modules; restore the import state when this test is over.
+    with monkeypatch.context() as m:
+        m.setattr(sys, "modules", sys.modules.copy())
+        m.setitem(sys.modules, "bpy", bpy)
+        m.setattr(sys, "argv", [str(script), "--", str(src), str(out), variant if variant_driver else target])
+        driver = runpy.run_path(str(script))
+        m.setitem(driver["main"].__globals__, "world_arrays", lambda objs: (verts, tris))
+        if variant_driver:
+            m.setattr(driver["variants"], "build", lambda *args, **kw: ([(verts, tris)], {}))
+        else:
+            m.setattr(driver["ub"], "build", lambda *args, **kw: NS(pieces=[ub.Piece(verts, tris)]))
+        assert driver["main"]() == 2
+    report = json.loads(out.with_name(out.name + suffix).read_text(encoding="utf-8"))
+    assert report["ok"] is False
+    assert report["error"].startswith("UcxBuildError:")
+    assert ("255 characters" if bad_length else "address must be") in report["error"]
+    allocate.assert_not_called()
+    export.assert_not_called()
+    assert not out.exists() and src.read_bytes() == b"synthetic input"
 
 
 def _drive(*args):
