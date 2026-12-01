@@ -9,6 +9,7 @@ import statistics
 import subprocess
 import sys
 import time
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[3]
 BASE = '088660c913fbf5d24bbaf6d3cec950a81a90c739'
@@ -50,8 +51,10 @@ def main(out):
     if git('rev-parse', HARNESS).decode().strip() != HARNESS_BLOB:
         raise RuntimeError('R219 harness blob drift')
     raw = git('show', HARNESS)
-    parent = {'__file__': str(ROOT / 'docs/research/autoresearch-delivery-package-r219/run.py'),
-              '__name__': 'frozen_r219'}
+    parent: dict[str, Any] = {
+        '__file__': str(ROOT / 'docs/research/autoresearch-delivery-package-r219/run.py'),
+        '__name__': 'frozen_r219',
+    }
     exec(compile(raw, HARNESS, 'exec'), parent)
     sha_expected = {rel: parent['INPUTS'][rel] for _, rel, _ in ARMS}
     originals = {rel: parent['FINAL'] / rel for rel in sha_expected}
