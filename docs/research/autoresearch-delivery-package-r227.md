@@ -64,3 +64,53 @@ tolerances, deselecting fixtures after seeing results, Sokolniki, reading stored
 **Replay.** `uv run --offline --locked python docs/research/autoresearch-delivery-package-r227/run.py NEW_OUT`
 (Windows + Drive `G:/Мой диск/AGR-evidence` + Blender for `--scene`; replay limited to this host).
 `run.py` re-runs the preflight into `NEW_OUT/pre`, asserts the frozen class/arm hashes, then measures.
+
+## Результат (OBSERVE, ничего не применено к поставкам)
+
+**H227 подтверждена** (`stop=complete`, 3/3 раунда, 0 промахов, `adopt=false`). Шаг `agr package triangulate`
+(веер R217 + точное владение UCX R218) на корпусе R221 (89 пакетов без Сокольников) срабатывает ровно там, где
+предсказал статический preflight: 8 `ucx_only_fixable` (все TEC26 VPM) — V003 `triangulated` fail→pass 3/3,
+парная разница проваленных стадий −1/−1/−1 у каждого; Truba mixed — 0/0/0 (рендер n-gon остаются). M1 (сумма
+проваленных V001–V007, медиана из 3): **165 → 157** (−8; остальные 81 пакет `not_exercised`, их after = before
+по построению, байты идентичны). Ни один из 8 не становится проходящим: у всех остаётся V001 (GeoJSON/Ground/
+состав), у 4 ещё V004 topology. Сдвиг вершин 0 м (Vertices байт-равны); пиксели листа приёмки **не измерены**.
+
+**Вывод для шага**: охват узкий (8/84 поставленных/checker-пакетов, один объектный класс — TEC26 VPM с UCX-n-gon).
+Шаг стоит делать как часть общего package-fix, но сам по себе блокер 3 не закрывает.
+
+**Перепись остатка (delivered_or_checker, 84 пакета, 7 проходят V001–V007 — все KPP1 SM/package-v002..v008):**
+
+| Находка | пакетов | объектов | единственная проваленная стадия |
+|---|---|---|---|
+| V004 topology defects | 48 | 20 | 1 |
+| V001 GeoJSON | 36 | 10 | 11 |
+| V001 FBX count | 26 | 12 | 10 |
+| V001 Ground FBX | 22 | 10 | 10 |
+| V004 co-directional clearance | 18 | 5 | 1 |
+| V003 ground skirt depth | 17 | 4 | 0 |
+| V003 triangulated | 13 | 7 | 0 |
+| V002 system units | 8 | 2 | 4 |
+
+Наборы проваленных стадий: только V001 — 21 пакет (KPP1 черновики/NPM, AC08 checker/NPM), V001+V004 — 20,
+V001+V003+V004 — 11, V003+V004 — 10, только V002 — 4. Следующий рычаг с наибольшим «до прохода» — V001 состав пакета
+(GeoJSON / Ground FBX / число FBX: 21 пакет падают только на V001); по объёму — V004 topology (48 пакетов).
+
+**Нестабильно (отдельно, не результат H227):** три стресс-копии Vatutino Ground (188 MB, `all_tri`, не
+задействованы шагом). В раунде 2 сценовая проверка у всех трёх упала по таймауту Blender
+`src/twinqa/scene.py:67 readback(timeout=600)` (прогоны 587–754 с) → V002–V005 `not_run`, число проваленных
+стадий 3→1 (4→2). Медиана из 3 это гасит, но **таймаут читается как «меньше ошибок»** — счётчик проваленных
+стадий зависит от загрузки ПК на крупных Ground. Общий `passed=false` сохраняется (V001), т.е. ложного прохода нет.
+
+**Не измерено:** пиксели листа приёмки; NPM/VPM в Max/SINTEZ/xView; Сокольники (#2001 открыт); ручные ворота.
+Время: раунды 3936/4355/4174 с, всего 12 482 с при лимите 12 600 с (A1).
+
+**Квитанция:** `C:/x/ev_t_b532e834/r227b/receipt.json` sha256 `08255bb3b90da82dabe2cb0267eeb56a8e4a7577f1c4239068cf3a89e0ae604c`
+(head `70f7d839`, manifest `f96bf4d5…8e8d`, runs.jsonl `dc93a345…c21a`). Копия + отчёты всех 294 прогонов + preflight:
+`G:/Мой диск/AGR-evidence/227-ucx-triangulation-reach/`, `SHA256SUMS.txt` sha256
+`b4e03dd1e034c39dbdded6a98cd205ba631a735e055181b1849508bc96e327ba` (617 файлов). Копии входов `iso/` (1 GB) не
+переносились: они привязаны хешами в manifest.json к исходникам Drive.
+
+**Следующие цели:** (1) V001 состав пакета на 21 пакете «только V001» — какой одной правкой упаковки они проходят
+(GeoJSON рядом с VPM, Ground FBX в NPM), сначала known-bad контроль; (2) V004 topology defects (48 пакетов, 20
+объектов) — разложить по типу дефекта; (3) отдельная issue: `readback(timeout=600)` даёт `not_run` на Ground ≥ 188 MB
+под нагрузкой — сделать таймаут видимым провалом/повтором (не ослабляя проверку).
