@@ -797,6 +797,11 @@ def _remove_partial(path, identity):
         pass  # Windows no-replace rename can consume the partial
 
 
+def open_package_zip(target):
+    """Open the shared delivery ZIP writer on an already private staging target."""
+    return zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED, allowZip64=True)
+
+
 def _write_zip(folder, archive, target, expected_sha256=None):
     """New ZIP via an exclusive `.partial` beside the target, then a no-clobber link; no temp file is left.
     Member names are checked first: an unsafe one is refused before the `.partial` exists.
@@ -852,7 +857,7 @@ def _write_zip(folder, archive, target, expected_sha256=None):
     try:
         with open(partial, 'xb') as fh:
             identity = _file_identity(os.fstat(fh.fileno()))
-            with zipfile.ZipFile(fh, 'w', zipfile.ZIP_DEFLATED, allowZip64=True) as z:
+            with open_package_zip(fh) as z:
                 for m in archive['members']:
                     z.write(os.path.join(folder, m['name']), arcname=m['name'])
             fh.flush()

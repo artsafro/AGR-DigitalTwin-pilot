@@ -10,7 +10,9 @@ import argparse
 from collections import Counter, defaultdict
 from copy import copy
 from dataclasses import dataclass
+from functools import lru_cache
 import hashlib
+import importlib.util
 import io
 import json
 import math
@@ -185,12 +187,14 @@ def _owners(root):
             continue
         if len(conn.props) != 3:
             raise ValueError(f'invalid OO connection {src} -> {dst}')
-        if src in objects and dst in objects and objects[dst].name == 'Model':
-            if objects[src].name == 'Geometry':
-                owners[src].append(dst)
-                meshes[dst] += 1
-            elif objects[src].name == 'Material':
-                slots[dst].append(src)
+        source, target = objects.get(src), objects.get(dst)
+        if source is not None and source.name == 'Geometry':
+            if target is None or target.name != 'Model':
+                raise ValueError(f'Geometry {src}: unmapped Model owner {dst}')
+            owners[src].append(dst)
+            meshes[dst] += 1
+        elif source is not None and source.name == 'Material' and target is not None and target.name == 'Model':
+            slots[dst].append(src)
     seen = set()
     for oid, model in objects.items():
         if model.name != 'Model':
@@ -326,8 +330,9 @@ def _layer(layer, counts, maps, slots):
             raise ValueError(f'Materials: unmapped slot {next(v for v in vals if not 0 <= v < len(slots))}')
     elif ref == 'IndexToDirect' and indices is not None:
         index_values = _array(indices, 'i')
-        if any(not 0 <= v < len(vals) // width for v in index_values):
-            raise ValueError(f'{index_name}: unmapped direct index')
+        invalid = next((v for v in index_values if not 0 <= v < len(vals) // width), None)
+        if invalid is not None:
+            raise ValueError(f'{index_name}: unmapped direct index {invalid}')
         _remap(indices, index_values, 1, count, lineage)
         if extra is not None:
             _remap(extra, _array(extra, 'fd'), 1, len(vals) // width, None)
@@ -482,6 +487,17 @@ def _portable_extra(extra):
     return b''.join(parts)
 
 
+@lru_cache(maxsize=1)
+def _package_core():
+    path = Path(__file__).resolve().parents[3] / 'adapters/max/agr_tools/package_core.py'
+    spec = importlib.util.spec_from_file_location('_agr_package_core', path)
+    if spec is None or spec.loader is None:
+        raise ValueError(f'cannot load shared package writer: {path}')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def _rewrite_zip(raw, stage):
     before = after = 0
     changes = []
@@ -510,7 +526,7 @@ def _rewrite_zip(raw, stage):
                 raise ValueError(f'{broken}: ZIP CRC mismatch')
             stage.write_bytes(raw)
         else:
-            with zipfile.ZipFile(stage, 'w') as output:
+            with _package_core().open_package_zip(stage) as output:
                 output.comment = archive.comment
                 for info in members:
                     target = copy(info)
@@ -557,10 +573,7 @@ def triangulate_package(source: Path, output: Path) -> dict:
                     or _stamp(os.fstat(stream.fileno())) != stamp or _stamp(source.stat()) != stamp):
                 raise ValueError('source changed before publication')
         try:
-            if os.name == 'nt':
-                os.rename(stage, output)  # Windows rename refuses existing paths.
-            else:
-                os.link(stage, output)   # POSIX rename would clobber.
+            _package_core()._publish(stage, output)
         except FileExistsError as exc:
             raise ValueError(f'{output}: output already exists; nothing replaced') from exc
     return {'input': str(source), 'output': str(output), 'input_sha256': digest, 'output_sha256': out_hash,
