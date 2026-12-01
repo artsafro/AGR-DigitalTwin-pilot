@@ -60,6 +60,7 @@ def png_rgb(blob, side):
     if struct.unpack('>IIBB', blob[16:26]) != (side, side, 8, 2):
         raise ValueError('unexpected dimensions or mode')
     cursor = 8
+    chunk = b''
     while cursor < len(blob):
         length, chunk = struct.unpack_from('>I4s', blob, cursor)
         cursor += length + 12
