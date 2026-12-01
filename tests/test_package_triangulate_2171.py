@@ -43,7 +43,7 @@ def node(name, props=(), children=()):
 
 def fbx(points=None, ring=None, defect=None):
     if points is None:
-        points = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+        points = [(0., 0., 0.), (1., 0., 0.), (1., 1., 0.), (0., 1., 0.)]
     if ring is None:
         ring = list(range(len(points)))
     pvi = [*ring[:-1], ~ring[-1]]
@@ -75,6 +75,7 @@ def fbx(points=None, ring=None, defect=None):
         layer('Normal', 'ByPolygonVertex', 'Direct', node('Normals', [arr('d', [c for j in range(n) for c in (0, j, 1)])])),
         layer('Material', 'ByPolygon', 'IndexToDirect', node('Materials', [arr('i', [1 if defect == 'material' else 0])])),
         *([layer('Mystery', 'ByPolygon', 'Direct', node('Other', [arr('i', [8])]))] if defect == 'layer' else []),
+        *([node('UnsupportedPolygonPayload', [arr('i', [8])])] if defect == 'unknown_payload' else []),
     ])
     connect = node('C', [s('OO'), uid(43), uid(44)])
     top = [node('GlobalSettings', [], [node('Properties70', [], [node('P', [s('UnitScaleFactor'), s('double'),
@@ -83,6 +84,8 @@ def fbx(points=None, ring=None, defect=None):
                                  node('Material', [uid(45), s('finish'), s('')])]),
            node('Connections', [], [node('C', [s('OO'), uid(45), uid(44)]),
                 *([] if defect == 'owner' else [connect]), *([connect] if defect == 'double_owner' else [])])]
+    if defect == 'empty_scene':
+        top[1:] = [node('Objects'), node('Connections')]
     data = bytearray(MAGIC + struct.pack('<I', 7400))
 
     def write(element):
@@ -175,6 +178,7 @@ def test_polygon_arrays_only(tmp_path, n, reverse):
     ('index','index'), ('nan','finite'), ('inf','finite'), ('threshold','planar'), ('concave','convex'),
     ('star','convex'), ('collinear','convex'), ('mapping','ByEdge'), ('layer','Mystery'), ('owner','owner'),
     ('double_owner','owner'), ('uv_index','UVIndex'), ('material','Materials'), ('version','7400'),
+    ('empty_scene','empty FBX'), ('unknown_payload','UnsupportedPolygonPayload'),
 ])
 def test_invalid_member_is_not_copied(tmp_path, defect, message):
     bad = fbx(defect=defect)

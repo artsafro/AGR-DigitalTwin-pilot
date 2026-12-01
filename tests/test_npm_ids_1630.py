@@ -184,7 +184,7 @@ def test_scenario_has_shared_stage_chain():
     root = Path(__file__).resolve().parents[1]
     skeletons = json.loads((root/'docs/agents/skeletons.json').read_text(encoding='utf-8'))
     assert skeletons['cells']['npm-to-vpm']['stages'] == [
-        'npm-ids', 'npm-udim-fit', 'npm-to-vpm', 'readback', 'checker', 'package-vpm', 'validate']
+        'npm-ids', 'npm-udim-fit', 'npm-to-vpm', 'readback', 'checker', 'package-vpm', 'package-triangulate', 'validate']
     for sid in ('npm-ids', 'npm-udim-fit', 'npm-to-vpm'):
         assert skeletons['stages'][sid]['gap'] is None
 

@@ -9,6 +9,17 @@
 Каждый этап принимает хуки `before` и `after`; хук `gap` разрешён только на этапе-пробеле (нет общей реализации).
 Общее для всех ячеек: `blender-run` — запуск Blender без окна, `src/dt_ai/core/blender_runner.py` (`run_blender`).
 
+### Optional `package-triangulate` before `validate`
+
+For a derived binary FBX 7400 delivery ZIP with a V003 triangulation finding, run
+`agr package triangulate --in ZIP --out NEW_DIR/SAME_NAME.zip`. Create the destination directory first;
+keep the archive basename for package naming checks. The command does not replace existing files. It reports
+changed FBX members and connected Model names, actual triangle counts, and input/output SHA-256 on stdout.
+An all-triangle ZIP is copied byte for byte. Unsupported or ambiguous polygon data (including faces at or
+beyond 0.1 mm off-plane in unit-scaled local coordinates, nonconvex faces, and edge-mapped attributes) stops
+the entire operation. No remeshing or tolerance waiver; keep the editable master and accepted package untouched.
+Validate the new copy with `agr validate --scene` and its profile; a successful rewrite is not validation or delivery approval.
+
 ### `oks-vpm` — ОКС, ВПМ
 
 Trainer [D389]: in the existing Windows `workspace-write` sandbox, run `dwg_to_dxf.py --timeout 60`
