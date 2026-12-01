@@ -73,9 +73,9 @@ _LIGHT_MESH_CHECKS = {
 }
 
 
-@pytest.mark.parametrize("kind,light_count,foreign_position", itertools.product(
+@pytest.mark.parametrize("kind,light_count,foreign_position", list(itertools.product(
     ("npm", "vpm"), (1, 3), (None, 0, -1),
-))
+)))
 def test_mesh_checks_are_unmeasured_without_meshes(kind, light_count, foreign_position):
     objects = [{"name": f"Light_{i}", "type": "LIGHT"} for i in range(light_count)]
     if foreign_position is not None:
