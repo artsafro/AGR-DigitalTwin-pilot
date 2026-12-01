@@ -1,5 +1,30 @@
 # R222 — same-package GeoJSON recovery and TEC26 AC06 source audit (OBSERVE)
 
+## Итог для Артёма
+
+На копии принятого ELV удаление ровно одного GeoJSON дало **0 → 1** проваленных стадий V001–V007, возврат того же файла — **1 → 0**, во всех трёх повторах. Это проверка состава архива, не зелёная поставка: V001 вернулась в `not_run` без build manifest, а V011 сохранила историческое замечание `s_podz empty`. Полный `--scene` остался **inconclusive**: Blender прочитал основной FBX, но не `_Light.fbx` (деление на ноль в импортере). Для AC06 после исправления имени **1 → не измерено**: V001 падает из-за GeoJSON, а в двух проверенных корнях ТЭЦ‑26 (24 архива) подходящий файл не найден. [D224] откладывает эти данные, но не отменяет проверку. Готовые пакеты не менялись.
+
+**Рекомендация:** сначала отчётный `agr` preflight в общем пакетном модуле: сообщать точное имя недостающего файла и отдельно требовать происхождение, SHA‑256 и привязку к той же точке вставки MSK‑77. Без этих данных не собирать «исправленный» ZIP и не брать GeoJSON соседнего здания. Применение на AC06 пока не подтверждено.
+
+## Measured result
+
+Status: **H222 scene inconclusive / archive composition control confirmed / adoption not established**. Independent acceptance of the ELV source is documented in [#1104](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/1104#issuecomment-7054760613). Acceptance does not retroactively green current raw findings. No product candidate kept; review is of OBSERVE evidence.
+
+| Arm | Failed V001–V007, 3 fresh archive calls | V001 | `GeoJSON` finding | Changed member count |
+|---|---|---|---|---|
+| ELV clean | 0, 0, 0 | `not_run` | absent | 0 (reference) |
+| ELV removed | 1, 1, 1 | `fail` | `fail` | 1 removed |
+| ELV restored | 0, 0, 0 | `not_run` | absent | 1 restored |
+| AC06 canonical basename | 1, 1, 1 | `fail` | `fail` | 0; no authorized repair operand (`not_exercised`) |
+
+12 runs in 78.688 s (83.202 s projected); full stage/finding observations stable within all four arms. Paired deltas +1/+1/+1 and −1/−1/−1 (spread 0 each). All 99 ELV member names and SHA-256 values restored, including the GeoJSON `a15fca4fbb7affa68f995cd37d889076953a79570667e97c53bd7ecac11607c5`. All 98 survivor members identical throughout. On restoration every finding identity/status and every observation except the reported compressed ZIP size matched in 3/3 pairs; repacking changed the original 186,124,807 B to 186,188,280 B, still under the same limit. V011 returns to the original `s_podz empty` failure; V007 review is unchanged. Originals were re-hashed unchanged, and both ELV FBX members were byte-identical (0 m max stored-vertex move). Signed-sheet pixel delta, AC06 candidate, full scene/work-master coverage, MSK-77 survey parity, NPM, independent user-rejected delivery, and native/manual gate passes are **not measured**.
+
+First native attempt (82.206 s incl. checks/receipt) stopped on the first clean arm. The official 5.1.2 importer exited 2 inside `blen_read_light` (`spot_blend / spot_size`); accepted light bytes were not removed or changed. Installed Blender 4.4 contains the same unguarded divisor, verified from source only; it was not rerun. Native full series 0/12 accepted measurements; the one partial report is preserved under `series/1-clean/official.out`. Its V004 failure is an observation, not a median. Archive-only used the same official validator with no scene flag and does not substitute missing scene results.
+
+Source audit: 2 scoped Drive roots, 24 ZIPs, 0 errors, 0 loose or archived GeoJSON hits (the filename/path inclusion rule is below). Tracked TEC26 `package_vpm.py` explicitly points to [D224]; production source not found within this boundary. Other customer locations, package versions outside the inclusion rule, and same-object data not already retained were not surveyed. Do not infer the fraction of repairable deliveries from R221’s archive census.
+
+**Replay and evidence:** archive call series on `eab7a9f69faba142572911c0f1bdc567ceb43a65`; original native refusal on `1df486d1f593b17e6dd8a591325af59919b843a2`. Fetch `research/autoresearch-standing-219` for the pinned R219 object. From repo root run `uv run --offline --locked python docs/research/autoresearch-delivery-package-r222/run.py tmp/r222-replay --archive-control`; without the final switch this attempts the native series and enforces complete member readback. Before comparing the audit, require SHA-256 `6687db8a4fd0a62c593a9629a666484a35e55a632a8ec3850684ece65e7f17cb` of the full emitted `source-audit.json`, whose rows bind all 24 surveyed ZIP byte streams; changed audit scope is a different observation. Replay is limited to a host with the Drive inputs (and the matching importer for scene mode). `G:/Мой диск/AGR-evidence/222-vpm-geojson-recovery/`: 34 verified files, seal `5f362d6fd71cd7b974dd083c32a9a76a620c1fbba20d55543abf0d6fec797fd4`; `archive/receipt.json` SHA-256 `f64805e7d59d7420f0a087a3097403e5164c45e6ac9b9a863f4be189b6b43534`. No binary model or archive was copied into git or this seal.
+
 ## Frozen contract (before validator runs)
 
 Readiness `2026-12-01_0052`, blocker 3. Continue R221's GeoJSON lead (41/53 VPM ZIPs, 38 sole V001 causes at archive level), not the basename census; AC06 is the first real witness from R220. #2001 is OPEN: exclude Sokolniki entirely. #2162/#2165 and conflict #44 are untouched. No product edits, acceptance changes, generated GeoJSON, substitutions from other objects, tolerance changes, Max, SINTEZ or xView.
