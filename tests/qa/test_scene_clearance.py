@@ -6,7 +6,8 @@ import numpy as np
 import pytest
 from shapely.geometry import Polygon
 
-from test_validator import PROFILES
+import validate_package as vp
+from test_validator import PROFILES, fbx
 from twinqa.clearance import (
     AREA_MIN_M2,
     PARALLEL_COS_MIN,
@@ -43,6 +44,50 @@ def clearance(found):
 def scene(*meshes, kind="vpm", role="oks", profile=None):
     chosen = profile if profile is not None else (PROFILES.npm if kind == "npm" else PROFILES.vpm)
     return scene_findings(rb(*meshes), kind, role, chosen)
+
+
+@pytest.mark.parametrize("mixed", [False, True], ids=["uniform", "mixed-width"])
+@pytest.mark.parametrize("reverse_mesh_order", [False, True])
+def test_invalid_projected_ngon_returns_package_report(tmp_path, monkeypatch, mixed, reverse_mesh_order):
+    ring = [(7, 9), (7, 8), (10, 10), (2, 4), (7, 9), (10, 2), (0, 10)]
+    assert not Polygon(ring).is_valid
+    invalid = [[x, 0.0, z] for x, z in ring]
+    other = ([[0, 0.002, 4], [4, 0.002, 0], [0, 0.002, 0]] if mixed else
+             [[x + 0.2, 0.002, z + 0.1] for x, z in ring])
+    # A translated clean pair forces the failing candidate to share a batch without sharing a mesh.
+    clean_ring = [(20, 0), (20, 1), (21, 2), (22, 2), (23, 1), (23, 0), (21, 0)]
+    decoy = [[[x, y, z] for x, z in clean_ring] for y in (0.0, 0.010)]
+    names = ["SM_Test_Ground", "SM_Test_GroundEl"]
+    meshes = [faced("SM_Decoy_Ground", decoy), faced(names[0], [invalid]), faced(names[1], [other])]
+    if reverse_mesh_order:
+        meshes.reverse()
+    data = rb(*meshes)
+    data["source"] = "0000_Test_Ground.fbx"
+    monkeypatch.setattr(vp, "readback", lambda path: data)
+    target = tmp_path / data["source"]
+    original = fbx()
+    target.write_bytes(original)
+    report = vp.validate(target, "npm", PROFILES, scene=True)
+    stages = {stage["id"]: stage for stage in report.to_dict()["stages"]}
+    v004 = stages["V004"]
+    item = next(f for f in v004["findings"] if f["name"] == "co-directional clearance")
+    assert report.exit_code == 1 and v004["status"] == "fail"
+    assert item["status"] == "fail"
+    assert all(f"{name}#0" in item["observed"] for name in names)
+    assert "SM_Decoy_Ground" not in item["observed"]
+    assert item.get("measured") is None
+    assert any(f["name"] == "applied transforms" for f in v004["findings"])
+    assert stages["V003"]["status"] == "fail"
+    assert target.read_bytes() == original
+
+
+@pytest.mark.parametrize("gap, expected", [(0.002, "fail"), (0.005, "pass"), (0.010, "pass"),
+                                          (0.020, "pass"), (0.030, "review")])
+def test_valid_triangle_clearance_band(gap, expected):
+    triangles = [y_quad(y)[:3] for y in (0.0, gap)]
+    item = clearance(scene(faced("SM_Test_Ground", triangles), kind="npm", role="ground"))
+    assert item.status == expected
+    assert "1 co-directional overlapping pairs" in item.observed
 
 
 def test_overlapping_quads_2mm_apart_fail_below_band():

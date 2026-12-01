@@ -17,6 +17,7 @@ from collections import defaultdict
 
 import numpy as np
 import shapely
+from shapely.errors import GEOSException
 from shapely.geometry import Polygon
 
 from twinqa.report import signed_margin
@@ -448,6 +449,28 @@ def _areas_of_candidates(prepared, packed, slot, widths, bases, gi, gj) -> np.nd
     return areas
 
 
+class ClearanceMeasurementError(ValueError):
+    """The projected overlap of a named co-directional face pair is unmeasurable."""
+
+
+def _measure_candidate_areas(prepared, packed, slot, widths, bases, gi, gj) -> np.ndarray:
+    try:
+        return _areas_of_candidates(prepared, packed, slot, widths, bases, gi, gj)
+    except GEOSException as exc:
+        if len(gi) == 1:
+            a, b = prepared[gi[0]][0], prepared[gj[0]][0]
+            raise ClearanceMeasurementError(
+                f"{a['object']}#{a['index']} / {b['object']}#{b['index']}: {exc}"
+            ) from exc
+        # GEOS reports a coordinate, not the failing batch row. Bisect only the exceptional
+        # path, using the same projection and overlay rather than repairing or dropping a face.
+        mid = len(gi) // 2
+        return np.concatenate((
+            _measure_candidate_areas(prepared, packed, slot, widths, bases, gi[:mid], gj[:mid]),
+            _measure_candidate_areas(prepared, packed, slot, widths, bases, gi[mid:], gj[mid:]),
+        ))
+
+
 def _record_candidates(prepared, packed, slot, widths, bases, normals, centroids, gi, gj,
                        window_m: float | None, found: dict) -> None:
     """Parallel test, optional distance window, then the exact area test in chunks."""
@@ -465,7 +488,7 @@ def _record_candidates(prepared, packed, slot, widths, bases, normals, centroids
         stop = start + _CANDIDATE_CHUNK
         gii, gjj = gi[start:stop], gj[start:stop]
         dist = distances[start:stop]
-        areas = _areas_of_candidates(prepared, packed, slot, widths, bases, gii, gjj)
+        areas = _measure_candidate_areas(prepared, packed, slot, widths, bases, gii, gjj)
         # Same rejection as `_evaluate_pair`: area < AREA_MIN_M2 drops the pair.
         accept = areas >= AREA_MIN_M2
         for i, j, distance, area in zip(gii[accept].tolist(), gjj[accept].tolist(),
