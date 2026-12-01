@@ -77,4 +77,5 @@ TEC26 (AC08/AC04/AC05/AC07 VPM) 0 нетреугольных граней (в о
   (`prepare` → `max N` ×3 → `official` → `analyse`); Drive + Max 2024 required (replay limited). Evidence
   `G:/Мой диск/AGR-evidence/225-max-fbx-triangulation-read/` SHA256SUMS `1aa8a7c3fe9fc35f7d9855887ed0c6f60b233588c2d5e58e0171778e4f9872bf`
   (68 files); `result.json` `4770552e5ae46db2bb2e68a355e0116bb4452e912cb05aaf8b6a44e4b2e5f9c6`,
-  `official.json` `6417bd7e…51ec`, `prepare.json` `8707d7b7…efc6` (copies committed beside `run.py`).
+  `official.json` `6417bd7e…51ec`, `prepare.json` `8707d7b7…efc6` (Drive bytes are authoritative; the copies
+  committed beside `run.py` are Git LF-normalised, so their working-tree hash differs).
