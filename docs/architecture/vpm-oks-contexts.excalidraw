@@ -1211,7 +1211,7 @@
    "x": 650.0,
    "y": 1011.5,
    "width": 470,
-   "height": 212.5,
+   "height": 370.0,
    "angle": 0,
    "strokeColor": "#1e1e1e",
    "backgroundColor": "#b2f2bb",
@@ -1253,7 +1253,7 @@
    "x": 658.0,
    "y": 1021.5,
    "width": 454,
-   "height": 192.5,
+   "height": 350.0,
    "angle": 0,
    "strokeColor": "#1e1e1e",
    "backgroundColor": "transparent",
@@ -1273,13 +1273,13 @@
    "updated": 1,
    "link": null,
    "locked": false,
-   "text": "Коллизии UCX (только ВПМ)\nВладелец: adapters/max/agr_tools/ucx10_core.py\nзазоры UCX (D330: ядро на функцию); строит\nsrc/dt_ai/geometry/ucx_build.py; команда agr ucx (#1404)\n\npiece: вершины, треугольники -> выпуклый кусок с\nнормалями и рёбрами\nseparation: два выпуклых куска -> нижняя оценка зазора,\nм, и ось\nplan: куски, опции -> зазор каждой соседней пары каждого\nсемейства UCX",
+   "text": "Коллизии UCX (только ВПМ)\nВладелец: adapters/max/agr_tools/ucx10_core.py\nucx10_core.plan — измерение зазоров в agr ucx после\nчтения нового FBX и план правки в Max (D330). Из\nadapters/max/agr_tools/ucx_core.py берёт вспомогательные\nфункции оболочки (convexity, _convex_hull и\naccept_hull_volume), не построители панели Max (D393).\nV010 отдельно проверяет тот же readback через\nsrc/twinqa/scene.py. tools/blender/fbx_readback.py\nразличает обычный импорт и baked-пробу трансформов;\ntools/blender/ucx_mesh_dump.py для --simplify-report\nимпортирует с bake_space_transform=True, как проба, а не\nобычное чтение.\n\npiece: вершины, треугольники -> выпуклый кусок с\nнормалями и рёбрами\nseparation: два выпуклых куска -> нижняя оценка зазора,\nм, и ось\nplan: куски, опции → находки по зазорам соседних пар и\nплан правки; CLI измеряет, не применяет правку",
    "fontSize": 14,
    "fontFamily": 2,
    "textAlign": "left",
    "verticalAlign": "middle",
    "containerId": "ec200d9f38e404b3",
-   "originalText": "Коллизии UCX (только ВПМ)\nВладелец: adapters/max/agr_tools/ucx10_core.py\nзазоры UCX (D330: ядро на функцию); строит\nsrc/dt_ai/geometry/ucx_build.py; команда agr ucx (#1404)\n\npiece: вершины, треугольники -> выпуклый кусок с\nнормалями и рёбрами\nseparation: два выпуклых куска -> нижняя оценка зазора,\nм, и ось\nplan: куски, опции -> зазор каждой соседней пары каждого\nсемейства UCX",
+   "originalText": "Коллизии UCX (только ВПМ)\nВладелец: adapters/max/agr_tools/ucx10_core.py\nucx10_core.plan — измерение зазоров в agr ucx после\nчтения нового FBX и план правки в Max (D330). Из\nadapters/max/agr_tools/ucx_core.py берёт вспомогательные\nфункции оболочки (convexity, _convex_hull и\naccept_hull_volume), не построители панели Max (D393).\nV010 отдельно проверяет тот же readback через\nsrc/twinqa/scene.py. tools/blender/fbx_readback.py\nразличает обычный импорт и baked-пробу трансформов;\ntools/blender/ucx_mesh_dump.py для --simplify-report\nимпортирует с bake_space_transform=True, как проба, а не\nобычное чтение.\n\npiece: вершины, треугольники -> выпуклый кусок с\nнормалями и рёбрами\nseparation: два выпуклых куска -> нижняя оценка зазора,\nм, и ось\nplan: куски, опции → находки по зазорам соседних пар и\nплан правки; CLI измеряет, не применяет правку",
    "autoResize": true,
    "lineHeight": 1.25
   },
@@ -1287,7 +1287,7 @@
    "id": "e60d41a03d1639d1",
    "type": "rectangle",
    "x": 650.0,
-   "y": 1238.0,
+   "y": 1395.5,
    "width": 470,
    "height": 35.0,
    "angle": 0,
@@ -1321,7 +1321,7 @@
    "id": "ed13348e89d7b0b7",
    "type": "text",
    "x": 658.0,
-   "y": 1248.0,
+   "y": 1405.5,
    "width": 454,
    "height": 15.0,
    "angle": 0,
@@ -1636,8 +1636,8 @@
   {
    "id": "e89f7e0e63e2fdf9",
    "type": "rectangle",
-   "x": 650.0,
-   "y": 1333.0,
+   "x": 345.0,
+   "y": 1490.5,
    "width": 470,
    "height": 195.0,
    "angle": 0,
@@ -1670,8 +1670,8 @@
   {
    "id": "ef7093cdc86ed328",
    "type": "text",
-   "x": 658.0,
-   "y": 1343.0,
+   "x": 353.0,
+   "y": 1500.5,
    "width": 454,
    "height": 175.0,
    "angle": 0,
@@ -1706,8 +1706,8 @@
   {
    "id": "ed319371ca8c4f40",
    "type": "rectangle",
-   "x": 650.0,
-   "y": 1542.0,
+   "x": 345.0,
+   "y": 1699.5,
    "width": 470,
    "height": 35.0,
    "angle": 0,
@@ -1740,8 +1740,8 @@
   {
    "id": "e7ce9eed157c440c",
    "type": "text",
-   "x": 658.0,
-   "y": 1552.0,
+   "x": 353.0,
+   "y": 1709.5,
    "width": 454,
    "height": 15.0,
    "angle": 0,
@@ -1776,8 +1776,8 @@
   {
    "id": "efce5e1877483387",
    "type": "rectangle",
-   "x": 1260.0,
-   "y": 1333.0,
+   "x": 955.0,
+   "y": 1490.5,
    "width": 470,
    "height": 125.0,
    "angle": 0,
@@ -1810,8 +1810,8 @@
   {
    "id": "eac930d140cf2789",
    "type": "text",
-   "x": 1268.0,
-   "y": 1343.0,
+   "x": 963.0,
+   "y": 1500.5,
    "width": 454,
    "height": 105.0,
    "angle": 0,
@@ -1840,6 +1840,76 @@
    "verticalAlign": "middle",
    "containerId": "efce5e1877483387",
    "originalText": "Состав частей (PartsList)\nВладелец: src/dt_ai/parts/model.py\nмодель состава частей и подтверждение Gate 1\n\nPartsList: Состав частей модели и подтверждение\nпользователя",
+   "autoResize": true,
+   "lineHeight": 1.25
+  },
+  {
+   "id": "e2d4a4ab6359f8d7",
+   "type": "rectangle",
+   "x": 1565.0,
+   "y": 1490.5,
+   "width": 470,
+   "height": 265.0,
+   "angle": 0,
+   "strokeColor": "#1e1e1e",
+   "backgroundColor": "#b2f2bb",
+   "fillStyle": "solid",
+   "strokeWidth": 1,
+   "strokeStyle": "solid",
+   "roughness": 0,
+   "opacity": 100,
+   "groupIds": [],
+   "frameId": null,
+   "roundness": {
+    "type": 3
+   },
+   "seed": 1037339567,
+   "version": 1,
+   "versionNonce": 501054221,
+   "isDeleted": false,
+   "boundElements": [
+    {
+     "type": "text",
+     "id": "e2248f5fb0f4cd7d"
+    }
+   ],
+   "updated": 1,
+   "link": null,
+   "locked": false
+  },
+  {
+   "id": "e2248f5fb0f4cd7d",
+   "type": "text",
+   "x": 1573.0,
+   "y": 1500.5,
+   "width": 454,
+   "height": 245.0,
+   "angle": 0,
+   "strokeColor": "#1e1e1e",
+   "backgroundColor": "transparent",
+   "fillStyle": "solid",
+   "strokeWidth": 1,
+   "strokeStyle": "solid",
+   "roughness": 0,
+   "opacity": 100,
+   "groupIds": [],
+   "frameId": null,
+   "roundness": null,
+   "seed": 411425699,
+   "version": 1,
+   "versionNonce": 626122963,
+   "isDeleted": false,
+   "boundElements": null,
+   "updated": 1,
+   "link": null,
+   "locked": false,
+   "text": "Построение UCX Main\nВладелец: src/dt_ai/geometry/ucx_build.py\nagr ucx (src/dt_ai/geometry/ucx_command.py) запускает\ntools/blender/ucx_build.py → build (D329/D330). Только\nMain: по умолчанию section-boxes из\ntools/methods/ucx/ucx_variants.py (D440), посадка на\nосновную стену и кровлю через\nsrc/dt_ai/geometry/ucx_seat.py (D441; seat=none\nотключает); kernel-boxes выбирают явно для строгого\nбюджета. Ground → build_ground. Зазоры и V010 — после\nчтения FBX, не работа построителя.\n\nbuild: цель Main или Ground, вершины, треугольники и\nпараметры → куски UCX и диагностический отчёт",
+   "fontSize": 14,
+   "fontFamily": 2,
+   "textAlign": "left",
+   "verticalAlign": "middle",
+   "containerId": "e2d4a4ab6359f8d7",
+   "originalText": "Построение UCX Main\nВладелец: src/dt_ai/geometry/ucx_build.py\nagr ucx (src/dt_ai/geometry/ucx_command.py) запускает\ntools/blender/ucx_build.py → build (D329/D330). Только\nMain: по умолчанию section-boxes из\ntools/methods/ucx/ucx_variants.py (D440), посадка на\nосновную стену и кровлю через\nsrc/dt_ai/geometry/ucx_seat.py (D441; seat=none\nотключает); kernel-boxes выбирают явно для строгого\nбюджета. Ground → build_ground. Зазоры и V010 — после\nчтения FBX, не работа построителя.\n\nbuild: цель Main или Ground, вершины, треугольники и\nпараметры → куски UCX и диагностический отчёт",
    "autoResize": true,
    "lineHeight": 1.25
   },
@@ -2165,7 +2235,7 @@
    "x": 1730.0,
    "y": 766.5,
    "width": 630.0,
-   "height": 351.25,
+   "height": 430.0,
    "angle": 0,
    "strokeColor": "#1e1e1e",
    "backgroundColor": "transparent",
@@ -2201,19 +2271,11 @@
     ],
     [
      20.0,
-     225.0
-    ],
-    [
-     -490.0,
-     225.0
-    ],
-    [
-     -490.0,
-     351.25
+     430.0
     ],
     [
      -610.0,
-     351.25
+     430.0
     ]
    ],
    "lastCommittedPoint": null,
@@ -2234,8 +2296,8 @@
   {
    "id": "e46226a57bf78b1e",
    "type": "text",
-   "x": 1435.0,
-   "y": 974.0,
+   "x": 1375.0,
+   "y": 1179.0,
    "width": 120,
    "height": 35.0,
    "angle": 0,
@@ -2811,9 +2873,9 @@
    "id": "e2031080d0e8f8a0",
    "type": "arrow",
    "x": 1120.0,
-   "y": 1117.75,
+   "y": 1196.5,
    "width": 1240.0,
-   "height": 325.0,
+   "height": 403.75,
    "angle": 0,
    "strokeColor": "#1e1e1e",
    "backgroundColor": "transparent",
@@ -2849,19 +2911,19 @@
     ],
     [
      20.0,
-     -149.75
+     -228.5
     ],
     [
      1240.0,
-     -149.75
+     -228.5
     ],
     [
      1240.0,
-     -325.0
+     -403.75
     ],
     [
      1220.0,
-     -325.0
+     -403.75
     ]
    ],
    "lastCommittedPoint": null,

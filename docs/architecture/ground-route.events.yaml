@@ -67,7 +67,7 @@ local_contexts:
     ru: "Расстановка МАФ и Флоры"
     owner: src/dt_ai/placement/engine.py
   - id: ucx
-    ru: "Коллизии UCX: agr ucx (строит ucx_build, зазоры ucx10_core, D330)"
+    ru: "agr ucx Ground: ucx-build для рельефа → чтение FBX → зазоры и V010"
     owner: adapters/max/agr_tools/ucx10_core.py
   - id: ground-export
     ru: "Helper экспорта поверхности Ground из JSON-мастера (не сводный экспорт участка)"
