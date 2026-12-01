@@ -664,15 +664,20 @@ def apply_overlay(wt, variant_dir, e):
     if not files:
         return {}
     tokens = scan_tokens(e)
-    for rel in files:
-        low = (Path(variant_dir) / rel).read_bytes().decode("utf-8", errors="replace").lower()
+    snapshots = {}
+    for rel, digest in files.items():
+        data = (Path(variant_dir) / rel).read_bytes()
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise TrainerError(f"harness variant changed after inventory: {rel}")
+        low = data.decode("utf-8", errors="replace").lower()
         found = [t for t in tokens if t in low]
         if found:
             raise TrainerError(f"harness variant names the key: {rel} contains {found[0]!r}")
-    for rel in files:
+        snapshots[rel] = data
+    for rel, data in snapshots.items():
         dst = Path(wt) / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(Path(variant_dir) / rel, dst)
+        dst.write_bytes(data)
     env = {**os.environ, "GIT_AUTHOR_NAME": "trainer", "GIT_AUTHOR_EMAIL": "trainer@local",
            "GIT_COMMITTER_NAME": "trainer", "GIT_COMMITTER_EMAIL": "trainer@local"}
     for args in (["add", "-A", "-f"], ["commit", "-q", "--no-verify", "--allow-empty", "-m", "harness variant"]):

@@ -2,6 +2,7 @@
 
 Pattern: n/a | new-case: tests of the trainer A/B contrast of two harness variants on one etalon.
 """
+import hashlib
 import itertools
 import json
 import subprocess
@@ -129,13 +130,28 @@ def test_empty_overlay_is_a_noop_baseline(tmp_path):
     assert len(log.splitlines()) == 1
 
 
+def test_overlay_refuses_bytes_changed_after_inventory(tmp_path, monkeypatch):
+    src = _src(tmp_path)
+    wt = tmp_path / "wt"
+    T.practice_tree(src, "HEAD", wt, E)
+    _, n = _variants(tmp_path, {}, {"tools/x.py": "measured\n"})
+
+    def change_after_inventory(e):
+        (n / "tools/x.py").write_bytes(b"different\n")
+        return []
+
+    monkeypatch.setattr(T, "scan_tokens", change_after_inventory)
+    with pytest.raises(T.TrainerError, match="changed after inventory"):
+        T.apply_overlay(wt, n, E)
+
+
 # ---------------------------------------------------------------- arm records and the contrast report
 def _ev(cmd, code):
     return json.dumps({"type": "item.completed", "item": {"type": "command_execution", "command": cmd,
                                                          "exit_code": code, "status": "completed"}})
 
 
-def _arm(tmp_path, name, cmds, used, bypassed, built=None, exit_=0, tokens=100, head="abc"):
+def _arm(tmp_path, name, cmds, used, bypassed, built=None, exit_=0, tokens=100, head="abc", overlay=None):
     d = tmp_path / name
     (d / "built").mkdir(parents=True)
     for fn, text in (built or {}).items():
@@ -146,7 +162,7 @@ def _arm(tmp_path, name, cmds, used, bypassed, built=None, exit_=0, tokens=100, 
     _w(d / "run.json", json.dumps({"schema": "trainer-run/1", "etalon": E["id"], "lane": "codex",
                                    "model": "m", "origin_main": head, "exit": exit_, "stages_used": used,
                                    "stages_bypassed": bypassed, "tokens": {"input_tokens": tokens},
-                                   "questions": 0}))
+                                   "questions": 0, "harness_variant": {"files": overlay} if overlay is not None else None}))
     return d
 
 
@@ -252,14 +268,22 @@ def test_markdown_report_names_verdict_and_every_step(tmp_path):
 
 
 # ---------------------------------------------------------------- cmd_ab orchestration (stubbed run / score)
-def test_cmd_ab_runs_both_arms_on_one_head_and_writes_one_report(tmp_path):
+@pytest.mark.parametrize("drift", [None, "old", "new"])
+def test_cmd_ab_runs_both_arms_on_one_head_and_writes_one_report(tmp_path, drift):
     o, n = _variants(tmp_path, {}, {"AGENTS.md": "edited\n"})
+    src = _src(tmp_path)
     out = tmp_path / "ab"
     calls = []
 
     def run_fn(a, bank):
         calls.append((a.etalon, a.lane, a.head, Path(a.overlay).name, Path(a.out).name))
-        _arm(Path(a.out).parent, Path(a.out).name, [("agr inspect", 0)], ["inspect"], ["body"], head=a.head)
+        name = Path(a.out).name
+        if name == drift:
+            (Path(a.overlay) / "AGENTS.md").write_bytes(b"different\n")
+        wt = tmp_path / f"practice-{name}"
+        T.practice_tree(src, "HEAD", wt, E)
+        _arm(Path(a.out).parent, name, [("agr inspect", 0)], ["inspect"], ["body"], head=a.head,
+             overlay=T.apply_overlay(wt, a.overlay, E))
         return 0
 
     def score_fn(e, built, work):
@@ -272,7 +296,13 @@ def test_cmd_ab_runs_both_arms_on_one_head_and_writes_one_report(tmp_path):
     assert calls == [("g22-k2-stage1", "codex", "deadbeef", "old", "old"),
                      ("g22-k2-stage1", "codex", "deadbeef", "new", "new")]
     rep = json.loads((out / "ab.json").read_text(encoding="utf-8"))
-    assert rep["schema"] == "trainer-ab/1" and rep["verdict"] == "unchanged" and rep["origin_main"] == "deadbeef"
+    assert rep["schema"] == "trainer-ab/1" and rep["origin_main"] == "deadbeef"
+    if drift:
+        assert rep["verdict"] == "inconclusive" and drift in rep["inconclusive_reason"]
+        assert "new_sha256" not in rep["edit"]
+    else:
+        assert rep["verdict"] == "unchanged"
+        assert rep["edit"]["new_sha256"] == {"AGENTS.md": hashlib.sha256((n / "AGENTS.md").read_bytes()).hexdigest()}
     assert (out / "ab.md").is_file() and (out / "old" / "score.json").is_file()
 
 
@@ -311,7 +341,8 @@ def test_cmd_ab_head_drift_is_inconclusive(tmp_path):
     o, n = _variants(tmp_path, {}, {"AGENTS.md": "edited\n"})
 
     def run_fn(a, bank):
-        _arm(Path(a.out).parent, Path(a.out).name, [], [], [], head="other" if a.out.endswith("new") else a.head)
+        _arm(Path(a.out).parent, Path(a.out).name, [], [], [], head="other" if a.out.endswith("new") else a.head,
+             overlay=AB.variant_files(a.overlay))
 
     a = Namespace(etalon="g22-k2-stage1", lane="codex", old=str(o), new=str(n), out=str(tmp_path / "ab"),
                   scope="INVARIANT", timeout_s=10, dry_run=False)
