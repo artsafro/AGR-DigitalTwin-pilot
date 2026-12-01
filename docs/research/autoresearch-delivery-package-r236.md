@@ -1,0 +1,47 @@
+# R236 — Moskovsky v001: transfer of merged V003/V004 steps (OBSERVE)
+
+**Кратко.** Московский v001 не приблизился к `passed`: **4 → 4** непройденных стадий в каждом из трёх парных прогонов. `agr package triangulate` вернул побайтно тот же ZIP: 103 707 треугольников, 0 изменённых объектов, сдвиг вершин 0 м. На AC08 и AC04 триангуляция устранила известный дефект, но V003 осталась непройденной. Для Московского следующий полезный шаг — получить исходный ОКС школы для V001, не перезапускать триангуляцию. Проверки и принятые материалы не менялись; PR нет.
+
+## Frozen contract (before measurement)
+
+One target: Moskovsky NPM site package v001 (#1979, readiness 2026-12-01_0854). H236: the already merged copy-only triangulation step cannot lower its non-pass count, even with the merged D443 V004 split active; the same CLI must actually repair a known polygon-degree defect and exercise an accepted control. Next blocking check: V003; #235 reports a Ground skirt and unmeasured footprint/master facts, none a triangulation repair. V001 is `blocked: no source` (same-edition school OKS FBX); V003 footprint also lacks that source and retains the recorded cap-versus-hole decision. No decision about either is assumed.
+
+- Baseline **O**: exact ZIP copied into an empty directory with the official basename. Candidate **T**: `uv run --offline --locked agr package triangulate --in O --out T`, same basename in a different empty directory. One candidate only, no tuning or replacement candidates. Both arms use the same current validator with merged #2174/#2175 at `d12a952b89b5fc9dbdc6af705a0b2492f0ea8e50`; this is not a before/after test of D443. Report its intra/inter diagnostics separately.
+- Exact command per arm: `uv run --offline --locked agr validate ZIP --scene --profile npm|vpm --json`. Score is count of V001–V010 official applicable stages not `pass` (including `fail`, `review`, `not_run`, errors). Require all profile stages V001–V006 for NPM and V001–V010 for VPM; V007–V010 are N/A for NPM only. Reject missing reports, false stage disappearance and pass-to-non-pass or new coverage loss; no `fail → not_run` improvement. Median of 3 fresh pairs (also give paired spread). Keep threshold: at least one fewer non-pass stage on every target pair, no regressions, known-bad trigger clears, same-camera acceptance sheet ≤0.5% changed pixels and bounded max vertex move. Exact FBX parity bounds move to 0 m but is not a measured sheet difference.
+- Three copies per arm measured in fresh processes, initially one pair per fixture to confirm wall budget; it counts as round 1 if complete. Stop at 720 s for the entire experiment or completed round 3; retain partial evidence and mark `inconclusive` if the series does not fit. No new candidate after this one. Do not weaken a validator, change thresholds, edit accepted outputs, material assignments, source meaning or touch Sokolniki (#2001 held out), or use substitute survey/OKS evidence. No sidecars in the isolated ZIP parents; verify pre/post inventory and source hashes. Tool refusals retained, never read as a pass.
+
+| Fixture under `G:/Мой диск/AGR-evidence/` | SHA-256 | Frozen expectation |
+|---|---|---|
+| `1979-moskovsky-sosh1200/outputs/site-npm-v001/0000_MoskovskySosh1200.zip` | `ca5b21281d4bdec791695c9d28fd4813dff71793de600b5545aa1f92cdcff14d` | R227 all-tri; exact FBX member bytes, 0 changed objects; O/T delta 0, no coverage drift. |
+| `218-truba-v003-mixed-triangulation/positive/before/SM_Nku_1.zip` | `2fe983791566477e297aeefa09f04a1b7d176312c3fce1a8c9f1cf26138013bb` | R227 AC08 known-bad triangulation witness, 6 non-tri faces in 1 UCX; O fail → T pass at `triangulated`; no other object changes; aggregate score delta in [-1,0]. |
+| `tec26-oks/AC04/build-v003/packages/SM_Los_1.zip` | `805b51a6a5986f500307b90aea27133db72ef3ff73f0ae48ce1c68b38635af6e` | R227 accepted delivery with active rule (not assumed machine-green): 102 non-tri faces in 17 UCX; same finding direction and delta bounds as AC08. V004 inter-piece reporting must stay observable on AC04. |
+
+Known-bad witnesses are naturally bad; no synthetic injections are planned. Require exact non-FBX archive member parity; for rewritten FBX require exact vertex-property and visible geometry parity, not just output counts. Use the R235 scoring helper pinned at `57050861f8cefce250f1e48acb2b6198787dadf6` (fetch branch `research/autoresearch-standing-235` if needed). `uv run --offline --locked python docs/research/autoresearch-delivery-package-r236/run.py NEW_OUT` from the pinned validator checkout, with the driver from the R236 receipt branch. Drive and native Blender required. Raw reads and exact variants are hashed in the receipt.
+
+## Runner correction (measurement history)
+
+Attempt 1 stopped on the first AC08 report: the R236 inventory assertion incorrectly required V006 for VPM. The unchanged standard marks V006 NPM-only, so the VPM absence set is exactly `{V006}`; the NPM absence set remains `{V007,V008,V009,V010}`. The R235 counting formula, target, hypotheses and candidate did not change. Attempt 2 resumes with the two fully emitted Moskovsky reports and the fully emitted AC08 O report, hash- and code-stamp checked, and runs every remaining report live. It does not count copying old output as an additional repeat. The prior invocation is charged a conservative 200 s of the original 720 s budget. Replay without the interrupted attempt uses a new root and no prior-result arguments.
+
+## Package recommendation (no production change)
+
+- Keep `agr package triangulate` optional. Route by the official `triangulated` finding first: on already-triangulated Moskovsky it has no work and cannot help the failing Ground perimeter. On the active VPM controls distinguish the fixed polygon-degree finding from an aggregate V003 `not_run`: the pre-existing unmeasured `master quads` finding is still there. Do not treat this as readiness or rerun triangulation to try to close another V003 finding.
+- Next blocker **V001, `blocked: no source`**: obtain the same-edition school OKS FBX and authoritative placement/zero-mark evidence before testing any shared composition step. Do not borrow another ZIP's building or assume the missing absolute Baltic mark. Candidate control then: the hash-pinned same-edition package minus one required OKS member; test loss/restoration through the same official command and replay the acceptance sheet before proposing adoption.
+- Next blocker **V003**: obtain the authoritative OKS footprint/master evidence and resolve the existing Moskovsky paving-cap vs footprint-hole rule choice before testing a Ground perimeter step. The present failure is `0.018 m` vs `≥1 m`; do not make its polygon rewrite or the D443 reporting split stand in for a skirt measurement. V006 atlas scope and V004 MAF dimensions remain open as recorded in R235; no attempts were made to suppress either finding.
+
+No acceptance-sheet pixel comparison was run. The target did not change at the ZIP-byte level; this is stronger input parity but is not a measured rendered sheet. No survey comparison, SINTEZ, xView or manual release checks were run. The fixture is an incomplete historical site ZIP, not an accepted full package; the accepted Ground v003 texture sheet is a separate scope.
+
+## Result: H236 confirmed; OBSERVE only, not approved for adoption
+
+18 fresh official reports in 9 pairs (three live reports retained from the interrupted invocation; no duplicate counting). The continuation took 349.86 s after a 200 s budget charge, under 720 s. For all three cases the paired spread was [0,0]; `passed=false` on all 18 reports. The separate audit independently checked the exact stage sets, counts, topology trigger and target stage/finding parity.
+
+| Fixture | Counts O → T, median of 3 | V003 `triangulated` / aggregate | Changed objects / nontri faces per pair |
+|---|---:|---|---:|
+| Moskovsky | 4 → 4; [0,0,0] | pass → pass / fail → fail | 0 / 0 (`not_exercised`) |
+| AC08 known bad | 5 → 5; [0,0,0] | fail → pass / fail → not_run | 1 / 6 |
+| AC04 accepted active | 4 → 4; [0,0,0] | fail → pass / fail → not_run | 17 / 102 |
+
+Target V001–V006: fail, pass, fail, fail, pass, not_run. D443 is active: 302,027 crossings reported between pieces (Ground 6,253; GroundEl 40,316; Flora 255,458), but GroundEl still has 2,010 gated duplicate/intra-piece defects (limit 100); no invalid splits reported. AC04 retains 485 reported inter-piece crossings and 12 gated in the main mesh. Exact FBX vertex properties and protected nodes stayed unchanged on both active controls. No injected variants measured.
+
+`G:/Мой диск/AGR-evidence/236-moskovsky-merged-steps/receipt.json` SHA-256 `e0846b914e7f3a95070e3cdff8ec72dd0029354c2058fc038150b2f2be76d718`; 66-file `SHA256SUMS.txt` `c3c4bfbfd39288baaa78f8bd51f6d0eb6d162f7cff9ee4cb887c315cd9e08a05`. The seal includes the interrupted attempt and independent audit. Driver SHA-256 `959c037d56cb2140e8af8c5089ee8e41b76b6483581eb16fad074ca37e4afc3e`. Replay is limited to readers with Drive and Blender.
+
+Affected tests: `env -u MSYS_NO_PATHCONV -u MSYS2_ARG_CONV_EXCL -u PYTEST_ADDOPTS uv run --offline --locked pytest -q -n 0 tests/test_package_triangulate_2171.py tests/qa/test_topology.py tests/qa/test_topology_pieces_2172.py tests/qa/test_scene.py tests/qa/test_validator.py` → 1017 passed, 18 deselected by repository markers. `env -u PYTEST_ADDOPTS bash C:/Users/artsafro/hermes_kanban/scripts/repo_guards.sh` → GREEN, 582 passed. Full suite: deferred to merge batch (rule 68).
