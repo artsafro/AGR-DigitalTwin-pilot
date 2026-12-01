@@ -1,0 +1,106 @@
+[
+ {
+  "zip": "AGR-assets/KPP1/delivered-customer-2026-11-14/SM_77_05_0009005_117_Ground.zip",
+  "member": "SM_77_05_0009005_117_Ground_Light.fbx",
+  "sha256": "d1776731f0d429f505b468936128d5d6cea5951f9320d61e3aaa0efeec369efc",
+  "n_lights": 36,
+  "n_spot": 36,
+  "n_spot_zero_outer": 0,
+  "sample": [
+   {
+    "type": 2,
+    "outer": 45.00000125223908,
+    "cone": null,
+    "inner": 38.25000079618231,
+    "hot": null
+   },
+   {
+    "type": 2,
+    "outer": 45.00000125223908,
+    "cone": null,
+    "inner": 38.25000079618231,
+    "hot": null
+   }
+  ]
+ },
+ {
+  "zip": "AGR-evidence/1104-elv-delivered/SM_Elevatornaya_1.zip",
+  "member": "SM_Elevatornaya_1_Light.fbx",
+  "sha256": "3117e29c80f6bce503590c8764cf25c83ca7b95bdacf3722a6a44ad94b599b3e",
+  "n_lights": 29,
+  "n_spot": 29,
+  "n_spot_zero_outer": 29,
+  "sample": [
+   {
+    "type": 2,
+    "outer": 0.0,
+    "cone": null,
+    "inner": NaN,
+    "hot": null
+   },
+   {
+    "type": 2,
+    "outer": 0.0,
+    "cone": null,
+    "inner": NaN,
+    "hot": null
+   }
+  ]
+ },
+ {
+  "zip": "AGR-evidence/219-tec26-v004-split/AC04_LOS__NPM__0000_Los_1.zip",
+  "missing": true
+ },
+ {
+  "zip": "AGR-evidence/219-tec26-v004-split/AC04_LOS__VPM__SM_Los_1.zip",
+  "missing": true
+ },
+ {
+  "zip": "AGR-evidence/219-tec26-v004-split/AC05_BMPP__NPM__0000_Bmpp_1.zip",
+  "missing": true
+ },
+ {
+  "zip": "AGR-evidence/219-tec26-v004-split/AC05_BMPP__VPM__SM_Bmpp_1.zip",
+  "missing": true
+ },
+ {
+  "zip": "AGR-evidence/219-tec26-v004-split/AC06_PRG1__NPM__0000_Prg_1-NPM.zip",
+  "missing": true
+ },
+ {
+  "zip": "AGR-evidence/219-tec26-v004-split/AC06_PRG1__VPM__SM_Prg_1-VPM.zip",
+  "missing": true
+ },
+ {
+  "zip": "AGR-evidence/219-tec26-v004-split/AC07_PRG2__NPM__0000_Prg_2.zip",
+  "missing": true
+ },
+ {
+  "zip": "AGR-evidence/219-tec26-v004-split/AC07_PRG2__VPM__SM_Prg_2.zip",
+  "missing": true
+ },
+ {
+  "zip": "AGR-evidence/219-tec26-v004-split/AC08_NKU__NPM__0000_Nku_1.zip",
+  "missing": true
+ },
+ {
+  "zip": "AGR-evidence/219-tec26-v004-split/AC08_NKU__VPM__SM_Nku_1.zip",
+  "missing": true
+ },
+ {
+  "zip": "AGR-evidence/219-tec26-v004-split/AC09_SAKV__NPM__0000_Sakv_1.zip",
+  "missing": true
+ },
+ {
+  "zip": "AGR-evidence/219-tec26-v004-split/AC09_SAKV__VPM__SM_Sakv_1.zip",
+  "missing": true
+ },
+ {
+  "zip": "AGR-evidence/219-tec26-v004-split/TRUBA__NPM__0000_Truba_1.zip",
+  "missing": true
+ },
+ {
+  "zip": "AGR-evidence/219-tec26-v004-split/TRUBA__VPM__SM_Truba_1.zip",
+  "missing": true
+ }
+]
