@@ -24,6 +24,14 @@ GitHub и пишет журнал; права мёржа у него нет. Р�
   репозитория или полный путь внутри репозитория / `G:/Мой диск/AGR-evidence`. Нужен читаемый
   `trainer-ab/1` с двумя оценёнными прогонами и итогом `fixed` или `unchanged`. Команда, ссылка,
   произвольный ID, отсутствующий отчёт, `inconclusive` и `regressed` не снимают правило.
+  **PR binding (#2155, #2159):** Each changed PR path covered by the rule must be in `edit.files` and have
+  an `edit.new_sha256` entry matching the exact regular-file blob bytes at GitHub's `headRefOid` (not local
+  checkout bytes). Use Git blob bytes when preparing the NEW variant: a line-ending or filter conversion
+  also changes the hash. Trainer checks that both applied overlays match the preflight inventory.
+  The report's `origin_main` must be an ancestor of the PR base (`baseRefOid`, or local `origin/<base>` if
+  omitted), with a nonnegative gap of at most 30 days between their Git committer timestamps. This is a
+  base-drift limit, not wall-clock expiry. A report without hashes, a covered deletion without a matching
+  blob, or missing local Git objects does not exempt the PR; the classifier does not fetch them.
 - `Regression test only (bug fix): tests/test_example.py::test_regression` — для очевидного исправления:
   полный pytest node ID, без команды или пояснения после него. Классификатор проверяет формат, не
   собирает тесты с ветки PR; RED и GREEN остаются отдельными доказательствами автора.

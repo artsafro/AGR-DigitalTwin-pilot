@@ -216,6 +216,8 @@ def contrast(old, new, variants):
 
     return {"schema": "trainer-ab/1", "verdict": verdict, "inconclusive_reason": "; ".join(reasons) or None,
             "edit": {"scope": variants["scope"], "files": variants["edits"],
+                     "new_sha256": {p: variants["new_files"][p] for p in variants["edits"]
+                                    if p in variants["new_files"]},
                      "scope_warnings": variants["scope_warnings"], "verdict": verdict},
             "steps": steps, "stages": stages, "wrong_turns": delta("wrong_turns"), "tokens_in": delta("tokens_in"),
             "commands": delta("commands"),
@@ -287,9 +289,17 @@ def cmd_ab(a, bank, run_fn, score_fn, head_fn):
     rep.update({"etalon": e["id"], "lane": a.lane, "origin_main": head, "variants": {"old": str(a.old),
                                                                                     "new": str(a.new)}})
     for name in ("old", "new"):
+        applied = arms[name]["harness_variant"]
+        reason = None
         if arms[name]["origin_main"] not in (None, head):
+            reason = f"{name} arm ran on {arms[name]['origin_main']}, not {head}"
+        elif not isinstance(applied, dict) or applied.get("files") != variants[f"{name}_files"]:
+            reason = f"{name} arm's applied overlay differs from its preflight file hashes or was not recorded"
+        if reason:
             rep["verdict"] = rep["edit"]["verdict"] = "inconclusive"
-            rep["inconclusive_reason"] = f"{name} arm ran on {arms[name]['origin_main']}, not {head}"
+            rep["inconclusive_reason"] = reason
+            del rep["edit"]["new_sha256"]
+            break
     (out / "ab.json").write_text(json.dumps(rep, ensure_ascii=False, indent=1), encoding="utf-8")
     (out / "ab.md").write_text(render_md(rep), encoding="utf-8")
     print(json.dumps({k: rep[k] for k in ("etalon", "verdict", "wrong_turns", "tokens_in")}))

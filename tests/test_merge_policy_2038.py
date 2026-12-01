@@ -2,7 +2,9 @@
 
 new-case: tests/test_merge_policy_2038.py - tests of the merge-policy classifier.
 """
+import hashlib
 import json
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -14,7 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 HEAD = "5b7a5a7fd00dfeedd00dfeedd00dfeedd00dfeed"
 
 
-def review(verdict="CLEAN", head=HEAD, extra="", reviewer: str | None = "dt-reviewer"):
+def review(verdict="CLEAN", head=None, extra="", reviewer: str | None = "dt-reviewer"):
+    head = head or HEAD
     who = f"\nReviewer: {reviewer} (card t_x)." if reviewer else ""
     return {"body": f"## Review r1 — PR #1 (card t_x) — **{verdict}**\n\nHead `{head[:8]}`, base `187a0be3`. "
                     f"P1/P2/P3 = {'0' if verdict == 'CLEAN' else '1'}/0/0.{who}{extra}\n"}
@@ -381,20 +384,43 @@ def test_2130_keeps_2088_placeholders_unmeasured(line):
     assert_unmeasured(line)
 
 
+def git(root, *args):
+    return subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                          check=True, capture_output=True, text=True).stdout.strip()
+
+
+def commit(root, msg):
+    git(root, "commit", "-q", "--allow-empty", "-m", msg)
+    return git(root, "rev-parse", "HEAD")
+
+
 @pytest.fixture
 def trainer_report(tmp_path, monkeypatch):
     root = tmp_path / "repo"
     monkeypatch.setattr(mp, "ROOT", root)
     path = root / "evidence/run 1/ab.json"
     path.parent.mkdir(parents=True)
+    git(root, "init", "-q", "-b", "main")
+    git(root, "config", "core.autocrlf", "false")
+    sha = commit(root, "report base")
+    git(root, "update-ref", "refs/remotes/origin/main", sha)
+    (root / "tools").mkdir()
+    (root / "tools/x.py").write_bytes(b"x = 1\n# \xff\n")
+    (root / "tools/y.py").write_bytes(b"y = 1\n")
+    git(root, "add", "tools")
+    monkeypatch.setitem(globals(), "HEAD", commit(root, "measured PR"))
+    git(root, "checkout", "-q", "--detach", sha)
 
     def arm():
         return {"exit": 0, "score": {"steps": {"artifact": {"status": "pass"}}},
                 "stages_used": [], "stages_bypassed": [], "deliverable": {}, "wrong_turns": 0,
                 "tokens_in": 0, "commands": 0, "first_command_tokens": [], "first_command": ""}
 
-    report = contrast(arm(), arm(), {"scope": "INVARIANT", "edits": ["AGENTS.md"], "scope_warnings": []})
+    hashes = {"tools/x.py": hashlib.sha256(b"x = 1\n# \xff\n").hexdigest()}
+    report = contrast(arm(), arm(), {"scope": "INVARIANT", "edits": ["tools/x.py"], "scope_warnings": [],
+                                    "new_files": hashes})
     report["etalon"] = "synthetic"
+    report["origin_main"] = sha
     return path, report
 
 
@@ -474,13 +500,116 @@ def test_2130_mixed_receipts(trainer_report):
     for lines in [(valid, stale), (stale, valid), (stale, valid, valid)]:
         body = "\n".join(lines)
         assert run(pr(body=body))["rule"] == "small_pr"
-        assert mp._receipt_lines([TRAINER_LABEL, BUG_LABEL], body) == [valid]
+        assert mp._receipt_lines([TRAINER_LABEL, BUG_LABEL], body, files=["tools/x.py"], pr=pr()) == [valid]
     path.write_text(json.dumps(report), encoding="utf-8")
     trainer = f"{TRAINER_LABEL}: evidence/run 1/ab.json"
     for lines in [(stale, trainer), (trainer, stale), (stale, trainer, stale)]:
         body = "\n".join(lines)
         assert run(pr(body=body))["rule"] == "small_pr"
-        assert mp._receipt_lines([TRAINER_LABEL], body) == [trainer]
+        assert mp._receipt_lines([TRAINER_LABEL], body, files=["tools/x.py"], pr=pr()) == [trainer]
+
+
+# ---- #2155 (review r1 of PR #2154): the report must be about THIS PR's process files and base ----
+
+REAL_REPORTS = [Path("G:/Мой диск/AGR-evidence/1924-trainer-ab/ab.json"),
+                Path("G:/Мой диск/AGR-evidence/121-trainer-63b-ab/ab.json")]
+BODY = f"{TRAINER_LABEL}: evidence/run 1/ab.json"
+
+
+def write(path, report):
+    path.write_text(json.dumps(report), encoding="utf-8")
+
+
+def no_receipt(**kw):
+    kw.setdefault("files", ["tools/x.py"])
+    kw.setdefault("pr", pr())
+    return mp._receipt_lines([TRAINER_LABEL], kw.pop("body", BODY), **kw) == []
+
+
+@pytest.mark.parametrize("report", REAL_REPORTS, ids=["1924", "121"])
+def test_2155_issue_rows_report_about_another_edit(report):
+    if not report.is_file():
+        pytest.skip(f"evidence not mounted: {report}")
+    assert json.loads(report.read_text(encoding="utf-8"))["edit"]["files"] == ["AGENTS.md"]
+    for value in (report.as_posix(), f"`{report.as_posix()}`"):
+        assert_unmeasured(f"{TRAINER_LABEL}: {value}")
+        assert no_receipt(body=f"{TRAINER_LABEL}: {value}")
+
+
+def test_2155_matching_report_control(trainer_report):
+    path, report = trainer_report
+    write(path, report)
+    assert run(pr(body=BODY))["rule"] == "small_pr"
+    # files outside the rule's paths need no coverage; a superset of the process files is fine
+    assert run(pr(body=BODY, files=[{"path": "tools/x.py"}, {"path": "docs/x.md"}]))["rule"] == "small_pr"
+    report["edit"]["files"] = ["AGENTS.md", "tools/x.py", "tools/y.py"]
+    write(path, report)
+    assert run(pr(body=BODY, files=[{"path": "tools/x.py"}, {"path": "tools/y.py"}]))["rule"] == (
+        "unmeasured_process_change"
+    )
+    report["edit"]["new_sha256"]["tools/y.py"] = hashlib.sha256(b"y = 1\n").hexdigest()
+    write(path, report)
+    assert run(pr(body=BODY, files=[{"path": "tools/x.py"}, {"path": "tools/y.py"}]))["rule"] == "small_pr"
+
+
+@pytest.mark.parametrize("files", [
+    ["AGENTS.md"], [], ["tools/y.py"], ["./tools/x.py"], ["tools\\x.py"], ["TOOLS/x.py"], ["tools/x.py "],
+    "tools/x.py", [["tools/x.py"]], [None], None, "missing"])
+def test_2155_report_files_must_cover_pr_process_files(trainer_report, files):
+    path, report = trainer_report
+    if files == "missing":
+        del report["edit"]["files"]
+    else:
+        report["edit"]["files"] = files
+    write(path, report)
+    assert_unmeasured(BODY)
+
+
+def test_2155_partial_coverage_missing_edit_and_no_process_files(trainer_report):
+    path, report = trainer_report
+    write(path, report)
+    r = run(pr(body=BODY, files=[{"path": "tools/x.py"}, {"path": "tools/y.py"}]))
+    assert (r["bucket"], r["rule"]) == ("artem", "unmeasured_process_change")
+    assert no_receipt(files=[])  # nothing to bind to -> no exemption
+    assert no_receipt(files=None)
+    for edit in (None, [], "tools/x.py"):
+        report["edit"] = edit
+        write(path, report)
+        assert_unmeasured(BODY)
+
+
+@pytest.mark.parametrize("origin", ["side", "unknown", "short", "upper", "none", "missing", "int", "nan", "head-ref"])
+def test_2155_origin_main_must_be_ancestor_of_base(trainer_report, origin):
+    path, report = trainer_report
+    root, sha = mp.ROOT, report["origin_main"]
+    if origin == "side":  # a report built on a commit the PR base never contained
+        git(root, "checkout", "-q", "-b", "side")
+        report["origin_main"] = commit(root, "side")
+        git(root, "checkout", "-q", "main")
+    else:
+        report["origin_main"] = {"unknown": "0" * 40, "short": sha[:8], "upper": sha.upper(), "none": None,
+                                 "missing": None, "int": 7, "nan": "NaN", "head-ref": "HEAD"}[origin]
+        if origin == "missing":
+            del report["origin_main"]
+    write(path, report)
+    assert_unmeasured(BODY)
+
+
+def test_2155_report_newer_than_base_and_base_resolution(trainer_report):
+    path, report = trainer_report
+    base = report["origin_main"]
+    newer = commit(mp.ROOT, "main moved after the PR base")
+    report["origin_main"] = newer
+    write(path, report)
+    assert_unmeasured(BODY)  # origin/main still points at the older PR base
+    assert run(pr(body=BODY, baseRefOid=newer))["rule"] == "small_pr"
+    report["origin_main"] = base
+    write(path, report)
+    assert run(pr(body=BODY, baseRefOid=newer))["rule"] == "small_pr"  # an older ancestor is fine
+    for bad in ({"baseRefName": "nope"}, {"baseRefName": None}, {"baseRefName": "-main"},
+                {"baseRefName": "main", "baseRefOid": "0" * 40}, {"baseRefName": "main", "baseRefOid": "HEAD"}):
+        assert no_receipt(pr=pr(body=BODY, **bad)), bad
+    assert path.read_text(encoding="utf-8") == json.dumps(report)  # the check never rewrites the report
 
 
 @pytest.mark.parametrize("line", [
@@ -501,7 +630,9 @@ def test_2088_mixed_receipts_do_not_mask_valid_evidence_or_leak_to_next_pr(train
     valid = "Trainer A/B: `evidence/run 1/ab.json`"
     for first, second in ((invalid, valid), (valid, invalid), (invalid, invalid)):
         body = f"{TRACE}{first}\n{second}\n"
-        assert mp._receipt_lines([TRAINER_LABEL], body) == ([valid] if valid in (first, second) else [])
+        assert mp._receipt_lines([TRAINER_LABEL], body, files=["tools/x.py"], pr=pr()) == (
+            [valid] if valid in (first, second) else []
+        )
         if valid in (first, second):
             assert run(pr(body=body))["rule"] == "small_pr"
         else:
@@ -523,3 +654,76 @@ def test_2088_bound_receipt_controls(label, value, wrapper, trainer_report):
     line = f"| **{label}:**\t {wrapper.format(value)}  |"
     r = run(pr(body=TRACE + line))
     assert (r["bucket"], r["rule"], r["would_merge"]) == ("auto", "small_pr", True)
+
+
+def test_2155_mixed_decorated_receipts_require_allowlist_and_binding(trainer_report):
+    path, report = trainer_report
+    write(path, report)
+    unrelated = path.with_name("unrelated") / "ab.json"
+    unrelated.parent.mkdir()
+    write(unrelated, {**report, "edit": {**report["edit"], "files": ["tools/y.py"]}})
+    placeholder_line = "Trainer A/B: **(PENDING)**"
+    unrelated_line = "- Trainer A/B: `evidence/run 1/unrelated/ab.json`"
+    valid_line = "| **Trainer A/B:** `evidence/run 1/ab.json` |"
+
+    assert_unmeasured(f"{TRACE}{placeholder_line}\n{unrelated_line}\n")
+    for lines in ((placeholder_line, unrelated_line, valid_line), (valid_line, unrelated_line, placeholder_line)):
+        verdict = run(pr(body=TRACE + "\n".join(lines)))
+        assert (verdict["bucket"], verdict["rule"]) == ("auto", "small_pr")
+    assert_unmeasured(f"{TRACE}{unrelated_line}\n{placeholder_line}\n")
+
+
+def test_2159_same_path_different_head_bytes(trainer_report):
+    path, report = trainer_report
+    write(path, report)
+    git(mp.ROOT, "checkout", "-q", "--detach", HEAD)
+    (mp.ROOT / "tools/x.py").write_bytes(b"x = 2\n# \xff\n")
+    git(mp.ROOT, "add", "tools/x.py")
+    different = commit(mp.ROOT, "same path, different content")
+    assert run(pr(body=BODY))["rule"] == "small_pr"  # checkout now differs from the PR
+    assert run(pr(body=BODY, headRefOid=different))["rule"] == "unmeasured_process_change"
+    assert run(pr(body=BODY))["rule"] == "small_pr"
+
+
+@pytest.mark.parametrize("mode", ["deleted", "symlink"])
+def test_2159_head_requires_regular_file_blob(trainer_report, mode):
+    path, report = trainer_report
+    write(path, report)
+    git(mp.ROOT, "checkout", "-q", "--detach", HEAD)
+    if mode == "deleted":
+        git(mp.ROOT, "rm", "tools/x.py")
+    else:
+        blob = git(mp.ROOT, "rev-parse", f"{HEAD}:tools/x.py")
+        git(mp.ROOT, "update-index", "--cacheinfo", f"120000,{blob},tools/x.py")
+    head = commit(mp.ROOT, mode)
+    assert run(pr(body=BODY, headRefOid=head))["rule"] == "unmeasured_process_change"
+
+
+@pytest.mark.parametrize("hashes", [None, {}, {"tools/x.py": "a" * 40}, {"tools/x.py": None},
+                                     {"tools/y.py": "a" * 64}, {"tools/x.py": "A" * 64}])
+def test_2159_missing_or_invalid_hashes(trainer_report, hashes):
+    path, report = trainer_report
+    if hashes is None:
+        del report["edit"]["new_sha256"]
+    else:
+        report["edit"]["new_sha256"] = hashes
+    write(path, report)
+    assert_unmeasured(BODY)
+
+
+@pytest.mark.parametrize("head", [None, "HEAD", "0" * 40])
+def test_2159_unknown_or_unpinned_pr_head(trainer_report, head):
+    path, report = trainer_report
+    write(path, report)
+    assert run(pr(body=BODY, headRefOid=head))["rule"] == "unmeasured_process_change"
+
+
+@pytest.mark.parametrize(("seconds", "expected"), [(-1, "unmeasured_process_change"), (0, "small_pr"),
+    (30 * 86400 - 1, "small_pr"), (30 * 86400, "small_pr"), (30 * 86400 + 1, "unmeasured_process_change")])
+def test_2159_base_age_limit(trainer_report, monkeypatch, seconds, expected):
+    path, report = trainer_report
+    write(path, report)
+    origin_time = int(git(mp.ROOT, "show", "-s", "--format=%ct", report["origin_main"]))
+    monkeypatch.setenv("GIT_COMMITTER_DATE", f"@{origin_time + seconds} +0000")
+    base = commit(mp.ROOT, "advanced base")
+    assert run(pr(body=BODY, baseRefOid=base))["rule"] == expected
