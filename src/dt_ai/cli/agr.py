@@ -58,6 +58,7 @@ def _dispatch(args: list[str]) -> int:
             print(f"  {name:18} {script}")
         print("  ground site|zero   dt ground site SPEC NEW_OUT (any site, D293 order) | dt ground zero (#1406)")
         print("  brick-seams        tools.materials.brick_seams (shared stdlib core, JSON candidate)")
+        print("  package triangulate --in ZIP --out NEW_ZIP (optional V003 copy-only step)")
         print("  vpm-to-npm         dt derive atlas + dt derive npm (stop on failure)")
         print("  maf-npm-to-vpm     --plan: inspect the MAF skeleton (no conversion)")
         print("  body               stage-1 body core tools/methods/body/body_lattice.py in Blender (#1736)")
@@ -74,6 +75,9 @@ def _dispatch(args: list[str]) -> int:
         return 0
     if args[:1] == ["maf-npm-to-vpm"]:
         return _maf_plan(args[1:])
+    if args[:2] == ["package", "triangulate"]:
+        from dt_ai.geometry import package_triangulate
+        return package_triangulate.main(args[2:])
     if args and args[0] in STUBS:
         print(f"ERROR: {args[0]} is not implemented; use {STUBS[args[0]]}", file=sys.stderr)
         return 2

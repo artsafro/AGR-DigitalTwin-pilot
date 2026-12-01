@@ -45,12 +45,14 @@ flowchart TD
   class N18 stage
   N19["light-fbx<br/>Is the _Light.fbx correct?"]
   class N19 stage
-  N20["validate<br/>Is a validator result a pass?"]
+  N20["package-triangulate<br/>Does the derived delivery ZIP need the optional V003 copy step?"]
   class N20 stage
-  N21["review-scene<br/>Is the model visually accepted?"]
+  N21["validate<br/>Is a validator result a pass?"]
   class N21 stage
-  N22["checker<br/>What happens with SINTEZ findings?"]
+  N22["review-scene<br/>Is the model visually accepted?"]
   class N22 stage
+  N23["checker<br/>What happens with SINTEZ findings?"]
+  class N23 stage
   N0 -->|"no jobs/<ID>/passport.json"| N0B0("AGENT (D397)")
   class N0B0 agent
   N0B0 --> N1
@@ -201,27 +203,36 @@ flowchart TD
   N19 -->|"package written"| N19B0("AGENT (fact)")
   class N19B0 agent
   N19B0 --> N20
-  N20 -->|"unsupported, missing, review, not_run or partial"| N20B0("AGENT (fact)")
+  N20 -->|"triangulation finding on a derived binary FBX 7400 delivery ZIP"| N20B0("AGENT (fact)")
   class N20B0 agent
   N20B0 --> N21
-  N20 -->|"any mandatory check or manual gate open"| N20B1("AGENT (fact)")
+  N20 -->|"not selected"| N20B1("AGENT (fact)")
   class N20B1 agent
   N20B1 --> N21
-  N21 -->|"Max is held by Artem"| N21B0("AGENT (D255)")
+  N20 -->|"unsupported geometry or ambiguous polygon data"| N20B2("AGENT (fact)")
+  class N20B2 agent
+  N20B2 -.-> STOP
+  N21 -->|"unsupported, missing, review, not_run or partial"| N21B0("AGENT (fact)")
   class N21B0 agent
   N21B0 --> N22
-  N21 -->|"review copy ready"| N21B1("ARTEM (D104, D125)")
-  class N21B1 artem
-  N21B1 -.-> STOP
-  N22 -->|"order of checks"| N22B0("AGENT (D352)")
+  N21 -->|"any mandatory check or manual gate open"| N21B1("AGENT (fact)")
+  class N21B1 agent
+  N21B1 --> N22
+  N22 -->|"Max is held by Artem"| N22B0("AGENT (D255)")
   class N22B0 agent
-  N22B0 --> DONE
-  N22 -->|"findings"| N22B1("ARTEM (D365)")
+  N22B0 --> N23
+  N22 -->|"review copy ready"| N22B1("ARTEM (D104, D125)")
   class N22B1 artem
   N22B1 -.-> STOP
-  N22 -->|"final check closed"| N22B2("AGENT (D300)")
-  class N22B2 agent
-  N22B2 --> DONE
+  N23 -->|"order of checks"| N23B0("AGENT (D352)")
+  class N23B0 agent
+  N23B0 --> DONE
+  N23 -->|"findings"| N23B1("ARTEM (D365)")
+  class N23B1 artem
+  N23B1 -.-> STOP
+  N23 -->|"final check closed"| N23B2("AGENT (D300)")
+  class N23B2 agent
+  N23B2 --> DONE
   STOP(["stop: wait for the answer"])
   DONE(["done"])
   classDef agent fill:#d8f0d8,stroke:#2e7d32
@@ -281,11 +292,14 @@ flowchart TD
 |  |  |  | no DWG / no project zero -> ask | ARTEM (sheet: what is missing and which source could give it) | no rule | stop |
 | 19 | `package-vpm` | Is the VPM ZIP allowed now? | no export_meta of the new FBX and its readback -> stop before the ZIP | AGENT | `docs/agents/SKELETONS-stages.md`: «STOP до ZIP без `export_meta` нового FBX и его readback» | stop |
 |  |  |  | every package -> a quad work FBX next to the ZIP | AGENT | [D366, D198]: «Work FBX with quads is made for EVERY package type» | light-fbx |
-| 20 | `light-fbx` | Is the _Light.fbx correct? | package written -> agr validate ZIP --profile vpm, V012 rows | AGENT | `docs/agents/skeletons.json`: «V012 Light FBX findings; no Blender needed» | validate |
-| 21 | `validate` | Is a validator result a pass? | unsupported, missing, review, not_run or partial -> not a pass; report it | AGENT | `routes/npm-oks.md`: «Unsupported, missing, review, not_run and partial results are not passes» | review-scene |
+| 20 | `light-fbx` | Is the _Light.fbx correct? | package written -> agr validate ZIP --profile vpm, V012 rows | AGENT | `docs/agents/skeletons.json`: «V012 Light FBX findings; no Blender needed» | package-triangulate |
+| 21 | `package-triangulate` | Does the derived delivery ZIP need the optional V003 copy step? | triangulation finding on a derived binary FBX 7400 delivery ZIP -> triangulate a new copy only; retain the Model report and validate that copy | AGENT | `docs/agents/SKELETONS-stages.md`: «agr package triangulate --in ZIP --out NEW_DIR/SAME_NAME.zip» | validate |
+|  |  |  | not selected -> validate the original derived package without rewriting it | AGENT | `docs/agents/SKELETONS-stages.md`: «Optional `package-triangulate` before `validate`» | validate |
+|  |  |  | unsupported geometry or ambiguous polygon data -> stop the copy operation; preserve the source and the refusal reason | AGENT | `docs/agents/SKELETONS-stages.md`: «the entire operation. No remeshing or tolerance waiver» | stop |
+| 22 | `validate` | Is a validator result a pass? | unsupported, missing, review, not_run or partial -> not a pass; report it | AGENT | `routes/npm-oks.md`: «Unsupported, missing, review, not_run and partial results are not passes» | review-scene |
 |  |  |  | any mandatory check or manual gate open -> passed=true forbidden | AGENT | `docs/agents/agents-reference.md`: «`passed=true` is forbidden while any mandatory check or manual gate is open.» | review-scene |
-| 22 | `review-scene` | Is the model visually accepted? | Max is held by Artem -> open the review copy in Blender | AGENT | [D255]: «Whenever 3ds Max is held by Artem, any modelling or check step that would use Max may run in an agent-owned Blender» | checker |
+| 23 | `review-scene` | Is the model visually accepted? | Max is held by Artem -> open the review copy in Blender | AGENT | [D255]: «Whenever 3ds Max is held by Artem, any modelling or check step that would use Max may run in an agent-owned Blender» | checker |
 |  |  |  | review copy ready -> Artem accepts geometry visually before the final SINTEZ | ARTEM (sheet: acceptance sheet: model over album facades, overlays, material ids vs legend) | [D104, D125]: «geometry is accepted by a person (visual and mathematical) first, SINTEZ last» | stop |
-| 23 | `checker` | What happens with SINTEZ findings? | order of checks -> preliminary SINTEZ, Artem's acceptance, final SINTEZ on the same hashes | AGENT | [D352]: «preliminary SINTEZ → Artem's acceptance → final SINTEZ» | done |
+| 24 | `checker` | What happens with SINTEZ findings? | order of checks -> preliminary SINTEZ, Artem's acceptance, final SINTEZ on the same hashes | AGENT | [D352]: «preliminary SINTEZ → Artem's acceptance → final SINTEZ» | done |
 |  |  |  | findings -> report; fix only when Artem asks (sintez-fix cell) | ARTEM (sheet: checker summary: codes, counts, recommended fixes) | [D365]: «we fix SINTEZ findings ONLY when Artem asks, never automatically» | stop |
 |  |  |  | final check closed -> hand the package to Artem (archive or quad Max scene) | AGENT | [D300]: «The finished package goes to ARTEM» | done |

@@ -41,10 +41,12 @@ flowchart TD
   class N16 stage
   N17["package-npm<br/>What goes with the NPM ZIP and which delivery data are known?"]
   class N17 stage
-  N18["validate<br/>Is a validator result a pass?"]
+  N18["package-triangulate<br/>Does the derived delivery ZIP need the optional V003 copy step?"]
   class N18 stage
-  N19["checker<br/>What happens with SINTEZ findings?"]
+  N19["validate<br/>Is a validator result a pass?"]
   class N19 stage
+  N20["checker<br/>What happens with SINTEZ findings?"]
+  class N20 stage
   N0 -->|"no jobs/<ID>/passport.json"| N0B0("AGENT (D397)")
   class N0B0 agent
   N0B0 --> N1
@@ -168,21 +170,30 @@ flowchart TD
   N17 -->|"FNO code missing"| N17B2("AGENT (D220)")
   class N17B2 agent
   N17B2 --> N18
-  N18 -->|"unsupported, missing, review, not_run or partial"| N18B0("AGENT (fact)")
+  N18 -->|"triangulation finding on a derived binary FBX 7400 delivery ZIP"| N18B0("AGENT (fact)")
   class N18B0 agent
   N18B0 --> N19
-  N18 -->|"any mandatory check or manual gate open"| N18B1("AGENT (fact)")
+  N18 -->|"not selected"| N18B1("AGENT (fact)")
   class N18B1 agent
   N18B1 --> N19
-  N19 -->|"order of checks"| N19B0("AGENT (D352)")
+  N18 -->|"unsupported geometry or ambiguous polygon data"| N18B2("AGENT (fact)")
+  class N18B2 agent
+  N18B2 -.-> STOP
+  N19 -->|"unsupported, missing, review, not_run or partial"| N19B0("AGENT (fact)")
   class N19B0 agent
-  N19B0 --> DONE
-  N19 -->|"findings"| N19B1("ARTEM (D365)")
-  class N19B1 artem
-  N19B1 -.-> STOP
-  N19 -->|"final check closed"| N19B2("AGENT (D300)")
-  class N19B2 agent
-  N19B2 --> DONE
+  N19B0 --> N20
+  N19 -->|"any mandatory check or manual gate open"| N19B1("AGENT (fact)")
+  class N19B1 agent
+  N19B1 --> N20
+  N20 -->|"order of checks"| N20B0("AGENT (D352)")
+  class N20B0 agent
+  N20B0 --> DONE
+  N20 -->|"findings"| N20B1("ARTEM (D365)")
+  class N20B1 artem
+  N20B1 -.-> STOP
+  N20 -->|"final check closed"| N20B2("AGENT (D300)")
+  class N20B2 agent
+  N20B2 --> DONE
   STOP(["stop: wait for the answer"])
   DONE(["done"])
   classDef agent fill:#d8f0d8,stroke:#2e7d32
@@ -231,11 +242,14 @@ flowchart TD
 |  |  |  | an inset touches the body plane -> offset/embed, never weld | AGENT | `docs/agents/SKELETONS-stages.md`: «never by welding» | verifier |
 | 17 | `verifier` | Does the VLM verifier change the model? | default -> observe only, write verifier.json; positions from geometry | AGENT | `docs/agents/SKELETONS-stages.md`: «The VLM confirms; positions and counts come from geometry and drawing vectors» | package-npm |
 |  |  |  | fix mode wanted -> only after Artem's word, at most 3 rounds | ARTEM (sheet: verifier findings with the main discrepancy) | `docs/agents/SKELETONS-stages.md`: «only after Artem's word; at most 3 rounds» | package-npm |
-| 18 | `package-npm` | What goes with the NPM ZIP and which delivery data are known? | every package -> a quad work FBX next to the ZIP | AGENT | [D366, D198]: «Work FBX with quads is made for EVERY package type» | validate |
-|  |  |  | address / district code / coordinates unknown -> never invent them | AGENT | `routes/npm-oks.md`: «No district code/address/coordinates are invented» | validate |
-|  |  |  | FNO code missing -> issued by SINTEZ after placement by the customer's DWG | AGENT | [D220]: «the FNO code is issued by SINTEZ once the object is placed by that DWG» | validate |
-| 19 | `validate` | Is a validator result a pass? | unsupported, missing, review, not_run or partial -> not a pass; report it | AGENT | `routes/npm-oks.md`: «Unsupported, missing, review, not_run and partial results are not passes» | checker |
+| 18 | `package-npm` | What goes with the NPM ZIP and which delivery data are known? | every package -> a quad work FBX next to the ZIP | AGENT | [D366, D198]: «Work FBX with quads is made for EVERY package type» | package-triangulate |
+|  |  |  | address / district code / coordinates unknown -> never invent them | AGENT | `routes/npm-oks.md`: «No district code/address/coordinates are invented» | package-triangulate |
+|  |  |  | FNO code missing -> issued by SINTEZ after placement by the customer's DWG | AGENT | [D220]: «the FNO code is issued by SINTEZ once the object is placed by that DWG» | package-triangulate |
+| 19 | `package-triangulate` | Does the derived delivery ZIP need the optional V003 copy step? | triangulation finding on a derived binary FBX 7400 delivery ZIP -> triangulate a new copy only; retain the Model report and validate that copy | AGENT | `docs/agents/SKELETONS-stages.md`: «agr package triangulate --in ZIP --out NEW_DIR/SAME_NAME.zip» | validate |
+|  |  |  | not selected -> validate the original derived package without rewriting it | AGENT | `docs/agents/SKELETONS-stages.md`: «Optional `package-triangulate` before `validate`» | validate |
+|  |  |  | unsupported geometry or ambiguous polygon data -> stop the copy operation; preserve the source and the refusal reason | AGENT | `docs/agents/SKELETONS-stages.md`: «the entire operation. No remeshing or tolerance waiver» | stop |
+| 20 | `validate` | Is a validator result a pass? | unsupported, missing, review, not_run or partial -> not a pass; report it | AGENT | `routes/npm-oks.md`: «Unsupported, missing, review, not_run and partial results are not passes» | checker |
 |  |  |  | any mandatory check or manual gate open -> passed=true forbidden | AGENT | `docs/agents/agents-reference.md`: «`passed=true` is forbidden while any mandatory check or manual gate is open.» | checker |
-| 20 | `checker` | What happens with SINTEZ findings? | order of checks -> preliminary SINTEZ, Artem's acceptance, final SINTEZ on the same hashes | AGENT | [D352]: «preliminary SINTEZ → Artem's acceptance → final SINTEZ» | done |
+| 21 | `checker` | What happens with SINTEZ findings? | order of checks -> preliminary SINTEZ, Artem's acceptance, final SINTEZ on the same hashes | AGENT | [D352]: «preliminary SINTEZ → Artem's acceptance → final SINTEZ» | done |
 |  |  |  | findings -> report; fix only when Artem asks (sintez-fix cell) | ARTEM (sheet: checker summary: codes, counts, recommended fixes) | [D365]: «we fix SINTEZ findings ONLY when Artem asks, never automatically» | stop |
 |  |  |  | final check closed -> hand the package to Artem (archive or quad Max scene) | AGENT | [D300]: «The finished package goes to ARTEM» | done |

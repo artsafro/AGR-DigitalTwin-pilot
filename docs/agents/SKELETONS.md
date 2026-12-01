@@ -40,6 +40,8 @@
 
 ## Этапы ячеек
 
+Package routes can opt in to [`package-triangulate`](SKELETONS-stages.md#optional-package-triangulate-before-validate) before `validate`.
+
 - `oks-vpm`: `sources-dwg` → `inspect` → `body` → `mesh-quality` → `udim` → `vpm-uv` → `ucx-oks` → `master-qa` → `readback` → `verifier` → `geojson` → `package-vpm` → `light-fbx` → `validate` → `review-scene` → `checker`
 - `oks-npm`: `inspect` → `body` → `mesh-quality` → `brick-seams` → `derive-npm` → `master-qa` → `readback` → `verifier` → `build-manifest` → `package-npm` → `validate` → `review-scene` → `checker`
 - `oks-npm-lite`: `lite-route`

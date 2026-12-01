@@ -160,6 +160,15 @@
         {"when": "every package", "when_ru": "любой пакет", "then": "a quad work FBX next to the ZIP", "then_ru": "рабочий FBX с квадами рядом с ZIP", "decider": "AGENT", "rule": ["D366", "D198"], "quote": "Work FBX with quads is made for EVERY package type"}
       ]
     },
+    "package-triangulate": {
+      "q": "Does the derived delivery ZIP need the optional V003 copy step?",
+      "q_ru": "Нужна ли экспортному ZIP необязательная триангуляция копии перед V003?",
+      "branches": [
+        {"when": "triangulation finding on a derived binary FBX 7400 delivery ZIP", "when_ru": "V003 обнаружил нетреугольные грани в экспортном ZIP с FBX 7400", "then": "triangulate a new copy only; retain the Model report and validate that copy", "then_ru": "триангулировать только новую копию; сохранить отчёт по объектам и проверить копию", "decider": "AGENT", "rule": ["fact:docs/agents/SKELETONS-stages.md"], "quote": "agr package triangulate --in ZIP --out NEW_DIR/SAME_NAME.zip", "next": "validate"},
+        {"when": "not selected", "when_ru": "шаг не выбран", "then": "validate the original derived package without rewriting it", "then_ru": "проверить экспортный ZIP без перезаписи", "decider": "AGENT", "rule": ["fact:docs/agents/SKELETONS-stages.md"], "quote": "Optional `package-triangulate` before `validate`", "next": "validate"},
+        {"when": "unsupported geometry or ambiguous polygon data", "when_ru": "неподдерживаемая геометрия или неоднозначные данные", "then": "stop the copy operation; preserve the source and the refusal reason", "then_ru": "остановить преобразование копии; сохранить исходник и причину отказа", "decider": "AGENT", "rule": ["fact:docs/agents/SKELETONS-stages.md"], "quote": "the entire operation. No remeshing or tolerance waiver", "next": "stop"}
+      ]
+    },
     "validate": {
       "q": "Is a validator result a pass?",
       "q_ru": "Является ли результат валидатора проходом?",

@@ -47,10 +47,12 @@ flowchart TD
   class N19 stage
   N20["package-vpm<br/>Is the VPM ZIP allowed now?"]
   class N20 stage
-  N21["validate<br/>Is the site package valid?"]
+  N21["package-triangulate<br/>Does the derived delivery ZIP need the optional V003 copy step?"]
   class N21 stage
-  N22["checker<br/>What happens with SINTEZ findings?"]
+  N22["validate<br/>Is the site package valid?"]
   class N22 stage
+  N23["checker<br/>What happens with SINTEZ findings?"]
+  class N23 stage
   N0 -->|"no jobs/<ID>/passport.json"| N0B0("AGENT (D397)")
   class N0B0 agent
   N0B0 --> N1
@@ -180,21 +182,30 @@ flowchart TD
   N20 -->|"every package"| N20B1("AGENT (D366, D198)")
   class N20B1 agent
   N20B1 --> N21
-  N21 -->|"VPM validate"| N21B0("AGENT (fact)")
+  N21 -->|"triangulation finding on a derived binary FBX 7400 delivery ZIP"| N21B0("AGENT (fact)")
   class N21B0 agent
   N21B0 --> N22
-  N21 -->|"unsupported, missing, review, not_run or partial"| N21B1("AGENT (fact)")
+  N21 -->|"not selected"| N21B1("AGENT (fact)")
   class N21B1 agent
   N21B1 --> N22
-  N22 -->|"order of checks"| N22B0("AGENT (D352)")
+  N21 -->|"unsupported geometry or ambiguous polygon data"| N21B2("AGENT (fact)")
+  class N21B2 agent
+  N21B2 -.-> STOP
+  N22 -->|"VPM validate"| N22B0("AGENT (fact)")
   class N22B0 agent
-  N22B0 --> DONE
-  N22 -->|"findings"| N22B1("ARTEM (D365)")
-  class N22B1 artem
-  N22B1 -.-> STOP
-  N22 -->|"final check closed"| N22B2("AGENT (D300)")
-  class N22B2 agent
-  N22B2 --> DONE
+  N22B0 --> N23
+  N22 -->|"unsupported, missing, review, not_run or partial"| N22B1("AGENT (fact)")
+  class N22B1 agent
+  N22B1 --> N23
+  N23 -->|"order of checks"| N23B0("AGENT (D352)")
+  class N23B0 agent
+  N23B0 --> DONE
+  N23 -->|"findings"| N23B1("ARTEM (D365)")
+  class N23B1 artem
+  N23B1 -.-> STOP
+  N23 -->|"final check closed"| N23B2("AGENT (D300)")
+  class N23B2 agent
+  N23B2 --> DONE
   STOP(["stop: wait for the answer"])
   DONE(["done"])
   classDef agent fill:#d8f0d8,stroke:#2e7d32
@@ -247,9 +258,12 @@ flowchart TD
 | 20 | `verifier` | Does the VLM verifier change the model? | default -> observe only, write verifier.json; positions from geometry | AGENT | `docs/agents/SKELETONS-stages.md`: «The VLM confirms; positions and counts come from geometry and drawing vectors» | package-vpm |
 |  |  |  | fix mode wanted -> only after Artem's word, at most 3 rounds | ARTEM (sheet: verifier findings with the main discrepancy) | `docs/agents/SKELETONS-stages.md`: «only after Artem's word; at most 3 rounds» | package-vpm |
 | 21 | `package-vpm` | Is the VPM ZIP allowed now? | no export_meta of the new FBX and its readback -> stop before the ZIP | AGENT | `docs/agents/SKELETONS-stages.md`: «STOP до ZIP без `export_meta` нового FBX и его readback» | stop |
-|  |  |  | every package -> a quad work FBX next to the ZIP | AGENT | [D366, D198]: «Work FBX with quads is made for EVERY package type» | validate |
-| 22 | `validate` | Is the site package valid? | VPM validate -> --ground-area-m2 from documented S_ter - S_pz | AGENT | `routes/site.md`: «VPM `--ground-area-m2` from documented S_ter − S_pz» | checker |
+|  |  |  | every package -> a quad work FBX next to the ZIP | AGENT | [D366, D198]: «Work FBX with quads is made for EVERY package type» | package-triangulate |
+| 22 | `package-triangulate` | Does the derived delivery ZIP need the optional V003 copy step? | triangulation finding on a derived binary FBX 7400 delivery ZIP -> triangulate a new copy only; retain the Model report and validate that copy | AGENT | `docs/agents/SKELETONS-stages.md`: «agr package triangulate --in ZIP --out NEW_DIR/SAME_NAME.zip» | validate |
+|  |  |  | not selected -> validate the original derived package without rewriting it | AGENT | `docs/agents/SKELETONS-stages.md`: «Optional `package-triangulate` before `validate`» | validate |
+|  |  |  | unsupported geometry or ambiguous polygon data -> stop the copy operation; preserve the source and the refusal reason | AGENT | `docs/agents/SKELETONS-stages.md`: «the entire operation. No remeshing or tolerance waiver» | stop |
+| 23 | `validate` | Is the site package valid? | VPM validate -> --ground-area-m2 from documented S_ter - S_pz | AGENT | `routes/site.md`: «VPM `--ground-area-m2` from documented S_ter − S_pz» | checker |
 |  |  |  | unsupported, missing, review, not_run or partial -> not a pass | AGENT | `routes/npm-oks.md`: «Unsupported, missing, review, not_run and partial results are not passes» | checker |
-| 23 | `checker` | What happens with SINTEZ findings? | order of checks -> preliminary SINTEZ, Artem's acceptance, final SINTEZ on the same hashes | AGENT | [D352]: «preliminary SINTEZ → Artem's acceptance → final SINTEZ» | done |
+| 24 | `checker` | What happens with SINTEZ findings? | order of checks -> preliminary SINTEZ, Artem's acceptance, final SINTEZ on the same hashes | AGENT | [D352]: «preliminary SINTEZ → Artem's acceptance → final SINTEZ» | done |
 |  |  |  | findings -> report; fix only when Artem asks (sintez-fix cell) | ARTEM (sheet: checker summary: codes, counts, recommended fixes) | [D365]: «we fix SINTEZ findings ONLY when Artem asks, never automatically» | stop |
 |  |  |  | final check closed -> hand the package to Artem (archive or quad Max scene) | AGENT | [D300]: «The finished package goes to ARTEM» | done |
