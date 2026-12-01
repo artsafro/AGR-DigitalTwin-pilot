@@ -33,6 +33,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = ROOT / "docs" / "agents" / "MERGE_POLICY.yaml"
+TRAINER_EVIDENCE = Path("G:/Мой диск/AGR-evidence")
 KANBAN_KPI = Path(r"C:/Users/artsafro/hermes_kanban/kpi")
 PR_FIELDS = ("number,title,body,baseRefName,headRefName,headRefOid,isDraft,mergeable,additions,deletions,"
              "files,comments,closingIssuesReferences")
@@ -87,20 +88,78 @@ def _text_hits(patterns, text: str) -> list[str]:
     return hits
 
 
-RECEIPT_DECORATION = " `()[]*_|\"'“”‘’«»"
-RECEIPT_VOID = re.compile(
-    r"(?:none|n/?a|no|not|skipped|nothing|tbd|pending|todo|nan|inf(?:inity)?)\b|[-–—]", re.I,
+TRAINER_LABEL = "trainer a/b"
+BUG_FIX_LABEL = "regression test only (bug fix)"
+TEST_NODE_ID = re.compile(
+    r"tests/(?:[\w-]+/)*test_[\w-]+\.py::(?:Test\w*::)?test_\w+(?:\[[^\[\]\r\n`]+\])?",
+    re.ASCII,
 )
+MAX_TRAINER_REPORT_BYTES = 4 * 1024 * 1024
+
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"not a JSON constant: {value}")
+
+
+def _trainer_receipt(value: str) -> bool:
+    """Read the trainer's ab.json, not an author-supplied verdict, command or guessed run ID."""
+    if re.search(r'[\\<>"|?*\x00-\x1f\x7f]', value) or value.startswith("//"):
+        return False
+    path = Path(value)
+    # Check the spelling before resolving so traversal, drive-relative paths and streams do not count.
+    tail = value[len(path.anchor.replace("\\", "/")):]
+    if path.name != "ab.json" or any(p in {"", ".", ".."} or p.endswith((".", " ")) or ":" in p
+                                    for p in tail.split("/")) or (path.anchor and not path.is_absolute()):
+        return False
+    candidate = path if path.is_absolute() else ROOT / path
+    roots = (ROOT, TRAINER_EVIDENCE) if TRAINER_EVIDENCE.is_absolute() else (ROOT,)
+    try:
+        root = next((r for r in roots if candidate.is_relative_to(r)), None)
+        if root is None:
+            return False
+        resolved = candidate.resolve(strict=True)
+        if not resolved.is_relative_to(root.resolve(strict=True)) or resolved.name != "ab.json" or not resolved.is_file():
+            return False
+        with resolved.open("rb") as stream:
+            raw = stream.read(MAX_TRAINER_REPORT_BYTES + 1)
+        if len(raw) > MAX_TRAINER_REPORT_BYTES:
+            return False
+        report = json.loads(raw.decode("utf-8"), parse_constant=_reject_json_constant)
+    except (OSError, ValueError, RuntimeError):  # absent, inaccessible, malformed or too deeply nested
+        return False
+    if (not isinstance(report, dict) or report.get("schema") != "trainer-ab/1"
+            or report.get("verdict") not in ("fixed", "unchanged")
+            or not isinstance(report.get("etalon"), str) or not report["etalon"].strip()
+            or "inconclusive_reason" not in report or report["inconclusive_reason"] is not None):
+        return False
+    for arm in (report.get("old"), report.get("new")):
+        if not isinstance(arm, dict) or type(arm.get("exit")) is not int or arm["exit"] != 0:
+            return False
+        score = arm.get("score")
+        if not isinstance(score, dict) or "error" in score or not isinstance(score.get("steps"), dict) or not score["steps"]:
+            return False
+    return True
 
 
 def _receipt_lines(labels, text: str) -> list[str]:
-    """Find labeled lines with a non-placeholder value; do not validate the referenced evidence."""
+    """Return only labelled lines whose entire value is a recognised evidence reference."""
     hits = []
     for label in labels or ():
-        pat = rf"^[ \t]*(?:[-*|>][ \t]*)*(?:\*\*)?(?:{label})(?:\*\*)?[ \t]*:(?:\*\*)?(.*)$"
+        key = label.lower()
+        if key not in (TRAINER_LABEL, BUG_FIX_LABEL):
+            continue
+        lit = re.escape(label)
+        pat = rf"^[ \t]*(?P<cell>\|[ \t]*)?(?:[-*][ \t]+)?(?:{lit}:|\*\*{lit}\*\*:|\*\*{lit}:\*\*)(.*)$"
         for m in re.finditer(pat, text, re.I | re.M):
-            value = " ".join(m.group(1).split()).strip(RECEIPT_DECORATION)
-            if value and not RECEIPT_VOID.match(value):
+            value = m.group(2).strip()
+            if m.group("cell"):
+                if not value.endswith("|"):
+                    continue
+                value = value[:-1].strip()
+            if value.startswith("`") and value.endswith("`"):
+                value = value[1:-1]
+            if (key == TRAINER_LABEL and _trainer_receipt(value)
+                    or key == BUG_FIX_LABEL and TEST_NODE_ID.fullmatch(value)):
                 hits.append(m.group(0).strip())
                 break
     return hits
@@ -174,7 +233,7 @@ def _rule_hits(rule: dict, pr: dict, files: list[str], text: str, ctx: dict) -> 
         pr_text = "\n".join([pr.get("title") or "", pr.get("body") or ""])
         if _receipt_lines(rule["exempt_receipt"], pr_text):
             return []
-        ev.append("no trainer A/B receipt or 'regression test only' marker in the PR title/body")
+        ev.append("no valid Trainer A/B report reference or regression test node ID in the PR title/body")
     return ev
 
 
