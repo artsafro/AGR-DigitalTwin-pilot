@@ -259,12 +259,16 @@ def test_subdivided_crossing_101_copies():
     assert counts["self_intersections"] >= 101
     assert counts["duplicates_and_self_intersections"] > 100
     assert counts["isolated_polygons"] == 0
+    # The blade and the floor are separate pieces: [D443] reports these crossings, V004 does not fail.
+    assert counts["intra_piece_self_intersections"] == 0
+    assert counts["inter_piece_self_intersections"] >= 101
     finding = _topology_finding(
         [{"name": "SM_Test_K_1_Main", "topology": counts}],
         {"geometry": {}},
         "synthetic.fbx",
     )
-    assert finding.status == "fail"
+    assert finding.status == "pass"
+    assert "inter-piece" in finding.observed
 
 
 def test_wall_on_floor_touch_is_clean():

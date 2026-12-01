@@ -557,6 +557,8 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/ucx-etalon-audit-2026-10-15-json | [research/ucx-etalon-audit-2026-10-15.json](../research/ucx-etalon-audit-2026-10-15.json) |  |
 | research/ucx-skill-pack-codex-2097 | [research/ucx-skill-pack-codex-2097.md](../research/ucx-skill-pack-codex-2097.md) |  |
 | research/ucx-variants-2053 | [research/ucx-variants-2053.md](../research/ucx-variants-2053.md) |  |
+| research/v004-piece-split-2172 | [research/v004-piece-split-2172.md](../research/v004-piece-split-2172.md) |  |
+| research/v004-piece-split-2172/run-py | [research/v004-piece-split-2172/run.py](../research/v004-piece-split-2172/run.py) |  |
 | research/vatutino-ground-80deg-step-source | [research/vatutino-ground-80deg-step-source.md](../research/vatutino-ground-80deg-step-source.md) |  |
 | research/vatutino-ground-v015-outer-skirt-gap-20-edges | [research/vatutino-ground-v015-outer-skirt-gap-20-edges.md](../research/vatutino-ground-v015-outer-skirt-gap-20-edges.md) |  |
 | research/vpm-course-grid-1314 | [research/vpm-course-grid-1314.md](../research/vpm-course-grid-1314.md) |  |

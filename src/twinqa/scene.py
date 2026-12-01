@@ -498,8 +498,11 @@ def _topology_finding(meshes: list[dict], profile: dict, src: str) -> Finding:
     """Regulatory defect ceiling for every mesh, UCX included (reg p.8 §3.7, p.29 §3.11)."""
     limit = profile["geometry"].get("duplicate_or_self_intersection_count_max", 100)
     tol = float(profile["geometry"].get("geometric_error_tolerance_m", 0.002))
-    expected = (f"<= {limit} duplicates/self-intersections at {tol} m per mesh; "
+    expected = (f"<= {limit} duplicates/intra-piece self-intersections at {tol} m per mesh "
+                "(crossings between separate pieces reported, not failed [D443]); "
                 "0 isolated vertices/edges/polygons; 0 zero-length edges")
+    if not meshes:
+        return _f("not_run", "topology defects", f"{src}: no meshes in readback", expected, [8, 29], src)
     blocked = []
     for mesh in meshes:
         topo = mesh.get("topology")
@@ -519,25 +522,73 @@ def _topology_finding(meshes: list[dict], profile: dict, src: str) -> Finding:
         return _f("not_run", "topology defects", f"{src}: {blocked[:5]}", expected, [8, 29], src)
     offenders = []
     max_dup = 0
+    inter_report: dict[str, int] = {}
+    gate_report: dict[str, int] = {}
+    split_invalid = []
     element_keys = ("isolated_vertices", "isolated_edges", "isolated_polygons", "zero_length_edges")
     for mesh in meshes:
         topo = mesh["topology"]
-        dup = int(topo["duplicates_and_self_intersections"])
+        raw = int(topo["duplicates_and_self_intersections"])
+        split = _piece_split(topo)
+        if split is None:  # legacy / malformed split: the raw count is the gate (never weaker) [D443]
+            dup, inter = raw, 0
+            split_invalid.append(mesh["name"])
+        else:
+            dup, inter = split
+        if inter:
+            inter_report[mesh["name"]] = inter
+        gate_report[mesh["name"]] = dup
         max_dup = max(max_dup, dup)
         nonzero = []
         if dup > 0:
-            nonzero.append(f"duplicates_and_self_intersections={dup}")
+            label = "duplicates_and_self_intersections" if split is None else "duplicates_and_intra_piece_self_intersections"
+            nonzero.append(f"{label}={dup}")
         for key in element_keys:
             count = int(topo[key])
             if count > 0:
                 nonzero.append(f"{key}={count}")
         if dup > limit or any(int(topo[key]) > 0 for key in element_keys):
+            if split is None:
+                nonzero.append("no valid piece split [D443]")
             offenders.append(f"{mesh['name']} ({', '.join(nonzero)})")
+    note = ""
+    if inter_report:
+        items = sorted(inter_report.items(), key=lambda kv: -kv[1])
+        note = (f"; inter-piece crossings (report only [D443]): {sum(inter_report.values())} pairs on "
+                f"{len(items)} mesh(es) {[f'{n}={c}' for n, c in items[:5]]}")
+    if split_invalid:
+        note += f"; no valid piece split, raw count used: {split_invalid[:5]}"
+    data = {"inter_piece_self_intersections": inter_report, "piece_split_invalid": split_invalid,
+            "gated_count": gate_report}
     if offenders:
-        return _f("fail", "topology defects", f"{src}: {offenders[:5]}", expected, [8, 29], src)
+        return _f("fail", "topology defects", f"{src}: {offenders[:5]}{note}", expected, [8, 29], src, data=data)
     return _f("pass", "topology defects",
-              f"{src}: max {max_dup} duplicates/self-intersections, no isolated or zero-length elements",
-              expected, [8, 29], src)
+              f"{src}: max {max_dup} duplicates/intra-piece self-intersections, "
+              f"no isolated or zero-length elements{note}",
+              expected, [8, 29], src, data=data)
+
+
+_SPLIT_KEYS = ("intra_piece_self_intersections", "inter_piece_self_intersections",
+               "duplicates_and_intra_piece_self_intersections")
+
+
+def _piece_split(topo: dict) -> tuple[int, int] | None:
+    """(duplicates + intra-piece pairs, inter-piece pairs) from a readback topology dict [D443].
+
+    None when the split is missing or does not add up (non-int, bool, negative, NaN/inf, intra + inter
+    != self_intersections, gate != raw - inter): the caller then gates on the raw count.
+    """
+    vals = {}
+    for key in _SPLIT_KEYS + ("self_intersections", "duplicates_and_self_intersections"):
+        value = topo.get(key)
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            return None
+        vals[key] = value
+    intra, inter = vals["intra_piece_self_intersections"], vals["inter_piece_self_intersections"]
+    gate = vals["duplicates_and_intra_piece_self_intersections"]
+    if intra + inter != vals["self_intersections"] or gate != vals["duplicates_and_self_intersections"] - inter:
+        return None
+    return gate, inter
 
 
 def _scale_not_one(values) -> bool:
@@ -584,7 +635,9 @@ def _v002_findings(rb: dict, meshes: list[dict], src: str) -> list[Finding]:
             units = _f("pass" if ok else "fail", "system units", observed, expected_units, UNIT_PAGES, src)
     bad = [m for m in meshes if _v002_scale_bad(m)]
     expected_scale = "local and effective (inherited) scale 1 on every mesh (1:1)"
-    if bad:
+    if not meshes:
+        scale = _f("not_run", "scale 1:1", f"{src}: no meshes in readback", expected_scale, UNIT_PAGES, src)
+    elif bad:
         shown = ", ".join(_v002_scale_text(m) for m in bad[:5])
         scale = _f("fail", "scale 1:1", f"{src}: {shown}", expected_scale, UNIT_PAGES, src)
     else:
@@ -1889,8 +1942,9 @@ def scene_findings(rb: dict, kind: str, role: str, profile: dict, flora_schedule
 
     # V003: triangulated on export, triangle limits, no foreign objects (reg p.6-8, 28-29)
     not_tri = [m["name"] for m in meshes if set(m["polygon_degrees"]) != {"3"}]
-    out["V003"].append(_f("fail" if not_tri else "pass", "triangulated", f"{src}: {not_tri or 'all triangles'}",
-                          "triangulated on export", [7, 28], src))
+    tri_status = "not_run" if not meshes else "fail" if not_tri else "pass"
+    tri_detail = "no meshes in readback" if not meshes else not_tri or "all triangles"
+    out["V003"].append(_f(tri_status, "triangulated", f"{src}: {tri_detail}", "triangulated on export", [7, 28], src))
     if role != "light":
         observed, data = f"{src}: {tris}", None
         measured = threshold_n = margin = None
@@ -1946,8 +2000,9 @@ def scene_findings(rb: dict, kind: str, role: str, profile: dict, flora_schedule
     detail = ", ".join(f"{m['name']} rotation {[round(a, 3) for a in m['rotation_euler_deg']]} scale "
                        f"{[round(s, 4) for s in m['scale']]}" for m in meshes if m["name"] in bad[:5])
     origin = f" ({rb.get('fbx_application')} FBX, default import)" if max_fbx else ""
-    out["V004"].append(_f("fail" if bad else "pass", "applied transforms",
-                          f"{src}: {detail or 'rotation 0, scale 1'}{origin}",
+    transform_status = "not_run" if not meshes else "fail" if bad else "pass"
+    transform_detail = "no meshes in readback" if not meshes else f"{detail or 'rotation 0, scale 1'}{origin}"
+    out["V004"].append(_f(transform_status, "applied transforms", f"{src}: {transform_detail}",
                           "rotation 0, scale 1 after reset", [8, 29, 33], src))
     out["V004"].append(_topology_finding(meshes, profile, src))
     angle = SMOOTHING_ANGLE_DEG if smoothing_angle_deg is None else smoothing_angle_deg
