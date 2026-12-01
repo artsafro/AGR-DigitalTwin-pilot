@@ -163,6 +163,7 @@ def test_package_foreign_diffuse_never_shadows_local_diffuse(tmp_path, monkeypat
     assert report.exit_code == 1
     assert [(f.name, f.status, f.evidence) for f in st['V007'].findings] == [
         ('texture address', 'fail', foreign),
+        ('map set', 'fail', f'T_{foreign_address}: slot 1'),
     ]
     assert [(f.status, f.observed) for f in st['V008'].findings if f.name == 'UDIM sequence'] == [
         ('pass', 'slot 1: [1001]'),
