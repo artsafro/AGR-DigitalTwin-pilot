@@ -338,10 +338,10 @@ contexts:
     ru: "Построение UCX Main / Ground"
     area: docs/domain/areas/ucx.md
     owner: src/dt_ai/geometry/ucx_build.py
-    owner_ru: "tools/blender/ucx_build.py -> build_main; строитель СРЕDА, не измеритель ucx10_core"
+    owner_ru: "agr ucx (src/dt_ai/geometry/ucx_command.py) запускает tools/blender/ucx_build.py → build (D329/D330). Только Main: по умолчанию section-boxes из tools/methods/ucx/ucx_variants.py (D440), посадка на основную стену и кровлю через src/dt_ai/geometry/ucx_seat.py (D441; seat=none отключает); kernel-boxes выбирают явно для строгого бюджета. Ground → build_ground. Зазоры и V010 — после чтения FBX, не работа построителя."
     functions:
-      - name: build_main
-        contract: "меш Main и параметры -> выпуклые куски UCX, отчёт включения и отклонений"
+      - name: build
+        contract: "цель Main или Ground, вершины, треугольники и параметры → куски UCX и диагностический отчёт"
   - id: psu-ucx-build
     no_stage: "Historical site-specific UCX construction; no NPM route stage"
     ru: "ПСУ275: второй построитель UCX"
@@ -423,7 +423,7 @@ contexts:
       - at: "tools/materials/npm_atlas_udim.py:785"
         match: "def main("
         issue: "#1141"
-        ru: "job-specific инструмент UV / атласа; подсказка agr unwrap-atlas в src/dt_ai/cli/agr.py:30, не исполняемый алиас"
+        ru: "job-specific инструмент UV / атласа; подсказка agr unwrap-atlas в src/dt_ai/cli/agr.py:36, не исполняемый алиас"
         # Keep live-bypass: the documented UV/atlas candidate still bypasses atlas_core; no migration here.
         status: live-bypass
         step: "#1380"

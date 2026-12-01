@@ -340,6 +340,7 @@
 /jobs/TEC26-OKS/AC04/materials.json
 /jobs/TEC26-OKS/AC04/verification.json
 /jobs/TEC26-OKS/AC09/DRIVE-SHA256SUMS.txt
+/jobs/TEC26-OKS/AC09/FACADE_MASK_OBSERVE.md
 /jobs/TEC26-OKS/AC09/MATERIALS.md
 /jobs/TEC26-OKS/AC09/build-v001/Sakv_1_VPM_master.blend.build.json
 /jobs/TEC26-OKS/AC09/build-v001/compare.json
@@ -348,6 +349,9 @@
 /jobs/TEC26-OKS/AC09/build-v001/qa_master.json
 /jobs/TEC26-OKS/AC09/build-v001/source-readback.json
 /jobs/TEC26-OKS/AC09/drawing-text.json
+/jobs/TEC26-OKS/AC09/facade_mask_models.json
+/jobs/TEC26-OKS/AC09/facade_mask_reference.json
+/jobs/TEC26-OKS/AC09/facade_mask_runtime.txt
 /jobs/TEC26-OKS/AC09/materials.json
 /jobs/TEC26-OKS/AC09/max-dump-009.json
 /jobs/TEC26-OKS/AC09/scene-census.json
@@ -520,6 +524,7 @@
 /docs/experiments/vlm-6view-checklist/input-SHA256SUMS.txt
 /docs/experiments/vlm-6view-checklist/run-v001.results.json
 /docs/experiments/vlm-6view-checklist/run-v002.results.json
+/docs/experiments/vlm-judge-2143.md
 /docs/library/flora-review-1411.json
 /docs/library/flora-review-1411.md
 /docs/methods/building-body/RESULTS.md
@@ -673,6 +678,10 @@
 /docs/research/autoresearch-view-face-transfer/fixture.json
 /docs/research/autoresearch-view-face-transfer/receipt.json
 /docs/research/autoresearch-view-face-transfer/run.py
+/docs/research/autoresearch-view-face-veto.md
+/docs/research/autoresearch-view-face-veto/receipt.json
+/docs/research/autoresearch-view-face-veto/result.md
+/docs/research/autoresearch-view-face-veto/run.py
 /docs/research/autoresearch-view-face-wall.md
 /docs/research/autoresearch-view-face-wall/rays_wall.py
 /docs/research/autoresearch-view-face-wall/receipt.json
@@ -740,6 +749,7 @@
 /docs/research/self-queue-duplicates-ready-for-agent-issues.md
 /docs/research/sintez-parity-harness.md
 /docs/research/source-finish-area-numeric-domain.md
+/docs/research/speckle-instances-2142.md
 /docs/research/strict-reader-semantic-boundaries.md
 /docs/research/suite-slot-starvation-mechanism.md
 /docs/research/tow02-weld-rerun.log

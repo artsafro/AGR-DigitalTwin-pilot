@@ -34,24 +34,24 @@ contexts:
     ru: "Связь с DCC (Blender / 3ds Max / AGR Tools)"
     area: docs/agents/CAPABILITIES.md
     owner: src/dt_ai/core/blender_runner.py
-    isolated_ru: "выбор DCC агентом (D293), без инструментальной передачи данных в другие контексты; связь dcc → heights снята в #1915"
-    owner_ru: "агент выбирает DCC (D293); agr inspect читает манифест, инвентарь inspect_ground_dxf.py помогает сверить легенду, но не подтверждает сверку"
+    isolated_ru: "на этой карте не показана передача артефактов через узел DCC (связь dcc → heights снята в #1915); это не отсутствие вызовов Blender"
+    owner_ru: "агент выбирает DCC (D293); общий run_blender вызывают сценовая проверка (twinqa.scene), UCX (ucx_command) и расстановка (placement/site.py читает facts.json). Methods (build_variant.py) использует только blender_command для команды запуска и сам вызывает subprocess.run. agr inspect читает манифест, инвентарь inspect_ground_dxf.py помогает сверить легенду, но не подтверждает сверку."
     functions:
       - name: blender_executable
         contract: "--blender > DT_BLENDER (CLI dt qa / agr) > TWINQA_BLENDER (blender_runner) > установка 5.1.2; путь к Blender"
       - name: run_blender
-        contract: "скрипт, аргументы, ожидаемые выходы, таймаут -> свежий JSON; старый ответ — ошибка"
+        contract: "скрипт, аргументы, объявленные выходы, таймаут -> проверяет на свежесть только объявленные выходы; JSON читается, если объявлен, без гарантий для остальных файлов"
   - id: heights
     grid: "1/1"
     ru: "Проверка нулевой отметки и высот (граница и ноль — из проекта)"
     area: docs/domain/areas/ground-surface.md
     owner: src/dt_ai/core/heights.py
-    owner_ru: "граница участка и ноль проекта приходят из проекта или уточняются агентом (D293) отдельно от этого модуля; agr zero / dt ground zero (tools/ground/project_zero.py) лишь проверяет OBJ по заданному нулю и рельефу через export_z_check, не определяет ноль и не извлекает границу"
+    owner_ru: "граница участка и ноль проекта приходят из проекта или уточняются агентом (D293) отдельно от этого модуля; agr zero / dt ground zero (tools/ground/project_zero.py) лишь проверяет OBJ по заданному нулю и рельефу через export_z_check, не определяет ноль и не извлекает границу. Вершина вне TIN — отказ по входу: stderr и выход 2 без JSON; измеренный fail — JSON и выход 1. Отдельно agr ground site / dt ground site при измеренном сбое геометрии сохраняет диагностический OBJ и отчёты (geometry_status: fail) и возвращает 1; наличие папки не означает успешную сборку или сдачу."
     functions:
       - name: height_values
         contract: "ноль проекта, м; Z нуля в FBX, м; верх модели, м -> высоты App.3 с округлением только в конце"
       - name: export_z_check
-        contract: "ноль проекта, Z нуля в FBX, вершины верха Ground (XY, Z, уровень), рельеф в XY -> pass / fail по каждой вершине (agr zero, #1406)"
+        contract: "ноль проекта, Z нуля в FBX, вершины верха Ground из OBJ (XY, Z, уровень), рельеф в XY -> один вердикт pass / fail и сводка по проверенным вершинам (checked_vertices, residual_m и др.; #1406)"
   - id: ground
     grid: "2/1"
     ru: "Поверхность Ground: плоские UV → проекция → UDIM поверхности и UV юбки"
@@ -77,7 +77,7 @@ contexts:
     area: docs/domain/areas/uv-atlas.md
     owner: adapters/max/agr_tools/atlas_core.py
     isolated_ru: "цель D293 не подключена: передачи поверхности Ground в атлас НПМ нет (agr vpm-to-npm не конвертирует Ground, ground_site назначает UV сам)"
-    owner_ru: "цель D293: та же поверхность, НПМ на атласе вместо UDIM; agr vpm-to-npm не конвертирует Ground, ground_site назначает UV отдельно"
+    owner_ru: "цель D293: та же поверхность, НПМ на атласе вместо UDIM; agr vpm-to-npm не конвертирует Ground, ground_site назначает UV отдельно. Max atlas_core.pack повторяет алгоритм npm_atlas_udim.py в заявленной области: плоский Kd и изображения map_Kd в памяти (альфа diffuse, dissolve, отдельная плоскость opacity). Job-specific скрипт строит раскладку самостоятельно, без вызова atlas_core; это не доказывает эквивалентность или общий маршрут экспорта Ground НПМ."
     functions:
       - name: pack
         contract: "вершины, UV, грани, материалы, режим, размер, отступ -> новые UV, тайлы UDIM, ячейки"
@@ -87,7 +87,7 @@ contexts:
       - at: "tools/materials/npm_atlas_udim.py:785"
         match: "def main("
         issue: "#1141"
-        ru: "job-specific инструмент UV / атласа (обход atlas_core до #1141); подсказка agr unwrap-atlas в src/dt_ai/cli/agr.py:30, не исполняемый алиас"
+        ru: "job-specific инструмент UV / атласа с собственной раскладкой (зарегистрированный обход atlas_core, #1141); подсказка agr unwrap-atlas в src/dt_ai/cli/agr.py:36, не исполняемый алиас"
         status: live-bypass
         step: "#1380"
   - id: validation
@@ -151,21 +151,23 @@ contexts:
   - id: ucx
     grid: "3/3"
     ru: "Коллизии UCX рельефа (только ВПМ)"
-    area: docs/domain/areas/ucx.md
+    ref: vpm-oks-contexts.yaml#ucx
+    # duplicate_guard reads the raw map for local registry rows; rendering resolves the owner from ref.
     owner: adapters/max/agr_tools/ucx10_core.py
     isolated_ru: "agr ucx принимает FBX / Blend, но передатчик на этом маршруте не зафиксирован: OBJ сборщика не подключён, вход из helper поверхности не проверен"
-    owner_ru: "agr ucx: FBX / Blend → FBX (#1404); OBJ сборщика напрямую не подключён. Строит src/dt_ai/geometry/ucx_build.py, зазоры — здесь (D330)."
-    functions:
-      - name: piece
-        contract: "вершины, треугольники -> выпуклый кусок с нормалями и рёбрами"
-      - name: plan
-        contract: "куски, опции -> зазор каждой соседней пары каждого семейства UCX"
+    # Override the source map's ledger: Vatutino stays local; KPP1 and PSU275 stay in VPM OKS.
     duplicates:
       - at: "jobs/VATUTINO-SITE/assemble_delivery.py:25"
         match: "GROUND_UCX"
         issue: "#1383"
         ru: "UCX Ground v014 / v015 — выходы ucx_build для сданного Ватутино; agr ucx повторяет v014 (#1404)"
         status: historical
+  - id: ucx-build
+    grid: "3/5"
+    ref: contexts.yaml#ucx-build
+    ru: "Построение UCX Ground"
+    no_stage: "Construction is part of the UCX stage, not a separate stage"
+    isolated_ru: "построитель вызывается внутри agr ucx с целью Ground; прямой передачи OBJ сборщика нет"
   - id: ground-export
     grid: "2/3"
     ru: "Helper экспорта поверхности Ground (отдельно от сводного экспорта участка и ZIP)"

@@ -6,7 +6,8 @@ Pattern: n/a | new-case: read-only Blender FBX -> npz triangle dump for a CPytho
         --python tools/blender/ucx_mesh_dump.py -- <in.fbx> <meta.json> <meshes.npz>
 
 Program: Blender, headless (why: the FBX importer; the report itself runs in CPython with numpy). Read-only on the
-FBX; writes only the two given outputs. Import as `tools/blender/fbx_readback.py` (bake_space_transform=True).
+FBX; writes only the two given outputs. Imports with bake_space_transform=True, matching the baked probe in
+`tools/blender/fbx_readback.py`, not its ordinary import.
 meta.json: {ok, model_meshes, ucx: [names], model_triangles}; meshes.npz: model_verts, model_tris, ucx_verts,
 ucx_tris, ucx_vert_offsets, ucx_tri_offsets (CSR by UCX object, in meta order).
 """

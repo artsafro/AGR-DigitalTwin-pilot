@@ -594,3 +594,64 @@ def test_2155_report_newer_than_base_and_base_resolution(trainer_report):
                 {"baseRefName": "main", "baseRefOid": "0" * 40}, {"baseRefName": "main", "baseRefOid": "HEAD"}):
         assert no_receipt(pr=pr(body=BODY, **bad)), bad
     assert path.read_text(encoding="utf-8") == json.dumps(report)  # the check never rewrites the report
+
+
+@pytest.mark.parametrize("line", [
+    "- Trainer A/B: `evidence/run 1/ab.json`",
+    f"| {BUG_LABEL}: {NODE_ID} |",
+])
+def test_2071_receipt_line_in_list_or_table_still_exempts(line, trainer_report):
+    path, report = trainer_report
+    path.write_text(json.dumps(report), encoding="utf-8")
+    r = run(pr(body=TRACE + line + "\n"))
+    assert (r["bucket"], r["rule"]) == ("auto", "small_pr")
+
+
+def test_2088_mixed_receipts_do_not_mask_valid_evidence_or_leak_to_next_pr(trainer_report):
+    path, report = trainer_report
+    path.write_text(json.dumps(report), encoding="utf-8")
+    invalid = "Trainer A/B: **(PENDING)**"
+    valid = "Trainer A/B: `evidence/run 1/ab.json`"
+    for first, second in ((invalid, valid), (valid, invalid), (invalid, invalid)):
+        body = f"{TRACE}{first}\n{second}\n"
+        assert mp._receipt_lines([TRAINER_LABEL], body, files=["tools/x.py"], pr=pr()) == (
+            [valid] if valid in (first, second) else []
+        )
+        if valid in (first, second):
+            assert run(pr(body=body))["rule"] == "small_pr"
+        else:
+            assert_unmeasured(body)
+
+
+@pytest.mark.parametrize("label", ["tRaInEr A/B", BUG_LABEL])
+@pytest.mark.parametrize("wrapper", ["{}", "`{}`", "( {} )", "[{}]", "*{}*", "_{}_", '"{}"', "** ( `{} ` ) **"])
+@pytest.mark.parametrize("value", ["n/a", "–", "TBD (awaiting run)", "pending_report.json"])
+def test_2088_receipt_wrapper_matrix(label, wrapper, value):
+    assert_unmeasured(TRACE + f"| **{label}:**\t {wrapper.format(value)}  |")
+
+
+@pytest.mark.parametrize(("label", "value"), [("tRaInEr A/B", "evidence/run 1/ab.json"), (BUG_LABEL, NODE_ID)])
+@pytest.mark.parametrize("wrapper", ["{}", "`{}`"])
+def test_2088_bound_receipt_controls(label, value, wrapper, trainer_report):
+    path, report = trainer_report
+    path.write_text(json.dumps(report), encoding="utf-8")
+    line = f"| **{label}:**\t {wrapper.format(value)}  |"
+    r = run(pr(body=TRACE + line))
+    assert (r["bucket"], r["rule"], r["would_merge"]) == ("auto", "small_pr", True)
+
+
+def test_2155_mixed_decorated_receipts_require_allowlist_and_binding(trainer_report):
+    path, report = trainer_report
+    write(path, report)
+    unrelated = path.with_name("unrelated") / "ab.json"
+    unrelated.parent.mkdir()
+    write(unrelated, {**report, "edit": {**report["edit"], "files": ["tools/y.py"]}})
+    placeholder_line = "Trainer A/B: **(PENDING)**"
+    unrelated_line = "- Trainer A/B: `evidence/run 1/unrelated/ab.json`"
+    valid_line = "| **Trainer A/B:** `evidence/run 1/ab.json` |"
+
+    assert_unmeasured(f"{TRACE}{placeholder_line}\n{unrelated_line}\n")
+    for lines in ((placeholder_line, unrelated_line, valid_line), (valid_line, unrelated_line, placeholder_line)):
+        verdict = run(pr(body=TRACE + "\n".join(lines)))
+        assert (verdict["bucket"], verdict["rule"]) == ("auto", "small_pr")
+    assert_unmeasured(f"{TRACE}{unrelated_line}\n{placeholder_line}\n")

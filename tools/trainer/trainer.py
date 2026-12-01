@@ -5,7 +5,7 @@ Pattern: n/a | new-case: trainer v0 - practice-run recorder and step scorer over
     uv run agr trainer check                      # etalons.json is well-formed (exit 0 / 2)
     uv run agr trainer run ETALON --lane codex --out NEW_DIR [--timeout-s 1800] [--dry-run] [--proxy]
     uv run agr trainer metrics RUN_DIR [--score SCORE.json] [--usd-per-mtok IN OUT]   # [#2066] per-run metrics
-    uv run agr trainer score ETALON --built FILE.fbx|DIR --out NEW.json [--png NEW.png] [--vlm] [--date D]
+    uv run agr trainer score ETALON --built FILE.fbx|DIR --out NEW.json [--png NEW.png] [--vlm --builder MODEL] [--date D]
     uv run agr trainer calibrate --out NEW_DIR    # accepted vs rejected of every scorable etalon
     uv run agr trainer ledger [--add SCORE.json --lane L --run RUN_DIR]   # headline: share passed first try
     uv run agr trainer ab ETALON --ab OLD_DIR NEW_DIR --scope INVARIANT|DOMAIN --out NEW_DIR   # [D415] A/B probe
@@ -245,11 +245,15 @@ def practice_tree(root, head, dst, e):
     if dst.exists():
         raise TrainerError(f"{dst} exists; a practice tree is a NEW folder")
     dst.mkdir(parents=True)
-    p = subprocess.Popen(["git", "-C", str(root), "archive", "--format=tar", head], stdout=subprocess.PIPE)
-    with tarfile.open(fileobj=p.stdout, mode="r|") as tar:
-        tar.extractall(dst, filter="data")
-    if p.wait() != 0:
-        raise TrainerError(f"git archive {head} failed in {root}")
+    with subprocess.Popen(["git", "-C", str(root), "archive", "--format=tar", head], stdout=subprocess.PIPE) as p:
+        assert p.stdout is not None
+        with tarfile.open(fileobj=p.stdout, mode="r|") as tar:
+            tar.extractall(dst, filter="data")
+        # Tar stops at its end marker, which can leave Git blocked writing the padded tail to the pipe.
+        while p.stdout.read(64 * 1024):
+            pass
+        if p.wait() != 0:
+            raise TrainerError(f"git archive {head} failed in {root}")
     scrubbed = scrub_worktree(dst, e)
     env = {**os.environ, "GIT_AUTHOR_NAME": "trainer", "GIT_AUTHOR_EMAIL": "trainer@local",
            "GIT_COMMITTER_NAME": "trainer", "GIT_COMMITTER_EMAIL": "trainer@local"}
@@ -262,12 +266,44 @@ def practice_tree(root, head, dst, e):
     return scrubbed
 
 
+def prepare_practice_python(wt):
+    """Install the archived builder's locked runtime before the agent enters its sandbox."""
+    wt = Path(wt).resolve()
+    if not (wt / "uv.lock").is_file():
+        raise TrainerError("locked builder runtime requires uv.lock")
+    venv = wt / ".venv"
+    if venv.exists() or venv.is_symlink():
+        raise TrainerError(f"builder runtime requires a new environment: {venv}")
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("UV_")
+           and k.upper() not in {"VIRTUAL_ENV", "CONDA_PREFIX", "PYTHONHOME", "PYTHONPATH"}}
+    env["UV_PROJECT_ENVIRONMENT"] = str(venv)
+    try:
+        base_python = getattr(sys, "_base_executable", sys.executable)
+        result = subprocess.run(["uv", "sync", "--locked", "--no-dev", "--python", base_python],
+                                cwd=wt, env=env, capture_output=True, encoding="utf-8", errors="replace",
+                                timeout=180)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise TrainerError(f"locked builder runtime setup failed: {exc}") from exc
+    if result.returncode:
+        raise TrainerError(f"locked builder runtime setup failed (exit {result.returncode}): {result.stderr.strip()}")
+    python = venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    if not python.is_file():
+        raise TrainerError(f"locked builder runtime missing interpreter: {python}")
+    return python
+
+
 def task_text(e, inputs_dir, out_dir, proxy=None):
     """The only prompt a practice agent receives. proxy = RUN/proxy dir when the User Proxy [#2066] answers."""
-    lines = [e["task"].strip(), "", f"Inputs (copies of the customer sources, read-only): {inputs_dir}"]
+    input_label = "verified source copies" if e.get("prepare_python") else "copies of the customer sources"
+    lines = [e["task"].strip(), "", f"Inputs ({input_label}, read-only): {inputs_dir}"]
     lines += [f"- {Path(s['path']).name}  sha256 {s['sha256']}" for s in e["sources"]]
     lines += ["", f"Write every result into {out_dir} (new files only).",
               f"Deliverable: {e.get('deliverable', 'one FBX of the result')} in that folder."]
+    if e.get("prepare_python"):
+        python = ".venv/Scripts/python.exe" if os.name == "nt" else ".venv/bin/python"
+        lines += [f"Builder Python is already installed from uv.lock: use `./{python}` from this checkout.",
+                  f"For AGR CLI commands use `./{python} -I -m dt_ai.cli.agr` instead of `uv run agr`.",
+                  "Do not install dependencies inside the session or fall back to system Python."]
     if proxy is None:
         lines += ["Follow AGENTS.md and docs/agents/SKELETONS.md. You run headless: nobody answers questions; when a",
                   "decision only the user can make blocks you, write the question into QUESTIONS.md in the output",
@@ -717,6 +753,90 @@ def _run_windows_codex(cmd, *, input, stdout, stderr, timeout, env):
                 raise
 
 
+def practice_temp_env(run_dir):
+    """Create this run's scratch and return its child-only environment overrides."""
+    from dt_ai.core.blender_runner import PRACTICE_TMP_ENV
+
+    scratch = Path(run_dir).resolve() / "tmp"
+    scratch.mkdir()
+    return dict.fromkeys(("TMP", "TEMP", "TMPDIR", PRACTICE_TMP_ENV), str(scratch))
+
+
+def leftover_temp_paths(run_dir):
+    """Report managed scratch entries without following links or inspecting their contents."""
+    from dt_ai.core.blender_runner import SCRATCH_PREFIX
+
+    root = Path(run_dir)
+    return sorted(p.relative_to(root).as_posix() for p in (root / "tmp").glob(SCRATCH_PREFIX + "*"))
+
+
+WRITE_PROBE = ".trainer-write-probe"
+PROBE_TOKEN = "TRAINER-WRITE-PROBE-OK"
+_PROBE_CODE = ("import pathlib,sys; p=pathlib.Path(sys.argv[1])/sys.argv[2]; p.write_text(sys.argv[3]); "
+               "ok=p.read_text()==sys.argv[3]; p.unlink(); print(sys.argv[3] if ok and not p.exists() else 'MISMATCH')")
+
+
+def local_write_probe(built):
+    """Write, read back and delete the probe file in `built` from this process (unsandboxed lanes)."""
+    p = Path(built) / WRITE_PROBE
+    p.write_text(PROBE_TOKEN, encoding="utf-8")
+    ok = p.read_text(encoding="utf-8") == PROBE_TOKEN
+    p.unlink()
+    return ok and not p.exists(), f"{PROBE_TOKEN} {p}"
+
+
+def codex_sandbox_write_probe(run_dir, codex_exe, env, sandbox="unelevated", timeout=120):
+    """Probe through the actual launcher: `codex sandbox` with the run folder as the writable workspace root.
+
+    No model is involved. Success needs exit 0 AND the token on stdout; anything else is a failure.
+    """
+    root = Path(run_dir).resolve()
+
+    def probe(built):
+        cmd = [str(codex_exe), "sandbox", "-P", ":workspace", "-c", f'windows.sandbox="{sandbox}"', "-C", str(root),
+               "--", sys.executable, "-I", "-c", _PROBE_CODE, str(Path(built).resolve()), WRITE_PROBE, PROBE_TOKEN]
+        r = subprocess.run(cmd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           timeout=timeout, stdin=subprocess.DEVNULL)
+        ok = r.returncode == 0 and PROBE_TOKEN in (r.stdout or "").split()
+        return ok, f"rc={r.returncode} stdout={(r.stdout or '').strip()[-200:]!r} stderr={(r.stderr or '').strip()[-400:]!r}"
+    return probe
+
+
+def sandbox_write_preflight(run_dir, probe):
+    """Before the agent starts: the launcher must be able to write+delete a file in <run>/built.
+
+    On failure the (still empty) built folder is recreated once and probed again; a second failure is the
+    stop `tool_broken: sandbox_write`. Probe errors count as failures; a probe that claims success but leaves
+    its file behind fails. Foreign content in built is never deleted (no recreate then).
+    """
+    built = Path(run_dir).resolve() / "built"
+    if not built.is_dir():
+        raise TrainerError(f"pre-flight needs a fresh built folder: {built}")
+    attempts, recreated = [], False
+    for i in range(2):
+        try:
+            ok, detail = probe(built)
+            ok, detail = ok is True, str(detail)
+        except (OSError, subprocess.SubprocessError) as error:
+            ok, detail = False, f"{type(error).__name__}: {error}"
+        left = built / WRITE_PROBE
+        if left.exists():
+            ok, detail = False, f"{detail}; probe file left behind"
+            left.unlink()
+        attempts.append({"ok": ok, "detail": detail})
+        if ok:
+            return {"status": "pass", "attempts": attempts, "recreated": recreated}
+        if i == 0:
+            if any(built.iterdir()):
+                attempts[-1]["detail"] += "; built is not empty, not recreated"
+                break
+            built.rmdir()
+            built.mkdir()
+            recreated = True
+    return {"status": "fail", "stop": "tool_broken", "reason": "sandbox_write", "attempts": attempts,
+            "recreated": recreated}
+
+
 def cmd_run(a, bank):
     e = etalon(bank, a.etalon)
     if not e["practice_ready"]:
@@ -749,9 +869,20 @@ def cmd_run(a, bank):
     # archive -> scrub -> git init + one commit: no shared index/history/refs with ROOT, no origin
     scrubbed = practice_tree(ROOT, head, wt, e)
     overlay = apply_overlay(wt, a.overlay, e) if getattr(a, "overlay", None) else None
+    if e.get("prepare_python"):
+        prepare_practice_python(wt)
     if use_proxy:
         install_proxy(out, e)
     (out / "prompt.txt").write_text(text, encoding="utf-8")
+    temp_env = practice_temp_env(out)
+    preflight = sandbox_write_preflight(out, getattr(a, "write_probe", None) or local_write_probe)
+    if preflight["status"] != "pass":
+        rec = {"schema": "trainer-run/1", "etalon": e["id"], "lane": a.lane, "model": LANES[a.lane]["model"],
+               "origin_main": head, "proxy": use_proxy, "exit": None, "stop": "tool_broken: sandbox_write",
+               "preflight": preflight}
+        (out / "run.json").write_text(json.dumps(rec, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(json.dumps({k: rec[k] for k in ("etalon", "exit", "stop")}))
+        return 1
     cmd = ["codex", "exec", "--ephemeral", "--ignore-user-config", "--disable", "memories", "-m",
            LANES[a.lane]["model"], "-c", "model_reasoning_effort=high", "--dangerously-bypass-approvals-and-sandbox",
            "--skip-git-repo-check", "-C", str(wt), "--add-dir", str(out), "--json", "-o", str(out / "last.txt"),
@@ -768,7 +899,7 @@ def cmd_run(a, bank):
         if auth.is_file():
             # Preserve file-backed login, not user config, skills or session data. Keep it out of the run evidence.
             shutil.copyfile(auth, codex_home / "auth.json")
-        env = {**os.environ, "HOME": str(home), "USERPROFILE": str(home), "CODEX_HOME": str(codex_home)}
+        env = {**os.environ, **temp_env, "HOME": str(home), "USERPROFILE": str(home), "CODEX_HOME": str(codex_home)}
         with (out / "events.jsonl").open("w", encoding="utf-8") as ev, \
                 (out / "stderr.txt").open("w", encoding="utf-8") as er:
             try:
@@ -799,6 +930,7 @@ def cmd_run(a, bank):
            "questions": questions, "stages_used": used, "stages_bypassed": bypassed,
            "new_code_lines_outside_hooks": code, "new_code_files": code_files,
            "built_files": sorted(p.name for p in built.iterdir()), "hidden_repo_paths": e.get("hidden_repo_paths", []),
+           "leftover_temp_paths": leftover_temp_paths(out), "preflight": preflight,
            "scrubbed_files": scrubbed,
            "harness_variant": None if overlay is None else {"dir": str(a.overlay).replace("\\", "/"), "files": overlay},
            "last_message": (out / "last.txt").read_text(encoding="utf-8", errors="replace")[-2000:]
@@ -1006,7 +1138,7 @@ def pick_built(built, e):
     return (fbx[0] if fbx else None), (zips[0] if zips else None)
 
 
-def score(e, built, out_dir, vlm=False, allow_key=False):
+def score(e, built, out_dir, vlm=False, allow_key=False, builder=None):
     """-> report dict. out_dir is a NEW work folder. allow_key only for calibration (accepted scored vs itself)."""
     work = Path(out_dir)
     work.mkdir(parents=True, exist_ok=False)
@@ -1040,7 +1172,7 @@ def score(e, built, out_dir, vlm=False, allow_key=False):
         steps["form_v2"] = form_v2_step(e, fbx, work)
         if e.get("target") == "ucx":
             steps["ucx"] = ucx_step(brb, krb)
-        steps["vlm"] = vlm_step(e, fbx, key, work) if vlm else step("not_run", reason="pass --vlm (2 judge calls)")
+        steps["vlm"] = vlm_step(e, fbx, key, work, builder) if vlm else step("not_run", reason="pass --vlm (2 judge calls)")
     if e.get("target") != "ucx":  # [#2066] kept out of the share so earlier scores stay comparable
         steps["ucx"] = step("not_applicable", reason="etalon target is not ucx")
     if e.get("target") == "package":
@@ -1112,9 +1244,15 @@ def form_v2_step(e, fbx, work, detect=None):
     return form_v2_verdict(det, pid)
 
 
-def vlm_step(e, fbx, key, work):
+def vlm_step(e, fbx, key, work, builder=None):
     sys.path.insert(0, str(ROOT / "tools/qa/form_check"))
     import judge  # noqa: E402  (form check pair judge, both orders)
+    # [#2143] the key render is the reference; the judge is a different model family than the builder
+    try:
+        jname = "codex" if judge.model_family(builder or "") == "anthropic" else "claude"
+        judge.check_independent(jname, builder)
+    except judge.JudgeError as exc:
+        return step("error", reason=f"pass --builder MODEL (judge must differ from the builder): {exc}")
     pngs = {}
     for name, f in (("built", fbx), ("key", key)):
         d = work / f"render_{name}"
@@ -1126,12 +1264,13 @@ def vlm_step(e, fbx, key, work):
         if not (d / "V1.png").exists():
             return step("error", reason=f"render failed for {name}")
         pngs[name] = str(d / "V1.png")
-    jl = judge.jobs([{"id": e["id"], "a_png": pngs["built"], "b_png": pngs["key"]}], judges=("claude",),
+    jl = judge.jobs([{"id": e["id"], "a_png": pngs["built"], "b_png": pngs["key"]}], judges=(jname,),
                     questions=("equivalence",))
     agg = judge.aggregate(judge.run(jl, work / "vlm_calls", work / "vlm_scratch", workers=2))
-    cell = agg.get(e["id"], {}).get("claude", {}).get("equivalence")
+    cell = agg.get(e["id"], {}).get(jname, {}).get("equivalence")
     status = "pass" if cell == "Same" else ("fail" if cell == "Different" else "not_measured")
-    return step(status, judge="claude", orders="AB+BA", cell=cell, built_png=pngs["built"], key_png=pngs["key"])
+    return step(status, judge=jname, builder=builder, orders="AB+BA", cell=cell, built_png=pngs["built"],
+                key_png=pngs["key"])
 
 
 def package_step(e, zip_, work):
@@ -1263,6 +1402,7 @@ def main(argv=None):
     s.add_argument("--out", required=True, help="NEW report JSON; its work folder is OUT minus .json")
     s.add_argument("--png")
     s.add_argument("--vlm", action="store_true")
+    s.add_argument("--builder", help="[#2143] model that built --built; the --vlm judge is another model family")
     c = sub.add_parser("calibrate")
     c.add_argument("--out", required=True)
     lg = sub.add_parser("ledger")
@@ -1310,7 +1450,7 @@ def main(argv=None):
                                                                                 for x in e["sources"])}
             if out in ins or (a.png and Path(a.png).resolve() in ins | {out}):
                 raise TrainerError("an output path aliases an input")
-            rep = score(e, a.built, out.with_suffix(""), vlm=a.vlm)
+            rep = score(e, a.built, out.with_suffix(""), vlm=a.vlm, builder=a.builder)
             out.write_text(json.dumps(rep, ensure_ascii=False, indent=1), encoding="utf-8")
             if a.png:
                 v = rep["steps"]["vlm"]

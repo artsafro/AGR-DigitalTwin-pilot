@@ -2,21 +2,22 @@
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e1e1e"/></marker></defs>
 <rect x="10" y="-30" width="2380" height="3320" fill="#ffffff"/>
 <rect x="955.0" y="110" width="470" height="370.0" rx="8" fill="#ffec99" stroke="#1e1e1e"/>
-<rect x="40.0" y="540.0" width="470" height="212.5" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
-<rect x="650.0" y="540.0" width="470" height="265.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
+<rect x="40.0" y="540.0" width="470" height="335.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
+<rect x="650.0" y="540.0" width="470" height="387.5" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
 <rect x="1260.0" y="540.0" width="470" height="615.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
-<rect x="1870.0" y="540.0" width="470" height="177.5" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
-<rect x="1870.0" y="731.5" width="470" height="35.0" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
+<rect x="1870.0" y="540.0" width="470" height="282.5" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
+<rect x="1870.0" y="836.5" width="470" height="35.0" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
 <rect x="1260.0" y="1215.0" width="470" height="247.5" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
 <rect x="650.0" y="1215.0" width="470" height="475.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
-<rect x="1870.0" y="1750.0" width="470" height="195.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
-<rect x="1870.0" y="1959.0" width="470" height="35.0" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
+<rect x="1870.0" y="1750.0" width="470" height="370.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
+<rect x="1870.0" y="2134.0" width="470" height="35.0" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
 <rect x="1260.0" y="1750.0" width="470" height="457.5" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
 <rect x="1870.0" y="2267.5" width="470" height="195.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
 <rect x="1870.0" y="2476.5" width="470" height="35.0" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
 <rect x="1260.0" y="2267.5" width="470" height="317.5" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
 <rect x="1260.0" y="2645.0" width="470" height="615.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
-<polyline points="1120.0,672.5 1240.0,672.5 1240.0,520.0 1750.0,520.0 1750.0,847.5 1730.0,847.5" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
+<rect x="1870.0" y="2645.0" width="470" height="265.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
+<polyline points="1120.0,733.75 1240.0,733.75 1240.0,520.0 1750.0,520.0 1750.0,847.5 1730.0,847.5" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
 <polyline points="1425.0,295.0 1445.0,295.0 1445.0,520.0 1750.0,520.0 1750.0,847.5 1730.0,847.5" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
 <polyline points="1425.0,295.0 1445.0,295.0 1445.0,520.0 1750.0,520.0 1750.0,1978.75 1730.0,1978.75" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
 <polyline points="1730.0,1978.75 1750.0,1978.75 1750.0,2426.25 1730.0,2426.25" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
@@ -54,15 +55,22 @@
 <text x="48.0" y="550.0" font-size="14" text-anchor="start" fill="#1e1e1e">
 <tspan x="48.0" dy="14">Связь с DCC (Blender / 3ds Max / AGR Tools)</tspan>
 <tspan x="48.0" dy="17.5">Владелец: src/dt_ai/core/blender_runner.py</tspan>
-<tspan x="48.0" dy="17.5">агент выбирает DCC (D293); agr inspect читает манифест,</tspan>
-<tspan x="48.0" dy="17.5">инвентарь inspect_ground_dxf.py помогает сверить легенду,</tspan>
-<tspan x="48.0" dy="17.5">но не подтверждает сверку</tspan>
+<tspan x="48.0" dy="17.5">агент выбирает DCC (D293); общий run_blender вызывают</tspan>
+<tspan x="48.0" dy="17.5">сценовая проверка (twinqa.scene), UCX (ucx_command) и</tspan>
+<tspan x="48.0" dy="17.5">расстановка (placement/site.py читает facts.json).</tspan>
+<tspan x="48.0" dy="17.5">Methods (build_variant.py) использует только</tspan>
+<tspan x="48.0" dy="17.5">blender_command для команды запуска и сам вызывает</tspan>
+<tspan x="48.0" dy="17.5">subprocess.run. agr inspect читает манифест, инвентарь</tspan>
+<tspan x="48.0" dy="17.5">inspect_ground_dxf.py помогает сверить легенду, но не</tspan>
+<tspan x="48.0" dy="17.5">подтверждает сверку.</tspan>
 <tspan x="48.0" dy="17.5"></tspan>
 <tspan x="48.0" dy="17.5">blender_executable: --blender &gt; DT_BLENDER (CLI dt qa /</tspan>
 <tspan x="48.0" dy="17.5">agr) &gt; TWINQA_BLENDER (blender_runner) &gt; установка 5.1.2;</tspan>
 <tspan x="48.0" dy="17.5">путь к Blender</tspan>
-<tspan x="48.0" dy="17.5">run_blender: скрипт, аргументы, ожидаемые выходы, таймаут</tspan>
-<tspan x="48.0" dy="17.5">-&gt; свежий JSON; старый ответ — ошибка</tspan>
+<tspan x="48.0" dy="17.5">run_blender: скрипт, аргументы, объявленные выходы,</tspan>
+<tspan x="48.0" dy="17.5">таймаут -&gt; проверяет на свежесть только объявленные</tspan>
+<tspan x="48.0" dy="17.5">выходы; JSON читается, если объявлен, без гарантий для</tspan>
+<tspan x="48.0" dy="17.5">остальных файлов</tspan>
 </text>
 <text x="658.0" y="550.0" font-size="14" text-anchor="start" fill="#1e1e1e">
 <tspan x="658.0" dy="14">Проверка нулевой отметки и высот (граница и ноль — из</tspan>
@@ -72,13 +80,20 @@
 <tspan x="658.0" dy="17.5">уточняются агентом (D293) отдельно от этого модуля; agr</tspan>
 <tspan x="658.0" dy="17.5">zero / dt ground zero (tools/ground/project_zero.py) лишь</tspan>
 <tspan x="658.0" dy="17.5">проверяет OBJ по заданному нулю и рельефу через</tspan>
-<tspan x="658.0" dy="17.5">export_z_check, не определяет ноль и не извлекает границу</tspan>
+<tspan x="658.0" dy="17.5">export_z_check, не определяет ноль и не извлекает</tspan>
+<tspan x="658.0" dy="17.5">границу. Вершина вне TIN — отказ по входу: stderr и выход</tspan>
+<tspan x="658.0" dy="17.5">2 без JSON; измеренный fail — JSON и выход 1. Отдельно</tspan>
+<tspan x="658.0" dy="17.5">agr ground site / dt ground site при измеренном сбое</tspan>
+<tspan x="658.0" dy="17.5">геометрии сохраняет диагностический OBJ и отчёты</tspan>
+<tspan x="658.0" dy="17.5">(geometry_status: fail) и возвращает 1; наличие папки не</tspan>
+<tspan x="658.0" dy="17.5">означает успешную сборку или сдачу.</tspan>
 <tspan x="658.0" dy="17.5"></tspan>
 <tspan x="658.0" dy="17.5">height_values: ноль проекта, м; Z нуля в FBX, м; верх</tspan>
 <tspan x="658.0" dy="17.5">модели, м -&gt; высоты App.3 с округлением только в конце</tspan>
 <tspan x="658.0" dy="17.5">export_z_check: ноль проекта, Z нуля в FBX, вершины верха</tspan>
-<tspan x="658.0" dy="17.5">Ground (XY, Z, уровень), рельеф в XY -&gt; pass / fail по</tspan>
-<tspan x="658.0" dy="17.5">каждой вершине (agr zero, #1406)</tspan>
+<tspan x="658.0" dy="17.5">Ground из OBJ (XY, Z, уровень), рельеф в XY -&gt; один</tspan>
+<tspan x="658.0" dy="17.5">вердикт pass / fail и сводка по проверенным вершинам</tspan>
+<tspan x="658.0" dy="17.5">(checked_vertices, residual_m и др.; #1406)</tspan>
 </text>
 <text x="1268.0" y="550.0" font-size="14" text-anchor="start" fill="#1e1e1e">
 <tspan x="1268.0" dy="14">Поверхность Ground: плоские UV → проекция → UDIM</tspan>
@@ -121,13 +136,19 @@
 <tspan x="1878.0" dy="17.5">Владелец: adapters/max/agr_tools/atlas_core.py</tspan>
 <tspan x="1878.0" dy="17.5">цель D293: та же поверхность, НПМ на атласе вместо UDIM;</tspan>
 <tspan x="1878.0" dy="17.5">agr vpm-to-npm не конвертирует Ground, ground_site</tspan>
-<tspan x="1878.0" dy="17.5">назначает UV отдельно</tspan>
+<tspan x="1878.0" dy="17.5">назначает UV отдельно. Max atlas_core.pack повторяет</tspan>
+<tspan x="1878.0" dy="17.5">алгоритм npm_atlas_udim.py в заявленной области: плоский</tspan>
+<tspan x="1878.0" dy="17.5">Kd и изображения map_Kd в памяти (альфа diffuse,</tspan>
+<tspan x="1878.0" dy="17.5">dissolve, отдельная плоскость opacity). Job-specific</tspan>
+<tspan x="1878.0" dy="17.5">скрипт строит раскладку самостоятельно, без вызова</tspan>
+<tspan x="1878.0" dy="17.5">atlas_core; это не доказывает эквивалентность или общий</tspan>
+<tspan x="1878.0" dy="17.5">маршрут экспорта Ground НПМ.</tspan>
 <tspan x="1878.0" dy="17.5"></tspan>
 <tspan x="1878.0" dy="17.5">pack: вершины, UV, грани, материалы, режим, размер,</tspan>
 <tspan x="1878.0" dy="17.5">отступ -&gt; новые UV, тайлы UDIM, ячейки</tspan>
 <tspan x="1878.0" dy="17.5">atlas_png: раскладка -&gt; PNG атласа</tspan>
 </text>
-<text x="1878.0" y="741.5" font-size="12" text-anchor="start" fill="#1e1e1e">
+<text x="1878.0" y="846.5" font-size="12" text-anchor="start" fill="#1e1e1e">
 <tspan x="1878.0" dy="12">Дубли вне владельца: 1</tspan>
 </text>
 <text x="1268.0" y="1225.0" font-size="14" text-anchor="start" fill="#1e1e1e">
@@ -176,16 +197,26 @@
 <text x="1878.0" y="1760.0" font-size="14" text-anchor="start" fill="#1e1e1e">
 <tspan x="1878.0" dy="14">Коллизии UCX рельефа (только ВПМ)</tspan>
 <tspan x="1878.0" dy="17.5">Владелец: adapters/max/agr_tools/ucx10_core.py</tspan>
-<tspan x="1878.0" dy="17.5">agr ucx: FBX / Blend → FBX (#1404); OBJ сборщика напрямую</tspan>
-<tspan x="1878.0" dy="17.5">не подключён. Строит src/dt_ai/geometry/ucx_build.py,</tspan>
-<tspan x="1878.0" dy="17.5">зазоры — здесь (D330).</tspan>
+<tspan x="1878.0" dy="17.5">ucx10_core.plan — измерение зазоров в agr ucx после</tspan>
+<tspan x="1878.0" dy="17.5">чтения нового FBX и план правки в Max (D330). Из</tspan>
+<tspan x="1878.0" dy="17.5">adapters/max/agr_tools/ucx_core.py берёт вспомогательные</tspan>
+<tspan x="1878.0" dy="17.5">функции оболочки (convexity, _convex_hull и</tspan>
+<tspan x="1878.0" dy="17.5">accept_hull_volume), не построители панели Max (D393).</tspan>
+<tspan x="1878.0" dy="17.5">V010 отдельно проверяет тот же readback через</tspan>
+<tspan x="1878.0" dy="17.5">src/twinqa/scene.py. tools/blender/fbx_readback.py</tspan>
+<tspan x="1878.0" dy="17.5">различает обычный импорт и baked-пробу трансформов;</tspan>
+<tspan x="1878.0" dy="17.5">tools/blender/ucx_mesh_dump.py для --simplify-report</tspan>
+<tspan x="1878.0" dy="17.5">импортирует с bake_space_transform=True, как проба, а не</tspan>
+<tspan x="1878.0" dy="17.5">обычное чтение.</tspan>
 <tspan x="1878.0" dy="17.5"></tspan>
 <tspan x="1878.0" dy="17.5">piece: вершины, треугольники -&gt; выпуклый кусок с</tspan>
 <tspan x="1878.0" dy="17.5">нормалями и рёбрами</tspan>
-<tspan x="1878.0" dy="17.5">plan: куски, опции -&gt; зазор каждой соседней пары каждого</tspan>
-<tspan x="1878.0" dy="17.5">семейства UCX</tspan>
+<tspan x="1878.0" dy="17.5">separation: два выпуклых куска -&gt; нижняя оценка зазора,</tspan>
+<tspan x="1878.0" dy="17.5">м, и ось</tspan>
+<tspan x="1878.0" dy="17.5">plan: куски, опции → находки по зазорам соседних пар и</tspan>
+<tspan x="1878.0" dy="17.5">план правки; CLI измеряет, не применяет правку</tspan>
 </text>
-<text x="1878.0" y="1969.0" font-size="12" text-anchor="start" fill="#1e1e1e">
+<text x="1878.0" y="2144.0" font-size="12" text-anchor="start" fill="#1e1e1e">
 <tspan x="1878.0" dy="12">Дубли вне владельца: 1</tspan>
 </text>
 <text x="1268.0" y="1760.0" font-size="14" text-anchor="start" fill="#1e1e1e">
@@ -284,6 +315,22 @@
 <tspan x="1268.0" dy="17.5">add_build_manifest: ZIP, build.json, --master [role=]путь</tspan>
 <tspan x="1268.0" dy="17.5">-&gt; сверка SHA-256 роли с манифестом в V001, без сравнения</tspan>
 <tspan x="1268.0" dy="17.5">поверхностей FBX</tspan>
+</text>
+<text x="1878.0" y="2655.0" font-size="14" text-anchor="start" fill="#1e1e1e">
+<tspan x="1878.0" dy="14">Построение UCX Ground</tspan>
+<tspan x="1878.0" dy="17.5">Владелец: src/dt_ai/geometry/ucx_build.py</tspan>
+<tspan x="1878.0" dy="17.5">agr ucx (src/dt_ai/geometry/ucx_command.py) запускает</tspan>
+<tspan x="1878.0" dy="17.5">tools/blender/ucx_build.py → build (D329/D330). Только</tspan>
+<tspan x="1878.0" dy="17.5">Main: по умолчанию section-boxes из</tspan>
+<tspan x="1878.0" dy="17.5">tools/methods/ucx/ucx_variants.py (D440), посадка на</tspan>
+<tspan x="1878.0" dy="17.5">основную стену и кровлю через</tspan>
+<tspan x="1878.0" dy="17.5">src/dt_ai/geometry/ucx_seat.py (D441; seat=none</tspan>
+<tspan x="1878.0" dy="17.5">отключает); kernel-boxes выбирают явно для строгого</tspan>
+<tspan x="1878.0" dy="17.5">бюджета. Ground → build_ground. Зазоры и V010 — после</tspan>
+<tspan x="1878.0" dy="17.5">чтения FBX, не работа построителя.</tspan>
+<tspan x="1878.0" dy="17.5"></tspan>
+<tspan x="1878.0" dy="17.5">build: цель Main или Ground, вершины, треугольники и</tspan>
+<tspan x="1878.0" dy="17.5">параметры → куски UCX и диагностический отчёт</tspan>
 </text>
 <rect x="1465.0" y="476.25" width="60" height="87.5" fill="#ffffff" opacity="0.9"/>
 <text x="1495.0" y="476.25" font-size="14" text-anchor="middle" fill="#1e1e1e">

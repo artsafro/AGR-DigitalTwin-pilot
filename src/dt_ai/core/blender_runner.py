@@ -6,10 +6,12 @@ Scripts without a JSON protocol must declare their native output artifacts.
 The CLI lets RunRecord retain its locking, signatures and evidence verification.
 """
 import argparse
+from contextlib import contextmanager
 import json
 import math
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -17,6 +19,42 @@ import uuid
 
 BLENDER_VERSION = '5.1.2'
 DEFAULT_BLENDER = 'C:/Program Files/Blender Foundation/Blender 5.1/blender.exe'
+PRACTICE_TMP_ENV = 'AGR_PRACTICE_TMP'
+SCRATCH_PREFIX = 'agr-scratch-'
+
+
+@contextmanager
+def temporary_workspace(prefix, *, directory=None, cleanup_log=None):
+    """Allocate non-secret workspace data; never suppress a setup or body failure."""
+    practice = os.environ.get(PRACTICE_TMP_ENV)
+    if practice:
+        # On Windows, mkdir(mode=0o700) installs a special DACL that can exclude
+        # the restricted child token. In the disposable run, inherit the already
+        # configured workspace ACL, without changing ACLs or sandbox policy.
+        root = Path(practice)
+        if not root.is_absolute() or not root.is_dir():
+            raise ValueError(f'{PRACTICE_TMP_ENV} must name an existing absolute directory: {root}')
+        path = root / (SCRATCH_PREFIX + prefix + uuid.uuid4().hex)
+        path.mkdir(mode=0o777 if os.name == 'nt' else 0o700)
+    else:
+        path = Path(tempfile.mkdtemp(prefix=prefix, dir=directory))
+    try:
+        yield path
+    finally:
+        try:
+            shutil.rmtree(path)
+        except FileNotFoundError:
+            pass
+        except PermissionError as exc:
+            message = f'Temporary cleanup incomplete: {path}: {exc}'
+            if cleanup_log is not None:
+                try:
+                    with cleanup_log.open('a', encoding='utf-8') as stream:
+                        print(message, file=stream)
+                except OSError:
+                    print(message, file=sys.stderr)
+            else:
+                print(message, file=sys.stderr)
 
 
 def blender_executable(executable=None) -> str:
@@ -77,7 +115,7 @@ def run_blender(script, args=(), *, executable=None, output_json=None, outputs=(
             paths.insert(0, report)
         if not paths:
             raise ValueError('Declare output_json or native outputs')
-        with tempfile.TemporaryDirectory(prefix='config-', dir=log.parent) as config:
+        with temporary_workspace('config-', directory=log.parent, cleanup_log=log) as config:
             env = os.environ.copy()
             for key in ('BLENDER_USER_CONFIG', 'BLENDER_USER_SCRIPTS', 'BLENDER_USER_DATAFILES'):
                 directory = Path(config) / key.lower()

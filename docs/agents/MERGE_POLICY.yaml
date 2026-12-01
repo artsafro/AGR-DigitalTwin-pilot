@@ -194,6 +194,7 @@ rules:
     # receipt or as an obvious bug fix proven by a regression test. `exempt_receipt` lists literal labels.
     # The entire value must identify a readable, usable trainer ab.json or a pytest test node (#2130);
     # the ab.json must cover the PR's files under `paths` and its origin_main must precede the PR base (#2155).
+    # Decorated placeholders (#2088) are not evidence references.
     why: "process change (tool, skill, memory, architecture) without a trainer baseline comparison (D432)"
     paths:
       - "tools/*"
