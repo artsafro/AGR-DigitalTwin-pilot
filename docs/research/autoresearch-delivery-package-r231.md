@@ -3,9 +3,61 @@
 Card t_a85c4e30 (standing #231). Focus: readiness `2026-12-01_0453` blocker 3 — delivery package passes the
 official V001–V007 checks without Artem. Continues R229 next (2) ("the OKS hole in the site Ground as reference").
 
-## Краткий итог (filled after measurement)
+## Краткий итог
 
-_Pending — see "Result"._
+**H231 опровергнута (OBSERVE, без PR в main).** Официальная проверка V003 `ground footprint hole coverage`
+действительно `not_run` на сданных пакетах (никто не передаёт `--footprint-holes`). Я вывел контуры пятна из самих
+OKS-кусков пакета и подал их в неизменённый валидатор. На принятой заказчиком сдаче КПП-1
+(`0607_77_05_0009005_117`, #1371) проверка падает 3/3: Ground покрывает 365,81 м² внутри пятен, т.е. **все** пятна
+целиком — у принятого Ground нет выреза под зданиями. Значит, «дыра в Ground» не может быть общим эталоном
+посадки/масштаба: шаг ложно провалит принятую сдачу. Число KPI (упавшие V001–V007) 2 → 2 (V003 и так красный:
+180 934 треугольника Ground > 180 000), остальные находки идентичны 3/3. Перепись: Ground Московского и
+Старопетровского тоже без внутренних вырезов ≥ 4 м². Вопрос к Артёму: обязателен ли вырез Ground под OKS (валидатор
+его требует, принятая сдача — нет).
+
+## Result
+
+Head of the series: `aef200abbbe0be5800fcb7adc9c94823fb60e26b` (harness), contract `ef0bab10`.
+
+- Budget pair (C, round 0): derive 32.6 s + O 218.9 s + P 224.7 s = 476 s. Frozen series budget
+  min(3600, 1.5 × 3 × 7 × 476) = 3600 s → the full 7-arm series (≈ 10 000 s) cannot fit. Because the frozen refutation
+  rule is decided by C alone, the series ran C × 3 rounds (1548 s, status `complete`); K2o, K100o, T05, K98o, K2a and
+  N are **not measured** (their outcome cannot rescue H231 once C fails).
+- C (accepted customer delivery), rounds 1–3 (+ pair round 0): rings SHA-256 `6175df7b…1eb3fb` identical 4/4 (fresh
+  Blender readback each round); 7 rings, total 365.808 m². Official P: `ground footprint hole coverage` **fail**
+  365.809 m² (tolerance 0.25 m²) 4/4. O: `not_run` 4/4.
+- Primary KPI, failing V001–V007 stages: O [2,2,2], P [2,2,2], median 2 → 2 (V003, V004). Collateral: every finding
+  except the hole finding identical O vs P (name + status) 3/3.
+- Diagnosis (`run.py diag … C`, post hoc): per-ring Ground coverage equals ring area for all 7 rings; the accepted
+  Ground (71 546 m², z −4.0…36.0 m) has one interior ring ≥ 4 m² (5 738 m², away from every OKS ring).
+- Census (`run.py holes`, post hoc): Moskovsky site NPM Ground (`ca5b2128…`) and Star ZU_7_A NPM Ground (`5cbf2d88…`):
+  0 interior rings ≥ 4 m². Vatutino has a documented source footprint hole ([D191]); so cut-outs are not a uniform
+  property of accepted Grounds.
+- Max stored vertex move: C 0 m (P edits nothing). Arms prepared (not measured): K2o/K98o 1.985 m, K100o 9 826 m,
+  T05 0.5 m, K2a 4.624 m. Signed acceptance sheet pixels: not measured (no signed sheet; nothing changed).
+
+Verdict: **H231 refuted** (accepted control fires). Adoption: do not build a shared `--footprint-holes` derivation
+step. Review readiness: OBSERVE result ready for review (branch only).
+
+Evidence: `G:/Мой диск/AGR-evidence/231-ground-hole-reference/`, `SHA256SUMS.txt` SHA-256
+`f231eddade044becd64d8b1980bbb4c99151fff95241007df5cfc2f5af4e92fb` (29 files), `result.json`
+`0cd7786143fcbe6e8ea9eed2d484942c189b570c6b5639cbd288431f01b221ee`, `manifest.json`
+`9ef1354bbcd7190de45a22dad1abd78afb4b187de2ec72a561242dd220864411`.
+
+Replay: `uv run --offline --locked python docs/research/autoresearch-delivery-package-r231/run.py prepare OUT`, then
+`pair OUT`, `measure OUT 3600 C`, `summarise OUT`, `diag OUT C`, `holes OUT2 ZIP` (Drive + Windows + Blender 5.1.2).
+
+Next:
+1. Ask Artem (conflict candidate): must an NPM/VPM Ground have a cut-out under OKS? `_ground_hole_finding` (#651)
+   expects it; the accepted customer KPP1 Ground is continuous under both buildings (365.8 m²).
+2. Cut-out-independent placement reference: OKS base ring height vs Ground surface height at the same XY (terrain
+   relief −4…36 m on KPP1) — clean gap distribution on C vs K2o/T05, frozen before measurement.
+3. After #2001: Sokolniki Ground/OKS through the same `diag`/`holes` (transfer).
+
+## Contract amendment (before the series, after the budget pair)
+
+- Official O and P both run `tools/qa/validate_package.py` (what `agr validate` executes) in-process via `runpy`
+  with the same argv, because the rings JSON can exceed the Windows command line. No other change.
 
 ## Why this target
 
@@ -82,6 +134,6 @@ N: expected `fail`.
 (Drive + Windows + Blender 5.1.2 limited). Evidence outside git: `G:/Мой диск/AGR-evidence/231-ground-hole-reference/`
 + `SHA256SUMS.txt`.
 
-## Result
+## Result (detailed above)
 
-_Pending._
+See "Краткий итог" and "Result" at the top.

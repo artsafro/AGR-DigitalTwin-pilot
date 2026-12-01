@@ -317,10 +317,33 @@ def diag(out: Path, arm: str):
     print(json.dumps(res)[:3000])
 
 
+def ground_holes(out: Path, zip_path: Path):
+    """Census (not part of the frozen decision): interior rings >= 4 m2 of a package Ground (cut-out presence)."""
+    from shapely.geometry import Polygon
+    from twinqa.scene import readback, _ground_xy_rings, _projected_union
+    work = out / 'holes' / zip_path.stem
+    work.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(zip_path) as z:
+        name = next(n for n in z.namelist() if is_ground(n))
+        (work / name).write_bytes(z.read(name))
+    rb = readback(work / name)
+    (work / name).unlink()
+    meshes = [m for m in rb['meshes'] if not m['name'].upper().startswith('UCX_')]
+    ground = _projected_union(_ground_xy_rings(meshes))
+    holes = sorted((round(Polygon(h).area, 2), [round(v, 1) for v in Polygon(h).bounds])
+                   for g in getattr(ground, 'geoms', [ground]) for h in g.interiors if Polygon(h).area >= 4.0)
+    res = {'zip': str(zip_path), 'zip_sha256': sha(zip_path.read_bytes()), 'ground_area_m2': round(ground.area, 2),
+           'ground_bounds': [round(v, 1) for v in ground.bounds], 'holes_ge_4m2': holes}
+    (work / 'holes.json').write_text(json.dumps(res, indent=1), encoding='utf-8')
+    print(json.dumps(res)[:1500])
+
+
 if __name__ == '__main__':
     cmd, out = sys.argv[1], Path(sys.argv[2])
     out.mkdir(parents=True, exist_ok=True)
-    if cmd == 'diag':
+    if cmd == 'holes':
+        ground_holes(out, Path(sys.argv[3]))
+    elif cmd == 'diag':
         diag(out, sys.argv[3])
     elif cmd == 'prepare':
         prepare(out)
