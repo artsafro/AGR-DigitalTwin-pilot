@@ -158,4 +158,4 @@ def test_ucx_dump_documentation_distinguishes_baked_probe_from_ordinary_import()
     assert "bake_space_transform=True" in doc
     assert "baked probe" in doc and "not its ordinary import" in doc
     assert "`baked_transforms`" in doc
-    assert "Different import flags alone are not a coordinate failure" in doc
+    assert "Different import flags alone are not a coordinate failure" in " ".join(doc.split())
