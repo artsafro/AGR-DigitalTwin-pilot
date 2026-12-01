@@ -49,7 +49,7 @@ def _fixture():
 def test_cell_vpm_to_npm_has_the_ordered_stages():
     assert SK["cells"]["vpm-to-npm"]["stages"] == [
         "tris-count", "remove-interiors", "atlas", "glass-merge", "budget-ladder", "master-qa", "readback", "verifier",
-        "package-npm", "validate", "checker", "review-scene"]
+        "package-npm", "package-triangulate", "validate", "checker", "review-scene"]
     for sid in ("tris-count", "remove-interiors", "atlas", "glass-merge", "budget-ladder"):
         assert SK["stages"][sid]["gap"] is None, sid
 
