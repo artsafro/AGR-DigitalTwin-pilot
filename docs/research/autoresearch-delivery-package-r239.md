@@ -99,3 +99,7 @@ Next: (1) same arms + weld then orientation made consistent on the welded mesh (
 adjacency) — target flipped ≤ 220 with topology pass, look bound kept (R207 culled-look risk applies);
 (2) the 7 post-export duplicates: weld at 2 mm + guard band (e.g. re-cluster in float32 export units) — a
 measured bound, not a tolerance change; (3) V001/V003/V006 stay with Artem (R235 questions).
+
+Affected tests: 235 passed, 1 skipped, 2 deselected. `PYTEST_ADDOPTS=--basetemp=C:/x/r239-aff uv run --offline --locked pytest -q tests/research tests/test_project_hygiene.py tests/qa/test_topology.py`; `repo_guards.sh` GREEN (582 passed). No product code changed.
+
+Full suite: deferred to merge batch (rule 68)
