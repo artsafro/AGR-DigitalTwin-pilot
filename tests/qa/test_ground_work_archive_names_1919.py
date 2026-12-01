@@ -201,7 +201,8 @@ def test_npm_archive_address_uses_shared_grammar(stem, ok):
     if ok:
         assert got == {"FBX names": "pass"}
     else:
-        assert got == {"archive name": "fail"}
+        # The same malformed stem is used in the members; both findings must be emitted.
+        assert got == {"archive name": "fail", "FBX names": "fail"}
 
 
 def test_npm_valid_part_names_still_pass():
