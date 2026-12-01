@@ -3,8 +3,9 @@
     blender --background --factory-startup --python-exit-code 1 \
         --python tools/blender/ucx_audit.py -- <model.fbx> <report.json> [samples]
 
-Exit 0 measured, 2 readback failed (report written), 4 refused: missing arguments or the
-report path aliases the model (same path or same file via a link) -- nothing is written.
+Exit 0 audit completed (pair measurements may be partial), 2 readback failed (report written),
+4 refused: missing arguments or the report path aliases the model (same path or same file via
+a link) -- nothing is written.
 
 Measures (does not judge, never writes the source): per UCX piece kind (box_aabb /
 box_oriented / convex / custom), triangles, size; naming against reg p.34 §4.2; pairwise
@@ -12,6 +13,11 @@ overlap / touch / gap against the 2 mm - 1 cm band (reg p.36 §13.4, [D098]) for
 on the Main surface either inside a UCX piece or at a distance from the nearest piece
 (reg p.36 §13.5 tolerances 0.3 m / 1 m), and the reverse distance from UCX surface to the
 Main surface (collision standing in the air). Geometry helpers: src/twinqa/geometry/ucx_audit.py.
+
+Pair coverage: candidate_pairs counts the AABB prefilter; neighbour_pairs and the gap/overlap
+statistics count only measured neighbours. unmeasured_pairs counts candidates without a
+measurement; unmeasured lists both names and the rejected hulls with their reasons.
+Do not interpret zero measured overlaps with unmeasured candidates as a clean audit.
 """
 import importlib.util
 import json
@@ -125,6 +131,7 @@ try:
         lo, hi = ua.bounds(wv)
         size = [hi[i] - lo[i] for i in range(3)]
         pieces.append({"name": o.name, **c, "slots": len(o.material_slots), "uv": len(o.data.uv_layers),
+                       "pair_unmeasurable_reason": ua.hull_unmeasurable_reason(wv, wt),
                        "lo": [round(x, 4) for x in lo], "hi": [round(x, 4) for x in hi],
                        "size": [round(x, 4) for x in size], "faces_hvt": ua.face_signature(v, t), "_hull": (wv, wt), "_b": (lo, hi)})
     report["ucx"] = {
@@ -146,19 +153,27 @@ try:
     report["naming"] = ua.name_report([p["name"] for p in pieces], mains[0].name if mains else "")
     report["targets"] = {"main": [o.name for o in mains], "ground": [o.name for o in grounds],
                          "ucx_ground_pieces": report["naming"]["Ground"]["count"]}
-    # pairwise relations for neighbours (AABB gap < NEIGHBOUR_M)
+    # Candidate neighbours (AABB gap <= NEIGHBOUR_M); only measurable hulls enter SAT.
     rel = {"overlap": [], "touch": [], "below_band": [], "in_band": [], "wide": [], "apart": []}
+    unmeasured = []
     for i, a in enumerate(pieces):
         for b in pieces[i + 1:]:
             if ua.bbox_gap(a["_b"], b["_b"]) > ua.NEIGHBOUR_M:
+                continue
+            rejected = {p["name"]: p["pair_unmeasurable_reason"] for p in (a, b) if p["pair_unmeasurable_reason"]}
+            if rejected:
+                unmeasured.append({"a": a["name"], "b": b["name"], "rejected": rejected})
                 continue
             cls, gap, pen = ua.pair_relation(a["_hull"], b["_hull"])
             rel[cls].append((a["name"][-3:], b["name"][-3:], round(gap * 1000, 2), round(pen * 1000, 2)))
     gaps = [g for cls in ("touch", "below_band", "in_band", "wide") for (_, _, g, _) in rel[cls]]
     report["pairs"] = {
+        "candidate_pairs": sum(map(len, rel.values())) + len(unmeasured),
+        "unmeasured_pairs": len(unmeasured),
+        "unmeasured": unmeasured,
         "neighbour_pairs": sum(len(v) for k, v in rel.items() if k != "apart"),
         **{k: len(v) for k, v in rel.items() if k != "apart"},
-        "overlap_max_pen_mm": max([p for *_, p in rel["overlap"]], default=0.0),
+        "overlap_max_pen_mm": max((p for *_, p in rel["overlap"]), default=None if unmeasured else 0.0),
         "overlap_examples": sorted(rel["overlap"], key=lambda r: -r[3])[:10],
         "gap_mm_min": min(gaps, default=None), "gap_mm_p50": pct(gaps, 0.5),
         "gap_mm_hist": {"0": sum(g < 0.2 for g in gaps), "0.2-2": sum(0.2 <= g <= 2.0 for g in gaps),

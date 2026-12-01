@@ -383,8 +383,11 @@ def _enclosed_volume(verts, tris):
     return abs(total) / 6.0
 
 
-def _unmeasurable(verts, tris):
-    """Why SAT must not run on this hull, or None when the hull is closed, convex and volumetric."""
+def hull_unmeasurable_reason(verts, tris):
+    """Return why SAT must not run on these triangles, or None for a measurable hull.
+
+    Callers with split FBX vertices must weld the geometry first.
+    """
     try:
         if len(verts) == 0 or len(tris) == 0:
             return "empty"
@@ -496,7 +499,7 @@ def pair_findings(a, b, name_a=None, name_b=None):
         except (TypeError, ValueError, IndexError, KeyError):
             drops.append(_drop("missing geometry", ref))
             continue
-        reason = _unmeasurable(verts, tris)
+        reason = hull_unmeasurable_reason(verts, tris)
         if reason:
             drops.append(_drop(reason, ref))
     if drops:
@@ -534,7 +537,7 @@ def collision_findings(hulls):
         if verts is None or tris is None:
             drops.append(_drop("missing geometry", name, index))
             continue
-        reason = _unmeasurable(verts, tris)
+        reason = hull_unmeasurable_reason(verts, tris)
         if reason:
             drops.append(_drop(reason, name, index))
         else:
