@@ -1,6 +1,67 @@
 # R221 — corpus census of archive-basename failures + report-only preflight (OBSERVE)
 
-Russian summary for Artem: see «Итог» at the end (filled after the measurement).
+## Итог (для Артёма)
+
+Проверил все 89 уникальных пакетов NPM/VPM на Drive (кроме Сокольников): 285 официальных запусков
+`agr validate`, 3 раунда, все результаты одинаковые, байты архивов не менялись. Неправильное имя архива
+даёт ровно **1 из 73** проваленных стадий V001–V007 (AC06 VPM `SM_Prg_1-VPM.zip`, V007; копия с правильным
+именем 2→1 ×3). Значит, переименование — не главный рычаг. Главная причина на уровне архива — нет GeoJSON у
+VPM (41 из 53, у 38 это единственная причина V001) и NPM без Ground (FBX count 26, Ground FBX 22 из 36).
+Гипотеза H221 в замороженной форме **опровергнута** (1 ложное срабатывание на NPM: ошибка имени уходит в V012,
+не в V001–V007). Побочная находка: при неверном имени NPM-архива валидатор **пропускает** проверку
+`Ground FBX` — ошибка исчезает из отчёта (на KPP1 0000_Kpp_1-X: была `Ground FBX` fail, стала не проверена);
+в VPM неверный адрес текстуры скрывает `map set`. Рекомендация: отчётная проверка имени (preflight) перед
+валидатором, а валидатор не должен пропускать проверки содержимого при плохом имени. Готовые пакеты не менялись.
+
+## Result — H221 refuted as frozen (1 FP); VPM arm exact; census: names cause 1/73 failed stages
+
+Series `complete`: 285 official invocations, 260.8 s wall (validate) / 256.7 s summed per-run; every arm's full
+stage/finding signature identical across the 3 rounds (0 unstable fixtures); ZIP SHA-256 unchanged after all
+285 runs (max stored-vertex move 0 m). Archive-level only (no `--scene`): V003–V006 scene findings `not_run`
+= **not measured**. Receipt `autoresearch-delivery-package-r221/result.json`.
+
+| Fixture | Arm | Failed V001–V007 ×3 | Name-dependent fails ×3 | Note |
+|---|---|---|---|---|
+| AC06 `SM_Prg_1-VPM.zip` (TP) | orig → canon `SM_Prg_1` | 2,2,2 → 1,1,1 | 41 → 0 | paired −1 ×3; no new failed stage; replicates #220 |
+| AC06 `0000_Prg_1-NPM.zip` (**FP**) | orig → canon `0000_Prg_1` | 1,1,1 → 1,1,1 | 0 → 0 | orig fails V012 `archive name` (outside oracle); canon: V012 `FBX names` pass, **exposes** V001 `Ground FBX` fail |
+| `SM_Vatutino_Ground` (#1261 mutation copy) | orig → inject `-X` → restore | 2 → 2 → 2 | 0 → 70 → 0 | inject adds `main FBX`/`FBX set`/`texture address`, **hides** V007 `map set` (missing Diffuse); size limit 1024→500 MiB; restore = orig 3/3 |
+| KPP1 site-v003 `0000_Kpp_1` | orig → inject `-X` → restore | 1 → 1 → 1 | 0 → 0 → 0 | inject **hides** V001 `Ground FBX` fail (check skipped when NPM_ARCHIVE does not match); V012 `archive name` fail; restore = orig 3/3 |
+
+Confusion (P vs oracle on orig): TP 1, FP 1, FN 0, TN 87, refuse 0, not measured 0. Census M1 sum (medians):
+orig **73** → with canonical copies **72**. Distribution: 22 fixtures 0 failed, 61 one, 6 two; failed stages
+V001 ×67, V007 ×6. Failing findings (fixtures; sole cause of that stage):
+
+| Profile | Finding | Fixtures | Sole |
+|---|---|---:|---:|
+| VPM | V001 `GeoJSON` | 41/53 | 38 |
+| VPM | V001 `foreign files` | 2 | 0 |
+| VPM | V001 `main FBX` / `FBX set` | 1 / 1 | 0 |
+| VPM | V007 `map set` / `map size` / `texture name` / `texture address` | 2 / 2 / 1 / 1 | all sole |
+| NPM | V001 `FBX count` | 26/36 | 4 |
+| NPM | V001 `Ground FBX` | 22/36 | 0 |
+
+Interpretation:
+- A basename preflight is correct for VPM (1/1 TP, 52/52 TN, injection detected 3/3) but its scored effect on the
+  corpus is −1 stage of 73. For NPM the name error is a V012 finding; the frozen oracle omitted V012, hence the FP.
+  No threshold or oracle was re-tuned after scoring.
+- **Masking (side finding, measured 3/3):** a malformed NPM archive name skips `Ground FBX` and `FBX names`
+  (`validate_npm_zip` `else` branch), and a VPM texture-address mismatch `continue`s past `map set`. A wrong name
+  can therefore remove a real content failure from the report. No corpus fixture flips V001 to pass this way
+  (every Ground-less NPM also fails `FBX count`), so M1 never improved by renaming — **not exercised** as a stage flip.
+- The archive-level lever for blocker 3 is GeoJSON presence on VPM (38 packages fail V001 only for it) — an
+  authorization/data question (no fabricated coordinates), and NPM Ground-less OKS packaging (`FBX count`).
+
+Recommendation (OBSERVE, nothing applied): (1) issue: validator must still run `Ground FBX`/`FBX names`
+(NPM) and `map set` (VPM) when the archive or texture name does not bind, or report them `not_run` — regression
+= `0000_Kpp_1-X` (Ground FBX must stay `fail`) and `SM_Vatutino_Ground-X` (`map set` must stay `fail`);
+(2) a report-only `agr package name-check` (core = `preflight.py` logic, V012 included in its oracle) run before
+`agr validate`; never auto-rename a released ZIP; (3) GeoJSON audit per VPM object before any V001 remedy.
+
+Evidence: `G:/Мой диск/AGR-evidence/221-basename-census/` — `SHA256SUMS.txt` SHA-256
+`3a83a59c07ef6541dedbe7d3c1652aa6a77abfbefe0d180bd5ddffa0f10d421a` (5 files: result.json `3f495c33…35e2`,
+runs.jsonl, validate.log, predictions.json, runs-stdout.tar = all 285 stdout/stderr, ZIP hardlinks excluded).
+Note: the contract's `predictions.json` hash `5ccc5392…c991` is of the CRLF working file; Git stores it LF-normalised.
+Replay limited to a host with Drive `G:` (fixtures are the pinned Drive files; `inventory` re-hashes them).
 
 ## Frozen contract (written and committed before any validator run)
 
