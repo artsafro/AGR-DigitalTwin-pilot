@@ -22,7 +22,7 @@ BLOCKER = {
     ("V001", "FBX count"): "blocked: no source (no OKS FBX for this site job; passport open question)",
     ("V001", "build manifest"): "shared step exists (agr build-manifest build); not measured this round",
     ("V003", "ground footprint coverage"): "blocked: no source (no OKS footprint/area for the school)",
-    ("V003", "ground footprint hole coverage"): "decision: user 2026-11-26 'no hole, cap = Paving' vs hole check",
+    ("V003", "ground footprint hole coverage"): "decision: ground_site_v003 unhatched.reason 'no hole, cap = Paving' vs hole check",
     ("V003", "ground skirt depth"): "geometry: markings in SM_Ground (R213/R215 refuted fixes)",
     ("V003", "master quads"): "blocked: no Ground quad work FBX for the merged site FBX",
     ("V004", "MAF dimensions vs specification"): "blocked: no package CLI path for maf_sizes (#1716); GroundEl merged",

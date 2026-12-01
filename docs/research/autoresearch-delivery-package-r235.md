@@ -67,5 +67,6 @@ uv run --offline --locked python docs/research/autoresearch-delivery-package-r23
 ```
 
 Evidence: `G:/Мой диск/AGR-evidence/235-moskovsky-to-passed/` (`base1-3.json`, `receipt.json`, `runs.log`, `head.txt`),
-`SHA256SUMS.txt` SHA-256 `e180b853c935d1a4e24deea4dd65821c22d6aca796a93aacf31b64e5be4d02a9`; `receipt.json`
-SHA-256 `f1d82dd2d592de4f9050f1b71fd58584981335c9b1862eff229a4eee5b3cdc15`. Drive-limited replay (input ZIP on Drive).
+`SHA256SUMS.txt` SHA-256 `d93f04d2831bb8d50ae392a3345517b9db7a488cd0b4af11fea816f93a341810`; `receipt.json`
+SHA-256 `c7fa4f0bb519427afe5d37f468b3d83101dfeead82978a9459a3d6cf59f82dac` (summarised with `--reuse`; walls in
+`runs.log` for runs 2–3, run 1 timed by `time`). Drive-limited replay (input ZIP on Drive).
