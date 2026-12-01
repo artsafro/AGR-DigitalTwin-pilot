@@ -29,7 +29,12 @@ from twinqa.geometry.ucx_audit import (
 from twinqa.geometry.ucx_audit import (  # noqa: F401 - [D012] re-export, owner ucx_audit (#1962)
     UCX_CAP, UCX_SHARE, UCX_SMALL_LIMIT, UCX_SMALL_MODEL, ucx_triangle_limit,
 )
-from twinqa.clearance import BAND_EDGE_TOL_M, co_directional_distribution, co_directional_pairs
+from twinqa.clearance import (
+    BAND_EDGE_TOL_M,
+    ClearanceMeasurementError,
+    co_directional_distribution,
+    co_directional_pairs,
+)
 from twinqa.report import Finding, signed_margin
 from twinqa.naming import mesh_name_findings
 from twinqa.sintez_uv import duplicate_vertex_finding, uv_findings as sintez_uv_findings
@@ -254,7 +259,11 @@ def _clearance_finding(meshes: list[dict], ucx: list[dict], src: str, profile: d
         return _f("fail", "co-directional clearance",
                   f"{src}: malformed face geometry, {len(malformed)} face(s) cannot be measured: "
                   f"{malformed[:5]}", expected, [8, 29], src, [30])
-    pairs = co_directional_pairs(faces)
+    try:
+        pairs = co_directional_pairs(faces)
+    except ClearanceMeasurementError as exc:
+        return _f("fail", "co-directional clearance", f"{src}: projected overlap unmeasurable: {exc}",
+                  expected, [8, 29], src, [30])
     distribution = co_directional_distribution(pairs, band_min, band_max)
     if distribution["below_band"]:
         status = "fail"
