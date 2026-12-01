@@ -1,0 +1,1578 @@
+{
+ "fan": [
+  "9c7309d84cbbed68997ae906453c787cca187f21",
+  "docs/research/autoresearch-delivery-package-r217/fbx_tri.py",
+  "4262ed4a3df1d284dfe52e5ba2a54a82145e89bcced071371b5d24f19db44047"
+ ],
+ "ownership": [
+  "901b7db58c777378f8eb9683567ab400c683adab",
+  "docs/research/autoresearch-delivery-package-r218/run.py",
+  "17ecabeccd9da508f8ff7c19949291c960fe7cb46c8ffea9fbdc6da7c1556de2"
+ ],
+ "corpus": [
+  "origin/research/autoresearch-standing-221",
+  "docs/research/autoresearch-delivery-package-r221/predictions.json",
+  "531d194c261b78d8ee977e0d813b14d64349846b22e39213d4baf12824e924f7"
+ ],
+ "driver_sha256": "d81155b16c9e9c9c9fd39ba6d7d7876c9c634ef9be0bdb8e0d4b3f2eb6c1867c",
+ "head": "088660c913fbf5d24bbaf6d3cec950a81a90c739",
+ "rows": [
+  {
+   "sha256": "8f0cb8b7e922850eab15198d0bd40cf2ca1e2bfed12e9c4912173b4aef565ab3",
+   "rel": "1016-ac08-ucx/checker/0000_Nku_1.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "f550a44f2da8a7a6d6bf3f3929e88d986b483ecb1db12dfedc483183ecf6a717",
+   "rel": "1016-ac08-ucx/checker/SM_Nku_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "23aac6a5f42579e8d30ce64dcaab275f2cfabf16b51aa5141d7f6a75113b2dc9",
+   "rel": "1104-elv-delivered/SM_Elevatornaya_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "9451a28ffd0fb3de51b1df9f96f0a040947e37a189e554ca217a192e8fbc5381",
+   "rel": "1230-kpp1-r1/SM_Kpp_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "7479908fb68dd7fd95dad84c858605cfbf23c6c4fad306384a8082c15dac8fff",
+   "rel": "1230-kpp1-r1/r1-v002/SM_Kpp_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "350518df6d2e6e7b39c4348addc6fd88cc5bed118991440d1365be75406c6fb2",
+   "rel": "1246-kpp1-corner-pairs/SM_Kpp_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "01df357c82244cfc4b7559485be5920e1b018eb7cf89de7855dc53f43ddba169",
+   "rel": "1255-kpp1-msk77/site-v003/0000_Kpp_1.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "32d2be484303c4a68d212a1e4c7cdbfe66ac63166ef6678eaf4d6feb6b069c39",
+   "rel": "1255-kpp1-msk77/site-v003/SM_Kpp_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "de8fd557b1c79e8745a42d664fa3ee8f3192be8c4096b73a31f569e197a02f66",
+   "rel": "1255-kpp1-msk77/site-v004/0000_Kpp_1.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "1e7dde5aecab253054d720ae4778775117c7db2a5cab95874dff8eac90d385f1",
+   "rel": "1255-kpp1-msk77/site-v004/SM_Kpp_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "6c14a691ae7d3704b72a0ece01b920101e3d5e399672867b3813a026b2f5bbbc",
+   "rel": "1261-checker-mutation/run-v001/corpus/kpp1_package/missing_texture/SM_Kpp_1.zip",
+   "profile": "vpm",
+   "stratum": "stress_copy",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "b903cda046ac744366dbc84e113ba7424a728b8b22d4ab237f00ebbf925bd6da",
+   "rel": "1261-checker-mutation/run-v001/corpus/kpp1_package/oversized_texture/SM_Kpp_1.zip",
+   "profile": "vpm",
+   "stratum": "stress_copy",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "f1ea6d627b7899924d8845fc81c49f5f4e250acc2be033f420f4b11b0b7ebd66",
+   "rel": "1261-checker-mutation/run-v001/corpus/vatutino_package/SM_Vatutino_Ground.zip",
+   "profile": "vpm",
+   "stratum": "stress_copy",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "0e780980b96d8d0bd1e64fbae7794b5bb39c34d6f5e3bdb417b2af3c4532208f",
+   "rel": "1261-checker-mutation/run-v001/corpus/vatutino_package/missing_texture/SM_Vatutino_Ground.zip",
+   "profile": "vpm",
+   "stratum": "stress_copy",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "570cc21349b7eec45fd007fbcaa8b41f7cbeb471343804d41dd4aa843928c41c",
+   "rel": "1261-checker-mutation/run-v001/corpus/vatutino_package/oversized_texture/SM_Vatutino_Ground.zip",
+   "profile": "vpm",
+   "stratum": "stress_copy",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "c5e0a867a6ac1026e53d8fcedb1ad5a8c1548489130ecbe8191da1d6d8c41fcb",
+   "rel": "1278-kpp1-package/package-v002/0000_Kpp_1.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "3f4876addc766993fee18b8050518df4d7fb1241a9724bbe7986020c3193129b",
+   "rel": "1278-kpp1-package/package-v002/SM_Kpp_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "ce2465a70698e0b8ec01517f571e53451323b1fc3ca709fd07dd1ca90d0a8ea3",
+   "rel": "1278-kpp1-package/package-v003/SM_Kpp_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "800bb2af034255f9662837cf080c324fdc9f9dc3975751874386b5d3a4fca972",
+   "rel": "1278-kpp1-package/package-v004/0000_Kpp_1.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "6c6b03b4e12c942eda4bbae4d2a543efc6319f6af770da5a9854ac56e2a0947d",
+   "rel": "1278-kpp1-package/package-v004/SM_Kpp_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "cd90142217ae4cf38f0330262c7daf5daae9e5ca19960511d6d98d9aeb0480b0",
+   "rel": "1278-kpp1-package/site-r1-v003/0000_Kpp_1.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "40d0615b2e4390175efa7903d6793ae0514998bacb506c327a3753d1686f597c",
+   "rel": "1278-kpp1-package/site-r1-v003/SM_Kpp_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "2e4b0348207fcd20082d83a6fd1ba3781b218b6e30e194d97c340d72baf1c53b",
+   "rel": "1361-shared-packaging/kpp1-v001/npm/0000_Kpp_1.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "bffd55400cf7bde47ae31eee22a0f9f8663df2a02e4d73671d01b77bfddf36cf",
+   "rel": "1361-shared-packaging/kpp1-v001/vpm/SM_Kpp_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "db4bef4635d86aeac73f4f39806ea20c5615ed63f0e717c13224d6861be5d710",
+   "rel": "1371-kpp1-delivered/package-v008/SM_Kpp_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "3f4bfedde844a27fce7d9d298ad89a67ac304080666b7608bf708ac36a83b6d6",
+   "rel": "1371-kpp1-delivered/v001/package-v007-diagnostic/0000_Kpp_1.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "d861ba2678f812836d10b6285f504018ac53eb4bea150c57405ba4fe8d139c09",
+   "rel": "1416-kpp1-ground-budget/package-v001/0000_Kpp_1.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "c9401232760efd61f80cac7e8e8e29eaea9ea931b09faa1c07c26b06fd01e47a",
+   "rel": "1416-kpp1-ground-budget/package-v002/0000_Kpp_1.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "e6998bfb7c4b2c55d8e8cd38e971ec86604746b8c4935d9b29f21c7f04de2ff1",
+   "rel": "1423-kpp1-build-manifest/r2/pkg-A/0000_Kpp_1.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "72993ace43d61035e709d847490091227ba945c81838d00169f5a3ae23c129be",
+   "rel": "1423-kpp1-build-manifest/r2/pkg-A/SM_Kpp_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "dc81505f4aafae700c3fde7e75fc7679bf90f1ca5c838ae6d57b8c8f08ab6c77",
+   "rel": "1423-kpp1-build-manifest/r2/pkg-B/SM_Kpp_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "fe73fd4e1d5c15cd5f88d615ae9de4a30c1e17cd3d2a3e2478384a74c327f38e",
+   "rel": "1423-kpp1-build-manifest/r3/pkg-A/0000_Kpp_1.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "831e79df88861136d155729df1e22b4071d509408f60cf52db982c0b88968fe5",
+   "rel": "1423-kpp1-build-manifest/r3/pkg-A/SM_Kpp_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "143d149b555c19152e41d3f7a623492b2b0a7a9dfb89643cbe5190a0de42d918",
+   "rel": "1423-kpp1-build-manifest/r3/pkg-B/SM_Kpp_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "6cc07c3cef9972756a6e519f97fc907dcbca65c1b134b094b14650a92064fdfb",
+   "rel": "1609-kpp1-package-v004/draft-b19/npm/0000_Kpp_1.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "e80c88cf4dc103bde1e89c263195968830ee240fad06d86c6d87ce7fd57fd588",
+   "rel": "1609-kpp1-package-v004/draft-b19/vpm/SM_Kpp_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "3154f155fbc24509f11fe5c36ee7dce8d964fd81629d6b369994a08ee1a98aa4",
+   "rel": "1609-kpp1-package-v004/draft-b22/npm/0000_Kpp_1.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "b720de45cf10bd699d068dfccd7416dcd6ecb049004dd1399f80e50daa370ec6",
+   "rel": "1609-kpp1-package-v004/draft-b22/vpm/SM_Kpp_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "2fd73f63fd1f32a8de577febd845118ff7dcc40dcb92d21a798a895af84dee84",
+   "rel": "1609-kpp1-package-v004/draft-b23/npm/0000_Kpp_1.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "95bb3338e7e6ffe326f74ff3203acb07d98d4ec1d1c6bfc44ccc3eaa6094ffb3",
+   "rel": "1609-kpp1-package-v004/draft-b23/vpm/SM_Kpp_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "0ee309e7a6c5e51b297a38a1b9be255e4e73e986ca353b2b39a1bb6d7e228bfe",
+   "rel": "1609-kpp1-package-v004/draft-b25-r1/npm/0000_Kpp_1.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "d84d1df0adc2b80e35bc5c5eaecc47ea9fb5ec95553ac3756635848b12ce1bf9",
+   "rel": "1609-kpp1-package-v004/draft-b25-r1/vpm/SM_Kpp_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "b3c156b4455e1edd0512a4d8c98e359d58c2fc8c15a52ee6940842947a65e84c",
+   "rel": "1609-kpp1-package-v004/draft-b25/npm/0000_Kpp_1.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "64770de33d6096174856acd2545f6b811736ca0d2b275ffceffe86f46b8e9da6",
+   "rel": "1609-kpp1-package-v004/draft-b25/vpm/SM_Kpp_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "0d32f7c54d4f2c31a823fd55457b21c6857e06bd0ded3598dbab56c67c7b5b64",
+   "rel": "1737-vpm-to-npm/0000_77_05_0009005_117.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "0a19bb5eb376702b17c59b7eb7c8028bf5dccc072988a509dac1cf33c4a394b1",
+   "rel": "1737-vpm-to-npm/r2/0607_77_05_0009005_117.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "84a2312242a733c8da736b5c264bbb4ef96b1a12ab419a33f3ed04ca28d59868",
+   "rel": "1745/v001/A/SM_Vatutino_Ground.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "c7c49ba1b66b7a3a2d5328dd5f080005e9041772113ec6887d921ac87bca6c83",
+   "rel": "1745/v001/B/SM_Vatutino_Ground.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "a9516c531053ee85161acd73cc653f20f9e44f1e93b8a859ebc7c5ef86deefe7",
+   "rel": "1745/v001/C/SM_Vatutino_Ground.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "e66f1f2de2e941d9182ca46419c1c203a3759e672f99be6716d8bb65bba6ce88",
+   "rel": "1745/v001/S/SM_Vatutino_Ground.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "ca5b21281d4bdec791695c9d28fd4813dff71793de600b5545aa1f92cdcff14d",
+   "rel": "1979-moskovsky-sosh1200/outputs/site-npm-v001/0000_MoskovskySosh1200.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "c4e649577e584d15e9956ecafbe123ad54d70e0181368e612da60d259693f686",
+   "rel": "1979-moskovsky-sosh1200/outputs/site-npm-v001/superseded_r2/0000_MoskovskySosh1200.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "5cbf2d884a079c2a497ba52334c00dec00fd53b185cd72e9ec66b40f2b43a46f",
+   "rel": "214-flora-opacity-recovery/star/final_2026-11-20/NPM/0205_ProezdStaropetrovskyi_ZU_7_A.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "54ff222a07221df7711b3838cb7b1122d55412b76081fce30491032a3568843c",
+   "rel": "217-fbx-ngon-triangulation/posthoc/AC04/inputs/fixed/SM_Los_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "18ed0fcdf6c615eb3ca0bb1a09dd1b84b6d666684597ffc869e3cb71d1dc873c",
+   "rel": "217-fbx-ngon-triangulation/posthoc/AC05/inputs/fixed/SM_Bmpp_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "bcdc0a25462aab4cee998c508895a26360508fcc42ee0096eaed170d4bcaad59",
+   "rel": "217-fbx-ngon-triangulation/posthoc/AC07/inputs/fixed/SM_Prg_2.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "64bd0c911fc8c412ae3d128813d9b4d1a5f36dc7d3ab4bba14af0c65ddaff3af",
+   "rel": "217-fbx-ngon-triangulation/series/inputs/fixed/SM_Nku_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "b9a55d2f95f0079fbaf767dab70e83c48fb66cee0ab72d258ddd8c6b4b81f1f7",
+   "rel": "218-truba-v003-mixed-triangulation/mixed/after/SM_Truba_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "not_fixable",
+   "totals": {
+    "ucx": 0,
+    "render": 25128,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "63920a3258e28f1fb7ed051497497645d3df2d48cc49d58682acaaeedd07ec75",
+   "rel": "218-truba-v003-mixed-triangulation/mixed/before/SM_Truba_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "mixed",
+   "totals": {
+    "ucx": 324,
+    "render": 25128,
+    "edited": 54,
+    "refused": 0
+   },
+   "prediction": {
+    "tri_fail_after": ">=1",
+    "stage_delta": [
+     0
+    ],
+    "never_positive": true
+   },
+   "after_sha256": "b9a55d2f95f0079fbaf767dab70e83c48fb66cee0ab72d258ddd8c6b4b81f1f7"
+  },
+  {
+   "sha256": "2fe983791566477e297aeefa09f04a1b7d176312c3fce1a8c9f1cf26138013bb",
+   "rel": "218-truba-v003-mixed-triangulation/positive/before/SM_Nku_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "ucx_only_fixable",
+   "totals": {
+    "ucx": 6,
+    "render": 0,
+    "edited": 1,
+    "refused": 0
+   },
+   "prediction": {
+    "tri_fail_after": 0,
+    "stage_delta": [
+     -1,
+     0
+    ],
+    "never_positive": true
+   },
+   "after_sha256": "64bd0c911fc8c412ae3d128813d9b4d1a5f36dc7d3ab4bba14af0c65ddaff3af"
+  },
+  {
+   "sha256": "518b0b5e4e3ed49967a1d79b1731b7db06e2c17f658773e6c5c56c371589bd7e",
+   "rel": "559-tec26-oks-ac08-pilot-v006/0000_Nku_1.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "1adaaa707234078a5b887756608bf05432458cf6ee3bcd6cd1f2764301376988",
+   "rel": "559-tec26-oks-ac08-pilot-v006/SM_Nku_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "ucx_only_fixable",
+   "totals": {
+    "ucx": 6,
+    "render": 0,
+    "edited": 1,
+    "refused": 0
+   },
+   "prediction": {
+    "tri_fail_after": 0,
+    "stage_delta": [
+     -1,
+     0
+    ],
+    "never_positive": true
+   },
+   "after_sha256": "c9ab613086a72b706dde9e1ec7a9f9818d3b4944a6a482b514cbf67fb8c26af6"
+  },
+  {
+   "sha256": "0d1fa6c036bb553459dd0e9baec8be4ace8bc61d5acea6aab585d713f2292d0f",
+   "rel": "559-tec26-oks-ac08-pilot-v007/0000_Nku_1.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "271ee11bf78200ef883814a4ac108ef289098d0f106da01e8d9fc57da888c295",
+   "rel": "559-tec26-oks-ac08-pilot-v007/SM_Nku_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "ucx_only_fixable",
+   "totals": {
+    "ucx": 6,
+    "render": 0,
+    "edited": 1,
+    "refused": 0
+   },
+   "prediction": {
+    "tri_fail_after": 0,
+    "stage_delta": [
+     -1,
+     0
+    ],
+    "never_positive": true
+   },
+   "after_sha256": "f2b6a1ceee11754a6f3999096aa21c91054ac0199e226b07c81c5ce7f43a1ecd"
+  },
+  {
+   "sha256": "d61546cd6163bd653a75373d0b7110422ab6d1dc5718c23d799850fce6fe5cde",
+   "rel": "559-tec26-oks-ac08-pilot-v009/0000_Nku_1.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "d9d8178fd1ebbd06fe961f02d454c94fe013e6afc762e9b2565f0cbb9c5b0b14",
+   "rel": "559-tec26-oks-ac08-pilot-v009/SM_Nku_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "ucx_only_fixable",
+   "totals": {
+    "ucx": 6,
+    "render": 0,
+    "edited": 1,
+    "refused": 0
+   },
+   "prediction": {
+    "tri_fail_after": 0,
+    "stage_delta": [
+     -1,
+     0
+    ],
+    "never_positive": true
+   },
+   "after_sha256": "4b003f70ce66f5bab5b11e4943b183c19f4508615c5d4ca54d6ebe623ac4cf1b"
+  },
+  {
+   "sha256": "4a6e3a5db75b13486f1522b79ffeb32e695d1be5c3d46c1f3f3285544871749b",
+   "rel": "560-tec26-oks3-truba/package-npm/SM_Truba_1_003_Main.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "not_fixable",
+   "totals": {
+    "ucx": 0,
+    "render": 25128,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "2fe0dce55046baddce37fd64f9d11bc34a59d5a051ee4c7410266e84a358efa0",
+   "rel": "560-tec26-oks3-truba/package-vpm/SM_Truba_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "refused_parse_or_ownership",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "1f339e83e6a89e64f9bd044220aae00962980b0e618480f2f4215696b348373e",
+   "rel": "560-tec26-oks3-truba/v003/NPM/0000_Truba_1.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "not_fixable",
+   "totals": {
+    "ucx": 0,
+    "render": 25128,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "0e912c6c2a20ff8e2c6fa110023cc9713c3ad22ee877a3d4bddc2a82a05b578c",
+   "rel": "562-tec26-oks-ac05-build-v004/package-npm/0000_Bmpp_1.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "e3b623086ee7aacf1dc0068a06ae2332b0535c08eee0b6940471edf61fede8c5",
+   "rel": "562-tec26-oks-ac05-build-v004/package-vpm/SM_Bmpp_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "ucx_only_fixable",
+   "totals": {
+    "ucx": 12,
+    "render": 0,
+    "edited": 2,
+    "refused": 0
+   },
+   "prediction": {
+    "tri_fail_after": 0,
+    "stage_delta": [
+     -1,
+     0
+    ],
+    "never_positive": true
+   },
+   "after_sha256": "18ed0fcdf6c615eb3ca0bb1a09dd1b84b6d666684597ffc869e3cb71d1dc873c"
+  },
+  {
+   "sha256": "9163dcdd3d23f255d0eff423d509585f4a35f1e185f66566fad166c10d879df1",
+   "rel": "tec26-oks/AC04/build-v003/packages/0000_Los_1.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "805b51a6a5986f500307b90aea27133db72ef3ff73f0ae48ce1c68b38635af6e",
+   "rel": "tec26-oks/AC04/build-v003/packages/SM_Los_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "ucx_only_fixable",
+   "totals": {
+    "ucx": 102,
+    "render": 0,
+    "edited": 17,
+    "refused": 0
+   },
+   "prediction": {
+    "tri_fail_after": 0,
+    "stage_delta": [
+     -1,
+     0
+    ],
+    "never_positive": true
+   },
+   "after_sha256": "54ff222a07221df7711b3838cb7b1122d55412b76081fce30491032a3568843c"
+  },
+  {
+   "sha256": "f0a7bb3b4ab250163b7aa159c3017141cd19759d901ae867b54091de9a2f4ae7",
+   "rel": "tec26-oks/AC06/build-v002-diagnostic/package-npm/0000_Prg_1.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "56867e1b46f6d6389464e61f71b5de533eb8cb805f684abf99a2d36491e28db3",
+   "rel": "tec26-oks/AC06/build-v002-diagnostic/package-vpm/SM_Prg_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "1b3d4a624f49c008cea56ac16949dcca1693f3da49964ae66b8c42295bc896b4",
+   "rel": "tec26-oks/AC06/build-v006/package-npm/0000_Prg_1.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "dab64df8f7b906a821038c3a66544a5dee361c5dfeb0128ab11dc6df34c44182",
+   "rel": "tec26-oks/AC06/build-v006/package-vpm/SM_Prg_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "2ab4f08235fc6b8d30346b8bc2c711cc3cd06acbd952457434204e63a2aa4edb",
+   "rel": "tec26-oks/AC06/build-v012/package-npm/0000_Prg_1.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "d126d300233ea38d56431f5e4a368d8e14b82411063ec25a2b2100b7b44fc294",
+   "rel": "tec26-oks/AC06/build-v012/package-vpm/SM_Prg_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "955bb0ec6615263d43b75bcdea654eb9a009768b86b446b40b9bf9d0c6c4d6fc",
+   "rel": "tec26-oks/AC06/build-v013/package-npm/0000_Prg_1.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "40121a1ebf10e0820b7ac641a248b9f7b010c23b2e9f18117b5cb0ebc55be43a",
+   "rel": "tec26-oks/AC06/build-v013/package-vpm/SM_Prg_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "612378a8ac5be671c04caa282b8344437d7a1645f60983c5491b62aec354680d",
+   "rel": "tec26-oks/AC06/build-v014/0000_Prg_1-NPM.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "d562abe0d9f59e35f04913fc806af82e1332b3e1cffd84a1cd2833a6db3b7871",
+   "rel": "tec26-oks/AC06/build-v014/SM_Prg_1-VPM.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "c1d04ed1c6f1f3e05d28a0072b732cd8b2bcee50bbac604b4ca86d2cdb0bebb5",
+   "rel": "tec26-oks/AC07/build-v005/package-npm/0000_Prg_2.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "aac8af9610ae6b64196c12767afa313d24416b757b316e31465f4577ae20dc24",
+   "rel": "tec26-oks/AC07/build-v005/package-vpm/SM_Prg_2.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "ucx_only_fixable",
+   "totals": {
+    "ucx": 194,
+    "render": 0,
+    "edited": 21,
+    "refused": 0
+   },
+   "prediction": {
+    "tri_fail_after": 0,
+    "stage_delta": [
+     -1,
+     0
+    ],
+    "never_positive": true
+   },
+   "after_sha256": "dd89496a2c11604289646ea01875c614bbcb3f4672c93fb40ab6fc230b33223e"
+  },
+  {
+   "sha256": "1a0897339007b8a0413086b48a06f71268f1a4ff78cbe3f289fba04222360868",
+   "rel": "tec26-oks/AC07/build-v006/0000_Prg_2.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "f580890261004a0a3955d3b8ceea146ed2bfd7e823ff6a74e1dcae047393f986",
+   "rel": "tec26-oks/AC07/build-v006/SM_Prg_2.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "ucx_only_fixable",
+   "totals": {
+    "ucx": 194,
+    "render": 0,
+    "edited": 21,
+    "refused": 0
+   },
+   "prediction": {
+    "tri_fail_after": 0,
+    "stage_delta": [
+     -1,
+     0
+    ],
+    "never_positive": true
+   },
+   "after_sha256": "bcdc0a25462aab4cee998c508895a26360508fcc42ee0096eaed170d4bcaad59"
+  },
+  {
+   "sha256": "280418cacf2f62ef5cdb57874736d6c6eed8ee543e3a4ed35373545375e07f14",
+   "rel": "tec26-oks/AC09/build-v001/0000_Sakv_1.zip",
+   "profile": "npm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  },
+  {
+   "sha256": "e41c89a150434145ff8576216b09f71af95564882afea81f0b4ed9d9569ae832",
+   "rel": "tec26-oks/AC09/build-v001/SM_Sakv_1.zip",
+   "profile": "vpm",
+   "stratum": "delivered_or_checker",
+   "class": "all_tri",
+   "totals": {
+    "ucx": 0,
+    "render": 0,
+    "edited": 0,
+    "refused": 0
+   },
+   "prediction": {
+    "not_exercised": true
+   },
+   "after_sha256": null
+  }
+ ]
+}
