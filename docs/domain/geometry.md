@@ -16,7 +16,7 @@ Keys: `reg p.N` = `Rasporyajenies19012026trebovaniya(2).pdf` page N (see npm-vpm
 - No hierarchy/groups between geometry objects. reg p.7 §3.5, p.28 §3.8.
 - Ground perimeter polygons extruded down >= 1 m (VPM: textured with placeholder of averaged color of source polygons). reg p.7 §3.4, p.28 §3.7, p.44.
 - VPM: OKS perimeter polygons also extruded down >= 1 m to sink into Ground. reg p.28 §3.6.
-- Max 100 duplicates/self-intersections of vertices/edges/polys (distance tolerance 0.002 m); no isolated verts/edges/polys; no zero-length edges. reg p.8 §3.7, p.29 §3.11.
+- Max 100 duplicates/self-intersections of vertices/edges/polys (distance tolerance 0.002 m); no isolated verts/edges/polys; no zero-length edges. reg p.8 §3.7, p.29 §3.11. The 100 ceiling counts crossings inside one piece (polygons joined through shared 0.002 m vertex clusters); crossings between separately modelled pieces of one mesh are reported with counts, not a defect [D443].
 - Normals of visible objects face observer; no missing polygons visible from any reachable view (incl. through glass); no shading defects. reg p.8 §3.8, p.29 §3.15.
 - Co-directional overlapping polygons spaced 5 mm..2 cm (anti z-fight). reg p.8 §3.9, p.29 §3.13.
 - Window-type glazing not seen from back: no thickness, single plane. reg p.8 §3.10, p.32 §8.3.

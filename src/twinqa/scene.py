@@ -489,7 +489,8 @@ def _topology_finding(meshes: list[dict], profile: dict, src: str) -> Finding:
     """Regulatory defect ceiling for every mesh, UCX included (reg p.8 §3.7, p.29 §3.11)."""
     limit = profile["geometry"].get("duplicate_or_self_intersection_count_max", 100)
     tol = float(profile["geometry"].get("geometric_error_tolerance_m", 0.002))
-    expected = (f"<= {limit} duplicates/self-intersections at {tol} m per mesh; "
+    expected = (f"<= {limit} duplicates/intra-piece self-intersections at {tol} m per mesh "
+                "(crossings between separate pieces reported, not failed [D443]); "
                 "0 isolated vertices/edges/polygons; 0 zero-length edges")
     blocked = []
     for mesh in meshes:
@@ -510,25 +511,70 @@ def _topology_finding(meshes: list[dict], profile: dict, src: str) -> Finding:
         return _f("not_run", "topology defects", f"{src}: {blocked[:5]}", expected, [8, 29], src)
     offenders = []
     max_dup = 0
+    inter_report: dict[str, int] = {}
+    split_invalid = []
     element_keys = ("isolated_vertices", "isolated_edges", "isolated_polygons", "zero_length_edges")
     for mesh in meshes:
         topo = mesh["topology"]
-        dup = int(topo["duplicates_and_self_intersections"])
+        raw = int(topo["duplicates_and_self_intersections"])
+        split = _piece_split(topo)
+        if split is None:  # legacy / malformed split: the raw count is the gate (never weaker) [D443]
+            dup, inter = raw, 0
+            split_invalid.append(mesh["name"])
+        else:
+            dup, inter = split
+        if inter:
+            inter_report[mesh["name"]] = inter
         max_dup = max(max_dup, dup)
         nonzero = []
         if dup > 0:
-            nonzero.append(f"duplicates_and_self_intersections={dup}")
+            label = "duplicates_and_self_intersections" if split is None else "duplicates_and_intra_piece_self_intersections"
+            nonzero.append(f"{label}={dup}")
         for key in element_keys:
             count = int(topo[key])
             if count > 0:
                 nonzero.append(f"{key}={count}")
         if dup > limit or any(int(topo[key]) > 0 for key in element_keys):
+            if split is None:
+                nonzero.append("no valid piece split [D443]")
             offenders.append(f"{mesh['name']} ({', '.join(nonzero)})")
+    note = ""
+    if inter_report:
+        items = sorted(inter_report.items(), key=lambda kv: -kv[1])
+        note = (f"; inter-piece crossings (report only [D443]): {sum(inter_report.values())} pairs on "
+                f"{len(items)} mesh(es) {[f'{n}={c}' for n, c in items[:5]]}")
+    if split_invalid:
+        note += f"; no valid piece split, raw count used: {split_invalid[:5]}"
+    data = {"inter_piece_self_intersections": inter_report, "piece_split_invalid": split_invalid}
     if offenders:
-        return _f("fail", "topology defects", f"{src}: {offenders[:5]}", expected, [8, 29], src)
+        return _f("fail", "topology defects", f"{src}: {offenders[:5]}{note}", expected, [8, 29], src, data=data)
     return _f("pass", "topology defects",
-              f"{src}: max {max_dup} duplicates/self-intersections, no isolated or zero-length elements",
-              expected, [8, 29], src)
+              f"{src}: max {max_dup} duplicates/intra-piece self-intersections, "
+              f"no isolated or zero-length elements{note}",
+              expected, [8, 29], src, data=data)
+
+
+_SPLIT_KEYS = ("intra_piece_self_intersections", "inter_piece_self_intersections",
+               "duplicates_and_intra_piece_self_intersections")
+
+
+def _piece_split(topo: dict) -> tuple[int, int] | None:
+    """(duplicates + intra-piece pairs, inter-piece pairs) from a readback topology dict [D443].
+
+    None when the split is missing or does not add up (non-int, bool, negative, NaN/inf, intra + inter
+    != self_intersections, gate != raw - inter): the caller then gates on the raw count.
+    """
+    vals = {}
+    for key in _SPLIT_KEYS + ("self_intersections", "duplicates_and_self_intersections"):
+        value = topo.get(key)
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            return None
+        vals[key] = value
+    intra, inter = vals["intra_piece_self_intersections"], vals["inter_piece_self_intersections"]
+    gate = vals["duplicates_and_intra_piece_self_intersections"]
+    if intra + inter != vals["self_intersections"] or gate != vals["duplicates_and_self_intersections"] - inter:
+        return None
+    return gate, inter
 
 
 def _scale_not_one(values) -> bool:

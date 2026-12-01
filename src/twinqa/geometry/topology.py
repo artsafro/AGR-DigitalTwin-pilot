@@ -88,7 +88,21 @@ by grid hashing (cell size ``tol``), neighbour-cell comparisons and union-find.
 - zero_length_edges: edges (polygon sides and given edges) whose length is
   <= 1e-6 m.
 - duplicates_and_self_intersections: duplicate_vertices + duplicate_edges +
-  duplicate_polygons + self_intersections.
+  duplicate_polygons + self_intersections (the raw regulatory count).
+
+Piece split [D443] (#2172; method of research #197 / #219). A piece is a connected
+group of polygons: two polygons are in one piece when they share a vertex cluster
+(so pieces touching within ``tol`` are one piece - the conservative side).
+- pieces: number of pieces (0 for an empty mesh).
+- intra_piece_self_intersections: counted polygon pairs whose two polygons are in
+  one piece (a defect inside a piece; V004 fails on it).
+- inter_piece_self_intersections: counted pairs whose polygons are in different
+  pieces (separately modelled elements crossing; V004 reports it, never fails on it).
+  intra + inter == self_intersections.
+- inter_piece_piece_pairs: distinct unordered piece pairs among the inter pairs.
+- duplicates_and_intra_piece_self_intersections: duplicate_vertices +
+  duplicate_edges + duplicate_polygons + intra_piece_self_intersections (the V004
+  gate). Duplicates are always inside one piece: coincident vertices share a cluster.
 """
 from __future__ import annotations
 
@@ -106,7 +120,7 @@ def count_defects(vertices, polygons, edges=None, tol=TOL_M, candidate_pairs=Non
     when None, edges = the unique polygon sides. candidate_pairs: optional iterable of (p, q) polygon index
     pairs to test for self-intersection (e.g. from a BVH); when None, candidates come from an internal
     axis-aligned bounding box broad phase (vectorised, sort-and-sweep or grid; must handle 20 000 triangles
-    in a few seconds). Returns a dict with the 9 integer keys above plus "tol_m": tol."""
+    in a few seconds). Returns a dict with the integer keys above (incl. the [D443] piece split) plus "tol_m": tol."""
     verts = np.asarray(vertices, dtype=np.float64)
     if verts.size == 0:
         verts = np.zeros((0, 3), dtype=np.float64)
@@ -125,7 +139,12 @@ def count_defects(vertices, polygons, edges=None, tol=TOL_M, candidate_pairs=Non
     duplicate_vertices = int(len(verts) - (0 if len(verts) == 0 else len(np.unique(clusters))))
     duplicate_edges = _duplicate_edges(edge_arr, clusters)
     duplicate_polygons = _duplicate_polygons(polys, clusters)
-    self_intersections = _self_intersections(verts, polys, clusters, candidate_pairs, tol)
+    pair_set = _self_intersections(verts, polys, clusters, candidate_pairs, tol)
+    self_intersections = len(pair_set)
+    piece = _piece_ids(polys, clusters)
+    inter_pairs = {tuple(sorted((int(piece[a]), int(piece[b])))) for a, b in pair_set if piece[a] != piece[b]}
+    inter_piece = sum(1 for a, b in pair_set if piece[a] != piece[b])
+    intra_piece = self_intersections - inter_piece
     isolated_vertices = _isolated_vertices(len(verts), polys, given_set if given_set is not None else side_set)
     isolated_edges = 0 if given_set is None else len(given_set - side_set)
     isolated_polygons = _isolated_polygons(polys)
@@ -143,8 +162,39 @@ def count_defects(vertices, polygons, edges=None, tol=TOL_M, candidate_pairs=Non
         "isolated_polygons": isolated_polygons,
         "zero_length_edges": zero_length_edges,
         "duplicates_and_self_intersections": duplicates_and_self_intersections,
+        "pieces": int(len(np.unique(piece))) if len(piece) else 0,
+        "intra_piece_self_intersections": intra_piece,
+        "inter_piece_self_intersections": inter_piece,
+        "inter_piece_piece_pairs": len(inter_pairs),
+        "duplicates_and_intra_piece_self_intersections": (
+            duplicate_vertices + duplicate_edges + duplicate_polygons + intra_piece
+        ),
         "tol_m": tol,
     }
+
+
+def _piece_ids(polys: list[np.ndarray], clusters: np.ndarray) -> np.ndarray:
+    """Piece label per polygon [D443]: union-find over polygons sharing a vertex cluster."""
+    n = len(polys)
+    parent = list(range(n))
+
+    def find(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    owner: dict[int, int] = {}
+    for pi, poly in enumerate(polys):
+        for c in {int(x) for x in clusters[poly].tolist()} if len(poly) else ():
+            prev = owner.get(c)
+            if prev is None:
+                owner[c] = pi
+                continue
+            ra, rb = find(prev), find(pi)
+            if ra != rb:
+                parent[max(ra, rb)] = min(ra, rb)
+    return np.asarray([find(i) for i in range(n)], dtype=np.int64)
 
 
 def _cluster_ids(vertices: np.ndarray, tol: float) -> np.ndarray:
@@ -323,10 +373,10 @@ def _zero_length(vertices: np.ndarray, edge_arr: np.ndarray) -> int:
     return int(np.count_nonzero(length <= ZERO_EDGE_M))
 
 
-def _self_intersections(vertices, polys, clusters, candidate_pairs, tol: float) -> int:
+def _self_intersections(vertices, polys, clusters, candidate_pairs, tol: float) -> set[tuple[int, int]]:
     n_poly = len(polys)
     if n_poly < 2 or len(vertices) == 0:
-        return 0
+        return set()
     if candidate_pairs is None:
         pairs = _aabb_pairs(vertices, polys)
     else:
@@ -342,7 +392,7 @@ def _self_intersections(vertices, polys, clusters, candidate_pairs, tol: float) 
                 seen.add((a, b))
                 pairs.append((a, b))
     if not pairs:
-        return 0
+        return set()
     poly_clusters = [set(int(c) for c in clusters[poly]) for poly in polys]
     fans = []
     for poly in polys:
@@ -360,12 +410,12 @@ def _self_intersections(vertices, polys, clusters, candidate_pairs, tol: float) 
             continue
         usable.append((p, q, shared))
     if not usable:
-        return 0
+        return set()
     pierced = _pierce_pairs(
         vertices, polys, clusters, fans, usable, tol, edge_map, fan_ids, fan_verts, cluster_fans
     )
     on_plane = _edge_on_plane_pairs(vertices, fans, fan_ids, usable, edge_map, clusters, tol, fan_verts, cluster_fans)
-    return len(pierced | on_plane)
+    return pierced | on_plane
 
 
 def _aabb_pairs(vertices: np.ndarray, polys: list[np.ndarray]) -> list[tuple[int, int]]:
