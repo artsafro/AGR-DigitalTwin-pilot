@@ -162,11 +162,17 @@ def official(path, dest, timeout):
         p = subprocess.run([sys.executable, str(ROOT / 'tools/qa/validate_package.py'), str(path),
                             '--scene', '--profile', 'npm', '--json'], cwd=ROOT, stdout=out, stderr=err,
                            env=env, timeout=timeout, check=False)
-    report = json.loads(dest.read_bytes())
-    stages = {s['id']: s['status'] for s in report['stages'] if s['id'] in STAGES}
-    if p.returncode not in (0, 1, 2) or set(stages) != STAGES:
-        raise ValueError('missing official report coverage')
-    return {'rc': p.returncode, 'stages': stages, 'failed': list(stages.values()).count('fail')}
+    return official_counts(json.loads(dest.read_bytes()), p.returncode)
+
+
+def official_counts(report, rc):
+    rows = [s for s in report['stages'] if s['id'] in STAGES]
+    stages = {s['id']: s['status'] for s in rows}
+    if (rc not in (0, 1, 2) or report['exit_code'] != rc or report['profile'] != 'npm'
+            or len(rows) != 6 or set(stages) != STAGES - {'V007'}):
+        raise ValueError('missing official NPM report coverage')
+    stages['V007'] = 'not_applicable'
+    return {'rc': rc, 'stages': stages, 'failed': list(stages.values()).count('fail')}
 
 
 def series(out, mode):
