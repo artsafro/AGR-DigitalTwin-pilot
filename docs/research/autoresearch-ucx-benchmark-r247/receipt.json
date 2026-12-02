@@ -1,0 +1,612 @@
+{
+  "head": "eff00f11571595f4ed88f013325ad87ef9d3c159",
+  "blender": "Blender 5.1.2",
+  "max": "3ds Max 2024 batch (FBXIMP)",
+  "eps_m": 1e-05,
+  "inputs": {
+    "mashi": {
+      "source": "C:\\x\\ev_t_5a655922\\r241\\in\\mashi\\SM_MashiPoryvaevoj_34_001.fbx",
+      "sha256": "52d16fb84a89b353c9eb5f459972a43380c70264839fb4ef02a6a1e08e5aabfd",
+      "source_after": "52d16fb84a89b353c9eb5f459972a43380c70264839fb4ef02a6a1e08e5aabfd"
+    },
+    "skolkovo": {
+      "source": "C:\\x\\ev_t_5a655922\\r241\\in\\skolkovo\\SM_BolshoyBulvar_64.fbx",
+      "sha256": "aec28a9bb8b075fd7895f97ee38a9879407a9cf695f4cf6717ed570a8c4f8014",
+      "source_after": "aec28a9bb8b075fd7895f97ee38a9879407a9cf695f4cf6717ed570a8c4f8014"
+    },
+    "kpp1_v005": {
+      "source": "C:\\x\\ev_t_5a655922\\r241\\in\\kpp1_v005\\SM_Kpp_1.fbx",
+      "sha256": "20f64ed4d5dc5d34ac2a146a8c3bf860747b29b347b567539bbab5cb4f308398",
+      "source_after": "20f64ed4d5dc5d34ac2a146a8c3bf860747b29b347b567539bbab5cb4f308398"
+    }
+  },
+  "controls": {
+    "gap_4mm": "pass",
+    "touch": "pass",
+    "overlap_2_3mm": "fail"
+  },
+  "runs": [
+    {
+      "mashi": {
+        "blender": {
+          "checks": {
+            "UCX intersections": "fail",
+            "UCX intersections coverage": "pass",
+            "UCX piece gap (advisory)": "review"
+          },
+          "pieces": 139,
+          "sat_pairs": 617,
+          "overlaps": [
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_002|UCX_SM_MashiPoryvaevoj_34_001_Main_016",
+              "sat_depth_mm": 43.16
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_004|UCX_SM_MashiPoryvaevoj_34_001_Main_008",
+              "sat_depth_mm": 2.274
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_004|UCX_SM_MashiPoryvaevoj_34_001_Main_017",
+              "sat_depth_mm": 43.523
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_004|UCX_SM_MashiPoryvaevoj_34_001_Main_138",
+              "sat_depth_mm": 46.528
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_006|UCX_SM_MashiPoryvaevoj_34_001_Main_016",
+              "sat_depth_mm": 44.663
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_006|UCX_SM_MashiPoryvaevoj_34_001_Main_017",
+              "sat_depth_mm": 44.545
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_021|UCX_SM_MashiPoryvaevoj_34_001_Main_138",
+              "sat_depth_mm": 47.998
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_106|UCX_SM_MashiPoryvaevoj_34_001_Main_110",
+              "sat_depth_mm": 260.111
+            }
+          ],
+          "unsupported": []
+        },
+        "max": {
+          "checks": {
+            "UCX intersections": "fail",
+            "UCX intersections coverage": "pass",
+            "UCX piece gap (advisory)": "review"
+          },
+          "pieces": 139,
+          "sat_pairs": 617,
+          "overlaps": [
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_002|UCX_SM_MashiPoryvaevoj_34_001_Main_016",
+              "sat_depth_mm": 43.16
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_004|UCX_SM_MashiPoryvaevoj_34_001_Main_008",
+              "sat_depth_mm": 2.274
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_004|UCX_SM_MashiPoryvaevoj_34_001_Main_017",
+              "sat_depth_mm": 43.523
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_004|UCX_SM_MashiPoryvaevoj_34_001_Main_138",
+              "sat_depth_mm": 46.528
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_006|UCX_SM_MashiPoryvaevoj_34_001_Main_016",
+              "sat_depth_mm": 44.663
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_006|UCX_SM_MashiPoryvaevoj_34_001_Main_017",
+              "sat_depth_mm": 44.545
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_021|UCX_SM_MashiPoryvaevoj_34_001_Main_138",
+              "sat_depth_mm": 47.998
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_106|UCX_SM_MashiPoryvaevoj_34_001_Main_110",
+              "sat_depth_mm": 260.111
+            }
+          ],
+          "unsupported": []
+        },
+        "parity": {
+          "ok": true,
+          "blender_pieces": 139,
+          "max_pieces": 139,
+          "only_blender": [],
+          "only_max": [],
+          "max_extent_diff_mm": 0.0034
+        },
+        "max_import_ok": true,
+        "max_units": [
+          "meters",
+          1
+        ],
+        "blender_wall_s": 11.42,
+        "max_batch_wall_s": 39.47,
+        "copy_after": "52d16fb84a89b353c9eb5f459972a43380c70264839fb4ef02a6a1e08e5aabfd"
+      },
+      "skolkovo": {
+        "blender": {
+          "checks": {
+            "UCX intersections": "pass",
+            "UCX intersections coverage": "pass",
+            "UCX piece gap (advisory)": "review"
+          },
+          "pieces": 215,
+          "sat_pairs": 1925,
+          "overlaps": [],
+          "unsupported": []
+        },
+        "max": {
+          "checks": {
+            "UCX intersections": "pass",
+            "UCX intersections coverage": "pass",
+            "UCX piece gap (advisory)": "review"
+          },
+          "pieces": 215,
+          "sat_pairs": 1925,
+          "overlaps": [],
+          "unsupported": []
+        },
+        "parity": {
+          "ok": true,
+          "blender_pieces": 215,
+          "max_pieces": 215,
+          "only_blender": [],
+          "only_max": [],
+          "max_extent_diff_mm": 0.002
+        },
+        "max_import_ok": true,
+        "max_units": [
+          "meters",
+          1
+        ],
+        "blender_wall_s": 22.71,
+        "max_batch_wall_s": 39.47,
+        "copy_after": "aec28a9bb8b075fd7895f97ee38a9879407a9cf695f4cf6717ed570a8c4f8014"
+      },
+      "kpp1_v005": {
+        "blender": {
+          "checks": {
+            "UCX intersections": "pass",
+            "UCX intersections coverage": "pass",
+            "UCX piece gap (advisory)": "review"
+          },
+          "pieces": 33,
+          "sat_pairs": 50,
+          "overlaps": [],
+          "unsupported": []
+        },
+        "max": {
+          "checks": {
+            "UCX intersections": "pass",
+            "UCX intersections coverage": "pass",
+            "UCX piece gap (advisory)": "review"
+          },
+          "pieces": 33,
+          "sat_pairs": 50,
+          "overlaps": [],
+          "unsupported": []
+        },
+        "parity": {
+          "ok": true,
+          "blender_pieces": 33,
+          "max_pieces": 33,
+          "only_blender": [],
+          "only_max": [],
+          "max_extent_diff_mm": 0.0001
+        },
+        "max_import_ok": true,
+        "max_units": [
+          "meters",
+          1
+        ],
+        "blender_wall_s": 3.24,
+        "max_batch_wall_s": 39.47,
+        "copy_after": "20f64ed4d5dc5d34ac2a146a8c3bf860747b29b347b567539bbab5cb4f308398"
+      }
+    },
+    {
+      "mashi": {
+        "blender": {
+          "checks": {
+            "UCX intersections": "fail",
+            "UCX intersections coverage": "pass",
+            "UCX piece gap (advisory)": "review"
+          },
+          "pieces": 139,
+          "sat_pairs": 617,
+          "overlaps": [
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_002|UCX_SM_MashiPoryvaevoj_34_001_Main_016",
+              "sat_depth_mm": 43.16
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_004|UCX_SM_MashiPoryvaevoj_34_001_Main_008",
+              "sat_depth_mm": 2.274
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_004|UCX_SM_MashiPoryvaevoj_34_001_Main_017",
+              "sat_depth_mm": 43.523
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_004|UCX_SM_MashiPoryvaevoj_34_001_Main_138",
+              "sat_depth_mm": 46.528
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_006|UCX_SM_MashiPoryvaevoj_34_001_Main_016",
+              "sat_depth_mm": 44.663
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_006|UCX_SM_MashiPoryvaevoj_34_001_Main_017",
+              "sat_depth_mm": 44.545
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_021|UCX_SM_MashiPoryvaevoj_34_001_Main_138",
+              "sat_depth_mm": 47.998
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_106|UCX_SM_MashiPoryvaevoj_34_001_Main_110",
+              "sat_depth_mm": 260.111
+            }
+          ],
+          "unsupported": []
+        },
+        "max": {
+          "checks": {
+            "UCX intersections": "fail",
+            "UCX intersections coverage": "pass",
+            "UCX piece gap (advisory)": "review"
+          },
+          "pieces": 139,
+          "sat_pairs": 617,
+          "overlaps": [
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_002|UCX_SM_MashiPoryvaevoj_34_001_Main_016",
+              "sat_depth_mm": 43.16
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_004|UCX_SM_MashiPoryvaevoj_34_001_Main_008",
+              "sat_depth_mm": 2.274
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_004|UCX_SM_MashiPoryvaevoj_34_001_Main_017",
+              "sat_depth_mm": 43.523
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_004|UCX_SM_MashiPoryvaevoj_34_001_Main_138",
+              "sat_depth_mm": 46.528
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_006|UCX_SM_MashiPoryvaevoj_34_001_Main_016",
+              "sat_depth_mm": 44.663
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_006|UCX_SM_MashiPoryvaevoj_34_001_Main_017",
+              "sat_depth_mm": 44.545
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_021|UCX_SM_MashiPoryvaevoj_34_001_Main_138",
+              "sat_depth_mm": 47.998
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_106|UCX_SM_MashiPoryvaevoj_34_001_Main_110",
+              "sat_depth_mm": 260.111
+            }
+          ],
+          "unsupported": []
+        },
+        "parity": {
+          "ok": true,
+          "blender_pieces": 139,
+          "max_pieces": 139,
+          "only_blender": [],
+          "only_max": [],
+          "max_extent_diff_mm": 0.0034
+        },
+        "max_import_ok": true,
+        "max_units": [
+          "meters",
+          1
+        ],
+        "blender_wall_s": 11.41,
+        "max_batch_wall_s": 40.32,
+        "copy_after": "52d16fb84a89b353c9eb5f459972a43380c70264839fb4ef02a6a1e08e5aabfd"
+      },
+      "skolkovo": {
+        "blender": {
+          "checks": {
+            "UCX intersections": "pass",
+            "UCX intersections coverage": "pass",
+            "UCX piece gap (advisory)": "review"
+          },
+          "pieces": 215,
+          "sat_pairs": 1925,
+          "overlaps": [],
+          "unsupported": []
+        },
+        "max": {
+          "checks": {
+            "UCX intersections": "pass",
+            "UCX intersections coverage": "pass",
+            "UCX piece gap (advisory)": "review"
+          },
+          "pieces": 215,
+          "sat_pairs": 1925,
+          "overlaps": [],
+          "unsupported": []
+        },
+        "parity": {
+          "ok": true,
+          "blender_pieces": 215,
+          "max_pieces": 215,
+          "only_blender": [],
+          "only_max": [],
+          "max_extent_diff_mm": 0.002
+        },
+        "max_import_ok": true,
+        "max_units": [
+          "meters",
+          1
+        ],
+        "blender_wall_s": 22.69,
+        "max_batch_wall_s": 40.32,
+        "copy_after": "aec28a9bb8b075fd7895f97ee38a9879407a9cf695f4cf6717ed570a8c4f8014"
+      },
+      "kpp1_v005": {
+        "blender": {
+          "checks": {
+            "UCX intersections": "pass",
+            "UCX intersections coverage": "pass",
+            "UCX piece gap (advisory)": "review"
+          },
+          "pieces": 33,
+          "sat_pairs": 50,
+          "overlaps": [],
+          "unsupported": []
+        },
+        "max": {
+          "checks": {
+            "UCX intersections": "pass",
+            "UCX intersections coverage": "pass",
+            "UCX piece gap (advisory)": "review"
+          },
+          "pieces": 33,
+          "sat_pairs": 50,
+          "overlaps": [],
+          "unsupported": []
+        },
+        "parity": {
+          "ok": true,
+          "blender_pieces": 33,
+          "max_pieces": 33,
+          "only_blender": [],
+          "only_max": [],
+          "max_extent_diff_mm": 0.0001
+        },
+        "max_import_ok": true,
+        "max_units": [
+          "meters",
+          1
+        ],
+        "blender_wall_s": 3.36,
+        "max_batch_wall_s": 40.32,
+        "copy_after": "20f64ed4d5dc5d34ac2a146a8c3bf860747b29b347b567539bbab5cb4f308398"
+      }
+    },
+    {
+      "mashi": {
+        "blender": {
+          "checks": {
+            "UCX intersections": "fail",
+            "UCX intersections coverage": "pass",
+            "UCX piece gap (advisory)": "review"
+          },
+          "pieces": 139,
+          "sat_pairs": 617,
+          "overlaps": [
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_002|UCX_SM_MashiPoryvaevoj_34_001_Main_016",
+              "sat_depth_mm": 43.16
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_004|UCX_SM_MashiPoryvaevoj_34_001_Main_008",
+              "sat_depth_mm": 2.274
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_004|UCX_SM_MashiPoryvaevoj_34_001_Main_017",
+              "sat_depth_mm": 43.523
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_004|UCX_SM_MashiPoryvaevoj_34_001_Main_138",
+              "sat_depth_mm": 46.528
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_006|UCX_SM_MashiPoryvaevoj_34_001_Main_016",
+              "sat_depth_mm": 44.663
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_006|UCX_SM_MashiPoryvaevoj_34_001_Main_017",
+              "sat_depth_mm": 44.545
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_021|UCX_SM_MashiPoryvaevoj_34_001_Main_138",
+              "sat_depth_mm": 47.998
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_106|UCX_SM_MashiPoryvaevoj_34_001_Main_110",
+              "sat_depth_mm": 260.111
+            }
+          ],
+          "unsupported": []
+        },
+        "max": {
+          "checks": {
+            "UCX intersections": "fail",
+            "UCX intersections coverage": "pass",
+            "UCX piece gap (advisory)": "review"
+          },
+          "pieces": 139,
+          "sat_pairs": 617,
+          "overlaps": [
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_002|UCX_SM_MashiPoryvaevoj_34_001_Main_016",
+              "sat_depth_mm": 43.16
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_004|UCX_SM_MashiPoryvaevoj_34_001_Main_008",
+              "sat_depth_mm": 2.274
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_004|UCX_SM_MashiPoryvaevoj_34_001_Main_017",
+              "sat_depth_mm": 43.523
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_004|UCX_SM_MashiPoryvaevoj_34_001_Main_138",
+              "sat_depth_mm": 46.528
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_006|UCX_SM_MashiPoryvaevoj_34_001_Main_016",
+              "sat_depth_mm": 44.663
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_006|UCX_SM_MashiPoryvaevoj_34_001_Main_017",
+              "sat_depth_mm": 44.545
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_021|UCX_SM_MashiPoryvaevoj_34_001_Main_138",
+              "sat_depth_mm": 47.998
+            },
+            {
+              "pair": "UCX_SM_MashiPoryvaevoj_34_001_Main_106|UCX_SM_MashiPoryvaevoj_34_001_Main_110",
+              "sat_depth_mm": 260.111
+            }
+          ],
+          "unsupported": []
+        },
+        "parity": {
+          "ok": true,
+          "blender_pieces": 139,
+          "max_pieces": 139,
+          "only_blender": [],
+          "only_max": [],
+          "max_extent_diff_mm": 0.0034
+        },
+        "max_import_ok": true,
+        "max_units": [
+          "meters",
+          1
+        ],
+        "blender_wall_s": 11.28,
+        "max_batch_wall_s": 37.75,
+        "copy_after": "52d16fb84a89b353c9eb5f459972a43380c70264839fb4ef02a6a1e08e5aabfd"
+      },
+      "skolkovo": {
+        "blender": {
+          "checks": {
+            "UCX intersections": "pass",
+            "UCX intersections coverage": "pass",
+            "UCX piece gap (advisory)": "review"
+          },
+          "pieces": 215,
+          "sat_pairs": 1925,
+          "overlaps": [],
+          "unsupported": []
+        },
+        "max": {
+          "checks": {
+            "UCX intersections": "pass",
+            "UCX intersections coverage": "pass",
+            "UCX piece gap (advisory)": "review"
+          },
+          "pieces": 215,
+          "sat_pairs": 1925,
+          "overlaps": [],
+          "unsupported": []
+        },
+        "parity": {
+          "ok": true,
+          "blender_pieces": 215,
+          "max_pieces": 215,
+          "only_blender": [],
+          "only_max": [],
+          "max_extent_diff_mm": 0.002
+        },
+        "max_import_ok": true,
+        "max_units": [
+          "meters",
+          1
+        ],
+        "blender_wall_s": 22.74,
+        "max_batch_wall_s": 37.75,
+        "copy_after": "aec28a9bb8b075fd7895f97ee38a9879407a9cf695f4cf6717ed570a8c4f8014"
+      },
+      "kpp1_v005": {
+        "blender": {
+          "checks": {
+            "UCX intersections": "pass",
+            "UCX intersections coverage": "pass",
+            "UCX piece gap (advisory)": "review"
+          },
+          "pieces": 33,
+          "sat_pairs": 50,
+          "overlaps": [],
+          "unsupported": []
+        },
+        "max": {
+          "checks": {
+            "UCX intersections": "pass",
+            "UCX intersections coverage": "pass",
+            "UCX piece gap (advisory)": "review"
+          },
+          "pieces": 33,
+          "sat_pairs": 50,
+          "overlaps": [],
+          "unsupported": []
+        },
+        "parity": {
+          "ok": true,
+          "blender_pieces": 33,
+          "max_pieces": 33,
+          "only_blender": [],
+          "only_max": [],
+          "max_extent_diff_mm": 0.0001
+        },
+        "max_import_ok": true,
+        "max_units": [
+          "meters",
+          1
+        ],
+        "blender_wall_s": 3.27,
+        "max_batch_wall_s": 37.75,
+        "copy_after": "20f64ed4d5dc5d34ac2a146a8c3bf860747b29b347b567539bbab5cb4f308398"
+      }
+    }
+  ],
+  "status": "refuted",
+  "wall_s": 230.16,
+  "mashi_overlap_counts": {
+    "blender": [
+      8,
+      8,
+      8
+    ],
+    "max": [
+      8,
+      8,
+      8
+    ]
+  },
+  "mashi_overlap_median": {
+    "blender": 8,
+    "max": 8
+  }
+}
