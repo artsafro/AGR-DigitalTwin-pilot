@@ -1,0 +1,488 @@
+"""OKS trail gates from the Sokolniki cold run (#2229): closure, per-project ID scheme, ZIP completeness, scorer.
+
+new-case: tests/test_oks_trail_gates_2229.py - RED fixtures for tools/qa/oks_trail_gates.py and the cold-run scorer.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+import json
+import math
+import re
+import struct
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _mod(name, rel):
+    spec = importlib.util.spec_from_file_location(name, ROOT / rel)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+g = _mod("oks_trail_gates", "tools/qa/oks_trail_gates.py")
+cos = _mod("cold_oks_score_2229", "docs/research/cold-oks-sokolniki-2001/cold_oks_score.py")
+
+# ----------------------------------------------------------------------------- closure fixtures
+
+XS, ZS = [0.0, 4.0, 6.0, 10.0], [0.0, 2.0, 4.0, 6.0]  # hole = cell (1, 1): x 4..6, z 2..4
+
+
+def _wall(y=0.0, hole=True, label="WALL"):
+    faces = []
+    for i in range(3):
+        for j in range(3):
+            if hole and (i, j) == (1, 1):
+                continue
+            x0, x1, z0, z1 = XS[i], XS[i + 1], ZS[j], ZS[j + 1]
+            faces.append({"label": label, "v": [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]]})
+    return faces
+
+
+def _reveals(depth=0.3):
+    x0, x1, z0, z1 = 4.0, 6.0, 2.0, 4.0
+    return [{"label": "REVEAL", "v": v} for v in (
+        [[x0, 0, z0], [x1, 0, z0], [x1, depth, z0], [x0, depth, z0]],
+        [[x1, 0, z0], [x1, 0, z1], [x1, depth, z1], [x1, depth, z0]],
+        [[x1, 0, z1], [x0, 0, z1], [x0, depth, z1], [x1, depth, z1]],
+        [[x0, 0, z1], [x0, 0, z0], [x0, depth, z0], [x0, depth, z1]])]
+
+
+def _pane(y):
+    return {"label": "WINDOW", "v": [[4.0, y, 2.0], [6.0, y, 2.0], [6.0, y, 4.0], [4.0, y, 4.0]]}
+
+
+def _fp(faces):
+    return {"faces": faces}
+
+
+def test_through_hole_fails_closure_and_is_listed():
+    fp = _fp(_wall() + _reveals() + _wall(y=10.0, hole=False))  # back wall 10 m away: still see-through
+    res = g.closure_gate(fp)
+    assert res["status"] == "fail" and res["openings"] == 1 and len(res["through_holes"]) == 1
+    hole = res["through_holes"][0]
+    assert hole["centre"] == [5.0, 0.3, 3.0] and hole["width_m"] == 2.0 and hole["height_m"] == 2.0
+
+
+def test_hole_without_reveals_fails_closure():
+    assert g.closure_gate(_fp(_wall()))["status"] == "fail"
+
+
+def test_pane_at_reveal_depth_closes_the_opening():
+    res = g.closure_gate(_fp(_wall() + _reveals() + [_pane(0.25)]))
+    assert res["status"] == "pass" and res["openings"] == 1 and res["closed"] == 1
+
+
+def test_pane_beyond_max_depth_does_not_close():
+    fp = _fp(_wall() + _reveals() + [_pane(1.5)])
+    assert g.closure_gate(fp)["status"] == "fail"
+    assert g.closure_gate(fp, max_depth=1.3)["status"] == "pass"  # pane at 1.2 m behind the reveal back
+
+
+def test_exactly_at_max_depth_closes():
+    # reveal back at y 0.3, pane at y 1.3: |t| = 1.0 = max_depth
+    assert g.closure_gate(_fp(_wall() + _reveals() + [_pane(1.3)]), max_depth=1.0)["status"] == "pass"
+
+
+def test_island_patch_is_not_an_opening():
+    res = g.closure_gate(_fp([_pane(0.0)]))
+    assert res["status"] == "pass" and res["openings"] == 0
+
+
+def test_listed_opening_without_closure_fails():
+    fp = _fp(_wall(hole=False))
+    ok = g.closure_gate(fp, openings=[{"id": "W1", "centre": [5, 0, 3], "normal": [0, -1, 0]}])
+    assert ok["status"] == "pass"
+    bad = g.closure_gate(fp, openings=[{"id": "W2", "centre": [20, 0, 3], "normal": [0, -1, 0]}])
+    assert bad["status"] == "fail" and bad["through_holes"][0]["id"] == "W2"
+
+
+@pytest.mark.parametrize("fp, kwargs", [
+    ({"faces": []}, {}),
+    ({}, {}),
+    ({"faces": [{"v": [[0, 0, 0], [1, 0, float("nan")], [1, 0, 1]]}]}, {}),
+    ({"faces": [{"v": [[0, 0, 0], [1, 0, float("inf")], [1, 0, 1]]}]}, {}),
+    ({"faces": [{"v": [[0, 0, 0], [1, 0, 0]]}]}, {}),
+    ({"faces": _wall()}, {"max_depth": float("nan")}),
+    ({"faces": _wall()}, {"max_depth": 0.0}),
+    ({"faces": _wall()}, {"openings": []}),
+    ({"faces": _wall()}, {"openings": [{"centre": [0, 0], "normal": [0, 1, 0]}]}),
+    ({"faces": _wall()}, {"openings": [{"centre": [0, 0, 0], "normal": [0, 0, 0]}]}),
+])
+def test_closure_fail_closed_inputs(fp, kwargs):
+    with pytest.raises(g.GateInputError):
+        g.closure_gate(fp, **kwargs)
+
+
+def test_probe_generated_walls_every_unclosed_hole_listed():
+    """Generated probe: N holes on a wall grid, a random subset closed; the gate lists exactly the others."""
+    import random
+
+    rnd = random.Random(2229)
+    for trial in range(20):
+        n = rnd.randint(1, 6)
+        closed = {k for k in range(n) if rnd.random() < 0.5}
+        faces = []
+        for k in range(n):
+            ox = 12.0 * k
+            for f in _wall() + _reveals():
+                faces.append({"label": f["label"], "v": [[x + ox, y, z] for x, y, z in f["v"]]})
+            if k in closed:
+                faces.append({"label": "WINDOW", "v": [[x + ox, y, z] for x, y, z in _pane(0.2)["v"]]})
+        res = g.closure_gate(_fp(faces))
+        open_x = sorted(round(h["centre"][0], 3) for h in res["through_holes"])
+        assert open_x == [5.0 + 12.0 * k for k in range(n) if k not in closed], trial
+        assert res["openings"] == n
+
+
+# ----------------------------------------------------------------------------- ID scheme fixtures
+
+
+def _scheme(rows, accepted=True):
+    s = {"project": "fixture", "ids": rows}
+    if accepted:
+        s["accepted"] = {"by": "Artem", "ref": "Gate 1 fixture"}
+    return s
+
+
+def _scheme_fp(labels_areas):
+    faces, x = [], 0.0
+    for label, area in labels_areas:
+        side = math.sqrt(area)
+        faces.append({"label": label, "v": [[x, 0, 0], [x + side, 0, 0], [x + side, 0, side], [x, 0, side]]})
+        x += side + 1
+    return {"faces": faces}
+
+
+PROJECT_A = [{"id": 1, "finish": "brick", "kind": "finish"}, {"id": 2, "finish": "metal", "kind": "finish"},
+             {"id": 3, "finish": "reveals", "kind": "reveal"}]
+
+
+def test_merged_id_fixture_fails():
+    fp = _scheme_fp([("M_brick", 100), ("M_metal_and_reveals", 30)])
+    res = g.id_scheme_gate(_scheme(PROJECT_A), fp, {"M_brick": 1, "M_metal_and_reveals": [2, 3]}, 10)
+    assert res["status"] == "fail" and res["first_failing"] == "scheme_ids_not_merged"
+    merged = next(c for c in res["checks"] if c["check"] == "scheme_ids_not_merged")["value"]
+    assert merged == [{"label": "M_metal_and_reveals", "ids": [2, 3], "area_m2": 30.0}]
+
+
+def test_missing_id_fails():
+    fp = _scheme_fp([("M_brick", 100), ("M_reveal", 5)])
+    res = g.id_scheme_gate(_scheme(PROJECT_A), fp, {"M_brick": 1, "M_metal": 2, "M_reveal": 3}, 10)
+    assert res["first_failing"] == "scheme_ids_present"
+    assert next(c for c in res["checks"] if c["check"] == "scheme_ids_present")["value"] == [2]
+
+
+@pytest.mark.parametrize("n_finish, n_window", [(2, 1), (9, 8), (4, 0), (14, 3)])
+def test_per_project_schemes_of_any_size_pass(n_finish, n_window):
+    """No template [D452]: any accepted scheme, whatever its ID count, passes when every ID has faces."""
+    rows = [{"id": 100 + i, "finish": f"finish {i}", "kind": "finish"} for i in range(n_finish)]
+    rows += [{"id": 500 + i, "finish": f"window {i}", "kind": "window", "window_type": f"OK-{i}"}
+             for i in range(n_window)]
+    rows.append({"id": 7, "finish": "reveals", "kind": "reveal"})
+    fp = _scheme_fp([(f"L{r['id']}", 4.0) for r in rows])
+    res = g.id_scheme_gate(_scheme(rows), fp, {f"L{r['id']}": r["id"] for r in rows}, 10)
+    assert res["status"] == "pass", res
+
+
+def test_reveal_area_per_opening_threshold():
+    rows = PROJECT_A
+    m = {"A": 1, "B": 2, "R": 3}
+    at = g.id_scheme_gate(_scheme(rows), _scheme_fp([("A", 9), ("B", 9), ("R", 1.0)]), m, 10)
+    assert at["status"] == "pass"  # exactly 0.1 m2 per opening
+    low = g.id_scheme_gate(_scheme(rows), _scheme_fp([("A", 9), ("B", 9), ("R", 0.81)]), m, 10)
+    assert low["first_failing"] == "reveal_area_per_opening"
+
+
+def test_scheme_without_reveal_id_fails_reveal_check():
+    rows = PROJECT_A[:2]
+    res = g.id_scheme_gate(_scheme(rows), _scheme_fp([("A", 9), ("B", 9)]), {"A": 1, "B": 2}, 4)
+    assert res["first_failing"] == "reveal_area_per_opening"
+
+
+@pytest.mark.parametrize("scheme, id_map, n", [
+    (_scheme(PROJECT_A, accepted=False), {"A": 1, "B": 2, "R": 3}, 1),  # proposed, not accepted
+    (_scheme(PROJECT_A), {"A": 1, "B": 2}, 1),  # face label R unmapped
+    (_scheme(PROJECT_A), {"A": 1, "B": 2, "R": 99}, 1),  # ID outside the scheme
+    (_scheme(PROJECT_A), {}, 1),
+    (_scheme(PROJECT_A), {"A": 1, "B": 2, "R": 3}, -1),
+    (_scheme(PROJECT_A), {"A": 1, "B": 2, "R": 3}, float("nan")),
+    (_scheme(PROJECT_A + [PROJECT_A[0]]), {"A": 1, "B": 2, "R": 3}, 1),  # duplicate ID
+    (_scheme([]), {"A": 1}, 1),
+])
+def test_id_scheme_fail_closed_inputs(scheme, id_map, n):
+    with pytest.raises(g.GateInputError):
+        g.id_scheme_gate(scheme, _scheme_fp([("A", 9), ("B", 9), ("R", 2)]), id_map, n)
+
+
+def test_unmapped_label_error_names_it():
+    with pytest.raises(g.GateInputError, match="R"):
+        g.id_scheme_gate(_scheme(PROJECT_A), _scheme_fp([("A", 9), ("B", 9), ("R", 2)]), {"A": 1, "B": 2}, 1)
+
+
+# ----------------------------------------------------------------------------- ZIP fixtures (binary FBX)
+
+
+def _prop(v):
+    if isinstance(v, bytes):
+        return b"R" + struct.pack("<I", len(v)) + v
+    if isinstance(v, str):
+        b = v.encode("utf-8")
+        return b"S" + struct.pack("<I", len(b)) + b
+    return b"L" + struct.pack("<q", v)
+
+
+def _node(name, props=(), children=(), at=0):
+    pb = b"".join(_prop(p) for p in props)
+    head_len = 13 + len(name)
+    body, cur = b"", at + head_len + len(pb)
+    for ch in children:
+        raw = ch(cur)
+        body += raw
+        cur += len(raw)
+    if children:
+        body += b"\x00" * 13
+    end = at + head_len + len(pb) + len(body)
+    return struct.pack("<III", end, len(props), len(pb)) + bytes([len(name)]) + name.encode() + pb + body
+
+
+def N(name, props=(), children=()):
+    return lambda at: _node(name, props, children, at)
+
+
+def _fbx(files, embed=False):
+    objs, conns = [N("Material", (101, "M_Main\x00\x01Material", ""))], []
+    for k, f in enumerate(files):
+        tid, vid = 200 + k, 300 + k
+        objs.append(N("Texture", (tid, "tex\x00\x01Texture", ""), [N("RelativeFilename", (f,))]))
+        objs.append(N("Video", (vid, "vid\x00\x01Video", "Clip"),
+                      [N("RelativeFilename", (f,)), N("Content", (b"PNG" + f.encode() if embed else b"",))]))
+        conns.append(N("C", ("OO", vid, tid)))
+        conns.append(N("C", ("OP", tid, 101, "DiffuseColor" if k == 0 else "TransparencyFactor")))
+    head = b"Kaydara FBX Binary  \x00\x1a\x00" + struct.pack("<I", 7400)
+    out, at = head, len(head)
+    for top in (N("Objects", (), objs), N("Connections", (), conns)):
+        raw = top(at)
+        out += raw
+        at += len(raw)
+    return out + b"\x00" * 13
+
+
+MAPS = ["T_Main_d_1.png", "T_Main_o_1.png"]
+
+
+def _zip(tmp_path, name, members):
+    p = tmp_path / name
+    with zipfile.ZipFile(p, "w") as z:
+        for n, data in members.items():
+            z.writestr(n, data)
+    return p
+
+
+def test_fbx_only_zip_fails_stage6(tmp_path):
+    res = g.zip_gate(_zip(tmp_path, "fbx_only.zip", {"0000_X_01.fbx": _fbx(MAPS)}))
+    assert res["status"] == "fail" and res["first_failing"] == "maps_referenced_present"
+    assert next(c for c in res["checks"] if c["check"] == "maps_referenced_present")["value"] == sorted(MAPS)
+
+
+def test_zip_with_maps_passes(tmp_path):
+    members = {"0000_X_01.fbx": _fbx(MAPS), MAPS[0]: b"d", MAPS[1]: b"o"}
+    assert g.zip_gate(_zip(tmp_path, "full.zip", members))["status"] == "pass"
+
+
+def test_zip_missing_one_map_fails(tmp_path):
+    members = {"0000_X_01.fbx": _fbx(MAPS), MAPS[0]: b"d"}
+    res = g.zip_gate(_zip(tmp_path, "partial.zip", members))
+    assert next(c for c in res["checks"] if c["check"] == "maps_referenced_present")["value"] == [MAPS[1]]
+
+
+def test_embedded_maps_count_as_contained(tmp_path):
+    assert g.zip_gate(_zip(tmp_path, "emb.zip", {"a.fbx": _fbx(MAPS, embed=True)}))["status"] == "pass"
+
+
+def test_zip_without_any_map_fails(tmp_path):
+    res = g.zip_gate(_zip(tmp_path, "nomaps.zip", {"a.fbx": _fbx([])}))
+    assert res["first_failing"] == "maps_exist"
+
+
+def test_zip_atlas_not_passed_or_different_fails(tmp_path):
+    members = {"a.fbx": _fbx(MAPS), MAPS[0]: b"d", MAPS[1]: b"o"}
+    z = _zip(tmp_path, "full.zip", members)
+    sha = {m: hashlib.sha256(members[m]).hexdigest() for m in MAPS}
+    atlas = {"passed": True, "maps": {"d": {"file": MAPS[0], "sha256": sha[MAPS[0]]},
+                                      "o": {"file": MAPS[1], "sha256": sha[MAPS[1]]}}}
+    assert g.zip_gate(z, atlas)["status"] == "pass"
+    assert g.zip_gate(z, dict(atlas, passed=False, status="incomplete"))["first_failing"] == "atlas_passed"
+    other = dict(atlas, maps={"d": {"file": MAPS[0], "sha256": "0" * 64}})
+    assert g.zip_gate(z, other)["first_failing"] == "atlas_maps_in_zip"
+
+
+def test_zip_fail_closed_inputs(tmp_path):
+    with pytest.raises(g.GateInputError):
+        g.zip_gate(_zip(tmp_path, "nofbx.zip", {"a.png": b"x"}))
+    bad = tmp_path / "bad.zip"
+    bad.write_bytes(b"not a zip")
+    with pytest.raises(g.GateInputError):
+        g.zip_gate(bad)
+    with pytest.raises(g.GateInputError):
+        g.zip_gate(_zip(tmp_path, "trunc.zip", {"a.fbx": _fbx(MAPS)[:40]}))
+
+
+def test_cli_fresh_process_refuses_alias_and_writes_nothing(tmp_path):
+    z = _zip(tmp_path, "fbx_only.zip", {"a.fbx": _fbx(MAPS)})
+    cli = [sys.executable, str(ROOT / "tools/qa/oks_trail_gates.py")]
+    before = z.read_bytes()
+    r = subprocess.run(cli + ["zip", str(z), "--out", str(z)], capture_output=True, text=True)
+    assert r.returncode == 2 and z.read_bytes() == before
+    out = tmp_path / "zip.json"
+    r = subprocess.run(cli + ["zip", str(z), "--out", str(out)], capture_output=True, text=True)
+    assert r.returncode == 1 and json.loads(out.read_text(encoding="utf-8"))["status"] == "fail"
+    faces = tmp_path / "faces.json"
+    faces.write_text(json.dumps({"faces": []}), encoding="utf-8")
+    out2 = tmp_path / "closure.json"
+    r = subprocess.run(cli + ["closure", str(faces), "--out", str(out2)], capture_output=True, text=True)
+    assert r.returncode == 2 and not out2.exists()
+
+
+# ----------------------------------------------------------------------------- scorer wiring
+
+
+def _keyed(tmp_path, stages, frame="site"):
+    key = tmp_path / "key"
+    key.mkdir()
+    (key / "k.fbx").write_bytes(b"key")
+    digest = hashlib.sha256(b"key").hexdigest()
+    (key / "SHA256SUMS.txt").write_text(f"{digest}  k.fbx\n", encoding="utf-8")
+    xv = tmp_path / "xv.json"
+    xv.write_text(json.dumps({"totals": {"overlapping_faces": 0, "overlapping_vertices": 0}}), encoding="utf-8")
+    ks = {"score_stops": False, "stages": {}}
+    if frame is not None:
+        ks["frame"] = frame
+    for sid, fp in stages.items():
+        p = tmp_path / f"key_{sid}.json"
+        p.write_text(json.dumps(dict(fp, source_sha256=digest)), encoding="utf-8")
+        ks["stages"][sid] = {"fingerprint": str(p), "key_file": "k.fbx", "xview": str(xv)}
+    return key, ks, xv
+
+
+def _cstage(tmp_path, name, fp, xv, **extra):
+    p = tmp_path / f"{name}.json"
+    p.write_text(json.dumps(fp), encoding="utf-8")
+    return dict({"fingerprint": str(p), "xview": str(xv)}, **extra)
+
+
+def _row(res, sid):
+    return next(r for r in res["stages"] if r["id"] == sid)
+
+
+def _checks(row):
+    return {c["check"]: c for c in row["checks"]}
+
+
+def test_scorer_3i_fails_closure_on_through_hole(tmp_path):
+    closed = _fp(_wall() + _reveals() + [_pane(0.25)])
+    key, ks, xv = _keyed(tmp_path, {"3i": closed})
+    ok = cos.score(key, ks, {"stages": {"3i": _cstage(tmp_path, "ok", closed, xv)}})
+    assert _checks(_row(ok, "3i"))["closure"]["status"] == "pass"
+    holed = _fp(_wall() + _reveals())
+    res = cos.score(key, ks, {"stages": {"3i": _cstage(tmp_path, "hole", holed, xv)}})
+    assert _checks(_row(res, "3i"))["closure"]["status"] == "fail"
+
+
+def test_scorer_stage5_without_accepted_scheme_fails(tmp_path):
+    closed = _fp(_wall() + _reveals() + [_pane(0.25)])
+    key, ks, xv = _keyed(tmp_path, {"5": closed})
+    res = cos.score(key, ks, {"stages": {"5": _cstage(tmp_path, "c5", closed, xv)}})
+    assert _checks(_row(res, "5"))["id_scheme"]["status"] == "fail"
+
+
+def test_scorer_stage5_merged_scheme_fails(tmp_path):
+    closed = _fp(_wall() + _reveals() + [_pane(0.25)])
+    key, ks, xv = _keyed(tmp_path, {"5": closed})
+    scheme = tmp_path / "scheme.json"
+    scheme.write_text(json.dumps(_scheme([{"id": 1, "finish": "wall", "kind": "finish"},
+                                          {"id": 2, "finish": "reveal", "kind": "reveal"},
+                                          {"id": 3, "finish": "window", "kind": "window"}])), encoding="utf-8")
+    good, merged = tmp_path / "good.json", tmp_path / "merged.json"
+    good.write_text(json.dumps({"WALL": 1, "REVEAL": 2, "WINDOW": 3}), encoding="utf-8")
+    merged.write_text(json.dumps({"WALL": [1, 2], "REVEAL": [1, 2], "WINDOW": 3}), encoding="utf-8")
+    for m, want in ((good, "pass"), (merged, "fail")):
+        st = _cstage(tmp_path, f"c5{want}", closed, xv, id_scheme=str(scheme), id_map=str(m))
+        res = cos.score(key, ks, {"stages": {"5": st}})
+        assert _checks(_row(res, "5"))["id_scheme"]["status"] == want, _checks(_row(res, "5"))["id_scheme"]
+
+
+def test_scorer_stage6_fbx_only_zip_fails(tmp_path):
+    key, ks, _xv = _keyed(tmp_path, {})
+    v = tmp_path / "v.json"
+    v.write_text(json.dumps({"stages": [{"id": "V001", "status": "pass"}]}), encoding="utf-8")
+    ks["stages"]["6"] = {"validate": str(v)}
+    run = tmp_path / "run"
+    run.mkdir()
+    _zip(run, "pkg.zip", {"a.fbx": _fbx(MAPS)})
+    _zip(run, "full.zip", {"a.fbx": _fbx(MAPS), MAPS[0]: b"d", MAPS[1]: b"o"})
+    for name, want in (("pkg.zip", "fail"), ("full.zip", "pass")):
+        res = cos.score(key, ks, {"stages": {"6": {"zip": name, "validate": str(v)}}}, run_dir=run)
+        assert _checks(_row(res, "6"))["zip_complete"]["status"] == want
+    res = cos.score(key, ks, {"stages": {"6": {"validate": str(v)}}}, run_dir=run)
+    assert _checks(_row(res, "6"))["zip_complete"]["status"] == "fail"  # no ZIP named: not a pass
+
+
+def test_scorer_stage3_counts_cut_holes_without_opening_faces(tmp_path):
+    """A body that cuts holes but has no opening faces is measured geometrically, not recall 0 by construction."""
+    key_fp = _fp(_wall() + [_pane(0.0)])  # key: labelled window in the hole
+    key, ks, xv = _keyed(tmp_path, {"3": key_fp})
+    cand = _fp(_wall())  # builder: the same hole, no window face
+    res = cos.score(key, ks, {"stages": {"3": _cstage(tmp_path, "c3", cand, xv)}})
+    op = _checks(_row(res, "3"))["openings"]
+    assert op["value"]["cand"] == 1 and op["value"]["recall"] == 1.0, op
+
+
+@pytest.mark.parametrize("frame", [None, "centred"])
+def test_scorer_requires_site_frame(tmp_path, frame):
+    fp = _fp(_wall(hole=False))
+    key, ks, xv = _keyed(tmp_path, {"3": fp}, frame=frame)
+    res = cos.score(key, ks, {"stages": {"3": _cstage(tmp_path, "c3", fp, xv)}})
+    assert _checks(_row(res, "3"))["frame"]["status"] == "fail"
+
+
+# ----------------------------------------------------------------------------- route / docs
+
+
+ROUTE = (ROOT / "routes/npm-oks.md").read_text(encoding="utf-8")
+
+
+def _route_stop_rows():
+    return re.findall(r"^\| `(S[0-9]i?-[a-z]+)` \| ([0-9i]+) \| `STOP-NN-([a-z-]+)\.md` \|", ROUTE, re.MULTILINE)
+
+
+def test_route_lists_every_protocol_stop_with_its_exact_slug():
+    rows = _route_stop_rows()
+    protocol = {s.split(":")[0]: sid for sid, stops in cos.STOPS.items() for s in stops}
+    assert {r[0] for r in rows} == set(protocol), rows
+    for stop_id, stage, slug in rows:
+        assert protocol[stop_id] == stage
+        assert cos.STOP_TOPIC_IDS[slug] == stop_id
+        assert cos._stop_entries([f"STOP-07-{slug}.md"]) == ({stop_id}, [])
+
+
+def test_route_carries_the_new_gates_and_decisions():
+    for needle in ("[D452]", "[D453]", "3c. Closure gate", "oks_trail_gates.py closure", "oks_trail_gates.py zip",
+                   "oks_trail_gates.py id-scheme", "PR #2223"):
+        assert needle in ROUTE, needle
+
+
+def test_no_fixed_material_id_template():
+    """[D452]: the route and the gate carry no fixed ID list; the scheme is per project."""
+    gate_src = (ROOT / "tools/qa/oks_trail_gates.py").read_text(encoding="utf-8")
+    for text in (ROUTE, gate_src):
+        assert not re.search(r"\b(?:ID|IDs)\s*(?:1\s*[-–]\s*15|21\s*[-–]\s*28|12)\b", text)
+        assert "21–28" not in text and "1–15" not in text
