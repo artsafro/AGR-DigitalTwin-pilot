@@ -1,0 +1,544 @@
+{
+ "head": "367b56347b49e5be4e322c96be6dd8a58bfaf43d",
+ "blender": "C:/Program Files/Blender Foundation/Blender 5.1/blender.exe",
+ "inputs": {
+  "skolkovo": {
+   "role": "etalon",
+   "source": "C:/x/t_46c46a77/in/SM_BolshoyBulvar_64.fbx",
+   "sha256": "aec28a9bb8b075fd7895f97ee38a9879407a9cf695f4cf6717ed570a8c4f8014",
+   "copy_sha256": "aec28a9bb8b075fd7895f97ee38a9879407a9cf695f4cf6717ed570a8c4f8014",
+   "source_sha256_after": "aec28a9bb8b075fd7895f97ee38a9879407a9cf695f4cf6717ed570a8c4f8014"
+  },
+  "mashi": {
+   "role": "etalon",
+   "source": "C:/x/t_46c46a77/in/SM_MashiPoryvaevoj_34_001.fbx",
+   "sha256": "52d16fb84a89b353c9eb5f459972a43380c70264839fb4ef02a6a1e08e5aabfd",
+   "copy_sha256": "52d16fb84a89b353c9eb5f459972a43380c70264839fb4ef02a6a1e08e5aabfd",
+   "source_sha256_after": "52d16fb84a89b353c9eb5f459972a43380c70264839fb4ef02a6a1e08e5aabfd"
+  },
+  "kpp1_v005": {
+   "role": "etalon",
+   "source": "C:/Users/artsafro/agr-pilot/AGR-DigitalTwin/.worktrees/t_5c83c0d0/tmp/2187-native-v1/inputs/kpp1/SM_Kpp_1.fbx",
+   "sha256": "20f64ed4d5dc5d34ac2a146a8c3bf860747b29b347b567539bbab5cb4f308398",
+   "copy_sha256": "20f64ed4d5dc5d34ac2a146a8c3bf860747b29b347b567539bbab5cb4f308398",
+   "source_sha256_after": "20f64ed4d5dc5d34ac2a146a8c3bf860747b29b347b567539bbab5cb4f308398"
+  },
+  "ac08_v010": {
+   "role": "etalon",
+   "source": "G:/Мой диск/AGR-evidence/1016-ac08-ucx/readback/v010/SM_Nku_1.fbx",
+   "sha256": "ca4715a446db660d2c82766d4be8547fac954c4fab1363ef171bde4b99a4277b",
+   "copy_sha256": "ca4715a446db660d2c82766d4be8547fac954c4fab1363ef171bde4b99a4277b",
+   "source_sha256_after": "ca4715a446db660d2c82766d4be8547fac954c4fab1363ef171bde4b99a4277b"
+  },
+  "tow02_v005": {
+   "role": "etalon",
+   "source": "C:/Users/artsafro/.AGR-DigitalTwin_pilot/jobs/vyatskaya-tow02/outputs/export-v005/SM_Vyatskaya_Vl_47_49_013_Main.fbx",
+   "sha256": "ff8994dc4b7c05560eedd2b5af0827c03a919ba513b71ef8f60d2788fe28080a",
+   "copy_sha256": "ff8994dc4b7c05560eedd2b5af0827c03a919ba513b71ef8f60d2788fe28080a",
+   "source_sha256_after": "ff8994dc4b7c05560eedd2b5af0827c03a919ba513b71ef8f60d2788fe28080a"
+  },
+  "kpp1_v007": {
+   "role": "beside",
+   "source": "C:/x/t_46c46a77/in/SM_Kpp_1.fbx",
+   "sha256": "5b0869a1f989fe9cfc98fb8c89c874f097b42fb7bd3571138a73700941bf6238",
+   "copy_sha256": "5b0869a1f989fe9cfc98fb8c89c874f097b42fb7bd3571138a73700941bf6238",
+   "source_sha256_after": "5b0869a1f989fe9cfc98fb8c89c874f097b42fb7bd3571138a73700941bf6238"
+  },
+  "K2_tow02_section_boxes": {
+   "role": "known_bad",
+   "source": "C:/Users/artsafro/agr-pilot/AGR-DigitalTwin/.worktrees/t_5c83c0d0/tmp/2187-native-v1/out/tow02/section-boxes/SM_Vyatskaya_Vl_47_49_013.fbx",
+   "sha256": "08c51a3b31110a5aab68f7f0232461ae126fc4c769c7b3bae3022f4dc8cd01f7",
+   "copy_sha256": "08c51a3b31110a5aab68f7f0232461ae126fc4c769c7b3bae3022f4dc8cd01f7",
+   "source_sha256_after": "08c51a3b31110a5aab68f7f0232461ae126fc4c769c7b3bae3022f4dc8cd01f7"
+  },
+  "K0_ac08_null_reexport": {
+   "role": "parity",
+   "base": "ac08_v010",
+   "mode": "null",
+   "sha256": "b4c285cb31ce8ddf1cc39cf876ef2fb7a5649f4b54d742e868a03ac6e23977d9",
+   "log": []
+  },
+  "K1_ac08_open_face": {
+   "role": "known_bad",
+   "base": "ac08_v010",
+   "mode": "open_face",
+   "sha256": "0db1d1410ccd2beaff12e232fa0cf96ab12d3133cffa46fd2c57b987bdd5ba51",
+   "log": [
+    "R241 deleted face 0 of UCX_SM_Nku_1_Main_001"
+   ]
+  }
+ },
+ "runs": {
+  "skolkovo": [
+   {
+    "as_is": "open",
+    "cf_C1": "pass",
+    "placeholder_fired": 1,
+    "non_pass_gating": {
+     "UCX coverage and offsets": "not_run"
+    },
+    "pieces": 215,
+    "closed_convex": 215,
+    "piece_reasons": {
+     "ok": 215
+    },
+    "ucx_tris": 2580,
+    "limit": 2819,
+    "wall_s": 88.58
+   },
+   {
+    "as_is": "open",
+    "cf_C1": "pass",
+    "placeholder_fired": 1,
+    "non_pass_gating": {
+     "UCX coverage and offsets": "not_run"
+    },
+    "pieces": 215,
+    "closed_convex": 215,
+    "piece_reasons": {
+     "ok": 215
+    },
+    "ucx_tris": 2580,
+    "limit": 2819,
+    "wall_s": 93.44
+   },
+   {
+    "as_is": "open",
+    "cf_C1": "pass",
+    "placeholder_fired": 1,
+    "non_pass_gating": {
+     "UCX coverage and offsets": "not_run"
+    },
+    "pieces": 215,
+    "closed_convex": 215,
+    "piece_reasons": {
+     "ok": 215
+    },
+    "ucx_tris": 2580,
+    "limit": 2819,
+    "wall_s": 76.33
+   }
+  ],
+  "mashi": [
+   {
+    "as_is": "fail",
+    "cf_C1": "fail",
+    "placeholder_fired": 1,
+    "non_pass_gating": {
+     "UCX intersections": "fail",
+     "UCX coverage and offsets": "not_run"
+    },
+    "pieces": 139,
+    "closed_convex": 139,
+    "piece_reasons": {
+     "ok": 139
+    },
+    "ucx_tris": 1692,
+    "limit": 15000,
+    "wall_s": 44.59
+   },
+   {
+    "as_is": "fail",
+    "cf_C1": "fail",
+    "placeholder_fired": 1,
+    "non_pass_gating": {
+     "UCX intersections": "fail",
+     "UCX coverage and offsets": "not_run"
+    },
+    "pieces": 139,
+    "closed_convex": 139,
+    "piece_reasons": {
+     "ok": 139
+    },
+    "ucx_tris": 1692,
+    "limit": 15000,
+    "wall_s": 49.83
+   },
+   {
+    "as_is": "fail",
+    "cf_C1": "fail",
+    "placeholder_fired": 1,
+    "non_pass_gating": {
+     "UCX intersections": "fail",
+     "UCX coverage and offsets": "not_run"
+    },
+    "pieces": 139,
+    "closed_convex": 139,
+    "piece_reasons": {
+     "ok": 139
+    },
+    "ucx_tris": 1692,
+    "limit": 15000,
+    "wall_s": 54.21
+   }
+  ],
+  "kpp1_v005": [
+   {
+    "as_is": "open",
+    "cf_C1": "pass",
+    "placeholder_fired": 1,
+    "non_pass_gating": {
+     "UCX coverage and offsets": "not_run"
+    },
+    "pieces": 33,
+    "closed_convex": 33,
+    "piece_reasons": {
+     "ok": 33
+    },
+    "ucx_tris": 396,
+    "limit": 15000,
+    "wall_s": 19.0
+   },
+   {
+    "as_is": "open",
+    "cf_C1": "pass",
+    "placeholder_fired": 1,
+    "non_pass_gating": {
+     "UCX coverage and offsets": "not_run"
+    },
+    "pieces": 33,
+    "closed_convex": 33,
+    "piece_reasons": {
+     "ok": 33
+    },
+    "ucx_tris": 396,
+    "limit": 15000,
+    "wall_s": 15.87
+   },
+   {
+    "as_is": "open",
+    "cf_C1": "pass",
+    "placeholder_fired": 1,
+    "non_pass_gating": {
+     "UCX coverage and offsets": "not_run"
+    },
+    "pieces": 33,
+    "closed_convex": 33,
+    "piece_reasons": {
+     "ok": 33
+    },
+    "ucx_tris": 396,
+    "limit": 15000,
+    "wall_s": 15.87
+   }
+  ],
+  "ac08_v010": [
+   {
+    "as_is": "open",
+    "cf_C1": "pass",
+    "placeholder_fired": 1,
+    "non_pass_gating": {
+     "UCX coverage and offsets": "not_run"
+    },
+    "pieces": 1,
+    "closed_convex": 1,
+    "piece_reasons": {
+     "ok": 1
+    },
+    "ucx_tris": 12,
+    "limit": 15000,
+    "wall_s": 1.43
+   },
+   {
+    "as_is": "open",
+    "cf_C1": "pass",
+    "placeholder_fired": 1,
+    "non_pass_gating": {
+     "UCX coverage and offsets": "not_run"
+    },
+    "pieces": 1,
+    "closed_convex": 1,
+    "piece_reasons": {
+     "ok": 1
+    },
+    "ucx_tris": 12,
+    "limit": 15000,
+    "wall_s": 1.42
+   },
+   {
+    "as_is": "open",
+    "cf_C1": "pass",
+    "placeholder_fired": 1,
+    "non_pass_gating": {
+     "UCX coverage and offsets": "not_run"
+    },
+    "pieces": 1,
+    "closed_convex": 1,
+    "piece_reasons": {
+     "ok": 1
+    },
+    "ucx_tris": 12,
+    "limit": 15000,
+    "wall_s": 1.49
+   }
+  ],
+  "tow02_v005": [
+   {
+    "as_is": "fail",
+    "cf_C1": "fail",
+    "placeholder_fired": 0,
+    "non_pass_gating": {
+     "UCX present": "fail"
+    },
+    "pieces": 0,
+    "closed_convex": 0,
+    "piece_reasons": {},
+    "ucx_tris": 0,
+    "limit": 3534,
+    "wall_s": 39.83
+   },
+   {
+    "as_is": "fail",
+    "cf_C1": "fail",
+    "placeholder_fired": 0,
+    "non_pass_gating": {
+     "UCX present": "fail"
+    },
+    "pieces": 0,
+    "closed_convex": 0,
+    "piece_reasons": {},
+    "ucx_tris": 0,
+    "limit": 3534,
+    "wall_s": 34.15
+   },
+   {
+    "as_is": "fail",
+    "cf_C1": "fail",
+    "placeholder_fired": 0,
+    "non_pass_gating": {
+     "UCX present": "fail"
+    },
+    "pieces": 0,
+    "closed_convex": 0,
+    "piece_reasons": {},
+    "ucx_tris": 0,
+    "limit": 3534,
+    "wall_s": 33.9
+   }
+  ],
+  "kpp1_v007": [
+   {
+    "as_is": "open",
+    "cf_C1": "pass",
+    "placeholder_fired": 1,
+    "non_pass_gating": {
+     "UCX coverage and offsets": "not_run"
+    },
+    "pieces": 33,
+    "closed_convex": 33,
+    "piece_reasons": {
+     "ok": 33
+    },
+    "ucx_tris": 396,
+    "limit": 15000,
+    "wall_s": 11.1
+   },
+   {
+    "as_is": "open",
+    "cf_C1": "pass",
+    "placeholder_fired": 1,
+    "non_pass_gating": {
+     "UCX coverage and offsets": "not_run"
+    },
+    "pieces": 33,
+    "closed_convex": 33,
+    "piece_reasons": {
+     "ok": 33
+    },
+    "ucx_tris": 396,
+    "limit": 15000,
+    "wall_s": 11.16
+   },
+   {
+    "as_is": "open",
+    "cf_C1": "pass",
+    "placeholder_fired": 1,
+    "non_pass_gating": {
+     "UCX coverage and offsets": "not_run"
+    },
+    "pieces": 33,
+    "closed_convex": 33,
+    "piece_reasons": {
+     "ok": 33
+    },
+    "ucx_tris": 396,
+    "limit": 15000,
+    "wall_s": 11.23
+   }
+  ],
+  "K2_tow02_section_boxes": [
+   {
+    "as_is": "fail",
+    "cf_C1": "fail",
+    "placeholder_fired": 1,
+    "non_pass_gating": {
+     "UCX triangle budget": "fail",
+     "UCX coverage and offsets": "not_run"
+    },
+    "pieces": 962,
+    "closed_convex": 962,
+    "piece_reasons": {
+     "ok": 962
+    },
+    "ucx_tris": 11544,
+    "limit": 3534,
+    "wall_s": 117.9
+   },
+   {
+    "as_is": "fail",
+    "cf_C1": "fail",
+    "placeholder_fired": 1,
+    "non_pass_gating": {
+     "UCX triangle budget": "fail",
+     "UCX coverage and offsets": "not_run"
+    },
+    "pieces": 962,
+    "closed_convex": 962,
+    "piece_reasons": {
+     "ok": 962
+    },
+    "ucx_tris": 11544,
+    "limit": 3534,
+    "wall_s": 118.09
+   },
+   {
+    "as_is": "fail",
+    "cf_C1": "fail",
+    "placeholder_fired": 1,
+    "non_pass_gating": {
+     "UCX triangle budget": "fail",
+     "UCX coverage and offsets": "not_run"
+    },
+    "pieces": 962,
+    "closed_convex": 962,
+    "piece_reasons": {
+     "ok": 962
+    },
+    "ucx_tris": 11544,
+    "limit": 3534,
+    "wall_s": 120.48
+   }
+  ],
+  "K0_ac08_null_reexport": [
+   {
+    "as_is": "open",
+    "cf_C1": "pass",
+    "placeholder_fired": 1,
+    "non_pass_gating": {
+     "UCX coverage and offsets": "not_run"
+    },
+    "pieces": 1,
+    "closed_convex": 1,
+    "piece_reasons": {
+     "ok": 1
+    },
+    "ucx_tris": 12,
+    "limit": 15000,
+    "wall_s": 1.16
+   },
+   {
+    "as_is": "open",
+    "cf_C1": "pass",
+    "placeholder_fired": 1,
+    "non_pass_gating": {
+     "UCX coverage and offsets": "not_run"
+    },
+    "pieces": 1,
+    "closed_convex": 1,
+    "piece_reasons": {
+     "ok": 1
+    },
+    "ucx_tris": 12,
+    "limit": 15000,
+    "wall_s": 1.09
+   },
+   {
+    "as_is": "open",
+    "cf_C1": "pass",
+    "placeholder_fired": 1,
+    "non_pass_gating": {
+     "UCX coverage and offsets": "not_run"
+    },
+    "pieces": 1,
+    "closed_convex": 1,
+    "piece_reasons": {
+     "ok": 1
+    },
+    "ucx_tris": 12,
+    "limit": 15000,
+    "wall_s": 1.2
+   }
+  ],
+  "K1_ac08_open_face": [
+   {
+    "as_is": "fail",
+    "cf_C1": "fail",
+    "placeholder_fired": 1,
+    "non_pass_gating": {
+     "UCX shape": "fail",
+     "UCX coverage and offsets": "not_run"
+    },
+    "pieces": 1,
+    "closed_convex": 0,
+    "piece_reasons": {
+     "open": 1
+    },
+    "ucx_tris": 10,
+    "limit": 15000,
+    "wall_s": 1.11
+   },
+   {
+    "as_is": "fail",
+    "cf_C1": "fail",
+    "placeholder_fired": 1,
+    "non_pass_gating": {
+     "UCX shape": "fail",
+     "UCX coverage and offsets": "not_run"
+    },
+    "pieces": 1,
+    "closed_convex": 0,
+    "piece_reasons": {
+     "open": 1
+    },
+    "ucx_tris": 10,
+    "limit": 15000,
+    "wall_s": 1.17
+   },
+   {
+    "as_is": "fail",
+    "cf_C1": "fail",
+    "placeholder_fired": 1,
+    "non_pass_gating": {
+     "UCX shape": "fail",
+     "UCX coverage and offsets": "not_run"
+    },
+    "pieces": 1,
+    "closed_convex": 0,
+    "piece_reasons": {
+     "open": 1
+    },
+    "ucx_tris": 10,
+    "limit": 15000,
+    "wall_s": 1.18
+   }
+  ]
+ },
+ "one_number": {
+  "as_is": {
+   "per_run": [
+    5,
+    5,
+    5
+   ],
+   "median": 5
+  },
+  "cf_C1": {
+   "per_run": [
+    2,
+    2,
+    2
+   ],
+   "median": 2
+  }
+ }
+}

@@ -56,3 +56,60 @@ Refuted = some etalon is `open` for another reason with C1 removed, or a known-b
 delivered files (inputs are read from copies), touching other cards' files, reusing a stored readback as a run.
 
 **Deliverable.** A measured recommendation (what would replace the placeholder; which part needs Artem), not the change.
+
+## Результат (кратко, по-русски)
+
+Гипотеза C1 **подтверждена**. В `src/twinqa/scene.py` (блок V010) проверка «UCX coverage and offsets» всегда
+пишется как `not_run`, на любом файле. Бенчмарк считает такой `not_run` «открытым». Поэтому `pass` в бенчмарке
+недостижим: даже ваши принятые коллизии получают `open`.
+
+- Сейчас не `pass` **5 из 5** эталонов, медиана 5, по прогонам [5, 5, 5].
+- Если убрать только эту заглушку (расчёт в харнесе, код не меняли), не `pass` остаются **2 из 5**: [2, 2, 2].
+- Сколково, КПП1 v005 (и v007), AC08 v010 переходят `open → pass` в 3 прогонах из 3. Никаких других замечаний
+  у них нет.
+- Оставшиеся две причины настоящие:
+  - Маши: «UCX intersections» = `fail` в 3 из 3. Ваши 139 оболочек, по нашей проверке, пересекаются. Это
+    причина следующего раунда (C2).
+  - TOW02 export-v005: UCX нет вообще («UCX present» = `fail`). Это ожидаемо: в этой поставке UCX не было,
+    это не эталон коллизий.
+- Контроли:
+  - K1 (AC08, у UCX удалена одна грань) даёт `fail` и с заглушкой, и без неё. Плохое не прячется.
+  - K2 (TOW02 section-boxes, бюджет 11544 > 3534) тоже `fail` в обоих случаях.
+  - K0 (тот же AC08 без порчи, переэкспорт) совпадает с исходным: `open`/`pass`.
+- Входные файлы читались с копий, SHA-256 исходников до и после совпадают (7/7).
+
+**Рекомендация (OBSERVE, не правка).** Заглушку нельзя просто убрать: это ослабило бы проверку. Её надо заменить
+измеренной находкой. Отклонение модель → UCX (R11–R13, [D134]) уже считается в `methods_metrics` (`ucx_fit`:
+max / p95 / доля > 0.1 / 0.3 / 1 м). Предлагаемое правило:
+- `fail`, если есть точки модели дальше 1 м от UCX (R13 нарушено везде);
+- `pass` только если максимум ≤ 0.3 м (строже R12 и R13 для ОКС);
+- между 0.3 и 1 м — `not_run` («нужны пешеходные зоны»).
+
+Вопрос к вам: можно ли считать покрытие R01 («сохранить арки и дворы») отдельной ручной проверкой V016, а не
+частью этой находки? Если да, V010 сможет давать `pass` на ваших эталонах без ручного шага.
+
+## Results (English)
+
+| Case | Role | as_is (3 runs) | cf_C1 (3 runs) | Non-pass gating findings | UCX pieces |
+|---|---|---|---|---|---|
+| skolkovo | etalon | open ×3 | pass ×3 | coverage and offsets: not_run | 215 |
+| mashi | etalon | fail ×3 | fail ×3 | UCX intersections: fail; coverage and offsets: not_run | 139 |
+| kpp1_v005 | etalon (benchmark pin) | open ×3 | pass ×3 | coverage and offsets: not_run | 33 |
+| ac08_v010 | etalon (benchmark pin) | open ×3 | pass ×3 | coverage and offsets: not_run | 1 |
+| tow02_v005 | etalon (benchmark pin, 0 UCX delivered) | fail ×3 | fail ×3 | UCX present: fail | 0 |
+| kpp1_v007 | beside | open ×3 | pass ×3 | coverage and offsets: not_run | 33 |
+| K2 tow02 section-boxes | known-bad | fail ×3 | fail ×3 | UCX triangle budget: fail; coverage and offsets: not_run | 962 |
+| K0 ac08 null re-export | parity | open ×3 | pass ×3 | coverage and offsets: not_run | 1 |
+| K1 ac08 open face | known-bad | fail ×3 | fail ×3 | UCX shape: fail; coverage and offsets: not_run | 1 |
+
+- ONE number (etalons 1, 2, 3b, 4, 5): as_is [5, 5, 5] median 5; cf_C1 [2, 2, 2] median 2; paired -3 ×3.
+- Hypothesis C1: **confirmed** (3/4 UCX etalons attributed 3/3; K1, K2 stay fail; K0 = case 4).
+- Positive trigger witness: the placeholder fired on every input with UCX (8/8 inputs, every run); not on TOW02 (0 UCX).
+- Not measured: UCX coverage itself (R01/R11-R13), Mashi intersection depth/pairs (next round), PSU275 and A101 4BK
+  etalons (outside the frozen set), the full `agr ucx` build path (this round measures only the status function
+  over a readback of the delivered FBX).
+- Replay: `uv run --offline python docs/research/autoresearch-ucx-benchmark-r241/run.py NEW_EMPTY_DIR` at
+  `research/autoresearch-standing-241@367b5634` (harness commit), Blender 5.1.2, 16 min 23 s wall for 27 readbacks.
+  Inputs are private FBX on this PC (paths and SHA-256 above; the harness refuses on a digest mismatch) - replay
+  limited to this PC. Receipt: `docs/research/autoresearch-ucx-benchmark-r241/receipt.json`
+  (SHA-256 `7270ec619ea92bbfa284e71231ee351e6e54e1a9c4d58dc47bee836924fcc113`).
