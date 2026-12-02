@@ -74,6 +74,44 @@ def _summarize(cells, origin):
     return passages
 
 
+def _shell_faces(verts, tris):
+    """Group triangles by exact shared edges (including split FBX vertices)."""
+    vertex_ids = {}
+    remap = [vertex_ids.setdefault(tuple(v), i) for i, v in enumerate(verts)]
+    parents = list(range(len(tris)))
+
+    def root(i):
+        while parents[i] != i:
+            parents[i] = parents[parents[i]]
+            i = parents[i]
+        return i
+
+    edges = {}
+    for i, tri in enumerate(tris):
+        a, b, c = (remap[v] for v in tri)
+        for edge in ((min(a, b), max(a, b)), (min(b, c), max(b, c)), (min(c, a), max(c, a))):
+            if edge not in edges:
+                edges[edge] = i
+            elif (other := edges[edge]) is None:
+                # More than two incident triangles: matching seams would be ambiguous.
+                return None
+            else:
+                edges[edge] = None
+                parents[root(i)] = root(other)
+
+    shells = {}
+    for i, tri in enumerate(tris):
+        shells.setdefault(root(i), []).append(tri)
+    return shells.values()
+
+
+def _shell_tree(verts, faces):
+    indices = {}
+    local = [tuple(indices.setdefault(v, len(indices)) for v in tri) for tri in faces]
+    points = [verts[v] for v in indices]
+    return (*_bounds(points), BVHTree.FromPolygons(points, local, all_triangles=True))
+
+
 def observe(objects):
     """Estimate the blocked union over sampled passage cells, regardless of the UCX verdict."""
     render, collisions = [], []
@@ -91,13 +129,19 @@ def observe(objects):
 
     anchor = Vector(lo)
     model = BVHTree.FromPolygons([v - anchor for v in verts], tris, all_triangles=True)
-    pieces = []
+    pieces, rejected = [], []
     for obj in collisions:
         vertices, faces = _geometry([obj])
         if faces:
             local = [v - anchor for v in vertices]
-            lower, upper = _bounds(local)
-            pieces.append((lower, upper, BVHTree.FromPolygons(local, faces, all_triangles=True)))
+            shells = _shell_faces(local, faces)
+            if shells is None:
+                rejected.append({"name": obj.name, "reason": "ambiguous shell edges"})
+            else:
+                pieces.extend(_shell_tree(local, shell) for shell in shells)
+    if rejected:
+        return {"status": "not_measured", "reason": "invalid UCX shells",
+                "rejected_ucx": sorted(rejected, key=lambda item: item["name"])}
 
     cells = {}
     for k in range(nz):

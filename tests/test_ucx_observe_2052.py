@@ -1,5 +1,6 @@
 """new-case: synthetic regressions for #2052 UCX observations and FBX import flags."""
 import ast
+import hashlib
 import json
 from pathlib import Path
 from unittest.mock import Mock
@@ -168,8 +169,10 @@ bpy.ops.export_scene.fbx(filepath={str(fbx)!r})
 """, encoding="utf-8")
     run_blender(script, outputs=[fbx], log_path=tmp_path / "make.log")
     result = tmp_path / "facts.json"
+    source_hash = hashlib.sha256(fbx.read_bytes()).digest()
     report = run_blender(ROOT / "tools/blender/fbx_readback.py", [fbx, result, "--observe-passages"],
                          output_json=result, log_path=tmp_path / "readback.log")
+    assert hashlib.sha256(fbx.read_bytes()).digest() == source_hash
     assert report["readback_ok"]
     obs = report["passages"]
     if duplicate:
@@ -178,4 +181,6 @@ bpy.ops.export_scene.fbx(filepath={str(fbx)!r})
         assert [item["name"] for item in obs["rejected_ucx"]] == [duplicate_name]
         return
     assert obs["status"] == "observed", obs
+    assert len(obs["passages"]) == len(expected)
     assert {round(p["bounds_m"][0][0]): (p["volume_m3"], p["blocked_m3"]) for p in obs["passages"]} == expected
+    assert all(p["blocked_share"] == p["blocked_m3"] / p["volume_m3"] for p in obs["passages"])

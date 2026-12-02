@@ -59,11 +59,13 @@ For `Main`, `steps.passages` is an OBSERVE metric on the exported FBX (#2052). I
 every 0.5 m through the first 5 m above the render mesh minimum Z, a sampled cell is a passage candidate
 when render geometry covers it from above and at least one pair of opposite horizontal rays is clear.
 Face-connected cells across sections make one candidate passage, with estimated total and UCX-blocked
-volumes in m³ and their ratio. The occupied volume uses the union of UCX objects (odd crossings within
-each object, assuming closed shells). This may miss curved or narrow passages or count openings in
-incomplete walls; it is not a walkthrough or a delivery gate. An unavailable observation stays
-`not_measured`, not zero. FBX readback also records `body_count` for each UCX object; V010 reports
-multiple disconnected shells as advisory `review` because Unreal may build one hull over them.
+volumes in m³ and their ratio. The occupied volume uses the union of UCX shells (odd crossings
+per shell, even when several shells share an object). Exact shared edges connect triangles without
+snapping gaps shut. An edge incident to more than two triangles makes shell separation ambiguous;
+the observation names the affected UCX object and stays `not_measured`, not zero. This estimate
+assumes closed shells and may miss curved or narrow passages or count openings in incomplete walls;
+it is not a walkthrough or a delivery gate. FBX readback also records `body_count` for each UCX object;
+V010 reports multiple disconnected shells as advisory `review` because Unreal may build one hull over them.
 The existing V010 shape check is independent and unchanged.
 
 `agr ucx FBX REPORT.json Main|Ground --simplify-report` (#2097, OBSERVE, [research](../../research/ucx-skill-pack-codex-2097.md)):
