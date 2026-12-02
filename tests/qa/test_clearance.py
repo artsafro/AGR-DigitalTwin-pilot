@@ -210,9 +210,11 @@ def _corpus(seed):
     pivot = slot(18)
     for pts in (place(pivot, [0, 0, 1], quad), place(pivot + np.array([0, 0, tol * 0.2]), [0, 0, 1], quad)):
         add((np.asarray(pts, float) - pivot) @ rot45.T + pivot)
+    first_degenerate = len(faces)
     add([[0, 0, 0], [1, 0, 0], [2, 0, 0]])  # collinear
     add([[3, 3, 3], [3, 3, 3], [3, 3, 3]])  # zero normal
     add([[4, 0, 0], [4, 1, 0], [4, 2, 0], [4, 3, 0]])
+    degenerate = faces[first_degenerate:]
     for _ in range(140 + py.randrange(200)):
         center = rng.uniform(-30.0, 30.0, size=3)
         add(center + rng.normal(scale=0.35, size=(py.choice((3, 4, 5)), 3)), "clutter")
@@ -220,20 +222,28 @@ def _corpus(seed):
         offset = np.array([1.0e4, -1.1e4, 8.0e3])
         for face in faces:
             face["points"] = (np.asarray(face["points"], float) + offset).tolist()
-    return faces, tol
+    return faces, tol, degenerate
+
+
+def _assert_pairs_and_drops_match(faces, tol, expected_drops):
+    records = near_parallel_overlaps(faces, tol)
+    _assert_normal_drops(records[:len(expected_drops)], expected_drops)
+    assert records[len(expected_drops):] == _reference_near_parallel_overlaps(faces, tol)
 
 
 @pytest.mark.parametrize("seed", range(40))
 def test_equivalence_with_reference_on_seeded_corpus(seed):
-    faces, tol = _corpus(seed)
-    assert near_parallel_overlaps(faces, tol) == _reference_near_parallel_overlaps(faces, tol)
+    faces, tol, degenerate = _corpus(seed)
+    _assert_pairs_and_drops_match(faces, tol, degenerate)
 
 
 def test_seeded_corpus_is_not_vacuous():
     total, directions = 0, set()
     for seed in range(40):
-        faces, tol = _corpus(seed)
+        faces, tol, _ = _corpus(seed)
         for pair in near_parallel_overlaps(faces, tol):
+            if "face" in pair:
+                continue
             total += 1
             directions.add(pair["same_direction"])
     assert total >= 50 and directions == {True, False}
@@ -281,17 +291,17 @@ def test_edge_cases_match_reference():
         {"object": "b", "index": 0, "points": [[0, 0, 0.001], [1, 0, 0.001], [1, 1, 0.001], [0, 1, 0.001]]},
         {"object": "c", "index": 0, "points": [[0, 0, np.nan], [1, 0, 0], [0, 1, 0]]},
     ]
-    small, _ = _corpus(0)
+    small, _, small_degenerate = _corpus(0)
     cases = [
-        ([], 0.005),
-        (quad, 0.005),
-        (degenerate, 0.005),
-        (touching, 0.0),
-        (small, float("inf")),
-        (nan_faces, 0.005),
+        ([], 0.005, []),
+        (quad, 0.005, []),
+        (degenerate, 0.005, degenerate),
+        (touching, 0.0, []),
+        (small, float("inf"), small_degenerate),
+        (nan_faces, 0.005, [nan_faces[0], nan_faces[2]]),
     ]
-    for faces, tol in cases:
-        assert near_parallel_overlaps(faces, tol) == _reference_near_parallel_overlaps(faces, tol)
+    for faces, tol, expected_drops in cases:
+        _assert_pairs_and_drops_match(faces, tol, expected_drops)
 
 
 def test_vectorized_setup_matches_per_face_setup():
