@@ -188,3 +188,48 @@ bpy.ops.export_scene.fbx(filepath={str(fbx)!r})
         assert obs["grid"] == [11, 11, 10]
         assert [(p["volume_m3"], p["blocked_m3"], p["blocked_share"]) for p in obs["passages"]] == [
             (1.0, blocked, blocked)]
+
+
+@pytest.mark.blender
+@pytest.mark.skipif(not Path(blender_executable()).is_file(), reason="Blender not installed")
+def test_native_passage_invalid_geometry(tmp_path):
+    # Probe the observation directly: FBX import can drop or sanitize malformed arrays.
+    script = tmp_path / "probe.py"
+    output = tmp_path / "probe.json"
+    script.write_text(f"""import json
+import runpy
+from pathlib import Path
+from types import SimpleNamespace as NS
+from mathutils import Matrix, Vector
+
+root = Path({str(ROOT)!r})
+observe = runpy.run_path(str(root / 'tools/blender/ucx_passages.py'))['observe']
+audit = NS(**runpy.run_path(str(root / 'src/twinqa/geometry/ucx_audit.py')))
+
+def obj(name, verts, tris):
+    return NS(name=name, matrix_world=Matrix.Identity(4),
+              data=NS(vertices=[NS(co=Vector(v)) for v in verts],
+                      loop_triangles=[NS(vertices=t) for t in tris], calc_loop_triangles=lambda: None))
+
+cube = {box(0, 1)!r}
+verts, tris = cube['verts'], cube['tris']
+render = obj('Roof', [(0, 0, 0.75), (1, 0, 0.75), (0, 1, 0.75)], [(0, 1, 2)])
+closed = obj('UCX_valid', verts, tris)
+gap = [[x, y, z + 1e-6] for x, y, z in (verts[i] for i in (1, 5, 7, 3))]
+invalid = [obj('UCX_empty', [], []),
+           obj('UCX_nan', [(float('nan'), 0, 0)] + verts[1:], tris),
+           obj('UCX_inf', [(float('inf'), 0, 0)] + verts[1:], tris),
+           obj('UCX_zero_area', [(0, 0, 0), (0.5, 0, 0), (1, 0, 0)], [(0, 1, 2)]),
+           obj('UCX_duplicate', verts, [(0, 1, 3), (3, 1, 0)]),
+           obj('UCX_hairline', verts + gap, tris[:-2] + [(8, 9, 10), (8, 10, 11)])]
+orders = [[render, closed, *invalid], [*reversed(invalid), closed, render]]
+Path({str(output)!r}).write_text(json.dumps([observe(items, audit=audit) for items in orders]))
+""", encoding="utf-8")
+    run_blender(script, outputs=[output], log_path=tmp_path / "probe.log")
+    expected = {"status": "not_measured", "reason": "invalid UCX shells", "rejected_ucx": [
+        {"name": f"UCX_{name}", "reason": reason} for name, reason in (
+            ("duplicate", "duplicate triangles"), ("empty", "empty"), ("hairline", "open"),
+            ("inf", "non-finite coordinates"), ("nan", "non-finite coordinates"),
+            ("zero_area", "degenerate triangles"),
+        )]}
+    assert json.loads(output.read_text(encoding="utf-8")) == [expected, expected]

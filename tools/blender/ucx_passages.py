@@ -31,6 +31,27 @@ def _bounds(verts):
     return tuple(tuple(fn(p[i] for p in verts) for i in range(3)) for fn in (min, max))
 
 
+def _shell_reason(verts, tris, audit):
+    """Check edge closure on the same coordinates as the ray tree, without a convexity test."""
+    if not tris:
+        return "empty"
+    if not all(math.isfinite(c) for v in verts for c in v):
+        return "non-finite coordinates"
+    if audit.degenerate_triangles(verts, tris, area_tol=0.0):
+        return "degenerate triangles"
+
+    # FBX can split vertices per face. Identify exact coincidences without snapping
+    # a real gap shut for validation when the ray tree still sees the gap.
+    ids = {}
+    remap = [ids.setdefault(tuple(v), i) for i, v in enumerate(verts)]
+    faces = [tuple(sorted(remap[i] for i in tri)) for tri in tris]
+    if len(set(faces)) != len(faces):
+        return "duplicate triangles"
+    if not audit.is_closed(faces):
+        return "open"
+    return None
+
+
 def _inside(point, tree, hi_z):
     """Odd upward surface crossings; independent of imported triangle winding."""
     origin = point.copy()
@@ -74,7 +95,7 @@ def _summarize(cells, origin):
     return passages
 
 
-def observe(objects):
+def observe(objects, *, audit):
     """Estimate the blocked union over sampled passage cells, regardless of the UCX verdict."""
     render, collisions = [], []
     for obj in objects:
@@ -90,14 +111,22 @@ def observe(objects):
                 "grid": [nx, ny, nz], "max_samples": MAX_SAMPLES}
 
     anchor = Vector(lo)
-    model = BVHTree.FromPolygons([v - anchor for v in verts], tris, all_triangles=True)
-    pieces = []
+    shells, rejected = [], []
     for obj in collisions:
         vertices, faces = _geometry([obj])
-        if faces:
-            local = [v - anchor for v in vertices]
-            lower, upper = _bounds(local)
-            pieces.append((lower, upper, BVHTree.FromPolygons(local, faces, all_triangles=True)))
+        local = [v - anchor for v in vertices]
+        reason = _shell_reason(local, faces, audit)
+        if reason is not None:
+            rejected.append({"name": obj.name, "reason": reason})
+        else:
+            shells.append((local, faces))
+    if rejected:
+        return {"status": "not_measured", "reason": "invalid UCX shells",
+                "rejected_ucx": sorted(rejected, key=lambda item: item["name"])}
+
+    model = BVHTree.FromPolygons([v - anchor for v in verts], tris, all_triangles=True)
+    pieces = [(*_bounds(local), BVHTree.FromPolygons(local, faces, all_triangles=True))
+              for local, faces in shells]
 
     cells = {}
     for k in range(nz):
