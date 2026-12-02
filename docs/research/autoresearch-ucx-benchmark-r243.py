@@ -143,8 +143,10 @@ def run(out):
             for key in RESOLVED:
                 left()
                 t0 = time.monotonic()
-                dst = out / f"run{i + 1}" / f"{key}_resolved.fbx"
-                dst.parent.mkdir(exist_ok=True)
+                # OUT keeps the delivered file name: V012 derives the Address from it (attempt 1 named it
+                # `<key>_resolved.fbx` and every OUT got `UCX names: review`, a harness artefact)
+                dst = out / f"run{i + 1}" / key / local[key].name
+                dst.parent.mkdir(parents=True)
                 code = ucx_command.main([str(local[key]), str(dst), "Main", "--resolve"])
                 rep = json.loads(Path(str(dst) + ".agr_ucx.json").read_text(encoding="utf-8"))
                 drv_path = Path(str(dst) + ".ucx_resolve.json")
