@@ -110,8 +110,9 @@ bpy.ops.export_scene.fbx(filepath={str(fbx)!r})
 
 @pytest.mark.blender
 @pytest.mark.skipif(not Path(blender_executable()).is_file(), reason="Blender not installed")
-def test_native_passage_union_with_overlapping_shells_in_one_object(tmp_path):
-    fixtures = [("Datum", {"verts": [[0, 4, 0], [1, 4, 0], [0, 5, 0]], "tris": [[0, 1, 2]]})]
+@pytest.mark.parametrize("duplicate", [False, True], ids=["union", "ambiguous-edges"])
+def test_native_passage_union_with_overlapping_shells_in_one_object(tmp_path, duplicate):
+    fixtures = [("Datum", {"verts": [[0.0, 4.0, 0.0], [1.0, 4.0, 0.0], [0.0, 5.0, 0.0]], "tris": [[0, 1, 2]]})]
     expected = {}
 
     def passage(bodies, *, join=True, blocked=1.0, split_verts=False, wide=False):
@@ -151,6 +152,9 @@ def test_native_passage_union_with_overlapping_shells_in_one_object(tmp_path):
     sides += [[i, j + 6, i + 6] for i in range(6) for j in [(i + 1) % 6]]
     passage([{"verts": [[a, b, z] for z in (0, 1) for a, b in ring],
               "tris": cap + [[i + 6 for i in tri] for tri in cap] + sides}], blocked=0.75)
+    duplicate_name = f"UCX_{3 * len(expected)}_0"
+    if duplicate:
+        passage([cube, cube])
 
     fbx = tmp_path / "shells.fbx"
     script = tmp_path / "make_shells.py"
@@ -168,5 +172,10 @@ bpy.ops.export_scene.fbx(filepath={str(fbx)!r})
                          output_json=result, log_path=tmp_path / "readback.log")
     assert report["readback_ok"]
     obs = report["passages"]
+    if duplicate:
+        assert obs["status"] == "not_measured", obs
+        assert "passages" not in obs
+        assert [item["name"] for item in obs["rejected_ucx"]] == [duplicate_name]
+        return
     assert obs["status"] == "observed", obs
     assert {round(p["bounds_m"][0][0]): (p["volume_m3"], p["blocked_m3"]) for p in obs["passages"]} == expected
