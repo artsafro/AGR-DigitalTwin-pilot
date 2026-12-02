@@ -814,10 +814,10 @@ def _stub_build(cmd):
     ("measure-timeout", "measure_failed", "timed out"),
     ("measure-exit", "measure_failed", "exit 2"),
     ("measure-empty-success", "measure_failed", "without a row"),
-    ("measure-row-exit", "open", "exit 2"),
-    ("measure-row-timeout", "open", "timed out"),
-    ("positive-control", "open", None),
-    ("positive-zip", "open", None),
+    ("measure-row-exit", "pass", "exit 2"),
+    ("measure-row-timeout", "pass", "timed out"),
+    ("positive-control", "pass", None),
+    ("positive-zip", "pass", None),
 ])
 def test_batch_records_attempts(tmp_path, monkeypatch, capsys, fault, expected, diagnostic):
     src = tmp_path / "SM_Test.fbx"
@@ -866,10 +866,13 @@ def test_batch_records_attempts(tmp_path, monkeypatch, capsys, fault, expected, 
         return subprocess.CompletedProcess(cmd, 2 if case in {"measure-exit", "measure-row-exit"} else 0, "", stderr)
 
     monkeypatch.setattr(rbm.subprocess, "run", child)
+    # A completed automated UCX row can pass even if the measurement process later fails.
+    # The batch's nonzero exit and diagnostic still carry that process failure.
     assert rbm.main(args) == (0 if diagnostic is None else 1)
     rows = [json.loads(line) for line in results.read_text(encoding="utf-8").splitlines()]
     assert [(r["row"], r["variant"], r["ucx"]["status"]) for r in rows] == [
-        ("R1", "part-boxes", expected), ("R2", "single-hull", "open")]
+        ("R1", "part-boxes", expected), ("R2", "single-hull", "pass")]
+    assert rows[1]["ucx"]["coverage_and_offsets"]["manual_stage"] == "V016"
     assert calls == [("part-boxes", "build")] + ([] if expected == "build_failed" else [("part-boxes", "measure")]) + [
         ("single-hull", "build"), ("single-hull", "measure")]
     table = results.with_name("RESULTS.md").read_text(encoding="utf-8")
@@ -900,7 +903,7 @@ def test_batch_records_attempts(tmp_path, monkeypatch, capsys, fault, expected, 
         assert rbm.main(args) == 1
         updated = [json.loads(line) for line in results.read_text(encoding="utf-8").splitlines()]
         assert updated[:2] == rows
-        assert [r["ucx"]["status"] for r in updated[2:]] == ["measure_failed", "open"]
+        assert [r["ucx"]["status"] for r in updated[2:]] == ["measure_failed", "pass"]
         assert partial.read_bytes() == b"foreign temporary file"
 
 
@@ -981,7 +984,8 @@ def test_variant_labels_passages_and_seat_self_report(tmp_path):
     args[args.index("--variant") + 1] = "section-boxes"
     assert rv.main(args) == 0
     row = last_row(results)
-    assert row["ucx"]["status"] == "open" and row["ucx"]["checks"]["UCX triangle budget"] == "pass"
+    assert row["ucx"]["status"] == "pass" and row["ucx"]["checks"]["UCX triangle budget"] == "pass"
+    assert row["ucx"]["checks"]["UCX coverage and offsets"] == "not_run"
     assert row["class_metrics"]["passages"]["status"] == "not_measured"
     assert row["builder_self_report"]["seat_report"] == {"seated": 2}
     text = rmd.write(results).read_text(encoding="utf-8")
