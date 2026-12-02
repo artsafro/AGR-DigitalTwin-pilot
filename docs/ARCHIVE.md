@@ -357,3 +357,7 @@ The referenced KPP1 and 4bk course-grid inputs, current TEC26 evidence, and the 
 ### Search slot for #2193: closed fresh-entry probe
 
 - `docs/experiments/fresh-entry-probe-2026-12-02.md` — Closed #2192 one-run observation with no live reader; its Drive evidence and doc-ownership row stay, and the file stays in Git.
+
+### Search slot for red main b03752e2: rejected hyp-638
+
+- `docs/experiments/hyp-638.md` — Closed #638 REJECTED hypothesis with no live reader; its pinned inputs live on in `experiments/hyp-663/run_hyp663.py`, and the file stays in Git.
