@@ -18,7 +18,7 @@ import numpy as np
 from dt_ai.geometry.ucx_build import _flood_exterior, sample_surface
 from dt_ai.ops.inv_xview import tolerance_for
 from dt_ai.ops.inv_xview import mesh_report as xview_mesh_report
-from twinqa.geometry.ucx_audit import weld
+from twinqa.geometry.ucx_audit import hull_unmeasurable_reason, weld
 from twinqa.scene import PROJECT_TRIANGLE_TARGET, _texture_side_px, _ucx_piece, scene_findings, ucx_triangle_limit
 from twinqa.uv import edge_densities
 
@@ -265,7 +265,15 @@ def _pieces(rb: dict):
         hull = m.get("hull") or {}
         if not hull.get("verts") or not hull.get("tris"):
             raise MetricError(f"UCX {m['name']!r} has no hull in the readback")
+        raw = hull_unmeasurable_reason(hull["verts"], hull["tris"])  # weld cannot round NaN / bad indices
+        if raw in ("missing geometry", "non-finite coordinates", "invalid topology"):
+            out.append({"name": m["name"], "unmeasurable": raw})
+            continue
         wv, wt = weld(hull["verts"], hull["tris"])
+        reason = hull_unmeasurable_reason(wv, wt)
+        if reason:
+            out.append({"name": m["name"], "unmeasurable": reason})
+            continue
         v, t = np.asarray(wv, float).reshape(-1, 3), np.asarray(wt, np.int64).reshape(-1, 3)
         n = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
         ln = np.linalg.norm(n, axis=1)
@@ -275,7 +283,8 @@ def _pieces(rb: dict):
         d = np.einsum("ij,ij->i", n, v[t[ok, 0]])
         flip = (n @ c - d) > 0  # centroid must be on the inner side
         n[flip], d[flip] = -n[flip], -d[flip]
-        out.append({"name": m["name"], "v": v, "t": t, "n": n, "d": d, "lo": v.min(axis=0), "hi": v.max(axis=0)})
+        out.append({"name": m["name"], "unmeasurable": None, "v": v, "t": t, "n": n, "d": d,
+                    "lo": v.min(axis=0), "hi": v.max(axis=0)})
     return out
 
 
@@ -352,7 +361,10 @@ def ucx_fit(rb: dict, extra: dict | None, max_points: int = FIT_MAX_POINTS, *, s
     """One-sided model -> UCX deviation [D134] and voxel volume figures. Measurement only: no R11-R13
     zone classification (pedestrian / Ground) is made, so the shares are not a tolerance verdict.
     Only bound imported triangles are measured, not a fan reconstruction. The runner supplies the FBX
-    digest; a direct readback comparison uses the main readback's digest."""
+    digest; a direct readback comparison uses the main readback's digest.
+    Inside shares and voxel volumes need closed convex hulls: if the welded-hull contract
+    (hull_unmeasurable_reason) rejects any UCX hull, the result is `not measured` with `rejected_hulls`
+    {name: reason} and no distance or volume figure (#2210)."""
     if sha256 is None:
         sha256 = rb.get("source_sha256")
     if not extra or extra.get("ok") is not True:
@@ -373,6 +385,13 @@ def ucx_fit(rb: dict, extra: dict | None, max_points: int = FIT_MAX_POINTS, *, s
     pieces = _pieces(rb)
     if not pieces:
         return {"reason": "no UCX piece", "model_to_ucx_max_m": None}
+    # Inside-convex shares and voxel volumes need closed convex bodies: the welded-hull contract decides,
+    # and one rejected hull makes the union incomplete (#2210). No subset figure is published here.
+    rejected = {p["name"]: p["unmeasurable"] for p in pieces if p["unmeasurable"]}
+    if rejected:
+        named = "; ".join(f"{n}: {why}" for n, why in rejected.items())
+        return {"reason": f"not measured: UCX hull(s) rejected by the welded-hull contract ({named})",
+                "model_to_ucx_max_m": None, "rejected_hulls": rejected}
     pts, spacing, stride = _samples(v, t, max_points)
     inside = _inside_any(pts, pieces)
     out_pts = pts[~inside]

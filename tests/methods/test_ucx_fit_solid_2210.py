@@ -61,8 +61,12 @@ def dented():
 
 
 def flat():
-    v = [list(p) for p in cat.box((0, 0, 0), (1, 1, 1e-9))]
+    v = [list(p) for p in cat.box((0, 0, 0), (0.001, 0.001, 0.0005))]  # 5e-10 m3 <= DEGENERATE_VOLUME_M3
     return v, [list(x) for x in cat.BOX_T]
+
+
+def bad_index():
+    return [list(p) for p in CLOSED], [list(x) for x in cat.BOX_T[:-1]] + [[3, 4, 99]]
 
 
 def nan_hull():
@@ -76,6 +80,7 @@ CASES = {
     "non_convex": ([(UCX, *dented())], {UCX: "non-convex"}),
     "degenerate": ([(UCX, *flat())], {UCX: "degenerate"}),
     "nan": ([(UCX, *nan_hull())], {UCX: "non-finite coordinates"}),
+    "bad_index": ([(UCX, *bad_index())], {UCX: "invalid topology"}),
     "mixed": ([(UCX, CLOSED, cat.BOX_T), ("UCX_SM_Test_Main_002", FAR, OPEN_T)],
               {"UCX_SM_Test_Main_002": "open"}),
     "both": ([(UCX, CLOSED, OPEN_T), ("UCX_SM_Test_Main_002", *dented())],
