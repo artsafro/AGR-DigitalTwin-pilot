@@ -2094,12 +2094,27 @@ def test_npm_uv_set_count(count, status):
     glass = mesh(name='SM_Test_GroundElGlass', uv=count)
     if count is None:
         del glass['uv_channels']
-    data = rb(mesh(name='SM_Test_Ground'), glass)
+    collision = mesh(name='UCX_SM_Test_Ground_001', uv=0)
+    data = rb(mesh(name='SM_Test_Ground'), collision, glass)
     item = next(f for f in scene_findings(data, 'npm', 'ground', PROFILES.npm)['V005']
                 if f.data.get('sintez_req') == '4.1.6')
     assert item.status == status
+    assert collision['name'] not in item.observed
     if status == 'fail':
         assert glass['name'] in item.observed
+
+
+@pytest.mark.parametrize('names,status,detail', [
+    ([], 'fail', 'no meshes in readback'),
+    (['UCX_SM_Test_Ground_001', 'SM_Test_Ground_uCx_002'], 'pass', 'no non-UCX meshes'),
+])
+def test_npm_uv_set_count_without_render_meshes(names, status, detail):
+    data = rb(*(mesh(name=name, uv=0) for name in names))
+    item = next(f for f in scene_findings(data, 'npm', 'ground', PROFILES.npm)['V005']
+                if f.data.get('sintez_req') == '4.1.6')
+    assert item.status == status
+    assert detail in item.observed
+    assert all(name not in item.observed for name in names)
 
 
 def _packed_map(name, count):
@@ -2139,6 +2154,7 @@ def test_npm_embedded_texture_bad_size(count):
 
 
 MAKE_NPM_PNG_CONTROL = """
+import bmesh
 import bpy, sys
 out, png = sys.argv[-2:]
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -2151,6 +2167,13 @@ tex = mat.node_tree.nodes.new('ShaderNodeTexImage')
 tex.image = bpy.data.images.load(png)
 mat.node_tree.links.new(tex.outputs['Color'], mat.node_tree.nodes.get('Principled BSDF').inputs['Base Color'])
 obj.data.materials.append(mat)
+collider = bpy.data.meshes.new('Collision')
+bm = bmesh.new()
+bmesh.ops.create_cube(bm, size=1)
+bm.to_mesh(collider)
+bm.free()
+collision = bpy.data.objects.new('UCX_SM_Test_Ground_001', collider)
+bpy.context.collection.objects.link(collision)
 bpy.ops.export_scene.fbx(filepath=out, path_mode='COPY', embed_textures=True)
 """
 
@@ -2169,6 +2192,9 @@ def test_blender_npm_uv0_and_embedded_png_control(tmp_path):
                     '--python-expr', MAKE_NPM_PNG_CONTROL, '--', str(path), str(png)],
                    check=True, capture_output=True, timeout=300)
     png.unlink()
+    assert {m['name']: m['uv_channels'] for m in readback(path, blender=BLENDER)['meshes']} == {
+        'SM_Test_Ground': 1, 'UCX_SM_Test_Ground_001': 0,
+    }
     package = tmp_path / '0000_Test.zip'
     with zipfile.ZipFile(package, 'w') as archive:
         archive.write(path, path.name)
@@ -2179,6 +2205,7 @@ def test_blender_npm_uv0_and_embedded_png_control(tmp_path):
         checked = {f.data['sintez_req']: f for s in report.stages for f in s.findings
                    if f.data.get('sintez_req') in ('4.1.6', '2.5.3')}
         assert {req: f.status for req, f in checked.items()} == {'4.1.6': 'pass', '2.5.3': 'pass'}
+        assert 'UCX_SM_Test_Ground_001' not in checked['4.1.6'].observed
         assert checked['2.5.3'].measured == png_size
         assert 'atlas.png' in checked['2.5.3'].observed
         assert target.read_bytes() == before
