@@ -2,7 +2,67 @@
 
 ## Результат
 
-_(filled after the measurement; the contract below was frozen first, commit before the series)_
+**H243 опровергнута (refuted).** Общий шаг `agr ucx MODEL OUT Main --resolve` без изменений убирает 7 из 8
+пересечений Mashi (5 пар срезаны, пары 004–138 и 006–017 исчезли попутно; ещё 1 пара — зазор < 3 мм), но пара **002–016 (перекрытие 43,160 мм)**
+остаётся `ambiguous` во всех 3 прогонах: `intersections_after = 1`, проверка `UCX intersections` по-прежнему `fail`.
+Причина в ядре (`ucx10_core._face_cut`): режется только МЕНЬШИЙ кусок (016, 159,5 м³ против 171,9 м³ у 002), и ни
+одна из 6 плоскостей граней 002 не подходит (3 — кусок тоньше 20 мм ещё до среза, 2 — ошибка среза, 1 — после
+float32 не выпуклый). Диагностика в обвязке (не в коде): обратный срез — БОЛЬШЕГО куска 002 плоскостью грани 016 —
+проходит на 1 из 8 плоскостей и снимает 0,172 м³.
+
+**Метрика: 5 из 5 не `pass`**, медиана 5, ряды `[5,5,5]` в обоих плечах (O — доставленный Mashi, R — Mashi после
+`--resolve`), парные дельты `[0,0,0]`. Пока стоит C1 (заглушка `coverage and offsets: not_run`, PR #2199), число не
+может опуститься ниже 5. Без C1 причина Mashi остаётся та же — `UCX intersections`, но 1 пара вместо 8.
+
+Попутно измерено (только отчёт):
+1. **D134 на всех трёх принятых эталонах больше 1 м уже на входе**: модель→UCX max Mashi 5,441 м, Skolkovo
+   10,881 м, KPP1 1,265 м (до = после). Поэтому `agr ucx --resolve` выходит с кодом 1 на каждом принятом эталоне, и
+   замена заглушки C1 правилом «fail > 1 м» (R241 next 2) сделала бы все три принятые поставки `fail`. Перед #2199
+   нужно понять, что это за точки модели (части без UCX по замыслу? R12/R13 [D441]?) — вопрос к Артёму.
+2. На чистых контролях шаг тоже режет: Skolkovo 22 пары `ucx_gap_small` (+5 `ambiguous`), KPP1 47 пар — зазоры
+   меньше 3 мм [D098] в принятых поставках. На проверки бенчмарка это не влияет (строки совпадают до/после 3/3),
+   но шаг меняет принятые коллизии сверх R09.
+3. Байты OUT разные в каждом прогоне (SHA-256 не совпадают), геометрию OUT между прогонами не сравнивал.
+
+Рекомендация (OBSERVE, не сохранена в коде): отдельной карточкой с тестом добавить в `ucx10_core.resolve` обратный
+срез (большой кусок гранью меньшего), когда ни одна плоскость большего не режет меньший; принимать только при
+сохранении замкнутости/выпуклости и R11–R13. Ограничение диагностики: обвязка проверяла float32-выпуклость в мировой
+системе (production — в системе хранения объекта).
+
+## Evidence
+
+| Case | `--resolve` exit | Pairs clipped (overlap / gap<3 mm) | Ambiguous | Intersections before → after | D134 max before = after | Scorer before → after |
+|---|---:|---|---:|---|---:|---|
+| Mashi | 1 | 5 / 1 | 1 (002–016) | 8 → 1 | 5.441 m | fail → fail (`UCX intersections`) |
+| Skolkovo | 1 | 0 / 22 | 5 | 0 → 0 | 10.881 m | open → open (C1 only) |
+| KPP1 v005 | 1 | 0 / 47 | 0 | 0 → 0 | 1.265 m | open → open (C1 only) |
+
+Identical in all 3 runs (counts, pair ids, ambiguous items). AC08 v010 `open` (C1), TOW02 export-v005 `fail`
+(`UCX present`) as-is 3/3. Inputs: 5/5 SHA-256 unchanged (originals and copies). Wall 1,289.7 s (budget 2,400 s),
+Mashi resolve+check 117–120 s, Skolkovo ~200 s, KPP1 ~19 s.
+
+- Attempt 1 (`r243_attempt1`, head `5a8f5e14`) — **harness defect, inconclusive**: the OUT was named
+  `<key>_resolved.fbx`, V012 could not derive the Address and every OUT got `UCX names: review`, so the control
+  check failed. Fixed by keeping the delivered file name (`3fd315ac`); attempt 2 is the measured series. Side note
+  for users of `agr ucx`: an OUT renamed away from the delivered name gets V012 `review`.
+- Not measured: live Max, SINTEZ, R01 passages, R11–R13 per protrusion, the swap cut in the production storage
+  frame, geometry equality of OUT across runs, the origin of the D134 >1 m points.
+- Receipt (measured head `3fd315ac4a28ab1d43bf9bac81b6c7511409ab32`): `G:/Мой диск/AGR-evidence/243-ucx-resolve-mashi/`
+  `r243/receipt.json` SHA-256 `4417a74e378a55da7071059afa6ebd4fea325cfa41477dd13afb1630568371d4`, `SHA256SUMS.txt`
+  SHA-256 `7d93463327ff8faf5c1272df982ab136f11831a95f9030192e373e7ed35e70d0` (40 files, both attempts, JSON + logs,
+  no FBX). Compact copy in the repo: `docs/research/autoresearch-ucx-benchmark-r243.json`.
+- Replay: `uv run --offline python docs/research/autoresearch-ucx-benchmark-r243.py NEW_EMPTY_DIR` at `3fd315ac`
+  (~22 min, Blender 5.1.2, private hash-pinned FBX on this PC; replay limited).
+
+## Next
+
+1. C2b (shared step): a card for the swap cut in `ucx10_core.resolve` (cut the larger hull by the smaller one's
+   face when no face of the larger cuts the smaller), test-first on a synthetic near-equal-volume pair, then Mashi
+   002–016 in the production storage frame; accept only with closed/convex readback and R11–R13 unchanged.
+2. Before #2199 replaces the C1 placeholder: locate the model points behind D134 max 5.441 / 10.881 / 1.265 m on the
+   accepted Mashi / Skolkovo / KPP1 (model parts without UCX by design vs real coverage holes) and ask Artem which
+   parts are exempt; a "fail > 1 m" rule without that would turn 3 accepted etalons to `fail`.
+3. TOW02 (C3): bind a delivered VPM Main with UCX or keep export-v005 as the missing-UCX negative control only.
 
 ## Frozen contract
 

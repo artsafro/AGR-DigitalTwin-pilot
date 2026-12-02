@@ -1,0 +1,448 @@
+{
+ "head": "3fd315ac4a28ab1d43bf9bac81b6c7511409ab32",
+ "blender": "Blender 5.1.2",
+ "status": "refuted",
+ "metric": {
+  "O_delivered": {
+   "counts": [
+    5,
+    5,
+    5
+   ],
+   "median": 5,
+   "range": [
+    5,
+    5
+   ]
+  },
+  "R_mashi_resolved": {
+   "counts": [
+    5,
+    5,
+    5
+   ],
+   "median": 5,
+   "range": [
+    5,
+    5
+   ]
+  }
+ },
+ "paired_deltas": [
+  0,
+  0,
+  0
+ ],
+ "controls_clean": true,
+ "wall_s": 1289.7,
+ "inputs": {
+  "mashi": {
+   "source": "C:\\x\\ev_t_5a655922\\r241\\in\\mashi\\SM_MashiPoryvaevoj_34_001.fbx",
+   "sha256": "52d16fb84a89b353c9eb5f459972a43380c70264839fb4ef02a6a1e08e5aabfd",
+   "source_after": "52d16fb84a89b353c9eb5f459972a43380c70264839fb4ef02a6a1e08e5aabfd",
+   "copy_after": "52d16fb84a89b353c9eb5f459972a43380c70264839fb4ef02a6a1e08e5aabfd"
+  },
+  "skolkovo": {
+   "source": "C:\\x\\ev_t_5a655922\\r241\\in\\skolkovo\\SM_BolshoyBulvar_64.fbx",
+   "sha256": "aec28a9bb8b075fd7895f97ee38a9879407a9cf695f4cf6717ed570a8c4f8014",
+   "source_after": "aec28a9bb8b075fd7895f97ee38a9879407a9cf695f4cf6717ed570a8c4f8014",
+   "copy_after": "aec28a9bb8b075fd7895f97ee38a9879407a9cf695f4cf6717ed570a8c4f8014"
+  },
+  "kpp1_v005": {
+   "source": "C:\\x\\ev_t_5a655922\\r241\\in\\kpp1_v005\\SM_Kpp_1.fbx",
+   "sha256": "20f64ed4d5dc5d34ac2a146a8c3bf860747b29b347b567539bbab5cb4f308398",
+   "source_after": "20f64ed4d5dc5d34ac2a146a8c3bf860747b29b347b567539bbab5cb4f308398",
+   "copy_after": "20f64ed4d5dc5d34ac2a146a8c3bf860747b29b347b567539bbab5cb4f308398"
+  },
+  "ac08_v010": {
+   "source": "C:\\x\\ev_t_5a655922\\r241\\in\\ac08_v010\\SM_Nku_1.fbx",
+   "sha256": "ca4715a446db660d2c82766d4be8547fac954c4fab1363ef171bde4b99a4277b",
+   "source_after": "ca4715a446db660d2c82766d4be8547fac954c4fab1363ef171bde4b99a4277b",
+   "copy_after": "ca4715a446db660d2c82766d4be8547fac954c4fab1363ef171bde4b99a4277b"
+  },
+  "tow02_v005": {
+   "source": "C:\\x\\ev_t_5a655922\\r241\\in\\tow02_v005\\SM_Vyatskaya_Vl_47_49_013_Main.fbx",
+   "sha256": "ff8994dc4b7c05560eedd2b5af0827c03a919ba513b71ef8f60d2788fe28080a",
+   "source_after": "ff8994dc4b7c05560eedd2b5af0827c03a919ba513b71ef8f60d2788fe28080a",
+   "copy_after": "ff8994dc4b7c05560eedd2b5af0827c03a919ba513b71ef8f60d2788fe28080a"
+  }
+ },
+ "receipt": {
+  "path": "G:/Мой диск/AGR-evidence/243-ucx-resolve-mashi/r243/receipt.json",
+  "sha256": "4417a74e378a55da7071059afa6ebd4fea325cfa41477dd13afb1630568371d4",
+  "SHA256SUMS_sha256": "7d93463327ff8faf5c1272df982ab136f11831a95f9030192e373e7ed35e70d0",
+  "files": 40
+ },
+ "runs": [
+  {
+   "mashi": {
+    "exit": 1,
+    "status": "fail",
+    "excluding_C1": [
+     "UCX intersections"
+    ],
+    "pairs_resolved": 6,
+    "pairs_ambiguous": 1,
+    "intersections_before": 8,
+    "intersections_after": 1,
+    "model_to_ucx_before_max_m": 5.441,
+    "model_to_ucx_max_m": 5.441,
+    "within_D134": false,
+    "ucx_triangles": 1718,
+    "out_sha256": "8010ed2c4ba76c685aed7367862b41f26a7d5ba50bd2e0664322c51fe1590cb6",
+    "wall_s": 120.63,
+    "overlap_pairs_clipped": 5,
+    "gap_small_pairs_clipped": 1,
+    "ambiguous": [
+     {
+      "item": "UCX_SM_MashiPoryvaevoj_34_001_Main_002 / UCX_SM_MashiPoryvaevoj_34_001_Main_016",
+      "reason": "ни одна плоскость грани UCX_SM_MashiPoryvaevoj_34_001_Main_002 не оставляет кусок толще 20 мм"
+     }
+    ],
+    "checks_equal_as_is": true
+   },
+   "skolkovo": {
+    "exit": 1,
+    "status": "open",
+    "excluding_C1": [],
+    "pairs_resolved": 22,
+    "pairs_ambiguous": 5,
+    "intersections_before": 0,
+    "intersections_after": 0,
+    "model_to_ucx_before_max_m": 10.8811,
+    "model_to_ucx_max_m": 10.8811,
+    "within_D134": false,
+    "ucx_triangles": 2656,
+    "out_sha256": "984c54c44428fcda6ef86d45d822f9ce3a3493ecfe91afdbfdda40aa9b182f24",
+    "wall_s": 204.3,
+    "overlap_pairs_clipped": 0,
+    "gap_small_pairs_clipped": 22,
+    "ambiguous": [
+     {
+      "item": "UCX_SM_BolshoyBulvar_64_Main_007 / UCX_SM_BolshoyBulvar_64_Main_023",
+      "reason": "ни одна плоскость грани UCX_SM_BolshoyBulvar_64_Main_007 не оставляет кусок толще 20 мм"
+     },
+     {
+      "item": "UCX_SM_BolshoyBulvar_64_Main_168 / UCX_SM_BolshoyBulvar_64_Main_185",
+      "reason": "ни одна плоскость грани UCX_SM_BolshoyBulvar_64_Main_185 не оставляет кусок толще 20 мм"
+     },
+     {
+      "item": "UCX_SM_BolshoyBulvar_64_Main_169 / UCX_SM_BolshoyBulvar_64_Main_185",
+      "reason": "ни одна плоскость грани UCX_SM_BolshoyBulvar_64_Main_185 не оставляет кусок толще 20 мм"
+     },
+     {
+      "item": "UCX_SM_BolshoyBulvar_64_Main_189 / UCX_SM_BolshoyBulvar_64_Main_201",
+      "reason": "ни одна плоскость грани UCX_SM_BolshoyBulvar_64_Main_201 не оставляет кусок толще 20 мм"
+     },
+     {
+      "item": "UCX_SM_BolshoyBulvar_64_Main_191 / UCX_SM_BolshoyBulvar_64_Main_206",
+      "reason": "ни одна плоскость грани UCX_SM_BolshoyBulvar_64_Main_206 не оставляет кусок толще 20 мм"
+     }
+    ],
+    "checks_equal_as_is": true
+   },
+   "kpp1_v005": {
+    "exit": 1,
+    "status": "open",
+    "excluding_C1": [],
+    "pairs_resolved": 47,
+    "pairs_ambiguous": 0,
+    "intersections_before": 0,
+    "intersections_after": 0,
+    "model_to_ucx_before_max_m": 1.2652,
+    "model_to_ucx_max_m": 1.2652,
+    "within_D134": false,
+    "ucx_triangles": 396,
+    "out_sha256": "df3dde2e8259715b75e82dd3996ae10398d288c8dc5f141ebd0bf23be48732a6",
+    "wall_s": 18.44,
+    "overlap_pairs_clipped": 0,
+    "gap_small_pairs_clipped": 47,
+    "ambiguous": [],
+    "checks_equal_as_is": true
+   },
+   "as_is": {
+    "mashi": {
+     "status": "fail",
+     "excluding_C1": [
+      "UCX intersections"
+     ]
+    },
+    "skolkovo": {
+     "status": "open",
+     "excluding_C1": []
+    },
+    "kpp1_v005": {
+     "status": "open",
+     "excluding_C1": []
+    },
+    "ac08_v010": {
+     "status": "open",
+     "excluding_C1": []
+    },
+    "tow02_v005": {
+     "status": "fail",
+     "excluding_C1": [
+      "UCX present"
+     ]
+    }
+   }
+  },
+  {
+   "mashi": {
+    "exit": 1,
+    "status": "fail",
+    "excluding_C1": [
+     "UCX intersections"
+    ],
+    "pairs_resolved": 6,
+    "pairs_ambiguous": 1,
+    "intersections_before": 8,
+    "intersections_after": 1,
+    "model_to_ucx_before_max_m": 5.441,
+    "model_to_ucx_max_m": 5.441,
+    "within_D134": false,
+    "ucx_triangles": 1718,
+    "out_sha256": "8401ff37d3ceba3479944909b81cc8cd17636b57dc444554025786b8559efe49",
+    "wall_s": 120.15,
+    "overlap_pairs_clipped": 5,
+    "gap_small_pairs_clipped": 1,
+    "ambiguous": [
+     {
+      "item": "UCX_SM_MashiPoryvaevoj_34_001_Main_002 / UCX_SM_MashiPoryvaevoj_34_001_Main_016",
+      "reason": "ни одна плоскость грани UCX_SM_MashiPoryvaevoj_34_001_Main_002 не оставляет кусок толще 20 мм"
+     }
+    ],
+    "checks_equal_as_is": true
+   },
+   "skolkovo": {
+    "exit": 1,
+    "status": "open",
+    "excluding_C1": [],
+    "pairs_resolved": 22,
+    "pairs_ambiguous": 5,
+    "intersections_before": 0,
+    "intersections_after": 0,
+    "model_to_ucx_before_max_m": 10.8811,
+    "model_to_ucx_max_m": 10.8811,
+    "within_D134": false,
+    "ucx_triangles": 2656,
+    "out_sha256": "7ed083bd66f96470dda633652b8f86530b3fa54abf71a216b87a5ee0a48c7924",
+    "wall_s": 206.38,
+    "overlap_pairs_clipped": 0,
+    "gap_small_pairs_clipped": 22,
+    "ambiguous": [
+     {
+      "item": "UCX_SM_BolshoyBulvar_64_Main_007 / UCX_SM_BolshoyBulvar_64_Main_023",
+      "reason": "ни одна плоскость грани UCX_SM_BolshoyBulvar_64_Main_007 не оставляет кусок толще 20 мм"
+     },
+     {
+      "item": "UCX_SM_BolshoyBulvar_64_Main_168 / UCX_SM_BolshoyBulvar_64_Main_185",
+      "reason": "ни одна плоскость грани UCX_SM_BolshoyBulvar_64_Main_185 не оставляет кусок толще 20 мм"
+     },
+     {
+      "item": "UCX_SM_BolshoyBulvar_64_Main_169 / UCX_SM_BolshoyBulvar_64_Main_185",
+      "reason": "ни одна плоскость грани UCX_SM_BolshoyBulvar_64_Main_185 не оставляет кусок толще 20 мм"
+     },
+     {
+      "item": "UCX_SM_BolshoyBulvar_64_Main_189 / UCX_SM_BolshoyBulvar_64_Main_201",
+      "reason": "ни одна плоскость грани UCX_SM_BolshoyBulvar_64_Main_201 не оставляет кусок толще 20 мм"
+     },
+     {
+      "item": "UCX_SM_BolshoyBulvar_64_Main_191 / UCX_SM_BolshoyBulvar_64_Main_206",
+      "reason": "ни одна плоскость грани UCX_SM_BolshoyBulvar_64_Main_206 не оставляет кусок толще 20 мм"
+     }
+    ],
+    "checks_equal_as_is": true
+   },
+   "kpp1_v005": {
+    "exit": 1,
+    "status": "open",
+    "excluding_C1": [],
+    "pairs_resolved": 47,
+    "pairs_ambiguous": 0,
+    "intersections_before": 0,
+    "intersections_after": 0,
+    "model_to_ucx_before_max_m": 1.2652,
+    "model_to_ucx_max_m": 1.2652,
+    "within_D134": false,
+    "ucx_triangles": 396,
+    "out_sha256": "15815da107576541edc3e21ff9cbd2975e3e31b3c82fd08679861b7fa4a729b5",
+    "wall_s": 18.33,
+    "overlap_pairs_clipped": 0,
+    "gap_small_pairs_clipped": 47,
+    "ambiguous": [],
+    "checks_equal_as_is": true
+   },
+   "as_is": {
+    "mashi": {
+     "status": "fail",
+     "excluding_C1": [
+      "UCX intersections"
+     ]
+    },
+    "skolkovo": {
+     "status": "open",
+     "excluding_C1": []
+    },
+    "kpp1_v005": {
+     "status": "open",
+     "excluding_C1": []
+    },
+    "ac08_v010": {
+     "status": "open",
+     "excluding_C1": []
+    },
+    "tow02_v005": {
+     "status": "fail",
+     "excluding_C1": [
+      "UCX present"
+     ]
+    }
+   }
+  },
+  {
+   "mashi": {
+    "exit": 1,
+    "status": "fail",
+    "excluding_C1": [
+     "UCX intersections"
+    ],
+    "pairs_resolved": 6,
+    "pairs_ambiguous": 1,
+    "intersections_before": 8,
+    "intersections_after": 1,
+    "model_to_ucx_before_max_m": 5.441,
+    "model_to_ucx_max_m": 5.441,
+    "within_D134": false,
+    "ucx_triangles": 1718,
+    "out_sha256": "3649fa7ea45e23475add5cb217746e45d501d567d4cf668a12d02cedad8e5ba2",
+    "wall_s": 119.57,
+    "overlap_pairs_clipped": 5,
+    "gap_small_pairs_clipped": 1,
+    "ambiguous": [
+     {
+      "item": "UCX_SM_MashiPoryvaevoj_34_001_Main_002 / UCX_SM_MashiPoryvaevoj_34_001_Main_016",
+      "reason": "ни одна плоскость грани UCX_SM_MashiPoryvaevoj_34_001_Main_002 не оставляет кусок толще 20 мм"
+     }
+    ],
+    "checks_equal_as_is": true
+   },
+   "skolkovo": {
+    "exit": 1,
+    "status": "open",
+    "excluding_C1": [],
+    "pairs_resolved": 22,
+    "pairs_ambiguous": 5,
+    "intersections_before": 0,
+    "intersections_after": 0,
+    "model_to_ucx_before_max_m": 10.8811,
+    "model_to_ucx_max_m": 10.8811,
+    "within_D134": false,
+    "ucx_triangles": 2656,
+    "out_sha256": "522bcae29974c5d623aac012168536352e07658f9d5cd5418c1f40a0fb15967d",
+    "wall_s": 204.83,
+    "overlap_pairs_clipped": 0,
+    "gap_small_pairs_clipped": 22,
+    "ambiguous": [
+     {
+      "item": "UCX_SM_BolshoyBulvar_64_Main_007 / UCX_SM_BolshoyBulvar_64_Main_023",
+      "reason": "ни одна плоскость грани UCX_SM_BolshoyBulvar_64_Main_007 не оставляет кусок толще 20 мм"
+     },
+     {
+      "item": "UCX_SM_BolshoyBulvar_64_Main_168 / UCX_SM_BolshoyBulvar_64_Main_185",
+      "reason": "ни одна плоскость грани UCX_SM_BolshoyBulvar_64_Main_185 не оставляет кусок толще 20 мм"
+     },
+     {
+      "item": "UCX_SM_BolshoyBulvar_64_Main_169 / UCX_SM_BolshoyBulvar_64_Main_185",
+      "reason": "ни одна плоскость грани UCX_SM_BolshoyBulvar_64_Main_185 не оставляет кусок толще 20 мм"
+     },
+     {
+      "item": "UCX_SM_BolshoyBulvar_64_Main_189 / UCX_SM_BolshoyBulvar_64_Main_201",
+      "reason": "ни одна плоскость грани UCX_SM_BolshoyBulvar_64_Main_201 не оставляет кусок толще 20 мм"
+     },
+     {
+      "item": "UCX_SM_BolshoyBulvar_64_Main_191 / UCX_SM_BolshoyBulvar_64_Main_206",
+      "reason": "ни одна плоскость грани UCX_SM_BolshoyBulvar_64_Main_206 не оставляет кусок толще 20 мм"
+     }
+    ],
+    "checks_equal_as_is": true
+   },
+   "kpp1_v005": {
+    "exit": 1,
+    "status": "open",
+    "excluding_C1": [],
+    "pairs_resolved": 47,
+    "pairs_ambiguous": 0,
+    "intersections_before": 0,
+    "intersections_after": 0,
+    "model_to_ucx_before_max_m": 1.2652,
+    "model_to_ucx_max_m": 1.2652,
+    "within_D134": false,
+    "ucx_triangles": 396,
+    "out_sha256": "e0c26c46522b29cedf34f25e4382ed999cb51c21ceb97618fe2e724c18495a35",
+    "wall_s": 18.26,
+    "overlap_pairs_clipped": 0,
+    "gap_small_pairs_clipped": 47,
+    "ambiguous": [],
+    "checks_equal_as_is": true
+   },
+   "as_is": {
+    "mashi": {
+     "status": "fail",
+     "excluding_C1": [
+      "UCX intersections"
+     ]
+    },
+    "skolkovo": {
+     "status": "open",
+     "excluding_C1": []
+    },
+    "kpp1_v005": {
+     "status": "open",
+     "excluding_C1": []
+    },
+    "ac08_v010": {
+     "status": "open",
+     "excluding_C1": []
+    },
+    "tow02_v005": {
+     "status": "fail",
+     "excluding_C1": [
+      "UCX present"
+     ]
+    }
+   }
+  }
+ ],
+ "mashi_ambiguous_diagnostic": [
+  {
+   "pair": [
+    "UCX_SM_MashiPoryvaevoj_34_001_Main_002",
+    "UCX_SM_MashiPoryvaevoj_34_001_Main_016"
+   ],
+   "sat_gap_mm": -43.16,
+   "small": "UCX_SM_MashiPoryvaevoj_34_001_Main_016",
+   "large": "UCX_SM_MashiPoryvaevoj_34_001_Main_002",
+   "volume_small_m3": 159.48514,
+   "volume_large_m3": 171.900838,
+   "production_cut_small": {
+    "planes": 6,
+    "reasons": {
+     "thin_before_cut": 3,
+     "clip_error": 2,
+     "float32_non_convex": 1
+    },
+    "best_removed_m3": null
+   },
+   "swap_cut_large_would": {
+    "planes": 8,
+    "reasons": {
+     "thin_before_cut": 6,
+     "float32_non_convex": 1,
+     "ok": 1
+    },
+    "best_removed_m3": 0.172211475
+   }
+  }
+ ]
+}
