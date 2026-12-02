@@ -976,9 +976,36 @@ def test_extra_readback_disables_image_search(tmp_path, monkeypatch):
     assert json.loads(report.read_text(encoding="utf-8"))["source_sha256"] == SYNTHETIC_SHA
 
 
-def test_variant_labels_passages_and_seat_self_report(tmp_path):
+def test_section_boxes_records_seat_independently_of_report(tmp_path):
     report = tmp_path / "build.json"
-    report.write_text(json.dumps({"ok": True, "wall_time_s": 1, "seat_report": {"seated": 2}}), encoding="utf-8")
+    results = tmp_path / "results.jsonl"
+    args = cli_args(tmp_path, *scene(), variant_report=report)
+    args[args.index("--variant") + 1] = "section-boxes"
+    for mode in ("wall", "none"):
+        report.write_text(json.dumps({"ok": True, "wall_time_s": 1, "seat": mode}), encoding="utf-8")
+        assert rv.main(args) == 0
+
+    rows = rmd.read_rows(results)
+    assert [r.get("builder_self_report") for r in rows] == [{"seat": "wall"}, {"seat": "none"}]
+    # Compare everything except the new evidence, the row ID and runtime timestamps.
+    varying = {"builder_self_report", "row", "measured_at", "measure_time_s"}
+    wall, none = ({k: v for k, v in r.items() if k not in varying} for r in rows)
+    assert wall == none
+    assert rows[0]["ucx"]["status"] == "pass"
+    assert rows[0]["ucx"]["checks"]["UCX coverage and offsets"] == "not_run"
+    assert rows[0]["class_metrics"]["passages"]["status"] == "not_measured"
+
+    text = rmd.write(results).read_text(encoding="utf-8")
+    assert "| R1 | synth | section-boxes [seat: wall] |" in text
+    assert "| R2 | synth | section-boxes [seat: none] |" in text
+    assert "builder self-report, not R12/R13 acceptance or passage acceptance (R1, R2)" in text
+
+
+@pytest.mark.parametrize("mode", [{"seat": "wall"}, {}], ids=["wall", "legacy"])
+def test_variant_labels_passages_and_seat_self_report(tmp_path, mode):
+    report = tmp_path / "build.json"
+    report.write_text(json.dumps({"ok": True, "wall_time_s": 1, **mode, "seat_report": {"seated": 2}}),
+                      encoding="utf-8")
     results = tmp_path / "results.jsonl"
     args = cli_args(tmp_path, *scene(), variant_report=report)
     args[args.index("--variant") + 1] = "section-boxes"
@@ -987,9 +1014,37 @@ def test_variant_labels_passages_and_seat_self_report(tmp_path):
     assert row["ucx"]["status"] == "pass" and row["ucx"]["checks"]["UCX triangle budget"] == "pass"
     assert row["ucx"]["checks"]["UCX coverage and offsets"] == "not_run"
     assert row["class_metrics"]["passages"]["status"] == "not_measured"
-    assert row["builder_self_report"]["seat_report"] == {"seated": 2}
+    assert row["builder_self_report"] == {**mode, "seat_report": {"seated": 2}}
     text = rmd.write(results).read_text(encoding="utf-8")
-    assert "passages: not measured" in text and "builder self-report" in text and "not R12/R13 acceptance" in text
+    assert f"| R1 | synth | section-boxes [seat: {mode.get('seat', 'not recorded')}] |" in text
+    assert "passages: not measured" in text
+    assert "builder self-report, not R12/R13 acceptance or passage acceptance" in text
+
+
+@pytest.mark.parametrize("variant", ["section-boxes", "part-boxes"])
+def test_seat_provenance_does_not_promote_missing_or_inapplicable_modes(tmp_path, variant):
+    report = tmp_path / "build.json"
+    results = tmp_path / "results.jsonl"
+    args = cli_args(tmp_path, *scene(with_ucx=False), variant_report=report)
+    args[args.index("--variant") + 1] = variant
+    fields = [{}, {"seat": None}, {"seat": ""}, {"seat": "Wall"}, {"seat": []},
+              {"seat": math.nan}, {"seat": math.inf}]
+    if variant == "part-boxes":
+        fields += [{"seat": "wall"}, {"seat": "none"}]
+    for field in fields:
+        report.write_text(json.dumps({"ok": True, "wall_time_s": 1, **field}), encoding="utf-8")
+        assert rv.main(args) == 0  # A recorded attempt is not a passing check.
+
+    rows = rmd.read_rows(results)
+    assert len(rows) == len(fields)
+    assert all("builder_self_report" not in r and r["ucx"]["status"] == "fail" for r in rows)
+    original = results.read_bytes()
+    out = rmd.write(results)
+    text = out.read_text(encoding="utf-8")
+    label = f"{variant} [seat: not recorded]" if variant == "section-boxes" else variant
+    assert all(f"| {r['row']} | synth | {label} |" in text for r in rows)
+    assert rmd.write(results).read_text(encoding="utf-8") == text
+    assert results.read_bytes() == original
 
 
 # ---- variants ---------------------------------------------------------------------------------------------------------------
