@@ -1,4 +1,6 @@
 """R249 Blender arm builder (OBSERVE). Opens the archived assembled.blend READ-ONLY (never saved), swaps the
+
+Pattern: new-case: docs/research/autoresearch-delivery-package-r249 - R249 OBSERVE harness (one-off research).
 packed bytes of named images for candidate PNG files, renders a textured look proxy, exports with the archived
 assemble_site_npm.py FBX arguments and writes facts.json.
 

@@ -1,5 +1,7 @@
 """R249 driver (OBSERVE): V006 `embedded texture size` on the Moskovsky site NPM v001 package, on copies.
 
+Pattern: new-case: docs/research/autoresearch-delivery-package-r249 - R249 OBSERVE harness (one-off research).
+
 Builds candidate PNGs for the packed maps over the NPM limit (NPM_STANDARD.yaml textures.max_file_bytes), builds
 arms P/L/A/K from the archived assembled.blend (arm.py, read-only), packs copy ZIPs, runs the official validator
 3 rounds x 4 arms interleaved and summarises. See ../autoresearch-delivery-package-r249.md.
