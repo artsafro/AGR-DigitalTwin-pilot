@@ -15,7 +15,8 @@ A practice run gets ONLY the task text and the source copies (with --proxy also 
 history: the practice dir is `git archive` + scrub + `git init` with one commit, no origin). Score steps run the existing checkers in
 order - artifact (FBX header), readback (`tools/blender/fbx_readback.py`), bounds, topology (quads), form
 (surface deviation built<->key, Blender BVH), form_v2 (`tools/qa/form_check` detector when the etalon has a
-form-check pair), ucx (UCX present + [D012] budget; target ucx only), vlm (form-check pair judge, both orders; only with --vlm), package (`agr validate`). Only
+form-check pair), ucx (presence and shape gates; [D012] budget diagnostic [D433]; target ucx only),
+vlm (form-check pair judge, both orders; only with --vlm), package (`agr validate`). Only
 `pass` counts; `not_run` / `not_measured` / `error` are non-pass, and the first non-pass step is reported.
 Exit codes: 0 scored (any verdict), 2 invalid input or alias; `run` exits 0 when the session was recorded.
 """
@@ -1018,12 +1019,14 @@ def _model_points(meshes):
 
 
 def ucx_step(built_rb, key_rb):
-    """[#2066] UCX of one body (reg p.36-37), all gated: UCX_ meshes exist; their triangles fit the [D012]
-    budget; every UCX is closed and convex (twinqa ucx_audit); the set covers the body like the accepted key:
+    """[#2066] UCX of one body (reg p.36-37): UCX_ meshes must exist and be closed and convex (twinqa
+    ucx_audit); the set must cover the body like the accepted key:
     the share of model surface points within R13 (OKS 1 m, one-sided model -> UCX [D134]) is at most
     covered_share_drop below the key's own share (the accepted key leaves some parts uncovered); and the
     UCX volume overlaps the key UCX volume with IoU >= key_iou_min (a bounding box, a tiny or a far-away
-    box all fail)."""
+    box all fail). The [D012] triangle overrun is diagnostic only [D433] (#2219); its share is
+    the excess triangle count divided by the budget, not by the model or UCX triangle count.
+    """
     import numpy as np
     from dt_ai.geometry.ucx_build import UcxBuildError, hull_deviation
     from twinqa.geometry.ucx_audit import is_closed, is_convex, ucx_triangle_limit, weld
@@ -1039,12 +1042,14 @@ def ucx_step(built_rb, key_rb):
     model = sum(int(m.get("triangles", 0)) for m in body)
     tris = sum(int(m.get("triangles", 0)) for m in ucx)
     limit = ucx_triangle_limit(model)
+    over_budget_by = max(0, tris - limit)
     hs, khs = hulls(ucx), [h for h in hulls(kucx) if h[1]]
     open_ = [m["name"] for m, (v, t) in zip(ucx, hs) if not (t and is_closed(t))]
     concave = [m["name"] for m, (v, t) in zip(ucx, hs) if t and m["name"] not in open_ and not is_convex(v, t)]
     nums: dict = dict(ucx_meshes=len(ucx), ucx_triangles=tris, ucx_limit=limit, model_triangles=model,
+                over_budget_by=over_budget_by, over_budget_share=over_budget_by / limit,
                 key_ucx_meshes=len(kucx), open_ucx=open_, non_convex_ucx=concave, **UCX_TOL)
-    if not ucx or tris > limit or open_ or concave:
+    if not ucx or open_ or concave:
         return step("fail", **nums)
     try:
         d = hull_deviation(_model_points(body), hs)
