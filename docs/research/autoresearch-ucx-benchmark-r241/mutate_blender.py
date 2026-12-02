@@ -1,5 +1,7 @@
 """Blender helper for R241: re-export an FBX, optionally deleting one face of the first UCX mesh (open hull).
 
+Pattern: new-case: docs/research/autoresearch-ucx-benchmark-r241/mutate_blender.py - R241 known-bad/parity controls.
+
 blender -b --factory-startup --python-exit-code 1 --python mutate_blender.py -- IN.fbx OUT.fbx null|open_face
 """
 import sys

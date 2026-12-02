@@ -111,5 +111,6 @@ max / p95 / доля > 0.1 / 0.3 / 1 м). Предлагаемое правил�
 - Replay: `uv run --offline python docs/research/autoresearch-ucx-benchmark-r241/run.py NEW_EMPTY_DIR` at
   `research/autoresearch-standing-241@367b5634` (harness commit), Blender 5.1.2, 16 min 23 s wall for 27 readbacks.
   Inputs are private FBX on this PC (paths and SHA-256 above; the harness refuses on a digest mismatch) - replay
-  limited to this PC. Receipt: `docs/research/autoresearch-ucx-benchmark-r241/receipt.json`
-  (SHA-256 `7270ec619ea92bbfa284e71231ee351e6e54e1a9c4d58dc47bee836924fcc113`).
+  limited to this PC. Receipt: `docs/research/autoresearch-ucx-benchmark-r241/receipt.json` (LF-normalised copy of
+  `C:/x/ev_t_5a655922/r241/receipt.json`, SHA-256 of that original
+  `7270ec619ea92bbfa284e71231ee351e6e54e1a9c4d58dc47bee836924fcc113`).

@@ -1,5 +1,7 @@
 """R241 harness: UCX benchmark status as-is vs with only the `UCX coverage and offsets` placeholder removed.
 
+Pattern: new-case: docs/research/autoresearch-ucx-benchmark-r241/run.py - R241 OBSERVE harness (no production code).
+
     uv run python docs/research/autoresearch-ucx-benchmark-r241/run.py OUT_DIR [--runs 3]
 
 OBSERVE: inputs are copied to OUT/in (SHA-256 checked before and after), every run is a fresh Blender readback,
