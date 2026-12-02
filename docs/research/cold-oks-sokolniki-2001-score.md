@@ -130,6 +130,8 @@ The builder delivered one material with 20 atlas cells. Mapped to Artem's IDs:
 2. **OKS NPM material-ID scheme as a template filled at stage 0** (Artem's 1–15 + window types 21–28), with
    **reveals as their own ID 12**; atlas cells follow the scheme, stage 5 fails when a scheme ID is missing or
    merged, and the reveal area per opening is compared against the opening count (makes lost reveals measurable).
+   *Not accepted as a template (#2229, [D452]): the ID split is per project; the builder proposes the scheme at
+   Gate 1 and stage 5 is checked against the accepted one.*
 3. **Exact STOP slugs.** List the protocol STOP ids and their filename slugs in `routes/npm-oks.md` / the builder
    prompt (or record the protocol id in `run.json`); 41 of 44 STOP files were unrecognisable to the scorer.
 4. **NPM frame.** State in `routes/npm-oks.md` whether the delivered NPM is centred (key `package_v001`) or in the

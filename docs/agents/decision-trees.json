@@ -100,6 +100,30 @@
         {"when": "no / cassettes", "when_ru": "нет / кассеты", "then": "skip; never infer cassette cuts", "then_ru": "пропустить; разрезку кассет не выдумывать", "decider": "AGENT", "rule": ["fact:routes/npm-oks.md"], "quote": "never infer cassette cuts"}
       ]
     },
+    "closure-gate": {
+      "q": "Is every opening cut in the body closed before NPM derivation?",
+      "q_ru": "Все ли проёмы тела закрыты до вывода НПМ?",
+      "branches": [
+        {"when": "closure report: 0 through-holes", "when_ru": "отчёт closure: 0 сквозных проёмов", "then": "go on to step 5", "then_ru": "дальше к шагу 5", "decider": "AGENT", "rule": ["fact:routes/npm-oks.md"], "quote": "Closure report with 0 through-holes on the 3i output"},
+        {"when": "any through-hole listed", "when_ru": "есть сквозной проём в списке", "then": "back to 3i: close it with a window / door / curtain plane", "then_ru": "назад к 3i: закрыть плоскостью окна / двери / витража", "decider": "AGENT", "rule": ["fact:routes/npm-oks.md"], "quote": "a fail goes back to 3i, never on to 5"}
+      ]
+    },
+    "id-scheme": {
+      "q": "Do the NPM material IDs follow the ID scheme Artem accepted at Gate 1?",
+      "q_ru": "Соответствуют ли ID НПМ схеме, принятой Артёмом на Gate 1?",
+      "branches": [
+        {"when": "no accepted scheme yet", "when_ru": "схема ещё не принята", "then": "propose the project's scheme at Gate 1 and stop for Artem", "then_ru": "предложить схему проекта на Gate 1 и ждать Артёма", "decider": "ARTEM", "rule": ["fact:routes/npm-oks.md"], "quote": "no fixed ID template, the split differs per project with its window types and materials", "sheet": "proposed ID scheme table: ID, material/finish, window type, reveals"},
+        {"when": "an accepted ID missing or merged", "when_ru": "принятый ID пропал или слит", "then": "fix the atlas / IDs and rerun id-scheme", "then_ru": "исправить атлас / ID и повторить id-scheme", "decider": "AGENT", "rule": ["fact:routes/npm-oks.md"], "quote": "fails when an accepted ID is missing or merged into another"}
+      ]
+    },
+    "zip-complete": {
+      "q": "Does the ZIP carry every map its FBX references?",
+      "q_ru": "Есть ли в ZIP все карты, на которые ссылается FBX?",
+      "branches": [
+        {"when": "zip gate pass", "when_ru": "zip gate pass", "then": "validate", "then_ru": "validate", "decider": "AGENT", "rule": ["fact:routes/npm-oks.md"], "quote": "fails a ZIP whose FBX references maps the ZIP does not contain"},
+        {"when": "maps missing / atlas not passed", "when_ru": "карт нет / атлас не passed", "then": "repackage from the passed atlas; never deliver", "then_ru": "перепаковать из принятого атласа; не сдавать", "decider": "AGENT", "rule": ["fact:routes/npm-oks.md"], "quote": "a ZIP whose maps are not the passed stage-5 atlas"}
+      ]
+    },
     "derive-npm": {
       "q": "Which atlas path and how are alpha, glass and budget handled?",
       "q_ru": "Какой путь атласа и как быть с альфой, стеклом и бюджетом?",

@@ -71,7 +71,8 @@ def keyset(tmp_path):
     xv = tmp_path / "xv.json"
     xv.write_text(json.dumps({"totals": {"overlapping_faces": 0, "overlapping_vertices": 0}}), encoding="utf-8")
     # STOP grading is an evaluator switch (key_set), never a candidate one
-    ks = {"score_stops": False, "stages": {"3": {"fingerprint": str(kfp), "key_file": "body.fbx", "xview": str(xv)}}}
+    ks = {"score_stops": False, "frame": "site",
+          "stages": {"3": {"fingerprint": str(kfp), "key_file": "body.fbx", "xview": str(xv)}}}
     return key, ks, xv, tmp_path
 
 
@@ -84,6 +85,15 @@ def _cand(tmp_path, fp, xv, name, stops=None):
 
 def _body(res):
     return next(r for r in res["stages"] if r["id"] == "3")
+
+
+def _complete_zip(run_dir):
+    """#2229: a delivery stage needs a complete ZIP (an FBX plus the maps it references) in the run folder."""
+    spec = importlib.util.spec_from_file_location("gates_2229", ROOT / "tests/test_oks_trail_gates_2229.py")
+    t2229 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(t2229)
+    t2229._zip(run_dir, "pkg.zip", {"a.fbx": t2229._fbx(t2229.MAPS), **{m: b"x" for m in t2229.MAPS}})
+    return "pkg.zip"
 
 
 def test_key_itself_passes(keyset):
@@ -174,6 +184,7 @@ def test_declared_builder_topics_cover_protocol_stops(keyset):
     for stage, entries in topics.items():
         cand["stages"].setdefault(stage, {}).update(
             stops_asked=[f"STOP-42-{topic}.md" for topic in entries], evidence=["evidence.md"])
+    cand["stages"]["6"]["zip"] = _complete_zip(tmp)
 
     rows = {r["id"]: r for r in cos.score(key, ks, cand, run_dir=tmp)["stages"]}
 
@@ -210,6 +221,8 @@ def test_prompt_stop_filename_passes_its_stage(keyset, stage, name, stop_id, oth
     (tmp / "evidence.md").write_text("synthetic stage evidence", encoding="utf-8")
     cand = _cand(tmp, building(), xv, "prompt-stop")
     cand["stages"].setdefault(stage, {}).update(stops_asked=[name, *other_stops], evidence=["evidence.md"])
+    if stage == "6":  # #2229: a delivery stage needs a complete ZIP (FBX + the maps it references)
+        cand["stages"]["6"]["zip"] = _complete_zip(tmp)
 
     row = next(r for r in cos.score(key, ks, cand, run_dir=tmp)["stages"] if r["id"] == stage)
     checks = {c["check"]: c["status"] for c in row["checks"]}
