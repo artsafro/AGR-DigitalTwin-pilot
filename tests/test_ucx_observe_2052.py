@@ -1,5 +1,6 @@
 """new-case: synthetic regressions for #2052 UCX observations and FBX import flags."""
 import ast
+import hashlib
 import json
 from pathlib import Path
 from unittest.mock import Mock
@@ -108,6 +109,83 @@ bpy.ops.export_scene.fbx(filepath={str(fbx)!r})
     assert [(p["volume_m3"], p["blocked_m3"], p["blocked_share"]) for p in obs["passages"]] == [
         (1.0, 1.0, 1.0), (1.0, 0.0, 0.0)]
     assert [m["body_count"] for m in report["meshes"] if m["name"].startswith("UCX_")] == [1, 1]
+
+
+@pytest.mark.blender
+@pytest.mark.skipif(not Path(blender_executable()).is_file(), reason="Blender not installed")
+@pytest.mark.parametrize("duplicate", [False, True], ids=["union", "duplicate-shells"])
+def test_native_passage_union_with_overlapping_shells_in_one_object(tmp_path, duplicate):
+    fixtures = [("Datum", {"verts": [[0.0, 4.0, 0.0], [1.0, 4.0, 0.0], [0.0, 5.0, 0.0]], "tris": [[0, 1, 2]]})]
+    expected = {}
+
+    def passage(bodies, *, join=True, blocked=1.0, split_verts=False, wide=False):
+        x = 3 * len(expected)
+        roof_end = 1.45 if wide else 0.95
+        fixtures.append((f"Roof_{x}", {"verts": [[x + 0.05, 0.05, 0.8], [x + roof_end, 0.05, 0.8],
+                                                 [x + roof_end, 0.95, 0.8], [x + 0.05, 0.95, 0.8]],
+                                       "tris": [[0, 1, 2], [0, 2, 3]]}))
+        groups = [bodies] if join else [[body] for body in bodies]
+        for j, group in enumerate(groups):
+            verts, tris = [], []
+            for body in group:
+                tris.extend([[len(verts) + i for i in tri] for tri in body["tris"]])
+                verts.extend([[x + a, b, c] for a, b, c in body["verts"]])
+            if split_verts:
+                verts = [verts[i] for tri in tris for i in tri]
+                tris = [list(range(i, i + 3)) for i in range(0, len(verts), 3)]
+            fixtures.append((f"UCX_{x}_{j}", {"verts": verts, "tris": tris}))
+        expected[x] = (1.5 if wide else 1.0, blocked)
+
+    cube = box(0, 1)
+    shifted = box(0.001, 1.001, 0.001, 1.001, 0.001, 1.001)
+    passage([cube])
+    passage([cube, shifted], join=False)
+    passage([cube, shifted])
+    # Generated near-coincident upper/lower shells, both orders, and exact split-vertex seams.
+    for delta in (-0.002, -0.000001, 0.000001, 0.002):
+        other = box(-0.05, 1.05, -0.05, 1.05, delta, 1 + delta)
+        for bodies in ([cube, other], [other, cube]):
+            passage(bodies, split_verts=True)
+    # Each body uniquely occupies a column, and both cover the middle column.
+    passage([cube, box(0.5, 1.5, -0.01, 1.01, -0.01, 1.01)], blocked=1.5, wide=True)
+    # A single concave L-prism excludes the missing corner from the four sampled columns.
+    ring = [(0, 0), (1, 0), (1, 0.5), (0.5, 0.5), (0.5, 1), (0, 1)]
+    cap = [[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 5]]
+    sides = [[i, j, j + 6] for i in range(6) for j in [(i + 1) % 6]]
+    sides += [[i, j + 6, i + 6] for i in range(6) for j in [(i + 1) % 6]]
+    passage([{"verts": [[a, b, z] for z in (0, 1) for a, b in ring],
+              "tris": cap + [[i + 6 for i in tri] for tri in cap] + sides}], blocked=0.75)
+    duplicate_name = f"UCX_{3 * len(expected)}_0"
+    if duplicate:
+        passage([cube, cube])
+
+    fbx = tmp_path / "shells.fbx"
+    script = tmp_path / "make_shells.py"
+    script.write_text(f"""import bpy
+bpy.ops.wm.read_factory_settings(use_empty=True)
+for name, hull in {fixtures!r}:
+    data = bpy.data.meshes.new(name)
+    data.from_pydata(hull['verts'], [], hull['tris'])
+    bpy.context.scene.collection.objects.link(bpy.data.objects.new(name, data))
+bpy.ops.export_scene.fbx(filepath={str(fbx)!r})
+""", encoding="utf-8")
+    run_blender(script, outputs=[fbx], log_path=tmp_path / "make.log")
+    result = tmp_path / "facts.json"
+    source_hash = hashlib.sha256(fbx.read_bytes()).digest()
+    report = run_blender(ROOT / "tools/blender/fbx_readback.py", [fbx, result, "--observe-passages"],
+                         output_json=result, log_path=tmp_path / "readback.log")
+    assert hashlib.sha256(fbx.read_bytes()).digest() == source_hash
+    assert report["readback_ok"]
+    obs = report["passages"]
+    if duplicate:
+        # #2212 validation rejects the coincident shells before the per-shell union.
+        assert obs == {"status": "not_measured", "reason": "invalid UCX shells",
+                       "rejected_ucx": [{"name": duplicate_name, "reason": "duplicate triangles"}]}
+        return
+    assert obs["status"] == "observed", obs
+    assert len(obs["passages"]) == len(expected)
+    assert {round(p["bounds_m"][0][0]): (p["volume_m3"], p["blocked_m3"]) for p in obs["passages"]} == expected
+    assert all(p["blocked_share"] == p["blocked_m3"] / p["volume_m3"] for p in obs["passages"])
 
 
 def _roof(lo, hi, z):

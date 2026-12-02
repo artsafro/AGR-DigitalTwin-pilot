@@ -95,6 +95,44 @@ def _summarize(cells, origin):
     return passages
 
 
+def _shell_faces(verts, tris):
+    """Group a closed object's triangles into shells by exact shared edges.
+
+    `_shell_reason` has already proved every edge has exactly two triangles (split FBX
+    vertices matched by exact coordinates), so each shell is closed on its own and parity
+    is counted per shell: overlapping shells of one object block their union (#2213).
+    """
+    vertex_ids = {}
+    remap = [vertex_ids.setdefault(tuple(v), i) for i, v in enumerate(verts)]
+    parents = list(range(len(tris)))
+
+    def root(i):
+        while parents[i] != i:
+            parents[i] = parents[parents[i]]
+            i = parents[i]
+        return i
+
+    edges = {}
+    for i, tri in enumerate(tris):
+        a, b, c = (remap[v] for v in tri)
+        for edge in ((min(a, b), max(a, b)), (min(b, c), max(b, c)), (min(c, a), max(c, a))):
+            other = edges.setdefault(edge, i)
+            if other != i:
+                parents[root(i)] = root(other)
+
+    shells = {}
+    for i, tri in enumerate(tris):
+        shells.setdefault(root(i), []).append(tri)
+    return shells.values()
+
+
+def _shell_tree(verts, faces):
+    indices = {}
+    local = [tuple(indices.setdefault(v, len(indices)) for v in tri) for tri in faces]
+    points = [verts[v] for v in indices]
+    return (*_bounds(points), BVHTree.FromPolygons(points, local, all_triangles=True))
+
+
 def observe(objects, *, audit):
     """Estimate the blocked union over sampled passage cells, regardless of the UCX verdict."""
     render, collisions = [], []
@@ -119,14 +157,13 @@ def observe(objects, *, audit):
         if reason is not None:
             rejected.append({"name": obj.name, "reason": reason})
         else:
-            shells.append((local, faces))
+            shells.extend((local, shell) for shell in _shell_faces(local, faces))
     if rejected:
         return {"status": "not_measured", "reason": "invalid UCX shells",
                 "rejected_ucx": sorted(rejected, key=lambda item: item["name"])}
 
     model = BVHTree.FromPolygons([v - anchor for v in verts], tris, all_triangles=True)
-    pieces = [(*_bounds(local), BVHTree.FromPolygons(local, faces, all_triangles=True))
-              for local, faces in shells]
+    pieces = [_shell_tree(local, faces) for local, faces in shells]
 
     cells = {}
     for k in range(nz):
