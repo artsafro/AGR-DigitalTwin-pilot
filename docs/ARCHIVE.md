@@ -361,3 +361,16 @@ The referenced KPP1 and 4bk course-grid inputs, current TEC26 evidence, and the 
 ### Search slot for red main b03752e2: rejected hyp-638
 
 - `docs/experiments/hyp-638.md` — Closed #638 REJECTED hypothesis with no live reader; its pinned inputs live on in `experiments/hyp-663/run_hyp663.py`, and the file stays in Git.
+
+### UCX autoresearch benchmark: R241–R247 (#2218)
+
+Read the four OBSERVE reports in order: benchmark outcomes, the Mashi resolve replay,
+localization of model-to-UCX distance outliers, and the cross-DCC intersection readback.
+These are research observations, not delivery gates. The exact reports stay in Git at
+their original paths. The frozen replay scripts and receipts cited by each report are
+available in its pinned source snapshot, not installed as part of this docs-only collection.
+
+- `docs/research/autoresearch-ucx-benchmark-r241.md` — [Report](research/autoresearch-ucx-benchmark-r241.md) · [#2199 replay snapshot](https://github.com/artsafro/AGR-DigitalTwin-pilot/tree/8cb48c3f94c9ddd7cf38be870d3d7e24aae53a24/docs/research/autoresearch-ucx-benchmark-r241).
+- `docs/research/autoresearch-ucx-benchmark-r243.md` — [Report](research/autoresearch-ucx-benchmark-r243.md) · [#2200 replay script](https://github.com/artsafro/AGR-DigitalTwin-pilot/blob/d78868cdc21d9a7c65ebe9b875d864cb4481399f/docs/research/autoresearch-ucx-benchmark-r243.py) · [Receipt](https://github.com/artsafro/AGR-DigitalTwin-pilot/blob/d78868cdc21d9a7c65ebe9b875d864cb4481399f/docs/research/autoresearch-ucx-benchmark-r243.json).
+- `docs/research/autoresearch-ucx-benchmark-r245.md` — [Report](research/autoresearch-ucx-benchmark-r245.md) · [#2202 replay snapshot](https://github.com/artsafro/AGR-DigitalTwin-pilot/tree/295e6260d180c44a42054c1a43a7676bd6972509/docs/research/autoresearch-ucx-benchmark-r245).
+- `docs/research/autoresearch-ucx-benchmark-r247.md` — [Report](research/autoresearch-ucx-benchmark-r247.md) · [#2203 replay snapshot](https://github.com/artsafro/AGR-DigitalTwin-pilot/tree/96f9ef4bdcbd8170652d7342e81c58fe0389bccd/docs/research/autoresearch-ucx-benchmark-r247).
