@@ -17,7 +17,7 @@ def bank():
     return json.loads((ROOT / "docs/trainer/etalons.json").read_text(encoding="utf-8"))
 
 
-def _ucx_readback(model_triangles=50_000, ucx_triangles=3_000):
+def _ucx_readback(model_triangles=50_000, ucx_triangles=3_000) -> dict:
     # Real cube geometry for shape checks; synthetic count metadata to exercise file budgets cheaply.
     vertices = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0],
                 [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]]
@@ -28,7 +28,7 @@ def _ucx_readback(model_triangles=50_000, ucx_triangles=3_000):
         dict(common, name="Body", triangles=model_triangles,
              face_geometry={"vertices": vertices, "polygons": tris}),
         dict(common, name="UCX_Body_001", triangles=ucx_triangles,
-             hull={"verts": vertices, "tris": tris.copy()}),
+             hull={"verts": vertices.copy(), "tris": tris.copy()}),
     ]}
 
 
