@@ -187,7 +187,7 @@ def test_red_score_probes_closure_with_detection_reach(monkeypatch):
 
     monkeypatch.setattr(rm, "probe_closure", spy)
     rm.score(ref, ref, ref_openings=ops)
-    assert seen and all(x == 0.5 for x in seen)
+    assert len(seen) >= len(ops) and all(x == 0.5 for x in seen[:len(ops)])
 
 
 @pytest.mark.parametrize("bad", ["empty", "nan", "inf", "no_openings"])

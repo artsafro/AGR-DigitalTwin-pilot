@@ -270,10 +270,13 @@ def probe_sides(mesh, az, s_closure, depth, rect):
     return out
 
 
-def detect_openings(fp: dict | None = None, mesh: Mesh | None = None) -> list[dict]:
+def detect_openings(fp: dict | None = None, mesh: Mesh | None = None, drops: list | None = None) -> list[dict]:
+    """Etalon openings. A recess whose closure probe stops at the facade plane (median < FLUSH_M, e.g. a glass
+    parapet in front of a recessed window) cannot be told from a flush fill: it goes to `drops` with its reason."""
     if mesh is None:
         mesh = Mesh(faces_of(fp))
     found = []
+    dropped = []
     for c in _components(mesh.faces):
         t0, t1, z0, z1 = c["rect"]
         if not (RECT_MIN <= t1 - t0 <= RECT_MAX and RECT_MIN <= z1 - z0 <= RECT_MAX):
@@ -305,11 +308,15 @@ def detect_openings(fp: dict | None = None, mesh: Mesh | None = None) -> list[di
         cdepth, clabels, _hits = probe_closure(mesh, az, s_fac, c["rect"], depth)
         if cdepth is None:
             continue
+        rec_o = {"az": az, "s_facade": round(s_fac, 5), "rect": [round(x, 5) for x in c["rect"]]}
+        if cdepth < FLUSH_M:
+            dropped.append({**rec_o, "depth": round(cdepth, 5), "recess": round(depth, 5),
+                            "reason": "closure_in_facade_plane"})
+            continue
         sides = probe_sides(mesh, az, s_fac - cdepth, cdepth, c["rect"])
         present = [k for k in SIDES if sides[k]["present"]]
         rlabels = [lab for k in present for lab in sides[k]["labels"]]
-        found.append({"az": az, "s_facade": round(s_fac, 5), "rect": [round(x, 5) for x in c["rect"]],
-                      "depth": round(cdepth, 5), "sides": present,
+        found.append({**rec_o, "depth": round(cdepth, 5), "recess": round(depth, 5), "sides": present,
                       "facade_label": _mode(flabels), "closure_label": _mode(clabels),
                       "reveal_label": _mode(rlabels)})
     found.sort(key=lambda o: -(o["rect"][1] - o["rect"][0]) * (o["rect"][3] - o["rect"][2]))
@@ -319,6 +326,10 @@ def detect_openings(fp: dict | None = None, mesh: Mesh | None = None) -> list[di
             kept.append(o)
     for i, o in enumerate(kept):
         o["id"] = i
+    if drops is not None:
+        for d in dropped:
+            if not any(_same(d, k) for k in kept) and not any(_same(d, k) for k in drops):
+                drops.append(d)
     return kept
 
 
@@ -353,7 +364,8 @@ def score(ref_fp: dict, cand_fp: dict, align: str = "auto", ref_openings: list |
             cand_faces = [([(p[0] + shift[0], p[1] + shift[1], p[2] + shift[2]) for p in poly], lab)
                           for poly, lab in cand_faces]
     ref_mesh = Mesh(ref_faces)
-    ops = ref_openings if ref_openings is not None else detect_openings(mesh=ref_mesh)
+    ref_drops: list = []
+    ops = ref_openings if ref_openings is not None else detect_openings(mesh=ref_mesh, drops=ref_drops)
     if not ops:
         raise MetricError("reference has no detectable openings: cannot score")
     cand_mesh = Mesh(cand_faces)
@@ -362,7 +374,7 @@ def score(ref_fp: dict, cand_fp: dict, align: str = "auto", ref_openings: list |
     for o in ops:
         az, rect, dref = o["az"], o["rect"], o["depth"]
         own_required = o["reveal_label"] is not None and o["reveal_label"] not in (o["facade_label"], o["closure_label"])
-        cdepth, clabels, hits = probe_closure(cand_mesh, az, o["s_facade"], rect, dref)
+        cdepth, clabels, hits = probe_closure(cand_mesh, az, o["s_facade"], rect, o.get("recess", dref))
         if cdepth is None:
             closure = "through"
         elif cdepth < FLUSH_M:
@@ -407,9 +419,11 @@ def score(ref_fp: dict, cand_fp: dict, align: str = "auto", ref_openings: list |
         "parts": {"openings": n_ref, "passed": parts["passed"], "closed_ok": parts["ok"],
                   "through": parts["through"], "flush": parts["flush"], "wrong_depth": parts["wrong_depth"],
                   "sides_ok": parts["sides_ok"], "id_ok": parts["id_ok"],
-                  "own_id_required": sum(1 for r in recs if r["own_id_required"]), "invented": len(invented)},
+                  "own_id_required": sum(1 for r in recs if r["own_id_required"]), "invented": len(invented),
+                  "ref_dropped": len(ref_drops)},
         "openings": recs,
         "invented": invented,
+        "ref_dropped": ref_drops,
     }
 
 
