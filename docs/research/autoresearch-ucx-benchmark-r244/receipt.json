@@ -1,0 +1,793 @@
+{
+  "head": "b8abb426d3de72677c7f9a2ec794be148c4f4b59",
+  "blender": "Blender 5.1.2",
+  "inputs": {
+    "kpp1_v005": {
+      "source": "C:\\x\\ev_t_5a655922\\r241\\in\\kpp1_v005\\SM_Kpp_1.fbx",
+      "sha256": "20f64ed4d5dc5d34ac2a146a8c3bf860747b29b347b567539bbab5cb4f308398",
+      "copy_before": "20f64ed4d5dc5d34ac2a146a8c3bf860747b29b347b567539bbab5cb4f308398",
+      "source_after": "20f64ed4d5dc5d34ac2a146a8c3bf860747b29b347b567539bbab5cb4f308398",
+      "copy_after": "20f64ed4d5dc5d34ac2a146a8c3bf860747b29b347b567539bbab5cb4f308398"
+    },
+    "skolkovo": {
+      "source": "C:\\x\\ev_t_5a655922\\r241\\in\\skolkovo\\SM_BolshoyBulvar_64.fbx",
+      "sha256": "aec28a9bb8b075fd7895f97ee38a9879407a9cf695f4cf6717ed570a8c4f8014",
+      "copy_before": "aec28a9bb8b075fd7895f97ee38a9879407a9cf695f4cf6717ed570a8c4f8014",
+      "source_after": "aec28a9bb8b075fd7895f97ee38a9879407a9cf695f4cf6717ed570a8c4f8014",
+      "copy_after": "aec28a9bb8b075fd7895f97ee38a9879407a9cf695f4cf6717ed570a8c4f8014"
+    },
+    "mashi": {
+      "source": "C:\\x\\ev_t_5a655922\\r241\\in\\mashi\\SM_MashiPoryvaevoj_34_001.fbx",
+      "sha256": "52d16fb84a89b353c9eb5f459972a43380c70264839fb4ef02a6a1e08e5aabfd",
+      "copy_before": "52d16fb84a89b353c9eb5f459972a43380c70264839fb4ef02a6a1e08e5aabfd",
+      "source_after": "52d16fb84a89b353c9eb5f459972a43380c70264839fb4ef02a6a1e08e5aabfd",
+      "copy_after": "52d16fb84a89b353c9eb5f459972a43380c70264839fb4ef02a6a1e08e5aabfd"
+    },
+    "ac08_v010": {
+      "source": "C:\\x\\ev_t_5a655922\\r241\\in\\ac08_v010\\SM_Nku_1.fbx",
+      "sha256": "ca4715a446db660d2c82766d4be8547fac954c4fab1363ef171bde4b99a4277b",
+      "copy_before": "ca4715a446db660d2c82766d4be8547fac954c4fab1363ef171bde4b99a4277b",
+      "source_after": "ca4715a446db660d2c82766d4be8547fac954c4fab1363ef171bde4b99a4277b",
+      "copy_after": "ca4715a446db660d2c82766d4be8547fac954c4fab1363ef171bde4b99a4277b"
+    },
+    "tow02_v005": {
+      "source": "C:\\x\\ev_t_5a655922\\r241\\in\\tow02_v005\\SM_Vyatskaya_Vl_47_49_013_Main.fbx",
+      "sha256": "ff8994dc4b7c05560eedd2b5af0827c03a919ba513b71ef8f60d2788fe28080a",
+      "copy_before": "ff8994dc4b7c05560eedd2b5af0827c03a919ba513b71ef8f60d2788fe28080a",
+      "source_after": "ff8994dc4b7c05560eedd2b5af0827c03a919ba513b71ef8f60d2788fe28080a",
+      "copy_after": "ff8994dc4b7c05560eedd2b5af0827c03a919ba513b71ef8f60d2788fe28080a"
+    },
+    "K2_tow02_section_boxes": {
+      "source": "C:\\x\\ev_t_5a655922\\r241\\in\\K2_tow02_section_boxes\\SM_Vyatskaya_Vl_47_49_013.fbx",
+      "sha256": "08c51a3b31110a5aab68f7f0232461ae126fc4c769c7b3bae3022f4dc8cd01f7",
+      "copy_before": "08c51a3b31110a5aab68f7f0232461ae126fc4c769c7b3bae3022f4dc8cd01f7",
+      "source_after": "08c51a3b31110a5aab68f7f0232461ae126fc4c769c7b3bae3022f4dc8cd01f7",
+      "copy_after": "08c51a3b31110a5aab68f7f0232461ae126fc4c769c7b3bae3022f4dc8cd01f7"
+    }
+  },
+  "runs": [
+    {
+      "kpp1_v005": {
+        "as_is": "open",
+        "traced": "open",
+        "exact_parity": true,
+        "model_inventory": [
+          [
+            "SM_Kpp_1_Main",
+            24912
+          ],
+          [
+            "SM_Kpp_1_MainGlass",
+            76
+          ]
+        ],
+        "hard_failures": [],
+        "status": "open",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 33,
+        "closed_convex": 33,
+        "piece_reasons": {
+          "ok": 33
+        },
+        "limit_triangles": 15000,
+        "triangles": 396,
+        "fbx_sha256": "20f64ed4d5dc5d34ac2a146a8c3bf860747b29b347b567539bbab5cb4f308398",
+        "wall_s": 12.15
+      },
+      "skolkovo": {
+        "as_is": "open",
+        "traced": "open",
+        "exact_parity": true,
+        "model_inventory": [
+          [
+            "SM_BolshoyBulvar_64_Main",
+            55926
+          ],
+          [
+            "SM_BolshoyBulvar_64_MainGlass",
+            442
+          ]
+        ],
+        "hard_failures": [],
+        "status": "open",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 215,
+        "closed_convex": 215,
+        "piece_reasons": {
+          "ok": 215
+        },
+        "limit_triangles": 2819,
+        "triangles": 2580,
+        "fbx_sha256": "aec28a9bb8b075fd7895f97ee38a9879407a9cf695f4cf6717ed570a8c4f8014",
+        "wall_s": 66.44
+      },
+      "mashi": {
+        "as_is": "fail",
+        "traced": "fail",
+        "exact_parity": true,
+        "model_inventory": [
+          [
+            "SM_MashiPoryvaevoj_34_001_Main",
+            45550
+          ],
+          [
+            "SM_MashiPoryvaevoj_34_001_MainGlass",
+            1725
+          ]
+        ],
+        "hard_failures": [
+          "UCX intersections"
+        ],
+        "status": "fail",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "fail",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 139,
+        "closed_convex": 139,
+        "piece_reasons": {
+          "ok": 139
+        },
+        "limit_triangles": 15000,
+        "triangles": 1692,
+        "fbx_sha256": "52d16fb84a89b353c9eb5f459972a43380c70264839fb4ef02a6a1e08e5aabfd",
+        "wall_s": 38.38
+      },
+      "ac08_v010": {
+        "as_is": "open",
+        "traced": "open",
+        "exact_parity": true,
+        "model_inventory": [
+          [
+            "SM_Nku_1_Main",
+            386
+          ]
+        ],
+        "hard_failures": [],
+        "status": "open",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "pass",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 1,
+        "closed_convex": 1,
+        "piece_reasons": {
+          "ok": 1
+        },
+        "limit_triangles": 15000,
+        "triangles": 12,
+        "fbx_sha256": "ca4715a446db660d2c82766d4be8547fac954c4fab1363ef171bde4b99a4277b",
+        "wall_s": 1.09
+      },
+      "tow02_v005": {
+        "as_is": "fail",
+        "traced": "fail",
+        "exact_parity": true,
+        "model_inventory": [
+          [
+            "SM_Vyatskaya_Vl_47_49_013_Main",
+            70678
+          ]
+        ],
+        "hard_failures": [
+          "UCX present"
+        ],
+        "status": "fail",
+        "checks": {
+          "UCX present": "fail"
+        },
+        "pieces": 0,
+        "closed_convex": 0,
+        "piece_reasons": {},
+        "limit_triangles": 3534,
+        "triangles": 0,
+        "fbx_sha256": "ff8994dc4b7c05560eedd2b5af0827c03a919ba513b71ef8f60d2788fe28080a",
+        "wall_s": 33.41
+      },
+      "K2_tow02_section_boxes": {
+        "as_is": "fail",
+        "traced": "fail",
+        "exact_parity": true,
+        "model_inventory": [
+          [
+            "SM_Vyatskaya_Vl_47_49_013_Main",
+            70678
+          ]
+        ],
+        "hard_failures": [
+          "UCX triangle budget"
+        ],
+        "status": "fail",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "fail",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 962,
+        "closed_convex": 962,
+        "piece_reasons": {
+          "ok": 962
+        },
+        "limit_triangles": 3534,
+        "triangles": 11544,
+        "fbx_sha256": "08c51a3b31110a5aab68f7f0232461ae126fc4c769c7b3bae3022f4dc8cd01f7",
+        "wall_s": 117.18
+      },
+      "null": {
+        "as_is": "open",
+        "traced": "open",
+        "exact_parity": true,
+        "model_inventory": [
+          [
+            "SM_Nku_1_Main",
+            386
+          ]
+        ],
+        "hard_failures": [],
+        "status": "open",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "pass",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 1,
+        "closed_convex": 1,
+        "piece_reasons": {
+          "ok": 1
+        },
+        "limit_triangles": 15000,
+        "triangles": 12,
+        "fbx_sha256": "0d9559dda1de79e90ed8d663072d9dd4bb676bcff00c23b148a510069e7d7006",
+        "wall_s": 1.04
+      },
+      "remove": {
+        "as_is": "fail",
+        "traced": "fail",
+        "exact_parity": true,
+        "model_inventory": [
+          [
+            "SM_Nku_1_Main",
+            386
+          ]
+        ],
+        "hard_failures": [
+          "UCX present"
+        ],
+        "status": "fail",
+        "checks": {
+          "UCX present": "fail"
+        },
+        "pieces": 0,
+        "closed_convex": 0,
+        "piece_reasons": {},
+        "limit_triangles": 15000,
+        "triangles": 0,
+        "fbx_sha256": "f8a2bee471828ac56ce59cb75b2a79eb5ab7598f87cebfad3818a2e700876102",
+        "wall_s": 1.1
+      }
+    },
+    {
+      "kpp1_v005": {
+        "as_is": "open",
+        "traced": "open",
+        "exact_parity": true,
+        "model_inventory": [
+          [
+            "SM_Kpp_1_Main",
+            24912
+          ],
+          [
+            "SM_Kpp_1_MainGlass",
+            76
+          ]
+        ],
+        "hard_failures": [],
+        "status": "open",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 33,
+        "closed_convex": 33,
+        "piece_reasons": {
+          "ok": 33
+        },
+        "limit_triangles": 15000,
+        "triangles": 396,
+        "fbx_sha256": "20f64ed4d5dc5d34ac2a146a8c3bf860747b29b347b567539bbab5cb4f308398",
+        "wall_s": 12.13
+      },
+      "skolkovo": {
+        "as_is": "open",
+        "traced": "open",
+        "exact_parity": true,
+        "model_inventory": [
+          [
+            "SM_BolshoyBulvar_64_Main",
+            55926
+          ],
+          [
+            "SM_BolshoyBulvar_64_MainGlass",
+            442
+          ]
+        ],
+        "hard_failures": [],
+        "status": "open",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 215,
+        "closed_convex": 215,
+        "piece_reasons": {
+          "ok": 215
+        },
+        "limit_triangles": 2819,
+        "triangles": 2580,
+        "fbx_sha256": "aec28a9bb8b075fd7895f97ee38a9879407a9cf695f4cf6717ed570a8c4f8014",
+        "wall_s": 60.86
+      },
+      "mashi": {
+        "as_is": "fail",
+        "traced": "fail",
+        "exact_parity": true,
+        "model_inventory": [
+          [
+            "SM_MashiPoryvaevoj_34_001_Main",
+            45550
+          ],
+          [
+            "SM_MashiPoryvaevoj_34_001_MainGlass",
+            1725
+          ]
+        ],
+        "hard_failures": [
+          "UCX intersections"
+        ],
+        "status": "fail",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "fail",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 139,
+        "closed_convex": 139,
+        "piece_reasons": {
+          "ok": 139
+        },
+        "limit_triangles": 15000,
+        "triangles": 1692,
+        "fbx_sha256": "52d16fb84a89b353c9eb5f459972a43380c70264839fb4ef02a6a1e08e5aabfd",
+        "wall_s": 37.41
+      },
+      "ac08_v010": {
+        "as_is": "open",
+        "traced": "open",
+        "exact_parity": true,
+        "model_inventory": [
+          [
+            "SM_Nku_1_Main",
+            386
+          ]
+        ],
+        "hard_failures": [],
+        "status": "open",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "pass",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 1,
+        "closed_convex": 1,
+        "piece_reasons": {
+          "ok": 1
+        },
+        "limit_triangles": 15000,
+        "triangles": 12,
+        "fbx_sha256": "ca4715a446db660d2c82766d4be8547fac954c4fab1363ef171bde4b99a4277b",
+        "wall_s": 1.03
+      },
+      "tow02_v005": {
+        "as_is": "fail",
+        "traced": "fail",
+        "exact_parity": true,
+        "model_inventory": [
+          [
+            "SM_Vyatskaya_Vl_47_49_013_Main",
+            70678
+          ]
+        ],
+        "hard_failures": [
+          "UCX present"
+        ],
+        "status": "fail",
+        "checks": {
+          "UCX present": "fail"
+        },
+        "pieces": 0,
+        "closed_convex": 0,
+        "piece_reasons": {},
+        "limit_triangles": 3534,
+        "triangles": 0,
+        "fbx_sha256": "ff8994dc4b7c05560eedd2b5af0827c03a919ba513b71ef8f60d2788fe28080a",
+        "wall_s": 32.41
+      },
+      "K2_tow02_section_boxes": {
+        "as_is": "fail",
+        "traced": "fail",
+        "exact_parity": true,
+        "model_inventory": [
+          [
+            "SM_Vyatskaya_Vl_47_49_013_Main",
+            70678
+          ]
+        ],
+        "hard_failures": [
+          "UCX triangle budget"
+        ],
+        "status": "fail",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "fail",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 962,
+        "closed_convex": 962,
+        "piece_reasons": {
+          "ok": 962
+        },
+        "limit_triangles": 3534,
+        "triangles": 11544,
+        "fbx_sha256": "08c51a3b31110a5aab68f7f0232461ae126fc4c769c7b3bae3022f4dc8cd01f7",
+        "wall_s": 115.14
+      },
+      "null": {
+        "as_is": "open",
+        "traced": "open",
+        "exact_parity": true,
+        "model_inventory": [
+          [
+            "SM_Nku_1_Main",
+            386
+          ]
+        ],
+        "hard_failures": [],
+        "status": "open",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "pass",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 1,
+        "closed_convex": 1,
+        "piece_reasons": {
+          "ok": 1
+        },
+        "limit_triangles": 15000,
+        "triangles": 12,
+        "fbx_sha256": "d0895bd148af8f3810ac746d34893ee2cc599435219cb201ea100e35078295d7",
+        "wall_s": 1.06
+      },
+      "remove": {
+        "as_is": "fail",
+        "traced": "fail",
+        "exact_parity": true,
+        "model_inventory": [
+          [
+            "SM_Nku_1_Main",
+            386
+          ]
+        ],
+        "hard_failures": [
+          "UCX present"
+        ],
+        "status": "fail",
+        "checks": {
+          "UCX present": "fail"
+        },
+        "pieces": 0,
+        "closed_convex": 0,
+        "piece_reasons": {},
+        "limit_triangles": 15000,
+        "triangles": 0,
+        "fbx_sha256": "4067505721df33ad4cb8991336055202a66533e50043eddae84b7109a935481a",
+        "wall_s": 1.07
+      }
+    },
+    {
+      "kpp1_v005": {
+        "as_is": "open",
+        "traced": "open",
+        "exact_parity": true,
+        "model_inventory": [
+          [
+            "SM_Kpp_1_Main",
+            24912
+          ],
+          [
+            "SM_Kpp_1_MainGlass",
+            76
+          ]
+        ],
+        "hard_failures": [],
+        "status": "open",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 33,
+        "closed_convex": 33,
+        "piece_reasons": {
+          "ok": 33
+        },
+        "limit_triangles": 15000,
+        "triangles": 396,
+        "fbx_sha256": "20f64ed4d5dc5d34ac2a146a8c3bf860747b29b347b567539bbab5cb4f308398",
+        "wall_s": 11.21
+      },
+      "skolkovo": {
+        "as_is": "open",
+        "traced": "open",
+        "exact_parity": true,
+        "model_inventory": [
+          [
+            "SM_BolshoyBulvar_64_Main",
+            55926
+          ],
+          [
+            "SM_BolshoyBulvar_64_MainGlass",
+            442
+          ]
+        ],
+        "hard_failures": [],
+        "status": "open",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 215,
+        "closed_convex": 215,
+        "piece_reasons": {
+          "ok": 215
+        },
+        "limit_triangles": 2819,
+        "triangles": 2580,
+        "fbx_sha256": "aec28a9bb8b075fd7895f97ee38a9879407a9cf695f4cf6717ed570a8c4f8014",
+        "wall_s": 61.18
+      },
+      "mashi": {
+        "as_is": "fail",
+        "traced": "fail",
+        "exact_parity": true,
+        "model_inventory": [
+          [
+            "SM_MashiPoryvaevoj_34_001_Main",
+            45550
+          ],
+          [
+            "SM_MashiPoryvaevoj_34_001_MainGlass",
+            1725
+          ]
+        ],
+        "hard_failures": [
+          "UCX intersections"
+        ],
+        "status": "fail",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "fail",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 139,
+        "closed_convex": 139,
+        "piece_reasons": {
+          "ok": 139
+        },
+        "limit_triangles": 15000,
+        "triangles": 1692,
+        "fbx_sha256": "52d16fb84a89b353c9eb5f459972a43380c70264839fb4ef02a6a1e08e5aabfd",
+        "wall_s": 37.87
+      },
+      "ac08_v010": {
+        "as_is": "open",
+        "traced": "open",
+        "exact_parity": true,
+        "model_inventory": [
+          [
+            "SM_Nku_1_Main",
+            386
+          ]
+        ],
+        "hard_failures": [],
+        "status": "open",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "pass",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 1,
+        "closed_convex": 1,
+        "piece_reasons": {
+          "ok": 1
+        },
+        "limit_triangles": 15000,
+        "triangles": 12,
+        "fbx_sha256": "ca4715a446db660d2c82766d4be8547fac954c4fab1363ef171bde4b99a4277b",
+        "wall_s": 1.03
+      },
+      "tow02_v005": {
+        "as_is": "fail",
+        "traced": "fail",
+        "exact_parity": true,
+        "model_inventory": [
+          [
+            "SM_Vyatskaya_Vl_47_49_013_Main",
+            70678
+          ]
+        ],
+        "hard_failures": [
+          "UCX present"
+        ],
+        "status": "fail",
+        "checks": {
+          "UCX present": "fail"
+        },
+        "pieces": 0,
+        "closed_convex": 0,
+        "piece_reasons": {},
+        "limit_triangles": 3534,
+        "triangles": 0,
+        "fbx_sha256": "ff8994dc4b7c05560eedd2b5af0827c03a919ba513b71ef8f60d2788fe28080a",
+        "wall_s": 32.44
+      },
+      "K2_tow02_section_boxes": {
+        "as_is": "fail",
+        "traced": "fail",
+        "exact_parity": true,
+        "model_inventory": [
+          [
+            "SM_Vyatskaya_Vl_47_49_013_Main",
+            70678
+          ]
+        ],
+        "hard_failures": [
+          "UCX triangle budget"
+        ],
+        "status": "fail",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "fail",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 962,
+        "closed_convex": 962,
+        "piece_reasons": {
+          "ok": 962
+        },
+        "limit_triangles": 3534,
+        "triangles": 11544,
+        "fbx_sha256": "08c51a3b31110a5aab68f7f0232461ae126fc4c769c7b3bae3022f4dc8cd01f7",
+        "wall_s": 116.66
+      }
+    }
+  ],
+  "status": "inconclusive",
+  "wall_s": 798.96,
+  "stop_reason": "12-minute budget exhausted"
+}
