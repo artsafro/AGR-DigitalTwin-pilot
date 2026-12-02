@@ -469,7 +469,7 @@ def test_generated_cancelled_normals(axis, reverse):
     for w in range(1, 5):
         for h in range(1, 5):
             # Two oppositely wound triangles with equal area, touching at the origin.
-            ring = [(0, 0), (w, 0), (0, h), (0, 0), (-w, 0), (0, -h)]
+            ring = [(0, 0), (w, 0), (0, h), (0, 0), (0, -h), (-w, 0)]
             points = [list(p) for p in (reversed(ring) if reverse else ring)]
             for p in points:
                 p.insert(axis, 0)
@@ -523,3 +523,10 @@ def test_zero_newell_normal_cli_reports_drops(tmp_path, alias):
         assert data["pair_count"] == data["same_direction"] == data["opposite_direction"] == 0
         assert data["pairs"] == [] and data["unmeasurable_face_count"] == 2
         _assert_normal_drops(data["unmeasurable_faces"], bad)
+
+
+def test_clearance_cli_rejects_empty_inventory(tmp_path):
+    source, report = tmp_path / "faces.json", tmp_path / "report.json"
+    source.write_bytes(b"[]")
+    assert check_clearance.main([str(source), str(report)]) == 2
+    assert source.read_bytes() == b"[]" and not report.exists()
