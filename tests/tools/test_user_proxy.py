@@ -304,11 +304,15 @@ def test_ucx_step_open_or_non_convex_ucx_fails():
     assert concave["status"] == "fail" and concave["non_convex_ucx"] == ["UCX_SM_A_Main_001"]
 
 
-def test_ucx_step_presence_and_d012_budget():
+def test_ucx_step_requires_presence_but_only_reports_d012_overrun():
     assert T.ucx_step(_built(), _KEY)["status"] == "fail"
     big = _ucx("UCX_SM_A_Main_001", _box(*_A))
-    big["triangles"] = 15001
-    assert T.ucx_step(_built(big, _ucx("UCX_SM_A_Main_002", _box(*_B))), _KEY)["status"] == "fail"
+    big["triangles"] = 15_001
+    result = T.ucx_step(_built(big, _ucx("UCX_SM_A_Main_002", _box(*_B))), _KEY)
+    assert result["status"] == "pass"
+    assert result["ucx_limit"] == 15_000
+    assert result["over_budget_by"] == 13
+    assert result["over_budget_share"] == pytest.approx(13 / 15_000)
 
 
 # ---------------------------------------------------------------- per-run metrics
