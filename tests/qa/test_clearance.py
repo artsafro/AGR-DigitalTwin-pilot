@@ -370,6 +370,19 @@ def test_self_touching_ngons_cli_reports_failure(tmp_path):
     assert source.read_bytes() == payload
 
 
+@pytest.mark.parametrize("hardlink", [False, True])
+def test_self_touching_ngons_cli_refuses_input_alias(tmp_path, hardlink):
+    source = tmp_path / "faces.json"
+    payload = json.dumps(_self_touching_ngons()).encode()
+    source.write_bytes(payload)
+    report = source
+    if hardlink:
+        report = tmp_path / "alias.json"
+        report.hardlink_to(source)
+    assert check_clearance.main([str(source), str(report), "--tolerance-m", "0.001"]) == 2
+    assert source.read_bytes() == report.read_bytes() == payload
+
+
 @pytest.mark.parametrize("separation", [0.001, 0.0029998, 0.003, 0.003005])
 def test_invalid_polygon_reports_unmeasurable(separation):
     faces = _faces_at_separation(_BOWTIE, separation)
