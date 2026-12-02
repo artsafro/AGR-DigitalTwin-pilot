@@ -29,7 +29,7 @@ def test_worker_coordination_rules_are_short_and_cited():
     assert rules, "The worker guide must list its rules"
     for rule in rules:
         assert re.search(r" — \S.+", rule), rule
-        assert re.search(r"\b(?:rule \d+|D\d{3,}|issue #\d+|WORKFLOW\.md)\b", rule), rule
+        assert re.search(r"\b(?:rules? \d+|D\d{3,}|issue #\d+|WORKFLOW\.md)\b", rule), rule
 
 
 def section(path: str, heading: str) -> str:

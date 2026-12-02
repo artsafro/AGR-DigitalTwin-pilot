@@ -52,5 +52,6 @@ Rule lookup / new decisions: follow `docs/agents/agents-reference.md#rule-lookup
 
 [Rules for every task](docs/agents/agents-reference.md#rules-for-every-task):
 read the relevant rule before acting. Start with `docs/agents/task-intake.md` [D186];
-check the [Permission matrix](docs/agents/WORKFLOW.md#permission-matrix) before restricted actions.
+for pilot issues, read [Worker coordination](docs/agents/COORDINATION.md) before starting.
+Check the [Permission matrix](docs/agents/WORKFLOW.md#permission-matrix) before restricted actions.
 AGR Tools and `agr-mcp` are off the trail [D393] [D394]; see `docs/agr-tools/OVERVIEW.md`.
