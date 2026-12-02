@@ -1,0 +1,921 @@
+{
+  "before_head": "367b56347b49e5be4e322c96be6dd8a58bfaf43d",
+  "after_head": "d57d5006337bcef2b38e0c8a8c44e4ed3f12b4e8",
+  "baseline_receipt_sha256": "7270ec619ea92bbfa284e71231ee351e6e54e1a9c4d58dc47bee836924fcc113",
+  "input_sha256": {
+    "skolkovo": "aec28a9bb8b075fd7895f97ee38a9879407a9cf695f4cf6717ed570a8c4f8014",
+    "mashi": "52d16fb84a89b353c9eb5f459972a43380c70264839fb4ef02a6a1e08e5aabfd",
+    "kpp1_v005": "20f64ed4d5dc5d34ac2a146a8c3bf860747b29b347b567539bbab5cb4f308398",
+    "ac08_v010": "ca4715a446db660d2c82766d4be8547fac954c4fab1363ef171bde4b99a4277b",
+    "tow02_v005": "ff8994dc4b7c05560eedd2b5af0827c03a919ba513b71ef8f60d2788fe28080a",
+    "kpp1_v007": "5b0869a1f989fe9cfc98fb8c89c874f097b42fb7bd3571138a73700941bf6238",
+    "K2_tow02_section_boxes": "08c51a3b31110a5aab68f7f0232461ae126fc4c769c7b3bae3022f4dc8cd01f7",
+    "K0_ac08_null_reexport": "b4c285cb31ce8ddf1cc39cf876ef2fb7a5649f4b54d742e868a03ac6e23977d9",
+    "K1_ac08_open_face": "0db1d1410ccd2beaff12e232fa0cf96ab12d3133cffa46fd2c57b987bdd5ba51"
+  },
+  "denominator": [
+    "skolkovo",
+    "mashi",
+    "kpp1_v005",
+    "ac08_v010",
+    "tow02_v005"
+  ],
+  "blender": "5.1.2",
+  "before": {
+    "skolkovo": [
+      "open",
+      "open",
+      "open"
+    ],
+    "mashi": [
+      "fail",
+      "fail",
+      "fail"
+    ],
+    "kpp1_v005": [
+      "open",
+      "open",
+      "open"
+    ],
+    "ac08_v010": [
+      "open",
+      "open",
+      "open"
+    ],
+    "tow02_v005": [
+      "fail",
+      "fail",
+      "fail"
+    ],
+    "kpp1_v007": [
+      "open",
+      "open",
+      "open"
+    ],
+    "K2_tow02_section_boxes": [
+      "fail",
+      "fail",
+      "fail"
+    ],
+    "K0_ac08_null_reexport": [
+      "open",
+      "open",
+      "open"
+    ],
+    "K1_ac08_open_face": [
+      "fail",
+      "fail",
+      "fail"
+    ]
+  },
+  "after": {
+    "skolkovo": [
+      {
+        "status": "pass",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 215,
+        "closed_convex": 215,
+        "coverage_and_offsets": {
+          "status": "not_run",
+          "reason": "V016 needs facade grade and a target/clearance overlay",
+          "manual_stage": "V016"
+        },
+        "accepted_exceptions": [],
+        "piece_reasons": {
+          "ok": 215
+        },
+        "limit_triangles": 2819,
+        "triangles": 2580
+      },
+      {
+        "status": "pass",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 215,
+        "closed_convex": 215,
+        "coverage_and_offsets": {
+          "status": "not_run",
+          "reason": "V016 needs facade grade and a target/clearance overlay",
+          "manual_stage": "V016"
+        },
+        "accepted_exceptions": [],
+        "piece_reasons": {
+          "ok": 215
+        },
+        "limit_triangles": 2819,
+        "triangles": 2580
+      },
+      {
+        "status": "pass",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 215,
+        "closed_convex": 215,
+        "coverage_and_offsets": {
+          "status": "not_run",
+          "reason": "V016 needs facade grade and a target/clearance overlay",
+          "manual_stage": "V016"
+        },
+        "accepted_exceptions": [],
+        "piece_reasons": {
+          "ok": 215
+        },
+        "limit_triangles": 2819,
+        "triangles": 2580
+      }
+    ],
+    "mashi": [
+      {
+        "status": "pass",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "fail",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 139,
+        "closed_convex": 139,
+        "coverage_and_offsets": {
+          "status": "not_run",
+          "reason": "V016 needs facade grade and a target/clearance overlay",
+          "manual_stage": "V016"
+        },
+        "accepted_exceptions": [
+          {
+            "decision": "D446",
+            "requirement": "R09",
+            "etalon": "mashi",
+            "fbx_sha256": "52d16fb84a89b353c9eb5f459972a43380c70264839fb4ef02a6a1e08e5aabfd",
+            "finding": "UCX intersections",
+            "raw_status": "fail",
+            "pairs": [
+              [
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_002",
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_016"
+              ],
+              [
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_004",
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_008"
+              ],
+              [
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_004",
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_017"
+              ],
+              [
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_004",
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_138"
+              ],
+              [
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_006",
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_016"
+              ],
+              [
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_006",
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_017"
+              ],
+              [
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_021",
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_138"
+              ],
+              [
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_106",
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_110"
+              ]
+            ]
+          }
+        ],
+        "piece_reasons": {
+          "ok": 139
+        },
+        "limit_triangles": 15000,
+        "triangles": 1692
+      },
+      {
+        "status": "pass",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "fail",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 139,
+        "closed_convex": 139,
+        "coverage_and_offsets": {
+          "status": "not_run",
+          "reason": "V016 needs facade grade and a target/clearance overlay",
+          "manual_stage": "V016"
+        },
+        "accepted_exceptions": [
+          {
+            "decision": "D446",
+            "requirement": "R09",
+            "etalon": "mashi",
+            "fbx_sha256": "52d16fb84a89b353c9eb5f459972a43380c70264839fb4ef02a6a1e08e5aabfd",
+            "finding": "UCX intersections",
+            "raw_status": "fail",
+            "pairs": [
+              [
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_002",
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_016"
+              ],
+              [
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_004",
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_008"
+              ],
+              [
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_004",
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_017"
+              ],
+              [
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_004",
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_138"
+              ],
+              [
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_006",
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_016"
+              ],
+              [
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_006",
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_017"
+              ],
+              [
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_021",
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_138"
+              ],
+              [
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_106",
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_110"
+              ]
+            ]
+          }
+        ],
+        "piece_reasons": {
+          "ok": 139
+        },
+        "limit_triangles": 15000,
+        "triangles": 1692
+      },
+      {
+        "status": "pass",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "fail",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 139,
+        "closed_convex": 139,
+        "coverage_and_offsets": {
+          "status": "not_run",
+          "reason": "V016 needs facade grade and a target/clearance overlay",
+          "manual_stage": "V016"
+        },
+        "accepted_exceptions": [
+          {
+            "decision": "D446",
+            "requirement": "R09",
+            "etalon": "mashi",
+            "fbx_sha256": "52d16fb84a89b353c9eb5f459972a43380c70264839fb4ef02a6a1e08e5aabfd",
+            "finding": "UCX intersections",
+            "raw_status": "fail",
+            "pairs": [
+              [
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_002",
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_016"
+              ],
+              [
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_004",
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_008"
+              ],
+              [
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_004",
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_017"
+              ],
+              [
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_004",
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_138"
+              ],
+              [
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_006",
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_016"
+              ],
+              [
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_006",
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_017"
+              ],
+              [
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_021",
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_138"
+              ],
+              [
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_106",
+                "UCX_SM_MashiPoryvaevoj_34_001_Main_110"
+              ]
+            ]
+          }
+        ],
+        "piece_reasons": {
+          "ok": 139
+        },
+        "limit_triangles": 15000,
+        "triangles": 1692
+      }
+    ],
+    "kpp1_v005": [
+      {
+        "status": "pass",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 33,
+        "closed_convex": 33,
+        "coverage_and_offsets": {
+          "status": "not_run",
+          "reason": "V016 needs facade grade and a target/clearance overlay",
+          "manual_stage": "V016"
+        },
+        "accepted_exceptions": [],
+        "piece_reasons": {
+          "ok": 33
+        },
+        "limit_triangles": 15000,
+        "triangles": 396
+      },
+      {
+        "status": "pass",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 33,
+        "closed_convex": 33,
+        "coverage_and_offsets": {
+          "status": "not_run",
+          "reason": "V016 needs facade grade and a target/clearance overlay",
+          "manual_stage": "V016"
+        },
+        "accepted_exceptions": [],
+        "piece_reasons": {
+          "ok": 33
+        },
+        "limit_triangles": 15000,
+        "triangles": 396
+      },
+      {
+        "status": "pass",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 33,
+        "closed_convex": 33,
+        "coverage_and_offsets": {
+          "status": "not_run",
+          "reason": "V016 needs facade grade and a target/clearance overlay",
+          "manual_stage": "V016"
+        },
+        "accepted_exceptions": [],
+        "piece_reasons": {
+          "ok": 33
+        },
+        "limit_triangles": 15000,
+        "triangles": 396
+      }
+    ],
+    "ac08_v010": [
+      {
+        "status": "pass",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "pass",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 1,
+        "closed_convex": 1,
+        "coverage_and_offsets": {
+          "status": "not_run",
+          "reason": "V016 needs facade grade and a target/clearance overlay",
+          "manual_stage": "V016"
+        },
+        "accepted_exceptions": [],
+        "piece_reasons": {
+          "ok": 1
+        },
+        "limit_triangles": 15000,
+        "triangles": 12
+      },
+      {
+        "status": "pass",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "pass",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 1,
+        "closed_convex": 1,
+        "coverage_and_offsets": {
+          "status": "not_run",
+          "reason": "V016 needs facade grade and a target/clearance overlay",
+          "manual_stage": "V016"
+        },
+        "accepted_exceptions": [],
+        "piece_reasons": {
+          "ok": 1
+        },
+        "limit_triangles": 15000,
+        "triangles": 12
+      },
+      {
+        "status": "pass",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "pass",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 1,
+        "closed_convex": 1,
+        "coverage_and_offsets": {
+          "status": "not_run",
+          "reason": "V016 needs facade grade and a target/clearance overlay",
+          "manual_stage": "V016"
+        },
+        "accepted_exceptions": [],
+        "piece_reasons": {
+          "ok": 1
+        },
+        "limit_triangles": 15000,
+        "triangles": 12
+      }
+    ],
+    "tow02_v005": [
+      {
+        "status": "fail",
+        "checks": {
+          "UCX present": "fail"
+        },
+        "pieces": 0,
+        "closed_convex": 0,
+        "coverage_and_offsets": null,
+        "accepted_exceptions": [],
+        "piece_reasons": {},
+        "limit_triangles": 3534,
+        "triangles": 0
+      },
+      {
+        "status": "fail",
+        "checks": {
+          "UCX present": "fail"
+        },
+        "pieces": 0,
+        "closed_convex": 0,
+        "coverage_and_offsets": null,
+        "accepted_exceptions": [],
+        "piece_reasons": {},
+        "limit_triangles": 3534,
+        "triangles": 0
+      },
+      {
+        "status": "fail",
+        "checks": {
+          "UCX present": "fail"
+        },
+        "pieces": 0,
+        "closed_convex": 0,
+        "coverage_and_offsets": null,
+        "accepted_exceptions": [],
+        "piece_reasons": {},
+        "limit_triangles": 3534,
+        "triangles": 0
+      }
+    ],
+    "kpp1_v007": [
+      {
+        "status": "pass",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 33,
+        "closed_convex": 33,
+        "coverage_and_offsets": {
+          "status": "not_run",
+          "reason": "V016 needs facade grade and a target/clearance overlay",
+          "manual_stage": "V016"
+        },
+        "accepted_exceptions": [],
+        "piece_reasons": {
+          "ok": 33
+        },
+        "limit_triangles": 15000,
+        "triangles": 396
+      },
+      {
+        "status": "pass",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 33,
+        "closed_convex": 33,
+        "coverage_and_offsets": {
+          "status": "not_run",
+          "reason": "V016 needs facade grade and a target/clearance overlay",
+          "manual_stage": "V016"
+        },
+        "accepted_exceptions": [],
+        "piece_reasons": {
+          "ok": 33
+        },
+        "limit_triangles": 15000,
+        "triangles": 396
+      },
+      {
+        "status": "pass",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 33,
+        "closed_convex": 33,
+        "coverage_and_offsets": {
+          "status": "not_run",
+          "reason": "V016 needs facade grade and a target/clearance overlay",
+          "manual_stage": "V016"
+        },
+        "accepted_exceptions": [],
+        "piece_reasons": {
+          "ok": 33
+        },
+        "limit_triangles": 15000,
+        "triangles": 396
+      }
+    ],
+    "K2_tow02_section_boxes": [
+      {
+        "status": "fail",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "fail",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 962,
+        "closed_convex": 962,
+        "coverage_and_offsets": {
+          "status": "not_run",
+          "reason": "V016 needs facade grade and a target/clearance overlay",
+          "manual_stage": "V016"
+        },
+        "accepted_exceptions": [],
+        "piece_reasons": {
+          "ok": 962
+        },
+        "limit_triangles": 3534,
+        "triangles": 11544
+      },
+      {
+        "status": "fail",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "fail",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 962,
+        "closed_convex": 962,
+        "coverage_and_offsets": {
+          "status": "not_run",
+          "reason": "V016 needs facade grade and a target/clearance overlay",
+          "manual_stage": "V016"
+        },
+        "accepted_exceptions": [],
+        "piece_reasons": {
+          "ok": 962
+        },
+        "limit_triangles": 3534,
+        "triangles": 11544
+      },
+      {
+        "status": "fail",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "fail",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 962,
+        "closed_convex": 962,
+        "coverage_and_offsets": {
+          "status": "not_run",
+          "reason": "V016 needs facade grade and a target/clearance overlay",
+          "manual_stage": "V016"
+        },
+        "accepted_exceptions": [],
+        "piece_reasons": {
+          "ok": 962
+        },
+        "limit_triangles": 3534,
+        "triangles": 11544
+      }
+    ],
+    "K0_ac08_null_reexport": [
+      {
+        "status": "pass",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "pass",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 1,
+        "closed_convex": 1,
+        "coverage_and_offsets": {
+          "status": "not_run",
+          "reason": "V016 needs facade grade and a target/clearance overlay",
+          "manual_stage": "V016"
+        },
+        "accepted_exceptions": [],
+        "piece_reasons": {
+          "ok": 1
+        },
+        "limit_triangles": 15000,
+        "triangles": 12
+      },
+      {
+        "status": "pass",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "pass",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 1,
+        "closed_convex": 1,
+        "coverage_and_offsets": {
+          "status": "not_run",
+          "reason": "V016 needs facade grade and a target/clearance overlay",
+          "manual_stage": "V016"
+        },
+        "accepted_exceptions": [],
+        "piece_reasons": {
+          "ok": 1
+        },
+        "limit_triangles": 15000,
+        "triangles": 12
+      },
+      {
+        "status": "pass",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "pass",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 1,
+        "closed_convex": 1,
+        "coverage_and_offsets": {
+          "status": "not_run",
+          "reason": "V016 needs facade grade and a target/clearance overlay",
+          "manual_stage": "V016"
+        },
+        "accepted_exceptions": [],
+        "piece_reasons": {
+          "ok": 1
+        },
+        "limit_triangles": 15000,
+        "triangles": 12
+      }
+    ],
+    "K1_ac08_open_face": [
+      {
+        "status": "fail",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "pass",
+          "UCX shape": "fail",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 1,
+        "closed_convex": 0,
+        "coverage_and_offsets": {
+          "status": "not_run",
+          "reason": "V016 needs facade grade and a target/clearance overlay",
+          "manual_stage": "V016"
+        },
+        "accepted_exceptions": [],
+        "piece_reasons": {
+          "open": 1
+        },
+        "limit_triangles": 15000,
+        "triangles": 10
+      },
+      {
+        "status": "fail",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "pass",
+          "UCX shape": "fail",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 1,
+        "closed_convex": 0,
+        "coverage_and_offsets": {
+          "status": "not_run",
+          "reason": "V016 needs facade grade and a target/clearance overlay",
+          "manual_stage": "V016"
+        },
+        "accepted_exceptions": [],
+        "piece_reasons": {
+          "open": 1
+        },
+        "limit_triangles": 15000,
+        "triangles": 10
+      },
+      {
+        "status": "fail",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "pass",
+          "UCX shape": "fail",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "pieces": 1,
+        "closed_convex": 0,
+        "coverage_and_offsets": {
+          "status": "not_run",
+          "reason": "V016 needs facade grade and a target/clearance overlay",
+          "manual_stage": "V016"
+        },
+        "accepted_exceptions": [],
+        "piece_reasons": {
+          "open": 1
+        },
+        "limit_triangles": 15000,
+        "triangles": 10
+      }
+    ]
+  },
+  "non_pass": {
+    "before": [
+      5,
+      5,
+      5
+    ],
+    "after": [
+      1,
+      1,
+      1
+    ],
+    "before_median": 5,
+    "after_median": 1
+  }
+}
