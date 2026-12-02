@@ -28,6 +28,7 @@ evidence_missing (target gone or changed; exit 4). The result is written to a NE
 (never over an existing file, the old report or the target); bad input exits 2 and writes nothing.
 """
 import argparse
+import io
 import json
 import math
 import os
@@ -115,8 +116,10 @@ ZIP_METHODS = (0, 8, 12, 14)  # stored, deflate, bzip2, lzma: the methods zipfil
 CHECKER = "AGR_Checker.zip sha256 0c1e5f7454bf9aa5183e5e9d1893f6b801b3f0123638278cbb97651748693e4d (rule idea only)"
 
 
-def zip_precheck(target: Path) -> tuple[str, str] | None:
+def zip_precheck(target) -> tuple[str, str] | None:
     """(code, observed) for an archive the bundle reader must not open, else None.
+
+    target: a path or a seekable binary file; validate() passes the bytes it hashed (#2208).
 
     zipfile cuts a member name at NUL (`SM_X.fbx\\x00../escape` reads as `SM_X.fbx`), raises RuntimeError on an
     encrypted member and NotImplementedError on an unsupported method: all are named here, before any member is read
@@ -796,7 +799,10 @@ def validate(target: Path, kind: str | None, profiles, scene: bool = False,
         kind = "npm"
         notes.append("profile NPM by default (name gives no profile); pass --profile npm|vpm")
     if suffix == ".zip":
-        early = zip_precheck(target)
+        # #2208: one read binds the report. SHA-256, size, preflight, bundle members and the scene FBX bytes all come
+        # from `data`; the path is never reopened (an archive replaced mid-run cannot split the evidence). BytesIO
+        # over immutable bytes shares the buffer (no second archive-sized copy); members are read as before.
+        early = zip_precheck(io.BytesIO(data))
         if early is not None:
             kind = kind or "vpm"
             st = build_stages(profiles, kind)
@@ -804,7 +810,7 @@ def validate(target: Path, kind: str | None, profiles, scene: bool = False,
                                                st["V001"].source_pdf_pages, data={"code": early[0]}))
             return report(target, data, kind, profiles, st, notes)
         try:
-            files = read_bundle(target, max_uncompressed=4 * 10**9)
+            files = read_bundle(io.BytesIO(data), max_uncompressed=4 * 10**9)
         except BundleError as exc:
             kind = kind or "vpm"
             st = build_stages(profiles, kind)

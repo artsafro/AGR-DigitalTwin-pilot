@@ -60,7 +60,8 @@ def npm_mesh(faces, name="SM_Test_K_1_001_Main"):
 
 def npm_rb(*meshes, images=((A, A),)):
     out = rb(*meshes)
-    out["images"] = [{"name": f"T_{i}", "size": list(s), "packed": True} for i, s in enumerate(images)]
+    out["images"] = [{"name": f"T_{i}", "size": list(s), "packed": True, "packed_bytes": 1024}
+                     for i, s in enumerate(images)]
     return out
 
 
@@ -334,6 +335,8 @@ def test_package_v006_master_binding(binding_case, capsys, keyed):
         stage = next(s for s in report["stages"] if s["id"] == "V006")
         row = padding_by_member(report)[OKS]
         assert stage["status"] == expected, row
+        size = next(f for f in stage["findings"] if f.get("data", {}).get("sintez_req") == "2.5.3")
+        assert size["status"] == "pass" and size["measured"] == 1024
         expect_binding(row, expected, "verified" if expected == "pass" else "rejected",
                        "3 faces" if expected == "pass" else "atlas_master_mismatch")
         if expected == "pass":

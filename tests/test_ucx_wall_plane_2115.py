@@ -216,9 +216,11 @@ def test_seat_fails_closed(bad):
 
 def test_limit_exactly_at_threshold():
     assert us.limit_m([5.999999, 6.0, 6.000001], 0.0).tolist() == [0.3, 1.0, 1.0]
-    rep = ub.main_tolerance_report(np.array([[0, 0, 0.0], [0, 0, 10.0]]), np.array([0.3, 1.0]))
+    rep = ub.main_tolerance_report(np.array([[0, 0, 0.0], [0, 0, 10.0]]), np.array([0.3, 1.0]),
+                                   facade_ground_z_m=0.0)
     assert rep["within"] is True and rep["over"] == 0
-    rep = ub.main_tolerance_report(np.array([[0, 0, 0.0], [0, 0, 10.0]]), np.array([0.3 + 1e-6, 1.0]))
+    rep = ub.main_tolerance_report(np.array([[0, 0, 0.0], [0, 0, 10.0]]), np.array([0.3 + 1e-6, 1.0]),
+                                   facade_ground_z_m=0.0)
     assert rep["within"] is False and rep["over"] == 1
     assert ub.main_tolerance_report(np.array([[0, 0, 0.0]]), np.array([np.nan]))["within"] is None
     assert ub.main_tolerance_report(np.zeros((0, 3)), np.zeros(0))["within"] is None
@@ -235,9 +237,46 @@ def test_section_boxes_is_the_default_main_method_and_kernel_stays():
     thick = lambda r: float((r.boxes_frame[:, 1] - r.boxes_frame[:, 0]).prod(axis=1).sum())  # noqa: E731
     assert thick(res) < thick(raw)
     pts = ub.sample_surface(v, t, 0.05)
-    assert ub.main_tolerance_report(pts, ub.main_deviation(pts, res))["within"] is True
+    assert ub.main_tolerance_report(pts, ub.main_deviation(pts, res), facade_ground_z_m=0.0)["within"] is True
     k = ub.build("Main", v, t, method="kernel-boxes")
     assert k.method == "kernel-boxes" and k.seat_report is None
+
+
+def test_d134_excludes_underground():
+    pts = [[0, 0, -4], [0, 0, 2], [0, 0, 3]]
+    out = ub.main_tolerance_report(pts, [9, 0.1, 0.2], facade_ground_z_m=2, ucx_bottom_z_m=2.5)
+    assert (out["within"], out["points"], out["excluded_below_grade"], out["pedestrian_max_m"]) == (True, 2, 1, 0.2)
+    fallback = ub.main_tolerance_report(pts, [9, 0.1, 0.2], ucx_bottom_z_m=2)
+    assert (fallback["within"], fallback["points"], fallback["excluded_below_grade"]) == (None, 2, 1)
+    assert "facade ground" in fallback["line"]
+    assert ub.main_tolerance_report(pts, [9, 0.1, 1.2], ucx_bottom_z_m=2)["within"] is False
+
+
+@pytest.mark.parametrize("offset", [-100, -11, 0, 8, 170])
+@pytest.mark.parametrize("order", [[0, 1], [1, 0]])
+def test_d134_follows_local_facade_grade(offset, order):
+    pts = np.array([[0, 0, 8 + offset], [1, 0, 8 + offset]])[order]
+    grade = np.array([2 + offset, 7 + offset])[order]
+    out = ub.main_tolerance_report(pts, [0.5, 0.5], facade_ground_z_m=grade)
+    assert out["within"] is False and out["over"] == 1
+    assert out["pedestrian_max_m"] == out["other_max_m"] == 0.5
+
+
+@pytest.mark.parametrize("points, distances, grade", [
+    ([], [], 0), ([[0, 0, 0], [0, 0, 1]], [0], 0), ([[0, 0, 0]], [0], [0, 1]),
+    ([[0, 0, 0], [0, 0, 1]], [0, 0], None), ([[0, 0, 0]], [0], 1),
+    ([[0, 0, 0], [0, 0, 1]], [0, 0], [0, np.nan]), ([[0, 0, np.inf]], [0], 0),
+    ([[0, 0, 0], [0, 0, 1]], [0, np.nan], 0), ([[0, 0, 0]], [np.inf], 0),
+    ([[0, 0, 0]], [-1], 0), ([[0, 0, 0]], [[0]], 0), ([[0, 0, 0]], [0], "unknown"),
+])
+def test_d134_invalid_or_uncovered_evidence(points, distances, grade):
+    assert ub.main_tolerance_report(points, distances, facade_ground_z_m=grade)["within"] is None
+
+
+@pytest.mark.parametrize("z, limit", [(5.999, 0.3), (6, 1.0)])
+@pytest.mark.parametrize("delta, within", [(0.0, True), (0.000001, False)])
+def test_d134_tolerance_boundaries(z, limit, delta, within):
+    assert ub.main_tolerance_report([[0, 0, z]], [limit + delta], facade_ground_z_m=0)["within"] is within
 
 
 @pytest.mark.parametrize("call,msg", [

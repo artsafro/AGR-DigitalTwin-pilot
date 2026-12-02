@@ -249,22 +249,39 @@ def _scalar_window_pairs(faces, pts, normals, centers, surv_i, surv_j, surv_same
 
 
 def near_parallel_overlaps(faces: list[dict], tolerance_m: float) -> list[dict]:
-    """faces: [{object, index, points: [[x,y,z], ...]}] -> overlapping pairs closer than tolerance.
+    """Return normal errors and overlapping pairs for faces with object, index, and XYZ points.
 
+    An unusable Newell normal yields one {face: [object, index], measurement_error} entry
+    in input order before the pairs, even if the face has no possible partner.
     GEOS overlay failures inside the existing candidate window (plane gap < tolerance_m + 1e-5)
     return a named pair with null projected_area_m2 and a measurement_error, not a measured overlap.
     """
     pts = [np.asarray(f["points"], dtype=float) for f in faces]
     if not pts:
         return []
-    normals, centers, lows, highs, first = _face_arrays(pts)
+    with np.errstate(invalid="ignore", over="ignore"):
+        normals, centers, lows, highs, first = _face_arrays(pts)
+    usable = np.isfinite(normals).all(1) & np.any(normals != 0, axis=1)
+    drops = []
+    for i in np.flatnonzero(~usable):
+        face = faces[i]
+        drops.append({"face": [face["object"], face["index"]],
+                      "measurement_error": "zero or non-finite Newell normal"})
+    if drops:
+        # Remove them from both the broad-phase bounds and full dot products at the window edge.
+        keep_faces = np.flatnonzero(usable)
+        if len(keep_faces) < 2:
+            return drops
+        faces = [faces[i] for i in keep_faces]
+        pts = [pts[i] for i in keep_faces]
+        normals, centers, lows, highs, first = (a[keep_faces] for a in (normals, centers, lows, highs, first))
     ii, jj = _candidate_pairs(normals, centers, lows, highs, first, tolerance_m)
     if ii.size == 0:
-        return []
+        return drops
     keep, dot = _parallel_mask(normals, ii, jj)
     ii, jj, dot = ii[keep], jj[keep], dot[keep]
     if ii.size == 0:
-        return []
+        return drops
     surv_i, surv_j, surv_same, surv_axes = [], [], [], []
     cuts = np.flatnonzero(np.diff(ii)) + 1
     for s, e in zip(np.r_[0, cuts], np.r_[cuts, ii.size]):
@@ -289,7 +306,7 @@ def near_parallel_overlaps(faces: list[dict], tolerance_m: float) -> list[dict]:
             surv_same.append(bool(dot[t] > 0))
             surv_axes.append(axes)
     if not surv_i:
-        return []
+        return drops
     try:
         needed = {}
         for i, j, axes in zip(surv_i, surv_j, surv_axes):
@@ -303,8 +320,10 @@ def near_parallel_overlaps(faces: list[dict], tolerance_m: float) -> list[dict]:
             polys_b[t] = polys[(j, axes[0], axes[1])]
         areas = np.atleast_1d(shapely.area(shapely.intersection(polys_a, polys_b)))
     except Exception:
-        return _scalar_window_pairs(faces, pts, normals, centers, surv_i, surv_j, surv_same, surv_axes, tolerance_m)
-    return _pairs_after_area(faces, pts, normals, centers, surv_i, surv_j, surv_same, areas, tolerance_m)
+        pairs = _scalar_window_pairs(faces, pts, normals, centers, surv_i, surv_j, surv_same, surv_axes, tolerance_m)
+    else:
+        pairs = _pairs_after_area(faces, pts, normals, centers, surv_i, surv_j, surv_same, areas, tolerance_m)
+    return drops + pairs if drops else pairs
 
 
 def summary(pairs: list[dict], tolerance_m: float, face_count: int) -> dict:

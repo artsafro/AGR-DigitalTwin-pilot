@@ -448,7 +448,7 @@ def _ucx_pair_findings(ucx: list[dict], src: str) -> list[Finding]:
     if overlaps:
         inter = _f("fail", "UCX intersections",
                    f"{src}: {len(overlaps)} overlapping pair(s): {overlaps[:5]}; unresolved pairs: {n_unresolved}",
-                   inter_expected, [36], src)
+                   inter_expected, [36], src, data={"overlap_pairs": [[a, b] for a, b, _ in overlaps]})
     elif n_unresolved:
         inter = _f("not_run", "UCX intersections", f"{src}: {n_unresolved} unresolved pair(s)",
                    inter_expected, [36], src)
@@ -2032,8 +2032,13 @@ def scene_findings(rb: dict, kind: str, role: str, profile: dict, flora_schedule
                 out["V010"].append(warning)
             if role == "ground":
                 out["V010"].extend(_ucx_maf_flora_finding(ucx, meshes, src))
-            out["V010"].append(_f("not_run", "UCX coverage and offsets", "coverage of the model, offsets",
-                                  "reg p.34-37", [34, 37], src))
+            # The FBX alone is not a target/clearance overlay. Keep coverage unmeasured in the
+            # delivery report; the UCX benchmark separately scores the automated subset.
+            missing = ("V016 needs the approved Ground surface and a target/clearance overlay" if role == "ground"
+                       else "V016 needs facade grade and a target/clearance overlay")
+            out["V010"].append(_f("not_run", "UCX coverage and offsets", missing,
+                                  "approved collision overlay and clearance review (V016)", [36, 37], src,
+                                  data={"manual_stage": "V016"}))
         # V008: one UV channel, no mirrored islands, glass only in 1001 (reg p.31-32, 39)
         multi = [m["name"] for m in meshes if m not in ucx and m["uv_channels"] != 1]
         mirrored = {m["name"]: m["mirrored_uv_triangles"] for m in meshes if m["mirrored_uv_triangles"]}
@@ -2067,18 +2072,49 @@ def scene_findings(rb: dict, kind: str, role: str, profile: dict, flora_schedule
                               "reg p.32-33, p.55", [32, 33, 55], src))
 
     if kind == "npm":
+        if meshes or role != "light":
+            # SINTEZ 4.1.6 exempts names containing UCX, case-insensitively.
+            # This is specific to UV applicability, not the UCX naming grammar.
+            uv_meshes = [mesh for mesh in meshes if "ucx" not in mesh["name"].lower()]
+            bad_uv = []
+            for mesh in uv_meshes:
+                count = mesh.get("uv_channels")
+                if type(count) is not int or count != 1:
+                    bad_uv.append(f"{mesh['name']}: {count!r} UV channels")
+            if bad_uv:
+                detail = "; ".join(bad_uv)
+            elif not meshes:
+                detail = "no meshes in readback"
+            else:
+                detail = "all non-UCX meshes have UV0" if uv_meshes else "no non-UCX meshes"
+            out["V005"].append(_f("fail" if bad_uv or not meshes else "pass", "UV set count",
+                                  f"{src}: {detail}", "exactly one UV layer (UV0) per non-UCX mesh",
+                                  [], src, data={"sintez_req": "4.1.6"}))
         if role != "light":
             # SINTEZ 1.6.1 recommendations (#1732): unwrapped UV polygons (4.1.3), 1..100 doubles (2.3.7)
             geometry = [m for m in meshes if m not in ucx]
             out["V004"].extend(sintez_uv_findings(geometry, "npm", src)["V004"])
             out["V004"].append(duplicate_vertex_finding(geometry, src))
-        # V006: textures embedded in the FBX (reg p.9 §5.1); pixel rules need the PNG bytes
-        loose = [i["name"] for i in rb.get("images", []) if not i["packed"]]
+        # V006: textures embedded in the FBX (reg p.9 §5.1); byte length is
+        # measured by the adapter from packed_file.data, not from dimensions or external files.
+        images = rb.get("images", [])
+        loose = [i["name"] for i in images if i["packed"] is not True]
         out["V006"].append(_f("fail" if loose else "pass", "embedded textures", f"{src}: {loose or 'all embedded'}",
                               "PNG embedded in FBX", [9], src))
+        for image in images:
+            if image["packed"] is not True:
+                continue  # The embedding failure above already names this map.
+            name, count = image["name"], image.get("packed_bytes")
+            limit = profile["textures"]["max_file_bytes"]
+            valid = type(count) is int and count > 0
+            detail = f"{count} bytes" if valid else f"invalid packed byte length {count!r}"
+            out["V006"].append(_f("pass" if valid and count <= limit else "fail", "embedded texture size",
+                                  f"{src}: {name}: {detail}", f"<= {limit} bytes per packed map",
+                                  [9], src, data={"sintez_req": "2.5.3", "image": name},
+                                  measured=count if valid else None, threshold=limit,
+                                  margin=signed_margin(count, limit, "max") if valid else None))
         # Reg p.9 §5.2: no NPM atlas side exceeds 2048 px. Readback dimensions
         # complement (never replace) PNG-byte checks and area-specific smaller limits.
-        images = rb.get('images', [])
         if images:
             bad_sizes = []
             for image in images:

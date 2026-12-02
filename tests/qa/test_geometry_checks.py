@@ -48,6 +48,26 @@ def test_mesh_overlap_measurement_error_is_not_waived_by_budget(monkeypatch):
     assert "GEOSException" in pair["measurement_error"]
 
 
+def test_mesh_zero_normal_fails_without_overlap_pairs():
+    vertices = np.array([[0.0, 0, 0], [2.0, 0, 0], [1.0, 0, 0]])
+    indices = np.array([[0, 1, 2]])
+    tol = {**TOL, "open_part_groups": ["unassigned"], "overlap_pairs_max": 1}
+    ranges = {"unassigned": 0, "groups": {}}
+
+    def check(verts):
+        return checks.check_mesh(Soup(verts, indices, np.zeros(1, dtype=int), np.array([3]), {}), tol, ranges)
+
+    valid = vertices.copy()
+    valid[2, 1] = 1.0
+    assert check(valid)["status"] == "pass"
+    result = check(vertices)
+    assert result["status"] == "fail"
+    assert result["details"]["overlap_pairs"] == 0
+    assert result["details"]["unmeasurable_overlap_faces"] == 1
+    face, = result["details"]["unmeasurable_faces"]
+    assert face["face"] == ["model", 0] and "normal" in face["measurement_error"]
+
+
 def box_dump(size=10.0, roof=6.6, top=7.2, parapet_t=0.3, windows=WINDOWS, depth=0.2, planes=True,
              levels=(("L0", 0.0), ("L1", 3.3), ("roof", 6.6)), polygon_sizes=True, extra=(), roof_inset=0.005,
              roof_embed=0.02):

@@ -194,6 +194,25 @@ def test_scope_disposition():
     assert report["by_function"]["twinqa.geometry.checks.check_mesh"] == {"caught": 2, "total": 3}
 
 
+def test_clearance_evidence_separates_unmeasurable_faces():
+    ev = evaluator()
+    scene = ev.base_scene()
+    for mesh in scene["meshes"]:
+        if mesh["name"] in {"contact_a", "contact_b"}:
+            mesh.update(vertices=[[0, 0, 0], [2, 0, 0], [1, int(mesh["name"] == "contact_b"), 0]],
+                        triangles=[[0, 1, 2]], material_ids=[1], polygon_sizes=[3])
+    check = ev.run_checker("clearance", scene)
+    assert check["status"] == "fail"
+    assert check["details"]["pairs"] == []
+    drop, = check["details"]["unmeasurable_faces"]
+    assert drop["face"] == ["contact_a", 0] and "normal" in drop["measurement_error"]
+    next(m for m in scene["meshes"] if m["name"] == "contact_a")["vertices"][2][1] = 1
+    control = ev.run_checker("clearance", scene)
+    pair, = control["details"]["pairs"]
+    assert (pair["a"], pair["b"]) == (["contact_a", 0], ["contact_b", 0])
+    assert "unmeasurable_faces" not in control["details"]
+
+
 def test_committed_report_matches():
     ev = evaluator()
     saved = (Path(__file__).resolve().parents[2] / "docs/evals/geometry_mutation_2026-10-21.md").read_text(encoding="utf-8")

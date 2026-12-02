@@ -39,6 +39,13 @@ exposed UCX farther from the model is not a tolerance failure. Reverse distance 
 overhang remain diagnostics, not pass/fail gates. This does not waive R01/R02 target coverage
 or preservation of arches, courtyards and functional voids.
 
+The sampled OKS scorer drops only points strictly below the local facade ground [D444]. It
+applies the existing 6 m pedestrian proxy relative to that ground, not the project zero or the
+model bottom [D445]. Supply `facade_ground_z_m=<world metres>` to `agr ucx … Main` for a verified
+flat datum; the scorer API accepts one local ground elevation per sample on varying grade. Where
+ground evidence is absent, the UCX bottom can only screen underground points; it cannot assign a
+height zone. The unfiltered build maximum remains a separate diagnostic, not an R12/R13 verdict.
+
 ## Command
 
 `agr ucx MODEL OUT Main|Ground [key=value ...] [--blender EXE] [--gap-m M]` (#1404, [D330]): one command for a
@@ -59,10 +66,16 @@ For `Main`, `steps.passages` is an OBSERVE metric on the exported FBX (#2052). I
 every 0.5 m through the first 5 m above the render mesh minimum Z, a sampled cell is a passage candidate
 when render geometry covers it from above and at least one pair of opposite horizontal rays is clear.
 Face-connected cells across sections make one candidate passage, with estimated total and UCX-blocked
-volumes in m³ and their ratio. The occupied volume uses the union of UCX objects (odd crossings within
-each object, assuming closed shells). This may miss curved or narrow passages or count openings in
-incomplete walls; it is not a walkthrough or a delivery gate. An unavailable observation stays
-`not_measured`, not zero. FBX readback also records `body_count` for each UCX object; V010 reports
+volumes in m³ and their ratio. The occupied volume uses the union of UCX shells (odd crossings
+per shell, even when several shells share an object, so overlapping shells of one object are not
+cancelled by parity). Before sampling, the observation checks that each UCX mesh has finite,
+non-degenerate, non-duplicate triangles with two triangles per edge, matching exactly coincident
+vertices without snapping gaps closed; shells are then the edge-connected parts of each object.
+This is a closure prerequisite, not a convexity or self-intersection check.
+If a mesh fails it, `steps.passages` is `not_measured` with names and reasons in `rejected_ucx` and
+no volume estimates, not a measured zero. Sampling may miss curved or narrow passages or count
+openings in incomplete render walls; it is not a walkthrough or a delivery gate. FBX readback
+also records `body_count` for each UCX object; V010 reports
 multiple disconnected shells as advisory `review` because Unreal may build one hull over them.
 The existing V010 shape check is independent and unchanged.
 
@@ -156,7 +169,10 @@ self-measurements, not an L2 check of an arbitrary delivery, so R11-R13 coverage
 [KPP1](../../../jobs/KPP1/scripts/vpm_ucx.py) and [PSU275](../../../jobs/PSU275/scripts/vpm_ucx.py)
 keep their job-local scripts (not re-delivered; [D330] lists them as superseded). PSU275 explicitly omits
 stair collision and fills parapet wells: script existence is not blanket compliance.
-V010 checks UCX presence per non-lighting VPM FBX, material slots, triangle budget and mutual intersections; convexity and coverage stay not_run. No scored UCX benchmark exists; the Codex reference cases above are unscored held-out keys.
+V010 checks UCX presence per non-lighting VPM FBX, material slots, triangle budget, mutual intersections and
+closed convex shape. The coverage/offset finding names the missing V016 overlay evidence; a benchmark pass on
+the automated subset is not a V016 pass. The recorded Mashi delivery exception [D446] applies only to the
+benchmark, on its exact FBX digest and eight measured R09 pairs; V010 still reports the failure. The Codex reference cases above are unscored held-out keys.
 
 ## Ground UCX case: Vatutino Ground v015
 

@@ -210,9 +210,11 @@ def _corpus(seed):
     pivot = slot(18)
     for pts in (place(pivot, [0, 0, 1], quad), place(pivot + np.array([0, 0, tol * 0.2]), [0, 0, 1], quad)):
         add((np.asarray(pts, float) - pivot) @ rot45.T + pivot)
+    first_degenerate = len(faces)
     add([[0, 0, 0], [1, 0, 0], [2, 0, 0]])  # collinear
     add([[3, 3, 3], [3, 3, 3], [3, 3, 3]])  # zero normal
     add([[4, 0, 0], [4, 1, 0], [4, 2, 0], [4, 3, 0]])
+    degenerate = faces[first_degenerate:]
     for _ in range(140 + py.randrange(200)):
         center = rng.uniform(-30.0, 30.0, size=3)
         add(center + rng.normal(scale=0.35, size=(py.choice((3, 4, 5)), 3)), "clutter")
@@ -220,20 +222,28 @@ def _corpus(seed):
         offset = np.array([1.0e4, -1.1e4, 8.0e3])
         for face in faces:
             face["points"] = (np.asarray(face["points"], float) + offset).tolist()
-    return faces, tol
+    return faces, tol, degenerate
+
+
+def _assert_pairs_and_drops_match(faces, tol, expected_drops):
+    records = near_parallel_overlaps(faces, tol)
+    _assert_normal_drops(records[:len(expected_drops)], expected_drops)
+    assert records[len(expected_drops):] == _reference_near_parallel_overlaps(faces, tol)
 
 
 @pytest.mark.parametrize("seed", range(40))
 def test_equivalence_with_reference_on_seeded_corpus(seed):
-    faces, tol = _corpus(seed)
-    assert near_parallel_overlaps(faces, tol) == _reference_near_parallel_overlaps(faces, tol)
+    faces, tol, degenerate = _corpus(seed)
+    _assert_pairs_and_drops_match(faces, tol, degenerate)
 
 
 def test_seeded_corpus_is_not_vacuous():
     total, directions = 0, set()
     for seed in range(40):
-        faces, tol = _corpus(seed)
+        faces, tol, _ = _corpus(seed)
         for pair in near_parallel_overlaps(faces, tol):
+            if "face" in pair:
+                continue
             total += 1
             directions.add(pair["same_direction"])
     assert total >= 50 and directions == {True, False}
@@ -281,17 +291,17 @@ def test_edge_cases_match_reference():
         {"object": "b", "index": 0, "points": [[0, 0, 0.001], [1, 0, 0.001], [1, 1, 0.001], [0, 1, 0.001]]},
         {"object": "c", "index": 0, "points": [[0, 0, np.nan], [1, 0, 0], [0, 1, 0]]},
     ]
-    small, _ = _corpus(0)
+    small, _, small_degenerate = _corpus(0)
     cases = [
-        ([], 0.005),
-        (quad, 0.005),
-        (degenerate, 0.005),
-        (touching, 0.0),
-        (small, float("inf")),
-        (nan_faces, 0.005),
+        ([], 0.005, []),
+        (quad, 0.005, []),
+        (degenerate, 0.005, degenerate),
+        (touching, 0.0, []),
+        (small, float("inf"), small_degenerate),
+        (nan_faces, 0.005, [nan_faces[0], nan_faces[2]]),
     ]
-    for faces, tol in cases:
-        assert near_parallel_overlaps(faces, tol) == _reference_near_parallel_overlaps(faces, tol)
+    for faces, tol, expected_drops in cases:
+        _assert_pairs_and_drops_match(faces, tol, expected_drops)
 
 
 def test_vectorized_setup_matches_per_face_setup():
@@ -419,3 +429,114 @@ def test_invalid_polygon_in_large_mesh_keeps_measured_pairs():
     assert [pair["a"], pair["b"]] == [["synthetic", 0], ["synthetic", 1]]
     assert pair["projected_area_m2"] is None
     assert "GEOSException" in pair["measurement_error"]
+
+
+def _zero_newell_faces():
+    ring = [(9, 10), (4, 3), (3, 4), (10, 9), (9, 10), (5, 8)]
+    return [{"object": name, "index": 0, "points": [[x + d, 0.0, z + d] for x, z in ring]}
+            for name, d in (("A", 0.0), ("B", 0.1))]
+
+
+def _assert_normal_drops(records, faces):
+    assert [r["face"] for r in records] == [[f["object"], f["index"]] for f in faces]
+    for record in records:
+        assert set(record) == {"face", "measurement_error"}
+        assert "normal" in record["measurement_error"]
+
+
+def test_zero_newell_normal_names_both_issue_faces():
+    faces = _zero_newell_faces()
+    _assert_normal_drops(near_parallel_overlaps(faces, 0.001), faces)
+
+
+def test_zero_newell_normal_keeps_measured_and_geos_pairs():
+    control = _faces_at_separation([(0, 0), (2, 0), (0, 2)], 0.0005, shift=256.0)
+    expected = _reference_near_parallel_overlaps(control, 0.001)
+    assert len(expected) == 1 and expected[0]["distance_m"] == pytest.approx(0.0005)
+    geos = _self_touching_ngons()
+    for face in geos:
+        face["object"] += "-overlay"
+        for point in face["points"]:
+            point[0] += 64
+    bad = _zero_newell_faces()
+    faces = bad + geos + control
+    original = json.dumps(faces)
+    a, b, overlay, measured = near_parallel_overlaps(faces, 0.001)
+    _assert_normal_drops([a, b], bad)
+    assert [overlay["a"], overlay["b"]] == [["A-overlay", 0], ["B-overlay", 0]]
+    assert "GEOSException" in overlay["measurement_error"]
+    assert overlay["projected_area_m2"] is None
+    assert [measured] == expected
+    assert near_parallel_overlaps(faces, 0.001) == [a, b, overlay, measured]
+    assert json.dumps(faces) == original
+    assert near_parallel_overlaps(control, 0.001) == expected
+
+
+@pytest.mark.parametrize("axis", range(3))
+@pytest.mark.parametrize("reverse", [False, True])
+def test_generated_cancelled_normals(axis, reverse):
+    faces = []
+    for w in range(1, 5):
+        for h in range(1, 5):
+            # Two oppositely wound triangles with equal area, touching at the origin.
+            ring = [(0, 0), (w, 0), (0, h), (0, 0), (0, -h), (-w, 0)]
+            points = [list(p) for p in (reversed(ring) if reverse else ring)]
+            for p in points:
+                p.insert(axis, 0)
+            face = {"object": f"ring-{w}x{h}", "index": len(faces), "points": points}
+            _assert_normal_drops(near_parallel_overlaps([face], 0.001), [face])
+            faces.append(face)
+    if reverse:
+        faces.reverse()
+    _assert_normal_drops(near_parallel_overlaps(faces, 0.001), faces)
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), -float("inf"), 1e308])
+def test_nonfinite_normal_names_face(value):
+    face = {"object": "bad", "index": 9, "points": [[0, 0, 0], [value, 0, 0], [0, value, 0]]}
+    control = _faces_at_separation([(0, 0), (2, 0), (0, 2)], 0.0005)
+    with np.errstate(invalid="raise", over="raise"):
+        drop, measured = near_parallel_overlaps(control + [face], 0.001)
+    _assert_normal_drops([drop], [face])
+    assert [measured] == _reference_near_parallel_overlaps(control, 0.001)
+
+
+@pytest.mark.parametrize("row", [{"points": []}, {}, {"points": [[0, 0], [2, 0], [0, 2]]}])
+def test_malformed_clearance_face_does_not_pass(row):
+    control = _faces_at_separation([(0, 0), (2, 0), (0, 2)], 0.0005)[:1]
+    with pytest.raises((KeyError, ValueError)):
+        near_parallel_overlaps(control + [{"object": "bad", "index": 9, **row}], 0.001)
+
+
+@pytest.mark.parametrize("alias", [None, "direct", "hardlink"])
+def test_zero_newell_normal_cli_reports_drops(tmp_path, alias):
+    source, report = tmp_path / "faces.json", tmp_path / "report.json"
+    bad = _zero_newell_faces()
+    control = _faces_at_separation([(0, 0), (2, 0), (0, 2)], 0.0005, shift=256.0)[:1]
+    payload = json.dumps(bad + control).encode()
+    source.write_bytes(payload)
+    if alias == "direct":
+        report = source
+    elif alias == "hardlink":
+        report.hardlink_to(source)
+    script = check_clearance.__file__
+    assert script is not None
+    proc = subprocess.run([sys.executable, script, str(source), str(report),
+                           "--tolerance-m", "0.001"], capture_output=True, text=True, timeout=30)
+    assert source.read_bytes() == payload
+    if alias:
+        assert proc.returncode == 2 and "report aliases source" in proc.stderr
+        assert report.read_bytes() == payload
+    else:
+        assert proc.returncode == 1 and not proc.stderr, proc.stderr
+        data = json.loads(report.read_text(encoding="utf-8"))
+        assert data["pair_count"] == data["same_direction"] == data["opposite_direction"] == 0
+        assert data["pairs"] == [] and data["unmeasurable_face_count"] == 2
+        _assert_normal_drops(data["unmeasurable_faces"], bad)
+
+
+def test_clearance_cli_rejects_empty_inventory(tmp_path):
+    source, report = tmp_path / "faces.json", tmp_path / "report.json"
+    source.write_bytes(b"[]")
+    assert check_clearance.main([str(source), str(report)]) == 2
+    assert source.read_bytes() == b"[]" and not report.exists()

@@ -447,12 +447,16 @@ def _back_face_pixels(scene: Scene, ctx: Context, center, radius):
 
 
 def no_close_overlap(scene: Scene, parts: Iterable[str] | None = None, ctx: Context = Context()) -> InvariantResult:
-    """(4) No co-directional overlapping faces closer than overlap_min_m (z-fighting); a pair must touch `parts`."""
+    """(4) No close co-directional pairs touching `parts`, or unusable normals on watched faces."""
     return _result("no_close_overlap", [_pair_name(q) for q in _overlap_pairs(scene, parts, ctx)])
 
 
 def _pair_name(q):
-    name = f"{q['a'][0]}#{q['a'][1]} / {q['b'][0]}#{q['b'][1]}"
+    if "face" in q:
+        obj, index = q["face"]
+        name = f"{obj}#{index}"
+    else:
+        name = f"{q['a'][0]}#{q['a'][1]} / {q['b'][0]}#{q['b'][1]}"
     if "measurement_error" in q:
         return f"{name}: unmeasurable ({q['measurement_error']})"
     return f"{name}: {q['distance_m'] * 1000:.1f} mm"
@@ -462,8 +466,15 @@ def _overlap_pairs(scene: Scene, parts, ctx: Context) -> list:
     faces = [{"object": p, "index": i, "points": tri.tolist()}
              for p, mesh in scene.items() for i, tri in enumerate(mesh.corners())]
     watch = set(scene if parts is None else parts)
-    return [q for q in near_parallel_overlaps(faces, ctx.overlap_min_m)
-            if q["same_direction"] and (q["a"][0] in watch or q["b"][0] in watch)]
+    findings = []
+    for q in near_parallel_overlaps(faces, ctx.overlap_min_m):
+        if "face" in q:
+            relevant = q["face"][0] in watch
+        else:
+            relevant = q["same_direction"] and (q["a"][0] in watch or q["b"][0] in watch)
+        if relevant:
+            findings.append(q)
+    return findings
 
 
 # ---- relative to the source [D201] --------------------------------------------------------------------------------
@@ -524,7 +535,7 @@ def _baseline_faces_of(tri: np.ndarray, faces: list, union: Mesh) -> frozenset:
 def _relative_overlap(source: Scene, after: Scene, changed, ctx: Context) -> InvariantResult:
     """A pair is pre-existing only when face A lies on baseline face X, face B on baseline face Y and (X, Y) is a
     baseline pair - a copy of a baseline face paired with its original is a new pair (review round 1, PR #1006)."""
-    # Unmeasurable pairs cannot establish that an overlap already existed in the source.
+    # Unmeasurable faces and pairs cannot establish that an overlap already existed in the source.
     base = [q for q in _overlap_pairs(source, None, ctx) if "measurement_error" not in q]
     keys = {tuple(f) for q in base for f in (q["a"], q["b"])}
     faces = [(k, source[k[0]].corners()[k[1]]) for k in sorted(keys)]

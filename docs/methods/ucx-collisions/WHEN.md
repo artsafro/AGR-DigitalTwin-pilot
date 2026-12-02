@@ -1,8 +1,10 @@
 # ucx-collisions - when to use which variant
 
-From [RESULTS.md](RESULTS.md) (3 objects x 5 variants, Blender 5.1.2, commits 13e4214 / 8b4bf02). No row has
-UCX check `pass`: V010 "UCX shape and coverage" is not_run for every variant, so `open` is the best status;
-the shares over 0.1 / 0.3 / 1 m are measurements, not the R11-R13 verdict. "Outside" = UCX volume outside the
+From historical [RESULTS.md](RESULTS.md) (3 objects x 5 variants, Blender 5.1.2, commits 13e4214 / 8b4bf02).
+The historical rows predate #2204. The current benchmark scores the automated V010/V012 checks and
+keeps coverage and offsets explicitly unmeasured pending V016 evidence, outside that benchmark verdict.
+The Mashi exception [D446] is for the exact delivery, never for a generated variant. The shares over
+0.1 / 0.3 / 1 m are measurements, not the R11-R13 verdict. "Outside" = UCX volume outside the
 model envelope (voxel closing 1 m), "uncovered" = envelope volume without UCX.
 
 - Use kernel-boxes for a non-convex building or one with a passage: on KPP1 it is the only variant with 0% UCX outside the envelope (R1) against 85.5-88.5% for every other variant (R3, R4, R5, R16).

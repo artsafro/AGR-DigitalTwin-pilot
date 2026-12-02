@@ -238,7 +238,10 @@ def scratch_reader(tmp_path: Path, kind: str):
             "    try:\n"
         )
         assert head in text
-        text = text.replace(head, head.replace("    try:\n", "    prefetched = Path(path).read_bytes()\n    try:\n", 1), 1)
+        # #2208: validate() hands the reader the bytes it hashed (a BytesIO); direct calls still pass a path.
+        prefetch = ("    prefetched = (path.seek(0), path.read())[1] if hasattr(path, 'read') "
+                    "else Path(path).read_bytes()\n")
+        text = text.replace(head, head.replace("    try:\n", prefetch + "    try:\n", 1), 1)
         ret = "            return {name: archive.read(name) for name in names}\n"
         body = (
             "            found = {}\n"
