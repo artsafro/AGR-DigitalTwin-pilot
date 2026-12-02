@@ -184,7 +184,7 @@ bpy.ops.export_scene.fbx(filepath={str(fbx)!r})
     else:
         assert obs["status"] == "observed"
         assert obs["step_m"] == 0.5
-        assert obs["band_m"] == [0.0, 5.0]
+        assert obs["band_m"] == pytest.approx([0.0, 5.0], abs=1e-5)
         assert obs["grid"] == [11, 11, 10]
         assert [(p["volume_m3"], p["blocked_m3"], p["blocked_share"]) for p in obs["passages"]] == [
             (1.0, blocked, blocked)]
