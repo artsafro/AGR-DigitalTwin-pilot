@@ -1,8 +1,65 @@
 """new-case: local copy-side Ground map preparation for job #2233."""
-import shutil
+import argparse
+from io import BytesIO
+from pathlib import Path
+
+from PIL import Image
+
+MAX_BYTES = 3 * 1024**2
 
 
-def prepare_map(source, destination, *, replacement_colors=None, max_bytes=3 * 1024**2):
-    # Pre-fix control: the archived assembly passes original PNG bytes through unchanged.
-    with destination.open('xb') as target, source.open('rb') as stream:
-        shutil.copyfileobj(stream, target)
+def prepare_map(source, destination, *, replacement_colors=None, max_bytes=MAX_BYTES):
+    """Write a new opaque 2K PNG; default to exact pixel equality, never auto-degrade."""
+    source, destination = Path(source), Path(destination)
+    if destination.exists() or destination.is_symlink():
+        raise FileExistsError(destination)
+    if type(max_bytes) is not int or not 1 <= max_bytes <= MAX_BYTES:
+        raise ValueError('Invalid PNG byte ceiling')
+    if replacement_colors is not None and (
+        type(replacement_colors) is not int or not 2 <= replacement_colors <= 256
+    ):
+        raise ValueError('Invalid replacement palette size')
+    raw = source.read_bytes()
+    if not raw.endswith(b'\x00\x00\x00\x00IEND\xaeB`\x82'):
+        raise ValueError(f'{source.name}: PNG has no complete terminal IEND chunk')
+    with Image.open(BytesIO(raw)) as image:
+        image.verify()
+    with Image.open(BytesIO(raw)) as image:
+        if image.format != 'PNG' or image.mode != 'RGB' or image.size != (2048, 2048):
+            raise ValueError(f'{source.name}: expected opaque RGB 2048 x 2048 PNG')
+        if 'transparency' in image.info:
+            raise ValueError(f'{source.name}: PNG has transparency')
+        image.load()
+        metadata = {k: image.info[k] for k in ('icc_profile', 'dpi') if image.info.get(k)}
+        if replacement_colors is None:
+            colors = image.getcolors(256)
+            if colors is None:
+                raise ValueError(f'{source.name}: no exact indexed re-encode (more than 256 colors)')
+            converted = image.quantize(colors=len(colors), dither=Image.Dither.NONE)
+            if converted.convert('RGB').tobytes() != image.tobytes():
+                raise ValueError(f'{source.name}: re-encode changes pixels')
+        else:
+            converted = image.quantize(colors=replacement_colors, dither=Image.Dither.NONE)
+        buffer = BytesIO()
+        converted.save(buffer, format='PNG', optimize=True, **metadata)
+    encoded = buffer.getvalue()
+    if len(encoded) > max_bytes:
+        raise ValueError(f'{source.name}: {len(encoded)} bytes exceed {max_bytes}')
+    if source.read_bytes() != raw:
+        raise ValueError(f'{source.name}: input changed during preparation')
+    with destination.open('xb') as target:
+        target.write(encoded)
+    return len(encoded)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('source', type=Path)
+    parser.add_argument('destination', type=Path)
+    parser.add_argument('--replacement-colors', type=int)
+    args = parser.parse_args()
+    print(prepare_map(args.source, args.destination, replacement_colors=args.replacement_colors))
+
+
+if __name__ == '__main__':
+    main()

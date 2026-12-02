@@ -1,16 +1,20 @@
-"""Texture preparation contract for the copy-only Moskovsky v001 hook."""
+"""new-case: texture preparation contract for the copy-only Moskovsky v001 hook."""
 from io import BytesIO
 from pathlib import Path
 from runpy import run_path
+import subprocess
+import sys
 
 import pytest
 from PIL import Image
 
 
+HOOK = Path(__file__).resolve().parents[1] / 'jobs/moskovsky-sosh1200/2233/hooks/prepare_map.py'
+
+
 @pytest.fixture
 def prepare():
-    hook = Path(__file__).resolve().parents[1] / 'jobs/moskovsky-sosh1200/2233/hooks/prepare_map.py'
-    return run_path(str(hook))['prepare_map']
+    return run_path(str(HOOK))['prepare_map']
 
 
 @pytest.fixture
@@ -38,7 +42,8 @@ def test_replacement_keeps_dimensions(prepare, tmp_path, rgb):
     prepare(rgb, out, replacement_colors=16)
     with Image.open(out) as actual:
         assert actual.size == (2048, 2048)
-        assert 1 < len(actual.getcolors(16)) <= 16
+        colors = actual.getcolors(16)
+        assert colors is not None and 1 < len(colors) <= 16
         assert actual.convert('RGB').tobytes() != Image.open(rgb).tobytes()
     assert out.stat().st_size <= 3 * 1024 ** 2
 
@@ -58,7 +63,7 @@ def test_prepare_map_no_clobber(prepare, rgb, tmp_path):
     assert out.read_bytes() == result
 
 
-@pytest.mark.parametrize('kind', ['empty', 'truncated', 'small', 'rgba', 'nan', 'inf', 'bound', 'bytes', 'too-many-colors'])
+@pytest.mark.parametrize('kind', ['empty', 'truncated', 'missing-iend', 'small', 'rgba', 'nan', 'inf', 'bound', 'bytes', 'too-many-colors'])
 def test_reject_invalid_map(prepare, rgb, tmp_path, kind):
     src, out = tmp_path / 'bad.png', tmp_path / 'new.png'
     raw = rgb.read_bytes()
@@ -72,6 +77,9 @@ def test_reject_invalid_map(prepare, rgb, tmp_path, kind):
         raw = b''
     elif kind == 'truncated':
         raw = raw[:len(raw) // 2]
+    elif kind == 'missing-iend':
+        raw = raw[:-12]
+        kwargs = {'replacement_colors': 16}
     elif kind == 'bytes':
         kwargs = {'replacement_colors': 16, 'max_bytes': 1}
     elif kind in {'nan', 'inf', 'bound'}:
@@ -81,3 +89,48 @@ def test_reject_invalid_map(prepare, rgb, tmp_path, kind):
         prepare(src, out, **kwargs)
     assert not out.exists()
     assert src.read_bytes() == raw
+
+
+@pytest.mark.parametrize('race', ['destination', 'source'])
+def test_prepare_detects_race(prepare, rgb, tmp_path, monkeypatch, race):
+    out = tmp_path / 'new.png'
+    before = rgb.read_bytes()
+    original = Image.Image.quantize
+
+    def inject(image, *args, **kwargs):
+        result = original(image, *args, **kwargs)
+        if race == 'destination':
+            out.hardlink_to(rgb)
+        else:
+            rgb.write_bytes(b'external mutation')
+        return result
+
+    monkeypatch.setattr(Image.Image, 'quantize', inject)
+    with pytest.raises(FileExistsError if race == 'destination' else ValueError):
+        prepare(rgb, out, replacement_colors=16)
+    if race == 'destination':
+        assert out.read_bytes() == rgb.read_bytes() == before
+    else:
+        assert not out.exists() and rgb.read_bytes() == b'external mutation'
+
+
+def test_byte_threshold_is_inclusive(prepare, rgb, tmp_path):
+    a, b, c = (tmp_path / f'{stem}.png' for stem in ('a', 'b', 'c'))
+    count = prepare(rgb, a, replacement_colors=16)
+    with pytest.raises(ValueError, match='exceed'):
+        prepare(rgb, b, replacement_colors=16, max_bytes=count - 1)
+    assert not b.exists()
+    assert prepare(rgb, c, replacement_colors=16, max_bytes=count) == count
+    assert a.read_bytes() == c.read_bytes()
+
+
+def test_fresh_cli_refuses_default_loss_and_never_reuses_result(rgb, tmp_path):
+    out = tmp_path / 'new.png'
+    args = [sys.executable, str(HOOK), str(rgb), str(out)]
+    bad = subprocess.run(args, capture_output=True, timeout=30)
+    assert bad.returncode != 0 and not out.exists()
+    good = subprocess.run([*args, '--replacement-colors', '16'], capture_output=True, timeout=30)
+    assert good.returncode == 0 and int(good.stdout) == out.stat().st_size
+    frozen = out.read_bytes()
+    repeat = subprocess.run(args, capture_output=True, timeout=30)
+    assert repeat.returncode != 0 and out.read_bytes() == frozen
