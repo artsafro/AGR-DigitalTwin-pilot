@@ -196,6 +196,24 @@ def test_close_overlap_names_a_measurement_error(monkeypatch):
         assert "GEOSException" in result.offenders[0]
 
 
+def test_close_overlap_names_zero_normal_on_watched_part():
+    vertices = np.array([[0.0, 0, 0], [2.0, 0, 0], [1.0, 0, 0]])
+    valid = vertices.copy()
+    valid[2, 1] = 1.0
+    indices = np.array([[0, 1, 2]])
+    scene = {"broken": Mesh(vertices, indices), "valid": Mesh(valid, indices)}
+    assert no_close_overlap({"valid": scene["valid"]}).passed
+    assert no_close_overlap(scene, parts=["valid"]).passed
+    absolute = no_close_overlap(scene, parts=["broken"])
+    relative = check_operation(None, scene, ["broken"], Context(source=scene, resolution=8)).results[-1]
+    for result in (absolute, relative):
+        assert result.name == "no_close_overlap"
+        assert not result.passed and result.count == 1
+        assert result.offenders[0].startswith("broken#0: unmeasurable")
+        assert "normal" in result.offenders[0]
+    assert relative.baseline == 0
+
+
 # ---- the operation gate -----------------------------------------------------------------------------------------
 
 def test_good_embed_operation_passes_every_invariant():

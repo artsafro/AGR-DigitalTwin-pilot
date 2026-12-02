@@ -215,7 +215,11 @@ def run_checker(name, scene):
                 faces.extend({"object": m["name"], "index": i, "points": t.tolist()}
                              for i, t in enumerate(corners))
         hits = near_parallel_overlaps(faces, .005)
-        return checks.result(name, not hits, len(hits), 0, {"pairs": hits})
+        details = {"pairs": [hit for hit in hits if "face" not in hit]}
+        unmeasurable = [hit for hit in hits if "face" in hit]
+        if unmeasurable:
+            details["unmeasurable_faces"] = unmeasurable
+        return checks.result(name, not hits, len(hits), 0, details)
     if name == "uv_density_adapter":
         m = next(m for m in scene["meshes"] if m["name"] == "density")
         densities = edge_densities(m["vertices"], scene["uv"]["density"], scene["texture_size"])
