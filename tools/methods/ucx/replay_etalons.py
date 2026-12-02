@@ -91,11 +91,16 @@ def main(argv=None) -> int:
         for cid, path in paths.items():
             after[cid] = []
             for i in range(3):
+                if sha(path) != pins[cid]:
+                    raise ValueError(f"{cid} trial {i + 1}: digest changed before readback")
                 rb = readback(path, blender)
-                if rb.get("readback_ok") is not True or rb.get("source_sha256") != pins[cid] or sha(path) != pins[cid]:
+                if (rb.get("readback_ok") is not True or sha(path) != pins[cid]
+                        or ("source_sha256" in rb and rb["source_sha256"] != pins[cid])):
                     raise ValueError(f"{cid} trial {i + 1}: incomplete or stale readback: {rb.get('error')}")
                 blender_versions.add(str(rb.get("blender")))
-                row = ucx_check(rb, profile, etalon_id=cid, fbx_sha256=pins[cid])
+                # Structural readback does not emit a digest. Bind the exact file just observed,
+                # as in run_variant, rather than expecting the separate UV readback envelope.
+                row = ucx_check({**rb, "source_sha256": pins[cid]}, profile, etalon_id=cid, fbx_sha256=pins[cid])
                 if row["status"] not in ("pass", "fail", "open"):
                     raise ValueError(f"{cid}: unsupported benchmark status")
                 if cid in BAD_CONTROLS and (row["status"] != "fail" or row["checks"].get(BAD_CONTROLS[cid]) != "fail"):
