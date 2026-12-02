@@ -402,9 +402,15 @@ def main(argv=None) -> int:
         if built_from is not None:
             row["input"] = built_from
         if a.cls == "ucx-collisions" and a.variant_report is not None:
-            seat = json.loads(a.variant_report.read_text(encoding="utf-8")).get("seat_report")
-            if seat is not None:
-                row["builder_self_report"] = {"seat_report": seat}
+            report = json.loads(a.variant_report.read_text(encoding="utf-8"))
+            self_report = {}
+            seat = report.get("seat")
+            if a.variant == "section-boxes" and seat in ("wall", "none"):
+                self_report["seat"] = seat
+            if (seat_report := report.get("seat_report")) is not None:
+                self_report["seat_report"] = seat_report
+            if self_report:
+                row["builder_self_report"] = self_report
         if methods_only is not None:
             row["methods_only"] = methods_only
         row["measure_time_s"] = round(time.perf_counter() - t0, 3)

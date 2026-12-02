@@ -74,7 +74,7 @@ def _v(x, fmt="{}"):
     return "-" if x is None else fmt.format(x)
 
 
-def _row(r: dict) -> str:
+def _row(r: dict, cls: str) -> str:
     ucx = r.get("ucx") or {}
     fit = (r.get("class_metrics") or {}).get("ucx_fit") or {}
     x, tex, mat, rs = r.get("xview") or {}, r.get("texel") or {}, r.get("matid") or {}, r.get("render_score") or {}
@@ -90,6 +90,9 @@ def _row(r: dict) -> str:
     size = None if r.get("file_size_bytes") is None else round(r["file_size_bytes"] / 1024)
     out_share = fit.get("ucx_outside_share")
     variant = r["variant"]
+    if cls == "ucx-collisions" and variant == "section-boxes":
+        seat = (r.get("builder_self_report") or {}).get("seat")
+        variant += f" [seat: {seat if seat in ('wall', 'none') else 'not recorded'}]"
     if r.get("synthetic") is False:
         variant += " drawing"
     if r.get("methods_only") is not None:
@@ -121,8 +124,8 @@ def render(rows: list[dict], cls: str) -> str:
     for r in rows:
         if _synthetic_flag(r):
             synthetic.setdefault(r.get("synthetic_reason") or "no reason recorded", []).append(r["row"])
-        lines.append(_row(r) + (_win_cells(r) if windows else _ground_cells(r) if ground
-                                else _body_cells(r) if body else ""))
+        lines.append(_row(r, cls) + (_win_cells(r) if windows else _ground_cells(r) if ground
+                                     else _body_cells(r) if body else ""))
         ucx_reason = (r.get("ucx") or {}).get("reason")
         if isinstance(ucx_reason, str) and ucx_reason.startswith("not measured:"):
             reasons.setdefault(f"ucx: {ucx_reason}", []).append(r["row"])
@@ -159,9 +162,16 @@ def render(rows: list[dict], cls: str) -> str:
         lines += ["", "Methods-only rows (quality gate skipped by user decision, never a delivery):", ""]
         lines += [f"- {r['row']}: Ground gate skipped, failed gates: {', '.join(r['methods_only']['failed_gates']) or 'none'}"
                   for r in methods_only]
-    seats = [r["row"] for r in rows if (r.get("builder_self_report") or {}).get("seat_report") is not None]
+    seats = []
+    for r in rows:
+        report = r.get("builder_self_report") or {}
+        if report.get("seat_report") is not None or (
+            cls == "ucx-collisions" and r["variant"] == "section-boxes" and report.get("seat") in ("wall", "none")
+        ):
+            seats.append(r["row"])
     if seats:
-        lines += ["", f"`seat_report` is builder self-report, not R12/R13 acceptance ({', '.join(seats)})."]
+        lines += ["", "`seat` and `seat_report` are builder self-report, not R12/R13 acceptance or passage acceptance "
+                  f"({', '.join(seats)})."]
     if reasons:
         lines += ["", "Null metrics and why:", ""]
         lines += [f"- {k} ({', '.join(v)})" for k, v in sorted(reasons.items())]
