@@ -8,7 +8,28 @@ model points on accepted etalons BEFORE #2199 replaces the C1 placeholder by a m
 
 ## Russian summary
 
-(filled after the measurement, see "Result")
+**Гипотеза H245 опровергнута (3/3).** Если заменить заглушку C1 честной проверкой D134 (R12 0,3 м в пешеходной зоне,
+R13 1 м выше, как в `ucx_build.main_tolerance_report`), все четыре принятых эталона с коллизиями получают `fail`
+по D134 - и даже если не считать тонкие элементы ≤ 5 см (исключение R04: козырьки, ограждения, перила). Число
+не-`pass` эталонов: как есть [5,5,5], C1→D134 [5,5,5], C1→D134 без тонких [5,5,5]; медиана 5 во всех трёх вариантах.
+
+Где лежат точки модели дальше допуска (толстые, не R04):
+- **AC08 v010**: все 736 точек - **ниже низа коллизии** (UCX с z −0,04 м, модель до −2,05 м): подземная часть
+  НКУ без коллизии, до 2,0 м.
+- **KPP1 v005**: 2 038 из 2 043 толстых точек - **ниже отметки 0** (цоколь/фундамент от −1,2 до −0,1 м, 14×2,6 м,
+  9,6×7,2 м, 1,2×6,6 м), отступ 0,3-1,2 м при допуске R12 0,3 м.
+- **Mashi**: 326 толстых (+8 стекло): столб/объём 2,3×2,3×6,3 м у основания (до 0,99 м, пешеходная зона) и плиты
+  5,9×6,8×0,05 м на 11,5-12,5 м (балконы?) до 4,96 м от коллизии; 142 толстые точки ниже отметки 0.
+- **Skolkovo**: 90 % превышений - тонкие (крыша/свесы 1,6 см на 17,3 м до 1,17 м; максимум 9,70 м - тонкий
+  элемент); 143 толстые точки до 1,39 м.
+- **TOW02 v005**: коллизий нет - D134 не проверялся (`not_exercised`).
+
+Контроли: собранный `section-boxes` KPP1 - 0 точек сверх допуска (pass); Skolkovo без самого большого корпуса
+(3 007 м³) - толстых точек 143 → 12 312 (fail). Правило различает хорошее и плохое, но принятые эталоны Артёма
+оно бракует. **Вывод для #2199:** замена заглушки на «fail при D134 > допуска» сделает Skolkovo, KPP1 и AC08 из
+`open` в `fail`; сначала нужен ответ Артёма: (1) нужна ли коллизия под землёй / ниже отметки 0 (AC08, KPP1);
+(2) считаются ли балконные плиты Mashi и тонкие свесы Skolkovo допустимыми (R04/D441) или это недоделка эталона.
+Пост-фактум (не результат): если не считать точки ниже z = 0, AC08 проходит D134, остальные - нет (счёт был бы 4).
 
 ## Contract (frozen before any measurement)
 
@@ -76,4 +97,56 @@ the controls are unchanged.
 
 ## Result
 
-(filled after the measurement)
+Series at `976a3155fa35370e88967f4cdf4db5d0d221fe3c` (harness) on Blender 5.1.2: 3 runs x 7 cases, 355.7 s wall
+(budget 2 700 s, no stop), all seven input digests unchanged after. Receipt
+`docs/research/autoresearch-ucx-benchmark-r245/receipt.json` (Git blob LF SHA-256
+`f9b683e21b75cb547d40b17d4a02b84dd58e06bdc9df651d756d460b3b06e120`; original CRLF
+`b6d74d17c6e2a7c020d04144e07ac2e5dfeb2906593b8abd8d35c0a36a0ae895`). Evidence (receipt, 21 locate JSONs, log,
+post-hoc JSONs): `G:/Мой диск/AGR-evidence/245-ucx-d134-locate/`, `SHA256SUMS.txt` SHA-256
+`9aad262c50b37657e4216c7e9c3efec835c0ef8cc096ca7bdb7e1e85c842f2e6` (27 files).
+
+**ONE number** (5 etalons, not `pass`): `as_is` [5,5,5], `cf_C1_D134` [5,5,5], `cf_C1_D134_R04` [5,5,5]; median 5.
+Parity: `as_is` = R241 [5,5,5]; harness gating = `ucx_check` (assert held); locate outputs identical in 3/3 runs for
+every case (fixed seed, fresh readback).
+
+**H245: refuted 3/3** - `thick` over-points > 0 on all four exercised accepted etalons.
+
+| Case | Samples | Max m (ped / other) | Over | thin_R04 | glass | thick | thick below UCX bottom | thick below z = 0 (post-hoc) | cf_C1_D134 / _R04 |
+|---|---|---|---|---|---|---|---|---|---|
+| skolkovo | 300 000 | 1.215 / 9.699 | 1 428 | 1 285 | 0 | 143 (max 1.387) | 0 | 0 | fail / fail |
+| mashi | 300 000 | 0.985 / 5.430 | 1 089 | 755 | 8 | 326 (max 4.944) | 0 | 142 | fail / fail |
+| kpp1_v005 | 49 185 | 1.226 / 1.236 | 2 713 | 670 | 0 | 2 043 (max 1.226) | 0 | 2 038 | fail / fail |
+| ac08_v010 | 2 438 | 2.006 / - | 736 | 0 | 0 | 736 (max 2.006) | 736 | 736 | fail / fail |
+| tow02_v005 | not_exercised (0 hulls) | - | - | - | - | - | - | - | fail (`UCX present`) |
+| Kgood_kpp1_section_boxes | 49 185 | 0.222 / 0.596 | 0 | 0 | 0 | 0 | 0 | not measured | pass / pass |
+| Kbad_skolkovo_drop | 300 000 | 3.255 / 9.699 | 13 915 | 1 421 | 182 | 12 312 (max 3.276) | 0 | not measured | scorer not measured |
+
+Largest over-limit parts (vertex-welded islands, run 1; full list per run in the receipt):
+- AC08: one part 6.06 x 2.44 x 4.60 m, z -2.01..+2.59 m above the UCX bottom, all 736 over-points below the UCX
+  bottom (-0.04 m) - the buried part of the structure has no collision.
+- KPP1: parts 14.0 x 2.55 x 1.09, 9.6 x 7.15 x 1.06, 1.2 x 6.55 x 1.09, 1.2 x 4.25 x 0.97 m, all from the model
+  bottom (-1.2 m) up to ~-0.1 m: plinth / foundation below the zero level, 0.3-1.2 m outside the UCX (R12 zone).
+- Mashi: a 2.26 x 2.26 x 6.32 m part from the model bottom (144 thick, max 0.985 m, pedestrian zone); three
+  5.91 x 6.78 x 0.05 m slabs at 11.5-12.5 m above the UCX bottom up to 4.96 m out (mixed thin/thick at the 5 cm edge).
+- Skolkovo: the top parts are thin sheets (1.6 cm) at 17.3 m, 31.7 x 39.6 m and 19.1 x 23.7 m, up to 1.17 m out
+  (roof cover / eaves); the 9.70 m maximum is a thin element.
+
+Controls: positive trigger witness held (`thin_R04` fires on Skolkovo, Mashi, KPP1). Constructed-good KPP1
+`section-boxes` 0 over-points (direction as frozen). Known-bad Skolkovo minus `UCX_SM_BolshoyBulvar_64_Main_174`
+(3 006.9 m3): thick 143 -> 12 312, D134 fail (direction as frozen). Sensitivity (+normal thin hit not on -normal):
+Skolkovo 5, Kbad 29, others 0.
+
+Post-hoc, exploratory (not a result, not frozen): one extra locate run per etalon at
+`066424c83523776e23789e5944aa4a3300433518` added only `over_below_z0`; every other field equal to series run 1
+(parity True x4). Thick over-points below z = 0: Skolkovo 0, Mashi 142, KPP1 2 038, AC08 736. A below-zero exemption
+would leave AC08 D134 clean (would-be count 4); it needs Artem's decision and its own frozen round (H246).
+
+## Recommendation (OBSERVE)
+
+1. Do not merge a C1 replacement that fails on any model point over R12/R13 (#2199 next step): on the measured
+   inputs it turns Skolkovo, KPP1 and AC08 from `open` to `fail`; R04 thin exclusion alone does not change that.
+2. Questions for Artem before any D134 finding in V010: (a) are below-grade surfaces (under z = 0 / the UCX bottom:
+   AC08 buried part, KPP1 plinth) outside R12/R13? (b) is the pedestrian-zone anchor the model bottom (current
+   `main_tolerance_report`, -1.2 / -2.05 / -5.06 m) or the ground level? (c) are Mashi's 5 cm balcony slabs 5 m out
+   and the column at the base accepted as R04 / D441 or etalon defects?
+3. Until answered, a D134 finding should be `review` with the per-part list (this harness), never `pass`/`fail`.
