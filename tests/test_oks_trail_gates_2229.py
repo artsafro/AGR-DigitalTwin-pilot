@@ -143,6 +143,129 @@ def test_probe_generated_walls_every_unclosed_hole_listed():
         assert res["openings"] == n
 
 
+# ----------------------------------------------------------------------------- review r1 (PR #2236): non-convex
+# openings and a door notch merged into an open bottom loop must not pass silently
+
+S_GRID = 0.25
+
+
+def _grid_wall(holes, w=10.0, h=6.0, y=0.0):
+    """Facade y=const of S_GRID quads; cells inside any hole rect (x0, x1, z0, z1) removed."""
+    faces = []
+    for i in range(int(w / S_GRID)):
+        for k in range(int(h / S_GRID)):
+            cx, cz = (i + 0.5) * S_GRID, (k + 0.5) * S_GRID
+            if any(a < cx < b and c < cz < d for a, b, c, d in holes):
+                continue
+            x0, x1, z0, z1 = i * S_GRID, (i + 1) * S_GRID, k * S_GRID, (k + 1) * S_GRID
+            faces.append({"label": "WALL", "v": [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]]})
+    return faces
+
+
+def _back(y=10.0):
+    return [{"label": "WALL", "v": [[0, y, 0], [0, y, 6], [10, y, 6], [10, y, 0]]}]
+
+
+def _panes(holes, y=0.2):
+    return [{"label": "WINDOW", "v": [[a, y, c], [b, y, c], [b, y, d], [a, y, d]]} for a, b, c, d in holes]
+
+
+def _open_bottom_box(holes):
+    """Facade y=0 with HOLES + three walls and a roof, no base slab: the bottom edge is one open loop."""
+    return _grid_wall(holes) + [{"label": "WALL", "v": v} for v in (
+        [[10, 0, 0], [10, 10, 0], [10, 10, 6], [10, 0, 6]],
+        [[10, 10, 0], [0, 10, 0], [0, 10, 6], [10, 10, 6]],
+        [[0, 10, 0], [0, 0, 0], [0, 0, 6], [0, 10, 6]],
+        [[0, 0, 6], [10, 0, 6], [10, 10, 6], [0, 10, 6]])]
+
+
+NON_CONVEX = {
+    "L balcony door+window": [(2, 2.75, 0.5, 3.0), (2.75, 6, 2.25, 3.0)],
+    "L balcony v2": [(2, 3, 0.5, 3.0), (3, 8, 2.5, 3.0)],
+    "U around a pier": [(2, 2.5, 1, 4), (2.5, 6, 3.5, 4), (6, 6.5, 1, 4)],
+}
+
+
+@pytest.mark.parametrize("name", sorted(NON_CONVEX))
+def test_non_convex_through_hole_fails_and_is_listed(name):
+    res = g.closure_gate(_fp(_grid_wall(NON_CONVEX[name]) + _back()))
+    assert res["status"] == "fail" and len(res["through_holes"]) == 1, (name, res["status"], res["openings"])
+
+
+@pytest.mark.parametrize("name", sorted(NON_CONVEX))
+def test_non_convex_opening_closed_by_panes_passes(name):
+    holes = NON_CONVEX[name]
+    res = g.closure_gate(_fp(_grid_wall(holes) + _back() + _panes(holes)))
+    assert res["status"] == "pass" and res["openings"] == 1 and res["closed"] == 1, res
+
+
+@pytest.mark.parametrize("name", sorted(NON_CONVEX))
+def test_non_convex_opening_partly_closed_fails(name):
+    holes = NON_CONVEX[name]
+    res = g.closure_gate(_fp(_grid_wall(holes) + _back() + _panes(holes[:1])))
+    assert res["status"] == "fail" and len(res["through_holes"]) == 1, res
+
+
+def test_corner_touching_windows_both_listed():
+    holes = [(2, 3, 2, 3), (3, 4, 3, 4)]
+    res = g.closure_gate(_fp(_grid_wall(holes) + _back()))
+    assert res["status"] == "fail" and len(res["through_holes"]) == 2, res
+    assert sorted(h["centre"][0] for h in res["through_holes"]) == [2.5, 3.5]
+    one = g.closure_gate(_fp(_grid_wall(holes) + _back() + _panes(holes[:1])))
+    assert one["status"] == "fail" and [h["centre"][0] for h in one["through_holes"]] == [3.5], one
+    both = g.closure_gate(_fp(_grid_wall(holes) + _back() + _panes(holes)))
+    assert both["status"] == "pass" and both["openings"] == 2, both
+
+
+def test_door_notch_on_open_bottom_shell_fails_and_is_listed():
+    res = g.closure_gate(_fp(_open_bottom_box([(4, 5, 0, 2.25)])))
+    assert res["status"] == "fail", res
+    listed = res["through_holes"] + res.get("unclassified_loops", [])
+    assert any(3.9 < h["centre"][0] < 5.1 for h in listed), listed
+
+
+def test_door_notch_closed_by_a_door_leaf_passes():
+    door = [(4, 5, 0, 2.25)]
+    res = g.closure_gate(_fp(_open_bottom_box(door) + _panes(door)))
+    assert res["status"] == "pass" and res["openings"] == 1 and res["closed"] == 1, res
+
+
+def test_window_on_open_bottom_shell_fails():
+    res = g.closure_gate(_fp(_open_bottom_box([(4, 5, 1, 2.25)])))
+    assert res["status"] == "fail" and len(res["through_holes"]) == 1, res
+
+
+def test_non_planar_unclassifiable_loop_fails_closed():
+    """A twisted open loop that is neither a facade opening nor a planar horizontal edge is listed, fail."""
+    fp = _fp([{"label": "WALL", "v": [[0, 0, 0], [4, 0, 0], [4, 0, 3]]},
+              {"label": "WALL", "v": [[4, 0, 0], [4, 4, 1.5], [4, 0, 3]]},
+              {"label": "WALL", "v": [[4, 4, 1.5], [0, 4, 3], [4, 0, 3]]}])
+    res = g.closure_gate(fp)
+    assert res["status"] == "fail" and res["unclassified_loops"], res
+
+
+def test_probe_generated_non_convex_openings():
+    """Generated probe: random staircase/L/U unions of 2-3 rects per opening; open ones listed, closed pass."""
+    import random
+
+    rnd = random.Random(22362)
+    for trial in range(15):
+        x0 = rnd.choice([1.0, 1.5, 2.0])
+        rects, x = [], x0
+        for _ in range(rnd.randint(2, 3)):
+            w = rnd.choice([0.5, 0.75, 1.0])
+            z0 = rnd.choice([0.5, 1.0, 1.5])
+            rects.append((x, x + w, z0, z0 + rnd.choice([1.0, 1.5, 2.0])))
+            x += w
+        # adjacent rects must overlap in z to make one opening
+        if any(min(a[3], b[3]) - max(a[2], b[2]) < S_GRID for a, b in zip(rects, rects[1:])):
+            continue
+        open_res = g.closure_gate(_fp(_grid_wall(rects) + _back()))
+        assert open_res["status"] == "fail" and len(open_res["through_holes"]) == 1, (trial, rects)
+        shut = g.closure_gate(_fp(_grid_wall(rects) + _back() + _panes(rects)))
+        assert shut["status"] == "pass" and shut["openings"] == 1, (trial, rects, shut)
+
+
 # ----------------------------------------------------------------------------- ID scheme fixtures
 
 
