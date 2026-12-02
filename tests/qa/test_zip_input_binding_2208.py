@@ -12,8 +12,12 @@ import io
 import os
 import zipfile
 
+import pytest
+
 import validate_package as vp
 from test_validator import PROFILES, STEM, fbx, good_files
+from test_zip_member_escape_controls import HEX
+from twinqa.bundle import BundleError, read_bundle
 
 FBX_NAME = f"{STEM}.fbx"
 FBX_A = fbx()
@@ -128,7 +132,8 @@ def test_bundle_refusal_keeps_its_diagnostic_on_the_same_bytes(tmp_path, monkeyp
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
         z.writestr(FBX_NAME, FBX_A)
-        z.writestr(FBX_NAME, FBX_B)  # duplicate member name (zipfile warns, writes both)
+        with pytest.warns(UserWarning, match="Duplicate name"):
+            z.writestr(FBX_NAME, FBX_B)  # duplicate member name (zipfile warns, writes both)
     dup = buf.getvalue()
     target = tmp_path / f"{STEM}.zip"
     target.write_bytes(dup)
@@ -139,3 +144,77 @@ def test_bundle_refusal_keeps_its_diagnostic_on_the_same_bytes(tmp_path, monkeyp
     zip_rows = [f for s in report.stages for f in s.findings if f.name == "ZIP"]
     assert [(f.status, f.observed) for f in zip_rows] == [("fail", "Duplicate ZIP members")]
     assert opens == ["rb"]
+
+
+def _corpus() -> dict[str, bytes]:
+    """Valid and refused archives: every kind the ZIP branch distinguishes (no 4 GB limit witness: too large)."""
+    rev_a, _ = _revisions()
+    nul = _zip_bytes({"SM_Test_K_1.fbxQ../escape": FBX_A}).replace(b".fbxQ../", b".fbx\x00../")
+    raw = {
+        "valid": rev_a,
+        "empty": b"",
+        "truncated": rev_a[: len(rev_a) // 2],
+        "garbage": b"PK\x05\x06" + b"\xff" * 40,
+        "nul-name": nul,
+        "unsafe-path": _zip_bytes({"../SM_Test_K_1.fbx": FBX_A}),
+        "drive-path": _zip_bytes({"C:SM_Test_K_1.fbx": FBX_A}),
+        "bad-crc": rev_a.replace(FBX_A, FBX_A[:-1] + b"\x01", 1),
+    }
+    raw.update({name: bytes.fromhex(text) for name, text in HEX.items()})
+    raw["declared-over-limit"] = _declared_size(rev_a, 4 * 10**9 + 1)  # reader limit refusal
+    raw["declared-at-limit"] = _declared_size(rev_a, 4 * 10**9)  # limit passes, member read then refuses
+    return raw
+
+
+def _declared_size(archive: bytes, total: int) -> bytes:
+    """Rewrite the central-directory uncompressed sizes so they sum to `total` (no data is inflated)."""
+    out, at, first = bytearray(archive), 0, True
+    while (at := archive.find(b"PK\x01\x02", at)) >= 0:
+        out[at + 24:at + 28] = (total if first else 0).to_bytes(4, "little")
+        first, at = False, at + 4
+    return bytes(out)
+
+
+def _path_diagnostic(path):
+    """The pre-#2208 path-based diagnostic: preflight, then bundle reader, both opening the path."""
+    early = vp.zip_precheck(path)
+    if early is not None:
+        return early
+    try:
+        return sorted(read_bundle(path, 4 * 10**9))
+    except BundleError as exc:
+        return vp.bundle_code(exc), str(exc)
+
+
+@pytest.mark.parametrize("case", sorted(_corpus()))
+def test_probe_one_read_and_unchanged_diagnostics(tmp_path, monkeypatch, case):
+    """Probe: per corpus entry, exactly one open of the target, the report SHA is that of those bytes, the
+    archive is unchanged, and the V001 ZIP finding equals the path-based (pre-fix) preflight/reader verdict."""
+    data = _corpus()[case]
+    target = tmp_path / f"{STEM}.zip"
+    target.write_bytes(data)
+    expected = _path_diagnostic(target)
+    opens = _swap_on_reopen(monkeypatch, target, _revisions()[1])
+    report = vp.validate(target, "vpm", PROFILES)
+    monkeypatch.undo()
+    assert opens == ["rb"]
+    assert report.target_sha256 == hashlib.sha256(data).hexdigest()
+    assert target.read_bytes() == data
+    zip_rows = [f for s in report.stages for f in s.findings if f.name == "ZIP"]
+    if isinstance(expected, list):  # readable: no ZIP refusal, the members were checked
+        assert zip_rows == [], case
+    else:
+        assert len(zip_rows) == 1 and zip_rows[0].status == "fail", case
+        assert zip_rows[0].data["code"] == expected[0]
+        assert expected[1] in zip_rows[0].observed
+
+
+def test_single_fbx_branch_unchanged(tmp_path, monkeypatch):
+    target = tmp_path / f"{STEM}.fbx"
+    target.write_bytes(FBX_A)
+    seen = _scene_double(monkeypatch)
+    opens = _swap_on_reopen(monkeypatch, target, FBX_B)
+    report = vp.validate(target, "vpm", PROFILES, scene=True)
+    monkeypatch.undo()
+    assert opens == ["rb"] and seen == {FBX_NAME: FBX_A}
+    assert report.target_sha256 == hashlib.sha256(FBX_A).hexdigest()
