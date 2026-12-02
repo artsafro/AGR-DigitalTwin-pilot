@@ -132,7 +132,9 @@ def test_replay_refuses_stale_and_mutating_inputs_and_racing_writer(tmp_path, mo
 
     def readback(path, _):
         rb, _ = scene()
-        rb["source_sha256"] = "stale" if fault == "stale" else replay.sha(path)
+        rb.pop("source_sha256")  # structural Blender readback has no digest field
+        if fault == "stale":
+            rb["source_sha256"] = "stale"
         if fault == "mutated":
             path.write_bytes(b"changed while readback was running")
         if fault == "writer" and not out.exists():
