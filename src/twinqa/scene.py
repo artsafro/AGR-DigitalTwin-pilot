@@ -448,7 +448,7 @@ def _ucx_pair_findings(ucx: list[dict], src: str) -> list[Finding]:
     if overlaps:
         inter = _f("fail", "UCX intersections",
                    f"{src}: {len(overlaps)} overlapping pair(s): {overlaps[:5]}; unresolved pairs: {n_unresolved}",
-                   inter_expected, [36], src)
+                   inter_expected, [36], src, data={"overlap_pairs": [[a, b] for a, b, _ in overlaps]})
     elif n_unresolved:
         inter = _f("not_run", "UCX intersections", f"{src}: {n_unresolved} unresolved pair(s)",
                    inter_expected, [36], src)
@@ -2032,8 +2032,13 @@ def scene_findings(rb: dict, kind: str, role: str, profile: dict, flora_schedule
                 out["V010"].append(warning)
             if role == "ground":
                 out["V010"].extend(_ucx_maf_flora_finding(ucx, meshes, src))
-            out["V010"].append(_f("not_run", "UCX coverage and offsets", "coverage of the model, offsets",
-                                  "reg p.34-37", [34, 37], src))
+            # The FBX alone is not a target/clearance overlay. Keep coverage unmeasured in the
+            # delivery report; the UCX benchmark separately scores the automated subset.
+            missing = ("V016 needs the approved Ground surface and a target/clearance overlay" if role == "ground"
+                       else "V016 needs facade grade and a target/clearance overlay")
+            out["V010"].append(_f("not_run", "UCX coverage and offsets", missing,
+                                  "approved collision overlay and clearance review (V016)", [36, 37], src,
+                                  data={"manual_stage": "V016"}))
         # V008: one UV channel, no mirrored islands, glass only in 1001 (reg p.31-32, 39)
         multi = [m["name"] for m in meshes if m not in ucx and m["uv_channels"] != 1]
         mirrored = {m["name"]: m["mirrored_uv_triangles"] for m in meshes if m["mirrored_uv_triangles"]}
