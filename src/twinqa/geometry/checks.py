@@ -404,7 +404,9 @@ def check_mesh(model: Soup, tol: dict, ranges: dict, slabs=None, plate=None, str
     faces = [{"object": "model", "index": i, "points": c.tolist()} for i, c in enumerate(corners)]   # decor left out
     # an overlap is a crossing deeper than the weld (user 2026-10-14 [D148]): two faces within weld_m are one weld; an
     # inset 5 mm off a face (plate_gap_m) is no overlap
-    overlaps = near_parallel_overlaps(faces, tol["weld_m"])
+    overlaps, unmeasurable = [], []
+    for pair in near_parallel_overlaps(faces, tol["weld_m"]):
+        (unmeasurable if "measurement_error" in pair else overlaps).append(pair)
     if model.polygon_sizes is None:
         ngons, ngon_measured = None, False
     else:
@@ -416,8 +418,10 @@ def check_mesh(model: Soup, tol: dict, ranges: dict, slabs=None, plate=None, str
                "open_parts_allowed": len(open_ok), "ngons": ngons, "collision_meshes_left_out": model.collisions,
                "triangles_in_polygons": None if model.polygon_sizes is None else int((model.polygon_sizes == 3).sum()),
                "overlap_pairs": len(overlaps), "overlaps": overlaps[:20], "decor_triangles_left_out": left_out}
+    if unmeasurable:
+        details.update(unmeasurable_overlap_pairs=len(unmeasurable), unmeasurable_overlaps=unmeasurable[:20])
     ok = (non_manifold <= tol["non_manifold_edges_max"] and not fan_v and not bad_loops and not not_inset
-          and not plate_off
+          and not plate_off and not unmeasurable
           and len(overlaps) <= tol["overlap_pairs_max"] and (ngons or 0) <= tol["ngons_max"])
     if not ngon_measured and ok:
         return result("mesh", False, None, None, {**details, "why": "dump has no polygon_sizes matching its triangles"},
