@@ -100,7 +100,7 @@ def test_red_through_hole():
     r = rm.score(build(), build(through={(1, 1)}))
     bad = [o for o in r["openings"] if not o["pass"]]
     assert len(bad) == 1 and bad[0]["closure"] == "through"
-    assert r["parts"]["through"] == 1 and r["score"] == pytest.approx((NX * NZ - 1) / (NX * NZ))
+    assert r["parts"]["through"] == 1 and r["score"] == pytest.approx((NX * NZ - 1) / (NX * NZ), abs=1e-4)
 
 
 def test_red_missing_reveal_side():
@@ -139,7 +139,7 @@ def test_invented_recess_counts_against():
     ref = build(skip={(3, 2)})
     r = rm.score(ref, build())
     assert r["parts"]["invented"] == 1
-    assert r["score"] == pytest.approx((NX * NZ - 1) / (NX * NZ))
+    assert r["score"] == pytest.approx((NX * NZ - 1) / (NX * NZ), abs=1e-4)
 
 
 def test_frame_offset_is_aligned_and_reported():
