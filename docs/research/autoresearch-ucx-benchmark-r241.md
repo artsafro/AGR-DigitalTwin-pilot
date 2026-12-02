@@ -29,6 +29,8 @@ A case still not `pass` in `cf_C1` gets its next reason class from its remaining
 - Known-bad K1: copy of AC08 v010 with one face of its UCX deleted in Blender (open hull) - expected `fail`
   in BOTH `as_is` and `cf_C1` (`UCX shape`), i.e. removing the placeholder must not hide a real defect.
 - Known-bad K2: TOW02 `section-boxes` build from #2188 (UCX triangle budget 11544 > 3534) - expected `fail` in both.
+- Parity K0: the same AC08 copy re-exported by the K1 script WITHOUT deleting a face - expected equal to case 4, so a
+  K1 `fail` is attributable to the deleted face, not to the Blender re-export.
 - Positive trigger witness: the placeholder fires on every input with UCX (count recorded per run).
 
 **Inputs (SHA-256).**
@@ -40,12 +42,13 @@ A case still not `pass` in `cf_C1` gets its next reason class from its remaining
 | 3 | KPP1 (package-vpm-v007) | `C:/x/t_46c46a77/in/SM_Kpp_1.fbx` | `5b0869a1f989fe9cfc98fb8c89c874f097b42fb7bd3571138a73700941bf6238` |
 | 4 | AC08 v010 (benchmark pin) | `G:/Мой диск/AGR-evidence/1016-ac08-ucx/readback/v010/SM_Nku_1.fbx` | `ca4715a446db660d2c82766d4be8547fac954c4fab1363ef171bde4b99a4277b` |
 | 5 | TOW02 export-v005 (benchmark pin) | `C:/Users/artsafro/.AGR-DigitalTwin_pilot/jobs/vyatskaya-tow02/outputs/export-v005/SM_Vyatskaya_Vl_47_49_013_Main.fbx` | `ff8994dc4b7c05560eedd2b5af0827c03a919ba513b71ef8f60d2788fe28080a` |
-| K2 | TOW02 section-boxes (#2188 native run) | `.worktrees/t_5c83c0d0/tmp/2187-native-v1/tow02/section-boxes/SM_Vyatskaya_Vl_47_49_013_Main.fbx` | recorded by run.py |
+| 3b | KPP1 v005 (benchmark pin, #2188 provisioned copy) | `.worktrees/t_5c83c0d0/tmp/2187-native-v1/inputs/kpp1/SM_Kpp_1.fbx` | `20f64ed4d5dc5d34ac2a146a8c3bf860747b29b347b567539bbab5cb4f308398` |
+| K2 | TOW02 section-boxes (#2188 native run) | `.worktrees/t_5c83c0d0/tmp/2187-native-v1/out/tow02/section-boxes/SM_Vyatskaya_Vl_47_49_013.fbx` | `08c51a3b31110a5aab68f7f0232461ae126fc4c769c7b3bae3022f4dc8cd01f7` |
 
-KPP1 benchmark pin is v005 (`20f64ed4…`); its local copy is absent on this PC, so v007 (the later package) is used
-and named. TOW02 delivered 0 UCX (benchmarks.json facts): it is not a UCX etalon; its expected class is `no UCX`.
+KPP1: both the benchmark pin v005 (3b) and package-vpm-v007 (3) are measured; the ONE number counts the four UCX
+etalons 1, 2, 3b, 4 plus TOW02 (5); case 3 is reported beside it. TOW02 delivered 0 UCX (benchmarks.json facts): it is not a UCX etalon; its expected class is `no UCX`.
 
-**Keep / stop.** Keep = C1 attributed on >= 3 of the 4 UCX etalons in 3/3 runs AND K1, K2 stay `fail` under `cf_C1`.
+**Keep / stop.** Keep = C1 attributed on >= 3 of the 4 UCX etalons (1, 2, 3b, 4) in 3/3 runs AND K1, K2 stay `fail` under `cf_C1`.
 Refuted = some etalon is `open` for another reason with C1 removed, or a known-bad turns non-fail. Stop: one round,
 <= 2 h wall; a budget overrun = `inconclusive` with the replay command.
 
