@@ -361,3 +361,7 @@ The referenced KPP1 and 4bk course-grid inputs, current TEC26 evidence, and the 
 ### Search slot for red main b03752e2: rejected hyp-638
 
 - `docs/experiments/hyp-638.md` — Closed #638 REJECTED hypothesis with no live reader; its pinned inputs live on in `experiments/hyp-663/run_hyp663.py`, and the file stays in Git.
+
+### Search slot for #2193 (net zero): closed AC08 kernel-ops report
+
+- `docs/research/ac08-kernel-ops-752.md` — Closed #752 technical-QA report (no delivery verdict) whose only follow-up reader, `docs/experiments/hyp-766.md`, is already archived; its job evidence under `jobs/TEC26-OKS/AC08/kernel-ops-v001/`, Drive hashes and doc-ownership row stay, and the file stays in Git.
