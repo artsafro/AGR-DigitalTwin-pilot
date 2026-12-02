@@ -172,7 +172,7 @@ stair collision and fills parapet wells: script existence is not blanket complia
 V010 checks UCX presence per non-lighting VPM FBX, material slots, triangle budget, mutual intersections and
 closed convex shape. The coverage/offset finding names the missing V016 overlay evidence; a benchmark pass on
 the automated subset is not a V016 pass. The recorded Mashi delivery exception [D446] applies only to the
-benchmark, on its exact FBX digest and eight measured R09 pairs; V010 still reports the failure. The Codex reference cases above are unscored held-out keys.
+benchmark, on its exact FBX digest and eight measured R09 pairs; V010 still reports the failure. The Codex reference cases above are unscored held-out keys. TOW02 export-v005 is not a UCX etalon; it stays a missing-UCX negative example [D451].
 
 ## Ground UCX case: Vatutino Ground v015
 

@@ -124,7 +124,7 @@ MAF-13/14 embedded PNG pixel extraction and full semantics;
 MAF-11 VPM word capitalization (reg p.33 §10.2); MAF-16 UV quality beyond its implemented subset; MAF-19 NPM plan-angle comparison;
 MAF-23 NPM georeferencing, project-zero, survey alignment and 10 cm sinking/bottom deletion [D095];
 MAF-04 the specification-size source (`agr validate` does not supply `maf_sizes`; compared only
-when supplied explicitly);
+when supplied explicitly; parts with no schedule row, e.g. Moskovsky fence positions 35/39, stay `not_run: no source`, never sized from names [D449]);
 MAF-20 open/visible holes, overlap/spacing and below-Ground classification [D096], VPM `_Ground` meshes (MAF merged into Ground are not separated) and the per-MAF dimension check inside one merged GroundEl mesh.
 No complete MAF L2 is claimed.
 The [Maf Tools review](../../agr/inventory/ZAVOD_AND_MAX_PLUGINS_REVIEW.md#2-andrew-maf-tools-matidudim-плотность-и-упаковка--max-31)

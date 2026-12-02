@@ -78,7 +78,7 @@ Accepted: `G:/Мой диск/AGR-evidence/1979-moskovsky-sosh1200/outputs/maf-n
 
 ## Ground v001 review (2026-11-26): not accepted
 
-- Building footprint: no hole; capped, cover ID 2 (paving) — user deviation from D251 for this job.
+- Building footprint: no hole; capped, cover ID 2 (paving) — user deviation from D251 for this job. New packages: hole per reg p.28-29 [D448] (2026-12-02).
 - One lawn cover: flower beds, shrub beds, hedge, rolled lawn = lawn (plants are placed on top).
 - Rubber: split by colour and drawings from `_ резинаV1_1.dwg` (bbf22dce…), sent by the architects 2026-11-26.
 - Stadium part inside ГПЗУ: covers + markings.

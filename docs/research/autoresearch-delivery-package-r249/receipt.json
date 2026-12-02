@@ -1,0 +1,1902 @@
+{
+ "head": "fde4b8ee9dde0e516721822f5e708ddadc2ac3f7",
+ "zip_sha256": "ca5b21281d4bdec791695c9d28fd4813dff71793de600b5545aa1f92cdcff14d",
+ "blend_sha256": "e8b9219579565a0dd1fb9157d0bb743bbc5899bb1deb89afbd54147d6064c816",
+ "limit_bytes": 3145728,
+ "candidates": {
+  "T_MoskovskySosh1200_Ground_d_3.png": {
+   "bytes": 4297753,
+   "sha256": "8dbd76632f11d6e98864613da4670d032fa53653407759c8882e4a6c0fb32393",
+   "colours": 36650,
+   "A": {
+    "bytes": 1000804,
+    "side": 1024,
+    "fits": true,
+    "lossy": true
+   }
+  },
+  "T_MoskovskySosh1200_Ground_d_4.png": {
+   "bytes": 5188568,
+   "sha256": "a3f6e4f5f0428df218fe5b0cf3b339a73aa6aface21b5f81e16a395f89b45adc",
+   "colours": 189,
+   "L": {
+    "bytes": 2620466,
+    "pixel_identical": true,
+    "fits": true
+   }
+  },
+  "T_MoskovskySosh1200_Ground_d_5.png": {
+   "bytes": 5141603,
+   "sha256": "c467218007ad87286cadeb18a55dbd23b6bcb8944db2e7d447373df035595778",
+   "colours": 130,
+   "L": {
+    "bytes": 2603561,
+    "pixel_identical": true,
+    "fits": true
+   }
+  },
+  "T_MoskovskySosh1200_Ground_d_6.png": {
+   "bytes": 5144227,
+   "sha256": "d741e6620789805764e5d856fe91795f9ecc60894061201c8f85967465e03c74",
+   "colours": 130,
+   "L": {
+    "bytes": 2603561,
+    "pixel_identical": true,
+    "fits": true
+   }
+  },
+  "T_MoskovskySosh1200_Ground_d_7.png": {
+   "bytes": 5143432,
+   "sha256": "89262e3828ca96d55e6bbea30c974967436a84fd663967350702ed8f7ca88da9",
+   "colours": 130,
+   "L": {
+    "bytes": 2603561,
+    "pixel_identical": true,
+    "fits": true
+   }
+  },
+  "T_MoskovskySosh1200_Ground_d_8.png": {
+   "bytes": 7159501,
+   "sha256": "01cc57c80df9ea12ef1e57e6f87fe4f407398556bff23b0dc0ead4190bc5eb8a",
+   "colours": 270,
+   "A": {
+    "bytes": 1594707,
+    "side": 1024,
+    "fits": true,
+    "lossy": true
+   }
+  },
+  "T_MoskovskySosh1200_Ground_d_9.png": {
+   "bytes": 5465598,
+   "sha256": "35b2996d18f254724f432ab6451a95bda8e4b6038f275038bd9893b91122e538",
+   "colours": 143,
+   "L": {
+    "bytes": 2694756,
+    "pixel_identical": true,
+    "fits": true
+   }
+  },
+  "K_injected": {
+   "image": "T_MoskovskySosh1200_Ground_d_4.png",
+   "bytes": 12598417
+  }
+ },
+ "arms": {
+  "P": {
+   "arm": "P",
+   "blender": "5.1.2",
+   "before": {
+    "SM_MoskovskySosh1200_Flora": {
+     "verts": 81026,
+     "polys": 32951,
+     "co_sha256": "ea9ed93d2cb620c217edb61752ccfa3a55715526fa42e7c834c1e23467f3cd49"
+    },
+    "SM_MoskovskySosh1200_Ground": {
+     "verts": 5950,
+     "polys": 11736,
+     "co_sha256": "350bdc5a81ee0328e6e800e01e1cac2b8115d695b01609aa085c2009573192f7"
+    },
+    "SM_MoskovskySosh1200_GroundEl": {
+     "verts": 37795,
+     "polys": 47344,
+     "co_sha256": "34dcec5c4bd6aff21c562f3b2e8fc62a52196949e5865955ee05466789e4cd7f"
+    },
+    "SM_MoskovskySosh1200_GroundElGlass": {
+     "verts": 8,
+     "polys": 12,
+     "co_sha256": "ce97b775fef71e39af86e37734b372a7333aa073097b15ddffd658ca0f99c37d"
+    }
+   },
+   "images_before": {
+    "T_MAF_Atlas_v008_GroundEl_d_512.png": {
+     "bytes": 341243,
+     "sha256": "b00a99c784360f908a312bc1625634c883a0b1122b450593c4d50f64023fb2c5",
+     "packed": true
+    },
+    "T_MoskovskySosh1200_Flora_d_1.png": {
+     "bytes": 3128692,
+     "sha256": "52b295ac51ace66ace9df000f8ba28b5c7278d0ed22508ead3503ce91e11f365",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Flora_d_1.png_src": {
+     "bytes": 3128692,
+     "sha256": "52b295ac51ace66ace9df000f8ba28b5c7278d0ed22508ead3503ce91e11f365",
+     "packed": true
+    },
+    "T_MoskovskySosh1200_Flora_o_1.png": {
+     "bytes": 63684,
+     "sha256": "6119a05d3e7175ea40affef0af5bcca377b72e7232c0d7ac3ea85873d5409c6e",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Flora_o_1.png_src": {
+     "bytes": 63684,
+     "sha256": "6119a05d3e7175ea40affef0af5bcca377b72e7232c0d7ac3ea85873d5409c6e",
+     "packed": true
+    },
+    "T_MoskovskySosh1200_Ground_d_1.png": {
+     "bytes": 2470734,
+     "sha256": "4c2e14e2dd3ed7771a390b739f8c0f4ba57254d89e10c1f6d3bcbfbdc09d3dfa",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_10.png": {
+     "bytes": 16915,
+     "sha256": "d6db53370271380a5cbd84c546e0f0774ce3d9a3cd66e089352ba7219a3c3b27",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_2.png": {
+     "bytes": 2698784,
+     "sha256": "266127aa0c0a5ed2d4c91a0ff5874b7688e907ef6e22225cc1757f7f059c6944",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_3.png": {
+     "bytes": 4297753,
+     "sha256": "8dbd76632f11d6e98864613da4670d032fa53653407759c8882e4a6c0fb32393",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_4.png": {
+     "bytes": 5188568,
+     "sha256": "a3f6e4f5f0428df218fe5b0cf3b339a73aa6aface21b5f81e16a395f89b45adc",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_5.png": {
+     "bytes": 5141603,
+     "sha256": "c467218007ad87286cadeb18a55dbd23b6bcb8944db2e7d447373df035595778",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_6.png": {
+     "bytes": 5144227,
+     "sha256": "d741e6620789805764e5d856fe91795f9ecc60894061201c8f85967465e03c74",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_7.png": {
+     "bytes": 5143432,
+     "sha256": "89262e3828ca96d55e6bbea30c974967436a84fd663967350702ed8f7ca88da9",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_8.png": {
+     "bytes": 7159501,
+     "sha256": "01cc57c80df9ea12ef1e57e6f87fe4f407398556bff23b0dc0ead4190bc5eb8a",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_9.png": {
+     "bytes": 5465598,
+     "sha256": "35b2996d18f254724f432ab6451a95bda8e4b6038f275038bd9893b91122e538",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID01_Asphalt.1001.png": {
+     "bytes": 2470734,
+     "sha256": "4c2e14e2dd3ed7771a390b739f8c0f4ba57254d89e10c1f6d3bcbfbdc09d3dfa",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID02_Paving.1002.png": {
+     "bytes": 2698784,
+     "sha256": "266127aa0c0a5ed2d4c91a0ff5874b7688e907ef6e22225cc1757f7f059c6944",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID05_Lawn.1003.png": {
+     "bytes": 4297753,
+     "sha256": "8dbd76632f11d6e98864613da4670d032fa53653407759c8882e4a6c0fb32393",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID13_Rubber_RAL3018.1004.png": {
+     "bytes": 5188568,
+     "sha256": "a3f6e4f5f0428df218fe5b0cf3b339a73aa6aface21b5f81e16a395f89b45adc",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID14_Rubber_RAL820_2.1005.png": {
+     "bytes": 5141603,
+     "sha256": "c467218007ad87286cadeb18a55dbd23b6bcb8944db2e7d447373df035595778",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID15_Rubber_RAL820_3.1006.png": {
+     "bytes": 5144227,
+     "sha256": "d741e6620789805764e5d856fe91795f9ecc60894061201c8f85967465e03c74",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID16_Rubber_RAL820_5.1007.png": {
+     "bytes": 5143432,
+     "sha256": "89262e3828ca96d55e6bbea30c974967436a84fd663967350702ed8f7ca88da9",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID17_Rubber_RAL860_1.1008.png": {
+     "bytes": 7159501,
+     "sha256": "01cc57c80df9ea12ef1e57e6f87fe4f407398556bff23b0dc0ead4190bc5eb8a",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID18_CompactedSoil.1009.png": {
+     "bytes": 5465598,
+     "sha256": "35b2996d18f254724f432ab6451a95bda8e4b6038f275038bd9893b91122e538",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_GroundEl_d_1.png": {
+     "bytes": 341243,
+     "sha256": "b00a99c784360f908a312bc1625634c883a0b1122b450593c4d50f64023fb2c5",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_GroundMarkings_Diffuse_Marking_White.1010.png": {
+     "bytes": 16915,
+     "sha256": "d6db53370271380a5cbd84c546e0f0774ce3d9a3cd66e089352ba7219a3c3b27",
+     "packed": false
+    }
+   },
+   "swapped": {},
+   "look": [
+    "C:\\x\\ev_t_25d43f06\\r249\\arms\\P\\look_P_0.png",
+    "C:\\x\\ev_t_25d43f06\\r249\\arms\\P\\look_P_1.png",
+    "C:\\x\\ev_t_25d43f06\\r249\\arms\\P\\look_P_2.png",
+    "C:\\x\\ev_t_25d43f06\\r249\\arms\\P\\look_P_3.png",
+    "C:\\x\\ev_t_25d43f06\\r249\\arms\\P\\look_P_4.png"
+   ],
+   "images_after": {
+    "T_MAF_Atlas_v008_GroundEl_d_512.png": {
+     "bytes": 341243,
+     "sha256": "b00a99c784360f908a312bc1625634c883a0b1122b450593c4d50f64023fb2c5",
+     "packed": true
+    },
+    "T_MoskovskySosh1200_Flora_d_1.png": {
+     "bytes": 3128692,
+     "sha256": "52b295ac51ace66ace9df000f8ba28b5c7278d0ed22508ead3503ce91e11f365",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Flora_d_1.png_src": {
+     "bytes": 3128692,
+     "sha256": "52b295ac51ace66ace9df000f8ba28b5c7278d0ed22508ead3503ce91e11f365",
+     "packed": true
+    },
+    "T_MoskovskySosh1200_Flora_o_1.png": {
+     "bytes": 63684,
+     "sha256": "6119a05d3e7175ea40affef0af5bcca377b72e7232c0d7ac3ea85873d5409c6e",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Flora_o_1.png_src": {
+     "bytes": 63684,
+     "sha256": "6119a05d3e7175ea40affef0af5bcca377b72e7232c0d7ac3ea85873d5409c6e",
+     "packed": true
+    },
+    "T_MoskovskySosh1200_Ground_d_1.png": {
+     "bytes": 2470734,
+     "sha256": "4c2e14e2dd3ed7771a390b739f8c0f4ba57254d89e10c1f6d3bcbfbdc09d3dfa",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_10.png": {
+     "bytes": 16915,
+     "sha256": "d6db53370271380a5cbd84c546e0f0774ce3d9a3cd66e089352ba7219a3c3b27",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_2.png": {
+     "bytes": 2698784,
+     "sha256": "266127aa0c0a5ed2d4c91a0ff5874b7688e907ef6e22225cc1757f7f059c6944",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_3.png": {
+     "bytes": 4297753,
+     "sha256": "8dbd76632f11d6e98864613da4670d032fa53653407759c8882e4a6c0fb32393",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_4.png": {
+     "bytes": 5188568,
+     "sha256": "a3f6e4f5f0428df218fe5b0cf3b339a73aa6aface21b5f81e16a395f89b45adc",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_5.png": {
+     "bytes": 5141603,
+     "sha256": "c467218007ad87286cadeb18a55dbd23b6bcb8944db2e7d447373df035595778",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_6.png": {
+     "bytes": 5144227,
+     "sha256": "d741e6620789805764e5d856fe91795f9ecc60894061201c8f85967465e03c74",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_7.png": {
+     "bytes": 5143432,
+     "sha256": "89262e3828ca96d55e6bbea30c974967436a84fd663967350702ed8f7ca88da9",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_8.png": {
+     "bytes": 7159501,
+     "sha256": "01cc57c80df9ea12ef1e57e6f87fe4f407398556bff23b0dc0ead4190bc5eb8a",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_9.png": {
+     "bytes": 5465598,
+     "sha256": "35b2996d18f254724f432ab6451a95bda8e4b6038f275038bd9893b91122e538",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID01_Asphalt.1001.png": {
+     "bytes": 2470734,
+     "sha256": "4c2e14e2dd3ed7771a390b739f8c0f4ba57254d89e10c1f6d3bcbfbdc09d3dfa",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID02_Paving.1002.png": {
+     "bytes": 2698784,
+     "sha256": "266127aa0c0a5ed2d4c91a0ff5874b7688e907ef6e22225cc1757f7f059c6944",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID05_Lawn.1003.png": {
+     "bytes": 4297753,
+     "sha256": "8dbd76632f11d6e98864613da4670d032fa53653407759c8882e4a6c0fb32393",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID13_Rubber_RAL3018.1004.png": {
+     "bytes": 5188568,
+     "sha256": "a3f6e4f5f0428df218fe5b0cf3b339a73aa6aface21b5f81e16a395f89b45adc",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID14_Rubber_RAL820_2.1005.png": {
+     "bytes": 5141603,
+     "sha256": "c467218007ad87286cadeb18a55dbd23b6bcb8944db2e7d447373df035595778",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID15_Rubber_RAL820_3.1006.png": {
+     "bytes": 5144227,
+     "sha256": "d741e6620789805764e5d856fe91795f9ecc60894061201c8f85967465e03c74",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID16_Rubber_RAL820_5.1007.png": {
+     "bytes": 5143432,
+     "sha256": "89262e3828ca96d55e6bbea30c974967436a84fd663967350702ed8f7ca88da9",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID17_Rubber_RAL860_1.1008.png": {
+     "bytes": 7159501,
+     "sha256": "01cc57c80df9ea12ef1e57e6f87fe4f407398556bff23b0dc0ead4190bc5eb8a",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID18_CompactedSoil.1009.png": {
+     "bytes": 5465598,
+     "sha256": "35b2996d18f254724f432ab6451a95bda8e4b6038f275038bd9893b91122e538",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_GroundEl_d_1.png": {
+     "bytes": 341243,
+     "sha256": "b00a99c784360f908a312bc1625634c883a0b1122b450593c4d50f64023fb2c5",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_GroundMarkings_Diffuse_Marking_White.1010.png": {
+     "bytes": 16915,
+     "sha256": "d6db53370271380a5cbd84c546e0f0774ce3d9a3cd66e089352ba7219a3c3b27",
+     "packed": false
+    }
+   },
+   "after": {
+    "SM_MoskovskySosh1200_Flora": {
+     "verts": 81026,
+     "polys": 32951,
+     "co_sha256": "ea9ed93d2cb620c217edb61752ccfa3a55715526fa42e7c834c1e23467f3cd49"
+    },
+    "SM_MoskovskySosh1200_Ground": {
+     "verts": 5950,
+     "polys": 11736,
+     "co_sha256": "350bdc5a81ee0328e6e800e01e1cac2b8115d695b01609aa085c2009573192f7"
+    },
+    "SM_MoskovskySosh1200_GroundEl": {
+     "verts": 37795,
+     "polys": 47344,
+     "co_sha256": "34dcec5c4bd6aff21c562f3b2e8fc62a52196949e5865955ee05466789e4cd7f"
+    },
+    "SM_MoskovskySosh1200_GroundElGlass": {
+     "verts": 8,
+     "polys": 12,
+     "co_sha256": "ce97b775fef71e39af86e37734b372a7333aa073097b15ddffd658ca0f99c37d"
+    }
+   },
+   "geometry_unchanged": true,
+   "fbx_sha256": "99f922b72b212ea14e2d80dbd6832bffbc2aa03e211e9f6da1526d2d30faadd5",
+   "build_s": 15.9,
+   "zip_sha256": "4949b68d62fa975f0e1c39d7496cbcc4ffb744416198dd88b3a8a46266f394b5"
+  },
+  "L": {
+   "arm": "L",
+   "blender": "5.1.2",
+   "before": {
+    "SM_MoskovskySosh1200_Flora": {
+     "verts": 81026,
+     "polys": 32951,
+     "co_sha256": "ea9ed93d2cb620c217edb61752ccfa3a55715526fa42e7c834c1e23467f3cd49"
+    },
+    "SM_MoskovskySosh1200_Ground": {
+     "verts": 5950,
+     "polys": 11736,
+     "co_sha256": "350bdc5a81ee0328e6e800e01e1cac2b8115d695b01609aa085c2009573192f7"
+    },
+    "SM_MoskovskySosh1200_GroundEl": {
+     "verts": 37795,
+     "polys": 47344,
+     "co_sha256": "34dcec5c4bd6aff21c562f3b2e8fc62a52196949e5865955ee05466789e4cd7f"
+    },
+    "SM_MoskovskySosh1200_GroundElGlass": {
+     "verts": 8,
+     "polys": 12,
+     "co_sha256": "ce97b775fef71e39af86e37734b372a7333aa073097b15ddffd658ca0f99c37d"
+    }
+   },
+   "images_before": {
+    "T_MAF_Atlas_v008_GroundEl_d_512.png": {
+     "bytes": 341243,
+     "sha256": "b00a99c784360f908a312bc1625634c883a0b1122b450593c4d50f64023fb2c5",
+     "packed": true
+    },
+    "T_MoskovskySosh1200_Flora_d_1.png": {
+     "bytes": 3128692,
+     "sha256": "52b295ac51ace66ace9df000f8ba28b5c7278d0ed22508ead3503ce91e11f365",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Flora_d_1.png_src": {
+     "bytes": 3128692,
+     "sha256": "52b295ac51ace66ace9df000f8ba28b5c7278d0ed22508ead3503ce91e11f365",
+     "packed": true
+    },
+    "T_MoskovskySosh1200_Flora_o_1.png": {
+     "bytes": 63684,
+     "sha256": "6119a05d3e7175ea40affef0af5bcca377b72e7232c0d7ac3ea85873d5409c6e",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Flora_o_1.png_src": {
+     "bytes": 63684,
+     "sha256": "6119a05d3e7175ea40affef0af5bcca377b72e7232c0d7ac3ea85873d5409c6e",
+     "packed": true
+    },
+    "T_MoskovskySosh1200_Ground_d_1.png": {
+     "bytes": 2470734,
+     "sha256": "4c2e14e2dd3ed7771a390b739f8c0f4ba57254d89e10c1f6d3bcbfbdc09d3dfa",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_10.png": {
+     "bytes": 16915,
+     "sha256": "d6db53370271380a5cbd84c546e0f0774ce3d9a3cd66e089352ba7219a3c3b27",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_2.png": {
+     "bytes": 2698784,
+     "sha256": "266127aa0c0a5ed2d4c91a0ff5874b7688e907ef6e22225cc1757f7f059c6944",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_3.png": {
+     "bytes": 4297753,
+     "sha256": "8dbd76632f11d6e98864613da4670d032fa53653407759c8882e4a6c0fb32393",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_4.png": {
+     "bytes": 5188568,
+     "sha256": "a3f6e4f5f0428df218fe5b0cf3b339a73aa6aface21b5f81e16a395f89b45adc",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_5.png": {
+     "bytes": 5141603,
+     "sha256": "c467218007ad87286cadeb18a55dbd23b6bcb8944db2e7d447373df035595778",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_6.png": {
+     "bytes": 5144227,
+     "sha256": "d741e6620789805764e5d856fe91795f9ecc60894061201c8f85967465e03c74",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_7.png": {
+     "bytes": 5143432,
+     "sha256": "89262e3828ca96d55e6bbea30c974967436a84fd663967350702ed8f7ca88da9",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_8.png": {
+     "bytes": 7159501,
+     "sha256": "01cc57c80df9ea12ef1e57e6f87fe4f407398556bff23b0dc0ead4190bc5eb8a",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_9.png": {
+     "bytes": 5465598,
+     "sha256": "35b2996d18f254724f432ab6451a95bda8e4b6038f275038bd9893b91122e538",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID01_Asphalt.1001.png": {
+     "bytes": 2470734,
+     "sha256": "4c2e14e2dd3ed7771a390b739f8c0f4ba57254d89e10c1f6d3bcbfbdc09d3dfa",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID02_Paving.1002.png": {
+     "bytes": 2698784,
+     "sha256": "266127aa0c0a5ed2d4c91a0ff5874b7688e907ef6e22225cc1757f7f059c6944",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID05_Lawn.1003.png": {
+     "bytes": 4297753,
+     "sha256": "8dbd76632f11d6e98864613da4670d032fa53653407759c8882e4a6c0fb32393",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID13_Rubber_RAL3018.1004.png": {
+     "bytes": 5188568,
+     "sha256": "a3f6e4f5f0428df218fe5b0cf3b339a73aa6aface21b5f81e16a395f89b45adc",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID14_Rubber_RAL820_2.1005.png": {
+     "bytes": 5141603,
+     "sha256": "c467218007ad87286cadeb18a55dbd23b6bcb8944db2e7d447373df035595778",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID15_Rubber_RAL820_3.1006.png": {
+     "bytes": 5144227,
+     "sha256": "d741e6620789805764e5d856fe91795f9ecc60894061201c8f85967465e03c74",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID16_Rubber_RAL820_5.1007.png": {
+     "bytes": 5143432,
+     "sha256": "89262e3828ca96d55e6bbea30c974967436a84fd663967350702ed8f7ca88da9",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID17_Rubber_RAL860_1.1008.png": {
+     "bytes": 7159501,
+     "sha256": "01cc57c80df9ea12ef1e57e6f87fe4f407398556bff23b0dc0ead4190bc5eb8a",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID18_CompactedSoil.1009.png": {
+     "bytes": 5465598,
+     "sha256": "35b2996d18f254724f432ab6451a95bda8e4b6038f275038bd9893b91122e538",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_GroundEl_d_1.png": {
+     "bytes": 341243,
+     "sha256": "b00a99c784360f908a312bc1625634c883a0b1122b450593c4d50f64023fb2c5",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_GroundMarkings_Diffuse_Marking_White.1010.png": {
+     "bytes": 16915,
+     "sha256": "d6db53370271380a5cbd84c546e0f0774ce3d9a3cd66e089352ba7219a3c3b27",
+     "packed": false
+    }
+   },
+   "swapped": {
+    "T_MoskovskySosh1200_Ground_d_4.png": {
+     "old_sha256": "a3f6e4f5f0428df218fe5b0cf3b339a73aa6aface21b5f81e16a395f89b45adc",
+     "new_sha256": "f0d41e7626d8e93a2e8557ce9bb72f0adf36cfa55894d4e650f2fd0942e7019b"
+    },
+    "T_MoskovskySosh1200_Ground_d_5.png": {
+     "old_sha256": "c467218007ad87286cadeb18a55dbd23b6bcb8944db2e7d447373df035595778",
+     "new_sha256": "a4d26604affe888095307ea6a51ffc9aab699f0425d8293e2d9fc5138bcb347a"
+    },
+    "T_MoskovskySosh1200_Ground_d_6.png": {
+     "old_sha256": "d741e6620789805764e5d856fe91795f9ecc60894061201c8f85967465e03c74",
+     "new_sha256": "7e6c671054d21ccab168dd7330ce279e57b8c614aede7eff8533ea727372ea32"
+    },
+    "T_MoskovskySosh1200_Ground_d_7.png": {
+     "old_sha256": "89262e3828ca96d55e6bbea30c974967436a84fd663967350702ed8f7ca88da9",
+     "new_sha256": "9c4582b7d230e047e43237f7f14263c42519f9975cd9ad1548acf78ec82c57a1"
+    },
+    "T_MoskovskySosh1200_Ground_d_9.png": {
+     "old_sha256": "35b2996d18f254724f432ab6451a95bda8e4b6038f275038bd9893b91122e538",
+     "new_sha256": "44b656aa2504b46be01313afa47d68e60cc4aa3dae1ac68df2825f5b0b959906"
+    }
+   },
+   "look": [
+    "C:\\x\\ev_t_25d43f06\\r249\\arms\\L\\look_L_0.png",
+    "C:\\x\\ev_t_25d43f06\\r249\\arms\\L\\look_L_1.png",
+    "C:\\x\\ev_t_25d43f06\\r249\\arms\\L\\look_L_2.png",
+    "C:\\x\\ev_t_25d43f06\\r249\\arms\\L\\look_L_3.png",
+    "C:\\x\\ev_t_25d43f06\\r249\\arms\\L\\look_L_4.png"
+   ],
+   "images_after": {
+    "T_MAF_Atlas_v008_GroundEl_d_512.png": {
+     "bytes": 341243,
+     "sha256": "b00a99c784360f908a312bc1625634c883a0b1122b450593c4d50f64023fb2c5",
+     "packed": true
+    },
+    "T_MoskovskySosh1200_Flora_d_1.png": {
+     "bytes": 3128692,
+     "sha256": "52b295ac51ace66ace9df000f8ba28b5c7278d0ed22508ead3503ce91e11f365",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Flora_d_1.png_src": {
+     "bytes": 3128692,
+     "sha256": "52b295ac51ace66ace9df000f8ba28b5c7278d0ed22508ead3503ce91e11f365",
+     "packed": true
+    },
+    "T_MoskovskySosh1200_Flora_o_1.png": {
+     "bytes": 63684,
+     "sha256": "6119a05d3e7175ea40affef0af5bcca377b72e7232c0d7ac3ea85873d5409c6e",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Flora_o_1.png_src": {
+     "bytes": 63684,
+     "sha256": "6119a05d3e7175ea40affef0af5bcca377b72e7232c0d7ac3ea85873d5409c6e",
+     "packed": true
+    },
+    "T_MoskovskySosh1200_Ground_d_1.png": {
+     "bytes": 2470734,
+     "sha256": "4c2e14e2dd3ed7771a390b739f8c0f4ba57254d89e10c1f6d3bcbfbdc09d3dfa",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_10.png": {
+     "bytes": 16915,
+     "sha256": "d6db53370271380a5cbd84c546e0f0774ce3d9a3cd66e089352ba7219a3c3b27",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_2.png": {
+     "bytes": 2698784,
+     "sha256": "266127aa0c0a5ed2d4c91a0ff5874b7688e907ef6e22225cc1757f7f059c6944",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_3.png": {
+     "bytes": 4297753,
+     "sha256": "8dbd76632f11d6e98864613da4670d032fa53653407759c8882e4a6c0fb32393",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_4.png": {
+     "bytes": 2620466,
+     "sha256": "f0d41e7626d8e93a2e8557ce9bb72f0adf36cfa55894d4e650f2fd0942e7019b",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_5.png": {
+     "bytes": 2603561,
+     "sha256": "a4d26604affe888095307ea6a51ffc9aab699f0425d8293e2d9fc5138bcb347a",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_6.png": {
+     "bytes": 2603561,
+     "sha256": "7e6c671054d21ccab168dd7330ce279e57b8c614aede7eff8533ea727372ea32",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_7.png": {
+     "bytes": 2603561,
+     "sha256": "9c4582b7d230e047e43237f7f14263c42519f9975cd9ad1548acf78ec82c57a1",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_8.png": {
+     "bytes": 7159501,
+     "sha256": "01cc57c80df9ea12ef1e57e6f87fe4f407398556bff23b0dc0ead4190bc5eb8a",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_9.png": {
+     "bytes": 2694756,
+     "sha256": "44b656aa2504b46be01313afa47d68e60cc4aa3dae1ac68df2825f5b0b959906",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID01_Asphalt.1001.png": {
+     "bytes": 2470734,
+     "sha256": "4c2e14e2dd3ed7771a390b739f8c0f4ba57254d89e10c1f6d3bcbfbdc09d3dfa",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID02_Paving.1002.png": {
+     "bytes": 2698784,
+     "sha256": "266127aa0c0a5ed2d4c91a0ff5874b7688e907ef6e22225cc1757f7f059c6944",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID05_Lawn.1003.png": {
+     "bytes": 4297753,
+     "sha256": "8dbd76632f11d6e98864613da4670d032fa53653407759c8882e4a6c0fb32393",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID13_Rubber_RAL3018.1004.png": {
+     "bytes": 5188568,
+     "sha256": "a3f6e4f5f0428df218fe5b0cf3b339a73aa6aface21b5f81e16a395f89b45adc",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID14_Rubber_RAL820_2.1005.png": {
+     "bytes": 5141603,
+     "sha256": "c467218007ad87286cadeb18a55dbd23b6bcb8944db2e7d447373df035595778",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID15_Rubber_RAL820_3.1006.png": {
+     "bytes": 5144227,
+     "sha256": "d741e6620789805764e5d856fe91795f9ecc60894061201c8f85967465e03c74",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID16_Rubber_RAL820_5.1007.png": {
+     "bytes": 5143432,
+     "sha256": "89262e3828ca96d55e6bbea30c974967436a84fd663967350702ed8f7ca88da9",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID17_Rubber_RAL860_1.1008.png": {
+     "bytes": 7159501,
+     "sha256": "01cc57c80df9ea12ef1e57e6f87fe4f407398556bff23b0dc0ead4190bc5eb8a",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID18_CompactedSoil.1009.png": {
+     "bytes": 5465598,
+     "sha256": "35b2996d18f254724f432ab6451a95bda8e4b6038f275038bd9893b91122e538",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_GroundEl_d_1.png": {
+     "bytes": 341243,
+     "sha256": "b00a99c784360f908a312bc1625634c883a0b1122b450593c4d50f64023fb2c5",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_GroundMarkings_Diffuse_Marking_White.1010.png": {
+     "bytes": 16915,
+     "sha256": "d6db53370271380a5cbd84c546e0f0774ce3d9a3cd66e089352ba7219a3c3b27",
+     "packed": false
+    }
+   },
+   "after": {
+    "SM_MoskovskySosh1200_Flora": {
+     "verts": 81026,
+     "polys": 32951,
+     "co_sha256": "ea9ed93d2cb620c217edb61752ccfa3a55715526fa42e7c834c1e23467f3cd49"
+    },
+    "SM_MoskovskySosh1200_Ground": {
+     "verts": 5950,
+     "polys": 11736,
+     "co_sha256": "350bdc5a81ee0328e6e800e01e1cac2b8115d695b01609aa085c2009573192f7"
+    },
+    "SM_MoskovskySosh1200_GroundEl": {
+     "verts": 37795,
+     "polys": 47344,
+     "co_sha256": "34dcec5c4bd6aff21c562f3b2e8fc62a52196949e5865955ee05466789e4cd7f"
+    },
+    "SM_MoskovskySosh1200_GroundElGlass": {
+     "verts": 8,
+     "polys": 12,
+     "co_sha256": "ce97b775fef71e39af86e37734b372a7333aa073097b15ddffd658ca0f99c37d"
+    }
+   },
+   "geometry_unchanged": true,
+   "fbx_sha256": "741e6a0297fa4ee506e54d805d1345cc50701f7cc523bad9ff22bf2be4583b8f",
+   "build_s": 6.7,
+   "zip_sha256": "f49b2a773920d5c6be1c9dad98b7312f249133fdce90698615f2cc46e5098a18",
+   "look_diff_pct_vs_P": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "A": {
+   "arm": "A",
+   "blender": "5.1.2",
+   "before": {
+    "SM_MoskovskySosh1200_Flora": {
+     "verts": 81026,
+     "polys": 32951,
+     "co_sha256": "ea9ed93d2cb620c217edb61752ccfa3a55715526fa42e7c834c1e23467f3cd49"
+    },
+    "SM_MoskovskySosh1200_Ground": {
+     "verts": 5950,
+     "polys": 11736,
+     "co_sha256": "350bdc5a81ee0328e6e800e01e1cac2b8115d695b01609aa085c2009573192f7"
+    },
+    "SM_MoskovskySosh1200_GroundEl": {
+     "verts": 37795,
+     "polys": 47344,
+     "co_sha256": "34dcec5c4bd6aff21c562f3b2e8fc62a52196949e5865955ee05466789e4cd7f"
+    },
+    "SM_MoskovskySosh1200_GroundElGlass": {
+     "verts": 8,
+     "polys": 12,
+     "co_sha256": "ce97b775fef71e39af86e37734b372a7333aa073097b15ddffd658ca0f99c37d"
+    }
+   },
+   "images_before": {
+    "T_MAF_Atlas_v008_GroundEl_d_512.png": {
+     "bytes": 341243,
+     "sha256": "b00a99c784360f908a312bc1625634c883a0b1122b450593c4d50f64023fb2c5",
+     "packed": true
+    },
+    "T_MoskovskySosh1200_Flora_d_1.png": {
+     "bytes": 3128692,
+     "sha256": "52b295ac51ace66ace9df000f8ba28b5c7278d0ed22508ead3503ce91e11f365",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Flora_d_1.png_src": {
+     "bytes": 3128692,
+     "sha256": "52b295ac51ace66ace9df000f8ba28b5c7278d0ed22508ead3503ce91e11f365",
+     "packed": true
+    },
+    "T_MoskovskySosh1200_Flora_o_1.png": {
+     "bytes": 63684,
+     "sha256": "6119a05d3e7175ea40affef0af5bcca377b72e7232c0d7ac3ea85873d5409c6e",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Flora_o_1.png_src": {
+     "bytes": 63684,
+     "sha256": "6119a05d3e7175ea40affef0af5bcca377b72e7232c0d7ac3ea85873d5409c6e",
+     "packed": true
+    },
+    "T_MoskovskySosh1200_Ground_d_1.png": {
+     "bytes": 2470734,
+     "sha256": "4c2e14e2dd3ed7771a390b739f8c0f4ba57254d89e10c1f6d3bcbfbdc09d3dfa",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_10.png": {
+     "bytes": 16915,
+     "sha256": "d6db53370271380a5cbd84c546e0f0774ce3d9a3cd66e089352ba7219a3c3b27",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_2.png": {
+     "bytes": 2698784,
+     "sha256": "266127aa0c0a5ed2d4c91a0ff5874b7688e907ef6e22225cc1757f7f059c6944",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_3.png": {
+     "bytes": 4297753,
+     "sha256": "8dbd76632f11d6e98864613da4670d032fa53653407759c8882e4a6c0fb32393",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_4.png": {
+     "bytes": 5188568,
+     "sha256": "a3f6e4f5f0428df218fe5b0cf3b339a73aa6aface21b5f81e16a395f89b45adc",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_5.png": {
+     "bytes": 5141603,
+     "sha256": "c467218007ad87286cadeb18a55dbd23b6bcb8944db2e7d447373df035595778",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_6.png": {
+     "bytes": 5144227,
+     "sha256": "d741e6620789805764e5d856fe91795f9ecc60894061201c8f85967465e03c74",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_7.png": {
+     "bytes": 5143432,
+     "sha256": "89262e3828ca96d55e6bbea30c974967436a84fd663967350702ed8f7ca88da9",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_8.png": {
+     "bytes": 7159501,
+     "sha256": "01cc57c80df9ea12ef1e57e6f87fe4f407398556bff23b0dc0ead4190bc5eb8a",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_9.png": {
+     "bytes": 5465598,
+     "sha256": "35b2996d18f254724f432ab6451a95bda8e4b6038f275038bd9893b91122e538",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID01_Asphalt.1001.png": {
+     "bytes": 2470734,
+     "sha256": "4c2e14e2dd3ed7771a390b739f8c0f4ba57254d89e10c1f6d3bcbfbdc09d3dfa",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID02_Paving.1002.png": {
+     "bytes": 2698784,
+     "sha256": "266127aa0c0a5ed2d4c91a0ff5874b7688e907ef6e22225cc1757f7f059c6944",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID05_Lawn.1003.png": {
+     "bytes": 4297753,
+     "sha256": "8dbd76632f11d6e98864613da4670d032fa53653407759c8882e4a6c0fb32393",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID13_Rubber_RAL3018.1004.png": {
+     "bytes": 5188568,
+     "sha256": "a3f6e4f5f0428df218fe5b0cf3b339a73aa6aface21b5f81e16a395f89b45adc",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID14_Rubber_RAL820_2.1005.png": {
+     "bytes": 5141603,
+     "sha256": "c467218007ad87286cadeb18a55dbd23b6bcb8944db2e7d447373df035595778",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID15_Rubber_RAL820_3.1006.png": {
+     "bytes": 5144227,
+     "sha256": "d741e6620789805764e5d856fe91795f9ecc60894061201c8f85967465e03c74",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID16_Rubber_RAL820_5.1007.png": {
+     "bytes": 5143432,
+     "sha256": "89262e3828ca96d55e6bbea30c974967436a84fd663967350702ed8f7ca88da9",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID17_Rubber_RAL860_1.1008.png": {
+     "bytes": 7159501,
+     "sha256": "01cc57c80df9ea12ef1e57e6f87fe4f407398556bff23b0dc0ead4190bc5eb8a",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID18_CompactedSoil.1009.png": {
+     "bytes": 5465598,
+     "sha256": "35b2996d18f254724f432ab6451a95bda8e4b6038f275038bd9893b91122e538",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_GroundEl_d_1.png": {
+     "bytes": 341243,
+     "sha256": "b00a99c784360f908a312bc1625634c883a0b1122b450593c4d50f64023fb2c5",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_GroundMarkings_Diffuse_Marking_White.1010.png": {
+     "bytes": 16915,
+     "sha256": "d6db53370271380a5cbd84c546e0f0774ce3d9a3cd66e089352ba7219a3c3b27",
+     "packed": false
+    }
+   },
+   "swapped": {
+    "T_MoskovskySosh1200_Ground_d_3.png": {
+     "old_sha256": "8dbd76632f11d6e98864613da4670d032fa53653407759c8882e4a6c0fb32393",
+     "new_sha256": "d81719b041074b25a06829e4e4fc5e1e2b76ef3d03bd459992609a1cc317d2c1"
+    },
+    "T_MoskovskySosh1200_Ground_d_4.png": {
+     "old_sha256": "a3f6e4f5f0428df218fe5b0cf3b339a73aa6aface21b5f81e16a395f89b45adc",
+     "new_sha256": "f0d41e7626d8e93a2e8557ce9bb72f0adf36cfa55894d4e650f2fd0942e7019b"
+    },
+    "T_MoskovskySosh1200_Ground_d_5.png": {
+     "old_sha256": "c467218007ad87286cadeb18a55dbd23b6bcb8944db2e7d447373df035595778",
+     "new_sha256": "a4d26604affe888095307ea6a51ffc9aab699f0425d8293e2d9fc5138bcb347a"
+    },
+    "T_MoskovskySosh1200_Ground_d_6.png": {
+     "old_sha256": "d741e6620789805764e5d856fe91795f9ecc60894061201c8f85967465e03c74",
+     "new_sha256": "7e6c671054d21ccab168dd7330ce279e57b8c614aede7eff8533ea727372ea32"
+    },
+    "T_MoskovskySosh1200_Ground_d_7.png": {
+     "old_sha256": "89262e3828ca96d55e6bbea30c974967436a84fd663967350702ed8f7ca88da9",
+     "new_sha256": "9c4582b7d230e047e43237f7f14263c42519f9975cd9ad1548acf78ec82c57a1"
+    },
+    "T_MoskovskySosh1200_Ground_d_8.png": {
+     "old_sha256": "01cc57c80df9ea12ef1e57e6f87fe4f407398556bff23b0dc0ead4190bc5eb8a",
+     "new_sha256": "421b585a8fa4812ef4b0ea14c3ced6615c01f9d26811ccc74d9836aa0b12744a"
+    },
+    "T_MoskovskySosh1200_Ground_d_9.png": {
+     "old_sha256": "35b2996d18f254724f432ab6451a95bda8e4b6038f275038bd9893b91122e538",
+     "new_sha256": "44b656aa2504b46be01313afa47d68e60cc4aa3dae1ac68df2825f5b0b959906"
+    }
+   },
+   "look": [
+    "C:\\x\\ev_t_25d43f06\\r249\\arms\\A\\look_A_0.png",
+    "C:\\x\\ev_t_25d43f06\\r249\\arms\\A\\look_A_1.png",
+    "C:\\x\\ev_t_25d43f06\\r249\\arms\\A\\look_A_2.png",
+    "C:\\x\\ev_t_25d43f06\\r249\\arms\\A\\look_A_3.png",
+    "C:\\x\\ev_t_25d43f06\\r249\\arms\\A\\look_A_4.png"
+   ],
+   "images_after": {
+    "T_MAF_Atlas_v008_GroundEl_d_512.png": {
+     "bytes": 341243,
+     "sha256": "b00a99c784360f908a312bc1625634c883a0b1122b450593c4d50f64023fb2c5",
+     "packed": true
+    },
+    "T_MoskovskySosh1200_Flora_d_1.png": {
+     "bytes": 3128692,
+     "sha256": "52b295ac51ace66ace9df000f8ba28b5c7278d0ed22508ead3503ce91e11f365",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Flora_d_1.png_src": {
+     "bytes": 3128692,
+     "sha256": "52b295ac51ace66ace9df000f8ba28b5c7278d0ed22508ead3503ce91e11f365",
+     "packed": true
+    },
+    "T_MoskovskySosh1200_Flora_o_1.png": {
+     "bytes": 63684,
+     "sha256": "6119a05d3e7175ea40affef0af5bcca377b72e7232c0d7ac3ea85873d5409c6e",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Flora_o_1.png_src": {
+     "bytes": 63684,
+     "sha256": "6119a05d3e7175ea40affef0af5bcca377b72e7232c0d7ac3ea85873d5409c6e",
+     "packed": true
+    },
+    "T_MoskovskySosh1200_Ground_d_1.png": {
+     "bytes": 2470734,
+     "sha256": "4c2e14e2dd3ed7771a390b739f8c0f4ba57254d89e10c1f6d3bcbfbdc09d3dfa",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_10.png": {
+     "bytes": 16915,
+     "sha256": "d6db53370271380a5cbd84c546e0f0774ce3d9a3cd66e089352ba7219a3c3b27",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_2.png": {
+     "bytes": 2698784,
+     "sha256": "266127aa0c0a5ed2d4c91a0ff5874b7688e907ef6e22225cc1757f7f059c6944",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_3.png": {
+     "bytes": 1000804,
+     "sha256": "d81719b041074b25a06829e4e4fc5e1e2b76ef3d03bd459992609a1cc317d2c1",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_4.png": {
+     "bytes": 2620466,
+     "sha256": "f0d41e7626d8e93a2e8557ce9bb72f0adf36cfa55894d4e650f2fd0942e7019b",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_5.png": {
+     "bytes": 2603561,
+     "sha256": "a4d26604affe888095307ea6a51ffc9aab699f0425d8293e2d9fc5138bcb347a",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_6.png": {
+     "bytes": 2603561,
+     "sha256": "7e6c671054d21ccab168dd7330ce279e57b8c614aede7eff8533ea727372ea32",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_7.png": {
+     "bytes": 2603561,
+     "sha256": "9c4582b7d230e047e43237f7f14263c42519f9975cd9ad1548acf78ec82c57a1",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_8.png": {
+     "bytes": 1594707,
+     "sha256": "421b585a8fa4812ef4b0ea14c3ced6615c01f9d26811ccc74d9836aa0b12744a",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_9.png": {
+     "bytes": 2694756,
+     "sha256": "44b656aa2504b46be01313afa47d68e60cc4aa3dae1ac68df2825f5b0b959906",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID01_Asphalt.1001.png": {
+     "bytes": 2470734,
+     "sha256": "4c2e14e2dd3ed7771a390b739f8c0f4ba57254d89e10c1f6d3bcbfbdc09d3dfa",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID02_Paving.1002.png": {
+     "bytes": 2698784,
+     "sha256": "266127aa0c0a5ed2d4c91a0ff5874b7688e907ef6e22225cc1757f7f059c6944",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID05_Lawn.1003.png": {
+     "bytes": 4297753,
+     "sha256": "8dbd76632f11d6e98864613da4670d032fa53653407759c8882e4a6c0fb32393",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID13_Rubber_RAL3018.1004.png": {
+     "bytes": 5188568,
+     "sha256": "a3f6e4f5f0428df218fe5b0cf3b339a73aa6aface21b5f81e16a395f89b45adc",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID14_Rubber_RAL820_2.1005.png": {
+     "bytes": 5141603,
+     "sha256": "c467218007ad87286cadeb18a55dbd23b6bcb8944db2e7d447373df035595778",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID15_Rubber_RAL820_3.1006.png": {
+     "bytes": 5144227,
+     "sha256": "d741e6620789805764e5d856fe91795f9ecc60894061201c8f85967465e03c74",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID16_Rubber_RAL820_5.1007.png": {
+     "bytes": 5143432,
+     "sha256": "89262e3828ca96d55e6bbea30c974967436a84fd663967350702ed8f7ca88da9",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID17_Rubber_RAL860_1.1008.png": {
+     "bytes": 7159501,
+     "sha256": "01cc57c80df9ea12ef1e57e6f87fe4f407398556bff23b0dc0ead4190bc5eb8a",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID18_CompactedSoil.1009.png": {
+     "bytes": 5465598,
+     "sha256": "35b2996d18f254724f432ab6451a95bda8e4b6038f275038bd9893b91122e538",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_GroundEl_d_1.png": {
+     "bytes": 341243,
+     "sha256": "b00a99c784360f908a312bc1625634c883a0b1122b450593c4d50f64023fb2c5",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_GroundMarkings_Diffuse_Marking_White.1010.png": {
+     "bytes": 16915,
+     "sha256": "d6db53370271380a5cbd84c546e0f0774ce3d9a3cd66e089352ba7219a3c3b27",
+     "packed": false
+    }
+   },
+   "after": {
+    "SM_MoskovskySosh1200_Flora": {
+     "verts": 81026,
+     "polys": 32951,
+     "co_sha256": "ea9ed93d2cb620c217edb61752ccfa3a55715526fa42e7c834c1e23467f3cd49"
+    },
+    "SM_MoskovskySosh1200_Ground": {
+     "verts": 5950,
+     "polys": 11736,
+     "co_sha256": "350bdc5a81ee0328e6e800e01e1cac2b8115d695b01609aa085c2009573192f7"
+    },
+    "SM_MoskovskySosh1200_GroundEl": {
+     "verts": 37795,
+     "polys": 47344,
+     "co_sha256": "34dcec5c4bd6aff21c562f3b2e8fc62a52196949e5865955ee05466789e4cd7f"
+    },
+    "SM_MoskovskySosh1200_GroundElGlass": {
+     "verts": 8,
+     "polys": 12,
+     "co_sha256": "ce97b775fef71e39af86e37734b372a7333aa073097b15ddffd658ca0f99c37d"
+    }
+   },
+   "geometry_unchanged": true,
+   "fbx_sha256": "d001cb7c707ef5bab83aa1d746a318502418c4ed7992d12cbbbd5f17b3de77fc",
+   "build_s": 6.8,
+   "zip_sha256": "7a9ac8307a786e4af989e3c2bb5fd7e249f4ba54763f5c4a897045c8e6c393ec",
+   "look_diff_pct_vs_P": [
+    0.0442,
+    0.0681,
+    0.0438,
+    0.0476,
+    0.1775
+   ]
+  },
+  "K": {
+   "arm": "K",
+   "blender": "5.1.2",
+   "before": {
+    "SM_MoskovskySosh1200_Flora": {
+     "verts": 81026,
+     "polys": 32951,
+     "co_sha256": "ea9ed93d2cb620c217edb61752ccfa3a55715526fa42e7c834c1e23467f3cd49"
+    },
+    "SM_MoskovskySosh1200_Ground": {
+     "verts": 5950,
+     "polys": 11736,
+     "co_sha256": "350bdc5a81ee0328e6e800e01e1cac2b8115d695b01609aa085c2009573192f7"
+    },
+    "SM_MoskovskySosh1200_GroundEl": {
+     "verts": 37795,
+     "polys": 47344,
+     "co_sha256": "34dcec5c4bd6aff21c562f3b2e8fc62a52196949e5865955ee05466789e4cd7f"
+    },
+    "SM_MoskovskySosh1200_GroundElGlass": {
+     "verts": 8,
+     "polys": 12,
+     "co_sha256": "ce97b775fef71e39af86e37734b372a7333aa073097b15ddffd658ca0f99c37d"
+    }
+   },
+   "images_before": {
+    "T_MAF_Atlas_v008_GroundEl_d_512.png": {
+     "bytes": 341243,
+     "sha256": "b00a99c784360f908a312bc1625634c883a0b1122b450593c4d50f64023fb2c5",
+     "packed": true
+    },
+    "T_MoskovskySosh1200_Flora_d_1.png": {
+     "bytes": 3128692,
+     "sha256": "52b295ac51ace66ace9df000f8ba28b5c7278d0ed22508ead3503ce91e11f365",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Flora_d_1.png_src": {
+     "bytes": 3128692,
+     "sha256": "52b295ac51ace66ace9df000f8ba28b5c7278d0ed22508ead3503ce91e11f365",
+     "packed": true
+    },
+    "T_MoskovskySosh1200_Flora_o_1.png": {
+     "bytes": 63684,
+     "sha256": "6119a05d3e7175ea40affef0af5bcca377b72e7232c0d7ac3ea85873d5409c6e",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Flora_o_1.png_src": {
+     "bytes": 63684,
+     "sha256": "6119a05d3e7175ea40affef0af5bcca377b72e7232c0d7ac3ea85873d5409c6e",
+     "packed": true
+    },
+    "T_MoskovskySosh1200_Ground_d_1.png": {
+     "bytes": 2470734,
+     "sha256": "4c2e14e2dd3ed7771a390b739f8c0f4ba57254d89e10c1f6d3bcbfbdc09d3dfa",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_10.png": {
+     "bytes": 16915,
+     "sha256": "d6db53370271380a5cbd84c546e0f0774ce3d9a3cd66e089352ba7219a3c3b27",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_2.png": {
+     "bytes": 2698784,
+     "sha256": "266127aa0c0a5ed2d4c91a0ff5874b7688e907ef6e22225cc1757f7f059c6944",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_3.png": {
+     "bytes": 4297753,
+     "sha256": "8dbd76632f11d6e98864613da4670d032fa53653407759c8882e4a6c0fb32393",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_4.png": {
+     "bytes": 5188568,
+     "sha256": "a3f6e4f5f0428df218fe5b0cf3b339a73aa6aface21b5f81e16a395f89b45adc",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_5.png": {
+     "bytes": 5141603,
+     "sha256": "c467218007ad87286cadeb18a55dbd23b6bcb8944db2e7d447373df035595778",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_6.png": {
+     "bytes": 5144227,
+     "sha256": "d741e6620789805764e5d856fe91795f9ecc60894061201c8f85967465e03c74",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_7.png": {
+     "bytes": 5143432,
+     "sha256": "89262e3828ca96d55e6bbea30c974967436a84fd663967350702ed8f7ca88da9",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_8.png": {
+     "bytes": 7159501,
+     "sha256": "01cc57c80df9ea12ef1e57e6f87fe4f407398556bff23b0dc0ead4190bc5eb8a",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_9.png": {
+     "bytes": 5465598,
+     "sha256": "35b2996d18f254724f432ab6451a95bda8e4b6038f275038bd9893b91122e538",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID01_Asphalt.1001.png": {
+     "bytes": 2470734,
+     "sha256": "4c2e14e2dd3ed7771a390b739f8c0f4ba57254d89e10c1f6d3bcbfbdc09d3dfa",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID02_Paving.1002.png": {
+     "bytes": 2698784,
+     "sha256": "266127aa0c0a5ed2d4c91a0ff5874b7688e907ef6e22225cc1757f7f059c6944",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID05_Lawn.1003.png": {
+     "bytes": 4297753,
+     "sha256": "8dbd76632f11d6e98864613da4670d032fa53653407759c8882e4a6c0fb32393",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID13_Rubber_RAL3018.1004.png": {
+     "bytes": 5188568,
+     "sha256": "a3f6e4f5f0428df218fe5b0cf3b339a73aa6aface21b5f81e16a395f89b45adc",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID14_Rubber_RAL820_2.1005.png": {
+     "bytes": 5141603,
+     "sha256": "c467218007ad87286cadeb18a55dbd23b6bcb8944db2e7d447373df035595778",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID15_Rubber_RAL820_3.1006.png": {
+     "bytes": 5144227,
+     "sha256": "d741e6620789805764e5d856fe91795f9ecc60894061201c8f85967465e03c74",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID16_Rubber_RAL820_5.1007.png": {
+     "bytes": 5143432,
+     "sha256": "89262e3828ca96d55e6bbea30c974967436a84fd663967350702ed8f7ca88da9",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID17_Rubber_RAL860_1.1008.png": {
+     "bytes": 7159501,
+     "sha256": "01cc57c80df9ea12ef1e57e6f87fe4f407398556bff23b0dc0ead4190bc5eb8a",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID18_CompactedSoil.1009.png": {
+     "bytes": 5465598,
+     "sha256": "35b2996d18f254724f432ab6451a95bda8e4b6038f275038bd9893b91122e538",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_GroundEl_d_1.png": {
+     "bytes": 341243,
+     "sha256": "b00a99c784360f908a312bc1625634c883a0b1122b450593c4d50f64023fb2c5",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_GroundMarkings_Diffuse_Marking_White.1010.png": {
+     "bytes": 16915,
+     "sha256": "d6db53370271380a5cbd84c546e0f0774ce3d9a3cd66e089352ba7219a3c3b27",
+     "packed": false
+    }
+   },
+   "swapped": {
+    "T_MoskovskySosh1200_Ground_d_3.png": {
+     "old_sha256": "8dbd76632f11d6e98864613da4670d032fa53653407759c8882e4a6c0fb32393",
+     "new_sha256": "d81719b041074b25a06829e4e4fc5e1e2b76ef3d03bd459992609a1cc317d2c1"
+    },
+    "T_MoskovskySosh1200_Ground_d_4.png": {
+     "old_sha256": "a3f6e4f5f0428df218fe5b0cf3b339a73aa6aface21b5f81e16a395f89b45adc",
+     "new_sha256": "667b2e46864a4105057b9a19193a0ad22df7ef639e2f7c13de53f1f44f6802d1"
+    },
+    "T_MoskovskySosh1200_Ground_d_5.png": {
+     "old_sha256": "c467218007ad87286cadeb18a55dbd23b6bcb8944db2e7d447373df035595778",
+     "new_sha256": "a4d26604affe888095307ea6a51ffc9aab699f0425d8293e2d9fc5138bcb347a"
+    },
+    "T_MoskovskySosh1200_Ground_d_6.png": {
+     "old_sha256": "d741e6620789805764e5d856fe91795f9ecc60894061201c8f85967465e03c74",
+     "new_sha256": "7e6c671054d21ccab168dd7330ce279e57b8c614aede7eff8533ea727372ea32"
+    },
+    "T_MoskovskySosh1200_Ground_d_7.png": {
+     "old_sha256": "89262e3828ca96d55e6bbea30c974967436a84fd663967350702ed8f7ca88da9",
+     "new_sha256": "9c4582b7d230e047e43237f7f14263c42519f9975cd9ad1548acf78ec82c57a1"
+    },
+    "T_MoskovskySosh1200_Ground_d_8.png": {
+     "old_sha256": "01cc57c80df9ea12ef1e57e6f87fe4f407398556bff23b0dc0ead4190bc5eb8a",
+     "new_sha256": "421b585a8fa4812ef4b0ea14c3ced6615c01f9d26811ccc74d9836aa0b12744a"
+    },
+    "T_MoskovskySosh1200_Ground_d_9.png": {
+     "old_sha256": "35b2996d18f254724f432ab6451a95bda8e4b6038f275038bd9893b91122e538",
+     "new_sha256": "44b656aa2504b46be01313afa47d68e60cc4aa3dae1ac68df2825f5b0b959906"
+    }
+   },
+   "look": [
+    "C:\\x\\ev_t_25d43f06\\r249\\arms\\K\\look_K_0.png",
+    "C:\\x\\ev_t_25d43f06\\r249\\arms\\K\\look_K_1.png",
+    "C:\\x\\ev_t_25d43f06\\r249\\arms\\K\\look_K_2.png",
+    "C:\\x\\ev_t_25d43f06\\r249\\arms\\K\\look_K_3.png",
+    "C:\\x\\ev_t_25d43f06\\r249\\arms\\K\\look_K_4.png"
+   ],
+   "images_after": {
+    "T_MAF_Atlas_v008_GroundEl_d_512.png": {
+     "bytes": 341243,
+     "sha256": "b00a99c784360f908a312bc1625634c883a0b1122b450593c4d50f64023fb2c5",
+     "packed": true
+    },
+    "T_MoskovskySosh1200_Flora_d_1.png": {
+     "bytes": 3128692,
+     "sha256": "52b295ac51ace66ace9df000f8ba28b5c7278d0ed22508ead3503ce91e11f365",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Flora_d_1.png_src": {
+     "bytes": 3128692,
+     "sha256": "52b295ac51ace66ace9df000f8ba28b5c7278d0ed22508ead3503ce91e11f365",
+     "packed": true
+    },
+    "T_MoskovskySosh1200_Flora_o_1.png": {
+     "bytes": 63684,
+     "sha256": "6119a05d3e7175ea40affef0af5bcca377b72e7232c0d7ac3ea85873d5409c6e",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Flora_o_1.png_src": {
+     "bytes": 63684,
+     "sha256": "6119a05d3e7175ea40affef0af5bcca377b72e7232c0d7ac3ea85873d5409c6e",
+     "packed": true
+    },
+    "T_MoskovskySosh1200_Ground_d_1.png": {
+     "bytes": 2470734,
+     "sha256": "4c2e14e2dd3ed7771a390b739f8c0f4ba57254d89e10c1f6d3bcbfbdc09d3dfa",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_10.png": {
+     "bytes": 16915,
+     "sha256": "d6db53370271380a5cbd84c546e0f0774ce3d9a3cd66e089352ba7219a3c3b27",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_2.png": {
+     "bytes": 2698784,
+     "sha256": "266127aa0c0a5ed2d4c91a0ff5874b7688e907ef6e22225cc1757f7f059c6944",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_3.png": {
+     "bytes": 1000804,
+     "sha256": "d81719b041074b25a06829e4e4fc5e1e2b76ef3d03bd459992609a1cc317d2c1",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_4.png": {
+     "bytes": 12598417,
+     "sha256": "667b2e46864a4105057b9a19193a0ad22df7ef639e2f7c13de53f1f44f6802d1",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_5.png": {
+     "bytes": 2603561,
+     "sha256": "a4d26604affe888095307ea6a51ffc9aab699f0425d8293e2d9fc5138bcb347a",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_6.png": {
+     "bytes": 2603561,
+     "sha256": "7e6c671054d21ccab168dd7330ce279e57b8c614aede7eff8533ea727372ea32",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_7.png": {
+     "bytes": 2603561,
+     "sha256": "9c4582b7d230e047e43237f7f14263c42519f9975cd9ad1548acf78ec82c57a1",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_8.png": {
+     "bytes": 1594707,
+     "sha256": "421b585a8fa4812ef4b0ea14c3ced6615c01f9d26811ccc74d9836aa0b12744a",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_d_9.png": {
+     "bytes": 2694756,
+     "sha256": "44b656aa2504b46be01313afa47d68e60cc4aa3dae1ac68df2825f5b0b959906",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID01_Asphalt.1001.png": {
+     "bytes": 2470734,
+     "sha256": "4c2e14e2dd3ed7771a390b739f8c0f4ba57254d89e10c1f6d3bcbfbdc09d3dfa",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID02_Paving.1002.png": {
+     "bytes": 2698784,
+     "sha256": "266127aa0c0a5ed2d4c91a0ff5874b7688e907ef6e22225cc1757f7f059c6944",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID05_Lawn.1003.png": {
+     "bytes": 4297753,
+     "sha256": "8dbd76632f11d6e98864613da4670d032fa53653407759c8882e4a6c0fb32393",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID13_Rubber_RAL3018.1004.png": {
+     "bytes": 5188568,
+     "sha256": "a3f6e4f5f0428df218fe5b0cf3b339a73aa6aface21b5f81e16a395f89b45adc",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID14_Rubber_RAL820_2.1005.png": {
+     "bytes": 5141603,
+     "sha256": "c467218007ad87286cadeb18a55dbd23b6bcb8944db2e7d447373df035595778",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID15_Rubber_RAL820_3.1006.png": {
+     "bytes": 5144227,
+     "sha256": "d741e6620789805764e5d856fe91795f9ecc60894061201c8f85967465e03c74",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID16_Rubber_RAL820_5.1007.png": {
+     "bytes": 5143432,
+     "sha256": "89262e3828ca96d55e6bbea30c974967436a84fd663967350702ed8f7ca88da9",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID17_Rubber_RAL860_1.1008.png": {
+     "bytes": 7159501,
+     "sha256": "01cc57c80df9ea12ef1e57e6f87fe4f407398556bff23b0dc0ead4190bc5eb8a",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_Ground_Diffuse_ID18_CompactedSoil.1009.png": {
+     "bytes": 5465598,
+     "sha256": "35b2996d18f254724f432ab6451a95bda8e4b6038f275038bd9893b91122e538",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_GroundEl_d_1.png": {
+     "bytes": 341243,
+     "sha256": "b00a99c784360f908a312bc1625634c883a0b1122b450593c4d50f64023fb2c5",
+     "packed": false
+    },
+    "T_MoskovskySosh1200_GroundMarkings_Diffuse_Marking_White.1010.png": {
+     "bytes": 16915,
+     "sha256": "d6db53370271380a5cbd84c546e0f0774ce3d9a3cd66e089352ba7219a3c3b27",
+     "packed": false
+    }
+   },
+   "after": {
+    "SM_MoskovskySosh1200_Flora": {
+     "verts": 81026,
+     "polys": 32951,
+     "co_sha256": "ea9ed93d2cb620c217edb61752ccfa3a55715526fa42e7c834c1e23467f3cd49"
+    },
+    "SM_MoskovskySosh1200_Ground": {
+     "verts": 5950,
+     "polys": 11736,
+     "co_sha256": "350bdc5a81ee0328e6e800e01e1cac2b8115d695b01609aa085c2009573192f7"
+    },
+    "SM_MoskovskySosh1200_GroundEl": {
+     "verts": 37795,
+     "polys": 47344,
+     "co_sha256": "34dcec5c4bd6aff21c562f3b2e8fc62a52196949e5865955ee05466789e4cd7f"
+    },
+    "SM_MoskovskySosh1200_GroundElGlass": {
+     "verts": 8,
+     "polys": 12,
+     "co_sha256": "ce97b775fef71e39af86e37734b372a7333aa073097b15ddffd658ca0f99c37d"
+    }
+   },
+   "geometry_unchanged": true,
+   "fbx_sha256": "b8c30ba6aa49c2c095bc9830f23dcc24ea48f231a543d48df048d56085da465f",
+   "build_s": 7.2,
+   "zip_sha256": "dbb46f0fc4520336dea204a961b9ed5863afb062cc263fe9d3b04524ebba9ad0",
+   "look_diff_pct_vs_P": [
+    2.1236,
+    1.7147,
+    2.4099,
+    2.3166,
+    0.1775
+   ]
+  }
+ },
+ "runs": [
+  {
+   "arm": "P",
+   "round": 1,
+   "wall_s": 87.8,
+   "target_sha256": "4949b68d62fa975f0e1c39d7496cbcc4ffb744416198dd88b3a8a46266f394b5",
+   "code_commit": "e454c1ffdd1ac6cb100517c535bd1c21f7ead581",
+   "passed": false,
+   "non_pass": [
+    "V001",
+    "V003",
+    "V004",
+    "V005",
+    "V006"
+   ],
+   "status": {
+    "V001": "fail",
+    "V002": "pass",
+    "V003": "fail",
+    "V004": "fail",
+    "V005": "fail",
+    "V006": "fail",
+    "V012": "pass",
+    "V014": "not_run",
+    "V015": "not_run",
+    "V017": "not_run"
+   },
+   "v006_size_fail": 7,
+   "v006_size_n": 13,
+   "report_sha256": "d8c626c89d8f76d15f716179dbfeb5f595f045893b2fab718e5ba92282cec8b5"
+  },
+  {
+   "arm": "L",
+   "round": 1,
+   "wall_s": 93.8,
+   "target_sha256": "f49b2a773920d5c6be1c9dad98b7312f249133fdce90698615f2cc46e5098a18",
+   "code_commit": "e454c1ffdd1ac6cb100517c535bd1c21f7ead581",
+   "passed": false,
+   "non_pass": [
+    "V001",
+    "V003",
+    "V004",
+    "V005",
+    "V006"
+   ],
+   "status": {
+    "V001": "fail",
+    "V002": "pass",
+    "V003": "fail",
+    "V004": "fail",
+    "V005": "fail",
+    "V006": "fail",
+    "V012": "pass",
+    "V014": "not_run",
+    "V015": "not_run",
+    "V017": "not_run"
+   },
+   "v006_size_fail": 2,
+   "v006_size_n": 13,
+   "report_sha256": "7d836a2542496ac35d110e28627f0181176b337e6d3a6270cf6662d70b1958fb"
+  },
+  {
+   "arm": "A",
+   "round": 1,
+   "wall_s": 92.1,
+   "target_sha256": "7a9ac8307a786e4af989e3c2bb5fd7e249f4ba54763f5c4a897045c8e6c393ec",
+   "code_commit": "e454c1ffdd1ac6cb100517c535bd1c21f7ead581",
+   "passed": false,
+   "non_pass": [
+    "V001",
+    "V003",
+    "V004",
+    "V005",
+    "V006"
+   ],
+   "status": {
+    "V001": "fail",
+    "V002": "pass",
+    "V003": "fail",
+    "V004": "fail",
+    "V005": "fail",
+    "V006": "not_run",
+    "V012": "pass",
+    "V014": "not_run",
+    "V015": "not_run",
+    "V017": "not_run"
+   },
+   "v006_size_fail": 0,
+   "v006_size_n": 13,
+   "report_sha256": "bac3b9bd8e8fcc52d43cd7f28992ece6a2f948f629a13c80cf71bca347e2af07"
+  },
+  {
+   "arm": "K",
+   "round": 1,
+   "wall_s": 106.6,
+   "target_sha256": "dbb46f0fc4520336dea204a961b9ed5863afb062cc263fe9d3b04524ebba9ad0",
+   "code_commit": "e454c1ffdd1ac6cb100517c535bd1c21f7ead581",
+   "passed": false,
+   "non_pass": [
+    "V001",
+    "V003",
+    "V004",
+    "V005",
+    "V006"
+   ],
+   "status": {
+    "V001": "fail",
+    "V002": "pass",
+    "V003": "fail",
+    "V004": "fail",
+    "V005": "fail",
+    "V006": "fail",
+    "V012": "pass",
+    "V014": "not_run",
+    "V015": "not_run",
+    "V017": "not_run"
+   },
+   "v006_size_fail": 1,
+   "v006_size_n": 13,
+   "report_sha256": "d4b3422f65d89f03b9c3a8ac63f1ad407bce68d227fdca9daf6edbe3876c9799"
+  },
+  {
+   "arm": "P",
+   "round": 2,
+   "wall_s": 103.2,
+   "target_sha256": "4949b68d62fa975f0e1c39d7496cbcc4ffb744416198dd88b3a8a46266f394b5",
+   "code_commit": "e454c1ffdd1ac6cb100517c535bd1c21f7ead581",
+   "passed": false,
+   "non_pass": [
+    "V001",
+    "V003",
+    "V004",
+    "V005",
+    "V006"
+   ],
+   "status": {
+    "V001": "fail",
+    "V002": "pass",
+    "V003": "fail",
+    "V004": "fail",
+    "V005": "fail",
+    "V006": "fail",
+    "V012": "pass",
+    "V014": "not_run",
+    "V015": "not_run",
+    "V017": "not_run"
+   },
+   "v006_size_fail": 7,
+   "v006_size_n": 13,
+   "report_sha256": "d8c626c89d8f76d15f716179dbfeb5f595f045893b2fab718e5ba92282cec8b5"
+  },
+  {
+   "arm": "L",
+   "round": 2,
+   "wall_s": 88.4,
+   "target_sha256": "f49b2a773920d5c6be1c9dad98b7312f249133fdce90698615f2cc46e5098a18",
+   "code_commit": "e454c1ffdd1ac6cb100517c535bd1c21f7ead581",
+   "passed": false,
+   "non_pass": [
+    "V001",
+    "V003",
+    "V004",
+    "V005",
+    "V006"
+   ],
+   "status": {
+    "V001": "fail",
+    "V002": "pass",
+    "V003": "fail",
+    "V004": "fail",
+    "V005": "fail",
+    "V006": "fail",
+    "V012": "pass",
+    "V014": "not_run",
+    "V015": "not_run",
+    "V017": "not_run"
+   },
+   "v006_size_fail": 2,
+   "v006_size_n": 13,
+   "report_sha256": "7d836a2542496ac35d110e28627f0181176b337e6d3a6270cf6662d70b1958fb"
+  },
+  {
+   "arm": "A",
+   "round": 2,
+   "wall_s": 95.9,
+   "target_sha256": "7a9ac8307a786e4af989e3c2bb5fd7e249f4ba54763f5c4a897045c8e6c393ec",
+   "code_commit": "e454c1ffdd1ac6cb100517c535bd1c21f7ead581",
+   "passed": false,
+   "non_pass": [
+    "V001",
+    "V003",
+    "V004",
+    "V005",
+    "V006"
+   ],
+   "status": {
+    "V001": "fail",
+    "V002": "pass",
+    "V003": "fail",
+    "V004": "fail",
+    "V005": "fail",
+    "V006": "not_run",
+    "V012": "pass",
+    "V014": "not_run",
+    "V015": "not_run",
+    "V017": "not_run"
+   },
+   "v006_size_fail": 0,
+   "v006_size_n": 13,
+   "report_sha256": "bac3b9bd8e8fcc52d43cd7f28992ece6a2f948f629a13c80cf71bca347e2af07"
+  },
+  {
+   "arm": "K",
+   "round": 2,
+   "wall_s": 108.6,
+   "target_sha256": "dbb46f0fc4520336dea204a961b9ed5863afb062cc263fe9d3b04524ebba9ad0",
+   "code_commit": "e454c1ffdd1ac6cb100517c535bd1c21f7ead581",
+   "passed": false,
+   "non_pass": [
+    "V001",
+    "V003",
+    "V004",
+    "V005",
+    "V006"
+   ],
+   "status": {
+    "V001": "fail",
+    "V002": "pass",
+    "V003": "fail",
+    "V004": "fail",
+    "V005": "fail",
+    "V006": "fail",
+    "V012": "pass",
+    "V014": "not_run",
+    "V015": "not_run",
+    "V017": "not_run"
+   },
+   "v006_size_fail": 1,
+   "v006_size_n": 13,
+   "report_sha256": "d4b3422f65d89f03b9c3a8ac63f1ad407bce68d227fdca9daf6edbe3876c9799"
+  },
+  {
+   "arm": "P",
+   "round": 3,
+   "wall_s": 94.8,
+   "target_sha256": "4949b68d62fa975f0e1c39d7496cbcc4ffb744416198dd88b3a8a46266f394b5",
+   "code_commit": "e454c1ffdd1ac6cb100517c535bd1c21f7ead581",
+   "passed": false,
+   "non_pass": [
+    "V001",
+    "V003",
+    "V004",
+    "V005",
+    "V006"
+   ],
+   "status": {
+    "V001": "fail",
+    "V002": "pass",
+    "V003": "fail",
+    "V004": "fail",
+    "V005": "fail",
+    "V006": "fail",
+    "V012": "pass",
+    "V014": "not_run",
+    "V015": "not_run",
+    "V017": "not_run"
+   },
+   "v006_size_fail": 7,
+   "v006_size_n": 13,
+   "report_sha256": "d8c626c89d8f76d15f716179dbfeb5f595f045893b2fab718e5ba92282cec8b5"
+  },
+  {
+   "arm": "L",
+   "round": 3,
+   "wall_s": 83.1,
+   "target_sha256": "f49b2a773920d5c6be1c9dad98b7312f249133fdce90698615f2cc46e5098a18",
+   "code_commit": "e454c1ffdd1ac6cb100517c535bd1c21f7ead581",
+   "passed": false,
+   "non_pass": [
+    "V001",
+    "V003",
+    "V004",
+    "V005",
+    "V006"
+   ],
+   "status": {
+    "V001": "fail",
+    "V002": "pass",
+    "V003": "fail",
+    "V004": "fail",
+    "V005": "fail",
+    "V006": "fail",
+    "V012": "pass",
+    "V014": "not_run",
+    "V015": "not_run",
+    "V017": "not_run"
+   },
+   "v006_size_fail": 2,
+   "v006_size_n": 13,
+   "report_sha256": "7d836a2542496ac35d110e28627f0181176b337e6d3a6270cf6662d70b1958fb"
+  },
+  {
+   "arm": "A",
+   "round": 3,
+   "wall_s": 76.0,
+   "target_sha256": "7a9ac8307a786e4af989e3c2bb5fd7e249f4ba54763f5c4a897045c8e6c393ec",
+   "code_commit": "e454c1ffdd1ac6cb100517c535bd1c21f7ead581",
+   "passed": false,
+   "non_pass": [
+    "V001",
+    "V003",
+    "V004",
+    "V005",
+    "V006"
+   ],
+   "status": {
+    "V001": "fail",
+    "V002": "pass",
+    "V003": "fail",
+    "V004": "fail",
+    "V005": "fail",
+    "V006": "not_run",
+    "V012": "pass",
+    "V014": "not_run",
+    "V015": "not_run",
+    "V017": "not_run"
+   },
+   "v006_size_fail": 0,
+   "v006_size_n": 13,
+   "report_sha256": "bac3b9bd8e8fcc52d43cd7f28992ece6a2f948f629a13c80cf71bca347e2af07"
+  },
+  {
+   "arm": "K",
+   "round": 3,
+   "wall_s": 84.1,
+   "target_sha256": "dbb46f0fc4520336dea204a961b9ed5863afb062cc263fe9d3b04524ebba9ad0",
+   "code_commit": "e454c1ffdd1ac6cb100517c535bd1c21f7ead581",
+   "passed": false,
+   "non_pass": [
+    "V001",
+    "V003",
+    "V004",
+    "V005",
+    "V006"
+   ],
+   "status": {
+    "V001": "fail",
+    "V002": "pass",
+    "V003": "fail",
+    "V004": "fail",
+    "V005": "fail",
+    "V006": "fail",
+    "V012": "pass",
+    "V014": "not_run",
+    "V015": "not_run",
+    "V017": "not_run"
+   },
+   "v006_size_fail": 1,
+   "v006_size_n": 13,
+   "report_sha256": "d4b3422f65d89f03b9c3a8ac63f1ad407bce68d227fdca9daf6edbe3876c9799"
+  }
+ ],
+ "summary": {
+  "P": {
+   "counts": [
+    5,
+    5,
+    5
+   ],
+   "median": 5,
+   "v006_size_fail": [
+    7,
+    7,
+    7
+   ],
+   "stage_vectors_identical": true
+  },
+  "L": {
+   "counts": [
+    5,
+    5,
+    5
+   ],
+   "median": 5,
+   "v006_size_fail": [
+    2,
+    2,
+    2
+   ],
+   "stage_vectors_identical": true
+  },
+  "A": {
+   "counts": [
+    5,
+    5,
+    5
+   ],
+   "median": 5,
+   "v006_size_fail": [
+    0,
+    0,
+    0
+   ],
+   "stage_vectors_identical": true
+  },
+  "K": {
+   "counts": [
+    5,
+    5,
+    5
+   ],
+   "median": 5,
+   "v006_size_fail": [
+    1,
+    1,
+    1
+   ],
+   "stage_vectors_identical": true
+  }
+ }
+}
