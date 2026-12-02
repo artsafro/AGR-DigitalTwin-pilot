@@ -2068,15 +2068,22 @@ def scene_findings(rb: dict, kind: str, role: str, profile: dict, flora_schedule
 
     if kind == "npm":
         if meshes or role != "light":
+            # SINTEZ 4.1.6 exempts names containing UCX, case-insensitively.
+            # This is specific to UV applicability, not the UCX naming grammar.
+            uv_meshes = [mesh for mesh in meshes if "ucx" not in mesh["name"].lower()]
             bad_uv = []
-            for mesh in meshes:
+            for mesh in uv_meshes:
                 count = mesh.get("uv_channels")
                 if type(count) is not int or count != 1:
                     bad_uv.append(f"{mesh['name']}: {count!r} UV channels")
-            detail = "; ".join(bad_uv) if bad_uv else (
-                "all meshes have UV0" if meshes else "no meshes in readback")
+            if bad_uv:
+                detail = "; ".join(bad_uv)
+            elif not meshes:
+                detail = "no meshes in readback"
+            else:
+                detail = "all non-UCX meshes have UV0" if uv_meshes else "no non-UCX meshes"
             out["V005"].append(_f("fail" if bad_uv or not meshes else "pass", "UV set count",
-                                  f"{src}: {detail}", "exactly one UV layer (UV0) per mesh",
+                                  f"{src}: {detail}", "exactly one UV layer (UV0) per non-UCX mesh",
                                   [], src, data={"sintez_req": "4.1.6"}))
         if role != "light":
             # SINTEZ 1.6.1 recommendations (#1732): unwrapped UV polygons (4.1.3), 1..100 doubles (2.3.7)
