@@ -1,7 +1,35 @@
 """Keep the retro's author/reviewer evidence contract discoverable in repository docs."""
+import re
 from pathlib import Path
 
+from markdown_it import MarkdownIt
+
 ROOT = Path(__file__).resolve().parents[1]
+COORDINATION = "docs/agents/COORDINATION.md"
+
+
+def test_agents_links_to_worker_coordination():
+    entry = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    links = {
+        child.attrGet("href")
+        for token in MarkdownIt().parse(entry)
+        for child in token.children or ()
+        if child.type == "link_open"
+    }
+    assert COORDINATION in links, "AGENTS.md must link directly to the worker guide"
+    assert (ROOT / COORDINATION).is_file(), "The entry link must resolve to a file"
+
+
+def test_worker_coordination_rules_are_short_and_cited():
+    guide = ROOT / COORDINATION
+    assert guide.is_file(), "The worker guide must exist"
+    lines = guide.read_text(encoding="utf-8").splitlines()
+    assert len(lines) <= 120
+    rules = [line for line in lines if line.startswith("- ")]
+    assert rules, "The worker guide must list its rules"
+    for rule in rules:
+        assert re.search(r" — \S.+", rule), rule
+        assert re.search(r"\b(?:rules? \d+|D\d{3,}|issue #\d+|WORKFLOW\.md)\b", rule), rule
 
 
 def section(path: str, heading: str) -> str:
