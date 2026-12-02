@@ -1,6 +1,14 @@
 # R249 — Moskovsky v001: V006 `embedded texture size` on copies (OBSERVE)
 
-**Кратко.** (заполняется после замера, см. Results)
+**Кратко.** Ответы Артёма записаны как D447–D451. Свежая база Московского v001 на текущем main —
+**5/5/5** непройденных стадий. Было 4: валидатор стал строже, добавились V005 (у GroundElGlass нет UV) и правило размера PNG в V006.
+Пакет не менялся. В этом раунде разобрана V006 `embedded texture size`: семь тайловых карт Ground весят больше 3 MiB.
+Пять из них (d_4–d_7, d_9, не больше 256 цветов) пересохранены как PNG с точной палитрой. Пиксели совпадают
+полностью, геометрия не тронута, а вид в 5 ракурсах отличается на 0 %. В 3 из 3 прогонов число размерных провалов падает с 7 до 2.
+Карты d_3 (36 650 цветов) и d_8 (270 цветов) без потерь в лимит не помещаются. Уже существующее правило
+npm_auto уменьшает их до 1024 px, после чего размерных провалов 0. Вид в прокси меняется на 0,04–0,18 %, но это потеря разрешения, и решать здесь Артёму.
+Число непройденных стадий осталось **5**: V006 ещё ждёт отступов атласа по списку тайловых карт [D450].
+Гипотеза H249 **подтверждена**. Рекомендация: общий шаг пакета «точная палитра для PNG > 3 MiB». Сам пакет не изменён.
 
 ## Context and answers
 
@@ -44,6 +52,57 @@ topic is closed (median non-pass 1 = TOW02).
   run must finish within 40 min wall; otherwise `inconclusive` with the replay command.
 - **Forbidden.** Editing the delivered package/blend/`_tex`, validators or tolerances; Sokolniki (held out).
 
-## Results
+## Results — H249 confirmed (lossless part); stage count 5 → 5; no shared change applied
 
-(pending)
+Measured head `e454c1ff` (contract `fde4b8ee` + D447–D451 docs; `src/`, `tools/`, `standards/` = `ff55549f`).
+12 official reports, 76.0–108.6 s each; build 6.7–15.9 s per arm. Every report stamped `e454c1ff`.
+
+| Arm | Non-pass (3 runs) | V006 size fails / 13 images | Status vector vs P | Look proxy diff vs P, % (5 views) | Geometry |
+|---|---|---|---|---|---|
+| P null round trip | 5/5/5 | 7/7/7 | = delivered baseline (44/44 findings; only re-zip archive bytes differ) | — | unchanged |
+| L exact palette (5 maps) | 5/5/5 | 2/2/2 | identical | 0/0/0/0/0 | unchanged |
+| A = L + npm_auto 1024 (d_3, d_8) | 5/5/5 | 0/0/0 | V006 fail → `not_run` (only `UV atlas padding` left) | 0.044/0.068/0.044/0.048/0.178 | unchanged |
+| K = A + 2048² noise in d_4 (known-bad) | 5/5/5 | 1/1/1 | identical to P | 2.12/1.71/2.41/2.32/0.18 | unchanged |
+
+- Candidates (`receipt.json` `candidates`): d_4 5 188 568 → 2 620 466 B (189 colours), d_5/d_6/d_7 ≈5.14 MB →
+  2 603 561 B each (130 colours; the three decode to the same pixels and give byte-identical PNGs), d_9 5 465 598 →
+  2 694 756 B (143 colours); decoded RGB equal to the source in all five. d_3 (36 650 colours) and d_8 (270) have
+  no lossless fit: max-zlib RGB 4.11 / 7.81 MB, 256-colour quantisation of d_8 still 3.27 MB (> 3 145 728 B);
+  npm_auto 1024 gives 1 000 804 / 1 594 707 B.
+- Paired: size failures −5 (L) and −7 (A) in 3/3, spread 0; stage count delta 0 in 3/3. K bites (exactly one size
+  failure, look moves 1.7–2.4 %), so the proxy and the check see the injected defect.
+- Keep rule: L meets every condition → **recommend** a shared package step. A is under the 0.5 % proxy bound
+  but halves the resolution of two tiled maps (≈38 → 19 px/m on a 54 m tile) → question for Artem, not kept.
+- V006 becomes `not_run`, not `pass`, under A. That is not a gain. The remaining finding is `UV atlas padding`:
+  `npm_atlas.json not given`. It needs the [D450] tiled-material list in the validator, which is the next round
+  or card. Not measured: signed acceptance sheet (workbench textured proxy only), VPM, other packages.
+
+### Recommendation
+
+1. Shared package step (core + `agr package` option, OBSERVE until reviewed): for each NPM PNG over
+   `textures.max_file_bytes`, re-encode with an exact palette when it has <= 256 colours and verify that the
+   decoded pixels are equal; never quantise silently. Transfer test: KPP1 / Staropetrovsky NPM Grounds.
+2. Question for Artem: for d_3/d_8-type maps, choose between npm_auto 1024 (existing rule, measured above) and
+   remaking the tiled texture for a 2048 PNG of 3 MiB or less.
+3. Next round: the [D450] tiled list plus per-image padding for atlas images (GroundEl 512, Flora) in V006, then V005
+   GroundElGlass UV (one planar UV channel; check that the glass look is unchanged).
+
+### Open item for Artem (wording of [D448])
+
+His answer 2 says «hole … + skirt 0.018 m». In R235, 0.018 m is the *measured failing* perimeter drop of v001
+(`ground skirt depth` fail). GND-03 requires >= 1 m (reg p.7 §3.4, p.28 §3.7). [D448] records the hole and keeps
+GND-03 unchanged. A 0.018 m skirt as a target would weaken V003, so it was not recorded; please confirm.
+
+### Replay
+
+```bash
+PYTHONUTF8=1 uv run --offline --locked python docs/research/autoresearch-delivery-package-r249/run.py NEW_OUT
+```
+Drive and Blender 5.1 are needed. The inputs are pinned by SHA-256 in `run.py`: ZIP `ca5b2128…f14d`, blend `e8b92195…c816`; the `_tex` maps are hashed in the receipt.
+Evidence: `G:/Мой диск/AGR-evidence/249-moskovsky-v006-texture-size/`, `SHA256SUMS.txt`
+`ebb9dd25801079ef3eaede2d7285cd3bad712f433d3d9eac8121f67893831dbe` (68 files), `arms/receipt.json`
+`0be3f7d23e35325486a08b430c20307017c4c46e8e8c82dcb8154527bb1c6225`, `baseline/receipt.json`
+`94cb81f0a46073929ccb5a9f8e16c60a62bb395ab175ade912f9ce4ccd47e67d`.
+
+Full suite: deferred to merge batch (rule 68).
+Affected tests: `uv run --offline --locked pytest -q tests/test_decisions.py` (24 passed).
