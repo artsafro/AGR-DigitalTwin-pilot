@@ -1,0 +1,790 @@
+{
+  "head": "e72433683a0f1a2af4c66080cdf2a9cc762b9893",
+  "blender": "Blender 5.1.2",
+  "inputs": {
+    "mashi": {
+      "source": "C:\\x\\ev_t_5a655922\\r241\\in\\mashi\\SM_MashiPoryvaevoj_34_001.fbx",
+      "sha256": "52d16fb84a89b353c9eb5f459972a43380c70264839fb4ef02a6a1e08e5aabfd",
+      "source_after": "52d16fb84a89b353c9eb5f459972a43380c70264839fb4ef02a6a1e08e5aabfd",
+      "copy_after": "52d16fb84a89b353c9eb5f459972a43380c70264839fb4ef02a6a1e08e5aabfd"
+    },
+    "skolkovo": {
+      "source": "C:\\x\\ev_t_5a655922\\r241\\in\\skolkovo\\SM_BolshoyBulvar_64.fbx",
+      "sha256": "aec28a9bb8b075fd7895f97ee38a9879407a9cf695f4cf6717ed570a8c4f8014",
+      "source_after": "aec28a9bb8b075fd7895f97ee38a9879407a9cf695f4cf6717ed570a8c4f8014",
+      "copy_after": "aec28a9bb8b075fd7895f97ee38a9879407a9cf695f4cf6717ed570a8c4f8014"
+    },
+    "kpp1_v005": {
+      "source": "C:\\x\\ev_t_5a655922\\r241\\in\\kpp1_v005\\SM_Kpp_1.fbx",
+      "sha256": "20f64ed4d5dc5d34ac2a146a8c3bf860747b29b347b567539bbab5cb4f308398",
+      "source_after": "20f64ed4d5dc5d34ac2a146a8c3bf860747b29b347b567539bbab5cb4f308398",
+      "copy_after": "20f64ed4d5dc5d34ac2a146a8c3bf860747b29b347b567539bbab5cb4f308398"
+    },
+    "ac08_v010": {
+      "source": "C:\\x\\ev_t_5a655922\\r241\\in\\ac08_v010\\SM_Nku_1.fbx",
+      "sha256": "ca4715a446db660d2c82766d4be8547fac954c4fab1363ef171bde4b99a4277b",
+      "source_after": "ca4715a446db660d2c82766d4be8547fac954c4fab1363ef171bde4b99a4277b",
+      "copy_after": "ca4715a446db660d2c82766d4be8547fac954c4fab1363ef171bde4b99a4277b"
+    },
+    "tow02_v005": {
+      "source": "C:\\x\\ev_t_5a655922\\r241\\in\\tow02_v005\\SM_Vyatskaya_Vl_47_49_013_Main.fbx",
+      "sha256": "ff8994dc4b7c05560eedd2b5af0827c03a919ba513b71ef8f60d2788fe28080a",
+      "source_after": "ff8994dc4b7c05560eedd2b5af0827c03a919ba513b71ef8f60d2788fe28080a",
+      "copy_after": "ff8994dc4b7c05560eedd2b5af0827c03a919ba513b71ef8f60d2788fe28080a"
+    }
+  },
+  "eps_m": 1e-05,
+  "controls": {
+    "gap": {
+      "checks": {
+        "UCX intersections": "pass",
+        "UCX intersections coverage": "pass",
+        "UCX piece gap (advisory)": "pass"
+      },
+      "common_interior": null,
+      "sat_pairs": 1,
+      "minimum_signed_sat_mm": 4.0000000000000036,
+      "overlaps": []
+    },
+    "touch": {
+      "checks": {
+        "UCX intersections": "pass",
+        "UCX intersections coverage": "pass",
+        "UCX piece gap (advisory)": "review"
+      },
+      "common_interior": null,
+      "sat_pairs": 1,
+      "minimum_signed_sat_mm": 0.0,
+      "overlaps": []
+    },
+    "overlap": {
+      "checks": {
+        "UCX intersections": "fail",
+        "UCX intersections coverage": "pass",
+        "UCX piece gap (advisory)": "pass"
+      },
+      "common_interior": {
+        "point_m": [
+          0.99885,
+          0.49999999999999994,
+          0.5
+        ],
+        "clearance_mm": 1.1499999999999844
+      },
+      "sat_pairs": 1,
+      "minimum_signed_sat_mm": -2.2999999999999687,
+      "overlaps": [
+        {
+          "pair": [
+            "left",
+            "right"
+          ],
+          "sat_depth_mm": 2.2999999999999687,
+          "common_interior": {
+            "point_m": [
+              0.99885,
+              0.49999999999999994,
+              0.5
+            ],
+            "clearance_mm": 1.1499999999999844
+          }
+        }
+      ]
+    }
+  },
+  "runs": [
+    {
+      "mashi": {
+        "as_is": "fail",
+        "traced": "fail",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "fail",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "exact_parity": true,
+        "pieces": 139,
+        "sat_pairs": 617,
+        "minimum_signed_sat_mm": -260.1108860405006,
+        "overlaps": [
+          {
+            "pair": [
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_002",
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_016"
+            ],
+            "sat_depth_mm": 43.16023702051908,
+            "common_interior": {
+              "point_m": [
+                -24.847340470715316,
+                1.4583115135027946,
+                10.828312762605034
+              ],
+              "clearance_mm": 14.256366120658726
+            }
+          },
+          {
+            "pair": [
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_004",
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_008"
+            ],
+            "sat_depth_mm": 2.2737606610085948,
+            "common_interior": {
+              "point_m": [
+                -27.012146958974114,
+                -1.9985798951229183,
+                22.257712939416788
+              ],
+              "clearance_mm": 1.136473026576157
+            }
+          },
+          {
+            "pair": [
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_004",
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_017"
+            ],
+            "sat_depth_mm": 43.52255368486979,
+            "common_interior": {
+              "point_m": [
+                -27.094773185297765,
+                -0.39475915696104297,
+                10.825098352493093
+              ],
+              "clearance_mm": 11.041956008718046
+            }
+          },
+          {
+            "pair": [
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_004",
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_138"
+            ],
+            "sat_depth_mm": 46.52817158813782,
+            "common_interior": {
+              "point_m": [
+                -27.405851235832223,
+                -0.6494131717445297,
+                10.825515157891427
+              ],
+              "clearance_mm": 11.458761407052265
+            }
+          },
+          {
+            "pair": [
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_006",
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_016"
+            ],
+            "sat_depth_mm": 44.66304231665852,
+            "common_interior": {
+              "point_m": [
+                -25.85055906312083,
+                0.633386656790918,
+                10.831086497507549
+              ],
+              "clearance_mm": 17.030101023173927
+            }
+          },
+          {
+            "pair": [
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_006",
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_017"
+            ],
+            "sat_depth_mm": 44.544718474652356,
+            "common_interior": {
+              "point_m": [
+                -26.49338140188544,
+                0.03434847563791488,
+                10.832862107327266
+              ],
+              "clearance_mm": 15.42194973259825
+            }
+          },
+          {
+            "pair": [
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_021",
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_138"
+            ],
+            "sat_depth_mm": 47.99793216457715,
+            "common_interior": {
+              "point_m": [
+                -27.81207492076979,
+                -0.7447043803173978,
+                10.826400742172378
+              ],
+              "clearance_mm": 12.341568546000548
+            }
+          },
+          {
+            "pair": [
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_106",
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_110"
+            ],
+            "sat_depth_mm": 260.1108860405006,
+            "common_interior": {
+              "point_m": [
+                -4.510526188404663,
+                -5.268681218384327,
+                33.889250555963095
+              ],
+              "clearance_mm": 26.02195613963687
+            }
+          }
+        ],
+        "wall_s": 38.69
+      },
+      "skolkovo": {
+        "as_is": "open",
+        "traced": "open",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "exact_parity": true,
+        "pieces": 215,
+        "sat_pairs": 1925,
+        "minimum_signed_sat_mm": 0.6536215218773123,
+        "overlaps": [],
+        "wall_s": 62.35
+      },
+      "kpp1_v005": {
+        "as_is": "open",
+        "traced": "open",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "exact_parity": true,
+        "pieces": 33,
+        "sat_pairs": 50,
+        "minimum_signed_sat_mm": 1.9998550415039062,
+        "overlaps": [],
+        "wall_s": 11.07
+      },
+      "ac08_v010": {
+        "as_is": "open",
+        "traced": "open",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "pass",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "exact_parity": true,
+        "pieces": 1,
+        "sat_pairs": 0,
+        "minimum_signed_sat_mm": null,
+        "overlaps": [],
+        "wall_s": 1.04
+      },
+      "tow02_v005": {
+        "as_is": "fail",
+        "traced": "fail",
+        "checks": {
+          "UCX present": "fail"
+        },
+        "exact_parity": true,
+        "pieces": 0,
+        "sat_pairs": 0,
+        "minimum_signed_sat_mm": null,
+        "overlaps": [],
+        "wall_s": 32.17
+      }
+    },
+    {
+      "mashi": {
+        "as_is": "fail",
+        "traced": "fail",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "fail",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "exact_parity": true,
+        "pieces": 139,
+        "sat_pairs": 617,
+        "minimum_signed_sat_mm": -260.1108860405006,
+        "overlaps": [
+          {
+            "pair": [
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_002",
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_016"
+            ],
+            "sat_depth_mm": 43.16023702051908,
+            "common_interior": {
+              "point_m": [
+                -24.847340470715316,
+                1.4583115135027946,
+                10.828312762605034
+              ],
+              "clearance_mm": 14.256366120658726
+            }
+          },
+          {
+            "pair": [
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_004",
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_008"
+            ],
+            "sat_depth_mm": 2.2737606610085948,
+            "common_interior": {
+              "point_m": [
+                -27.012146958974114,
+                -1.9985798951229183,
+                22.257712939416788
+              ],
+              "clearance_mm": 1.136473026576157
+            }
+          },
+          {
+            "pair": [
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_004",
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_017"
+            ],
+            "sat_depth_mm": 43.52255368486979,
+            "common_interior": {
+              "point_m": [
+                -27.094773185297765,
+                -0.39475915696104297,
+                10.825098352493093
+              ],
+              "clearance_mm": 11.041956008718046
+            }
+          },
+          {
+            "pair": [
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_004",
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_138"
+            ],
+            "sat_depth_mm": 46.52817158813782,
+            "common_interior": {
+              "point_m": [
+                -27.405851235832223,
+                -0.6494131717445297,
+                10.825515157891427
+              ],
+              "clearance_mm": 11.458761407052265
+            }
+          },
+          {
+            "pair": [
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_006",
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_016"
+            ],
+            "sat_depth_mm": 44.66304231665852,
+            "common_interior": {
+              "point_m": [
+                -25.85055906312083,
+                0.633386656790918,
+                10.831086497507549
+              ],
+              "clearance_mm": 17.030101023173927
+            }
+          },
+          {
+            "pair": [
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_006",
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_017"
+            ],
+            "sat_depth_mm": 44.544718474652356,
+            "common_interior": {
+              "point_m": [
+                -26.49338140188544,
+                0.03434847563791488,
+                10.832862107327266
+              ],
+              "clearance_mm": 15.42194973259825
+            }
+          },
+          {
+            "pair": [
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_021",
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_138"
+            ],
+            "sat_depth_mm": 47.99793216457715,
+            "common_interior": {
+              "point_m": [
+                -27.81207492076979,
+                -0.7447043803173978,
+                10.826400742172378
+              ],
+              "clearance_mm": 12.341568546000548
+            }
+          },
+          {
+            "pair": [
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_106",
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_110"
+            ],
+            "sat_depth_mm": 260.1108860405006,
+            "common_interior": {
+              "point_m": [
+                -4.510526188404663,
+                -5.268681218384327,
+                33.889250555963095
+              ],
+              "clearance_mm": 26.02195613963687
+            }
+          }
+        ],
+        "wall_s": 37.34
+      },
+      "skolkovo": {
+        "as_is": "open",
+        "traced": "open",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "exact_parity": true,
+        "pieces": 215,
+        "sat_pairs": 1925,
+        "minimum_signed_sat_mm": 0.6536215218773123,
+        "overlaps": [],
+        "wall_s": 61.45
+      },
+      "kpp1_v005": {
+        "as_is": "open",
+        "traced": "open",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "exact_parity": true,
+        "pieces": 33,
+        "sat_pairs": 50,
+        "minimum_signed_sat_mm": 1.9998550415039062,
+        "overlaps": [],
+        "wall_s": 11.82
+      },
+      "ac08_v010": {
+        "as_is": "open",
+        "traced": "open",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "pass",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "exact_parity": true,
+        "pieces": 1,
+        "sat_pairs": 0,
+        "minimum_signed_sat_mm": null,
+        "overlaps": [],
+        "wall_s": 1.04
+      },
+      "tow02_v005": {
+        "as_is": "fail",
+        "traced": "fail",
+        "checks": {
+          "UCX present": "fail"
+        },
+        "exact_parity": true,
+        "pieces": 0,
+        "sat_pairs": 0,
+        "minimum_signed_sat_mm": null,
+        "overlaps": [],
+        "wall_s": 32.41
+      }
+    },
+    {
+      "mashi": {
+        "as_is": "fail",
+        "traced": "fail",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "fail",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "exact_parity": true,
+        "pieces": 139,
+        "sat_pairs": 617,
+        "minimum_signed_sat_mm": -260.1108860405006,
+        "overlaps": [
+          {
+            "pair": [
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_002",
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_016"
+            ],
+            "sat_depth_mm": 43.16023702051908,
+            "common_interior": {
+              "point_m": [
+                -24.847340470715316,
+                1.4583115135027946,
+                10.828312762605034
+              ],
+              "clearance_mm": 14.256366120658726
+            }
+          },
+          {
+            "pair": [
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_004",
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_008"
+            ],
+            "sat_depth_mm": 2.2737606610085948,
+            "common_interior": {
+              "point_m": [
+                -27.012146958974114,
+                -1.9985798951229183,
+                22.257712939416788
+              ],
+              "clearance_mm": 1.136473026576157
+            }
+          },
+          {
+            "pair": [
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_004",
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_017"
+            ],
+            "sat_depth_mm": 43.52255368486979,
+            "common_interior": {
+              "point_m": [
+                -27.094773185297765,
+                -0.39475915696104297,
+                10.825098352493093
+              ],
+              "clearance_mm": 11.041956008718046
+            }
+          },
+          {
+            "pair": [
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_004",
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_138"
+            ],
+            "sat_depth_mm": 46.52817158813782,
+            "common_interior": {
+              "point_m": [
+                -27.405851235832223,
+                -0.6494131717445297,
+                10.825515157891427
+              ],
+              "clearance_mm": 11.458761407052265
+            }
+          },
+          {
+            "pair": [
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_006",
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_016"
+            ],
+            "sat_depth_mm": 44.66304231665852,
+            "common_interior": {
+              "point_m": [
+                -25.85055906312083,
+                0.633386656790918,
+                10.831086497507549
+              ],
+              "clearance_mm": 17.030101023173927
+            }
+          },
+          {
+            "pair": [
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_006",
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_017"
+            ],
+            "sat_depth_mm": 44.544718474652356,
+            "common_interior": {
+              "point_m": [
+                -26.49338140188544,
+                0.03434847563791488,
+                10.832862107327266
+              ],
+              "clearance_mm": 15.42194973259825
+            }
+          },
+          {
+            "pair": [
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_021",
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_138"
+            ],
+            "sat_depth_mm": 47.99793216457715,
+            "common_interior": {
+              "point_m": [
+                -27.81207492076979,
+                -0.7447043803173978,
+                10.826400742172378
+              ],
+              "clearance_mm": 12.341568546000548
+            }
+          },
+          {
+            "pair": [
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_106",
+              "UCX_SM_MashiPoryvaevoj_34_001_Main_110"
+            ],
+            "sat_depth_mm": 260.1108860405006,
+            "common_interior": {
+              "point_m": [
+                -4.510526188404663,
+                -5.268681218384327,
+                33.889250555963095
+              ],
+              "clearance_mm": 26.02195613963687
+            }
+          }
+        ],
+        "wall_s": 38.76
+      },
+      "skolkovo": {
+        "as_is": "open",
+        "traced": "open",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "exact_parity": true,
+        "pieces": 215,
+        "sat_pairs": 1925,
+        "minimum_signed_sat_mm": 0.6536215218773123,
+        "overlaps": [],
+        "wall_s": 61.8
+      },
+      "kpp1_v005": {
+        "as_is": "open",
+        "traced": "open",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "review",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "exact_parity": true,
+        "pieces": 33,
+        "sat_pairs": 50,
+        "minimum_signed_sat_mm": 1.9998550415039062,
+        "overlaps": [],
+        "wall_s": 11.35
+      },
+      "ac08_v010": {
+        "as_is": "open",
+        "traced": "open",
+        "checks": {
+          "UCX present": "pass",
+          "UCX material slots": "pass",
+          "UCX triangle budget": "pass",
+          "UCX intersections": "pass",
+          "UCX intersections coverage": "pass",
+          "UCX piece gap (advisory)": "pass",
+          "UCX shape": "pass",
+          "UCX coverage and offsets": "not_run",
+          "UCX names": "pass"
+        },
+        "exact_parity": true,
+        "pieces": 1,
+        "sat_pairs": 0,
+        "minimum_signed_sat_mm": null,
+        "overlaps": [],
+        "wall_s": 1.04
+      },
+      "tow02_v005": {
+        "as_is": "fail",
+        "traced": "fail",
+        "checks": {
+          "UCX present": "fail"
+        },
+        "exact_parity": true,
+        "pieces": 0,
+        "sat_pairs": 0,
+        "minimum_signed_sat_mm": null,
+        "overlaps": [],
+        "wall_s": 32.88
+      }
+    }
+  ],
+  "status": "confirmed",
+  "wall_s": 435.74,
+  "metric": {
+    "as_is": {
+      "counts": [
+        5,
+        5,
+        5
+      ],
+      "median": 5,
+      "range": [
+        5,
+        5
+      ]
+    },
+    "traced": {
+      "counts": [
+        5,
+        5,
+        5
+      ],
+      "median": 5,
+      "range": [
+        5,
+        5
+      ]
+    }
+  },
+  "paired_deltas": [
+    0,
+    0,
+    0
+  ]
+}

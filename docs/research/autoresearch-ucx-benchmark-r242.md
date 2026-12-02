@@ -1,5 +1,40 @@
 # R242 — Mashi mutual intersections (OBSERVE)
 
+## Результат
+
+**C2 подтверждена.** В доставленном FBX Mashi восемь пар UCX действительно проникают друг в друга, а не касаются на границе точности. Blender 5.1.2 прочитал копии заново в каждой из трёх серий: те же восемь пар, глубина SAT **2,274–260,111 мм** при неизменном пороге **0,01 мм**. Для каждой пары независимое построение выпуклых оболочек по исходным вершинам FBX-readback нашло общую внутреннюю точку; минимальный отступ такой точки от обеих оболочек — **1,136 мм**. Это доказывает объёмное пересечение на прочитанных данных, но не объясняет, на каком шаге исходного моделирования оно возникло.
+
+**Метрика бенчмарка: 5 из 5 не `pass`**, медиана 5, ряды `[5,5,5]` до и при трассировке; парные дельты `[0,0,0]`, полный результат scorer совпал в 15/15 сравнений. Проверки, допуски и поставки не менялись. Mashi следует оставлять отрицательным контролем R09, даже если он принят как поставка. Его `fail` не снимается решением проблемы C1 (`coverage and offsets: not_run`), которую отдельно исследует #2199.
+
+## Evidence
+
+| Case | Benchmark, all three repeats | Non-pass gating reasons | SAT pair evaluation |
+|---|---|---|---|
+| Skolkovo | `open` | Coverage and offsets `not_run` (C1) | 1,925 tested, 0 overlaps; min signed SAT +0.654 mm |
+| KPP1 v005 | `open` | Coverage and offsets `not_run` (C1) | 50 tested, 0 overlaps; min signed SAT +2.000 mm |
+| AC08 v010 | `open` | Coverage and offsets `not_run` (C1) | One UCX piece; pair diagnostic not exercised |
+| Mashi | `fail` | Intersections `fail` (C2), coverage and offsets `not_run` (C1) | 617 tested, 8 overlaps |
+| TOW02 export-v005 | `fail` | UCX present `fail`: no UCX in this FBX | No UCX; pair diagnostic not exercised |
+
+The stable Mashi pairs (suffixes of `UCX_SM_MashiPoryvaevoj_34_001_Main_*`), with SAT penetration and the independent interior clearance in millimetres:
+
+| Pair | Penetration | Interior clearance |
+|---|---:|---:|
+| 002–016 | 43.160 | 14.256 |
+| 004–008 | 2.274 | 1.136 |
+| 004–017 | 43.523 | 11.042 |
+| 004–138 | 46.528 | 11.459 |
+| 006–016 | 44.663 | 17.030 |
+| 006–017 | 44.545 | 15.422 |
+| 021–138 | 47.998 | 12.342 |
+| 106–110 | 260.111 | 26.022 |
+
+- Clean native controls: Skolkovo and KPP1 exercised real neighbouring pairs and had 0 overlaps in all 3 runs. Known-bad native positive: Mashi reproduced the historical 8 intersections; its pair IDs, signed-depth magnitudes and independent witnesses were identical in all 3 runs.
+- Injected scorer controls: +4 mm / exact touch / −2.3 mm → R09 `pass` / `pass` / `fail`, all three exercised. Common interior found only for the penetrating control (1.15 mm clearance). Touch remains a separate advisory, not a failure.
+- Not measured: live Max readback; original source or authoring cause; `agr ucx` build/resolve output; R01, R11–R13 and passages. The half-space witness corroborates convex envelope overlap at the FBX readback, not delivery acceptance.
+- Replay: `uv run --offline python docs/research/autoresearch-ucx-benchmark-r242.py NEW_EMPTY_DIR` at measured revision `e72433683a0f1a2af4c66080cdf2a9cc762b9893`, Blender 5.1.2 / NumPy 2.5.3, 435.74 s wall, exit 0. Receipt: `docs/research/autoresearch-ucx-benchmark-r242.json` (LF-normalized). The original Windows receipt SHA-256 is `8a142b1d124ccffc4d30dd8c72020e9d22462dee2ea6439fa5fab7a15e9501d5`. Native inputs are private; the command checks all 5 SHA-256 pins and verified originals and copies unchanged (5/5 each).
+- Next: separately test `agr ucx --resolve` on a new Mashi copy, measuring the exact eight pairs, closure/convexity and model→UCX deviation before/after; do not keep a geometry repair without unchanged acceptance gates. For TOW02, search for a source-bound delivered VPM Main with UCX; until then keep the current input as a missing-UCX negative control, not a positive collision etalon. Do not duplicate #2199 or the completed #2187/#2188 harness reliability work.
+
 ## Frozen contract
 
 - C2: Mashi's benchmark `fail` is explained by volumetric intersections in the delivered FBX, not float32-scale contact. Prior positive trigger: the same hash in `ucx-etalon-analysis.md` (§ Mashi: 8 overlaps, including 106×110). Negative/known-good for R09: accepted Skolkovo (prior 0 overlaps, real neighbouring pairs); KPP1 is a second clean control. Acceptance of a delivery is not a label for each R09 pair.
