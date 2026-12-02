@@ -2104,17 +2104,19 @@ def test_npm_uv_set_count(count, status):
         assert glass['name'] in item.observed
 
 
-@pytest.mark.parametrize('names,status,detail', [
-    ([], 'fail', 'no meshes in readback'),
-    (['UCX_SM_Test_Ground_001', 'SM_Test_Ground_uCx_002'], 'pass', 'no non-UCX meshes'),
-])
-def test_npm_uv_set_count_without_render_meshes(names, status, detail):
+def test_npm_uv_set_count_without_render_meshes():
+    names = ['UCX_SM_Test_Ground_001', 'SM_Test_Ground_uCx_002']
     data = rb(*(mesh(name=name, uv=0) for name in names))
     item = next(f for f in scene_findings(data, 'npm', 'ground', PROFILES.npm)['V005']
                 if f.data.get('sintez_req') == '4.1.6')
-    assert item.status == status
-    assert detail in item.observed
+    assert item.status == 'pass'
+    assert 'no non-UCX meshes' in item.observed
     assert all(name not in item.observed for name in names)
+
+
+def test_npm_uv_set_count_empty_scene_is_rejected():
+    with pytest.raises(ValueError, match='mesh-name inventory must be a nonempty list'):
+        scene_findings(rb(), 'npm', 'ground', PROFILES.npm)
 
 
 def _packed_map(name, count):
