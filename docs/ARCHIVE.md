@@ -353,3 +353,7 @@ The referenced KPP1 and 4bk course-grid inputs, current TEC26 evidence, and the 
 ### Batch 5d (#1936): adapters, library and tools
 
 - `technical_library/glb_atlas/SOURCE.json` — Historical A/B atlas migration provenance with no live consumer; the renderer, its scenario data, and linked QA remain visible.
+
+### Search slot for #2193: closed fresh-entry probe
+
+- `docs/experiments/fresh-entry-probe-2026-12-02.md` — Closed #2192 one-run observation with no live reader; its Drive evidence and doc-ownership row stay, and the file stays in Git.
