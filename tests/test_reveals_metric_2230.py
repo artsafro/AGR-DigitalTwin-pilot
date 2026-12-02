@@ -150,6 +150,46 @@ def test_frame_offset_is_aligned_and_reported():
     assert r["score"] == 1.0 and r["shift"] == [-61.9, 3.0, 0.0]
 
 
+def _with_parapet(fp, cell=(1, 1)):
+    # glass parapet in the facade plane covering the lower 3/4 of a recessed window (ELV/Vyatskaya case):
+    # 3 of 5 closure rays stop at the facade plane, the 0.75 rays see the window behind
+    cx, cz = cell[0] * CW, cell[1] * CH
+    x0, x1, z0, z1 = cx + WIN[0], cx + WIN[1], cz + WIN[2], cz + WIN[3]
+    fp["faces"].append(_wall_rect(x0, x1, z0, z0 + 0.6 * (z1 - z0), y=0.0, label="PARAPET"))
+    return fp
+
+
+def test_red_etalon_self_score_with_facade_plane_closure():
+    # calibration on ELV 0.533 / Vyatskaya 0.893: an etalon must score 1.0 against itself
+    ref = _with_parapet(build())
+    drops = []
+    ops = rm.detect_openings(ref, drops=drops)
+    assert len(ops) == NX * NZ - 1
+    assert [d["reason"] for d in drops] == ["closure_in_facade_plane"]
+    r = rm.score(ref, _with_parapet(build()))
+    assert r["score"] == 1.0 and r["parts"]["ref_dropped"] == 1
+
+
+def test_red_score_probes_closure_with_detection_reach(monkeypatch):
+    # the closure ray reach must be the one detection used (the facade recess), not the closure depth:
+    # Vyatskaya self-score had 10 wrong_depth from that mismatch
+    ref = build()
+    ops = rm.detect_openings(ref)
+    assert all("recess" in o for o in ops)
+    for o in ops:
+        o["recess"] = 0.5
+    seen = []
+    real = rm.probe_closure
+
+    def spy(mesh, az, s, rect, reach):
+        seen.append(reach)
+        return real(mesh, az, s, rect, reach)
+
+    monkeypatch.setattr(rm, "probe_closure", spy)
+    rm.score(ref, ref, ref_openings=ops)
+    assert seen and all(x == 0.5 for x in seen)
+
+
 @pytest.mark.parametrize("bad", ["empty", "nan", "inf", "no_openings"])
 def test_fail_closed_inputs(bad):
     fp = build()
