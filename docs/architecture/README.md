@@ -286,6 +286,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | experiments/flora-geometry-decomposition | [experiments/flora-geometry-decomposition.md](../experiments/flora-geometry-decomposition.md) |  |
 | experiments/flora-library-audit | [experiments/flora-library-audit.md](../experiments/flora-library-audit.md) |  |
 | experiments/flora-library-audit-findings | [experiments/flora-library-audit-findings.md](../experiments/flora-library-audit-findings.md) |  |
+| experiments/fresh-entry-probe-2026-12-02 | [experiments/fresh-entry-probe-2026-12-02.md](../experiments/fresh-entry-probe-2026-12-02.md) |  |
 | experiments/hyp-100 | [experiments/hyp-100.md](../experiments/hyp-100.md) |  |
 | experiments/hyp-101 | [experiments/hyp-101.md](../experiments/hyp-101.md) |  |
 | experiments/hyp-107 | [experiments/hyp-107.md](../experiments/hyp-107.md) |  |
