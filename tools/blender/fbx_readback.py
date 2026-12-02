@@ -295,7 +295,8 @@ def structural_readback(report):
     if args[2:]:
         try:
             passages = _load_module("ucx_passages", "tools/blender/ucx_passages.py")
-            report["passages"] = passages.observe([o for o in bpy.context.scene.objects if o.type == "MESH"])
+            report["passages"] = passages.observe([o for o in bpy.context.scene.objects if o.type == "MESH"],
+                                                  audit=_ucx_module())
         except Exception as exc:
             report["passages"] = {"status": "not_measured", "reason": f"{type(exc).__name__}: {exc}"}
     baked_transforms(report["meshes"], source)

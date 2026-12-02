@@ -31,6 +31,27 @@ def _bounds(verts):
     return tuple(tuple(fn(p[i] for p in verts) for i in range(3)) for fn in (min, max))
 
 
+def _shell_reason(verts, tris, audit):
+    """Check edge closure on the same coordinates as the ray tree, without a convexity test."""
+    if not tris:
+        return "empty"
+    if not all(math.isfinite(c) for v in verts for c in v):
+        return "non-finite coordinates"
+    if audit.degenerate_triangles(verts, tris, area_tol=0.0):
+        return "degenerate triangles"
+
+    # FBX can split vertices per face. Identify exact coincidences without snapping
+    # a real gap shut for validation when the ray tree still sees the gap.
+    ids = {}
+    remap = [ids.setdefault(tuple(v), i) for i, v in enumerate(verts)]
+    faces = [tuple(sorted(remap[i] for i in tri)) for tri in tris]
+    if len(set(faces)) != len(faces):
+        return "duplicate triangles"
+    if not audit.is_closed(faces):
+        return "open"
+    return None
+
+
 def _inside(point, tree, hi_z):
     """Odd upward surface crossings; independent of imported triangle winding."""
     origin = point.copy()
@@ -75,7 +96,12 @@ def _summarize(cells, origin):
 
 
 def _shell_faces(verts, tris):
-    """Group triangles by exact shared edges (including split FBX vertices)."""
+    """Group a closed object's triangles into shells by exact shared edges.
+
+    `_shell_reason` has already proved every edge has exactly two triangles (split FBX
+    vertices matched by exact coordinates), so each shell is closed on its own and parity
+    is counted per shell: overlapping shells of one object block their union (#2213).
+    """
     vertex_ids = {}
     remap = [vertex_ids.setdefault(tuple(v), i) for i, v in enumerate(verts)]
     parents = list(range(len(tris)))
@@ -90,13 +116,8 @@ def _shell_faces(verts, tris):
     for i, tri in enumerate(tris):
         a, b, c = (remap[v] for v in tri)
         for edge in ((min(a, b), max(a, b)), (min(b, c), max(b, c)), (min(c, a), max(c, a))):
-            if edge not in edges:
-                edges[edge] = i
-            elif (other := edges[edge]) is None:
-                # More than two incident triangles: matching seams would be ambiguous.
-                return None
-            else:
-                edges[edge] = None
+            other = edges.setdefault(edge, i)
+            if other != i:
                 parents[root(i)] = root(other)
 
     shells = {}
@@ -112,7 +133,7 @@ def _shell_tree(verts, faces):
     return (*_bounds(points), BVHTree.FromPolygons(points, local, all_triangles=True))
 
 
-def observe(objects):
+def observe(objects, *, audit):
     """Estimate the blocked union over sampled passage cells, regardless of the UCX verdict."""
     render, collisions = [], []
     for obj in objects:
@@ -128,20 +149,21 @@ def observe(objects):
                 "grid": [nx, ny, nz], "max_samples": MAX_SAMPLES}
 
     anchor = Vector(lo)
-    model = BVHTree.FromPolygons([v - anchor for v in verts], tris, all_triangles=True)
-    pieces, rejected = [], []
+    shells, rejected = [], []
     for obj in collisions:
         vertices, faces = _geometry([obj])
-        if faces:
-            local = [v - anchor for v in vertices]
-            shells = _shell_faces(local, faces)
-            if shells is None:
-                rejected.append({"name": obj.name, "reason": "ambiguous shell edges"})
-            else:
-                pieces.extend(_shell_tree(local, shell) for shell in shells)
+        local = [v - anchor for v in vertices]
+        reason = _shell_reason(local, faces, audit)
+        if reason is not None:
+            rejected.append({"name": obj.name, "reason": reason})
+        else:
+            shells.extend((local, shell) for shell in _shell_faces(local, faces))
     if rejected:
         return {"status": "not_measured", "reason": "invalid UCX shells",
                 "rejected_ucx": sorted(rejected, key=lambda item: item["name"])}
+
+    model = BVHTree.FromPolygons([v - anchor for v in verts], tris, all_triangles=True)
+    pieces = [_shell_tree(local, faces) for local, faces in shells]
 
     cells = {}
     for k in range(nz):

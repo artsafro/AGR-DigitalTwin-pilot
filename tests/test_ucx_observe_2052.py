@@ -56,7 +56,9 @@ def test_v010_warns_only_for_disconnected_bodies():
 
 @pytest.mark.parametrize("observation", [
     {"status": "observed", "passages": [{"volume_m3": 1.25, "blocked_m3": 1.25, "blocked_share": 1.0}]},
-    {"status": "not_measured", "reason": "section budget"},
+    {"status": "observed", "passages": [{"volume_m3": 1.0, "blocked_m3": 0.0, "blocked_share": 0.0}]},
+    {"status": "not_measured", "reason": "invalid UCX shells",
+     "rejected_ucx": [{"name": "UCX_SM_T_Main_001", "reason": "open"}]},
 ])
 def test_agr_ucx_serializes_passage_observation_without_gating(tmp_path, monkeypatch, observation):
     from dt_ai.core import blender_runner
@@ -111,7 +113,7 @@ bpy.ops.export_scene.fbx(filepath={str(fbx)!r})
 
 @pytest.mark.blender
 @pytest.mark.skipif(not Path(blender_executable()).is_file(), reason="Blender not installed")
-@pytest.mark.parametrize("duplicate", [False, True], ids=["union", "ambiguous-edges"])
+@pytest.mark.parametrize("duplicate", [False, True], ids=["union", "duplicate-shells"])
 def test_native_passage_union_with_overlapping_shells_in_one_object(tmp_path, duplicate):
     fixtures = [("Datum", {"verts": [[0.0, 4.0, 0.0], [1.0, 4.0, 0.0], [0.0, 5.0, 0.0]], "tris": [[0, 1, 2]]})]
     expected = {}
@@ -176,11 +178,136 @@ bpy.ops.export_scene.fbx(filepath={str(fbx)!r})
     assert report["readback_ok"]
     obs = report["passages"]
     if duplicate:
-        assert obs["status"] == "not_measured", obs
-        assert "passages" not in obs
-        assert [item["name"] for item in obs["rejected_ucx"]] == [duplicate_name]
+        # #2212 validation rejects the coincident shells before the per-shell union.
+        assert obs == {"status": "not_measured", "reason": "invalid UCX shells",
+                       "rejected_ucx": [{"name": duplicate_name, "reason": "duplicate triangles"}]}
         return
     assert obs["status"] == "observed", obs
     assert len(obs["passages"]) == len(expected)
     assert {round(p["bounds_m"][0][0]): (p["volume_m3"], p["blocked_m3"]) for p in obs["passages"]} == expected
     assert all(p["blocked_share"] == p["blocked_m3"] / p["volume_m3"] for p in obs["passages"])
+
+
+def _roof(lo, hi, z):
+    return {"verts": [(lo, lo, z), (hi, lo, z), (hi, hi, z), (lo, hi, z)], "tris": [(0, 1, 2, 3)]}
+
+
+def _concave_prism():
+    xy = [(0, 0), (1, 0), (1, 0.5), (0.5, 0.5), (0.5, 1), (0, 1)]
+    return {"verts": [(x, y, z) for z in (0, 1) for x, y in xy],
+            "tris": [tuple(reversed(range(6))), tuple(range(6, 12)),
+                     *((i, (i + 1) % 6, (i + 1) % 6 + 6, i + 6) for i in range(6))]}
+
+
+@pytest.mark.blender
+@pytest.mark.skipif(not Path(blender_executable()).is_file(), reason="Blender not installed")
+@pytest.mark.parametrize("case, blocked", [
+    ("closed-near", 1.0), ("open-top", None), ("closed-far", 0.0),
+    ("mixed", None), ("concave", 0.75), ("split", 1.0),
+])
+def test_native_passage_shells(tmp_path, case, blocked):
+    from twinqa.geometry.ucx_audit import hull_unmeasurable_reason, weld
+
+    cube = box(0, 1)
+    first = "UCX_SM_T_Main_001"
+    fixtures = [("Roof", _roof(0.05, 0.95, 0.75)), ("Datum", _roof(5, 5.1, 0))]
+    rejected = []
+    if case == "open-top":
+        del cube["tris"][-2:]
+        rejected = [first]
+    elif case == "closed-far":
+        cube = box(3, 4)
+    elif case == "concave":
+        cube = _concave_prism()
+    elif case == "split":
+        cube = {"verts": [cube["verts"][i] for tri in cube["tris"] for i in tri],
+                "tris": [(i, i + 1, i + 2) for i in range(0, 36, 3)]}
+    fixtures.append((first, cube))
+    if case == "mixed":
+        # One hole away from the roof grid and a different hole in a near object.
+        for n, x, face in ((2, 30, 0), (3, 0, 1)):
+            other = box(x, x + 1)
+            del other["tris"][2 * face:2 * face + 2]
+            name = f"UCX_SM_T_Main_{n:03d}"
+            fixtures.append((name, other))
+            rejected.append(name)
+
+    fbx = tmp_path / "fixture.fbx"
+    script = tmp_path / "make_fixture.py"
+    script.write_text(f"""import bpy
+bpy.ops.wm.read_factory_settings(use_empty=True)
+for name, hull in {fixtures!r}:
+    data = bpy.data.meshes.new(name)
+    data.from_pydata(hull['verts'], [], hull['tris'])
+    obj = bpy.data.objects.new(name, data)
+    bpy.context.scene.collection.objects.link(obj)
+bpy.ops.export_scene.fbx(filepath={str(fbx)!r})
+""", encoding="utf-8")
+    run_blender(script, outputs=[fbx], log_path=tmp_path / "make.log")
+    input_bytes = fbx.read_bytes()
+    output = tmp_path / "facts.json"
+    report = run_blender(ROOT / "tools/blender/fbx_readback.py", [fbx, output, "--observe-passages"],
+                         output_json=output, log_path=tmp_path / "readback.log")
+    assert report["readback_ok"]
+    assert fbx.read_bytes() == input_bytes
+    for item in report["meshes"]:
+        if item["name"] in rejected or (item["name"] == first and case == "concave"):
+            hull = item["hull"]
+            expected = "open" if item["name"] in rejected else "non-convex"
+            assert hull_unmeasurable_reason(*weld(hull["verts"], hull["tris"])) == expected
+    obs = report["passages"]
+    if rejected:
+        assert obs == {"status": "not_measured", "reason": "invalid UCX shells",
+                       "rejected_ucx": [{"name": name, "reason": "open"} for name in rejected]}
+    else:
+        assert obs["status"] == "observed"
+        assert obs["step_m"] == 0.5
+        assert obs["band_m"] == pytest.approx([0.0, 5.0], abs=1e-5)
+        assert obs["grid"] == [11, 11, 10]
+        assert [(p["volume_m3"], p["blocked_m3"], p["blocked_share"]) for p in obs["passages"]] == [
+            (1.0, blocked, blocked)]
+
+
+@pytest.mark.blender
+@pytest.mark.skipif(not Path(blender_executable()).is_file(), reason="Blender not installed")
+def test_native_passage_invalid_geometry(tmp_path):
+    # Probe the observation directly: FBX import can drop or sanitize malformed arrays.
+    script = tmp_path / "probe.py"
+    output = tmp_path / "probe.json"
+    script.write_text(f"""import json
+import runpy
+from pathlib import Path
+from types import SimpleNamespace as NS
+from mathutils import Matrix, Vector
+
+root = Path({str(ROOT)!r})
+observe = runpy.run_path(str(root / 'tools/blender/ucx_passages.py'))['observe']
+audit = NS(**runpy.run_path(str(root / 'src/twinqa/geometry/ucx_audit.py')))
+
+def obj(name, verts, tris):
+    return NS(name=name, matrix_world=Matrix.Identity(4),
+              data=NS(vertices=[NS(co=Vector(v)) for v in verts],
+                      loop_triangles=[NS(vertices=t) for t in tris], calc_loop_triangles=lambda: None))
+
+cube = {box(0, 1)!r}
+verts, tris = cube['verts'], cube['tris']
+render = obj('Roof', [(0, 0, 0.75), (1, 0, 0.75), (0, 1, 0.75)], [(0, 1, 2)])
+closed = obj('UCX_valid', verts, tris)
+gap = [[x, y, z + 1e-6] for x, y, z in (verts[i] for i in (1, 5, 7, 3))]
+invalid = [obj('UCX_empty', [], []),
+           obj('UCX_nan', [(float('nan'), 0, 0)] + verts[1:], tris),
+           obj('UCX_inf', [(float('inf'), 0, 0)] + verts[1:], tris),
+           obj('UCX_zero_area', [(0, 0, 0), (0.5, 0, 0), (1, 0, 0)], [(0, 1, 2)]),
+           obj('UCX_duplicate', verts, [(0, 1, 3), (3, 1, 0)]),
+           obj('UCX_hairline', verts + gap, tris[:-2] + [(8, 9, 10), (8, 10, 11)])]
+orders = [[render, closed, *invalid], [*reversed(invalid), closed, render]]
+Path({str(output)!r}).write_text(json.dumps([observe(items, audit=audit) for items in orders]))
+""", encoding="utf-8")
+    run_blender(script, outputs=[output], log_path=tmp_path / "probe.log")
+    expected = {"status": "not_measured", "reason": "invalid UCX shells", "rejected_ucx": [
+        {"name": f"UCX_{name}", "reason": reason} for name, reason in (
+            ("duplicate", "duplicate triangles"), ("empty", "empty"), ("hairline", "open"),
+            ("inf", "non-finite coordinates"), ("nan", "non-finite coordinates"),
+            ("zero_area", "degenerate triangles"),
+        )]}
+    assert json.loads(output.read_text(encoding="utf-8")) == [expected, expected]
