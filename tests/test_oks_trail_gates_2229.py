@@ -235,6 +235,12 @@ def test_window_on_open_bottom_shell_fails():
     assert res["status"] == "fail" and len(res["through_holes"]) == 1, res
 
 
+def test_t_junction_seams_are_not_openings():
+    """Side walls and roof as single quads against a subdivided facade: collinear seams, no hole."""
+    res = g.closure_gate(_fp(_open_bottom_box([])))
+    assert res["status"] == "pass" and res["openings"] == 0 and not res["unclassified_loops"], res
+
+
 def test_non_planar_unclassifiable_loop_fails_closed():
     """A twisted open loop that is neither a facade opening nor a planar horizontal edge is listed, fail."""
     fp = _fp([{"label": "WALL", "v": [[0, 0, 0], [4, 0, 0], [4, 0, 3]]},

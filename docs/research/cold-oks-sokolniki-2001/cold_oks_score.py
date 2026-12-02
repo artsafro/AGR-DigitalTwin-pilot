@@ -569,8 +569,9 @@ def closure_check(cfp: dict) -> dict:
         return {"check": "closure", "status": "fail", "value": f"bad input: {exc}", "limit": "readable faces"}
     return {"check": "closure", "status": r["status"],
             "value": {"openings": r["openings"], "closed": r["closed"], "through": len(r["through_holes"]),
+                      "unclassified": len(r["unclassified_loops"]),
                       "first": [[h["centre"], h["width_m"], h["height_m"]] for h in r["through_holes"][:20]]},
-            "limit": f"0 see-through openings within {r['limits']['max_depth_m']} m"}
+            "limit": f"0 see-through openings within {r['limits']['max_depth_m']} m, 0 unclassified loops"}
 
 
 def id_scheme_check(cs: dict, cfp: dict, openings_count: int) -> dict:
