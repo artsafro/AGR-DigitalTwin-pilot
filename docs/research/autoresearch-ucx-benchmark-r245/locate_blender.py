@@ -171,6 +171,8 @@ uzmin, uzmax = float(uz.min()), float(uz.max())
 zo = P[over, 2]
 hband = np.where(zo < uzmin - 1e-3, "below_ucx_bottom", np.where(zo > uzmax + 1e-3, "above_ucx_top", "within_ucx_z"))
 over_by_height = {h: counts(hband == h) for h in ("below_ucx_bottom", "within_ucx_z", "above_ucx_top")}
+# added after the series (exploratory, post-hoc, not a result): over-points below the model zero level z = 0
+over_below_z0 = counts(zo < 0.0)
 bands = {}
 edges = (0.0,) + BANDS + (np.inf,)
 for lo_, hi_ in zip(edges[:-1], edges[1:]):
@@ -200,7 +202,7 @@ out.update({
     "over_by_class": counts(np.ones(len(over), bool)),
     "over_by_zone": {"pedestrian": counts(ped[over]), "other": counts(~ped[over])},
     "over_by_band_m": bands,
-    "ucx_z_m": [round(uzmin, 4), round(uzmax, 4)], "over_by_height": over_by_height,
+    "ucx_z_m": [round(uzmin, 4), round(uzmax, 4)], "over_by_height": over_by_height, "over_below_z0": over_below_z0,
     "max_by_class_m": {c: (round(float(dov[cls == c].max()), 4) if (cls == c).any() else None)
                        for c in ("thin_R04", "glass", "thick")},
     "sensitivity_thin_plus_normal": int((thin_plus & ~thin).sum()),

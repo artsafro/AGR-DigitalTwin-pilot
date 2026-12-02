@@ -1,0 +1,3935 @@
+{
+ "head": "976a3155fa35370e88967f4cdf4db5d0d221fe3c",
+ "blender": "Blender 5.1.2",
+ "budget_s": 2700,
+ "inputs": {
+  "skolkovo": {
+   "role": "etalon",
+   "mode": "none",
+   "source": "C:/x/t_46c46a77/in/SM_BolshoyBulvar_64.fbx",
+   "sha256": "aec28a9bb8b075fd7895f97ee38a9879407a9cf695f4cf6717ed570a8c4f8014",
+   "copy_sha256": "aec28a9bb8b075fd7895f97ee38a9879407a9cf695f4cf6717ed570a8c4f8014",
+   "source_sha256_after": "aec28a9bb8b075fd7895f97ee38a9879407a9cf695f4cf6717ed570a8c4f8014"
+  },
+  "mashi": {
+   "role": "etalon",
+   "mode": "none",
+   "source": "C:/x/t_46c46a77/in/SM_MashiPoryvaevoj_34_001.fbx",
+   "sha256": "52d16fb84a89b353c9eb5f459972a43380c70264839fb4ef02a6a1e08e5aabfd",
+   "copy_sha256": "52d16fb84a89b353c9eb5f459972a43380c70264839fb4ef02a6a1e08e5aabfd",
+   "source_sha256_after": "52d16fb84a89b353c9eb5f459972a43380c70264839fb4ef02a6a1e08e5aabfd"
+  },
+  "kpp1_v005": {
+   "role": "etalon",
+   "mode": "none",
+   "source": "C:/Users/artsafro/agr-pilot/AGR-DigitalTwin/.worktrees/t_5c83c0d0/tmp/2187-native-v1/inputs/kpp1/SM_Kpp_1.fbx",
+   "sha256": "20f64ed4d5dc5d34ac2a146a8c3bf860747b29b347b567539bbab5cb4f308398",
+   "copy_sha256": "20f64ed4d5dc5d34ac2a146a8c3bf860747b29b347b567539bbab5cb4f308398",
+   "source_sha256_after": "20f64ed4d5dc5d34ac2a146a8c3bf860747b29b347b567539bbab5cb4f308398"
+  },
+  "ac08_v010": {
+   "role": "etalon",
+   "mode": "none",
+   "source": "G:/Мой диск/AGR-evidence/1016-ac08-ucx/readback/v010/SM_Nku_1.fbx",
+   "sha256": "ca4715a446db660d2c82766d4be8547fac954c4fab1363ef171bde4b99a4277b",
+   "copy_sha256": "ca4715a446db660d2c82766d4be8547fac954c4fab1363ef171bde4b99a4277b",
+   "source_sha256_after": "ca4715a446db660d2c82766d4be8547fac954c4fab1363ef171bde4b99a4277b"
+  },
+  "tow02_v005": {
+   "role": "etalon",
+   "mode": "none",
+   "source": "C:/Users/artsafro/.AGR-DigitalTwin_pilot/jobs/vyatskaya-tow02/outputs/export-v005/SM_Vyatskaya_Vl_47_49_013_Main.fbx",
+   "sha256": "ff8994dc4b7c05560eedd2b5af0827c03a919ba513b71ef8f60d2788fe28080a",
+   "copy_sha256": "ff8994dc4b7c05560eedd2b5af0827c03a919ba513b71ef8f60d2788fe28080a",
+   "source_sha256_after": "ff8994dc4b7c05560eedd2b5af0827c03a919ba513b71ef8f60d2788fe28080a"
+  },
+  "Kgood_kpp1_section_boxes": {
+   "role": "constructed_good",
+   "mode": "none",
+   "source": "C:/Users/artsafro/agr-pilot/AGR-DigitalTwin/.worktrees/t_5c83c0d0/tmp/2187-native-v1/out/kpp1/section-boxes/SM_Kpp_1.fbx",
+   "sha256": "bac8d7b9b2ba13defd9215f2830e73b88f72bf364517b27572a4c37222ab58e1",
+   "copy_sha256": "bac8d7b9b2ba13defd9215f2830e73b88f72bf364517b27572a4c37222ab58e1",
+   "source_sha256_after": "bac8d7b9b2ba13defd9215f2830e73b88f72bf364517b27572a4c37222ab58e1"
+  },
+  "Kbad_skolkovo_drop": {
+   "role": "known_bad",
+   "mode": "drop_largest_hull",
+   "source": "C:/x/t_46c46a77/in/SM_BolshoyBulvar_64.fbx",
+   "sha256": "aec28a9bb8b075fd7895f97ee38a9879407a9cf695f4cf6717ed570a8c4f8014",
+   "copy_sha256": "aec28a9bb8b075fd7895f97ee38a9879407a9cf695f4cf6717ed570a8c4f8014",
+   "source_sha256_after": "aec28a9bb8b075fd7895f97ee38a9879407a9cf695f4cf6717ed570a8c4f8014"
+  }
+ },
+ "runs": {
+  "skolkovo": [
+   {
+    "as_is": "open",
+    "cf_C1_D134": "fail",
+    "cf_C1_D134_R04": "fail",
+    "non_pass_gating": {
+     "UCX coverage and offsets": "not_run"
+    },
+    "locate": {
+     "input": "C:\\x\\ev_t_f22c7807\\r245\\in\\skolkovo\\SM_BolshoyBulvar_64.fbx",
+     "mode": "none",
+     "dropped": null,
+     "hulls": 215,
+     "model_meshes": {
+      "SM_BolshoyBulvar_64_Main": 55926,
+      "SM_BolshoyBulvar_64_MainGlass": 442
+     },
+     "status": "ok",
+     "samples": 300000,
+     "spacing_m": 0.2,
+     "inside": 198459,
+     "max_m": 9.6987,
+     "zmin_samples": -2.483,
+     "pedestrian_max_m": 1.2154,
+     "other_max_m": 9.6987,
+     "over": 1428,
+     "over_share": 0.00476,
+     "over_by_class": {
+      "thin_R04": 1285,
+      "glass": 0,
+      "thick": 143
+     },
+     "over_by_zone": {
+      "pedestrian": {
+       "thin_R04": 848,
+       "glass": 0,
+       "thick": 96
+      },
+      "other": {
+       "thin_R04": 437,
+       "glass": 0,
+       "thick": 47
+      }
+     },
+     "over_by_band_m": {
+      "0-1": {
+       "thin_R04": 730,
+       "glass": 0,
+       "thick": 77
+      },
+      "1-2": {
+       "thin_R04": 472,
+       "glass": 0,
+       "thick": 66
+      },
+      "2-5": {
+       "thin_R04": 55,
+       "glass": 0,
+       "thick": 0
+      },
+      "5-inf": {
+       "thin_R04": 28,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "ucx_z_m": [
+      -2.4833,
+      17.5868
+     ],
+     "over_by_height": {
+      "below_ucx_bottom": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "within_ucx_z": {
+       "thin_R04": 1228,
+       "glass": 0,
+       "thick": 143
+      },
+      "above_ucx_top": {
+       "thin_R04": 57,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "max_by_class_m": {
+      "thin_R04": 9.6987,
+      "glass": null,
+      "thick": 1.3873
+     },
+     "sensitivity_thin_plus_normal": 5,
+     "islands_over": 228,
+     "top_islands": [
+      {
+       "over_points": 89,
+       "classes": {
+        "thin_R04": 77,
+        "glass": 0,
+        "thick": 12
+       },
+       "max_m": 1.165,
+       "mesh": [
+        "SM_BolshoyBulvar_64_Main"
+       ],
+       "bbox_centre_rel_m": [
+        36.11,
+        26.12,
+        17.31
+       ],
+       "bbox_size_m": [
+        31.686,
+        39.598,
+        0.016
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        17.302,
+        17.318
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 89,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 8.339
+      },
+      {
+       "over_points": 85,
+       "classes": {
+        "thin_R04": 85,
+        "glass": 0,
+        "thick": 0
+       },
+       "max_m": 1.165,
+       "mesh": [
+        "SM_BolshoyBulvar_64_Main"
+       ],
+       "bbox_centre_rel_m": [
+        25.21,
+        37.87,
+        17.31
+       ],
+       "bbox_size_m": [
+        19.11,
+        23.723,
+        0.016
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        17.302,
+        17.318
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 85,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 3.761
+      },
+      {
+       "over_points": 50,
+       "classes": {
+        "thin_R04": 47,
+        "glass": 0,
+        "thick": 3
+       },
+       "max_m": 1.258,
+       "mesh": [
+        "SM_BolshoyBulvar_64_Main"
+       ],
+       "bbox_centre_rel_m": [
+        41.18,
+        25.44,
+        15.97
+       ],
+       "bbox_size_m": [
+        3.9,
+        7.035,
+        0.216
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        15.864,
+        16.08
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 50,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 6.614
+      },
+      {
+       "over_points": 46,
+       "classes": {
+        "thin_R04": 12,
+        "glass": 0,
+        "thick": 34
+       },
+       "max_m": 0.973,
+       "mesh": [
+        "SM_BolshoyBulvar_64_Main"
+       ],
+       "bbox_centre_rel_m": [
+        52.28,
+        34.7,
+        5.01
+       ],
+       "bbox_size_m": [
+        2.204,
+        2.593,
+        0.191
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        4.917,
+        5.107
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 46,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 2.341
+      },
+      {
+       "over_points": 45,
+       "classes": {
+        "thin_R04": 45,
+        "glass": 0,
+        "thick": 0
+       },
+       "max_m": 0.926,
+       "mesh": [
+        "SM_BolshoyBulvar_64_MainGlass"
+       ],
+       "bbox_centre_rel_m": [
+        4.14,
+        25.77,
+        5.01
+       ],
+       "bbox_size_m": [
+        1.521,
+        1.496,
+        0.123
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        4.947,
+        5.071
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 45,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 2.546
+      }
+     ]
+    },
+    "wall_s": 38.23
+   },
+   {
+    "as_is": "open",
+    "cf_C1_D134": "fail",
+    "cf_C1_D134_R04": "fail",
+    "non_pass_gating": {
+     "UCX coverage and offsets": "not_run"
+    },
+    "locate": {
+     "input": "C:\\x\\ev_t_f22c7807\\r245\\in\\skolkovo\\SM_BolshoyBulvar_64.fbx",
+     "mode": "none",
+     "dropped": null,
+     "hulls": 215,
+     "model_meshes": {
+      "SM_BolshoyBulvar_64_Main": 55926,
+      "SM_BolshoyBulvar_64_MainGlass": 442
+     },
+     "status": "ok",
+     "samples": 300000,
+     "spacing_m": 0.2,
+     "inside": 198459,
+     "max_m": 9.6987,
+     "zmin_samples": -2.483,
+     "pedestrian_max_m": 1.2154,
+     "other_max_m": 9.6987,
+     "over": 1428,
+     "over_share": 0.00476,
+     "over_by_class": {
+      "thin_R04": 1285,
+      "glass": 0,
+      "thick": 143
+     },
+     "over_by_zone": {
+      "pedestrian": {
+       "thin_R04": 848,
+       "glass": 0,
+       "thick": 96
+      },
+      "other": {
+       "thin_R04": 437,
+       "glass": 0,
+       "thick": 47
+      }
+     },
+     "over_by_band_m": {
+      "0-1": {
+       "thin_R04": 730,
+       "glass": 0,
+       "thick": 77
+      },
+      "1-2": {
+       "thin_R04": 472,
+       "glass": 0,
+       "thick": 66
+      },
+      "2-5": {
+       "thin_R04": 55,
+       "glass": 0,
+       "thick": 0
+      },
+      "5-inf": {
+       "thin_R04": 28,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "ucx_z_m": [
+      -2.4833,
+      17.5868
+     ],
+     "over_by_height": {
+      "below_ucx_bottom": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "within_ucx_z": {
+       "thin_R04": 1228,
+       "glass": 0,
+       "thick": 143
+      },
+      "above_ucx_top": {
+       "thin_R04": 57,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "max_by_class_m": {
+      "thin_R04": 9.6987,
+      "glass": null,
+      "thick": 1.3873
+     },
+     "sensitivity_thin_plus_normal": 5,
+     "islands_over": 228,
+     "top_islands": [
+      {
+       "over_points": 89,
+       "classes": {
+        "thin_R04": 77,
+        "glass": 0,
+        "thick": 12
+       },
+       "max_m": 1.165,
+       "mesh": [
+        "SM_BolshoyBulvar_64_Main"
+       ],
+       "bbox_centre_rel_m": [
+        36.11,
+        26.12,
+        17.31
+       ],
+       "bbox_size_m": [
+        31.686,
+        39.598,
+        0.016
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        17.302,
+        17.318
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 89,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 8.339
+      },
+      {
+       "over_points": 85,
+       "classes": {
+        "thin_R04": 85,
+        "glass": 0,
+        "thick": 0
+       },
+       "max_m": 1.165,
+       "mesh": [
+        "SM_BolshoyBulvar_64_Main"
+       ],
+       "bbox_centre_rel_m": [
+        25.21,
+        37.87,
+        17.31
+       ],
+       "bbox_size_m": [
+        19.11,
+        23.723,
+        0.016
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        17.302,
+        17.318
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 85,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 3.761
+      },
+      {
+       "over_points": 50,
+       "classes": {
+        "thin_R04": 47,
+        "glass": 0,
+        "thick": 3
+       },
+       "max_m": 1.258,
+       "mesh": [
+        "SM_BolshoyBulvar_64_Main"
+       ],
+       "bbox_centre_rel_m": [
+        41.18,
+        25.44,
+        15.97
+       ],
+       "bbox_size_m": [
+        3.9,
+        7.035,
+        0.216
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        15.864,
+        16.08
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 50,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 6.614
+      },
+      {
+       "over_points": 46,
+       "classes": {
+        "thin_R04": 12,
+        "glass": 0,
+        "thick": 34
+       },
+       "max_m": 0.973,
+       "mesh": [
+        "SM_BolshoyBulvar_64_Main"
+       ],
+       "bbox_centre_rel_m": [
+        52.28,
+        34.7,
+        5.01
+       ],
+       "bbox_size_m": [
+        2.204,
+        2.593,
+        0.191
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        4.917,
+        5.107
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 46,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 2.341
+      },
+      {
+       "over_points": 45,
+       "classes": {
+        "thin_R04": 45,
+        "glass": 0,
+        "thick": 0
+       },
+       "max_m": 0.926,
+       "mesh": [
+        "SM_BolshoyBulvar_64_MainGlass"
+       ],
+       "bbox_centre_rel_m": [
+        4.14,
+        25.77,
+        5.01
+       ],
+       "bbox_size_m": [
+        1.521,
+        1.496,
+        0.123
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        4.947,
+        5.071
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 45,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 2.546
+      }
+     ]
+    },
+    "wall_s": 38.63
+   },
+   {
+    "as_is": "open",
+    "cf_C1_D134": "fail",
+    "cf_C1_D134_R04": "fail",
+    "non_pass_gating": {
+     "UCX coverage and offsets": "not_run"
+    },
+    "locate": {
+     "input": "C:\\x\\ev_t_f22c7807\\r245\\in\\skolkovo\\SM_BolshoyBulvar_64.fbx",
+     "mode": "none",
+     "dropped": null,
+     "hulls": 215,
+     "model_meshes": {
+      "SM_BolshoyBulvar_64_Main": 55926,
+      "SM_BolshoyBulvar_64_MainGlass": 442
+     },
+     "status": "ok",
+     "samples": 300000,
+     "spacing_m": 0.2,
+     "inside": 198459,
+     "max_m": 9.6987,
+     "zmin_samples": -2.483,
+     "pedestrian_max_m": 1.2154,
+     "other_max_m": 9.6987,
+     "over": 1428,
+     "over_share": 0.00476,
+     "over_by_class": {
+      "thin_R04": 1285,
+      "glass": 0,
+      "thick": 143
+     },
+     "over_by_zone": {
+      "pedestrian": {
+       "thin_R04": 848,
+       "glass": 0,
+       "thick": 96
+      },
+      "other": {
+       "thin_R04": 437,
+       "glass": 0,
+       "thick": 47
+      }
+     },
+     "over_by_band_m": {
+      "0-1": {
+       "thin_R04": 730,
+       "glass": 0,
+       "thick": 77
+      },
+      "1-2": {
+       "thin_R04": 472,
+       "glass": 0,
+       "thick": 66
+      },
+      "2-5": {
+       "thin_R04": 55,
+       "glass": 0,
+       "thick": 0
+      },
+      "5-inf": {
+       "thin_R04": 28,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "ucx_z_m": [
+      -2.4833,
+      17.5868
+     ],
+     "over_by_height": {
+      "below_ucx_bottom": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "within_ucx_z": {
+       "thin_R04": 1228,
+       "glass": 0,
+       "thick": 143
+      },
+      "above_ucx_top": {
+       "thin_R04": 57,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "max_by_class_m": {
+      "thin_R04": 9.6987,
+      "glass": null,
+      "thick": 1.3873
+     },
+     "sensitivity_thin_plus_normal": 5,
+     "islands_over": 228,
+     "top_islands": [
+      {
+       "over_points": 89,
+       "classes": {
+        "thin_R04": 77,
+        "glass": 0,
+        "thick": 12
+       },
+       "max_m": 1.165,
+       "mesh": [
+        "SM_BolshoyBulvar_64_Main"
+       ],
+       "bbox_centre_rel_m": [
+        36.11,
+        26.12,
+        17.31
+       ],
+       "bbox_size_m": [
+        31.686,
+        39.598,
+        0.016
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        17.302,
+        17.318
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 89,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 8.339
+      },
+      {
+       "over_points": 85,
+       "classes": {
+        "thin_R04": 85,
+        "glass": 0,
+        "thick": 0
+       },
+       "max_m": 1.165,
+       "mesh": [
+        "SM_BolshoyBulvar_64_Main"
+       ],
+       "bbox_centre_rel_m": [
+        25.21,
+        37.87,
+        17.31
+       ],
+       "bbox_size_m": [
+        19.11,
+        23.723,
+        0.016
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        17.302,
+        17.318
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 85,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 3.761
+      },
+      {
+       "over_points": 50,
+       "classes": {
+        "thin_R04": 47,
+        "glass": 0,
+        "thick": 3
+       },
+       "max_m": 1.258,
+       "mesh": [
+        "SM_BolshoyBulvar_64_Main"
+       ],
+       "bbox_centre_rel_m": [
+        41.18,
+        25.44,
+        15.97
+       ],
+       "bbox_size_m": [
+        3.9,
+        7.035,
+        0.216
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        15.864,
+        16.08
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 50,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 6.614
+      },
+      {
+       "over_points": 46,
+       "classes": {
+        "thin_R04": 12,
+        "glass": 0,
+        "thick": 34
+       },
+       "max_m": 0.973,
+       "mesh": [
+        "SM_BolshoyBulvar_64_Main"
+       ],
+       "bbox_centre_rel_m": [
+        52.28,
+        34.7,
+        5.01
+       ],
+       "bbox_size_m": [
+        2.204,
+        2.593,
+        0.191
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        4.917,
+        5.107
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 46,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 2.341
+      },
+      {
+       "over_points": 45,
+       "classes": {
+        "thin_R04": 45,
+        "glass": 0,
+        "thick": 0
+       },
+       "max_m": 0.926,
+       "mesh": [
+        "SM_BolshoyBulvar_64_MainGlass"
+       ],
+       "bbox_centre_rel_m": [
+        4.14,
+        25.77,
+        5.01
+       ],
+       "bbox_size_m": [
+        1.521,
+        1.496,
+        0.123
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        4.947,
+        5.071
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 45,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 2.546
+      }
+     ]
+    },
+    "wall_s": 38.31
+   }
+  ],
+  "mashi": [
+   {
+    "as_is": "fail",
+    "cf_C1_D134": "fail",
+    "cf_C1_D134_R04": "fail",
+    "non_pass_gating": {
+     "UCX intersections": "fail",
+     "UCX coverage and offsets": "not_run"
+    },
+    "locate": {
+     "input": "C:\\x\\ev_t_f22c7807\\r245\\in\\mashi\\SM_MashiPoryvaevoj_34_001.fbx",
+     "mode": "none",
+     "dropped": null,
+     "hulls": 139,
+     "model_meshes": {
+      "SM_MashiPoryvaevoj_34_001_Main": 45550,
+      "SM_MashiPoryvaevoj_34_001_MainGlass": 1725
+     },
+     "status": "ok",
+     "samples": 300000,
+     "spacing_m": 0.2,
+     "inside": 289227,
+     "max_m": 5.4297,
+     "zmin_samples": -5.0561,
+     "pedestrian_max_m": 0.9854,
+     "other_max_m": 5.4297,
+     "over": 1089,
+     "over_share": 0.00363,
+     "over_by_class": {
+      "thin_R04": 755,
+      "glass": 8,
+      "thick": 326
+     },
+     "over_by_zone": {
+      "pedestrian": {
+       "thin_R04": 175,
+       "glass": 0,
+       "thick": 144
+      },
+      "other": {
+       "thin_R04": 580,
+       "glass": 8,
+       "thick": 182
+      }
+     },
+     "over_by_band_m": {
+      "0-1": {
+       "thin_R04": 175,
+       "glass": 0,
+       "thick": 144
+      },
+      "1-2": {
+       "thin_R04": 353,
+       "glass": 8,
+       "thick": 90
+      },
+      "2-5": {
+       "thin_R04": 226,
+       "glass": 0,
+       "thick": 92
+      },
+      "5-inf": {
+       "thin_R04": 1,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "ucx_z_m": [
+      -5.0564,
+      37.8131
+     ],
+     "over_by_height": {
+      "below_ucx_bottom": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "within_ucx_z": {
+       "thin_R04": 755,
+       "glass": 8,
+       "thick": 326
+      },
+      "above_ucx_top": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "max_by_class_m": {
+      "thin_R04": 5.4297,
+      "glass": 1.8133,
+      "thick": 4.9436
+     },
+     "sensitivity_thin_plus_normal": 0,
+     "islands_over": 25,
+     "top_islands": [
+      {
+       "over_points": 168,
+       "classes": {
+        "thin_R04": 160,
+        "glass": 8,
+        "thick": 0
+       },
+       "max_m": 1.813,
+       "mesh": [
+        "SM_MashiPoryvaevoj_34_001_MainGlass"
+       ],
+       "bbox_centre_rel_m": [
+        32.39,
+        51.15,
+        7.05
+       ],
+       "bbox_size_m": [
+        7.671,
+        9.019,
+        0.14
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        6.961,
+        7.101
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 168,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 43.503
+      },
+      {
+       "over_points": 162,
+       "classes": {
+        "thin_R04": 18,
+        "glass": 0,
+        "thick": 144
+       },
+       "max_m": 0.985,
+       "mesh": [
+        "SM_MashiPoryvaevoj_34_001_Main"
+       ],
+       "bbox_centre_rel_m": [
+        33.88,
+        51.68,
+        3.18
+       ],
+       "bbox_size_m": [
+        2.257,
+        2.257,
+        6.32
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        0.0,
+        6.32
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 162,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 42.067
+      },
+      {
+       "over_points": 67,
+       "classes": {
+        "thin_R04": 41,
+        "glass": 0,
+        "thick": 26
+       },
+       "max_m": 4.959,
+       "mesh": [
+        "SM_MashiPoryvaevoj_34_001_Main"
+       ],
+       "bbox_centre_rel_m": [
+        30.87,
+        52.9,
+        12.52
+       ],
+       "bbox_size_m": [
+        5.91,
+        6.778,
+        0.05
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        12.484,
+        12.534
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 67,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 5.756
+      },
+      {
+       "over_points": 59,
+       "classes": {
+        "thin_R04": 37,
+        "glass": 0,
+        "thick": 22
+       },
+       "max_m": 4.943,
+       "mesh": [
+        "SM_MashiPoryvaevoj_34_001_Main"
+       ],
+       "bbox_centre_rel_m": [
+        30.87,
+        52.9,
+        11.92
+       ],
+       "bbox_size_m": [
+        5.91,
+        6.778,
+        0.05
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        11.881,
+        11.931
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 59,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 5.756
+      },
+      {
+       "over_points": 55,
+       "classes": {
+        "thin_R04": 40,
+        "glass": 0,
+        "thick": 15
+       },
+       "max_m": 4.766,
+       "mesh": [
+        "SM_MashiPoryvaevoj_34_001_Main"
+       ],
+       "bbox_centre_rel_m": [
+        30.87,
+        52.9,
+        11.49
+       ],
+       "bbox_size_m": [
+        5.91,
+        6.778,
+        0.05
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        11.45,
+        11.5
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 55,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 5.756
+      }
+     ]
+    },
+    "wall_s": 25.1
+   },
+   {
+    "as_is": "fail",
+    "cf_C1_D134": "fail",
+    "cf_C1_D134_R04": "fail",
+    "non_pass_gating": {
+     "UCX intersections": "fail",
+     "UCX coverage and offsets": "not_run"
+    },
+    "locate": {
+     "input": "C:\\x\\ev_t_f22c7807\\r245\\in\\mashi\\SM_MashiPoryvaevoj_34_001.fbx",
+     "mode": "none",
+     "dropped": null,
+     "hulls": 139,
+     "model_meshes": {
+      "SM_MashiPoryvaevoj_34_001_Main": 45550,
+      "SM_MashiPoryvaevoj_34_001_MainGlass": 1725
+     },
+     "status": "ok",
+     "samples": 300000,
+     "spacing_m": 0.2,
+     "inside": 289227,
+     "max_m": 5.4297,
+     "zmin_samples": -5.0561,
+     "pedestrian_max_m": 0.9854,
+     "other_max_m": 5.4297,
+     "over": 1089,
+     "over_share": 0.00363,
+     "over_by_class": {
+      "thin_R04": 755,
+      "glass": 8,
+      "thick": 326
+     },
+     "over_by_zone": {
+      "pedestrian": {
+       "thin_R04": 175,
+       "glass": 0,
+       "thick": 144
+      },
+      "other": {
+       "thin_R04": 580,
+       "glass": 8,
+       "thick": 182
+      }
+     },
+     "over_by_band_m": {
+      "0-1": {
+       "thin_R04": 175,
+       "glass": 0,
+       "thick": 144
+      },
+      "1-2": {
+       "thin_R04": 353,
+       "glass": 8,
+       "thick": 90
+      },
+      "2-5": {
+       "thin_R04": 226,
+       "glass": 0,
+       "thick": 92
+      },
+      "5-inf": {
+       "thin_R04": 1,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "ucx_z_m": [
+      -5.0564,
+      37.8131
+     ],
+     "over_by_height": {
+      "below_ucx_bottom": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "within_ucx_z": {
+       "thin_R04": 755,
+       "glass": 8,
+       "thick": 326
+      },
+      "above_ucx_top": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "max_by_class_m": {
+      "thin_R04": 5.4297,
+      "glass": 1.8133,
+      "thick": 4.9436
+     },
+     "sensitivity_thin_plus_normal": 0,
+     "islands_over": 25,
+     "top_islands": [
+      {
+       "over_points": 168,
+       "classes": {
+        "thin_R04": 160,
+        "glass": 8,
+        "thick": 0
+       },
+       "max_m": 1.813,
+       "mesh": [
+        "SM_MashiPoryvaevoj_34_001_MainGlass"
+       ],
+       "bbox_centre_rel_m": [
+        32.39,
+        51.15,
+        7.05
+       ],
+       "bbox_size_m": [
+        7.671,
+        9.019,
+        0.14
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        6.961,
+        7.101
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 168,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 43.503
+      },
+      {
+       "over_points": 162,
+       "classes": {
+        "thin_R04": 18,
+        "glass": 0,
+        "thick": 144
+       },
+       "max_m": 0.985,
+       "mesh": [
+        "SM_MashiPoryvaevoj_34_001_Main"
+       ],
+       "bbox_centre_rel_m": [
+        33.88,
+        51.68,
+        3.18
+       ],
+       "bbox_size_m": [
+        2.257,
+        2.257,
+        6.32
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        0.0,
+        6.32
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 162,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 42.067
+      },
+      {
+       "over_points": 67,
+       "classes": {
+        "thin_R04": 41,
+        "glass": 0,
+        "thick": 26
+       },
+       "max_m": 4.959,
+       "mesh": [
+        "SM_MashiPoryvaevoj_34_001_Main"
+       ],
+       "bbox_centre_rel_m": [
+        30.87,
+        52.9,
+        12.52
+       ],
+       "bbox_size_m": [
+        5.91,
+        6.778,
+        0.05
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        12.484,
+        12.534
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 67,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 5.756
+      },
+      {
+       "over_points": 59,
+       "classes": {
+        "thin_R04": 37,
+        "glass": 0,
+        "thick": 22
+       },
+       "max_m": 4.943,
+       "mesh": [
+        "SM_MashiPoryvaevoj_34_001_Main"
+       ],
+       "bbox_centre_rel_m": [
+        30.87,
+        52.9,
+        11.92
+       ],
+       "bbox_size_m": [
+        5.91,
+        6.778,
+        0.05
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        11.881,
+        11.931
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 59,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 5.756
+      },
+      {
+       "over_points": 55,
+       "classes": {
+        "thin_R04": 40,
+        "glass": 0,
+        "thick": 15
+       },
+       "max_m": 4.766,
+       "mesh": [
+        "SM_MashiPoryvaevoj_34_001_Main"
+       ],
+       "bbox_centre_rel_m": [
+        30.87,
+        52.9,
+        11.49
+       ],
+       "bbox_size_m": [
+        5.91,
+        6.778,
+        0.05
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        11.45,
+        11.5
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 55,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 5.756
+      }
+     ]
+    },
+    "wall_s": 24.47
+   },
+   {
+    "as_is": "fail",
+    "cf_C1_D134": "fail",
+    "cf_C1_D134_R04": "fail",
+    "non_pass_gating": {
+     "UCX intersections": "fail",
+     "UCX coverage and offsets": "not_run"
+    },
+    "locate": {
+     "input": "C:\\x\\ev_t_f22c7807\\r245\\in\\mashi\\SM_MashiPoryvaevoj_34_001.fbx",
+     "mode": "none",
+     "dropped": null,
+     "hulls": 139,
+     "model_meshes": {
+      "SM_MashiPoryvaevoj_34_001_Main": 45550,
+      "SM_MashiPoryvaevoj_34_001_MainGlass": 1725
+     },
+     "status": "ok",
+     "samples": 300000,
+     "spacing_m": 0.2,
+     "inside": 289227,
+     "max_m": 5.4297,
+     "zmin_samples": -5.0561,
+     "pedestrian_max_m": 0.9854,
+     "other_max_m": 5.4297,
+     "over": 1089,
+     "over_share": 0.00363,
+     "over_by_class": {
+      "thin_R04": 755,
+      "glass": 8,
+      "thick": 326
+     },
+     "over_by_zone": {
+      "pedestrian": {
+       "thin_R04": 175,
+       "glass": 0,
+       "thick": 144
+      },
+      "other": {
+       "thin_R04": 580,
+       "glass": 8,
+       "thick": 182
+      }
+     },
+     "over_by_band_m": {
+      "0-1": {
+       "thin_R04": 175,
+       "glass": 0,
+       "thick": 144
+      },
+      "1-2": {
+       "thin_R04": 353,
+       "glass": 8,
+       "thick": 90
+      },
+      "2-5": {
+       "thin_R04": 226,
+       "glass": 0,
+       "thick": 92
+      },
+      "5-inf": {
+       "thin_R04": 1,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "ucx_z_m": [
+      -5.0564,
+      37.8131
+     ],
+     "over_by_height": {
+      "below_ucx_bottom": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "within_ucx_z": {
+       "thin_R04": 755,
+       "glass": 8,
+       "thick": 326
+      },
+      "above_ucx_top": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "max_by_class_m": {
+      "thin_R04": 5.4297,
+      "glass": 1.8133,
+      "thick": 4.9436
+     },
+     "sensitivity_thin_plus_normal": 0,
+     "islands_over": 25,
+     "top_islands": [
+      {
+       "over_points": 168,
+       "classes": {
+        "thin_R04": 160,
+        "glass": 8,
+        "thick": 0
+       },
+       "max_m": 1.813,
+       "mesh": [
+        "SM_MashiPoryvaevoj_34_001_MainGlass"
+       ],
+       "bbox_centre_rel_m": [
+        32.39,
+        51.15,
+        7.05
+       ],
+       "bbox_size_m": [
+        7.671,
+        9.019,
+        0.14
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        6.961,
+        7.101
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 168,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 43.503
+      },
+      {
+       "over_points": 162,
+       "classes": {
+        "thin_R04": 18,
+        "glass": 0,
+        "thick": 144
+       },
+       "max_m": 0.985,
+       "mesh": [
+        "SM_MashiPoryvaevoj_34_001_Main"
+       ],
+       "bbox_centre_rel_m": [
+        33.88,
+        51.68,
+        3.18
+       ],
+       "bbox_size_m": [
+        2.257,
+        2.257,
+        6.32
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        0.0,
+        6.32
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 162,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 42.067
+      },
+      {
+       "over_points": 67,
+       "classes": {
+        "thin_R04": 41,
+        "glass": 0,
+        "thick": 26
+       },
+       "max_m": 4.959,
+       "mesh": [
+        "SM_MashiPoryvaevoj_34_001_Main"
+       ],
+       "bbox_centre_rel_m": [
+        30.87,
+        52.9,
+        12.52
+       ],
+       "bbox_size_m": [
+        5.91,
+        6.778,
+        0.05
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        12.484,
+        12.534
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 67,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 5.756
+      },
+      {
+       "over_points": 59,
+       "classes": {
+        "thin_R04": 37,
+        "glass": 0,
+        "thick": 22
+       },
+       "max_m": 4.943,
+       "mesh": [
+        "SM_MashiPoryvaevoj_34_001_Main"
+       ],
+       "bbox_centre_rel_m": [
+        30.87,
+        52.9,
+        11.92
+       ],
+       "bbox_size_m": [
+        5.91,
+        6.778,
+        0.05
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        11.881,
+        11.931
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 59,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 5.756
+      },
+      {
+       "over_points": 55,
+       "classes": {
+        "thin_R04": 40,
+        "glass": 0,
+        "thick": 15
+       },
+       "max_m": 4.766,
+       "mesh": [
+        "SM_MashiPoryvaevoj_34_001_Main"
+       ],
+       "bbox_centre_rel_m": [
+        30.87,
+        52.9,
+        11.49
+       ],
+       "bbox_size_m": [
+        5.91,
+        6.778,
+        0.05
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        11.45,
+        11.5
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 55,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 5.756
+      }
+     ]
+    },
+    "wall_s": 25.11
+   }
+  ],
+  "kpp1_v005": [
+   {
+    "as_is": "open",
+    "cf_C1_D134": "fail",
+    "cf_C1_D134_R04": "fail",
+    "non_pass_gating": {
+     "UCX coverage and offsets": "not_run"
+    },
+    "locate": {
+     "input": "C:\\x\\ev_t_f22c7807\\r245\\in\\kpp1_v005\\SM_Kpp_1.fbx",
+     "mode": "none",
+     "dropped": null,
+     "hulls": 33,
+     "model_meshes": {
+      "SM_Kpp_1_Main": 24912,
+      "SM_Kpp_1_MainGlass": 76
+     },
+     "status": "ok",
+     "samples": 49185,
+     "spacing_m": 0.2,
+     "inside": 42879,
+     "max_m": 1.2356,
+     "zmin_samples": -1.1997,
+     "pedestrian_max_m": 1.2256,
+     "other_max_m": 1.2356,
+     "over": 2713,
+     "over_share": 0.055159,
+     "over_by_class": {
+      "thin_R04": 670,
+      "glass": 0,
+      "thick": 2043
+     },
+     "over_by_zone": {
+      "pedestrian": {
+       "thin_R04": 449,
+       "glass": 0,
+       "thick": 2039
+      },
+      "other": {
+       "thin_R04": 221,
+       "glass": 0,
+       "thick": 4
+      }
+     },
+     "over_by_band_m": {
+      "0-1": {
+       "thin_R04": 445,
+       "glass": 0,
+       "thick": 1967
+      },
+      "1-2": {
+       "thin_R04": 225,
+       "glass": 0,
+       "thick": 76
+      },
+      "2-5": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "5-inf": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "ucx_z_m": [
+      -1.2,
+      9.83
+     ],
+     "over_by_height": {
+      "below_ucx_bottom": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "within_ucx_z": {
+       "thin_R04": 654,
+       "glass": 0,
+       "thick": 2043
+      },
+      "above_ucx_top": {
+       "thin_R04": 16,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "max_by_class_m": {
+      "thin_R04": 1.2356,
+      "glass": null,
+      "thick": 1.2256
+     },
+     "sensitivity_thin_plus_normal": 0,
+     "islands_over": 17,
+     "top_islands": [
+      {
+       "over_points": 658,
+       "classes": {
+        "thin_R04": 0,
+        "glass": 0,
+        "thick": 658
+       },
+       "max_m": 1.208,
+       "mesh": [
+        "SM_Kpp_1_Main"
+       ],
+       "bbox_centre_rel_m": [
+        23.22,
+        12.94,
+        0.55
+       ],
+       "bbox_size_m": [
+        14.0,
+        2.55,
+        1.094
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        0.0,
+        1.094
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 658,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 30.882
+      },
+      {
+       "over_points": 605,
+       "classes": {
+        "thin_R04": 0,
+        "glass": 0,
+        "thick": 605
+       },
+       "max_m": 1.196,
+       "mesh": [
+        "SM_Kpp_1_Main"
+       ],
+       "bbox_centre_rel_m": [
+        5.62,
+        10.64,
+        0.53
+       ],
+       "bbox_size_m": [
+        9.6,
+        7.15,
+        1.059
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        0.0,
+        1.059
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 605,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 30.485
+      },
+      {
+       "over_points": 283,
+       "classes": {
+        "thin_R04": 0,
+        "glass": 0,
+        "thick": 283
+       },
+       "max_m": 1.226,
+       "mesh": [
+        "SM_Kpp_1_Main"
+       ],
+       "bbox_centre_rel_m": [
+        29.62,
+        4.1,
+        0.55
+       ],
+       "bbox_size_m": [
+        1.2,
+        6.55,
+        1.094
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        0.0,
+        1.094
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 283,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 14.13
+      },
+      {
+       "over_points": 186,
+       "classes": {
+        "thin_R04": 186,
+        "glass": 0,
+        "thick": 0
+       },
+       "max_m": 1.188,
+       "mesh": [
+        "SM_Kpp_1_Main"
+       ],
+       "bbox_centre_rel_m": [
+        31.35,
+        8.11,
+        3.79
+       ],
+       "bbox_size_m": [
+        4.0,
+        4.9,
+        5.013
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        1.287,
+        6.3
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 186,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 10.68
+      },
+      {
+       "over_points": 165,
+       "classes": {
+        "thin_R04": 0,
+        "glass": 0,
+        "thick": 165
+       },
+       "max_m": 1.184,
+       "mesh": [
+        "SM_Kpp_1_Main"
+       ],
+       "bbox_centre_rel_m": [
+        1.42,
+        2.95,
+        0.49
+       ],
+       "bbox_size_m": [
+        1.2,
+        4.25,
+        0.972
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        0.0,
+        0.972
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 165,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 8.941
+      }
+     ]
+    },
+    "wall_s": 8.27
+   },
+   {
+    "as_is": "open",
+    "cf_C1_D134": "fail",
+    "cf_C1_D134_R04": "fail",
+    "non_pass_gating": {
+     "UCX coverage and offsets": "not_run"
+    },
+    "locate": {
+     "input": "C:\\x\\ev_t_f22c7807\\r245\\in\\kpp1_v005\\SM_Kpp_1.fbx",
+     "mode": "none",
+     "dropped": null,
+     "hulls": 33,
+     "model_meshes": {
+      "SM_Kpp_1_Main": 24912,
+      "SM_Kpp_1_MainGlass": 76
+     },
+     "status": "ok",
+     "samples": 49185,
+     "spacing_m": 0.2,
+     "inside": 42879,
+     "max_m": 1.2356,
+     "zmin_samples": -1.1997,
+     "pedestrian_max_m": 1.2256,
+     "other_max_m": 1.2356,
+     "over": 2713,
+     "over_share": 0.055159,
+     "over_by_class": {
+      "thin_R04": 670,
+      "glass": 0,
+      "thick": 2043
+     },
+     "over_by_zone": {
+      "pedestrian": {
+       "thin_R04": 449,
+       "glass": 0,
+       "thick": 2039
+      },
+      "other": {
+       "thin_R04": 221,
+       "glass": 0,
+       "thick": 4
+      }
+     },
+     "over_by_band_m": {
+      "0-1": {
+       "thin_R04": 445,
+       "glass": 0,
+       "thick": 1967
+      },
+      "1-2": {
+       "thin_R04": 225,
+       "glass": 0,
+       "thick": 76
+      },
+      "2-5": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "5-inf": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "ucx_z_m": [
+      -1.2,
+      9.83
+     ],
+     "over_by_height": {
+      "below_ucx_bottom": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "within_ucx_z": {
+       "thin_R04": 654,
+       "glass": 0,
+       "thick": 2043
+      },
+      "above_ucx_top": {
+       "thin_R04": 16,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "max_by_class_m": {
+      "thin_R04": 1.2356,
+      "glass": null,
+      "thick": 1.2256
+     },
+     "sensitivity_thin_plus_normal": 0,
+     "islands_over": 17,
+     "top_islands": [
+      {
+       "over_points": 658,
+       "classes": {
+        "thin_R04": 0,
+        "glass": 0,
+        "thick": 658
+       },
+       "max_m": 1.208,
+       "mesh": [
+        "SM_Kpp_1_Main"
+       ],
+       "bbox_centre_rel_m": [
+        23.22,
+        12.94,
+        0.55
+       ],
+       "bbox_size_m": [
+        14.0,
+        2.55,
+        1.094
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        0.0,
+        1.094
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 658,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 30.882
+      },
+      {
+       "over_points": 605,
+       "classes": {
+        "thin_R04": 0,
+        "glass": 0,
+        "thick": 605
+       },
+       "max_m": 1.196,
+       "mesh": [
+        "SM_Kpp_1_Main"
+       ],
+       "bbox_centre_rel_m": [
+        5.62,
+        10.64,
+        0.53
+       ],
+       "bbox_size_m": [
+        9.6,
+        7.15,
+        1.059
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        0.0,
+        1.059
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 605,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 30.485
+      },
+      {
+       "over_points": 283,
+       "classes": {
+        "thin_R04": 0,
+        "glass": 0,
+        "thick": 283
+       },
+       "max_m": 1.226,
+       "mesh": [
+        "SM_Kpp_1_Main"
+       ],
+       "bbox_centre_rel_m": [
+        29.62,
+        4.1,
+        0.55
+       ],
+       "bbox_size_m": [
+        1.2,
+        6.55,
+        1.094
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        0.0,
+        1.094
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 283,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 14.13
+      },
+      {
+       "over_points": 186,
+       "classes": {
+        "thin_R04": 186,
+        "glass": 0,
+        "thick": 0
+       },
+       "max_m": 1.188,
+       "mesh": [
+        "SM_Kpp_1_Main"
+       ],
+       "bbox_centre_rel_m": [
+        31.35,
+        8.11,
+        3.79
+       ],
+       "bbox_size_m": [
+        4.0,
+        4.9,
+        5.013
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        1.287,
+        6.3
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 186,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 10.68
+      },
+      {
+       "over_points": 165,
+       "classes": {
+        "thin_R04": 0,
+        "glass": 0,
+        "thick": 165
+       },
+       "max_m": 1.184,
+       "mesh": [
+        "SM_Kpp_1_Main"
+       ],
+       "bbox_centre_rel_m": [
+        1.42,
+        2.95,
+        0.49
+       ],
+       "bbox_size_m": [
+        1.2,
+        4.25,
+        0.972
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        0.0,
+        0.972
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 165,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 8.941
+      }
+     ]
+    },
+    "wall_s": 8.3
+   },
+   {
+    "as_is": "open",
+    "cf_C1_D134": "fail",
+    "cf_C1_D134_R04": "fail",
+    "non_pass_gating": {
+     "UCX coverage and offsets": "not_run"
+    },
+    "locate": {
+     "input": "C:\\x\\ev_t_f22c7807\\r245\\in\\kpp1_v005\\SM_Kpp_1.fbx",
+     "mode": "none",
+     "dropped": null,
+     "hulls": 33,
+     "model_meshes": {
+      "SM_Kpp_1_Main": 24912,
+      "SM_Kpp_1_MainGlass": 76
+     },
+     "status": "ok",
+     "samples": 49185,
+     "spacing_m": 0.2,
+     "inside": 42879,
+     "max_m": 1.2356,
+     "zmin_samples": -1.1997,
+     "pedestrian_max_m": 1.2256,
+     "other_max_m": 1.2356,
+     "over": 2713,
+     "over_share": 0.055159,
+     "over_by_class": {
+      "thin_R04": 670,
+      "glass": 0,
+      "thick": 2043
+     },
+     "over_by_zone": {
+      "pedestrian": {
+       "thin_R04": 449,
+       "glass": 0,
+       "thick": 2039
+      },
+      "other": {
+       "thin_R04": 221,
+       "glass": 0,
+       "thick": 4
+      }
+     },
+     "over_by_band_m": {
+      "0-1": {
+       "thin_R04": 445,
+       "glass": 0,
+       "thick": 1967
+      },
+      "1-2": {
+       "thin_R04": 225,
+       "glass": 0,
+       "thick": 76
+      },
+      "2-5": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "5-inf": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "ucx_z_m": [
+      -1.2,
+      9.83
+     ],
+     "over_by_height": {
+      "below_ucx_bottom": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "within_ucx_z": {
+       "thin_R04": 654,
+       "glass": 0,
+       "thick": 2043
+      },
+      "above_ucx_top": {
+       "thin_R04": 16,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "max_by_class_m": {
+      "thin_R04": 1.2356,
+      "glass": null,
+      "thick": 1.2256
+     },
+     "sensitivity_thin_plus_normal": 0,
+     "islands_over": 17,
+     "top_islands": [
+      {
+       "over_points": 658,
+       "classes": {
+        "thin_R04": 0,
+        "glass": 0,
+        "thick": 658
+       },
+       "max_m": 1.208,
+       "mesh": [
+        "SM_Kpp_1_Main"
+       ],
+       "bbox_centre_rel_m": [
+        23.22,
+        12.94,
+        0.55
+       ],
+       "bbox_size_m": [
+        14.0,
+        2.55,
+        1.094
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        0.0,
+        1.094
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 658,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 30.882
+      },
+      {
+       "over_points": 605,
+       "classes": {
+        "thin_R04": 0,
+        "glass": 0,
+        "thick": 605
+       },
+       "max_m": 1.196,
+       "mesh": [
+        "SM_Kpp_1_Main"
+       ],
+       "bbox_centre_rel_m": [
+        5.62,
+        10.64,
+        0.53
+       ],
+       "bbox_size_m": [
+        9.6,
+        7.15,
+        1.059
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        0.0,
+        1.059
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 605,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 30.485
+      },
+      {
+       "over_points": 283,
+       "classes": {
+        "thin_R04": 0,
+        "glass": 0,
+        "thick": 283
+       },
+       "max_m": 1.226,
+       "mesh": [
+        "SM_Kpp_1_Main"
+       ],
+       "bbox_centre_rel_m": [
+        29.62,
+        4.1,
+        0.55
+       ],
+       "bbox_size_m": [
+        1.2,
+        6.55,
+        1.094
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        0.0,
+        1.094
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 283,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 14.13
+      },
+      {
+       "over_points": 186,
+       "classes": {
+        "thin_R04": 186,
+        "glass": 0,
+        "thick": 0
+       },
+       "max_m": 1.188,
+       "mesh": [
+        "SM_Kpp_1_Main"
+       ],
+       "bbox_centre_rel_m": [
+        31.35,
+        8.11,
+        3.79
+       ],
+       "bbox_size_m": [
+        4.0,
+        4.9,
+        5.013
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        1.287,
+        6.3
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 186,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 10.68
+      },
+      {
+       "over_points": 165,
+       "classes": {
+        "thin_R04": 0,
+        "glass": 0,
+        "thick": 165
+       },
+       "max_m": 1.184,
+       "mesh": [
+        "SM_Kpp_1_Main"
+       ],
+       "bbox_centre_rel_m": [
+        1.42,
+        2.95,
+        0.49
+       ],
+       "bbox_size_m": [
+        1.2,
+        4.25,
+        0.972
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        0.0,
+        0.972
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 165,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 8.941
+      }
+     ]
+    },
+    "wall_s": 8.47
+   }
+  ],
+  "ac08_v010": [
+   {
+    "as_is": "open",
+    "cf_C1_D134": "fail",
+    "cf_C1_D134_R04": "fail",
+    "non_pass_gating": {
+     "UCX coverage and offsets": "not_run"
+    },
+    "locate": {
+     "input": "C:\\x\\ev_t_f22c7807\\r245\\in\\ac08_v010\\SM_Nku_1.fbx",
+     "mode": "none",
+     "dropped": null,
+     "hulls": 1,
+     "model_meshes": {
+      "SM_Nku_1_Main": 386
+     },
+     "status": "ok",
+     "samples": 2438,
+     "spacing_m": 0.2,
+     "inside": 1521,
+     "max_m": 2.0058,
+     "zmin_samples": -2.0465,
+     "pedestrian_max_m": 2.0058,
+     "other_max_m": null,
+     "over": 736,
+     "over_share": 0.301887,
+     "over_by_class": {
+      "thin_R04": 0,
+      "glass": 0,
+      "thick": 736
+     },
+     "over_by_zone": {
+      "pedestrian": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 736
+      },
+      "other": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "over_by_band_m": {
+      "0-1": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 300
+      },
+      "1-2": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 433
+      },
+      "2-5": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 3
+      },
+      "5-inf": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "ucx_z_m": [
+      -0.0408,
+      2.5502
+     ],
+     "over_by_height": {
+      "below_ucx_bottom": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 736
+      },
+      "within_ucx_z": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "above_ucx_top": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "max_by_class_m": {
+      "thin_R04": null,
+      "glass": null,
+      "thick": 2.0058
+     },
+     "sensitivity_thin_plus_normal": 0,
+     "islands_over": 1,
+     "top_islands": [
+      {
+       "over_points": 736,
+       "classes": {
+        "thin_R04": 0,
+        "glass": 0,
+        "thick": 736
+       },
+       "max_m": 2.006,
+       "mesh": [
+        "SM_Nku_1_Main"
+       ],
+       "bbox_centre_rel_m": [
+        3.03,
+        1.22,
+        2.3
+       ],
+       "bbox_size_m": [
+        6.059,
+        2.438,
+        4.597
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        -2.006,
+        2.591
+       ],
+       "heights": {
+        "below_ucx_bottom": 736,
+        "within_ucx_z": 0,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 97.52
+      }
+     ]
+    },
+    "wall_s": 1.95
+   },
+   {
+    "as_is": "open",
+    "cf_C1_D134": "fail",
+    "cf_C1_D134_R04": "fail",
+    "non_pass_gating": {
+     "UCX coverage and offsets": "not_run"
+    },
+    "locate": {
+     "input": "C:\\x\\ev_t_f22c7807\\r245\\in\\ac08_v010\\SM_Nku_1.fbx",
+     "mode": "none",
+     "dropped": null,
+     "hulls": 1,
+     "model_meshes": {
+      "SM_Nku_1_Main": 386
+     },
+     "status": "ok",
+     "samples": 2438,
+     "spacing_m": 0.2,
+     "inside": 1521,
+     "max_m": 2.0058,
+     "zmin_samples": -2.0465,
+     "pedestrian_max_m": 2.0058,
+     "other_max_m": null,
+     "over": 736,
+     "over_share": 0.301887,
+     "over_by_class": {
+      "thin_R04": 0,
+      "glass": 0,
+      "thick": 736
+     },
+     "over_by_zone": {
+      "pedestrian": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 736
+      },
+      "other": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "over_by_band_m": {
+      "0-1": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 300
+      },
+      "1-2": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 433
+      },
+      "2-5": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 3
+      },
+      "5-inf": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "ucx_z_m": [
+      -0.0408,
+      2.5502
+     ],
+     "over_by_height": {
+      "below_ucx_bottom": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 736
+      },
+      "within_ucx_z": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "above_ucx_top": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "max_by_class_m": {
+      "thin_R04": null,
+      "glass": null,
+      "thick": 2.0058
+     },
+     "sensitivity_thin_plus_normal": 0,
+     "islands_over": 1,
+     "top_islands": [
+      {
+       "over_points": 736,
+       "classes": {
+        "thin_R04": 0,
+        "glass": 0,
+        "thick": 736
+       },
+       "max_m": 2.006,
+       "mesh": [
+        "SM_Nku_1_Main"
+       ],
+       "bbox_centre_rel_m": [
+        3.03,
+        1.22,
+        2.3
+       ],
+       "bbox_size_m": [
+        6.059,
+        2.438,
+        4.597
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        -2.006,
+        2.591
+       ],
+       "heights": {
+        "below_ucx_bottom": 736,
+        "within_ucx_z": 0,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 97.52
+      }
+     ]
+    },
+    "wall_s": 2.05
+   },
+   {
+    "as_is": "open",
+    "cf_C1_D134": "fail",
+    "cf_C1_D134_R04": "fail",
+    "non_pass_gating": {
+     "UCX coverage and offsets": "not_run"
+    },
+    "locate": {
+     "input": "C:\\x\\ev_t_f22c7807\\r245\\in\\ac08_v010\\SM_Nku_1.fbx",
+     "mode": "none",
+     "dropped": null,
+     "hulls": 1,
+     "model_meshes": {
+      "SM_Nku_1_Main": 386
+     },
+     "status": "ok",
+     "samples": 2438,
+     "spacing_m": 0.2,
+     "inside": 1521,
+     "max_m": 2.0058,
+     "zmin_samples": -2.0465,
+     "pedestrian_max_m": 2.0058,
+     "other_max_m": null,
+     "over": 736,
+     "over_share": 0.301887,
+     "over_by_class": {
+      "thin_R04": 0,
+      "glass": 0,
+      "thick": 736
+     },
+     "over_by_zone": {
+      "pedestrian": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 736
+      },
+      "other": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "over_by_band_m": {
+      "0-1": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 300
+      },
+      "1-2": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 433
+      },
+      "2-5": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 3
+      },
+      "5-inf": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "ucx_z_m": [
+      -0.0408,
+      2.5502
+     ],
+     "over_by_height": {
+      "below_ucx_bottom": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 736
+      },
+      "within_ucx_z": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "above_ucx_top": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "max_by_class_m": {
+      "thin_R04": null,
+      "glass": null,
+      "thick": 2.0058
+     },
+     "sensitivity_thin_plus_normal": 0,
+     "islands_over": 1,
+     "top_islands": [
+      {
+       "over_points": 736,
+       "classes": {
+        "thin_R04": 0,
+        "glass": 0,
+        "thick": 736
+       },
+       "max_m": 2.006,
+       "mesh": [
+        "SM_Nku_1_Main"
+       ],
+       "bbox_centre_rel_m": [
+        3.03,
+        1.22,
+        2.3
+       ],
+       "bbox_size_m": [
+        6.059,
+        2.438,
+        4.597
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        -2.006,
+        2.591
+       ],
+       "heights": {
+        "below_ucx_bottom": 736,
+        "within_ucx_z": 0,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 97.52
+      }
+     ]
+    },
+    "wall_s": 1.97
+   }
+  ],
+  "tow02_v005": [
+   {
+    "as_is": "fail",
+    "cf_C1_D134": "fail",
+    "cf_C1_D134_R04": "fail",
+    "non_pass_gating": {
+     "UCX present": "fail"
+    },
+    "locate": {
+     "input": "C:\\x\\ev_t_f22c7807\\r245\\in\\tow02_v005\\SM_Vyatskaya_Vl_47_49_013_Main.fbx",
+     "mode": "none",
+     "dropped": null,
+     "hulls": 0,
+     "model_meshes": {
+      "SM_Vyatskaya_Vl_47_49_013_Main": 70678
+     },
+     "status": "not_exercised: no UCX hull"
+    },
+    "wall_s": 21.13
+   },
+   {
+    "as_is": "fail",
+    "cf_C1_D134": "fail",
+    "cf_C1_D134_R04": "fail",
+    "non_pass_gating": {
+     "UCX present": "fail"
+    },
+    "locate": {
+     "input": "C:\\x\\ev_t_f22c7807\\r245\\in\\tow02_v005\\SM_Vyatskaya_Vl_47_49_013_Main.fbx",
+     "mode": "none",
+     "dropped": null,
+     "hulls": 0,
+     "model_meshes": {
+      "SM_Vyatskaya_Vl_47_49_013_Main": 70678
+     },
+     "status": "not_exercised: no UCX hull"
+    },
+    "wall_s": 20.87
+   },
+   {
+    "as_is": "fail",
+    "cf_C1_D134": "fail",
+    "cf_C1_D134_R04": "fail",
+    "non_pass_gating": {
+     "UCX present": "fail"
+    },
+    "locate": {
+     "input": "C:\\x\\ev_t_f22c7807\\r245\\in\\tow02_v005\\SM_Vyatskaya_Vl_47_49_013_Main.fbx",
+     "mode": "none",
+     "dropped": null,
+     "hulls": 0,
+     "model_meshes": {
+      "SM_Vyatskaya_Vl_47_49_013_Main": 70678
+     },
+     "status": "not_exercised: no UCX hull"
+    },
+    "wall_s": 21.17
+   }
+  ],
+  "Kgood_kpp1_section_boxes": [
+   {
+    "as_is": "open",
+    "cf_C1_D134": "pass",
+    "cf_C1_D134_R04": "pass",
+    "non_pass_gating": {
+     "UCX coverage and offsets": "not_run"
+    },
+    "locate": {
+     "input": "C:\\x\\ev_t_f22c7807\\r245\\in\\Kgood_kpp1_section_boxes\\SM_Kpp_1.fbx",
+     "mode": "none",
+     "dropped": null,
+     "hulls": 288,
+     "model_meshes": {
+      "SM_Kpp_1_Main": 24912,
+      "SM_Kpp_1_MainGlass": 76
+     },
+     "status": "ok",
+     "samples": 49185,
+     "spacing_m": 0.2,
+     "inside": 29810,
+     "max_m": 0.596,
+     "zmin_samples": -1.1997,
+     "pedestrian_max_m": 0.222,
+     "other_max_m": 0.596,
+     "over": 0,
+     "over_share": 0.0,
+     "over_by_class": {
+      "thin_R04": 0,
+      "glass": 0,
+      "thick": 0
+     },
+     "over_by_zone": {
+      "pedestrian": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "other": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "over_by_band_m": {
+      "0-1": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "1-2": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "2-5": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "5-inf": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "ucx_z_m": [
+      -1.198,
+      9.923
+     ],
+     "over_by_height": {
+      "below_ucx_bottom": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "within_ucx_z": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "above_ucx_top": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "max_by_class_m": {
+      "thin_R04": null,
+      "glass": null,
+      "thick": null
+     },
+     "sensitivity_thin_plus_normal": 0,
+     "islands_over": 0,
+     "top_islands": []
+    },
+    "wall_s": 12.25
+   },
+   {
+    "as_is": "open",
+    "cf_C1_D134": "pass",
+    "cf_C1_D134_R04": "pass",
+    "non_pass_gating": {
+     "UCX coverage and offsets": "not_run"
+    },
+    "locate": {
+     "input": "C:\\x\\ev_t_f22c7807\\r245\\in\\Kgood_kpp1_section_boxes\\SM_Kpp_1.fbx",
+     "mode": "none",
+     "dropped": null,
+     "hulls": 288,
+     "model_meshes": {
+      "SM_Kpp_1_Main": 24912,
+      "SM_Kpp_1_MainGlass": 76
+     },
+     "status": "ok",
+     "samples": 49185,
+     "spacing_m": 0.2,
+     "inside": 29810,
+     "max_m": 0.596,
+     "zmin_samples": -1.1997,
+     "pedestrian_max_m": 0.222,
+     "other_max_m": 0.596,
+     "over": 0,
+     "over_share": 0.0,
+     "over_by_class": {
+      "thin_R04": 0,
+      "glass": 0,
+      "thick": 0
+     },
+     "over_by_zone": {
+      "pedestrian": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "other": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "over_by_band_m": {
+      "0-1": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "1-2": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "2-5": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "5-inf": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "ucx_z_m": [
+      -1.198,
+      9.923
+     ],
+     "over_by_height": {
+      "below_ucx_bottom": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "within_ucx_z": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "above_ucx_top": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "max_by_class_m": {
+      "thin_R04": null,
+      "glass": null,
+      "thick": null
+     },
+     "sensitivity_thin_plus_normal": 0,
+     "islands_over": 0,
+     "top_islands": []
+    },
+    "wall_s": 12.15
+   },
+   {
+    "as_is": "open",
+    "cf_C1_D134": "pass",
+    "cf_C1_D134_R04": "pass",
+    "non_pass_gating": {
+     "UCX coverage and offsets": "not_run"
+    },
+    "locate": {
+     "input": "C:\\x\\ev_t_f22c7807\\r245\\in\\Kgood_kpp1_section_boxes\\SM_Kpp_1.fbx",
+     "mode": "none",
+     "dropped": null,
+     "hulls": 288,
+     "model_meshes": {
+      "SM_Kpp_1_Main": 24912,
+      "SM_Kpp_1_MainGlass": 76
+     },
+     "status": "ok",
+     "samples": 49185,
+     "spacing_m": 0.2,
+     "inside": 29810,
+     "max_m": 0.596,
+     "zmin_samples": -1.1997,
+     "pedestrian_max_m": 0.222,
+     "other_max_m": 0.596,
+     "over": 0,
+     "over_share": 0.0,
+     "over_by_class": {
+      "thin_R04": 0,
+      "glass": 0,
+      "thick": 0
+     },
+     "over_by_zone": {
+      "pedestrian": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "other": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "over_by_band_m": {
+      "0-1": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "1-2": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "2-5": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "5-inf": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "ucx_z_m": [
+      -1.198,
+      9.923
+     ],
+     "over_by_height": {
+      "below_ucx_bottom": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "within_ucx_z": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "above_ucx_top": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "max_by_class_m": {
+      "thin_R04": null,
+      "glass": null,
+      "thick": null
+     },
+     "sensitivity_thin_plus_normal": 0,
+     "islands_over": 0,
+     "top_islands": []
+    },
+    "wall_s": 12.18
+   }
+  ],
+  "Kbad_skolkovo_drop": [
+   {
+    "scorer": "not measured: in-memory hull drop",
+    "locate": {
+     "input": "C:\\x\\ev_t_f22c7807\\r245\\in\\Kbad_skolkovo_drop\\SM_BolshoyBulvar_64.fbx",
+     "mode": "drop_largest_hull",
+     "dropped": {
+      "name": "UCX_SM_BolshoyBulvar_64_Main_174",
+      "volume_m3": 3006.858
+     },
+     "hulls": 214,
+     "model_meshes": {
+      "SM_BolshoyBulvar_64_Main": 55926,
+      "SM_BolshoyBulvar_64_MainGlass": 442
+     },
+     "status": "ok",
+     "samples": 300000,
+     "spacing_m": 0.2,
+     "inside": 172761,
+     "max_m": 9.6987,
+     "zmin_samples": -2.483,
+     "pedestrian_max_m": 3.2552,
+     "other_max_m": 9.6987,
+     "over": 13915,
+     "over_share": 0.046383,
+     "over_by_class": {
+      "thin_R04": 1421,
+      "glass": 182,
+      "thick": 12312
+     },
+     "over_by_zone": {
+      "pedestrian": {
+       "thin_R04": 934,
+       "glass": 163,
+       "thick": 5249
+      },
+      "other": {
+       "thin_R04": 487,
+       "glass": 19,
+       "thick": 7063
+      }
+     },
+     "over_by_band_m": {
+      "0-1": {
+       "thin_R04": 801,
+       "glass": 144,
+       "thick": 3782
+      },
+      "1-2": {
+       "thin_R04": 518,
+       "glass": 38,
+       "thick": 5468
+      },
+      "2-5": {
+       "thin_R04": 74,
+       "glass": 0,
+       "thick": 3062
+      },
+      "5-inf": {
+       "thin_R04": 28,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "ucx_z_m": [
+      -2.4833,
+      17.5868
+     ],
+     "over_by_height": {
+      "below_ucx_bottom": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "within_ucx_z": {
+       "thin_R04": 1364,
+       "glass": 182,
+       "thick": 12312
+      },
+      "above_ucx_top": {
+       "thin_R04": 57,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "max_by_class_m": {
+      "thin_R04": 9.6987,
+      "glass": 1.1832,
+      "thick": 3.2763
+     },
+     "sensitivity_thin_plus_normal": 29,
+     "islands_over": 249,
+     "top_islands": [
+      {
+       "over_points": 7812,
+       "classes": {
+        "thin_R04": 0,
+        "glass": 0,
+        "thick": 7812
+       },
+       "max_m": 3.276,
+       "mesh": [
+        "SM_BolshoyBulvar_64_Main"
+       ],
+       "bbox_centre_rel_m": [
+        28.16,
+        30.07,
+        10.3
+       ],
+       "bbox_size_m": [
+        55.618,
+        59.601,
+        15.997
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        2.303,
+        18.3
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 7812,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 4387.766
+      },
+      {
+       "over_points": 2831,
+       "classes": {
+        "thin_R04": 0,
+        "glass": 0,
+        "thick": 2831
+       },
+       "max_m": 2.964,
+       "mesh": [
+        "SM_BolshoyBulvar_64_Main"
+       ],
+       "bbox_centre_rel_m": [
+        28.14,
+        30.05,
+        14.24
+       ],
+       "bbox_size_m": [
+        54.489,
+        58.506,
+        0.44
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        14.02,
+        14.46
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 2831,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 1669.101
+      },
+      {
+       "over_points": 775,
+       "classes": {
+        "thin_R04": 0,
+        "glass": 0,
+        "thick": 775
+       },
+       "max_m": 2.045,
+       "mesh": [
+        "SM_BolshoyBulvar_64_Main"
+       ],
+       "bbox_centre_rel_m": [
+        47.04,
+        45.58,
+        5.87
+       ],
+       "bbox_size_m": [
+        3.297,
+        2.661,
+        5.391
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        3.174,
+        8.566
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 775,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 39.598
+      },
+      {
+       "over_points": 551,
+       "classes": {
+        "thin_R04": 0,
+        "glass": 0,
+        "thick": 551
+       },
+       "max_m": 1.766,
+       "mesh": [
+        "SM_BolshoyBulvar_64_Main"
+       ],
+       "bbox_centre_rel_m": [
+        43.35,
+        47.59,
+        5.87
+       ],
+       "bbox_size_m": [
+        2.243,
+        2.086,
+        5.391
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        3.174,
+        8.566
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 551,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 29.769
+      },
+      {
+       "over_points": 152,
+       "classes": {
+        "thin_R04": 50,
+        "glass": 0,
+        "thick": 102
+       },
+       "max_m": 5.223,
+       "mesh": [
+        "SM_BolshoyBulvar_64_Main"
+       ],
+       "bbox_centre_rel_m": [
+        44.89,
+        43.02,
+        20.95
+       ],
+       "bbox_size_m": [
+        3.051,
+        3.027,
+        13.328
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        14.284,
+        27.613
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 145,
+        "above_ucx_top": 7
+       },
+       "island_area_m2": 8.192
+      }
+     ]
+    },
+    "wall_s": 11.65
+   },
+   {
+    "scorer": "not measured: in-memory hull drop",
+    "locate": {
+     "input": "C:\\x\\ev_t_f22c7807\\r245\\in\\Kbad_skolkovo_drop\\SM_BolshoyBulvar_64.fbx",
+     "mode": "drop_largest_hull",
+     "dropped": {
+      "name": "UCX_SM_BolshoyBulvar_64_Main_174",
+      "volume_m3": 3006.858
+     },
+     "hulls": 214,
+     "model_meshes": {
+      "SM_BolshoyBulvar_64_Main": 55926,
+      "SM_BolshoyBulvar_64_MainGlass": 442
+     },
+     "status": "ok",
+     "samples": 300000,
+     "spacing_m": 0.2,
+     "inside": 172761,
+     "max_m": 9.6987,
+     "zmin_samples": -2.483,
+     "pedestrian_max_m": 3.2552,
+     "other_max_m": 9.6987,
+     "over": 13915,
+     "over_share": 0.046383,
+     "over_by_class": {
+      "thin_R04": 1421,
+      "glass": 182,
+      "thick": 12312
+     },
+     "over_by_zone": {
+      "pedestrian": {
+       "thin_R04": 934,
+       "glass": 163,
+       "thick": 5249
+      },
+      "other": {
+       "thin_R04": 487,
+       "glass": 19,
+       "thick": 7063
+      }
+     },
+     "over_by_band_m": {
+      "0-1": {
+       "thin_R04": 801,
+       "glass": 144,
+       "thick": 3782
+      },
+      "1-2": {
+       "thin_R04": 518,
+       "glass": 38,
+       "thick": 5468
+      },
+      "2-5": {
+       "thin_R04": 74,
+       "glass": 0,
+       "thick": 3062
+      },
+      "5-inf": {
+       "thin_R04": 28,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "ucx_z_m": [
+      -2.4833,
+      17.5868
+     ],
+     "over_by_height": {
+      "below_ucx_bottom": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "within_ucx_z": {
+       "thin_R04": 1364,
+       "glass": 182,
+       "thick": 12312
+      },
+      "above_ucx_top": {
+       "thin_R04": 57,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "max_by_class_m": {
+      "thin_R04": 9.6987,
+      "glass": 1.1832,
+      "thick": 3.2763
+     },
+     "sensitivity_thin_plus_normal": 29,
+     "islands_over": 249,
+     "top_islands": [
+      {
+       "over_points": 7812,
+       "classes": {
+        "thin_R04": 0,
+        "glass": 0,
+        "thick": 7812
+       },
+       "max_m": 3.276,
+       "mesh": [
+        "SM_BolshoyBulvar_64_Main"
+       ],
+       "bbox_centre_rel_m": [
+        28.16,
+        30.07,
+        10.3
+       ],
+       "bbox_size_m": [
+        55.618,
+        59.601,
+        15.997
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        2.303,
+        18.3
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 7812,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 4387.766
+      },
+      {
+       "over_points": 2831,
+       "classes": {
+        "thin_R04": 0,
+        "glass": 0,
+        "thick": 2831
+       },
+       "max_m": 2.964,
+       "mesh": [
+        "SM_BolshoyBulvar_64_Main"
+       ],
+       "bbox_centre_rel_m": [
+        28.14,
+        30.05,
+        14.24
+       ],
+       "bbox_size_m": [
+        54.489,
+        58.506,
+        0.44
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        14.02,
+        14.46
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 2831,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 1669.101
+      },
+      {
+       "over_points": 775,
+       "classes": {
+        "thin_R04": 0,
+        "glass": 0,
+        "thick": 775
+       },
+       "max_m": 2.045,
+       "mesh": [
+        "SM_BolshoyBulvar_64_Main"
+       ],
+       "bbox_centre_rel_m": [
+        47.04,
+        45.58,
+        5.87
+       ],
+       "bbox_size_m": [
+        3.297,
+        2.661,
+        5.391
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        3.174,
+        8.566
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 775,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 39.598
+      },
+      {
+       "over_points": 551,
+       "classes": {
+        "thin_R04": 0,
+        "glass": 0,
+        "thick": 551
+       },
+       "max_m": 1.766,
+       "mesh": [
+        "SM_BolshoyBulvar_64_Main"
+       ],
+       "bbox_centre_rel_m": [
+        43.35,
+        47.59,
+        5.87
+       ],
+       "bbox_size_m": [
+        2.243,
+        2.086,
+        5.391
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        3.174,
+        8.566
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 551,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 29.769
+      },
+      {
+       "over_points": 152,
+       "classes": {
+        "thin_R04": 50,
+        "glass": 0,
+        "thick": 102
+       },
+       "max_m": 5.223,
+       "mesh": [
+        "SM_BolshoyBulvar_64_Main"
+       ],
+       "bbox_centre_rel_m": [
+        44.89,
+        43.02,
+        20.95
+       ],
+       "bbox_size_m": [
+        3.051,
+        3.027,
+        13.328
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        14.284,
+        27.613
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 145,
+        "above_ucx_top": 7
+       },
+       "island_area_m2": 8.192
+      }
+     ]
+    },
+    "wall_s": 11.41
+   },
+   {
+    "scorer": "not measured: in-memory hull drop",
+    "locate": {
+     "input": "C:\\x\\ev_t_f22c7807\\r245\\in\\Kbad_skolkovo_drop\\SM_BolshoyBulvar_64.fbx",
+     "mode": "drop_largest_hull",
+     "dropped": {
+      "name": "UCX_SM_BolshoyBulvar_64_Main_174",
+      "volume_m3": 3006.858
+     },
+     "hulls": 214,
+     "model_meshes": {
+      "SM_BolshoyBulvar_64_Main": 55926,
+      "SM_BolshoyBulvar_64_MainGlass": 442
+     },
+     "status": "ok",
+     "samples": 300000,
+     "spacing_m": 0.2,
+     "inside": 172761,
+     "max_m": 9.6987,
+     "zmin_samples": -2.483,
+     "pedestrian_max_m": 3.2552,
+     "other_max_m": 9.6987,
+     "over": 13915,
+     "over_share": 0.046383,
+     "over_by_class": {
+      "thin_R04": 1421,
+      "glass": 182,
+      "thick": 12312
+     },
+     "over_by_zone": {
+      "pedestrian": {
+       "thin_R04": 934,
+       "glass": 163,
+       "thick": 5249
+      },
+      "other": {
+       "thin_R04": 487,
+       "glass": 19,
+       "thick": 7063
+      }
+     },
+     "over_by_band_m": {
+      "0-1": {
+       "thin_R04": 801,
+       "glass": 144,
+       "thick": 3782
+      },
+      "1-2": {
+       "thin_R04": 518,
+       "glass": 38,
+       "thick": 5468
+      },
+      "2-5": {
+       "thin_R04": 74,
+       "glass": 0,
+       "thick": 3062
+      },
+      "5-inf": {
+       "thin_R04": 28,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "ucx_z_m": [
+      -2.4833,
+      17.5868
+     ],
+     "over_by_height": {
+      "below_ucx_bottom": {
+       "thin_R04": 0,
+       "glass": 0,
+       "thick": 0
+      },
+      "within_ucx_z": {
+       "thin_R04": 1364,
+       "glass": 182,
+       "thick": 12312
+      },
+      "above_ucx_top": {
+       "thin_R04": 57,
+       "glass": 0,
+       "thick": 0
+      }
+     },
+     "max_by_class_m": {
+      "thin_R04": 9.6987,
+      "glass": 1.1832,
+      "thick": 3.2763
+     },
+     "sensitivity_thin_plus_normal": 29,
+     "islands_over": 249,
+     "top_islands": [
+      {
+       "over_points": 7812,
+       "classes": {
+        "thin_R04": 0,
+        "glass": 0,
+        "thick": 7812
+       },
+       "max_m": 3.276,
+       "mesh": [
+        "SM_BolshoyBulvar_64_Main"
+       ],
+       "bbox_centre_rel_m": [
+        28.16,
+        30.07,
+        10.3
+       ],
+       "bbox_size_m": [
+        55.618,
+        59.601,
+        15.997
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        2.303,
+        18.3
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 7812,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 4387.766
+      },
+      {
+       "over_points": 2831,
+       "classes": {
+        "thin_R04": 0,
+        "glass": 0,
+        "thick": 2831
+       },
+       "max_m": 2.964,
+       "mesh": [
+        "SM_BolshoyBulvar_64_Main"
+       ],
+       "bbox_centre_rel_m": [
+        28.14,
+        30.05,
+        14.24
+       ],
+       "bbox_size_m": [
+        54.489,
+        58.506,
+        0.44
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        14.02,
+        14.46
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 2831,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 1669.101
+      },
+      {
+       "over_points": 775,
+       "classes": {
+        "thin_R04": 0,
+        "glass": 0,
+        "thick": 775
+       },
+       "max_m": 2.045,
+       "mesh": [
+        "SM_BolshoyBulvar_64_Main"
+       ],
+       "bbox_centre_rel_m": [
+        47.04,
+        45.58,
+        5.87
+       ],
+       "bbox_size_m": [
+        3.297,
+        2.661,
+        5.391
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        3.174,
+        8.566
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 775,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 39.598
+      },
+      {
+       "over_points": 551,
+       "classes": {
+        "thin_R04": 0,
+        "glass": 0,
+        "thick": 551
+       },
+       "max_m": 1.766,
+       "mesh": [
+        "SM_BolshoyBulvar_64_Main"
+       ],
+       "bbox_centre_rel_m": [
+        43.35,
+        47.59,
+        5.87
+       ],
+       "bbox_size_m": [
+        2.243,
+        2.086,
+        5.391
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        3.174,
+        8.566
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 551,
+        "above_ucx_top": 0
+       },
+       "island_area_m2": 29.769
+      },
+      {
+       "over_points": 152,
+       "classes": {
+        "thin_R04": 50,
+        "glass": 0,
+        "thick": 102
+       },
+       "max_m": 5.223,
+       "mesh": [
+        "SM_BolshoyBulvar_64_Main"
+       ],
+       "bbox_centre_rel_m": [
+        44.89,
+        43.02,
+        20.95
+       ],
+       "bbox_size_m": [
+        3.051,
+        3.027,
+        13.328
+       ],
+       "z_range_rel_ucx_bottom_m": [
+        14.284,
+        27.613
+       ],
+       "heights": {
+        "below_ucx_bottom": 0,
+        "within_ucx_z": 145,
+        "above_ucx_top": 7
+       },
+       "island_area_m2": 8.192
+      }
+     ]
+    },
+    "wall_s": 11.53
+   }
+  ]
+ },
+ "stopped": null,
+ "wall_s": 355.7,
+ "one_number": {
+  "as_is": {
+   "per_run": [
+    5,
+    5,
+    5
+   ],
+   "median": 5
+  },
+  "cf_C1_D134": {
+   "per_run": [
+    5,
+    5,
+    5
+   ],
+   "median": 5
+  },
+  "cf_C1_D134_R04": {
+   "per_run": [
+    5,
+    5,
+    5
+   ],
+   "median": 5
+  }
+ }
+}
