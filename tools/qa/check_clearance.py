@@ -36,6 +36,11 @@ def main(argv=None) -> int:
     if not args.source.is_file():
         print(f"Error: {args.source} does not exist", file=sys.stderr)
         return 2
+    if args.report.resolve() == args.source.resolve() or (
+        args.report.exists() and args.report.samefile(args.source)
+    ):
+        print(f"Error: report aliases source: {args.report}", file=sys.stderr)
+        return 2
     tol = args.tolerance_m or load_profiles().profile(args.profile)["geometry"]["near_coplanar_spacing_m"]["min"]
     faces = faces_from_fbx(args.source) if args.source.suffix.lower() == ".fbx" else json.loads(args.source.read_text(encoding="utf-8"))
     pairs = near_parallel_overlaps(faces, tol)

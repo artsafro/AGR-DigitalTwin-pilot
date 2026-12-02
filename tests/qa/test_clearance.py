@@ -4,6 +4,7 @@
 import json
 import random
 import subprocess
+import sys
 
 import numpy as np
 import pytest
@@ -325,13 +326,72 @@ _SQUARE = [(0, 0), (2, 0), (2, 2), (0, 2)]
 _SEPARATIONS = [0.001, 0.0029998, 0.003, 0.003005, 0.00302]
 
 
+def _self_touching_ngons():
+    ring = [(7, 9), (7, 8), (10, 10), (2, 4), (7, 9), (10, 2), (0, 10)]
+    return [{"object": "A", "index": 0, "points": [[x, 0.0, z] for x, z in ring]},
+            {"object": "B", "index": 0, "points": [[x + 0.2, 0.0005, z + 0.1] for x, z in ring]}]
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("offset", [-64, 0, 64])
+def test_self_touching_ngons_report_pair_and_keep_valid_triangles(reverse, offset):
+    bad = _self_touching_ngons()
+    for face in bad:
+        for point in face["points"]:
+            point[0] += offset
+    if reverse:
+        bad.reverse()
+    clean = _faces_at_separation([(0, 0), (2, 0), (0, 2)], 0.0005, shift=256.0)
+    expected = _reference_near_parallel_overlaps(clean, 0.001)
+    assert len(expected) == 1
+    issue, measured = near_parallel_overlaps(bad + clean, 0.001)
+    assert [issue["a"], issue["b"]] == [[f["object"], f["index"]] for f in bad]
+    assert issue["projected_area_m2"] is None
+    assert "GEOSException" in issue["measurement_error"]
+    assert issue["distance_m"] == pytest.approx(0.0005)
+    assert measured == expected[0]
+    assert near_parallel_overlaps(clean, 0.001) == expected
+    assert near_parallel_overlaps(bad + clean, 0.001) == [issue, measured]
+
+
+def test_self_touching_ngons_cli_reports_failure(tmp_path):
+    source, report = tmp_path / "faces.json", tmp_path / "report.json"
+    payload = json.dumps(_self_touching_ngons()).encode()
+    source.write_bytes(payload)
+    proc = subprocess.run([sys.executable, check_clearance.__file__, str(source), str(report),
+                           "--tolerance-m", "0.001"], capture_output=True, text=True, timeout=30)
+    assert proc.returncode == 1 and not proc.stderr, proc.stderr
+    data = json.loads(report.read_text(encoding="utf-8"))
+    assert data["pair_count"] == 1
+    pair, = data["pairs"]
+    assert [pair["a"], pair["b"]] == [["A", 0], ["B", 0]]
+    assert pair["projected_area_m2"] is None
+    assert "GEOSException" in pair["measurement_error"]
+    assert source.read_bytes() == payload
+
+
+@pytest.mark.parametrize("hardlink", [False, True])
+def test_self_touching_ngons_cli_refuses_input_alias(tmp_path, hardlink):
+    source = tmp_path / "faces.json"
+    payload = json.dumps(_self_touching_ngons()).encode()
+    source.write_bytes(payload)
+    report = source
+    if hardlink:
+        report = tmp_path / "alias.json"
+        report.hardlink_to(source)
+    assert check_clearance.main([str(source), str(report), "--tolerance-m", "0.001"]) == 2
+    assert source.read_bytes() == report.read_bytes() == payload
+
+
 @pytest.mark.parametrize("separation", [0.001, 0.0029998, 0.003, 0.003005])
-def test_invalid_polygon_raises_like_reference(separation):
+def test_invalid_polygon_reports_unmeasurable(separation):
     faces = _faces_at_separation(_BOWTIE, separation)
     with pytest.raises(shapely.errors.GEOSException):
-        near_parallel_overlaps(faces, 0.003)
-    with pytest.raises(shapely.errors.GEOSException):
         _reference_near_parallel_overlaps(faces, 0.003)
+    pair, = near_parallel_overlaps(faces, 0.003)
+    assert [pair["a"], pair["b"]] == [["synthetic", 0], ["synthetic", 1]]
+    assert pair["projected_area_m2"] is None
+    assert "GEOSException" in pair["measurement_error"]
 
 
 def test_invalid_polygon_outside_window_matches_reference():
@@ -350,10 +410,12 @@ def test_valid_square_matches_reference_at_boundaries(separation):
         assert got
 
 
-def test_invalid_polygon_in_large_mesh_raises():
+def test_invalid_polygon_in_large_mesh_keeps_measured_pairs():
     faces = _mesh_faces(*_box(6))
-    faces.extend(_faces_at_separation(_BOWTIE, 0.003005, shift=100.0))
-    with pytest.raises(shapely.errors.GEOSException):
-        near_parallel_overlaps(faces, 0.003)
-    with pytest.raises(shapely.errors.GEOSException):
-        _reference_near_parallel_overlaps(faces, 0.003)
+    expected = _reference_near_parallel_overlaps(faces, 0.003)
+    bad = _faces_at_separation(_BOWTIE, 0.003005, shift=100.0)
+    *measured, pair = near_parallel_overlaps(faces + bad, 0.003)
+    assert measured == expected
+    assert [pair["a"], pair["b"]] == [["synthetic", 0], ["synthetic", 1]]
+    assert pair["projected_area_m2"] is None
+    assert "GEOSException" in pair["measurement_error"]

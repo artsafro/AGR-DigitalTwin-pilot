@@ -8,8 +8,8 @@ are closer than the tolerance and whose projections overlap by more than 1e-7 m2
 independent area test, not a pass of any third-party checker; hits still need classifying
 (deliberate embeds vs defects, docs/domain/validation.md "General QA procedure").
 Candidate search (issue #202) is a provable superset of every pair the exact tests can accept.
-Shapely runs on every window candidate before the final distance test, so GEOS errors match
-the reference. The exact per-pair tests (parallel cosine, distance, projected area) are unchanged.
+Shapely runs on every window candidate before the final distance test. If the overlay cannot
+measure a candidate, both faces are reported without claiming an overlap area.
 
 new-case: co-directional overlap clearance band 5 mm-2 cm on FBX readback (BODY-K, #161).
 """
@@ -220,20 +220,30 @@ def _scalar_window_pairs(faces, pts, normals, centers, surv_i, surv_j, surv_same
         while end < count and surv_i[end] == i and surv_axes[end] == axes:
             end += 1
         ring_axes = list(axes)
-        a = Polygon(pts[i][:, ring_axes])
+        a = None
         n, p0 = normals[i], pts[i][0]
         for t in range(start, end):
             j = surv_j[t]
-            area = a.intersection(Polygon(pts[j][:, ring_axes])).area
-            if area < AREA_MIN_M2:
-                continue
+            try:
+                if a is None:
+                    a = Polygon(pts[i][:, ring_axes])
+                area = a.intersection(Polygon(pts[j][:, ring_axes])).area
+            except GEOSException as exc:
+                area = None
+                error = f"GEOSException: {exc}"
+            else:
+                error = None
+                if area < AREA_MIN_M2:
+                    continue
             dist = abs(float((centers[j] - p0) @ n))
-            if dist >= thr:
+            if error is None and dist >= thr:
                 continue
             face = faces[i]
-            pairs.append({"a": [face["object"], face["index"]], "b": [faces[j]["object"], faces[j]["index"]],
-                          "distance_m": dist, "same_direction": surv_same[t],
-                          "projected_area_m2": float(area)})
+            pair = {"a": [face["object"], face["index"]], "b": [faces[j]["object"], faces[j]["index"]],
+                    "distance_m": dist, "same_direction": surv_same[t], "projected_area_m2": area}
+            if error is not None:
+                pair["measurement_error"] = error
+            pairs.append(pair)
         start = end
     return pairs
 
@@ -241,8 +251,8 @@ def _scalar_window_pairs(faces, pts, normals, centers, surv_i, surv_j, surv_same
 def near_parallel_overlaps(faces: list[dict], tolerance_m: float) -> list[dict]:
     """faces: [{object, index, points: [[x,y,z], ...]}] -> overlapping pairs closer than tolerance.
 
-    Shapely runs on every window candidate (plane gap < tolerance_m + 1e-5) before the final
-    distance test, so GEOS errors match the reference.
+    GEOS overlay failures inside the existing candidate window (plane gap < tolerance_m + 1e-5)
+    return a named pair with null projected_area_m2 and a measurement_error, not a measured overlap.
     """
     pts = [np.asarray(f["points"], dtype=float) for f in faces]
     if not pts:

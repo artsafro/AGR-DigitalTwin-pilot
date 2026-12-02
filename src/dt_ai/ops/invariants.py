@@ -452,7 +452,10 @@ def no_close_overlap(scene: Scene, parts: Iterable[str] | None = None, ctx: Cont
 
 
 def _pair_name(q):
-    return f"{q['a'][0]}#{q['a'][1]} / {q['b'][0]}#{q['b'][1]}: {q['distance_m'] * 1000:.1f} mm"
+    name = f"{q['a'][0]}#{q['a'][1]} / {q['b'][0]}#{q['b'][1]}"
+    if "measurement_error" in q:
+        return f"{name}: unmeasurable ({q['measurement_error']})"
+    return f"{name}: {q['distance_m'] * 1000:.1f} mm"
 
 
 def _overlap_pairs(scene: Scene, parts, ctx: Context) -> list:
@@ -521,7 +524,8 @@ def _baseline_faces_of(tri: np.ndarray, faces: list, union: Mesh) -> frozenset:
 def _relative_overlap(source: Scene, after: Scene, changed, ctx: Context) -> InvariantResult:
     """A pair is pre-existing only when face A lies on baseline face X, face B on baseline face Y and (X, Y) is a
     baseline pair - a copy of a baseline face paired with its original is a new pair (review round 1, PR #1006)."""
-    base = _overlap_pairs(source, None, ctx)
+    # Unmeasurable pairs cannot establish that an overlap already existed in the source.
+    base = [q for q in _overlap_pairs(source, None, ctx) if "measurement_error" not in q]
     keys = {tuple(f) for q in base for f in (q["a"], q["b"])}
     faces = [(k, source[k[0]].corners()[k[1]]) for k in sorted(keys)]
     union = Mesh(np.array([t for _, t in faces]).reshape(-1, 3), np.arange(len(faces) * 3).reshape(-1, 3))
@@ -529,6 +533,9 @@ def _relative_overlap(source: Scene, after: Scene, changed, ctx: Context) -> Inv
     pairs = _overlap_pairs(after, changed, ctx)
     new = []
     for q in pairs:
+        if "measurement_error" in q:
+            new.append(_pair_name(q))
+            continue
         sx, sy = (_baseline_faces_of(after[o].corners()[i], faces, union) for o, i in (q["a"], q["b"]))
         if not any(frozenset((x, y)) in base_pairs for x in sx for y in sy if x != y):
             new.append(_pair_name(q))
