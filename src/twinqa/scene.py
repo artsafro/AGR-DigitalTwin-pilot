@@ -2067,18 +2067,42 @@ def scene_findings(rb: dict, kind: str, role: str, profile: dict, flora_schedule
                               "reg p.32-33, p.55", [32, 33, 55], src))
 
     if kind == "npm":
+        if meshes or role != "light":
+            bad_uv = []
+            for mesh in meshes:
+                count = mesh.get("uv_channels")
+                if type(count) is not int or count != 1:
+                    bad_uv.append(f"{mesh['name']}: {count!r} UV channels")
+            detail = "; ".join(bad_uv) if bad_uv else (
+                "all meshes have UV0" if meshes else "no meshes in readback")
+            out["V005"].append(_f("fail" if bad_uv or not meshes else "pass", "UV set count",
+                                  f"{src}: {detail}", "exactly one UV layer (UV0) per mesh",
+                                  [], src, data={"sintez_req": "4.1.6"}))
         if role != "light":
             # SINTEZ 1.6.1 recommendations (#1732): unwrapped UV polygons (4.1.3), 1..100 doubles (2.3.7)
             geometry = [m for m in meshes if m not in ucx]
             out["V004"].extend(sintez_uv_findings(geometry, "npm", src)["V004"])
             out["V004"].append(duplicate_vertex_finding(geometry, src))
-        # V006: textures embedded in the FBX (reg p.9 §5.1); pixel rules need the PNG bytes
-        loose = [i["name"] for i in rb.get("images", []) if not i["packed"]]
+        # V006: textures embedded in the FBX (reg p.9 §5.1); byte length is
+        # measured by the adapter from packed_file.data, not from dimensions or external files.
+        images = rb.get("images", [])
+        loose = [i["name"] for i in images if i["packed"] is not True]
         out["V006"].append(_f("fail" if loose else "pass", "embedded textures", f"{src}: {loose or 'all embedded'}",
                               "PNG embedded in FBX", [9], src))
+        for image in images:
+            if image["packed"] is not True:
+                continue  # The embedding failure above already names this map.
+            name, count = image["name"], image.get("packed_bytes")
+            limit = profile["textures"]["max_file_bytes"]
+            valid = type(count) is int and count > 0
+            detail = f"{count} bytes" if valid else f"invalid packed byte length {count!r}"
+            out["V006"].append(_f("pass" if valid and count <= limit else "fail", "embedded texture size",
+                                  f"{src}: {name}: {detail}", f"<= {limit} bytes per packed map",
+                                  [9], src, data={"sintez_req": "2.5.3", "image": name},
+                                  measured=count if valid else None, threshold=limit,
+                                  margin=signed_margin(count, limit, "max") if valid else None))
         # Reg p.9 §5.2: no NPM atlas side exceeds 2048 px. Readback dimensions
         # complement (never replace) PNG-byte checks and area-specific smaller limits.
-        images = rb.get('images', [])
         if images:
             bad_sizes = []
             for image in images:
