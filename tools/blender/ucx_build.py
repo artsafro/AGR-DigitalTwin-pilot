@@ -24,6 +24,7 @@ Core: src/dt_ai/geometry/ucx_build.py (numpy only).
 """
 import importlib.util
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -90,13 +91,15 @@ def _parse(argv):
         if "=" not in a:
             return None, f"bad option {a!r}"
         k, val = a.split("=", 1)
-        if k in ("cell", "gap", "min_cell", "tol", "depth"):
+        if k in ("cell", "gap", "min_cell", "tol", "depth", "facade_ground_z_m"):
             if k in opts:
                 return None, f"option {k!r} given twice"
             try:
                 opts[k] = float(val)
             except ValueError:
                 return None, f"{k} must be a number"
+            if k == "facade_ground_z_m" and (argv[2] != "Main" or not math.isfinite(opts[k])):
+                return None, "facade_ground_z_m must be a finite world elevation for Main [D445]"
         elif k in opts:
             return None, f"option {k!r} given twice"
         elif k == "budget":  # [D433]: fit (grow the cell toward D012, default) | form (keep the cell); Main only
@@ -152,6 +155,7 @@ def main():
         print(f"UCX_BUILD refused: no input file {src}", file=sys.stderr)
         return 4
     target = args[2]
+    facade_ground_z_m = opts.pop("facade_ground_z_m", None)
     from tools.blender import ground_fbx_provenance as prov
 
     ground_fbx = target == 'Ground' and src.suffix.lower() == '.fbx'
@@ -225,7 +229,10 @@ def main():
             dev = ub.main_deviation(pts, res)
             report["main_to_ucx_max_m"] = round(float(dev.max()), 4)
             report["method"], report["seat_report"] = res.method, res.seat_report  # [D440] [D441]
-            report["main_to_ucx_R12_R13"] = ub.main_tolerance_report(pts, dev)  # [D134] one-sided, reported
+            report["main_to_ucx_R12_R13"] = ub.main_tolerance_report(
+                pts, dev, facade_ground_z_m=facade_ground_z_m,
+                ucx_bottom_z_m=min(float(piece.verts[:, 2].min()) for piece in res.pieces),
+            )
         bpy.ops.object.select_all(action="DESELECT")
         for o in model + kept_ucx + objs:
             o.select_set(True)

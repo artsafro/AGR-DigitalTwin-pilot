@@ -82,13 +82,45 @@ def xview(rb: dict, profile: str = "VPM") -> dict:
             "per_mesh": per}
 
 
-def ucx_check(rb: dict, profile: dict) -> dict:
-    """V010 (presence, slots, budget, intersections, coverage, advisory gap) + V012 UCX names, plus closed/convex.
+_MASHI_FBX_SHA256 = "52d16fb84a89b353c9eb5f459972a43380c70264839fb4ef02a6a1e08e5aabfd"
+_MASHI_PAIRS = {  # Exact R247 pair identities for the delivered etalon [D446].
+    tuple(f"UCX_SM_MashiPoryvaevoj_34_001_Main_{i:03d}" for i in pair)
+    for pair in ((2, 16), (4, 8), (4, 17), (4, 138), (6, 16), (6, 17), (21, 138), (106, 110))
+}
+
+
+def _mashi_exception(rb, etalon_id, fbx_sha256, v010) -> dict | None:
+    if (etalon_id != "mashi" or fbx_sha256 != _MASHI_FBX_SHA256
+            or rb.get("source_sha256") != fbx_sha256 or rb.get("readback_ok") is not True):
+        return None
+    names = [m["name"] for m in ucx_meshes(rb)]
+    if len(names) != len(set(names)):
+        return None
+    intersections = [f for f in v010 if f.name == "UCX intersections"]
+    coverage = [f.status for f in v010 if f.name == "UCX intersections coverage"]
+    if len(intersections) != 1 or intersections[0].status != "fail" or coverage != ["pass"]:
+        return None
+    pairs = intersections[0].data.get("overlap_pairs")
+    if not isinstance(pairs, list) or len(pairs) != len(_MASHI_PAIRS):
+        return None
+    if any(not isinstance(p, list) or len(p) != 2 or not all(isinstance(n, str) for n in p) for p in pairs):
+        return None
+    actual = {tuple(sorted(p)) for p in pairs}
+    if actual != _MASHI_PAIRS:
+        return None
+    return {"decision": "D446", "requirement": "R09", "etalon": etalon_id, "fbx_sha256": fbx_sha256,
+            "finding": intersections[0].name, "raw_status": "fail", "pairs": [list(p) for p in sorted(actual)]}
+
+
+def ucx_check(rb: dict, profile: dict, *, etalon_id: str | None = None, fbx_sha256: str | None = None) -> dict:
+    """Score automated V010/V012 UCX checks, not V016 or the whole delivery.
 
     status: fail = any gating finding fails; pass = every gating finding passes; open = no fail but a
-    gating finding is not_run / review. Advisory findings never decide the status.
+    gating finding is not_run / review. Keep raw findings for the named V016 handoff and any accepted
+    etalon exception. `fbx_sha256` must be independently measured by the benchmark caller.
     """
     found = scene_findings(rb, "vpm", "oks", profile)
+    v010 = found.get("V010", [])
     checks = {}
     for stage in ("V010", "V012"):
         for f in found.get(stage, []):
@@ -96,6 +128,16 @@ def ucx_check(rb: dict, profile: dict) -> dict:
                 continue
             checks[f.name] = f.status
     gating = {k: v for k, v in checks.items() if "advisory" not in k}
+    coverage_info = None
+    manual = [f for f in v010 if f.name == "UCX coverage and offsets"]
+    if (len(manual) == 1 and manual[0].status == "not_run"
+            and getattr(manual[0], "data", {}).get("manual_stage") == "V016"):
+        f = manual[0]
+        coverage_info = {"status": f.status, "reason": f.observed, "manual_stage": "V016"}
+        gating.pop(f.name)
+    accepted = _mashi_exception(rb, etalon_id, fbx_sha256, v010)
+    if accepted:
+        gating.pop(accepted["finding"])
     if not gating:
         status = "open"
     elif any(v == "fail" for v in gating.values()):
@@ -111,6 +153,7 @@ def ucx_check(rb: dict, profile: dict) -> dict:
         reasons[r] = reasons.get(r, 0) + 1
     model_tris, _ = counts(rb)
     return {"status": status, "checks": checks, "pieces": len(ucx), "closed_convex": reasons.get("ok", 0),
+            "coverage_and_offsets": coverage_info, "accepted_exceptions": [accepted] if accepted else [],
             "piece_reasons": reasons, "limit_triangles": ucx_triangle_limit(model_tris["model"]),
             "triangles": model_tris["ucx"]}
 

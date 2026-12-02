@@ -438,19 +438,55 @@ def build_main(verts, tris, *, cell: float = 0.25, gap: float = GAP_M, model_tri
     return UcxResult("Main", pieces, c, gap, angle, budget, reserved, attempts, boxes_frame=lohi)
 
 
-def main_tolerance_report(points, deviation) -> dict:
-    """R12 / R13 [D134] on model -> UCX distances: 0.3 m below the model bottom + 6 m (pedestrian proxy, #2042),
-    1 m above. Reported (V016 stays the manual check); a point over its limit is counted, never hidden."""
-    p, d = np.asarray(points, float), np.asarray(deviation, float)
-    if p.ndim != 2 or p.shape[1:] != (3,) or len(p) != len(d) or not len(p) or not np.isfinite(d).all():
-        return {"within": None, "line": "R12/R13 not measured (no finite model -> UCX distances)"}
-    ped = p[:, 2] < float(p[:, 2].min()) + 6.0
+def main_tolerance_report(points, deviation, *, facade_ground_z_m=None, ucx_bottom_z_m=None) -> dict:
+    """Score sampled R12/R13 [D134]. Grade is a world-Z scalar or one local facade elevation per sample.
+
+    Ground takes precedence over the UCX bottom for exclusions [D444]. The bottom alone can
+    exclude buried points, but cannot establish pedestrian reach [D445]. V016 remains manual.
+    """
+    invalid = {"within": None, "line": "R12/R13 not measured (invalid model points or distances)"}
+    try:
+        p, d = np.asarray(points, float), np.asarray(deviation, float)
+    except (TypeError, ValueError, OverflowError):
+        return invalid
+    if (p.ndim != 2 or p.shape[1:] != (3,) or d.shape != (len(p),) or not len(p)
+            or not np.isfinite(p).all() or not np.isfinite(d).all() or (d < 0).any()):
+        return invalid
+
+    has_grade = facade_ground_z_m is not None
+    datum = facade_ground_z_m if has_grade else ucx_bottom_z_m
+    if datum is None:
+        return {"within": None, "line": "R12/R13 not measured (no facade ground or UCX bottom evidence)"}
+    source = "facade ground" if has_grade else "UCX bottom"
+    bad_datum = {"within": None, "line": f"R12/R13 not measured (invalid {source} elevations)"}
+    try:
+        grade = np.asarray(datum, float)
+    except (TypeError, ValueError, OverflowError):
+        return bad_datum
+    if (grade.shape != () and (not has_grade or grade.shape != d.shape)) or not np.isfinite(grade).all():
+        return bad_datum
+    with np.errstate(over="ignore"):
+        height = p[:, 2] - grade
+    if not np.isfinite(height).all():
+        return bad_datum
+    keep = height >= 0
+    d = d[keep]
+    out = {"points": len(d), "excluded_below_grade": int((~keep).sum()), "exclusion_datum": source}
+    if not len(d):
+        return {**out, "within": None, "line": f"R12/R13 not measured (all samples below {source})"}
+    if not has_grade:
+        # A distance beyond even the looser limit fails without knowing its height zone.
+        definite_over = int((d > OKS_TOL_M + 1e-9).sum())
+        return {**out, "within": False if definite_over else None, "definitely_over": definite_over,
+                "line": "R12/R13 zones not measured (no facade ground elevation); "
+                        f"{definite_over} points above the R13 distance limit"}
+    ped = height[keep] < 6.0  # Retain the existing height proxy, now referenced to the local grade [D445].
     lim = np.where(ped, PEDESTRIAN_TOL_M, OKS_TOL_M)
     over = d > lim + 1e-9
-    out = {"points": int(len(p)), "over": int(over.sum()), "within": not bool(over.any()),
+    out.update({"over": int(over.sum()), "within": not bool(over.any()),
            "pedestrian_max_m": round(float(d[ped].max()), 4) if ped.any() else None,
            "other_max_m": round(float(d[~ped].max()), 4) if (~ped).any() else None,
-           "rule": "R12 0.3 m (< 6 m above the model bottom) / R13 1 m, one-sided [D134]"}
+           "rule": "R12 0.3 m (< 6 m above facade ground [D445]) / R13 1 m, one-sided [D134]"})
     out["line"] = (f"model -> UCX within R12/R13 ({out['points']} points)" if out["within"]
                    else f"{out['over']} of {out['points']} model points over R12/R13")
     return out
