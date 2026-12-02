@@ -11,6 +11,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import shapely
 import yaml
 
 import check_geometry
@@ -25,6 +26,26 @@ TOLERANCES = ROOT / "benchmark/bench-b01-box/tolerances.json"
 TOL = {**json.loads(TOLERANCES.read_text(encoding="utf-8"))["geometry"], "weld_m": Spec.model_fields["weld_m"].default}
 WINDOWS = [(0, 2.0, 3.5, 0.9, 2.4), (0, 2.0, 3.5, 4.2, 5.7)]
 FACADE, REVEAL, PLANE, ROOF = 1, 6, 11, 21
+
+
+def test_mesh_overlap_measurement_error_is_not_waived_by_budget(monkeypatch):
+    triangle = np.array([[0.0, 0.0, 0.0], [2.0, 0.0, 0.0], [0.0, 2.0, 0.0]])
+    vertices = np.vstack([triangle, triangle + [0.1, 0.1, 0.0005]])
+    model = Soup(vertices, np.arange(6).reshape(2, 3), np.zeros(2, dtype=int), np.array([3, 3]), {})
+    tol = {**TOL, "weld_m": 0.001, "open_part_groups": ["unassigned"], "overlap_pairs_max": 1}
+    ranges = {"unassigned": 0, "groups": {}}
+    assert checks.check_mesh(model, tol, ranges)["status"] == "pass"
+
+    def fail_overlay(*args, **kwargs):
+        raise shapely.errors.GEOSException("synthetic overlay failure")
+
+    monkeypatch.setattr(shapely, "intersection", fail_overlay)
+    check = checks.check_mesh(model, tol, ranges)
+    assert check["status"] == "fail"
+    assert check["details"]["overlap_pairs"] == 0
+    pair, = check["details"]["unmeasurable_overlaps"]
+    assert [pair["a"], pair["b"]] == [["model", 0], ["model", 1]]
+    assert "GEOSException" in pair["measurement_error"]
 
 
 def box_dump(size=10.0, roof=6.6, top=7.2, parapet_t=0.3, windows=WINDOWS, depth=0.2, planes=True,

@@ -1,6 +1,7 @@
 """Visibility invariants of the operation kernel (cloud card C3, D115). All meshes are SYNTHETIC."""
 import numpy as np
 import pytest
+import shapely
 
 from dt_ai.ops.invariants import (
     Context, Mesh, border_edges, check_operation, distance_to_surface, no_close_overlap, no_see_through_hole,
@@ -175,6 +176,24 @@ def test_overlap_pair_must_touch_a_watched_part():
     scene = {"a": quad(0.0), "b": quad(0.002), "c": quad(5.0)}
     assert not no_close_overlap(scene, parts=["a"]).passed
     assert no_close_overlap(scene, parts=["c"]).passed
+
+
+def test_close_overlap_names_a_measurement_error(monkeypatch):
+    triangle = np.array([[0.0, 0.0, 0.0], [2.0, 0.0, 0.0], [0.0, 2.0, 0.0]])
+    indices = np.array([[0, 1, 2]])
+    scene = {"A": Mesh(triangle, indices), "B": Mesh(triangle + [0.1, 0.1, 0.0005], indices)}
+
+    def fail_overlay(*args, **kwargs):
+        raise shapely.errors.GEOSException("synthetic overlay failure")
+
+    monkeypatch.setattr(shapely, "intersection", fail_overlay)
+    absolute = no_close_overlap(scene, parts=["A"])
+    relative = check_operation(None, scene, ["A"], Context(source=scene, resolution=8)).results[-1]
+    for result in (absolute, relative):
+        assert result.name == "no_close_overlap"
+        assert not result.passed and result.count == 1
+        assert result.offenders[0].startswith("A#0 / B#0: unmeasurable")
+        assert "GEOSException" in result.offenders[0]
 
 
 # ---- the operation gate -----------------------------------------------------------------------------------------
