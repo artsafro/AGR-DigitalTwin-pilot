@@ -18,6 +18,14 @@ Pair coverage: candidate_pairs counts the AABB prefilter; neighbour_pairs and th
 statistics count only measured neighbours. unmeasured_pairs counts candidates without a
 measurement; unmeasured lists both names and the rejected hulls with their reasons.
 Do not interpret zero measured overlaps with unmeasured candidates as a clean audit.
+
+Solid figures (#2210): inside_ucx, main_to_ucx, by_height, the exposed-UCX share and the AABB
+volume_m3 assume closed convex hulls. solid_measurability lists the hulls the welded-hull contract
+(hull_unmeasurable_reason) accepts and rejects. With any rejected hull those figures are null with
+solid_unmeasured / volume_unmeasured naming every rejected hull and its reason;
+partial_measurable_hulls repeats them over the accepted hulls only and is labelled partial.
+main_to_ucx_surface is a surface-only distance to the nearest UCX triangle (no inside test) for every
+hull. All of it is raw measurement, never a delivery acceptance.
 """
 import importlib.util
 import json
@@ -109,6 +117,63 @@ def dist_stats(d):
     }
 
 
+def union(subset):
+    """Triangles of `subset` in one list and their BVH; None for no piece."""
+    if not subset:
+        return None
+    all_v, all_t = [], []
+    for p in subset:
+        v, t = p["_hull"]
+        off = len(all_v)
+        all_v += v
+        all_t += [(a + off, b + off, c + off) for a, b, c in t]
+    return all_v, all_t, BVHTree.FromPolygons(all_v, all_t)
+
+
+def solid_coverage(pts, subset, ucx):
+    """Main samples -> union of `subset`: 0 inside a hull, else the nearest-triangle distance.
+
+    The inside test assumes closed convex hulls; callers pass only hulls the welded-hull contract accepts.
+    """
+    d, dz = [], {"z_lt_0": [], "z_0_6": [], "z_ge_6": []}
+    for q in pts:
+        inside = any(p["_b"][0][0] - 1e-6 <= q.x <= p["_b"][1][0] + 1e-6 and p["_b"][0][1] - 1e-6 <= q.y <= p["_b"][1][1] + 1e-6
+                     and p["_b"][0][2] - 1e-6 <= q.z <= p["_b"][1][2] + 1e-6 and ua.inside_convex(tuple(q), *p["_hull"], tol=1e-4)
+                     for p in subset)
+        if inside:
+            x = 0.0
+        elif ucx is not None:
+            hit = ucx[2].find_nearest(q)
+            x = hit[3] if hit[0] is not None else math.inf
+        else:
+            x = math.inf
+        d.append(x)
+        dz["z_lt_0" if q.z < 0 else "z_0_6" if q.z < 6 else "z_ge_6"].append(x)
+    return {"inside_ucx": round(sum(x == 0 for x in d) / len(d), 4) if d else None,
+            "main_to_ucx": dist_stats(d), "by_height": {k: dist_stats(x) for k, x in dz.items()}}
+
+
+def exposure(subset, ucx, target_bvh, rng):
+    """UCX surface of `subset` not in contact with another hull of `subset` -> target surface distance."""
+    up, _ = sample_surface(ucx[0], ucx[1], SAMPLES // 2, rng)
+
+    def contact(q, tol=0.02):
+        # on a face that touches / nearly touches another piece (internal joint, not exposed);
+        # a point lies on its own piece's surface, so "inside within tol" holds for >= 2 pieces
+        hits = 0
+        for p in subset:
+            lo, hi = p["_b"]
+            if all(lo[i] - tol <= q[i] <= hi[i] + tol for i in range(3)) and ua.inside_convex(tuple(q), *p["_hull"], tol=tol):
+                hits += 1
+                if hits > 1:
+                    return True
+        return False
+    exposed = [q for q in up if not contact(q)]
+    back = [target_bvh.find_nearest(q)[3] for q in exposed]
+    return {"ucx_exposed_share": round(len(exposed) / len(up), 4) if up else None,
+            "ucx_exposed_to_surface": dist_stats(back)}
+
+
 report = {"source": str(source), "blender": bpy.app.version_string, "readback_ok": False,
           "scope": "UCX measurement only; not a delivery verdict", "samples": SAMPLES}
 try:
@@ -134,6 +199,15 @@ try:
                        "pair_unmeasurable_reason": ua.hull_unmeasurable_reason(wv, wt),
                        "lo": [round(x, 4) for x in lo], "hi": [round(x, 4) for x in hi],
                        "size": [round(x, 4) for x in size], "faces_hvt": ua.face_signature(v, t), "_hull": (wv, wt), "_b": (lo, hi)})
+    # Solid figures (inside-convex tests, volume) only on hulls the welded-hull contract accepts (#2210).
+    rejected = {p["name"]: p["pair_unmeasurable_reason"] for p in pieces if p["pair_unmeasurable_reason"]}
+    solid = [p for p in pieces if not p["pair_unmeasurable_reason"]]
+    report["solid_measurability"] = {
+        "contract": "twinqa.geometry.ucx_audit.hull_unmeasurable_reason on the welded hull",
+        "complete": not rejected, "measurable": [p["name"] for p in solid], "rejected": rejected}
+
+    def aabb_m3(subset):
+        return round(sum(p["size"][0] * p["size"][1] * p["size"][2] for p in subset), 1)
     report["ucx"] = {
         "count": len(pieces), "triangles": ucx_tris, "model_triangles_excl_ucx": model_tris,
         "limit_D012": ua.ucx_triangle_limit(model_tris),
@@ -148,8 +222,13 @@ try:
             "0.05-0.3": sum(0.05 <= min(p["size"]) < 0.3 for p in pieces),
             "0.3-1": sum(0.3 <= min(p["size"]) < 1 for p in pieces),
             "ge_1": sum(min(p["size"]) >= 1 for p in pieces)},
-        "volume_m3": round(sum(p["size"][0] * p["size"][1] * p["size"][2] for p in pieces), 1),
+        "volume_m3": None if rejected else aabb_m3(pieces),
     }
+    if rejected:
+        report["ucx"]["volume_unmeasured"] = {
+            "reason": "not measured: UCX hull(s) rejected by the welded-hull contract", "rejected": rejected,
+            "partial_measurable_m3": aabb_m3(solid) if solid else None,
+            "partial_scope": "measurable hulls only; not the volume of the UCX set"}
     report["naming"] = ua.name_report([p["name"] for p in pieces], mains[0].name if mains else "")
     report["targets"] = {"main": [o.name for o in mains], "ground": [o.name for o in grounds],
                          "ucx_ground_pieces": report["naming"]["Ground"]["count"]}
@@ -181,54 +260,33 @@ try:
     }
     # coverage: Main surface -> UCX, UCX surface -> Main
     rng = random.Random(165)
-    if pieces:
-        all_v, all_t = [], []
-        for p in pieces:
-            v, t = p["_hull"]
-            off = len(all_v)
-            all_v += v
-            all_t += [(a + off, b + off, c + off) for a, b, c in t]
-        ucx_bvh = BVHTree.FromPolygons(all_v, all_t)
+    all_ucx = union(pieces)
+    solid_ucx = union(solid) if solid and rejected else all_ucx
     for target in mains + grounds:
         v, t = world_mesh(target)
         pts, area = sample_surface(v, t, SAMPLES, rng)
-        d, dz = [], {"z_lt_0": [], "z_0_6": [], "z_ge_6": []}
-        for q in pts:
-            inside = any(p["_b"][0][0] - 1e-6 <= q.x <= p["_b"][1][0] + 1e-6 and p["_b"][0][1] - 1e-6 <= q.y <= p["_b"][1][1] + 1e-6
-                         and p["_b"][0][2] - 1e-6 <= q.z <= p["_b"][1][2] + 1e-6 and ua.inside_convex(tuple(q), *p["_hull"], tol=1e-4)
-                         for p in pieces) if pieces else False
-            if inside:
-                x = 0.0
-            elif pieces:
-                hit = ucx_bvh.find_nearest(q)
-                x = hit[3] if hit[0] is not None else math.inf
-            else:
-                x = math.inf
-            d.append(x)
-            dz["z_lt_0" if q.z < 0 else "z_0_6" if q.z < 6 else "z_ge_6"].append(x)
-        cov = {"surface_area_m2": round(area, 1), "inside_ucx": round(sum(x == 0 for x in d) / len(d), 4) if d else None,
-               "main_to_ucx": dist_stats(d), "by_height": {k: dist_stats(x) for k, x in dz.items()}}
+        cov = {"surface_area_m2": round(area, 1)}
         if not pieces:
             cov["coverage_note"] = "no UCX pieces; distances unavailable/null; no compliance verdict"
+        if not rejected:
+            cov.update(solid_coverage(pts, pieces, all_ucx))
+        else:  # an inside test on a rejected hull is not a measurement: no share, no 0 m
+            cov.update({"inside_ucx": None, "main_to_ucx": None, "by_height": None, "solid_unmeasured": {
+                "reason": "not measured: UCX hull(s) rejected by the welded-hull contract; "
+                          "solid coverage of the union is incomplete", "rejected": rejected}})
         if pieces:
             bvh = BVHTree.FromPolygons(v, t)
-            up, _ = sample_surface(all_v, all_t, SAMPLES // 2, rng)
-
-            def contact(q, tol=0.02):
-                # on a face that touches / nearly touches another piece (internal joint, not exposed);
-                # a point lies on its own piece's surface, so "inside within tol" holds for >= 2 pieces
-                hits = 0
-                for p in pieces:
-                    lo, hi = p["_b"]
-                    if all(lo[i] - tol <= q[i] <= hi[i] + tol for i in range(3)) and ua.inside_convex(tuple(q), *p["_hull"], tol=tol):
-                        hits += 1
-                        if hits > 1:
-                            return True
-                return False
-            exposed = [q for q in up if not contact(q)]
-            back = [bvh.find_nearest(q)[3] for q in exposed]
-            cov["ucx_exposed_share"] = round(len(exposed) / len(up), 4) if up else None
-            cov["ucx_exposed_to_surface"] = dist_stats(back)
+            if not rejected:
+                cov.update(exposure(pieces, all_ucx, bvh, rng))
+            else:
+                cov.update({"ucx_exposed_share": None, "ucx_exposed_to_surface": None})
+                cov["partial_measurable_hulls"] = None if not solid else {
+                    "partial": True, "hulls": [p["name"] for p in solid], "excluded": rejected,
+                    "scope": "measurable hulls only; rejected hulls left out; not the coverage of the UCX set",
+                    **solid_coverage(pts, solid, solid_ucx), **exposure(solid, solid_ucx, bvh, rng)}
+            # ordinary surface diagnostic: distance to the nearest UCX triangle, no inside test (open hulls too)
+            surf = [h[3] if h[0] is not None else math.inf for h in map(all_ucx[2].find_nearest, pts)]
+            cov["main_to_ucx_surface"] = {"surface_only": True, **(dist_stats(surf) or {"n": 0})}
         report.setdefault("coverage", {})[target.name] = cov
     for p in pieces:
         del p["_hull"], p["_b"]

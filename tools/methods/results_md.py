@@ -126,6 +126,9 @@ def render(rows: list[dict], cls: str) -> str:
         ucx_reason = (r.get("ucx") or {}).get("reason")
         if isinstance(ucx_reason, str) and ucx_reason.startswith("not measured:"):
             reasons.setdefault(f"ucx: {ucx_reason}", []).append(r["row"])
+        fit_reason = ((r.get("class_metrics") or {}).get("ucx_fit") or {}).get("reason")
+        if isinstance(fit_reason, str) and fit_reason.startswith("not measured:") and fit_reason != ucx_reason:
+            reasons.setdefault(f"ucx_fit: {fit_reason}", []).append(r["row"])
         passages = (r.get("class_metrics") or {}).get("passages") or {}
         if passages.get("status") == "not_measured":
             reasons.setdefault(f"passages: not measured ({passages['reason']})", []).append(r["row"])
