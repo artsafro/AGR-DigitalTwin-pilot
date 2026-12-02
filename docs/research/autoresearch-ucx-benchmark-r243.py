@@ -1,5 +1,6 @@
 """R243 OBSERVE: the unchanged `agr ucx --resolve` step on Mashi (C2) + Skolkovo/KPP1 controls.
 
+Pattern: n/a | new-case: docs/research/autoresearch-ucx-benchmark-r243.py - R243 OBSERVE harness (no production code)
 See docs/research/autoresearch-ucx-benchmark-r243.md (contract frozen at 641a1994 before this series).
 Usage: uv run --offline python docs/research/autoresearch-ucx-benchmark-r243.py NEW_EMPTY_DIR
 """
