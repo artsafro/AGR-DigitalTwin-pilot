@@ -44,6 +44,7 @@ from safe_write import Refused, check_target, publish_text, refuse_aliases, same
 
 BENCHMARKS = ROOT / "benchmark" / "methods" / "benchmarks.json"
 EXTRA = Path(__file__).resolve().parent / "extra_readback_blender.py"
+PASSAGES_NOT_MEASURED = {"status": "not_measured", "reason": "the methods catalogue does not check passages"}
 
 
 def sha256(path: Path) -> str:
@@ -256,6 +257,7 @@ def build_row(*, rb: dict, extra: dict | None, output: Path, bench: dict, cls: s
         "blender": rb.get("blender"),
     }
     if cls == "ucx-collisions":
+        row["class_metrics"]["passages"] = PASSAGES_NOT_MEASURED.copy()
         row["class_metrics"]["ucx_fit"] = (
             {"reason": ucx_unmeasured, "model_to_ucx_max_m": None} if ucx_unmeasured
             else metrics.ucx_fit(rb, extra, sha256=fbx_sha256)
@@ -399,6 +401,10 @@ def main(argv=None) -> int:
                 raise metrics.MetricError(f"{fbx.name}: FBX changed during readback or measurement")
         if built_from is not None:
             row["input"] = built_from
+        if a.cls == "ucx-collisions" and a.variant_report is not None:
+            seat = json.loads(a.variant_report.read_text(encoding="utf-8")).get("seat_report")
+            if seat is not None:
+                row["builder_self_report"] = {"seat_report": seat}
         if methods_only is not None:
             row["methods_only"] = methods_only
         row["measure_time_s"] = round(time.perf_counter() - t0, 3)

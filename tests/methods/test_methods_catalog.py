@@ -10,11 +10,13 @@ import json
 import math
 import os
 import re
+import runpy
 import subprocess
 import sys
 import zipfile
 from itertools import permutations
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -723,6 +725,267 @@ def test_batch_distinct_output_control_runs_and_keeps_source(tmp_path, monkeypat
     row = last_row(res)
     assert row["row"] == "R1" and row["ucx"]["status"] == "build_failed"
     assert (res.parent / "RESULTS.md").is_file()
+
+
+def _batch_args(tmp_path, manifest, *requests):
+    results = tmp_path / "catalogue" / "results.jsonl"
+    out = tmp_path / "variants"
+    return results, out, ["--benchmarks", str(manifest), "--results", str(results), "--out", str(out), *requests]
+
+
+@pytest.mark.parametrize("kind", ["fbx", "zip", "member", "texture"])
+@pytest.mark.parametrize("damage", ["missing", "changed"])
+def test_batch_preflight_refuses_bad_pin(tmp_path, monkeypatch, capsys, kind, damage):
+    src = tmp_path / "SM_Test.fbx"
+    src.write_bytes(SYNTHETIC_FBX)
+    manifest = _batch_bench(tmp_path, src)
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    pinned = tmp_path / {"fbx": "other.fbx", "zip": "other.zip", "member": "member.fbx", "texture": "map.png"}[kind]
+    pinned.write_bytes(b"pinned bytes")
+    source = dict(data["objects"][0]["source"])
+    pin = {"local_path": str(pinned), "sha256": rv.sha256(pinned)}
+    if kind == "texture":
+        source["textures"] = [pin]
+    elif kind == "member":
+        archive = tmp_path / "archive.zip"
+        with zipfile.ZipFile(archive, "w") as z:
+            z.write(pinned, pinned.name)
+        source.update(kind="zip", local_path=str(archive), sha256=rv.sha256(archive),
+                      fbx_local_path=str(pinned), fbx_sha256=pin["sha256"])
+    elif kind == "zip":
+        with zipfile.ZipFile(pinned, "w") as z:
+            z.write(src, src.name)
+        source.update(kind="zip", local_path=str(pinned), sha256=rv.sha256(pinned),
+                      fbx_local_path=str(src), fbx_sha256=SYNTHETIC_SHA)
+    else:
+        source.update(pin)
+    data["objects"].append({"id": "second", "classes": ["ucx-collisions"], "source": source})
+    manifest.write_text(json.dumps(data), encoding="utf-8")
+    if damage == "missing":
+        pinned.unlink()
+    else:
+        pinned.write_bytes(b"changed bytes")
+    results, _, args = _batch_args(tmp_path, manifest, "--bench", "synth", "--bench", "second", "--variant", "part-boxes")
+    results.parent.mkdir()
+    results.write_text("previous catalogue\n", encoding="utf-8")
+    results.with_name("RESULTS.md").write_text("previous table\n", encoding="utf-8")
+    before = {p: p.read_bytes() if p.is_file() else None for p in tmp_path.rglob("*")}
+    monkeypatch.setattr(rbm.subprocess, "run", _no_build)
+    assert rbm.main(args) == 4
+    err = capsys.readouterr().err
+    assert "second" in err and pinned.name in err
+    assert ("missing" if damage == "missing" else "sha256 differs") in err
+    assert {p: p.read_bytes() if p.is_file() else None for p in tmp_path.rglob("*")} == before
+
+
+@pytest.mark.parametrize("selection", ["unknown", "repeat"])
+def test_batch_refuses_invalid_request(tmp_path, monkeypatch, selection):
+    src = tmp_path / "SM_Test.fbx"
+    src.write_bytes(SYNTHETIC_FBX)
+    chosen = ["--variant", "unknown"] if selection == "unknown" else ["--variant", "part-boxes"] * 2
+    results, out, args = _batch_args(tmp_path, _batch_bench(tmp_path, src), "--bench", "synth", *chosen)
+    monkeypatch.setattr(rbm.subprocess, "run", _no_build)
+    assert rbm.main(args) == 4
+    assert not results.parent.exists() and not out.exists() and src.read_bytes() == SYNTHETIC_FBX
+
+
+def test_batch_fresh_cli_refuses_changed_source(tmp_path):
+    src = tmp_path / "SM_Test.fbx"
+    src.write_bytes(SYNTHETIC_FBX)
+    results, out, args = _batch_args(tmp_path, _batch_bench(tmp_path, src), "--bench", "synth", "--variant", "part-boxes")
+    src.write_bytes(b"changed FBX")
+    proc = subprocess.run([sys.executable, str(TOOLS / "ucx" / "run_benchmarks.py"), *args], cwd=tmp_path,
+                          capture_output=True, text=True, timeout=30)
+    assert proc.returncode == 4
+    assert "RUN_BENCHMARKS refused: synth:" in proc.stderr and "sha256 differs" in proc.stderr
+    assert not results.parent.exists() and not out.exists() and src.read_bytes() == b"changed FBX"
+
+
+def _stub_build(cmd):
+    out = Path(cmd[cmd.index("--") + 2])
+    out.write_bytes(SYNTHETIC_FBX)
+    out.with_name(out.name + ".variant.json").write_text('{"ok": true, "wall_time_s": 1}', encoding="utf-8")
+    return subprocess.CompletedProcess(cmd, 0, "stub build", "")
+
+
+@pytest.mark.parametrize("fault, expected, diagnostic", [
+    ("build-timeout", "build_failed", "timed out"),
+    ("bad-report", "build_failed", "JSONDecodeError"),
+    ("measure-timeout", "measure_failed", "timed out"),
+    ("measure-exit", "measure_failed", "exit 2"),
+    ("measure-empty-success", "measure_failed", "without a row"),
+    ("measure-row-exit", "open", "exit 2"),
+    ("measure-row-timeout", "open", "timed out"),
+    ("positive-control", "open", None),
+    ("positive-zip", "open", None),
+])
+def test_batch_records_attempts(tmp_path, monkeypatch, capsys, fault, expected, diagnostic):
+    src = tmp_path / "SM_Test.fbx"
+    src.write_bytes(SYNTHETIC_FBX)
+    manifest = _batch_bench(tmp_path, src)
+    if fault == "positive-zip":
+        archive = tmp_path / "source.zip"
+        with zipfile.ZipFile(archive, "w") as z:
+            z.write(src, src.name)
+            z.writestr("textures/retained.txt", "synthetic package member")
+        archive_sha = rv.sha256(archive)
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        data["objects"][0]["source"].update(kind="zip", local_path=str(archive), sha256=archive_sha,
+                                            fbx_local_path=str(src), fbx_sha256=SYNTHETIC_SHA)
+        manifest.write_text(json.dumps(data), encoding="utf-8")
+    results, out, args = _batch_args(tmp_path, manifest, "--bench", "synth",
+                                    "--variant", "part-boxes", "--variant", "single-hull")
+    rb, extra = scene()
+    rb_path, extra_path = tmp_path / "rb.json", tmp_path / "extra.json"
+    rb_path.write_text(json.dumps(rb), encoding="utf-8")
+    extra_path.write_text(json.dumps(extra), encoding="utf-8")
+    stderr = "x" * 2000 + "\nchild | diagnostic tail"
+    calls = []
+
+    def child(cmd, **kw):
+        if cmd[0] == "git":
+            return subprocess.CompletedProcess(cmd, 0, "synthetic\n", "")
+        assert kw["timeout"] > 0
+        if "--" in cmd:
+            variant = cmd[-1]
+            calls.append((variant, "build"))
+            if variant == "part-boxes" and fault == "build-timeout":
+                raise subprocess.TimeoutExpired(cmd, kw["timeout"], stderr=stderr.encode())
+            result = _stub_build(cmd)
+            if variant == "part-boxes" and fault == "bad-report":
+                fbx = Path(cmd[-2])
+                fbx.with_name(fbx.name + ".variant.json").write_text("{", encoding="utf-8")
+            return result
+        variant = cmd[cmd.index("--variant") + 1]
+        calls.append((variant, "measure"))
+        case = fault if variant == "part-boxes" else "positive-control"
+        if case in {"positive-control", "positive-zip", "measure-row-exit", "measure-row-timeout"}:
+            assert rv.main(cmd[2:] + ["--readback", str(rb_path), "--extra", str(extra_path)]) == 0
+        if case in {"measure-timeout", "measure-row-timeout"}:
+            raise subprocess.TimeoutExpired(cmd, kw["timeout"], stderr=stderr.encode())
+        return subprocess.CompletedProcess(cmd, 2 if case in {"measure-exit", "measure-row-exit"} else 0, "", stderr)
+
+    monkeypatch.setattr(rbm.subprocess, "run", child)
+    assert rbm.main(args) == (0 if diagnostic is None else 1)
+    rows = [json.loads(line) for line in results.read_text(encoding="utf-8").splitlines()]
+    assert [(r["row"], r["variant"], r["ucx"]["status"]) for r in rows] == [
+        ("R1", "part-boxes", expected), ("R2", "single-hull", "open")]
+    assert calls == [("part-boxes", "build")] + ([] if expected == "build_failed" else [("part-boxes", "measure")]) + [
+        ("single-hull", "build"), ("single-hull", "measure")]
+    table = results.with_name("RESULTS.md").read_text(encoding="utf-8")
+    assert "(2 rows)" in table and "| R1 | synth | part-boxes |" in table and "| R2 | synth | single-hull |" in table
+    if expected.endswith("_failed"):
+        r = rows[0]
+        assert r["failure_stage"] == expected.split("_")[0]
+        assert r["triangles"] is None and r["objects"] is None and r["wall_time_s"] is None
+        assert diagnostic in r["ucx"]["reason"] and diagnostic in table
+        assert len(r["ucx"]["reason"]) <= 500
+        if fault in {"build-timeout", "measure-timeout", "measure-exit"}:
+            assert "diagnostic tail" in r["ucx"]["reason"]
+        assert len(table.splitlines()[7].split(" | ")) == len(table.splitlines()[5].split(" | "))
+    elif diagnostic:
+        assert diagnostic in capsys.readouterr().err
+    assert src.read_bytes() == SYNTHETIC_FBX and out.is_dir()
+    if fault == "positive-zip":
+        for variant in ("part-boxes", "single-hull"):
+            with zipfile.ZipFile(out / "synth" / variant / "SM_Test.zip") as z:
+                assert z.read("textures/retained.txt") == b"synthetic package member"
+                assert z.read(src.name) == SYNTHETIC_FBX
+        assert rv.sha256(tmp_path / "source.zip") == rows[0]["benchmark_source_sha256"]
+    if fault == "positive-control":
+        # A row from a prior invocation of the same case is not a fresh receipt.
+        fault = "measure-exit"
+        partial = results.with_name("results.jsonl.partial")
+        partial.write_bytes(b"foreign temporary file")
+        assert rbm.main(args) == 1
+        updated = [json.loads(line) for line in results.read_text(encoding="utf-8").splitlines()]
+        assert updated[:2] == rows
+        assert [r["ucx"]["status"] for r in updated[2:]] == ["measure_failed", "open"]
+        assert partial.read_bytes() == b"foreign temporary file"
+
+
+@pytest.mark.parametrize("fault", ["texture-drift", "zip-alias"])
+def test_batch_rechecks_texture_at_packaging(tmp_path, monkeypatch, fault):
+    src = tmp_path / "SM_Test.fbx"
+    src.write_bytes(SYNTHETIC_FBX)
+    texture = tmp_path / "map.png"
+    texture.write_bytes(b"pinned texture")
+    manifest = _batch_bench(tmp_path, src)
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    data["objects"][0]["source"]["textures"] = [{"local_path": str(texture), "sha256": rv.sha256(texture)}]
+    manifest.write_text(json.dumps(data), encoding="utf-8")
+    results, out, args = _batch_args(tmp_path, manifest, "--bench", "synth", "--variant", "part-boxes")
+
+    def child(cmd, **kw):
+        assert "--" in cmd  # never measure a changed texture
+        if fault == "texture-drift":
+            texture.write_bytes(b"changed after preflight")
+        else:
+            os.link(src, Path(cmd[-2]).with_suffix(".zip"))
+        return _stub_build(cmd)
+
+    monkeypatch.setattr(rbm.subprocess, "run", child)
+    assert rbm.main(args) == 1
+    row = last_row(results)
+    assert row["ucx"]["status"] == "build_failed" and row["failure_stage"] == "package"
+    if fault == "texture-drift":
+        assert "map.png" in row["ucx"]["reason"] and not list(out.rglob("*.zip"))
+    else:
+        assert "FileExistsError" in row["ucx"]["reason"]
+        assert [path.read_bytes() for path in out.rglob("*.zip")] == [SYNTHETIC_FBX]
+    assert src.read_bytes() == SYNTHETIC_FBX
+
+
+def test_batch_reports_processing_and_render_errors(tmp_path, monkeypatch, capsys):
+    src = tmp_path / "SM_Test.fbx"
+    src.write_bytes(SYNTHETIC_FBX)
+    results, _, args = _batch_args(tmp_path, _batch_bench(tmp_path, src), "--bench", "synth", "--variant", "part-boxes")
+
+    def child(cmd, **kw):
+        if "--" in cmd:
+            return _stub_build(cmd)
+        results.with_name("RESULTS.md").mkdir(parents=True)
+        return subprocess.CompletedProcess(cmd, 2, "", "measurement sentinel")
+
+    monkeypatch.setattr(rbm.subprocess, "run", child)
+    assert rbm.main(args) == 1
+    err = capsys.readouterr().err
+    assert "measurement sentinel" in err and "RESULTS.md" in err and "not a regular file" in err
+    assert last_row(results)["ucx"]["status"] == "measure_failed"
+
+
+def test_extra_readback_disables_image_search(tmp_path, monkeypatch):
+    src, report = tmp_path / "SM_Test.fbx", tmp_path / "extra.json"
+    src.write_bytes(SYNTHETIC_FBX)
+    calls = []
+    stub = SimpleNamespace(
+        ops=SimpleNamespace(wm=SimpleNamespace(read_factory_settings=lambda **kw: None),
+                            import_scene=SimpleNamespace(fbx=lambda **kw: calls.append(kw))),
+        context=SimpleNamespace(scene=SimpleNamespace(objects=[])),
+    )
+    monkeypatch.setitem(sys.modules, "bpy", stub)
+    script = TOOLS / "extra_readback_blender.py"
+    monkeypatch.setattr(sys, "argv", [str(script), "--", str(src), str(report)])
+    with pytest.raises(SystemExit) as exc:
+        runpy.run_path(str(script))
+    assert exc.value.code == 2  # the stub scene is deliberately empty, not a native import
+    assert calls == [{"filepath": str(src.resolve()), "use_image_search": False}]
+    assert json.loads(report.read_text(encoding="utf-8"))["source_sha256"] == SYNTHETIC_SHA
+
+
+def test_variant_labels_passages_and_seat_self_report(tmp_path):
+    report = tmp_path / "build.json"
+    report.write_text(json.dumps({"ok": True, "wall_time_s": 1, "seat_report": {"seated": 2}}), encoding="utf-8")
+    results = tmp_path / "results.jsonl"
+    args = cli_args(tmp_path, *scene(), variant_report=report)
+    args[args.index("--variant") + 1] = "section-boxes"
+    assert rv.main(args) == 0
+    row = last_row(results)
+    assert row["ucx"]["status"] == "open" and row["ucx"]["checks"]["UCX triangle budget"] == "pass"
+    assert row["class_metrics"]["passages"]["status"] == "not_measured"
+    assert row["builder_self_report"]["seat_report"] == {"seated": 2}
+    text = rmd.write(results).read_text(encoding="utf-8")
+    assert "passages: not measured" in text and "builder self-report" in text and "not R12/R13 acceptance" in text
 
 
 # ---- variants ---------------------------------------------------------------------------------------------------------------
