@@ -61,10 +61,18 @@ model points on accepted etalons BEFORE #2199 replaces the C1 placeholder by a m
 | kpp1_v005 | `.worktrees/t_5c83c0d0/tmp/2187-native-v1/inputs/kpp1/SM_Kpp_1.fbx` | `20f64ed4d5dc5d34ac2a146a8c3bf860747b29b347b567539bbab5cb4f308398` | etalon |
 | ac08_v010 | `G:/Мой диск/AGR-evidence/1016-ac08-ucx/readback/v010/SM_Nku_1.fbx` | `ca4715a446db660d2c82766d4be8547fac954c4fab1363ef171bde4b99a4277b` | etalon |
 | tow02_v005 | `~/.AGR-DigitalTwin_pilot/jobs/vyatskaya-tow02/outputs/export-v005/SM_Vyatskaya_Vl_47_49_013_Main.fbx` | `ff8994dc4b7c05560eedd2b5af0827c03a919ba513b71ef8f60d2788fe28080a` | etalon (0 hulls) |
-| Kgood_kpp1_section_boxes | `.worktrees/t_5c83c0d0/tmp/2187-native-v1/out/kpp1/section-boxes/SM_Kpp_1.fbx` | in receipt | constructed good |
+| Kgood_kpp1_section_boxes | `.worktrees/t_5c83c0d0/tmp/2187-native-v1/out/kpp1/section-boxes/SM_Kpp_1.fbx` | `bac8d7b9b2ba13defd9215f2830e73b88f72bf364517b27572a4c37222ab58e1` | constructed good |
 | Kbad_skolkovo_drop | skolkovo, largest hull dropped in memory | = skolkovo | known bad |
 
 Replay: `uv run --offline --locked python docs/research/autoresearch-ucx-benchmark-r245/run.py NEW_EMPTY_DIR`.
+
+### Amendment before the series (one smoke run, not part of the series)
+
+One `locate_blender.py` smoke run on a KPP1 v005 copy (harness check) gave 2 713 over-points (670 `thin_R04`, 2 043
+`thick`, max 1.236 m); the largest `thick` parts sit within ~1.1 m of the model bottom (z -1.2 m). Added after it,
+**diagnostic only and not frozen**: a breakdown of over-points by height against the UCX z range (`below_ucx_bottom`,
+`within_ucx_z`, `above_ucx_top`) and each top part's z range above the UCX bottom. H245, the classes, the arms and
+the controls are unchanged.
 
 ## Result
 
