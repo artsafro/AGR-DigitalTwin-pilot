@@ -2087,5 +2087,102 @@ def test_npm_material_and_oversized_image_errors_both_survive():
     assert next(f.status for f in found['V006'] if f.name == 'texture dimensions') == 'fail'
 
 
+@pytest.mark.parametrize('count,status', [(0, 'fail'), (1, 'pass'), (2, 'fail'), (-1, 'fail'),
+                                          (None, 'fail'), (True, 'fail'), (float('nan'), 'fail'),
+                                          (float('inf'), 'fail')])
+def test_npm_uv_set_count(count, status):
+    glass = mesh(name='SM_Test_GroundElGlass', uv=count)
+    if count is None:
+        del glass['uv_channels']
+    data = rb(mesh(name='SM_Test_Ground'), glass)
+    item = next(f for f in scene_findings(data, 'npm', 'ground', PROFILES.npm)['V005']
+                if f.data.get('sintez_req') == '4.1.6')
+    assert item.status == status
+    if status == 'fail':
+        assert glass['name'] in item.observed
+
+
+def _packed_map(name, count):
+    return {'name': name, 'size': [512, 512], 'packed': True, 'packed_bytes': count}
+
+
+def _packed_findings(data):
+    return [f for f in scene_findings(data, 'npm', 'oks', PROFILES.npm)['V006']
+            if f.data.get('sintez_req') == '2.5.3']
+
+
+@pytest.mark.parametrize('reverse', [False, True])
+def test_npm_embedded_texture_byte_limit(reverse):
+    limit = 3 * 1024**2
+    data = rb(mesh())
+    deltas = (-2, -1, 0, 1, 2, 500_000)
+    data['images'] = [_packed_map(f'atlas_{delta:+}.png', limit + delta) for delta in deltas]
+    if reverse:
+        data['images'].reverse()
+    measured = _packed_findings(data)
+    assert [(f.data['image'], f.status, f.measured) for f in measured] == [
+        (image['name'], 'fail' if image['packed_bytes'] > limit else 'pass', image['packed_bytes'])
+        for image in data['images']
+    ]
+    assert all(f.threshold == limit and f.data['image'] in f.observed for f in measured)
+
+
+@pytest.mark.parametrize('count', [None, 0, -1, True, '1024', float('nan'), float('inf')])
+def test_npm_embedded_texture_bad_size(count):
+    invalid = _packed_map('bad.png', count)
+    if count is None:
+        del invalid['packed_bytes']
+    data = rb(mesh())
+    data['images'] = [_packed_map('good.png', 1024), invalid]
+    assert [(f.data['image'], f.status) for f in _packed_findings(data)] == [
+        ('good.png', 'pass'), ('bad.png', 'fail')]
+
+
+MAKE_NPM_PNG_CONTROL = """
+import bpy, sys
+out, png = sys.argv[-2:]
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.mesh.primitive_cube_add(size=2)
+obj = bpy.context.object
+obj.name = 'SM_Test_Ground'
+mat = bpy.data.materials.new('M_Test_Ground_1')
+mat.use_nodes = True
+tex = mat.node_tree.nodes.new('ShaderNodeTexImage')
+tex.image = bpy.data.images.load(png)
+mat.node_tree.links.new(tex.outputs['Color'], mat.node_tree.nodes.get('Principled BSDF').inputs['Base Color'])
+obj.data.materials.append(mat)
+bpy.ops.export_scene.fbx(filepath=out, path_mode='COPY', embed_textures=True)
+"""
+
+
+@pytest.mark.blender
+@pytest.mark.skipif(BLENDER is None, reason='Blender not installed')
+def test_blender_npm_uv0_and_embedded_png_control(tmp_path):
+    from PIL import Image
+
+    # Remove the source PNG before import so an external file cannot satisfy the check.
+    png = tmp_path / 'atlas.png'
+    Image.new('RGB', (256, 256), (60, 70, 80)).save(png)
+    png_size = png.stat().st_size
+    path = tmp_path / '0000_Test_Ground.fbx'
+    subprocess.run([BLENDER, '--background', '--factory-startup', '--python-exit-code', '1',
+                    '--python-expr', MAKE_NPM_PNG_CONTROL, '--', str(path), str(png)],
+                   check=True, capture_output=True, timeout=300)
+    png.unlink()
+    package = tmp_path / '0000_Test.zip'
+    with zipfile.ZipFile(package, 'w') as archive:
+        archive.write(path, path.name)
+
+    for target in (path, package):
+        before = target.read_bytes()
+        report = vp.validate(target, 'npm', PROFILES, scene=True)
+        checked = {f.data['sintez_req']: f for s in report.stages for f in s.findings
+                   if f.data.get('sintez_req') in ('4.1.6', '2.5.3')}
+        assert {req: f.status for req, f in checked.items()} == {'4.1.6': 'pass', '2.5.3': 'pass'}
+        assert checked['2.5.3'].measured == png_size
+        assert 'atlas.png' in checked['2.5.3'].observed
+        assert target.read_bytes() == before
+
+
 
 
