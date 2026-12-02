@@ -330,6 +330,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | experiments/scripts-logic | [experiments/scripts-logic.md](../experiments/scripts-logic.md) |  |
 | experiments/tex-plug-colour | [experiments/tex.plug_colour.md](../experiments/tex.plug_colour.md) |  |
 | experiments/tow02-hand-finish-face-diff | [experiments/tow02-hand-finish-face-diff.md](../experiments/tow02-hand-finish-face-diff.md) |  |
+| experiments/trainer-ab-2-2026-12-02 | [experiments/trainer-ab-2-2026-12-02.md](../experiments/trainer-ab-2-2026-12-02.md) |  |
 | experiments/ucx-gap | [experiments/ucx.gap.md](../experiments/ucx.gap.md) |  |
 | experiments/ucx-rename | [experiments/ucx.rename.md](../experiments/ucx.rename.md) |  |
 | experiments/udim-distortion | [experiments/udim.distortion.md](../experiments/udim.distortion.md) |  |
@@ -477,6 +478,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/checker-mutation-freeze-json | [research/checker-mutation-freeze.json](../research/checker-mutation-freeze.json) |  |
 | research/cold-oks-sokolniki-2001 | [research/cold-oks-sokolniki-2001.md](../research/cold-oks-sokolniki-2001.md) |  |
 | research/cold-oks-sokolniki-2001/cold-oks-score-py | [research/cold-oks-sokolniki-2001/cold_oks_score.py](../research/cold-oks-sokolniki-2001/cold_oks_score.py) |  |
+| research/decision-authority-2001 | [research/decision-authority-2001.md](../research/decision-authority-2001.md) |  |
 | research/elv-agent-vs-delivered | [research/elv-agent-vs-delivered.md](../research/elv-agent-vs-delivered.md) |  |
 | research/fab-megascans-licence-2026-11 | [research/fab-megascans-licence-2026-11.md](../research/fab-megascans-licence-2026-11.md) |  |
 | research/flora-texture-diagnosis | [research/flora-texture-diagnosis.md](../research/flora-texture-diagnosis.md) |  |

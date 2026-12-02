@@ -374,3 +374,7 @@ available in its pinned source snapshot, not installed as part of this docs-only
 - `docs/research/autoresearch-ucx-benchmark-r243.md` — [Report](research/autoresearch-ucx-benchmark-r243.md) · [#2200 replay script](https://github.com/artsafro/AGR-DigitalTwin-pilot/blob/d78868cdc21d9a7c65ebe9b875d864cb4481399f/docs/research/autoresearch-ucx-benchmark-r243.py) · [Receipt](https://github.com/artsafro/AGR-DigitalTwin-pilot/blob/d78868cdc21d9a7c65ebe9b875d864cb4481399f/docs/research/autoresearch-ucx-benchmark-r243.json).
 - `docs/research/autoresearch-ucx-benchmark-r245.md` — [Report](research/autoresearch-ucx-benchmark-r245.md) · [#2202 replay snapshot](https://github.com/artsafro/AGR-DigitalTwin-pilot/tree/295e6260d180c44a42054c1a43a7676bd6972509/docs/research/autoresearch-ucx-benchmark-r245).
 - `docs/research/autoresearch-ucx-benchmark-r247.md` — [Report](research/autoresearch-ucx-benchmark-r247.md) · [#2203 replay snapshot](https://github.com/artsafro/AGR-DigitalTwin-pilot/tree/96f9ef4bdcbd8170652d7342e81c58fe0389bccd/docs/research/autoresearch-ucx-benchmark-r247).
+
+### Search slot for #2193 (net zero): closed AC08 kernel-ops report
+
+- `docs/research/ac08-kernel-ops-752.md` — Closed #752 technical-QA report (no delivery verdict) whose only follow-up reader, `docs/experiments/hyp-766.md`, is already archived; its job evidence under `jobs/TEC26-OKS/AC08/kernel-ops-v001/`, Drive hashes and doc-ownership row stay, and the file stays in Git.

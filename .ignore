@@ -519,6 +519,7 @@
 /docs/experiments/sliver-rule-etalon-check.json
 /docs/experiments/tex.format_fix.md
 /docs/experiments/tex.placeholders.md
+/docs/experiments/trainer-ab-2-2026-12-02.md
 /docs/experiments/ucx.triangulate.md
 /docs/experiments/verifier-1577-dryrun.md
 /docs/experiments/vlm-6view-checklist.md
@@ -726,6 +727,7 @@
 /docs/research/dcc-code-mode-1292.md
 /docs/research/dcc-reconcile-not-retry-1292.md
 /docs/research/dcc-review-open-1297.md
+/docs/research/decision-authority-2001.md
 /docs/research/default-suite-max-lock-exposure.md
 /docs/research/fbx-polygon-stream-consumption-boundary.md
 /docs/research/finish-crops-1366.md
@@ -810,6 +812,7 @@
 /docs/experiments/issue-105-evidence/regression-report.json
 /docs/experiments/scripts-logic.md
 /docs/experiments/tow02-hand-finish-face-diff.md
+/docs/research/ac08-kernel-ops-752.md
 /experiments/bim-autocad-agr/README.md
 /experiments/bim-autocad-agr/test_experiment.py
 /experiments/body-gn-full-snap-edge-locator-rerun/drive.py
