@@ -420,6 +420,10 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/autoresearch-trainer-g22-adapter | [research/autoresearch-trainer-g22-adapter.md](../research/autoresearch-trainer-g22-adapter.md) |  |
 | research/autoresearch-trainer-gate1 | [research/autoresearch-trainer-gate1.md](../research/autoresearch-trainer-gate1.md) |  |
 | research/autoresearch-trainer-tower-id | [research/autoresearch-trainer-tower-id.md](../research/autoresearch-trainer-tower-id.md) |  |
+| research/autoresearch-ucx-benchmark-r247 | [research/autoresearch-ucx-benchmark-r247.md](../research/autoresearch-ucx-benchmark-r247.md) |  |
+| research/autoresearch-ucx-benchmark-r247/dump-ucx-ms | [research/autoresearch-ucx-benchmark-r247/dump_ucx.ms](../research/autoresearch-ucx-benchmark-r247/dump_ucx.ms) |  |
+| research/autoresearch-ucx-benchmark-r247/receipt-json | [research/autoresearch-ucx-benchmark-r247/receipt.json](../research/autoresearch-ucx-benchmark-r247/receipt.json) |  |
+| research/autoresearch-ucx-benchmark-r247/run-py | [research/autoresearch-ucx-benchmark-r247/run.py](../research/autoresearch-ucx-benchmark-r247/run.py) |  |
 | research/autoresearch-view-face-arrow | [research/autoresearch-view-face-arrow.md](../research/autoresearch-view-face-arrow.md) |  |
 | research/autoresearch-view-face-arrow/fixture-json | [research/autoresearch-view-face-arrow/fixture.json](../research/autoresearch-view-face-arrow/fixture.json) |  |
 | research/autoresearch-view-face-arrow/receipt-json | [research/autoresearch-view-face-arrow/receipt.json](../research/autoresearch-view-face-arrow/receipt.json) |  |

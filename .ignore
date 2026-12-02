@@ -506,6 +506,7 @@
 /docs/experiments/export.zip.md
 /docs/experiments/fbxmaps-1760.md
 /docs/experiments/flora-texture-diagnosis.md
+/docs/experiments/fresh-entry-probe-2026-12-02.md
 /docs/experiments/hyp-83.md
 /docs/experiments/issue-769-slide-overlay.md
 /docs/experiments/live-max-mcp.md
@@ -660,6 +661,10 @@
 /docs/research/autoresearch-trainer-artifact-first.md
 /docs/research/autoresearch-trainer-g22-adapter.md
 /docs/research/autoresearch-trainer-tower-id.md
+/docs/research/autoresearch-ucx-benchmark-r247.md
+/docs/research/autoresearch-ucx-benchmark-r247/dump_ucx.ms
+/docs/research/autoresearch-ucx-benchmark-r247/receipt.json
+/docs/research/autoresearch-ucx-benchmark-r247/run.py
 /docs/research/autoresearch-view-face-arrow.md
 /docs/research/autoresearch-view-face-arrow/fixture.json
 /docs/research/autoresearch-view-face-arrow/receipt.json
