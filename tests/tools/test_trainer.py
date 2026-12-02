@@ -17,6 +17,100 @@ def bank():
     return json.loads((ROOT / "docs/trainer/etalons.json").read_text(encoding="utf-8"))
 
 
+def _ucx_readback(model_triangles=50_000, ucx_triangles=3_000):
+    # Real cube geometry for shape checks; synthetic count metadata to exercise file budgets cheaply.
+    vertices = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0],
+                [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]]
+    tris = [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4],
+            [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]]
+    common = {"bounds_m": [[0, 0, 0], [1, 1, 1]], "polygons": 12}
+    return {"meshes": [
+        dict(common, name="Body", triangles=model_triangles,
+             face_geometry={"vertices": vertices, "polygons": tris}),
+        dict(common, name="UCX_Body_001", triangles=ucx_triangles,
+             hull={"verts": vertices, "tris": tris.copy()}),
+    ]}
+
+
+@pytest.fixture
+def ucx_score_inputs(tmp_path, monkeypatch):
+    built, key, source = (tmp_path / name for name in ("built.fbx", "key.fbx", "source.json"))
+    for artifact in (built, key):
+        artifact.write_bytes(b"Kaydara FBX Binary\x00" + artifact.name.encode("ascii"))
+    entry = {"id": "synthetic-ucx", "target": "ucx", "key": {"path": str(key), "sha256": T.sha256(key)},
+             "sources": [{"path": str(source)}]}
+    monkeypatch.setattr(T, "load_bank", lambda _: {"etalons": [entry]})
+    return ["score", entry["id"], "--built", str(built)], built, key, source
+
+
+@pytest.mark.parametrize("open_hull", [False, True], ids=["closed", "open"])
+def test_ucx_score_reports_budget_without_refusal(ucx_score_inputs, tmp_path, monkeypatch, open_hull):
+    args, built, key, _ = ucx_score_inputs
+    built_rb, key_rb = _ucx_readback(), _ucx_readback(ucx_triangles=2_500)
+    if open_hull:
+        built_rb["meshes"][1]["hull"]["tris"].pop()
+    readbacks = {built: built_rb, key: key_rb}
+    monkeypatch.setattr(T, "readback", lambda artifact, *_: readbacks[artifact])
+
+    def surface_probe(_script, args, _log):
+        args[2].write_text(json.dumps({d: {"p95": 0, "max": 0, "n": 8}
+                                       for d in ("built_to_key", "key_to_built")}), encoding="utf-8")
+        return 0
+
+    monkeypatch.setattr(T, "_bl", surface_probe)
+    monkeypatch.setattr(T, "vlm_step", lambda *args: T.step("pass"))
+    out = tmp_path / "score.json"
+    assert T.main([*args, "--vlm", "--out", str(out)]) == 0  # CLI writes reports even for a failed verdict.
+    report = json.loads(out.read_text(encoding="utf-8"))
+    ucx = report["steps"]["ucx"]
+    assert report["first_failing_step"] == ("ucx" if open_hull else None)
+    assert report["passed"] is (not open_hull)
+    assert ucx["status"] == ("fail" if open_hull else "pass")
+    assert ucx["open_ucx"] == (["UCX_Body_001"] if open_hull else [])
+    assert ucx["over_budget_by"] == 500
+    assert ucx["over_budget_share"] == pytest.approx(0.2)
+    if not open_hull:
+        assert report["score"] == 1.0
+        assert ucx["covered_share"] == ucx["key_iou"] == 1.0
+
+
+@pytest.mark.parametrize("model,limit", [(49_999, 15_000), (50_000, 2_500), (2_000_001, 100_000)])
+@pytest.mark.parametrize("delta", [-1, 0, 1, 100])
+def test_ucx_budget_is_diagnostic_across_d012_limits(model, limit, delta):
+    result = T.ucx_step(_ucx_readback(model, limit + delta), _ucx_readback(model, limit))
+    assert result["status"] == "pass"
+    assert result["ucx_triangles"] == limit + delta
+    assert result["ucx_limit"] == limit
+    assert result["over_budget_by"] == max(0, delta)
+    assert result["over_budget_share"] == pytest.approx(max(0, delta) / limit)
+
+
+@pytest.mark.parametrize("defect,expected", [("empty", "fail"), ("no-hull", "fail"), ("no-surface", "error"),
+                                              ("nan", "error"), ("inf", "error")])
+def test_ucx_budget_does_not_mask_invalid_evidence(defect, expected):
+    built_rb = _ucx_readback()
+    body, collision = built_rb["meshes"]
+    if defect == "empty":
+        built_rb["meshes"] = []
+    elif defect == "no-hull":
+        del collision["hull"]
+    elif defect == "no-surface":
+        del body["face_geometry"]
+    else:
+        body["face_geometry"]["vertices"][0] = [float(defect), 0, 0]
+    assert T.ucx_step(built_rb, _ucx_readback())["status"] == expected
+
+
+def test_ucx_score_refuses_source_report_alias(ucx_score_inputs, tmp_path, capsys):
+    args, built, key, source = ucx_score_inputs
+    contents = {p: p.read_bytes() for p in (built, key)}
+    assert T.main([*args, "--out", str(source)]) == 2
+    assert "aliases an input" in capsys.readouterr().err
+    assert not source.exists()
+    assert set(tmp_path.iterdir()) == contents.keys()
+    assert {p: p.read_bytes() for p in contents} == contents
+
+
 def test_bank_lists_every_named_object_and_is_valid():
     b = bank()
     assert T.bank_problems(b) == []
