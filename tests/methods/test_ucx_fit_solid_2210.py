@@ -4,6 +4,8 @@ Synthetic readbacks (the shared ``scene()`` fixture of test_methods_catalog): an
 degenerate or non-finite UCX hull yields a named ``not measured`` result with every rejected hull and
 its reason; no inside share, distance or volume is published. Closed controls keep their numbers.
 The catalogue renders the reason and serialises without NaN. Diagnostics only, never a delivery verdict.
+
+Pattern: new-case: ucx_fit welded-hull contract sentinels and catalogue rendering (#2210).
 """
 import importlib.util
 import json

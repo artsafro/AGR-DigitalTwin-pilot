@@ -6,6 +6,8 @@ it at Z=0.75 (``SM_Synth_Main``) and a tiny render anchor outside. Controls: clo
 real ``ucx_fit`` (through ``run_variant.main``, bound to the verified FBX SHA) must name the rejected
 hulls and give no inside share / 0 m / volume for an incomplete solid measurement; closed controls
 keep their numbers. Raw diagnostic metrics only; never a delivery verdict.
+
+Pattern: new-case: generated-FBX regressions for audit/ucx_fit solid measurability (#2210).
 """
 import hashlib
 import importlib.util
