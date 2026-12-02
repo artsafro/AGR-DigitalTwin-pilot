@@ -145,5 +145,24 @@ The builder delivered one material with 20 atlas cells. Mapped to Artem's IDs:
 ## Open for Artem
 
 - Which NPM frame is the delivery frame (key centred vs site frame of the etalon and builder) — recommendation 4.
+  *Decided: site frame [D453].*
 - Whether the etalon (`SM_etalon.fbx`) replaces `package_v001` as the visual key for later cold runs; it is a
   different model (0.58 area agreement after translation).
+
+## Rescore with the #2229 gates (key = etalon [D454], site frame [D453])
+
+Same builder outputs and PR #2226 fingerprints; key `SM_etalon.fbx` (`aeea72ae…7f01`) + `package_v001/validate_master.json`,
+driver `rescore_2229.py`, outputs in `G:/Мой диск/AGR-evidence/2229-oks-trail-gates/` (`SHA256SUMS.txt`
+`2ffeaeed…e0e0`). STOP grading on: 3 of 10, first fail 2 `stop S2-parts`; off: 4 of 10, first fail 3 `transform_bbox` (1.63 m:
+the etalon reaches z −2.0). The new gates fail as intended:
+
+| Gate | Stage | Result |
+|---|---|---|
+| 1 closure | 3i / 5 | fail: 64 of 91 / 54 of 139 facade openings see-through within 1 m (listed in the report) |
+| 2 ID scheme [D452] | 5 | fail: no accepted ID scheme / label map (Gate 1 never proposed one) |
+| 3 ZIP completeness | 6 | fail: `atlas_passed` — the FBX embeds its 4 maps (d 24 707 B), but the packaged stage-5 atlas is `incomplete`, `passed: false` |
+| geometric openings | 3 | measured, not 0 by construction: recall 0.180, precision 0.107 (139 key, 234 builder) |
+
+Correction to "the ZIP holds only the FBX, no atlas maps" above: the maps are embedded in the FBX; they are the
+incomplete stage-5 atlas. The old key `package_v001` has 1 open facade loop (21.4 × 2.8 m at z 18.1–20.9), so it
+would fail the closure gate; the etalon passes it (0 open loops).
