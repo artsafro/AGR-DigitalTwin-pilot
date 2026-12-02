@@ -1,0 +1,186 @@
+"""Reveals & openings metric (#2230): synthetic facades with recessed windows.
+
+new-case: tests/test_reveals_metric_2230.py - synthetic controls of docs/research/reveals-training-2230/reveals_metric.py.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import math
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "docs/research/reveals-training-2230/reveals_metric.py"
+SPEC = importlib.util.spec_from_file_location("reveals_metric", SCRIPT)
+rm = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(rm)
+
+CW, CH, NX, NZ, DEPTH, BD = 2.0, 3.0, 4, 3, 0.20, 8.0
+WIN = (0.5, 1.5, 0.9, 2.4)  # window rect inside a cell: x0, x1, z0, z1
+
+
+def quad(label, *pts):
+    return {"label": label, "v": [list(p) for p in pts]}
+
+
+def _wall_rect(x0, x1, z0, z1, y=0.0, label="WALL"):
+    # facade plane y = 0, outward normal -y: vertices ordered so (b-a)x(c-a) points -y
+    return quad(label, (x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1))
+
+
+def build(depth=DEPTH, skip=(), through=(), flush=(), reveal_label="REVEAL", no_side=None, invent=(),
+          depths=None):
+    """Building NX x NZ cells on facade y=0 (outside y<0), closed box to y=BD.
+
+    Every cell holds one window recessed by `depth` with 4 reveal faces and a closure (label WINDOW).
+    through: cells without closure; flush: cells with the window filled flush by wall; no_side: (cell, side)
+    without that reveal face; invent: cells of a plain wall where a 0.2 m recess is added in the candidate."""
+    faces = []
+    W, H = CW * NX, CH * NZ
+    for i in range(NX):
+        for k in range(NZ):
+            cx, cz = i * CW, k * CH
+            x0, x1, z0, z1 = cx + WIN[0], cx + WIN[1], cz + WIN[2], cz + WIN[3]
+            cell = (i, k)
+            if cell in skip or cell in flush:
+                faces.append(_wall_rect(cx, cx + CW, cz, cz + CH))
+                continue
+            dep = (depths or {}).get(cell, depth)
+            faces += [_wall_rect(cx, cx + CW, cz, z0), _wall_rect(cx, cx + CW, z1, cz + CH),
+                      _wall_rect(cx, x0, z0, z1), _wall_rect(x1, cx + CW, z0, z1)]
+            sides = {
+                # left reveal at x=x0 facing +x
+                "left": quad(reveal_label, (x0, 0, z0), (x0, dep, z0), (x0, dep, z1), (x0, 0, z1)),
+                "right": quad(reveal_label, (x1, 0, z0), (x1, 0, z1), (x1, dep, z1), (x1, dep, z0)),
+                "bottom": quad(reveal_label, (x0, 0, z0), (x1, 0, z0), (x1, dep, z0), (x0, dep, z0)),
+                "top": quad(reveal_label, (x0, 0, z1), (x0, dep, z1), (x1, dep, z1), (x1, 0, z1)),
+            }
+            for name, f in sides.items():
+                if no_side == (cell, name):
+                    continue
+                faces.append(f)
+            if cell not in through:
+                faces.append(quad("WINDOW", (x0, dep, z0), (x1, dep, z0), (x1, dep, z1), (x0, dep, z1)))
+    # rest of the closed box (outward normals)
+    faces.append(quad("WALL", (W, BD, 0), (0, BD, 0), (0, BD, H), (W, BD, H)))  # back, normal +y
+    faces.append(quad("WALL", (0, BD, 0), (0, 0, 0), (0, 0, H), (0, BD, H)))  # left side, normal -x
+    faces.append(quad("WALL", (W, 0, 0), (W, BD, 0), (W, BD, H), (W, 0, H)))  # right side, normal +x
+    faces.append(quad("ROOF", (0, 0, H), (W, 0, H), (W, BD, H), (0, BD, H)))
+    faces.append(quad("FLOOR", (0, 0, 0), (0, BD, 0), (W, BD, 0), (W, 0, 0)))
+    return {"source": "synthetic", "objects": [{"name": "SM_Test"}], "faces": faces}
+
+
+def test_fixture_normals_point_out():
+    fp = build()
+    n, _ = rm.normal_area([tuple(v) for v in fp["faces"][0]["v"]])
+    assert n[1] < -0.99
+
+
+def test_detect_openings_on_etalon():
+    ops = rm.detect_openings(build())
+    assert len(ops) == NX * NZ
+    for o in ops:
+        assert abs(o["depth"] - DEPTH) < 1e-3
+        assert sorted(o["sides"]) == ["bottom", "left", "right", "top"]
+        assert o["closure_label"] == "WINDOW" and o["reveal_label"] == "REVEAL" and o["facade_label"] == "WALL"
+
+
+def test_etalon_scores_one():
+    ref = build()
+    r = rm.score(ref, ref)
+    assert r["score"] == 1.0 and r["parts"]["openings"] == NX * NZ
+
+
+def test_red_through_hole():
+    r = rm.score(build(), build(through={(1, 1)}))
+    bad = [o for o in r["openings"] if not o["pass"]]
+    assert len(bad) == 1 and bad[0]["closure"] == "through"
+    assert r["parts"]["through"] == 1 and r["score"] == pytest.approx((NX * NZ - 1) / (NX * NZ))
+
+
+def test_red_missing_reveal_side():
+    r = rm.score(build(), build(no_side=((2, 0), "left")))
+    bad = [o for o in r["openings"] if not o["pass"]]
+    assert len(bad) == 1 and bad[0]["missing_sides"] == ["left"] and bad[0]["closure"] == "ok"
+    assert r["parts"]["sides_ok"] == NX * NZ - 1
+
+
+def test_red_merged_reveal_id():
+    r = rm.score(build(), build(reveal_label="WALL"))
+    assert r["parts"]["id_ok"] == 0 and r["score"] == 0.0
+    assert all(o["id_fail"] == "reveal label WALL = facade label" for o in r["openings"])
+
+
+def test_merged_id_not_required_when_etalon_merges():
+    # per-project split: the etalon itself carries reveals in the facade ID -> no own-ID requirement
+    ref = build(reveal_label="WALL")
+    assert rm.score(ref, build(reveal_label="WALL"))["score"] == 1.0
+
+
+def test_depth_tolerance():
+    ok = rm.score(build(), build(depth=DEPTH + 0.015))
+    bad = rm.score(build(), build(depth=DEPTH + 0.05))
+    assert ok["score"] == 1.0
+    assert bad["score"] == 0.0 and bad["openings"][0]["closure"] == "wrong_depth"
+
+
+def test_flush_fill_is_false_positive():
+    r = rm.score(build(), build(flush={(0, 2)}))
+    assert r["parts"]["flush"] == 1
+    assert [o["closure"] for o in r["openings"] if not o["pass"]] == ["flush"]
+
+
+def test_invented_recess_counts_against():
+    ref = build(skip={(3, 2)})
+    r = rm.score(ref, build())
+    assert r["parts"]["invented"] == 1
+    assert r["score"] == pytest.approx((NX * NZ - 1) / (NX * NZ))
+
+
+def test_frame_offset_is_aligned_and_reported():
+    cand = build()
+    for f in cand["faces"]:
+        f["v"] = [[v[0] + 61.9, v[1] - 3.0, v[2]] for v in f["v"]]
+    r = rm.score(build(), cand)
+    assert r["score"] == 1.0 and r["shift"] == [-61.9, 3.0, 0.0]
+
+
+@pytest.mark.parametrize("bad", ["empty", "nan", "inf", "no_openings"])
+def test_fail_closed_inputs(bad):
+    fp = build()
+    if bad == "empty":
+        fp["faces"] = []
+    elif bad == "nan":
+        fp["faces"][0]["v"][0][0] = math.nan
+    elif bad == "inf":
+        fp["faces"][0]["v"][0][2] = math.inf
+    else:
+        fp = build(skip={(i, k) for i in range(NX) for k in range(NZ)})
+    with pytest.raises(rm.MetricError):
+        rm.score(fp, build())
+
+
+def test_cli_fresh_process_and_output_guard(tmp_path):
+    ref, cand = tmp_path / "ref.json", tmp_path / "cand.json"
+    ref.write_text(json.dumps(build()), encoding="utf-8")
+    cand.write_text(json.dumps(build(through={(0, 0)})), encoding="utf-8")
+    out = tmp_path / "out.json"
+    p = subprocess.run([sys.executable, str(SCRIPT), "score", str(ref), str(cand), str(out)],
+                       capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr
+    res = json.loads(out.read_text(encoding="utf-8"))
+    assert res["parts"]["through"] == 1
+    # output path aliasing an input: nonzero, input untouched
+    before = cand.read_bytes()
+    p = subprocess.run([sys.executable, str(SCRIPT), "score", str(ref), str(cand), str(tmp_path / "." / "cand.json")],
+                       capture_output=True, text=True)
+    assert p.returncode != 0 and cand.read_bytes() == before
+    # existing output is not overwritten
+    p = subprocess.run([sys.executable, str(SCRIPT), "score", str(ref), str(cand), str(out)],
+                       capture_output=True, text=True)
+    assert p.returncode != 0
