@@ -223,3 +223,55 @@ def test_blender_cli_fail_closed(tmp_path):
                                                    tmp_path / "r4.json", "--param", "bogus=1"]),
                           capture_output=True, text=True, timeout=300)
     assert proc.returncode != 0 and not (tmp_path / "o4.fbx").exists() and not (tmp_path / "r4.json").exists()
+
+
+# ---------------------------------------------------------------- scorer on a Max-style dump
+def _scorer():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("smoothing_score", ROOT / "tools" / "research" / "smoothing_score.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _dump_rows():
+    rows = []
+    for name, build in fx.FIXTURES.items():
+        verts, faces = build()
+        faces = fx.triangulate(faces)
+        hard, _ = sr.classify_rule(verts, faces)
+        manifold, _, _ = sr.topology(verts, faces)
+        groups, _ = sr.smoothing_groups(faces, hard, manifold)
+        rows.append({"name": name, "verts": verts, "faces": faces, "sg": groups, "instances": [name]})
+    return rows
+
+
+def test_scorer_rule_matches_its_own_truth_and_baseline_misses_curves(tmp_path):
+    mod = _scorer()
+    path = tmp_path / "meshes.jsonl"
+    rows = _dump_rows()
+    dup = dict(rows[0], name="fx_arch5_copy", instances=[rows[0]["name"], "fx_arch5_copy"])
+    path.write_text("\n".join(json.dumps(r) for r in rows + [dup]), encoding="utf-8")
+    loaded = mod.load(path)
+    assert len(loaded) == 3  # the instance copy is scored once
+    obs = mod.observe(loaded)
+    assert obs["kinds"] == {"varied": 3}
+    res = mod.score(loaded, ["angle30", "angle60", "maxauto45", "rule"], sr.RuleParams(), split="all")
+    assert res["table"]["rule"]["f1"] == 1.0 and res["table"]["rule"]["curve_hard"] == 0
+    assert res["table"]["angle30"]["curve_hard"] > 0
+    assert res["table"]["angle60"]["fn"] > 0  # chamfer smoothed
+
+
+@pytest.mark.parametrize("bad", [
+    {"name": "x", "verts": [], "faces": []},                                   # empty
+    {"name": "x", "verts": [[0, 0, 0]], "faces": [[0, 0, 0]], "sg": [1, 2]},  # truncated/misaligned groups
+    {"name": "x", "verts": [[0, 0, 0]], "faces": [[0, 0, 0]]},                 # alternate form, no sg
+])
+def test_scorer_rejects_bad_records(tmp_path, bad):
+    mod = _scorer()
+    good = _dump_rows()[0]
+    path = tmp_path / "m.jsonl"
+    path.write_text(json.dumps(good) + "\n" + json.dumps(bad), encoding="utf-8")
+    with pytest.raises(ValueError):
+        mod.load(path)

@@ -1,0 +1,177 @@
+"""new-case: #2252 smoothing autoresearch scorer - observe Max smoothing groups, score baselines and the rule.
+
+Pure Python on the Max dump (tools/max/maf_smoothing_max.py -> meshes.jsonl):
+
+  uv run python tools/research/smoothing_score.py observe MESHES.jsonl
+  uv run python tools/research/smoothing_score.py score MESHES.jsonl --out DIR [--param k=v ...] [--split dev|holdout|all]
+
+Instances are scored once (first name of the instance group). Split: sha256(name) % 4 == 0 -> HOLDOUT.
+Truth = edges whose two faces share no Max smoothing bit (face group 0 = flat). Methods:
+  angle30/45/60   Blender smooth by angle;
+  maxauto45       Max auto smooth 45 equivalent: angle 45 hard set closed through smoothing groups
+                  (hard edges inside one smooth region are lost, like Max);
+  rule            dt_ai.geometry.smoothing_rule.classify_rule with the given parameters.
+Metric per method: hard-edge precision / recall / F1, per-edge agreement, and curve_hard = hard edges the
+method puts on truth-smooth edges sharper than 20 deg (curves that must stay smooth).
+"""
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+from dataclasses import asdict
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "src"))
+
+from dt_ai.geometry import smoothing_rule as sr  # noqa: E402
+
+CURVE_DEG = 20.0
+
+
+def load(path):
+    rows, seen = [], set()
+    with Path(path).open(encoding="utf-8") as fh:
+        for n, line in enumerate(fh, 1):
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            for key in ("name", "verts", "faces", "sg"):
+                if key not in row:
+                    raise ValueError(f"{path}:{n}: record without {key!r}")
+            if len(row["sg"]) != len(row["faces"]):
+                raise ValueError(f"{path}:{n}: {row['name']}: {len(row['sg'])} groups for {len(row['faces'])} faces")
+            key = (row.get("instances") or [row["name"]])[0]
+            if key in seen:
+                continue
+            seen.add(key)
+            rows.append(row)
+    if not rows:
+        raise ValueError(f"{path}: no meshes")
+    return rows
+
+
+def split_of(name):
+    return "holdout" if int(hashlib.sha256(name.encode("utf-8")).hexdigest(), 16) % 4 == 0 else "dev"
+
+
+def kind_of(sg):
+    s = set(sg)
+    if s == {0}:
+        return "none (all 0)"
+    if len(s) == 1:
+        return "single group"
+    return "varied"
+
+
+def observe(rows):
+    kinds = Counter(kind_of(r["sg"]) for r in rows)
+    faces = sum(len(r["faces"]) for r in rows)
+    groups = Counter(g for r in rows for g in r["sg"])
+    return {"objects": len(rows), "faces": faces, "kinds": dict(kinds),
+            "groups_top": groups.most_common(10), "distinct_groups": len(groups),
+            "per_object": [{"name": r["name"], "faces": len(r["faces"]), "kind": kind_of(r["sg"]),
+                            "groups": len(set(r["sg"]))} for r in rows]}
+
+
+def prepare(row, weld=1e-5):
+    verts, faces, remap = sr.weld(row["verts"], [tuple(f) for f in row["faces"]], weld)
+    keep = [i for i, f in enumerate(faces) if len(f) >= 3]
+    dropped_faces = len(faces) - len(keep)
+    faces = [faces[i] for i in keep]
+    sg = [row["sg"][i] for i in keep]
+    manifold, dropped, normals = sr.topology(verts, faces)
+    truth = sr.hard_edges_from_groups(sg, manifold)
+    angle = {e: sr.dihedral(normals, pr) for e, pr in manifold.items()}
+    return {"verts": verts, "faces": faces, "manifold": manifold, "truth": truth, "angle": angle,
+            "dropped_edges": len(dropped), "dropped_faces": dropped_faces}
+
+
+def predict(m, method, params):
+    if method.startswith("angle"):
+        return sr.classify_angle(m["verts"], m["faces"], float(method[5:]))[0]
+    if method == "maxauto45":
+        hard = sr.classify_angle(m["verts"], m["faces"], 45.0)[0]
+        groups, _ = sr.smoothing_groups(m["faces"], hard, m["manifold"])
+        return sr.hard_edges_from_groups(groups, m["manifold"])
+    if method == "rule":
+        return sr.classify_rule(m["verts"], m["faces"], params)[0]
+    raise ValueError(f"unknown method {method!r}")
+
+
+def score(rows, methods, params, split="dev"):
+    totals = {k: Counter() for k in methods}
+    per_obj = []
+    for row in rows:
+        if split != "all" and split_of(row["name"]) != split:
+            continue
+        m = prepare(row, params.weld)
+        if not m["manifold"]:
+            per_obj.append({"name": row["name"], "skipped": "no manifold edges"})
+            continue
+        curve = {e for e in m["manifold"] if e not in m["truth"] and m["angle"][e] > CURVE_DEG}
+        rec = {"name": row["name"], "edges": len(m["manifold"]), "truth_hard": len(m["truth"]),
+               "curve_edges": len(curve)}
+        for k in methods:
+            pred = predict(m, k, params)
+            met = sr.edge_metric(pred, m["truth"], m["manifold"])
+            met["curve_hard"] = len(pred & curve)
+            rec[k] = {x: met[x] for x in ("tp", "fp", "fn", "f1", "curve_hard")}
+            for x in ("edges", "tp", "fp", "fn", "curve_hard"):
+                totals[k][x] += met[x]
+            totals[k]["objects_exact"] += int(met["fp"] == 0 and met["fn"] == 0)
+        per_obj.append(rec)
+    table = {}
+    for k, t in totals.items():
+        tp, fp, fn = t["tp"], t["fp"], t["fn"]
+        p = tp / (tp + fp) if tp + fp else 1.0
+        r = tp / (tp + fn) if tp + fn else 1.0
+        table[k] = {"precision": round(p, 4), "recall": round(r, 4),
+                    "f1": round(2 * p * r / (p + r), 4) if p + r else 0.0,
+                    "agreement": round(1 - (fp + fn) / t["edges"], 4) if t["edges"] else None,
+                    "curve_hard": t["curve_hard"], "objects_exact": t["objects_exact"], "fp": fp, "fn": fn}
+    return {"split": split, "objects": sum(1 for o in per_obj if "skipped" not in o), "params": asdict(params),
+            "table": table, "per_object": per_obj}
+
+
+def parse_params(pairs):
+    kw = {}
+    for pair in pairs or []:
+        k, _, v = pair.partition("=")
+        kw[k] = int(v) if k == "min_segments" else float(v)
+    p = sr.RuleParams(**kw)
+    p.validate()
+    return p
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("cmd", choices=("observe", "score"))
+    ap.add_argument("meshes")
+    ap.add_argument("--out")
+    ap.add_argument("--split", default="dev", choices=("dev", "holdout", "all"))
+    ap.add_argument("--methods", default="angle30,angle45,angle60,maxauto45,rule")
+    ap.add_argument("--param", action="append")
+    a = ap.parse_args(argv)
+    rows = load(a.meshes)
+    if a.cmd == "observe":
+        res = observe(rows)
+        print(json.dumps({k: v for k, v in res.items() if k != "per_object"}, ensure_ascii=False))
+    else:
+        res = score(rows, a.methods.split(","), parse_params(a.param), a.split)
+        for k, v in res["table"].items():
+            print(f"{k:10s} " + " ".join(f"{x}={y}" for x, y in v.items()))
+    if a.out:
+        out = Path(a.out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        if out.exists():
+            raise SystemExit(f"refusing to overwrite {out}")
+        out.write_text(json.dumps(res, indent=1, ensure_ascii=False), encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
