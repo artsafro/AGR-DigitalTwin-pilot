@@ -236,10 +236,10 @@ def classify_rule(verts, faces, params: RuleParams | None = None):
     patch_n = {k: _unit(v) or (0.0, 0.0, 1.0) for k, v in patch_n.items()}
 
     hard, smooth = set(), set()
-    creases = {}  # (pa, pb) -> edges in the band
+    creases = {}  # (pa, pb) -> non-coplanar edges up to hard_above (chains may pass through smooth ones)
     for e, (f0, f1) in manifold.items():
         a = angle[e]
-        if a <= p.smooth_below_deg + ANGLE_EPS:
+        if a <= p.coplanar_deg:
             smooth.add(e)
         elif a > p.hard_above_deg + ANGLE_EPS:
             hard.add(e)
@@ -314,7 +314,11 @@ def classify_rule(verts, faces, params: RuleParams | None = None):
             curve_creases |= ks
             chains.append(len(ids))
     for key, edges in creases.items():
-        (smooth if key in curve_creases else hard).update(edges)
+        if key in curve_creases:
+            smooth.update(edges)
+            continue
+        for e in edges:
+            (smooth if angle[e] <= p.smooth_below_deg + ANGLE_EPS else hard).add(e)
     info = {"classified": len(manifold), "dropped": dropped, "creases": len(creases),
             "curve_creases": len(curve_creases), "chains": sorted(chains, reverse=True), "params": asdict(p)}
     return hard, info

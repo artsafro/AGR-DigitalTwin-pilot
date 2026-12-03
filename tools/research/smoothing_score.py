@@ -30,6 +30,8 @@ sys.path.insert(0, str(ROOT / "src"))
 from dt_ai.geometry import smoothing_rule as sr  # noqa: E402
 
 CURVE_DEG = 20.0
+CURVE_MAX_DEG = 50.0
+VISIBLE_DEG = 1.0  # hard/smooth on a (near-)coplanar edge does not change shading: not scored, counted
 
 
 def load(path):
@@ -71,10 +73,18 @@ def observe(rows):
     kinds = Counter(kind_of(r["sg"]) for r in rows)
     faces = sum(len(r["faces"]) for r in rows)
     groups = Counter(g for r in rows for g in r["sg"])
+    per = []
+    for r in rows:
+        m = prepare(r)
+        sharp = [e for e, a in m["angle"].items() if a > 80.0]
+        leak = sum(1 for e in sharp if e not in m["truth"])
+        frac = leak / len(sharp) if sharp else 0.0
+        per.append({"name": r["name"], "faces": len(r["faces"]), "kind": kind_of(r["sg"]),
+                    "groups": len(set(r["sg"])), "edges_over_80": len(sharp), "smooth_over_80": leak,
+                    "default_like": kind_of(r["sg"]) != "varied" or frac > 0.2})
     return {"objects": len(rows), "faces": faces, "kinds": dict(kinds),
-            "groups_top": groups.most_common(10), "distinct_groups": len(groups),
-            "per_object": [{"name": r["name"], "faces": len(r["faces"]), "kind": kind_of(r["sg"]),
-                            "groups": len(set(r["sg"]))} for r in rows]}
+            "default_like_objects": sum(p["default_like"] for p in per),
+            "groups_top": groups.most_common(10), "distinct_groups": len(groups), "per_object": per}
 
 
 def prepare(row, weld=1e-5):
@@ -102,22 +112,34 @@ def predict(m, method, params):
     raise ValueError(f"unknown method {method!r}")
 
 
-def score(rows, methods, params, split="dev"):
+def score(rows, methods, params, split="dev", exclude=frozenset()):
     totals = {k: Counter() for k in methods}
     per_obj = []
+    names = {r["name"] for r in rows}
+    unknown = set(exclude) - names
+    if unknown:
+        raise ValueError(f"excluded objects not in the dump: {sorted(unknown)}")
     for row in rows:
+        if row["name"] in exclude:
+            per_obj.append({"name": row["name"], "skipped": "excluded (truth not deliberate)"})
+            continue
         if split != "all" and split_of(row["name"]) != split:
             continue
         m = prepare(row, params.weld)
         if not m["manifold"]:
             per_obj.append({"name": row["name"], "skipped": "no manifold edges"})
             continue
-        curve = {e for e in m["manifold"] if e not in m["truth"] and m["angle"][e] > CURVE_DEG}
-        rec = {"name": row["name"], "edges": len(m["manifold"]), "truth_hard": len(m["truth"]),
-               "curve_edges": len(curve)}
+        visible = {e for e in m["manifold"] if m["angle"][e] > VISIBLE_DEG}
+        if not visible:
+            per_obj.append({"name": row["name"], "skipped": f"no edge sharper than {VISIBLE_DEG} deg"})
+            continue
+        truth = m["truth"] & visible
+        curve = {e for e in visible - truth if CURVE_DEG < m["angle"][e] <= CURVE_MAX_DEG}
+        rec = {"name": row["name"], "edges": len(visible), "truth_hard": len(truth), "curve_edges": len(curve),
+               "coplanar_ignored": len(m["manifold"]) - len(visible)}
         for k in methods:
-            pred = predict(m, k, params)
-            met = sr.edge_metric(pred, m["truth"], m["manifold"])
+            pred = predict(m, k, params) & visible
+            met = sr.edge_metric(pred, truth, visible)
             met["curve_hard"] = len(pred & curve)
             rec[k] = {x: met[x] for x in ("tp", "fp", "fn", "f1", "curve_hard")}
             for x in ("edges", "tp", "fp", "fn", "curve_hard"):
@@ -256,6 +278,7 @@ def main(argv=None):
     ap.add_argument("--split", default="dev", choices=("dev", "holdout", "all"))
     ap.add_argument("--methods", default="angle30,angle45,angle60,maxauto45,rule")
     ap.add_argument("--param", action="append")
+    ap.add_argument("--exclude", help="score: comma-separated objects whose truth is not deliberate")
     a = ap.parse_args(argv)
     if a.cmd == "maxcheck":
         if not a.max_dump:
@@ -279,7 +302,8 @@ def main(argv=None):
         res = observe(rows)
         print(json.dumps({k: v for k, v in res.items() if k != "per_object"}, ensure_ascii=False))
     else:
-        res = score(rows, a.methods.split(","), parse_params(a.param), a.split)
+        res = score(rows, a.methods.split(","), parse_params(a.param), a.split,
+                    exclude=set(a.exclude.split(",")) if a.exclude else set())
         for k, v in res["table"].items():
             print(f"{k:10s} " + " ".join(f"{x}={y}" for x, y in v.items()))
     if a.out:

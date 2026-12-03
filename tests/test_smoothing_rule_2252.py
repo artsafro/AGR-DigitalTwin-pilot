@@ -275,3 +275,25 @@ def test_scorer_rejects_bad_records(tmp_path, bad):
     path.write_text(json.dumps(good) + "\n" + json.dumps(bad), encoding="utf-8")
     with pytest.raises(ValueError):
         mod.load(path)
+
+
+def _polygon_by_turns(turns, side=0.3):
+    """Closed CCW polygon whose exterior turn angles (deg) are `turns` (sum 360) with equal sides."""
+    import math as _m
+
+    pts, x, y, h = [], 0.0, 0.0, 0.0
+    for t in turns:
+        pts.append((x, y))
+        x, y = x + side * _m.cos(_m.radians(h)), y + side * _m.sin(_m.radians(h))
+        h += t
+    return pts
+
+
+def test_round2_chain_passes_through_creases_below_smooth_threshold():
+    """Irregular 9-gon (turns 39.5/40.5/40): every side must be smooth with smooth_below=40, hard_above=50.
+    Round 1 dropped the <=40 creases from the chain, so the 40.5 creases stayed hard (tree grate T20)."""
+    turns = [39.5, 40.5] * 4 + [40.0]
+    verts, faces = extrude_profile(_polygon_by_turns(turns), 0.5, triangulate=True)
+    hard, manifold, normals, _ = hard_of(verts, faces, smooth_below_deg=40.0, hard_above_deg=50.0)
+    sides = {e for e, pr in manifold.items() if 35 < sr.dihedral(normals, pr) < 45}
+    assert len(sides) == 9 and not (hard & sides)
