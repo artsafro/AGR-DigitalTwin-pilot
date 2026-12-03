@@ -650,6 +650,7 @@ def zip_gate(zip_path, atlas: dict | None = None) -> dict:
 def blender_faces(src: str, out: str):  # pragma: no cover - runs inside Blender
     import tempfile
 
+    _require_new_output(out, [src])
     import bpy
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -673,7 +674,7 @@ def blender_faces(src: str, out: str):  # pragma: no cover - runs inside Blender
                 pts = [uv.data[li].uv for li in p.loop_indices]
                 rec["uv"] = [round(sum(q[0] for q in pts) / len(pts), 6), round(sum(q[1] for q in pts) / len(pts), 6)]
             faces.append(rec)
-    Path(out).write_text(json.dumps({"source": src, "faces": faces}, separators=(",", ":")), encoding="utf-8")
+    _write_new_json(out, {"source": src, "faces": faces}, separators=(",", ":"))
     print(f"faces {src}: {len(faces)}")
 
 
@@ -685,6 +686,21 @@ def _same(a, b) -> bool:
         return os.path.samefile(a, b)
     except OSError:
         return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+
+
+def _require_new_output(out, inputs):
+    if os.path.lexists(out) or any(_same(out, p) for p in inputs):
+        raise GateInputError(f"output {out} exists or is an input")
+
+
+def _write_new_json(out, data, **options):
+    text = json.dumps(data, **options)
+    try:
+        # The output may have become a hardlink to an input since preflight.
+        with Path(out).open("x", encoding="utf-8") as stream:
+            stream.write(text)
+    except OSError as exc:
+        raise GateInputError(f"cannot write new output {out}: {exc}") from exc
 
 
 def _read_json(p):
@@ -699,7 +715,13 @@ def main(argv=None) -> int:
     if "--" in argv:
         argv = argv[argv.index("--") + 1:]
     if argv and argv[0] == "faces":
-        blender_faces(argv[1], argv[2])
+        try:
+            if len(argv) != 3:
+                raise GateInputError("usage: faces IN.fbx|IN.zip NEW.json")
+            blender_faces(argv[1], argv[2])
+        except GateInputError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
         return 0
     ap = argparse.ArgumentParser(prog="oks_trail_gates", description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -721,10 +743,8 @@ def main(argv=None) -> int:
     z.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     inputs = [p for p in (getattr(a, k, None) for k in ("faces", "openings", "scheme", "map", "atlas", "package")) if p]
-    if os.path.exists(a.out) or any(_same(a.out, p) for p in inputs):
-        print(f"refused: --out {a.out} exists or is an input", file=sys.stderr)
-        return 2
     try:
+        _require_new_output(a.out, inputs)
         if a.cmd == "closure":
             res = closure_gate(_read_json(a.faces), _read_json(a.openings) if a.openings else None, a.max_depth)
         elif a.cmd == "id-scheme":
@@ -732,10 +752,10 @@ def main(argv=None) -> int:
                                  _read_json(a.atlas) if a.atlas else None)
         else:
             res = zip_gate(a.package, _read_json(a.atlas) if a.atlas else None)
+        _write_new_json(a.out, res, indent=1, ensure_ascii=False)
     except GateInputError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
-    Path(a.out).write_text(json.dumps(res, indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"{res['gate']}: {res['status']}")
     return 0 if res["status"] == "pass" else 1
 
