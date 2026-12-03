@@ -222,6 +222,10 @@ def preflight(args):
     report = Path(args.report).resolve()
     partial = out.with_name(out.stem + ".partial.fbx")
     paths = {"output": out, "report": report, "partial": partial}
+    if args.dump:
+        paths["dump"] = Path(args.dump).resolve()
+        if paths["dump"].exists():
+            return f"dump already exists (refusing to overwrite): {paths['dump']}"
     if args.input:
         paths["input"] = Path(args.input).resolve()
         if not paths["input"].is_file():
@@ -234,7 +238,7 @@ def preflight(args):
         seen[key] = k
     if out.suffix.lower() != ".fbx":
         return f"output must be .fbx: {out}"
-    for k in ("output", "partial"):
+    for k in ("output", "partial", "report"):
         if paths[k].exists():
             return f"{k} already exists (refusing to overwrite): {paths[k]}"
     return None
@@ -250,6 +254,7 @@ def main(argv):
     ap.add_argument("--mode", choices=("rule", "angle"), default="rule")
     ap.add_argument("--angle", type=float, default=30.0)
     ap.add_argument("--param", action="append")
+    ap.add_argument("--dump", help="optional JSONL: world-space verts, polygons and hard edges per object")
     args = ap.parse_args(argv)
     err = preflight(args)
     if err:
@@ -293,6 +298,13 @@ def main(argv):
         r["roundtrip"] = rt.get(r.get("instance_of", r["mesh"]), {"equal": False, "error": "not checked"})
     ok = all(r["roundtrip"]["equal"] and r["shading_mismatch"] == 0 for r in rows)
     os.replace(partial, out)
+    if args.dump:
+        with open(args.dump, "x", encoding="utf-8") as fh:
+            for o in objs:
+                mw = o.matrix_world
+                fh.write(json.dumps({"name": o.name, "verts": [list(mw @ v.co) for v in o.data.vertices],
+                                     "faces": [list(p.vertices) for p in o.data.polygons],
+                                     "hard": sorted(expected[o.data.name][1])}) + "\n")
     report = {"status": "pass" if ok else "fail", "mode": args.mode, "angle": args.angle,
               "params": sr.asdict(params), "blender": bpy.app.version_string, "input": args.input,
               "output": str(out), "objects": rows}

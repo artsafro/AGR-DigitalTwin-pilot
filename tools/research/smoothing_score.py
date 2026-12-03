@@ -189,6 +189,52 @@ def sheet(rows, names, params, out_dir, title):
     return diffs
 
 
+def _norm_midpoints(verts, edges):
+    lo = [min(v[k] for v in verts) for k in range(3)]
+    hi = [max(v[k] for v in verts) for k in range(3)]
+    diag = max(1e-12, sum((hi[k] - lo[k]) ** 2 for k in range(3)) ** 0.5)
+    out = set()
+    for a, b in edges:
+        out.add(tuple(round(((verts[a][k] + verts[b][k]) / 2 - lo[k]) / diag, 4) for k in range(3)))
+    return out
+
+
+def max_readback_check(blender_dump, max_dump):
+    """Hard edges assigned in Blender vs hard edges Max derives from the imported FBX smoothing groups.
+    Coordinates are compared bbox-normalised (Max may convert units/axes); every Blender object must exist."""
+    want = {}
+    with Path(blender_dump).open(encoding="utf-8") as fh:
+        for line in fh:
+            if line.strip():
+                r = json.loads(line)
+                want[r["name"]] = _norm_midpoints(r["verts"], r["hard"])
+    got = {}
+    for row in load_all(max_dump):
+        m = prepare(row)
+        got[row["name"]] = _norm_midpoints(m["verts"], m["truth"])
+    rows = []
+    for name, w in want.items():
+        g = got.get(name)
+        if g is None:
+            rows.append({"name": name, "equal": False, "error": "missing in Max readback"})
+            continue
+        rows.append({"name": name, "equal": g == w, "hard_blender": len(w), "hard_max": len(g),
+                     "lost": len(w - g), "invented": len(g - w)})
+    return rows
+
+
+def load_all(path):
+    """Every record (instances not collapsed) - for readback comparison."""
+    rows = []
+    with Path(path).open(encoding="utf-8") as fh:
+        for line in fh:
+            if line.strip():
+                rows.append(json.loads(line))
+    if not rows:
+        raise ValueError(f"{path}: no meshes")
+    return rows
+
+
 def parse_params(pairs):
     kw = {}
     for pair in pairs or []:
@@ -201,8 +247,9 @@ def parse_params(pairs):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("observe", "score", "sheet"))
+    ap.add_argument("cmd", choices=("observe", "score", "sheet", "maxcheck"))
     ap.add_argument("meshes")
+    ap.add_argument("--max-dump", help="maxcheck: Max readback meshes.jsonl")
     ap.add_argument("--out")
     ap.add_argument("--names", help="sheet: comma-separated object names")
     ap.add_argument("--title", default="Сглаживание МАФ: эталон | автосглаживание 30° | инструмент")
@@ -210,6 +257,15 @@ def main(argv=None):
     ap.add_argument("--methods", default="angle30,angle45,angle60,maxauto45,rule")
     ap.add_argument("--param", action="append")
     a = ap.parse_args(argv)
+    if a.cmd == "maxcheck":
+        if not a.max_dump:
+            raise SystemExit("maxcheck needs --max-dump")
+        res = max_readback_check(a.meshes, a.max_dump)
+        bad = [r for r in res if not r["equal"]]
+        print(json.dumps({"objects": len(res), "equal": len(res) - len(bad), "bad": bad[:10]}, ensure_ascii=False))
+        if a.out:
+            Path(a.out).write_text(json.dumps(res, indent=1, ensure_ascii=False), encoding="utf-8")
+        return 1 if bad else 0
     rows = load(a.meshes)
     if a.cmd == "sheet":
         if not a.out or not a.names:
