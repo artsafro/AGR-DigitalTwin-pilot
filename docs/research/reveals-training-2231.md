@@ -1,7 +1,7 @@
 # Reveals & openings training cycle, phase B: DEV/HOLDOUT training loop (#2231)
 
 Refs artsafro/AGR-DigitalTwin-pilot#2231. Phase A (#2230, PR #2234 + #2246): dataset `C:/x/train-reveals/`, metric
-`docs/research/reveals-training-2230/reveals_metric.py` @ `4a3351c8` (frozen, unchanged here), split
+the phase-A reveals metric @ `4a3351c8` (frozen, unchanged here), split
 `C:/x/train-reveals/SPLIT.json` (DEV 4: 63A, G22 k2, PSU275, AC09; HOLDOUT 3: 63C, Vyatskaya, ELV - not 6/4 as the
 issue text assumed). Baseline = DEV median of 3 fresh-context runs per building (phase A report).
 
