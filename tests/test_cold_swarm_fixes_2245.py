@@ -2,7 +2,7 @@
 
 Pattern: n/a | new-case: regression tests of the cold-swarm (#2241) proxy replay and the stage-3 outer-contour core.
 
-Fixtures are the real cold-swarm inputs (#2232 runs, `C:/x/cold-swarm/<obj>/`): the 71 logged builder questions
+Fixtures are the real cold-swarm inputs (#2232 runs, workstation `cold-swarm/<obj>/` inputs): the 71 logged builder questions
 and the 5 served proxy packs; Butovskaya's measured band contours (body only: 15 wall pieces in band 0, and with
 the facade panels) and an Olimp section cut from its Revit FBX (tools/methods/body/source_sections_blender.py).
 """
