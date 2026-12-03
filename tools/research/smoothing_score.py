@@ -137,6 +137,58 @@ def score(rows, methods, params, split="dev"):
             "table": table, "per_object": per_obj}
 
 
+def sheet(rows, names, params, out_dir, title):
+    """Render truth | angle30 | rule for the named objects (one Blender process) and compose a PNG sheet with
+    Russian captions; returns per-object pixel differences vs the truth render."""
+    from PIL import Image, ImageChops, ImageDraw, ImageFont
+
+    from dt_ai.core.blender_runner import run_blender
+
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=False)
+    by_name = {r["name"]: r for r in rows}
+    missing = [n for n in names if n not in by_name]
+    if missing:
+        raise ValueError(f"objects not in the dump: {missing}")
+    labels = {"truth": "эталон (группы Max)", "angle30": "автосглаживание 30°", "rule": "инструмент (правило)"}
+    spec = []
+    for n in names:
+        m = prepare(by_name[n], params.weld)
+        sets = {"truth": sorted(m["truth"]), "angle30": sorted(predict(m, "angle30", params)),
+                "rule": sorted(predict(m, "rule", params))}
+        spec.append({"name": n, "verts": m["verts"], "faces": m["faces"], "sets": sets})
+    spec_path = out_dir / "render_spec.json"
+    spec_path.write_text(json.dumps(spec), encoding="utf-8")
+    renders = out_dir / "renders"
+    pngs = [renders / f"{i:03d}_{k}.png" for i in range(len(spec)) for k in labels]
+    run_blender(ROOT / "tools" / "blender" / "smoothing_render.py", [spec_path, renders], outputs=pngs,
+                timeout=1800, log_path=out_dir / "render.log")
+    font = ImageFont.truetype("C:/Windows/Fonts/arial.ttf", 15)
+    cell, head = 320, 40
+    img = Image.new("RGB", (cell * 3, head + len(spec) * (cell + 22)), "white")
+    draw = ImageDraw.Draw(img)
+    draw.text((8, 4), title, fill="black", font=font)
+    for j, k in enumerate(labels):
+        draw.text((j * cell + 8, 22), labels[k], fill="black", font=font)
+    diffs = []
+    for i, item in enumerate(spec):
+        y = head + i * (cell + 22)
+        base = Image.open(renders / f"{i:03d}_truth.png").convert("L")
+        row = {"name": item["name"]}
+        for j, k in enumerate(labels):
+            im = Image.open(renders / f"{i:03d}_{k}.png").convert("RGB")
+            img.paste(im, (j * cell, y + 22))
+            hist = ImageChops.difference(base, im.convert("L")).histogram()
+            changed = sum(hist[9:]) / max(1, sum(hist))
+            row[k] = round(changed, 4)
+            hard = len(item["sets"][k])
+            draw.text((j * cell + 8, y + 3), f"{item['name'][:28]}  жёстких рёбер {hard}  Δ {changed:.1%}",
+                      fill="black", font=font)
+        diffs.append(row)
+    img.save(out_dir / "sheet.png")
+    return diffs
+
+
 def parse_params(pairs):
     kw = {}
     for pair in pairs or []:
@@ -149,14 +201,24 @@ def parse_params(pairs):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("observe", "score"))
+    ap.add_argument("cmd", choices=("observe", "score", "sheet"))
     ap.add_argument("meshes")
     ap.add_argument("--out")
+    ap.add_argument("--names", help="sheet: comma-separated object names")
+    ap.add_argument("--title", default="Сглаживание МАФ: эталон | автосглаживание 30° | инструмент")
     ap.add_argument("--split", default="dev", choices=("dev", "holdout", "all"))
     ap.add_argument("--methods", default="angle30,angle45,angle60,maxauto45,rule")
     ap.add_argument("--param", action="append")
     a = ap.parse_args(argv)
     rows = load(a.meshes)
+    if a.cmd == "sheet":
+        if not a.out or not a.names:
+            raise SystemExit("sheet needs --out DIR and --names")
+        diffs = sheet(rows, a.names.split(","), parse_params(a.param), a.out, a.title)
+        (Path(a.out) / "pixel_diff.json").write_text(json.dumps(diffs, indent=1, ensure_ascii=False), encoding="utf-8")
+        for d in diffs:
+            print(d)
+        return 0
     if a.cmd == "observe":
         res = observe(rows)
         print(json.dumps({k: v for k, v in res.items() if k != "per_object"}, ensure_ascii=False))
