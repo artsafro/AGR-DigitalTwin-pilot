@@ -91,6 +91,22 @@ def test_reject_invalid_map(prepare, rgb, tmp_path, kind):
     assert src.read_bytes() == raw
 
 
+@pytest.mark.parametrize('replacement_colors', [None, 16])
+def test_reject_animated_png_without_dropping_frames(prepare, tmp_path, replacement_colors):
+    source, out = tmp_path / 'animated.png', tmp_path / 'map.png'
+    first = Image.new('RGB', (2048, 2048), (5, 7, 11))
+    second = Image.new('RGB', (2048, 2048), (13, 17, 19))
+    first.save(source, save_all=True, append_images=[second], duration=100)
+    with Image.open(source) as animation:
+        assert animation.n_frames == 2
+        animation.seek(1)
+        assert animation.getpixel((0, 0)) == (13, 17, 19)
+    before = source.read_bytes()
+    with pytest.raises(ValueError, match='animated PNG'):
+        prepare(source, out, replacement_colors=replacement_colors)
+    assert not out.exists() and source.read_bytes() == before
+
+
 @pytest.mark.parametrize('race', ['destination', 'source'])
 def test_prepare_detects_race(prepare, rgb, tmp_path, monkeypatch, race):
     out = tmp_path / 'new.png'
