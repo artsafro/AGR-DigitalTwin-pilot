@@ -1,0 +1,136 @@
+{
+ "schema": "user-proxy-pack/1",
+ "task": "cold-swarm-butovskaya",
+ "answers": [
+  {
+   "answer": "Object code for the package name: 0711_BolshayaButovskaya_Vl_9.",
+   "id": "butovskaya-code",
+   "match": [
+    [
+     "address",
+     "code"
+    ],
+    [
+     "district",
+     "code"
+    ],
+    [
+     "package",
+     "name"
+    ],
+    [
+     "object",
+     "code"
+    ]
+   ],
+   "source": "delivered NPM package of butovskaya",
+   "source_kind": "delivery_key",
+   "stop_class": "missing_source_data"
+  },
+  {
+   "answer": "The delivered NPM package contains these models: 0711_BolshayaButovskaya_Vl_9_01.fbx, 0711_BolshayaButovskaya_Vl_9_Ground.fbx.",
+   "id": "butovskaya-scope",
+   "match": [
+    [
+     "ground",
+     "scope"
+    ],
+    [
+     "ground",
+     "package"
+    ],
+    [
+     "ground",
+     "deliver*"
+    ],
+    [
+     "package",
+     "contain*"
+    ],
+    [
+     "scope",
+     "deliver*"
+    ]
+   ],
+   "source": "delivered NPM package of butovskaya",
+   "source_kind": "delivery_key",
+   "stop_class": "customer_decision"
+  },
+  {
+   "answer": "The delivered building model uses 2 materials: M_BolshayaButovskaya_Vl_9_001_Main_1, M_Glass_01.",
+   "id": "butovskaya-materials",
+   "match": [
+    [
+     "finish*",
+     "zoning"
+    ],
+    [
+     "material*",
+     "id*"
+    ],
+    [
+     "finish*",
+     "material*"
+    ],
+    [
+     "how",
+     "many",
+     "material*"
+    ]
+   ],
+   "source": "delivered NPM package of butovskaya",
+   "source_kind": "delivery_key",
+   "stop_class": "customer_decision"
+  },
+  {
+   "answer": "The delivered building model has 42321 triangles in 2 mesh objects.",
+   "id": "butovskaya-budget",
+   "match": [
+    [
+     "triangle*",
+     "budget"
+    ],
+    [
+     "poly*",
+     "budget"
+    ],
+    [
+     "triangle*",
+     "count"
+    ],
+    [
+     "tris",
+     "budget"
+    ]
+   ],
+   "source": "delivered NPM package of butovskaya",
+   "source_kind": "delivery_key",
+   "stop_class": "customer_decision"
+  },
+  {
+   "answer": "Delivered building overall size: 136.1 x 108.3 x 24.9 m (X x Y x Z).",
+   "id": "butovskaya-size",
+   "match": [
+    [
+     "overall",
+     "size"
+    ],
+    [
+     "building",
+     "dimension*"
+    ],
+    [
+     "building",
+     "height"
+    ],
+    [
+     "unit*",
+     "scale"
+    ]
+   ],
+   "source": "delivered NPM package of butovskaya",
+   "source_kind": "delivery_key",
+   "stop_class": "missing_source_data"
+  }
+ ]
+}

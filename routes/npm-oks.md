@@ -80,6 +80,20 @@ table is not recognised. Finish and budget questions go together at Gate 1 (PR #
 | `S6-scope` | 6 | `STOP-NN-scope.md` | Ground / UCX / GeoJSON outside the package |
 | `S7-acceptance` | 7 | `STOP-NN-acceptance.md` | Artem's visual verdict per stage |
 
+### Unanswered STOP: build the whole building (#2245)
+
+An unanswered (UNRESOLVED / PROVISIONAL) STOP means: record the question, then BUILD THE WHOLE BUILDING on your
+own recommendation and mark it provisional. Omission is not a recommendation: never skip, sketch or stop at a
+diagnostic band, never deliver part of the envelope. "Do not invent openings" covers openings absent from the
+source; every opening, window, door and curtain wall the source shows is built (geometry or inset per D336).
+Time budget: do not finish before the whole envelope (every facade and the roof), all source openings and the
+finishes exist; a run that ends earlier is a failed run, not a done one (cold swarm #2241: 5/5 builders gave up
+in 21-39 min with 8-2 773 tris against 47-135k in the keys). Stage 3 needs one closed outer ring per level band:
+`uv run python tools/methods/body/outer_contour.py contours CONTOURS.json NEW.json` (or `sections SECTIONS.json
+NEW.json --levels ...` from `blender -b --factory-startup --python tools/methods/body/source_sections_blender.py
+-- SRC NEW.json Z...`, Blender 4.4) closes multi-wing and curved plans; include the facade panels / glazing in
+the sectioned geometry, a band of loose walls is refused, never closed to its largest fragment.
+
 ### Branches by task [D292]
 
 The [route map](../docs/architecture/npm-oks-route.svg) draws these as branches inside a stage
