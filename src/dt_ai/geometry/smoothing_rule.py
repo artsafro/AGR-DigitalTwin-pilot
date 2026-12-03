@@ -1,0 +1,376 @@
+"""new-case: smoothing-group rule for MAF/NPM meshes - which edges are hard, which faces share a group (#2252).
+
+Pure Python (no bpy, no pymxs) so the same rule runs in Blender (tools/blender/assign_smoothing.py), in the
+Max readback and in the tests.
+
+Rule ("crease chains"), on the welded mesh:
+  * dihedral <= smooth_below_deg            -> smooth (near-coplanar, dense curves);
+  * dihedral >  hard_above_deg              -> hard (box corners, caps);
+  * in between the edge belongs to a crease (the boundary between two near-planar patches). A patch with two
+    creases of similar angle, parallel axes and the same rotation sense is a curve *segment* of width w (the
+    distance between its two crease lines). Segments that share a crease and have similar widths
+    (ratio <= width_ratio) form a chain; a chain of >= min_segments segments is a sampled curve (arch,
+    cylinder, rounded edge) and all its creases are smooth. Everything else in the band is a deliberate crease
+    (single chamfer, a seat meeting a back) and stays hard.
+
+Angle mode (baseline, Blender "smooth by angle" / Max auto smooth): hard iff dihedral > angle.
+Only manifold edges (exactly two faces) are classified; boundary, non-manifold and degenerate-face edges are
+returned in a drop list with the reason, never silently counted.
+"""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+import math
+
+Edge = tuple[int, int]
+ANGLE_EPS = 1e-6  # degrees; float noise of a computed dihedral never crosses a threshold it sits on
+
+
+@dataclass(frozen=True)
+class RuleParams:
+    smooth_below_deg: float = 20.0
+    hard_above_deg: float = 50.0
+    coplanar_deg: float = 1.0
+    angle_tol_deg: float = 8.0
+    axis_tol_deg: float = 25.0
+    width_ratio: float = 2.0
+    min_segments: int = 2
+    weld: float = 1e-5
+
+    def validate(self) -> None:
+        for key, value in asdict(self).items():
+            if not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value):
+                raise ValueError(f"RuleParams.{key} must be a finite number, got {value!r}")
+        if not 0 < self.coplanar_deg <= self.smooth_below_deg <= self.hard_above_deg < 180:
+            raise ValueError("need 0 < coplanar_deg <= smooth_below_deg <= hard_above_deg < 180")
+        if self.angle_tol_deg <= 0 or self.axis_tol_deg <= 0 or self.width_ratio < 1 or self.weld < 0:
+            raise ValueError("angle_tol_deg, axis_tol_deg > 0, width_ratio >= 1, weld >= 0 required")
+        if int(self.min_segments) != self.min_segments or self.min_segments < 1:
+            raise ValueError("min_segments must be an integer >= 1")
+
+
+# ---------------------------------------------------------------- vector helpers
+def _sub(a, b):
+    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+
+def _add(a, b):
+    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
+
+
+def _mul(a, s):
+    return (a[0] * s, a[1] * s, a[2] * s)
+
+
+def _dot(a, b):
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+def _cross(a, b):
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def _len(a):
+    return math.sqrt(_dot(a, a))
+
+
+def _unit(a):
+    n = _len(a)
+    return (a[0] / n, a[1] / n, a[2] / n) if n > 0 else None
+
+
+def _angle(a, b):
+    return math.degrees(math.acos(max(-1.0, min(1.0, _dot(a, b)))))
+
+
+class _UF:
+    def __init__(self, n):
+        self.p = list(range(n))
+
+    def find(self, x):
+        while self.p[x] != x:
+            self.p[x] = self.p[self.p[x]]
+            x = self.p[x]
+        return x
+
+    def union(self, a, b):
+        a, b = self.find(a), self.find(b)
+        if a != b:
+            self.p[b] = a
+
+
+# ---------------------------------------------------------------- mesh topology
+def validate_mesh(verts, faces) -> None:
+    if not faces:
+        raise ValueError("mesh has no faces")
+    for i, v in enumerate(verts):
+        if len(v) != 3 or not all(isinstance(c, (int, float)) and math.isfinite(c) for c in v):
+            raise ValueError(f"vertex {i} is not a finite 3D point: {v!r}")
+    n = len(verts)
+    for i, f in enumerate(faces):
+        if len(f) < 3:
+            raise ValueError(f"face {i} has fewer than 3 vertices")
+        for k in f:
+            if not isinstance(k, int) or not 0 <= k < n:
+                raise ValueError(f"face {i} references missing vertex {k!r}")
+
+
+def weld(verts, faces, tol: float = 1e-5):
+    """Merge vertices closer than tol (grid hashing); returns (verts, faces, old->new index map)."""
+    validate_mesh(verts, faces)
+    if tol <= 0:
+        remap = list(range(len(verts)))
+        return [tuple(map(float, v)) for v in verts], [tuple(f) for f in faces], remap
+    cell = {}
+    out, remap = [], []
+    for v in verts:
+        key = tuple(int(math.floor(c / tol)) for c in v)
+        hit = None
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for dz in (-1, 0, 1):
+                    for j in cell.get((key[0] + dx, key[1] + dy, key[2] + dz), ()):
+                        if _len(_sub(out[j], v)) <= tol:
+                            hit = j
+                            break
+                    if hit is not None:
+                        break
+                if hit is not None:
+                    break
+            if hit is not None:
+                break
+        if hit is None:
+            hit = len(out)
+            out.append(tuple(map(float, v)))
+            cell.setdefault(key, []).append(hit)
+        remap.append(hit)
+    new_faces = []
+    for f in faces:
+        g = []
+        for k in f:
+            r = remap[k]
+            if not g or g[-1] != r:
+                g.append(r)
+        if len(g) > 1 and g[0] == g[-1]:
+            g.pop()
+        new_faces.append(tuple(g))
+    return out, new_faces, remap
+
+
+def edge_key(a: int, b: int) -> Edge:
+    return (a, b) if a < b else (b, a)
+
+
+def face_edges(face):
+    return [edge_key(face[i], face[(i + 1) % len(face)]) for i in range(len(face))]
+
+
+def face_normal(verts, face):
+    """Newell normal (unit) and area; (None, 0.0) for degenerate faces."""
+    nx = ny = nz = 0.0
+    for i in range(len(face)):
+        a, b = verts[face[i]], verts[face[(i + 1) % len(face)]]
+        nx += (a[1] - b[1]) * (a[2] + b[2])
+        ny += (a[2] - b[2]) * (a[0] + b[0])
+        nz += (a[0] - b[0]) * (a[1] + b[1])
+    area = 0.5 * math.sqrt(nx * nx + ny * ny + nz * nz)
+    return (_unit((nx, ny, nz)) if area > 1e-14 else None), area
+
+
+def topology(verts, faces):
+    """Manifold edges -> (f0, f1) and the drop list {edge: reason}."""
+    ef = {}
+    for fi, f in enumerate(faces):
+        for e in face_edges(f):
+            if e[0] != e[1]:
+                ef.setdefault(e, []).append(fi)
+    normals = [face_normal(verts, f)[0] if len(f) >= 3 else None for f in faces]
+    manifold, dropped = {}, {}
+    for e, fs in ef.items():
+        if len(fs) == 1:
+            dropped[e] = "boundary"
+        elif len(fs) > 2:
+            dropped[e] = "non-manifold"
+        elif normals[fs[0]] is None or normals[fs[1]] is None:
+            dropped[e] = "degenerate-face"
+        else:
+            manifold[e] = (fs[0], fs[1])
+    return manifold, dropped, normals
+
+
+def dihedral(normals, pair) -> float:
+    return _angle(normals[pair[0]], normals[pair[1]])
+
+
+# ---------------------------------------------------------------- classifiers
+def classify_angle(verts, faces, angle_deg: float):
+    """Baseline: hard iff dihedral > angle_deg (exactly at the threshold stays smooth, like Blender)."""
+    if not isinstance(angle_deg, (int, float)) or not math.isfinite(angle_deg) or not 0 < angle_deg < 180:
+        raise ValueError(f"angle_deg must be finite in (0, 180), got {angle_deg!r}")
+    validate_mesh(verts, faces)
+    manifold, dropped, normals = topology(verts, faces)
+    hard = {e for e, pr in manifold.items() if dihedral(normals, pr) > angle_deg + ANGLE_EPS}
+    return hard, {"classified": len(manifold), "dropped": dropped}
+
+
+def classify_rule(verts, faces, params: RuleParams | None = None):
+    """Crease-chain rule (see module docstring); returns (hard edge set, info)."""
+    p = params or RuleParams()
+    p.validate()
+    validate_mesh(verts, faces)
+    manifold, dropped, normals = topology(verts, faces)
+    angle = {e: dihedral(normals, pr) for e, pr in manifold.items()}
+
+    # near-planar patches
+    uf = _UF(len(faces))
+    for e, pr in manifold.items():
+        if angle[e] <= p.coplanar_deg:
+            uf.union(*pr)
+    patch_n = {}
+    for fi, f in enumerate(faces):
+        n, area = face_normal(verts, f)
+        if n is None:
+            continue
+        r = uf.find(fi)
+        patch_n[r] = _add(patch_n.get(r, (0.0, 0.0, 0.0)), _mul(n, area))
+    patch_n = {k: _unit(v) or (0.0, 0.0, 1.0) for k, v in patch_n.items()}
+
+    hard, smooth = set(), set()
+    creases = {}  # (pa, pb) -> edges in the band
+    for e, (f0, f1) in manifold.items():
+        a = angle[e]
+        if a <= p.smooth_below_deg + ANGLE_EPS:
+            smooth.add(e)
+        elif a > p.hard_above_deg + ANGLE_EPS:
+            hard.add(e)
+        else:
+            pa, pb = uf.find(f0), uf.find(f1)
+            creases.setdefault(edge_key(pa, pb), []).append(e)
+
+    # crease geometry: mean angle, a point on the crease line, direction
+    cinfo = {}
+    for key, edges in creases.items():
+        ref, direc, mid = None, (0.0, 0.0, 0.0), (0.0, 0.0, 0.0)
+        for e in edges:
+            d = _sub(verts[e[1]], verts[e[0]])
+            if ref is None:
+                ref = d
+            direc = _add(direc, d if _dot(d, ref) >= 0 else _mul(d, -1))
+            mid = _add(mid, _mul(_add(verts[e[0]], verts[e[1]]), 0.5))
+        cinfo[key] = {"angle": sum(angle[e] for e in edges) / len(edges),
+                      "mid": _mul(mid, 1.0 / len(edges)), "dir": _unit(direc)}
+
+    by_patch = {}
+    for key in creases:
+        by_patch.setdefault(key[0], []).append(key)
+        by_patch.setdefault(key[1], []).append(key)
+
+    cos_axis = math.cos(math.radians(p.axis_tol_deg))
+    nodes = []  # (patch, crease1, crease2, width, angle)
+    for patch, ks in by_patch.items():
+        n_p = patch_n[patch]
+        for i in range(len(ks)):
+            for j in range(i + 1, len(ks)):
+                c1, c2 = ks[i], ks[j]
+                a = c1[0] if c1[1] == patch else c1[1]
+                b = c2[0] if c2[1] == patch else c2[1]
+                if a == b:
+                    continue
+                if abs(cinfo[c1]["angle"] - cinfo[c2]["angle"]) > p.angle_tol_deg:
+                    continue
+                ax1, ax2 = _unit(_cross(patch_n[a], n_p)), _unit(_cross(n_p, patch_n[b]))
+                if ax1 is None or ax2 is None or _dot(ax1, ax2) < cos_axis:
+                    continue
+                d = _sub(cinfo[c2]["mid"], cinfo[c1]["mid"])
+                w = _len(_sub(d, _mul(ax1, _dot(d, ax1))))
+                if w <= 1e-9:
+                    continue
+                nodes.append((patch, c1, c2, w, 0.5 * (cinfo[c1]["angle"] + cinfo[c2]["angle"])))
+
+    nuf = _UF(len(nodes))
+    by_crease = {}
+    for i, nd in enumerate(nodes):
+        by_crease.setdefault(nd[1], []).append(i)
+        by_crease.setdefault(nd[2], []).append(i)
+    for ids in by_crease.values():
+        for x in range(len(ids)):
+            for y in range(x + 1, len(ids)):
+                n1, n2 = nodes[ids[x]], nodes[ids[y]]
+                if n1[0] == n2[0]:
+                    continue
+                if max(n1[3], n2[3]) / min(n1[3], n2[3]) > p.width_ratio:
+                    continue
+                if abs(n1[4] - n2[4]) > p.angle_tol_deg:
+                    continue
+                nuf.union(ids[x], ids[y])
+    comp = {}
+    for i in range(len(nodes)):
+        comp.setdefault(nuf.find(i), []).append(i)
+    curve_creases = set()
+    chains = []
+    for ids in comp.values():
+        if len(ids) >= p.min_segments:
+            ks = {nodes[i][1] for i in ids} | {nodes[i][2] for i in ids}
+            curve_creases |= ks
+            chains.append(len(ids))
+    for key, edges in creases.items():
+        (smooth if key in curve_creases else hard).update(edges)
+    info = {"classified": len(manifold), "dropped": dropped, "creases": len(creases),
+            "curve_creases": len(curve_creases), "chains": sorted(chains, reverse=True), "params": asdict(p)}
+    return hard, info
+
+
+# ---------------------------------------------------------------- smoothing groups
+def smoothing_groups(faces, hard_edges, manifold):
+    """Max/FBX smoothing-group bitmasks: faces joined by smooth edges share one bit; neighbours across a hard
+    edge never share a bit. Returns (groups, unrepresentable hard edges inside one smooth region)."""
+    uf = _UF(len(faces))
+    for e, (f0, f1) in manifold.items():
+        if e not in hard_edges:
+            uf.union(f0, f1)
+    adj = {}
+    unrep = []
+    for e in hard_edges:
+        if e not in manifold:
+            continue
+        f0, f1 = manifold[e]
+        r0, r1 = uf.find(f0), uf.find(f1)
+        if r0 == r1:
+            unrep.append(e)
+            continue
+        adj.setdefault(r0, set()).add(r1)
+        adj.setdefault(r1, set()).add(r0)
+    roots = sorted({uf.find(i) for i in range(len(faces))}, key=lambda r: -len(adj.get(r, ())))
+    colour = {}
+    for r in roots:
+        used = {colour[o] for o in adj.get(r, ()) if o in colour}
+        c = next((k for k in range(32) if k not in used), None)
+        if c is None:
+            raise ValueError("more than 32 smoothing groups needed around one region")
+        colour[r] = c
+    return [1 << colour[uf.find(i)] for i in range(len(faces))], sorted(unrep)
+
+
+def hard_edges_from_groups(groups, manifold):
+    """Edges whose two faces share no smoothing bit (a face with group 0 is flat: all its edges hard)."""
+    if any(not isinstance(g, int) or g < 0 for g in groups):
+        raise ValueError("smoothing groups must be non-negative integers")
+    return {e for e, (f0, f1) in manifold.items() if (groups[f0] & groups[f1]) == 0}
+
+
+# ---------------------------------------------------------------- metric
+def edge_metric(pred_hard, truth_hard, universe):
+    """Hard-edge precision/recall/F1 and per-edge agreement over the classified edge universe."""
+    universe = set(universe)
+    if not universe:
+        raise ValueError("empty edge universe: nothing to score")
+    stray = (set(pred_hard) | set(truth_hard)) - universe
+    if stray:
+        raise ValueError(f"{len(stray)} hard edges outside the scored universe, e.g. {sorted(stray)[:3]}")
+    pred, truth = set(pred_hard), set(truth_hard)
+    tp, fp, fn = len(pred & truth), len(pred - truth), len(truth - pred)
+    precision = tp / (tp + fp) if tp + fp else 1.0
+    recall = tp / (tp + fn) if tp + fn else 1.0
+    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    return {"edges": len(universe), "tp": tp, "fp": fp, "fn": fn, "precision": precision, "recall": recall,
+            "f1": f1, "agreement": 1 - (fp + fn) / len(universe)}

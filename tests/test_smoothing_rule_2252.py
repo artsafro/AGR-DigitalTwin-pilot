@@ -2,79 +2,29 @@
 from __future__ import annotations
 
 import json
-import math
 from pathlib import Path
 
 import pytest
 
+from dt_ai.geometry import smoothing_fixtures as fx
 from dt_ai.geometry import smoothing_rule as sr
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-# ---------------------------------------------------------------- fixtures (quad meshes, optional triangulation)
-def _strip(verts, faces, ring_a, ring_b):
-    """Quads between two closed or open rings of equal length."""
-    for i in range(len(ring_a) - 1):
-        faces.append((ring_a[i], ring_a[i + 1], ring_b[i + 1], ring_b[i]))
+def arch(segments=5, triangulate=False):
+    return fx.arch(segments, tri=triangulate)
+
+
+def cylinder(segments=8, radius=0.05, triangulate=False):
+    return fx.cylinder(segments, radius, tri=triangulate)
 
 
 def extrude_profile(profile, depth=1.0, triangulate=False):
-    """Closed CCW 2D profile (x, z) extruded along +y, with n-gon caps."""
-    verts = [(x, 0.0, z) for x, z in profile] + [(x, depth, z) for x, z in profile]
-    n = len(profile)
-    faces = [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
-    faces.append(tuple(reversed(range(n))))
-    faces.append(tuple(range(n, 2 * n)))
-    return (verts, _tri(faces)) if triangulate else (verts, faces)
+    return fx.extrude_profile(profile, depth, tri=triangulate)
 
 
-def _tri(faces):
-    out = []
-    for f in faces:
-        out.extend((f[0], f[k], f[k + 1]) for k in range(1, len(f) - 1))
-    return out
-
-
-def arch(segments=5, radius=1.0, thick=0.1, depth=0.1, triangulate=False):
-    """Rectangular-section arch over 180 deg with straight tangent legs; returns mesh + curve edge keys."""
-    centre = [((1.0, 0.0), (1.0, 0.0)), ((1.0, 1.0), (1.0, 0.0))]
-    for k in range(1, segments):
-        t = math.pi * k / segments
-        centre.append(((radius * math.cos(t), 1.0 + radius * math.sin(t)), (math.cos(t), math.sin(t))))
-    centre += [((-1.0, 1.0), (-1.0, 0.0)), ((-1.0, 0.0), (-1.0, 0.0))]
-    verts, rings = [], {}
-    for name, off, y in (("o0", thick / 2, 0.0), ("i0", -thick / 2, 0.0), ("o1", thick / 2, depth),
-                         ("i1", -thick / 2, depth)):
-        rings[name] = []
-        for (x, z), (nx, nz) in centre:
-            rings[name].append(len(verts))
-            verts.append((x + nx * off, y, z + nz * off))
-    faces = []
-    _strip(verts, faces, rings["o1"], rings["o0"])   # outer
-    _strip(verts, faces, rings["i0"], rings["i1"])   # inner
-    _strip(verts, faces, rings["o0"], rings["i0"])   # front
-    _strip(verts, faces, rings["i1"], rings["o1"])   # back
-    for end in (0, -1):
-        q = (rings["o0"][end], rings["i0"][end], rings["i1"][end], rings["o1"][end])
-        faces.append(q if end == 0 else tuple(reversed(q)))
-    curve = set()
-    for name in ("o0", "o1", "i0", "i1"):
-        r = rings[name]
-        curve |= {sr.edge_key(r[i], r[i + 1]) for i in range(len(r) - 1)}  # along the arch
-    curve_inside = set()
-    for a, b in (("o0", "o1"), ("i0", "i1")):
-        curve_inside |= {sr.edge_key(rings[a][i], rings[b][i]) for i in range(1, len(rings[a]) - 1)}
-    return verts, (_tri(faces) if triangulate else faces), curve_inside
-
-
-def cylinder(segments=8, radius=0.05, height=1.0, triangulate=False):
-    prof = [(radius * math.cos(2 * math.pi * k / segments), radius * math.sin(2 * math.pi * k / segments))
-            for k in range(segments)]
-    return extrude_profile(prof, height, triangulate)
-
-
-CHAMFER_BOX = [(0.0, 0.0), (1.0, 0.0), (1.0, 0.8), (0.8, 1.0), (0.0, 1.0)]
+CHAMFER_BOX = fx.CHAMFER_BOX
 
 
 def hard_of(verts, faces, mode: str | float = "rule", **kw):
@@ -210,7 +160,7 @@ def test_exactly_at_threshold():
     hard45, manifold, normals, _ = hard_of(verts, faces, mode=45.0)
     side = {e for e, pr in manifold.items() if abs(sr.dihedral(normals, pr) - 45.0) < 1e-6}
     assert side and not (hard45 & side)  # == threshold stays smooth (Blender semantics)
-    hard_band, *_ = hard_of(verts, faces, hard_above_deg=45.0 - 1e-9, smooth_below_deg=20.0)
+    hard_band, *_ = hard_of(verts, faces, hard_above_deg=44.999, smooth_below_deg=20.0)
     assert side <= hard_band  # just above hard_above -> hard
 
 
@@ -246,3 +196,30 @@ def test_blender_tool_fbx_roundtrip(tmp_path):
     assert objs["fx_chamfer_box"]["hard"] == 15
     for o in data["objects"]:
         assert o["roundtrip"]["equal"], o["name"]
+
+
+@pytest.mark.blender
+def test_blender_cli_fail_closed(tmp_path):
+    """Existing output, output == input, unknown parameter: nonzero exit and nothing written."""
+    import subprocess
+
+    from dt_ai.core.blender_runner import blender_command
+
+    script = ROOT / "tools" / "blender" / "assign_smoothing.py"
+    existing = tmp_path / "in.fbx"
+    existing.write_bytes(b"not an fbx")
+    cases = [
+        (["--fixtures", "--output", existing, "--report", tmp_path / "r1.json"], 2),
+        (["--input", existing, "--output", existing, "--report", tmp_path / "r2.json"], 2),
+        (["--fixtures", "--output", tmp_path / "o.fbx", "--report", tmp_path / "o.fbx"], 2),
+        (["--input", tmp_path / "missing.fbx", "--output", tmp_path / "o3.fbx", "--report", tmp_path / "r3.json"], 2),
+    ]
+    for args, code in cases:
+        proc = subprocess.run(blender_command(script, args), capture_output=True, text=True, timeout=300)
+        assert proc.returncode == code, (args, proc.returncode, proc.stderr[-500:])
+    assert existing.read_bytes() == b"not an fbx"
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["in.fbx"]
+    proc = subprocess.run(blender_command(script, ["--fixtures", "--output", tmp_path / "o4.fbx", "--report",
+                                                   tmp_path / "r4.json", "--param", "bogus=1"]),
+                          capture_output=True, text=True, timeout=300)
+    assert proc.returncode != 0 and not (tmp_path / "o4.fbx").exists() and not (tmp_path / "r4.json").exists()
