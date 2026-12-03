@@ -2,8 +2,10 @@
 from io import BytesIO
 from pathlib import Path
 from runpy import run_path
+import struct
 import subprocess
 import sys
+import zlib
 
 import pytest
 from PIL import Image
@@ -105,6 +107,38 @@ def test_reject_animated_png_without_dropping_frames(prepare, tmp_path, replacem
     with pytest.raises(ValueError, match='animated PNG'):
         prepare(source, out, replacement_colors=replacement_colors)
     assert not out.exists() and source.read_bytes() == before
+
+
+@pytest.mark.parametrize('depth', [8, 16])
+@pytest.mark.parametrize('options', [(), ('--replacement-colors', '16')], ids=['exact', 'replacement'])
+def test_png_sample_depth_in_both_cli_modes(tmp_path, depth, options):
+    def chunk(kind, data):
+        return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
+
+    size = 2048
+    low_bits = (0, 1, 2, 3, 0x7f)
+    fmt = '>3B' if depth == 8 else '>3H'
+    pixels = [(0x80, 0x50, 0x20)] * len(low_bits) if depth == 8 else [
+        (0x8000 + low, 0x5000, 0x2000) for low in low_bits
+    ]
+    ihdr = struct.pack('>IIBBBBB', size, size, depth, 2, 0, 0, 0)
+    rows = [b'\x00' + struct.pack(fmt, *pixel) * size for pixel in pixels]
+    scanlines = b''.join(rows[i % len(rows)] for i in range(size))
+    raw = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', ihdr) + chunk(b'IDAT', zlib.compress(scanlines)) + chunk(b'IEND', b'')
+    source, out = tmp_path / 'source.png', tmp_path / 'map.png'
+    source.write_bytes(raw)
+
+    result = subprocess.run([sys.executable, str(HOOK), str(source), str(out), *options], capture_output=True, timeout=30)
+
+    assert source.read_bytes() == raw
+    if depth == 16:
+        assert result.returncode != 0 and not out.exists()
+        assert b'ValueError:' in result.stderr and b'bit depth 16' in result.stderr
+    else:
+        assert result.returncode == 0, result.stderr
+        with Image.open(out) as image:
+            assert image.size == (size, size)
+            assert image.convert('RGB').tobytes() == bytes(pixels[0]) * (size * size)
 
 
 @pytest.mark.parametrize('race', ['destination', 'source'])
