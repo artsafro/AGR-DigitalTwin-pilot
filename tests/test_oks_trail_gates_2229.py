@@ -170,6 +170,63 @@ def _panes(holes, y=0.2):
     return [{"label": "WINDOW", "v": [[a, y, c], [b, y, c], [b, y, d], [a, y, d]]} for a, b, c, d in holes]
 
 
+R2_HOLE = (2.0, 4.0, 2.0, 4.0)
+
+
+def _r2_inset(panes):
+    reveals = [{"label": f["label"], "v": [[x - 2, y, z] for x, y, z in f["v"]]}
+               for f in _reveals(depth=0.2)]
+    return _fp(_grid_wall([R2_HOLE]) + _back() + reveals + panes)
+
+
+def _gap_points(result):
+    assert result["status"] == "fail", result["status"]
+    return [p for hole in result["through_holes"] for p in hole["see_through_at"]]
+
+
+def test_narrow_pane_lists_both_side_gaps():
+    points = _gap_points(g.closure_gate(_r2_inset(_panes([(2.5, 3.5, 2, 4)]))))
+    assert any(2 < x < 2.5 and 2 < z < 4 for x, _, z in points)
+    assert any(3.5 < x < 4 and 2 < z < 4 for x, _, z in points)
+
+
+def test_short_pane_lists_top_strip():
+    points = _gap_points(g.closure_gate(_r2_inset(_panes([(2, 4, 2, 3.9)]))))
+    assert any(2 < x < 4 and 3.9 < z < 4 for x, _, z in points)
+
+
+def test_full_inset_pane_passes():
+    res = g.closure_gate(_r2_inset(_panes([R2_HOLE])))
+    assert res["status"] == "pass" and not res["unclassified_loops"] and not res["through_holes"], res
+
+
+def test_l_opening_with_partial_panes_fails():
+    hole = [(2, 3, 1, 4), (3, 6, 3, 4)]
+    panes = _panes([(2.25, 2.75, 1, 4), (3.6, 5.4, 3, 4)])
+    points = _gap_points(g.closure_gate(_fp(_grid_wall(hole) + _back() + panes)))
+    assert any(2.75 < x < 3 and 1 < z < 3 for x, _, z in points)
+    assert any(5.4 < x < 6 and 3 < z < 4 for x, _, z in points)
+
+
+def test_open_boundary_chain_is_reported():
+    faces = _panes([(0, 1, 0, 1), (1, 2, 0, 1)], y=0)
+    faces[1]["v"].reverse()  # exact shared edge, inconsistent winding on the two exterior chains
+    res = g.closure_gate(_fp(faces))
+    assert res["status"] == "fail"
+    chains = res["unclassified_loops"]
+    assert len(chains) == 2 and all(c["reason"] == "open boundary chain" for c in chains)
+    assert all(len(c["vertices"]) == 4 and c["vertices"][0] != c["vertices"][-1] for c in chains)
+
+
+@pytest.mark.parametrize("axis", [0, 2], ids=["vertical", "horizontal"])
+@pytest.mark.parametrize("offset", [0.13, 0.37, 0.56, 1.19, 1.81])
+def test_generated_partial_pane_gaps(axis, offset):
+    lo, hi = 2 + offset, 2 + offset + 0.08
+    panes = [(2, lo, 2, 4), (hi, 4, 2, 4)] if axis == 0 else [(2, 4, 2, lo), (2, 4, hi, 4)]
+    points = _gap_points(g.closure_gate(_r2_inset(_panes(panes, y=0.23))))
+    assert any(lo < p[axis] < hi for p in points)
+
+
 def _open_bottom_box(holes):
     """Facade y=0 with HOLES + three walls and a roof, no base slab: the bottom edge is one open loop."""
     return _grid_wall(holes) + [{"label": "WALL", "v": v} for v in (
