@@ -483,6 +483,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/cold-oks-sokolniki-2001 | [research/cold-oks-sokolniki-2001.md](../research/cold-oks-sokolniki-2001.md) |  |
 | research/cold-oks-sokolniki-2001/cold-oks-score-py | [research/cold-oks-sokolniki-2001/cold_oks_score.py](../research/cold-oks-sokolniki-2001/cold_oks_score.py) |  |
 | research/cold-oks-sokolniki-2001-score | [research/cold-oks-sokolniki-2001-score.md](../research/cold-oks-sokolniki-2001-score.md) |  |
+| research/cold-swarm-2241-score | [research/cold-swarm-2241-score.md](../research/cold-swarm-2241-score.md) |  |
 | research/decision-authority-2001 | [research/decision-authority-2001.md](../research/decision-authority-2001.md) |  |
 | research/elv-agent-vs-delivered | [research/elv-agent-vs-delivered.md](../research/elv-agent-vs-delivered.md) |  |
 | research/fab-megascans-licence-2026-11 | [research/fab-megascans-licence-2026-11.md](../research/fab-megascans-licence-2026-11.md) |  |
