@@ -6,10 +6,11 @@ from pathlib import Path
 from PIL import Image
 
 MAX_BYTES = 3 * 1024**2
+PNG_IHDR_PREFIX = b'\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR'
 
 
 def prepare_map(source, destination, *, replacement_colors=None, max_bytes=MAX_BYTES):
-    """Write a new opaque 2K PNG; default to exact pixel equality, never auto-degrade."""
+    """Write a new PNG from an opaque 8-bit RGB 2K source; default to exact pixels."""
     source, destination = Path(source), Path(destination)
     if destination.exists() or destination.is_symlink():
         raise FileExistsError(destination)
@@ -20,6 +21,12 @@ def prepare_map(source, destination, *, replacement_colors=None, max_bytes=MAX_B
     ):
         raise ValueError('Invalid replacement palette size')
     raw = source.read_bytes()
+    if len(raw) < 33 or not raw.startswith(PNG_IHDR_PREFIX):
+        raise ValueError(f'{source.name}: PNG has no complete first IHDR chunk')
+    # Pillow exposes 16-bit truecolour PNGs as RGB after discarding low sample bits.
+    bit_depth, color_type = raw[24:26]
+    if (bit_depth, color_type) != (8, 2):
+        raise ValueError(f'{source.name}: PNG bit depth {bit_depth}, color type {color_type}; expected 8-bit RGB (type 2)')
     if not raw.endswith(b'\x00\x00\x00\x00IEND\xaeB`\x82'):
         raise ValueError(f'{source.name}: PNG has no complete terminal IEND chunk')
     with Image.open(BytesIO(raw)) as image:
