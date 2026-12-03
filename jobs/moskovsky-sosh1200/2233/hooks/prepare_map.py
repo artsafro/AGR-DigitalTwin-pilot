@@ -27,6 +27,8 @@ def prepare_map(source, destination, *, replacement_colors=None, max_bytes=MAX_B
     with Image.open(BytesIO(raw)) as image:
         if image.format != 'PNG' or image.mode != 'RGB' or image.size != (2048, 2048):
             raise ValueError(f'{source.name}: expected opaque RGB 2048 x 2048 PNG')
+        if image.get_format_mimetype() == 'image/apng' or getattr(image, 'is_animated', False):
+            raise ValueError(f'{source.name}: animated PNG is not a static Ground map')
         if 'transparency' in image.info:
             raise ValueError(f'{source.name}: PNG has transparency')
         image.load()
