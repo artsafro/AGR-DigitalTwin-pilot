@@ -29,7 +29,8 @@ metric change. Etalon depth (most common, m) from `sc2/*_self.json`:
 
 | Round | Failure class picked | ONE change | DEV runs | Result | Kept |
 |---|---|---|---|---|---|
-| 1 | wrong depth / missing sides on geometry-mode panes (G22 k2 864 of 891, AC09 1 of 1; baseline cards) | window mode per project [D456]: core `inset_glass_trim(glass_recess_m=)` + driver `glass_recess=` (glass set back, 4 inner returns welded to the ring; 0 = plane, unchanged) + trail Gate 1 proposes the mode (`routes/npm-oks.md` step 2, stop `S2-parts`) | pending (run cards on this branch) | pending | pending |
+| 1 | wrong depth / missing sides on geometry-mode panes (G22 k2 864 of 891, AC09 1 of 1; baseline cards) | window mode per project [D456]: core `inset_glass_trim(glass_recess_m=)` + driver `glass_recess=` (glass set back, 4 inner returns welded to the ring; 0 = plane, unchanged) + trail Gate 1 proposes the mode (`routes/npm-oks.md` step 2, stop `S2-parts`) | 3 fresh runs per building @ `3896253e` (t_1b07085f, t_a90d2388, t_7a300609, t_92f34dd5) | G22 k2 0.000 -> 0.029 (depth fixed: wrong_depth 0, flush 0, closed_ok 891/891; sides_ok 27); AC09 0.000 -> 0.000 (depth ok 3/3, sides missing); **63A 1.000 -> 0.703 (regression: 276 narrow windows lose reveal sides; the runs dropped the job stage-2 hooks for the generic `inset-glass-trim` named by the new Gate 1 line)**; PSU275 0.000 -> 0.000 | **no** - 63A regressed |
+| 2 | regression of round 1 (63A reveal sides covered by the generic trim ring) | round 1 + trail: a job with an accepted stage-2 window recipe (`jobs/<ID>/**/hooks/`) replays it; only a job without one uses the generic `inset-glass-trim glass_recess=` (`routes/npm-oks.md` step 2) | pending (run cards on this branch) | pending | pending |
 
 Core change RED: `c9df85b3` (collection error: `GLASS_RECESS_MAX_M` / `glass_recess` missing), fix on the next
 commit; `tests/methods/test_windows_glass_recess_2231.py` (incl. a 200-opening seeded probe).
@@ -46,9 +47,14 @@ re-baseline with the same prompt runs on origin/main so the comparison stays lik
 
 ## Per-building before / after
 
-| Building | Baseline median | Round 1 median |
-|---|---|---|
-| 63A | 1.000 | pending |
-| G22 k2 | 0.000 | pending |
-| PSU275 | 0.000 (re-baseline with the scoped prompt pending) | pending |
-| AC09 | 0.000 | pending |
+| Building | Baseline median | Round 1 median (discarded) | Round 2 median |
+|---|---|---|---|
+| 63A | 1.000 | 0.703 | pending |
+| G22 k2 | 0.000 | 0.029 | pending |
+| PSU275 | 0.000 (scoped re-baseline t_73179af7: 0.000 x3) | 0.000 | pending |
+| AC09 | 0.000 | 0.000 | pending |
+
+PSU275 frame (round 1 and the scoped re-baseline): translation-only `--align auto|min|centre` gives 0 / 80 (all
+through) in all 9 runs; only a 90 deg rotation + centre alignment moves openings to closed / wrong depth. The etalon
+fingerprint sits in an origin-centred frame rotated about 90 deg against S3, so PSU275 cannot leave 0 until the
+metric owner (#2230) resolves that frame. The metric is unchanged here (a rotation search is a metric change).
