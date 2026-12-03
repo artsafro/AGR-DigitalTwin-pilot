@@ -222,3 +222,104 @@ def test_cli_refuses_output_alias_and_writes_nothing(tmp_path):
     r = subprocess.run([sys.executable, str(tool), "sections", str(src), str(tmp_path / "p.json")],
                        capture_output=True, text=True)
     assert r.returncode == 2 and not (tmp_path / "p.json").exists()  # sections mode needs --levels
+
+
+# ---------------------------------------------------------------- review r1 (#2247): P1-a, P1-b, P3-1
+
+def _wall(a, b):
+    return LineString([a, b])
+
+
+U_PLAN_9M_GAP = [  # 40x30 U, courtyard notch 16..24 x 10..30, 9 m ground-floor passage in the bottom wall
+    _wall((0, 0), (15.5, 0)), _wall((24.5, 0), (40, 0)), _wall((40, 0), (40, 30)), _wall((40, 30), (24, 30)),
+    _wall((24, 30), (24, 10)), _wall((24, 10), (16, 10)), _wall((16, 10), (16, 30)), _wall((16, 30), (0, 30)),
+    _wall((0, 30), (0, 0))]
+
+
+def _covered_share(geoms, ring, r):
+    """Independent of the module: share of input outline/segment length within ring + r + 0.5 m."""
+    cover = ring.buffer(r + 0.5)
+    edges = [g.exterior if g.geom_type == "Polygon" else g for g in geoms]
+    return sum(e.intersection(cover).length for e in edges) / sum(e.length for e in edges)
+
+
+def test_u_plan_with_a_9m_gap_is_refused_not_closed_to_the_courtyard():
+    import outer_contour as O
+    with pytest.raises(ValueError, match="no single outer ring") as exc:
+        O.close_band(U_PLAN_9M_GAP)
+    assert "not enclosed by the source" in str(exc.value)
+    ring, rep = O.close_band(U_PLAN_9M_GAP[:1] + [_wall((15.5, 0), (24.5, 0))] + U_PLAN_9M_GAP[1:])  # gap walled
+    assert abs(ring.area - 1040) < 1 and rep["added_area_m2"] == 0
+
+
+@pytest.mark.parametrize("gap", [4, 8, 11])
+@pytest.mark.parametrize("form", ["solid", "outline"])
+def test_two_closed_buildings_are_never_bridged_into_one_ring(gap, form):
+    import outer_contour as O
+    a, b = box(0, 0, 30, 30), box(30 + gap, 0, 60 + gap, 30)
+    geoms = [a, b] if form == "solid" else [a.exterior, b.exterior]
+    with pytest.raises(ValueError, match="bridges 2 separate closed inputs"):
+        O.close_band(geoms)
+
+
+def test_olimp_z6_fragment_ring_is_refused():
+    """Review r1: z=6 was accepted at r=6 as 1 676 m2 with only 72 % of the cut walls near the ring."""
+    import outer_contour as O
+    sec = _contours("olimp_section_z6.json")
+    with pytest.raises(ValueError, match="band 0"):
+        O.from_sections(sec, sec["levels_for_test"])
+
+
+def _accepted_bands():
+    import outer_contour as O
+    for i, b in enumerate(_contours("butovskaya_panel_contours.json")["bands"]):
+        geoms = [Polygon(p["exterior"], p.get("holes") or []) for p in b["polygons"]]
+        yield "butovskaya %d" % i, geoms, O.close_band(geoms)
+    sec = _contours("olimp_sections.json")
+    segs = [LineString([(s[0], s[1]), (s[2], s[3])]) for s in sec["sections"]["25.0"] if (s[0], s[1]) != (s[2], s[3])]
+    yield "olimp z25", segs, O.close_band(segs)
+    door = [_wall((0, 0), (40, 0)), _wall((40, 0), (40, 30)), _wall((40, 30), (0, 30)), _wall((0, 30), (0, 17)),
+            _wall((0, 13), (0, 0))]
+    yield "door", door, O.close_band(door)
+
+
+def test_every_accepted_band_covers_its_input_and_adds_no_area():
+    seen = []
+    for name, geoms, (ring, rep) in _accepted_bands():
+        r = rep["closing_m"]
+        polys = [g for g in geoms if g.geom_type == "Polygon"]
+        uncovered = sum(p.area for p in polys if not p.within(ring.buffer(r + 0.5)))
+        if rep["dropped"]:  # every input off the ring is a listed detached piece
+            assert uncovered <= sum(d["area_m2"] for d in rep["dropped"]) + 1, name
+        else:
+            assert _covered_share(geoms, ring, r) >= 0.995, name
+        assert rep["input_covered"] >= 0.995 and rep["added_area_m2"] <= 0.02 * ring.area, (name, rep)
+        seen.append(name)
+    assert len(seen) == 11
+
+
+@pytest.mark.parametrize("q", ["Именно пакет NPM или VPM нужен?", "Какое имя у пакета Python для экспорта FBX?",
+                               "Нужен ли кодекс или кодировка UTF-8?", "Что составляет пакет, включая скрипты?"])
+def test_review_r1_questions_nobody_asked_stay_unresolved(q):
+    pack = U.without_scored(_pack("cod22"))[0]
+    rec = U.answer(pack, q)
+    assert rec["verdict"] == "unresolved", (q, rec["candidates"])
+
+
+@pytest.mark.parametrize("word", ["именно", "кодекс", "кодировка", "составить", "составляет", "включая"])
+def test_gloss_is_whole_word_not_prefix(word):
+    assert U._words(word) == [word]
+
+
+@pytest.mark.parametrize("q,slug", [("PartsList: подтверждаете?", "parts-list"),
+                                    ("parts-list Gate 1: Подтвердите", "parts-list"),
+                                    ("scope — адрес и код:", "scope"), ("Delivery contacts / адрес", "delivery-contacts"),
+                                    ("Scopes: x", None), ("Какой код?", None)])
+def test_lead_slug_forms(q, slug):
+    assert U.lead_slug(q) == slug
+
+
+def test_parts_list_approvals_are_not_served_the_scope_answer():
+    """Review r1 P3-1: cod22 'PartsList:' and skolkovo 'parts-list Gate 1:' got *-scope."""
+    rows = [r for r in replay() if re.match(r"\s*parts[- ]?list", r["q"], re.I)]
+    assert len(rows) >= 2 and all(r["verdict"] == "unresolved" for r in rows), rows
