@@ -1,0 +1,136 @@
+{
+ "schema": "user-proxy-pack/1",
+ "task": "cold-swarm-ogorodniy",
+ "answers": [
+  {
+   "answer": "Object code for the package name: 0305_OgorodnyjProezd_ZU_4_3.",
+   "id": "ogorodniy-code",
+   "match": [
+    [
+     "address",
+     "code"
+    ],
+    [
+     "district",
+     "code"
+    ],
+    [
+     "package",
+     "name"
+    ],
+    [
+     "object",
+     "code"
+    ]
+   ],
+   "source": "delivered NPM package of ogorodniy",
+   "source_kind": "delivery_key",
+   "stop_class": "missing_source_data"
+  },
+  {
+   "answer": "The delivered NPM package contains these models: 0305_OgorodnyjProezd_ZU_4_3_01.fbx, 0305_OgorodnyjProezd_ZU_4_3_Ground.fbx.",
+   "id": "ogorodniy-scope",
+   "match": [
+    [
+     "ground",
+     "scope"
+    ],
+    [
+     "ground",
+     "package"
+    ],
+    [
+     "ground",
+     "deliver*"
+    ],
+    [
+     "package",
+     "contain*"
+    ],
+    [
+     "scope",
+     "deliver*"
+    ]
+   ],
+   "source": "delivered NPM package of ogorodniy",
+   "source_kind": "delivery_key",
+   "stop_class": "customer_decision"
+  },
+  {
+   "answer": "The delivered building model uses 2 materials: M_Glass_01, M_OgorodnyjProezd_ZU_4_3_001_Main_1.",
+   "id": "ogorodniy-materials",
+   "match": [
+    [
+     "finish*",
+     "zoning"
+    ],
+    [
+     "material*",
+     "id*"
+    ],
+    [
+     "finish*",
+     "material*"
+    ],
+    [
+     "how",
+     "many",
+     "material*"
+    ]
+   ],
+   "source": "delivered NPM package of ogorodniy",
+   "source_kind": "delivery_key",
+   "stop_class": "customer_decision"
+  },
+  {
+   "answer": "The delivered building model has 47439 triangles in 2 mesh objects.",
+   "id": "ogorodniy-budget",
+   "match": [
+    [
+     "triangle*",
+     "budget"
+    ],
+    [
+     "poly*",
+     "budget"
+    ],
+    [
+     "triangle*",
+     "count"
+    ],
+    [
+     "tris",
+     "budget"
+    ]
+   ],
+   "source": "delivered NPM package of ogorodniy",
+   "source_kind": "delivery_key",
+   "stop_class": "customer_decision"
+  },
+  {
+   "answer": "Delivered building overall size: 73.2 x 70.6 x 23.6 m (X x Y x Z).",
+   "id": "ogorodniy-size",
+   "match": [
+    [
+     "overall",
+     "size"
+    ],
+    [
+     "building",
+     "dimension*"
+    ],
+    [
+     "building",
+     "height"
+    ],
+    [
+     "unit*",
+     "scale"
+    ]
+   ],
+   "source": "delivered NPM package of ogorodniy",
+   "source_kind": "delivery_key",
+   "stop_class": "missing_source_data"
+  }
+ ]
+}
