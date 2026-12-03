@@ -2,15 +2,15 @@
 
 Three fail-closed gates of `routes/npm-oks.md`:
 
-* ``closure``   (step 3c, between 3i and 5): every opening cut in the body is closed before NPM derivation.
-  Openings are the facade boundary loops of the mesh (welded at 1 mm; T-junction seams dropped; a chain through
+* ``closure``   (step 3c, between 3i and 5): check that body openings are closed before NPM derivation.
+  Openings are the facade boundary loops of the mesh (welded at 1 mm; T-junction edges split before cancellation; a chain through
   one vertex twice split) whose neighbouring faces lie outside the loop (a hole, not an island), plus any explicit
   ``--openings`` list. A non-planar loop is split at its dominant plane (a door notch in an open bottom edge
-  becomes an opening); one that cannot be split is listed as unclassified and fails. A see-through probe casts a
-  ray along the facade normal through provably interior points of each opening (one per scanline span, so L / U
-  openings are probed inside); a face hit within ``--max-depth`` metres on either side closes that point, and
-  an opening is closed only when every probe point is. Every unclosed opening is listed with its centre, normal,
-  size and the see-through points.
+  becomes an opening). Unresolved open chains and non-planar loops fail as unclassified. Rays along the facade
+  normal probe the aperture at interior scanline cell centres (at most 50 mm pitch in each scanline band/span),
+  plus the centre of each explicitly listed opening. A face hit within ``--max-depth`` metres on either side
+  closes that point. The report lists failing openings and gap witnesses; this sampled check is not proof of
+  closure below its resolution.
 * ``id-scheme`` (Gate 1 -> step 5) [D452]: the project's accepted ID scheme (no fixed template: the builder
   proposes the scheme from the project's finishes and window types, Artem accepts it) against the delivered
   faces. Every face label maps to exactly one scheme ID; a scheme ID with no faces is ``missing``, a label that
@@ -42,6 +42,7 @@ import os
 import posixpath
 import sys
 import zipfile
+from bisect import bisect_left, bisect_right
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -50,6 +51,7 @@ PLANE_TOL_M = 0.05  # loop points within this of the loop plane = a facade openi
 VERTICAL_NZ = 0.3  # |n_z| below this = a facade (vertical) plane
 MIN_OPENING_M2 = 0.05  # smaller boundary loops are seam slits: listed, not gated
 MAX_DEPTH_M = 1.0  # a closing face must be within this of the opening plane (reveal depth)
+PROBE_STEP_M = 0.05  # max spacing across and between interior scanlines
 MIN_REVEAL_M2_PER_OPENING = 0.1  # 0.6 x 0.6 m opening (perimeter 2.4 m) x 0.05 m reveal depth ~ 0.12 m2
 MAP_EXT = (".png", ".jpg", ".jpeg", ".tga", ".tif", ".tiff", ".exr", ".dds", ".bmp", ".psd")
 
@@ -123,11 +125,15 @@ def _split_pinches(chain: list, owners: list) -> list[tuple[list, list]]:
     return [(ks, os_) for ks, os_ in out if len(ks) >= 3]
 
 
-def _seam_edges(bnd: list, pos: dict) -> set:
-    """Boundary edges fully covered by collinear boundary edges of the opposite direction: a T-junction or an
-    unwelded seam between two faces, not a hole. Returned as a set of directed (a, b) keys."""
+def _conform_boundary(bnd: list, pos: dict) -> list:
+    """Node coincident lines at existing endpoints, then cancel opposed subedges one for one.
+
+    A partly covered edge retains its uncovered subsegment and its original owner. Dropping only
+    the shorter edge would leave an open chain at the T-junction instead of a residual hole.
+    """
     lines = {}
-    for a, b, _fi in bnd:
+    remaining = {}
+    for a, b, fi in bnd:
         pa, pb = pos[a], pos[b]
         d = _sub(pb, pa)
         ln = math.sqrt(_dot(d, d))
@@ -143,25 +149,29 @@ def _seam_edges(bnd: list, pos: dict) -> set:
         s0, s1 = _dot(pa, u), _dot(pb, u)
         off = _sub(pa, tuple(s0 * x for x in u))
         k = (tuple(round(x * 1e4) for x in u), tuple(round(x / WELD_M) for x in off))
-        lines.setdefault(k, []).append((min(s0, s1), max(s0, s1), sgn, (a, b)))
-    seams = set()
-    for segs in lines.values():
-        if len(segs) < 2:
-            continue
-        for lo, hi, sgn, e in segs:
-            other = sorted((l2, h2) for l2, h2, s2, _ in segs if s2 != sgn and h2 > lo + WELD_M and l2 < hi - WELD_M)
-            reach = lo
-            for l2, h2 in other:
-                if l2 > reach + WELD_M:
-                    break
-                reach = max(reach, h2)
-            if other and reach >= hi - WELD_M:
-                seams.add(e)
-    return seams
+        lines.setdefault(k, (u, []))[1].append((a, b, fi))
+    for u, segs in lines.values():
+        endpoints = sorted((_dot(pos[k], u), k) for k in {k for a, b, _ in segs for k in (a, b)})
+        offsets = [s for s, _ in endpoints]
+        for a, b, fi in segs:
+            s0, s1 = _dot(pos[a], u), _dot(pos[b], u)
+            lo, hi = sorted((s0, s1))
+            pa, delta = pos[a], _sub(pos[b], pos[a])
+            length = math.sqrt(_dot(delta, delta))
+            middle = [k for _, k in endpoints[bisect_right(offsets, lo + 1e-9):bisect_left(offsets, hi - 1e-9)]
+                      if math.hypot(*_cross(_sub(pos[k], pa), delta)) <= WELD_M * length]
+            chain = [a, *(middle if s0 < s1 else reversed(middle)), b]
+            for start, end in zip(chain, chain[1:]):
+                opposite = remaining.get((end, start))
+                if opposite:
+                    opposite.pop()
+                else:
+                    remaining.setdefault((start, end), []).append(fi)
+    return [(a, b, fi) for (a, b), owners in remaining.items() for fi in owners]
 
 
 def boundary_loops(faces: list[list[tuple]]) -> list[dict]:
-    """Closed chains of edges used by exactly one face; each {'points', 'faces'} (faces = owner per edge).
+    """Boundary chains with points, owners per edge and a closed flag; no open chain is silently discarded.
     A chain through a vertex twice (two openings touching at a corner) is split into simple loops."""
     use, pos, owner = {}, {}, {}
     for fi, poly in enumerate(faces):
@@ -174,31 +184,33 @@ def boundary_loops(faces: list[list[tuple]]) -> list[dict]:
             e = (min(a, b), max(a, b))
             use[e] = use.get(e, 0) + 1
             owner[(a, b)] = fi
-    nxt = {}
+    nxt, incoming = {}, {}
     bnd = [(a, b, fi) for (a, b), fi in owner.items() if use[(min(a, b), max(a, b))] == 1]
-    seams = _seam_edges(bnd, pos)
-    for a, b, fi in bnd:
-        if (a, b) not in seams:
-            nxt.setdefault(a, []).append((b, fi))
+    for eid, (a, b, fi) in enumerate(_conform_boundary(bnd, pos)):
+        nxt.setdefault(a, []).append((eid, b, fi))
+        incoming[b] = incoming.get(b, 0) + 1
     loops, seen = [], set()
-    for start in sorted(nxt):
-        for b0, f0 in nxt[start]:
-            if (start, b0) in seen:
+    # Walk sources first so an unresolved chain is not broken at arbitrary interior vertices.
+    for start in sorted(nxt, key=lambda k: (incoming.get(k, 0) >= len(nxt[k]), k)):
+        for step, b0, f0 in nxt[start]:
+            if step in seen:
                 continue
-            chain, owners, cur, step = [start], [f0], b0, (start, b0)
+            chain, owners, cur = [start], [f0], b0
             seen.add(step)
-            while cur != start and len(chain) <= len(owner):
-                cand = [(b, fi) for b, fi in nxt.get(cur, []) if (cur, b) not in seen]
-                if not cand:
+            while cur != start:
+                edge = next((edge for edge in nxt.get(cur, ()) if edge[0] not in seen), None)
+                if edge is None:
                     break
-                b, fi = cand[0]
-                seen.add((cur, b))
+                eid, b, fi = edge
+                seen.add(eid)
                 chain.append(cur)
                 owners.append(fi)
                 cur = b
-            if cur == start and len(chain) >= 3:
+            if cur == start:
                 for ks, os_ in _split_pinches(chain, owners):
-                    loops.append({"points": [pos[k] for k in ks], "faces": os_})
+                    loops.append({"points": [pos[k] for k in ks], "faces": os_, "closed": True})
+            else:
+                loops.append({"points": [pos[k] for k in chain + [cur]], "faces": owners, "closed": False})
     return loops
 
 
@@ -208,25 +220,28 @@ def _basis(n):
     return (t[0] / ln, t[1] / ln, 0.0), (0.0, 0.0, 1.0)
 
 
-def _interior_points(p2: list[tuple]) -> list[tuple]:
-    """Points provably inside the 2D polygon P2 (even-odd): one per span of a scanline at the middle of every
-    band between consecutive distinct vertex heights. Empty for a degenerate polygon."""
-    zs = sorted({round(q[1], 6) for q in p2})
-    pts = []
+def _sample_interval(a, b, step):
+    count = max(1, math.ceil((b - a) / step)) if step is not None else 1
+    for i in range(count):
+        yield a + (b - a) * ((i + 0.5) / count)
+
+
+def _interior_points(p2: list[tuple], step):
+    """Interior cell centres: subdivide each band, then each even-odd span, to at most step metres."""
+    zs = sorted({q[1] for q in p2})
     for za, zb in zip(zs, zs[1:]):
         if zb - za < 1e-6:
             continue
-        zm = 0.5 * (za + zb)
-        xs = []
-        for i, a in enumerate(p2):
-            b = p2[(i + 1) % len(p2)]
-            if (a[1] - zm) * (b[1] - zm) < 0:
-                xs.append(a[0] + (zm - a[1]) * (b[0] - a[0]) / (b[1] - a[1]))
-        xs.sort()
-        for x0, x1 in zip(xs[0::2], xs[1::2]):
-            if x1 - x0 > 1e-6:
-                pts.append((0.5 * (x0 + x1), zm))
-    return pts
+        for zm in _sample_interval(za, zb, step):
+            xs = []
+            for a, b in zip(p2, p2[1:] + p2[:1]):
+                if (a[1] - zm) * (b[1] - zm) < 0:
+                    xs.append(a[0] + (zm - a[1]) * (b[0] - a[0]) / (b[1] - a[1]))
+            xs.sort()
+            for x0, x1 in zip(xs[0::2], xs[1::2]):
+                if x1 - x0 > 1e-6:
+                    for x in _sample_interval(x0, x1, step):
+                        yield x, zm
 
 
 def _dominant_plane(pts: list[tuple]):
@@ -290,7 +305,7 @@ def _decompose(pts: list[tuple], owners: list) -> list[tuple[list, list]] | None
     return parts
 
 
-def _classify(pts, owners, faces, out, depth=0):
+def _classify(pts, owners, faces, out, depth=0, probe_step=None):
     """Route one boundary loop into out['openings' | 'slits' | 'unclassified'] or drop it (island, zero-area
     seam, planar non-facade loop such as a roof or base outline)."""
     n, area = _newell(pts)
@@ -305,7 +320,7 @@ def _classify(pts, owners, faces, out, depth=0):
                                         "source": "boundary_loop"})
             return
         for pp, oo in parts:
-            _classify(pp, oo, faces, out, depth + 1)
+            _classify(pp, oo, faces, out, depth + 1, probe_step)
         return
     if abs(n[2]) >= VERTICAL_NZ:
         return  # planar horizontal / sloped loop: not a facade opening
@@ -334,8 +349,9 @@ def _classify(pts, owners, faces, out, depth=0):
     ts, zs = [q[0] for q in p2], [q[1] for q in p2]
     plane_d = _dot(n, c)
     # 2D (t, z) back onto the loop plane: P = t*T + z*Z + s*n with dot(P, n) = plane_d (T is normal to n)
-    probes = [[round(pt * t[k] + pz * z[k] + (plane_d - pz * n[2]) * n[k], 6) for k in range(3)]
-              for pt, pz in _interior_points(p2)]
+    step = probe_step if area >= MIN_OPENING_M2 else None
+    probes = [[pt * t[k] + pz * z[k] + (plane_d - pz * n[2]) * n[k] for k in range(3)]
+              for pt, pz in _interior_points(p2, step)]
     rec = {"centre": [round(x, 4) for x in c], "normal": [round(x, 4) for x in n],
            "width_m": round(max(ts) - min(ts), 4), "height_m": round(max(zs) - min(zs), 4),
            "area_m2": round(area, 4), "plane_d": round(plane_d, 4),
@@ -345,14 +361,20 @@ def _classify(pts, owners, faces, out, depth=0):
     (out["openings"] if area >= MIN_OPENING_M2 else out["slits"]).append(rec)
 
 
-def facade_loops(faces: list[list[tuple]]) -> dict:
+def facade_loops(faces: list[list[tuple]], *, probe_step=None) -> dict:
     """{'openings', 'slits', 'unclassified'} from the mesh boundary loops. A loop whose own faces lie inside
     it is an island (a loose patch), not an opening; a loop smaller than MIN_OPENING_M2 is a seam slit; a
     non-planar loop is split at its dominant plane (a door notch in an open bottom edge becomes an opening)
     and a part that still is not planar is 'unclassified' (the closure gate fails on it)."""
     out = {"openings": [], "slits": [], "unclassified": []}
     for loop in boundary_loops(faces):
-        _classify(loop["points"], loop["faces"], faces, out)
+        pts = loop["points"]
+        if not loop["closed"]:
+            centre = [round(sum(p[k] for p in pts) / len(pts), 4) for k in range(3)]
+            out["unclassified"].append({"centre": centre, "points": len(pts), "vertices": pts,
+                                        "reason": "open boundary chain", "source": "boundary_chain"})
+        else:
+            _classify(pts, loop["faces"], faces, out, probe_step=probe_step)
     return out
 
 
@@ -423,7 +445,7 @@ def closure_gate(fp: dict, openings: list[dict] | None = None, max_depth: float 
     if not (isinstance(max_depth, (int, float)) and math.isfinite(max_depth) and max_depth > 0):
         raise GateInputError(f"max_depth must be a finite number > 0, got {max_depth!r}")
     faces = _faces(fp)
-    loops = facade_loops(faces)
+    loops = facade_loops(faces, probe_step=PROBE_STEP_M)
     found, slits, unclassified = loops["openings"], loops["slits"], loops["unclassified"]
     listed = []
     if openings is not None:
@@ -457,7 +479,7 @@ def closure_gate(fp: dict, openings: list[dict] | None = None, max_depth: float 
             "closed": closed, "through_holes": through, "unclassified_loops": unclassified,
             "slits_not_gated": len(slits),
             "limits": {"max_depth_m": max_depth, "min_opening_m2": MIN_OPENING_M2, "weld_m": WELD_M,
-                       "plane_tol_m": PLANE_TOL_M}}
+                       "plane_tol_m": PLANE_TOL_M, "probe_step_m": PROBE_STEP_M}}
 
 
 # ----------------------------------------------------------------------------- per-project ID scheme [D452]

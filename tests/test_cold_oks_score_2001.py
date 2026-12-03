@@ -124,8 +124,23 @@ def test_blind_openings_fail(keyset):
     for f in fp["faces"]:
         if f["label"] == "WINDOW":
             f["label"] = "WALL"
+            # Blind means flat infill, not just renamed recessed geometry.
+            axis = 0 if f["v"][0][0] == f["v"][1][0] else 1
+            extent = (W, D)[axis]
+            for v in f["v"]:
+                v[axis] = 0.0 if v[axis] < extent / 2 else extent
     row = _body(cos.score(key, ks, _cand(tmp, fp, xv, "blind")))
-    assert row["first_failing"] == "openings"
+    assert next(c["status"] for c in row["checks"] if c["check"] == "openings") == "fail"
+
+
+def test_relabelled_recesses_still_count_as_openings(keyset):
+    key, ks, xv, tmp = keyset
+    fp = building()
+    for f in fp["faces"]:
+        if f["label"] == "WINDOW":
+            f["label"] = "WALL"
+    row = _body(cos.score(key, ks, _cand(tmp, fp, xv, "relabelled")))
+    assert next(c["status"] for c in row["checks"] if c["check"] == "openings") == "pass"
 
 
 def test_stale_key_scores_zero(keyset):
