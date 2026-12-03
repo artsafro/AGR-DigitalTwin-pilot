@@ -213,12 +213,17 @@ def test_blender_cli_fail_closed(tmp_path):
         (["--input", existing, "--output", existing, "--report", tmp_path / "r2.json"], 2),
         (["--fixtures", "--output", tmp_path / "o.fbx", "--report", tmp_path / "o.fbx"], 2),
         (["--input", tmp_path / "missing.fbx", "--output", tmp_path / "o3.fbx", "--report", tmp_path / "r3.json"], 2),
+        (["--input", existing, "--output", str(existing).upper(), "--report", tmp_path / "r5.json"], 2),
+        (["--fixtures", "--output", tmp_path / "in.fbx" / ".." / "in.fbx", "--report", tmp_path / "r6.json"], 2),
     ]
+    (tmp_path / "busy.partial.fbx").write_bytes(b"other run")
+    cases.append((["--fixtures", "--output", tmp_path / "busy.fbx", "--report", tmp_path / "r7.json"], 2))
     for args, code in cases:
         proc = subprocess.run(blender_command(script, args), capture_output=True, text=True, timeout=300)
         assert proc.returncode == code, (args, proc.returncode, proc.stderr[-500:])
     assert existing.read_bytes() == b"not an fbx"
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["in.fbx"]
+    assert (tmp_path / "busy.partial.fbx").read_bytes() == b"other run"
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["busy.partial.fbx", "in.fbx"]
     proc = subprocess.run(blender_command(script, ["--fixtures", "--output", tmp_path / "o4.fbx", "--report",
                                                    tmp_path / "r4.json", "--param", "bogus=1"]),
                           capture_output=True, text=True, timeout=300)
