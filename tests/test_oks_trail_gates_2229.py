@@ -538,6 +538,35 @@ def test_cli_fresh_process_refuses_alias_and_writes_nothing(tmp_path):
     assert r.returncode == 2 and not out2.exists()
 
 
+def test_closure_cli_does_not_overwrite_late_output_alias(tmp_path, monkeypatch):
+    faces, out = tmp_path / "faces.json", tmp_path / "report.json"
+    decoy = out.with_suffix(".partial")
+    before = json.dumps(_fp(_wall())).encode("utf-8")
+    faces.write_bytes(before)
+    decoy.write_bytes(b"another writer's temporary file")
+    check = g.closure_gate
+
+    def check_while_destination_changes(*args):
+        result = check(*args)
+        out.hardlink_to(faces)
+        return result
+
+    monkeypatch.setattr(g, "closure_gate", check_while_destination_changes)
+    rc = g.main(["closure", str(faces), "--out", str(out)])
+    assert faces.read_bytes() == out.read_bytes() == before
+    assert decoy.read_bytes() == b"another writer's temporary file"
+    assert rc == 2
+
+
+def test_faces_mode_refuses_input_alias_before_import(tmp_path):
+    faces = tmp_path / "source.fbx"
+    faces.write_bytes(b"do not open or change this input")
+    cli = [sys.executable, str(ROOT / "tools/qa/oks_trail_gates.py")]
+    result = subprocess.run(cli + ["faces", str(faces), str(faces)], capture_output=True, text=True)
+    assert result.returncode == 2 and "exists or is an input" in result.stderr
+    assert faces.read_bytes() == b"do not open or change this input"
+
+
 # ----------------------------------------------------------------------------- scorer wiring
 
 
