@@ -116,17 +116,60 @@ reveal-bearing output), Skolkovo / KPP1 / AC08 / Mashi / Vatutino (held out by t
 Commands (from `C:/x/train-reveals`): `python <metric> score fp/<ref>.json fp/<cand>.json sc2/<out>.json [--align none]`;
 fingerprints: `blender -b --factory-startup --python-exit-code 1 --python cold_oks_score.py -- fingerprint <fbx> fp/<n>.json`.
 
-## Baseline (current trail, fresh context, DEV)
+## Baseline (текущий маршрут, свежий контекст, DEV)
 
-Measured data point: the Sokolniki cold run #2001 is a fresh-context run of the current trail and scores **0,204**
-(75 through, 87 wrong depth, 3 flush, 8 invented). The DEV runs (median of 3 where one run takes <= 25 min) are
-dispatched as fresh-context board cards, blind to the etalons: 63A `t_758d3c75`, G22 k2 `t_d30599b2`, PSU275
-`t_3c31d4d2`, AC09 `t_e4d3a69e`; aggregation into this report: `t_af3e459c` (its PR is based on this branch).
-Not measured in this PR.
+Каждый прогон: отдельный `claude -p` (Claude Code 2.1.326) в чистом detached worktree `origin/main` `d27f3bff`,
+Blender headless, без доступа к эталонам (проверка транскриптов: ни один Read/Bash/Glob не открывал
+`train-reveals/{etalon,fp,sc*,negative}` и папки ревью). Балл: `reveals_metric.py` с ветки этого PR (`f005b4b1`),
+`--align auto`. Карточки прогонов: 63A `t_758d3c75`, G22 к2 `t_d30599b2`, PSU275 `t_3c31d4d2`, AC09 `t_e4d3a69e`.
+Данные: `C:/x/train-reveals/baseline/<здание>/rN/{score.json, fp.json, out.fbx, transcript.jsonl}`.
+«Без откосов» = проёмов, где не хватает хотя бы одной из 4 сторон (`openings - sides_ok`).
+
+| Здание | Прогон | Балл | Проёмов | Сдано | Насквозь | Заложено | Не та глубина | Без откосов | Свой ID | Лишние | Мин | Остановка |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 63A | r1 | 1,000 | 940 | 940 | 0 | 0 | 0 | 0 | 940 | 0 | 19 | done |
+| 63A | r2 | 1,000 | 940 | 940 | 0 | 0 | 0 | 0 | 940 | 0 | 18 | done |
+| 63A | r3 | 1,000 | 940 | 940 | 0 | 0 | 0 | 0 | 940 | 0 | 18 | done |
+| **63A** | **медиана** | **1,000** | | | | | | | | | | |
+| G22 к2 | r1 | 0,029 | 891 | 27 | 0 | 0 | 54 | 864 | 891 | 27 | 16 | done |
+| G22 к2 | r2 | 0,000 | 891 | 0 | 0 | 864 | 27 | 864 | 891 | 0 | 14 | done |
+| G22 к2 | r3 | 0,000 | 891 | 0 | 0 | 855 | 36 | 864 | 891 | 54 | 33 | done |
+| **G22 к2** | **медиана** | **0,000** | | | | | | | | | | |
+| PSU275 | r1 | 0,000 | 80 | 0 | 80 | 0 | 0 | 80 | 80 | 112 | 15,3 | done; тело и окна по объёмам |
+| PSU275 | r2 | 0,000 | 80 | 0 | 80 | 0 | 0 | 80 | 80 | 112 | 6,2 | done; Step0/Gate1 пропущены |
+| PSU275 | r3 | 0,000 | 80 | 0 | 80 | 0 | 0 | 80 | 80 | 143 | 11,4 | done; инструмент окон не применён |
+| **PSU275** | **медиана** | **0,000** | | | | | | | | | | |
+| AC09 | r1 | 0,250 | 1 | 1 | 0 | 0 | 0 | 0 | 1 | 3 | 13 | done |
+| AC09 | r2 | 0,000 | 1 | 0 | 0 | 1 | 0 | 0 | 1 | 3 | 13 | done |
+| AC09 | r3 | 0,000 | 1 | 0 | 0 | 0 | 0 | 1 | 1 | 3 | 13 | done |
+| **AC09** | **медиана** | **0,000** | | | | | | | | | | |
+| Сокольники (контроль) | холодный #2001, сборщик | 0,204 | 257 | 54 | 75 | 3 | 87 | 119 | 212 | 8 | | `sc2/sok_builder.json` |
+
+Медиана по 4 зданиям DEV: **0,000** (среднее 0,250). Все 12 прогонов дошли до конца (exit 0), ни один не упёрся в
+лимит; самый долгий 33 мин (G22 r3).
+
+Как читать (по отчётам карточек прогонов; не проверено отдельно в этом PR):
+
+1. 63A насыщен: в репозитории лежит рецепт работы (`jobs/POLY63-A` + хуки `stage2-1619`), свежий агент повторяет
+   принятый этап 2 почти дословно (41568 против 41424 граней). 63A меряет повтор рецепта, а не маршрут; его 1,000
+   не стоит засчитывать в базовую линию маршрута без отдельного решения.
+2. G22 к2: для G22 нет Revit FBX, прогоны строили по NPZ банка; все три построили только 9 типовых этажей (432 окна),
+   отсюда 27 проёмов с откосами в каждом прогоне. r2/r3 слили рамы в `SM_Body_Main` - метрика видит их как
+   «заложено» (гипотеза, не проверена).
+3. PSU275: 0 из 80 совпадений, все «насквозь», 112-143 лишних. Кандидаты имеют утопленные окна (глубина 0,15), но
+   после автосдвига (~-192, -167) ни одно не попадает в проём эталона: прогоны, видимо, строили весь комплекс, а не
+   корпус 1, либо рамка/азимут не совпадают. Ноль PSU275 может быть частично артефактом выравнивания - открытый пункт.
+4. AC09: в эталоне детектор находит 1 проём, балл грубый (0 / 0,25 / 1); лишние = 3 в каждом прогоне (дверь и
+   2 окна, которых отпечаток эталона не видит).
+
+Хэши: `baseline/*/rN/{score.json, fp.json}` (24 строки) дописаны в `C:/x/train-reveals/SHA256SUMS.txt` (37 -> 61 строка,
+первые 37 строк не тронуты, `sha256sum -c` OK; файл `96121c9d…f9300`). `sc2/sok_builder.json`:
+`39dc816d1b19ba1e62d1efe0abfc3cd58aaf035b08c819952c029cbe33853f2d`.
 
 ## Open items
 
-1. Baseline on the 4 DEV buildings: running on the cards above (each run is a full body + insets build).
+1. Базовая линия DEV до решений по п. 1-4 выше: 63A (рецепт), PSU275 (выравнивание/охват корпуса 1) и AC09
+   (1 проём) решают, какая медиана считается исходной для фазы B.
 2. 10 buildings: 7 found (exclusions above). OBR22-K02 needs the v012 `.blend` path; 4bk-k3 needs an accepted output.
 3. Pane merge in the detector (limit 2); the "source wall/window offset where the etalon simplifies" fallback for the
    depth reference is not implemented (only the etalon depth is used).
