@@ -13,6 +13,9 @@ in the drop list with its reason. The variant builders return plain arrays the B
   (type = width x height rounded to 0.1 m); no frame geometry, no glass object.
 - `inset-glass-trim`: glass pane shrunk by the trim width at the source glass plane (the inset the source
   already has) + a flat frame ring around it UV-mapped on a trim-sheet strip; frame depth 0 by construction.
+  The window mode is per project [D456]: `glass_recess_m = 0` is the plane mode (above); `glass_recess_m > 0`
+  is the geometry mode - the ring stays at the source plane as the frame face, the glass is set back by the
+  recess and 4 inner frame returns close the gap (#2231).
 """
 from __future__ import annotations
 
@@ -38,6 +41,7 @@ FRAME_W_M = 0.06  # frame face width (outer ring)
 FRAME_D_M = 0.07  # frame depth along the opening normal (modelled-frames)
 PANE_MAX_W_M = 1.2  # a pane wider than this gets a vertical mullion
 TRIM_W_M = 0.06  # flat frame ring width (inset-glass-trim)
+GLASS_RECESS_MAX_M = 0.10  # geometry mode: deeper than this is a wall reveal, not a glass recess [D456]
 
 
 def _newell(p: np.ndarray) -> np.ndarray:
@@ -176,20 +180,41 @@ def atlas_planes(openings: list[dict], tile: int) -> dict:
     return {"verts": np.array(verts).reshape(-1, 3), "faces": faces, "uvs": uvs, "types": types, "grid": g}
 
 
-def inset_glass_trim(openings: list[dict], tile: int) -> dict:
-    """Glass pane = opening shrunk by TRIM_W_M at the source plane; flat frame ring (4 bars) around it on a
-    trim strip (metric UV, `trim_scale`). Ring and pane share the inner edge, never overlap."""
+def glass_recess(value) -> float:
+    """Validated glass recess in metres: a finite number in [0, GLASS_RECESS_MAX_M], else ValueError naming it."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"glass_recess {value!r} is not a number")
+    value = float(value)
+    if not math.isfinite(value) or not 0.0 <= value <= GLASS_RECESS_MAX_M:
+        raise ValueError(f"glass_recess {value!r} m outside 0..{GLASS_RECESS_MAX_M} m (finite)")
+    return value
+
+
+def inset_glass_trim(openings: list[dict], tile: int, glass_recess_m: float = 0.0) -> dict:
+    """Glass pane = opening shrunk by TRIM_W_M; flat frame ring (4 bars) around it at the source plane on a
+    trim strip (metric UV, `trim_scale`). Ring and pane share the inner edge, never overlap.
+
+    Geometry window mode [D456] (`glass_recess_m > 0`): the pane moves back by the recess along -n and 4 return
+    quads (inner ring edge -> pane edge, facing the opening axis) follow the 4 ring bars, welded to both.
+    `glass_recess_m = 0` is the plane mode, unchanged."""
+    rec = glass_recess(glass_recess_m)
     s = trim_scale(openings)
     frame_v, frame_f, frame_uv, glass_v, glass_f, glass_uv = [], [], [], [], [], []
     for o in openings:
         outer, inner = rect(o), rect(o, TRIM_W_M)
+        pane = inner - o["n"] * rec
         base = len(frame_v)
         frame_v += list(outer) + list(inner)  # one welded ring: 8 vertices, 4 mitred bars
         for a, b in ((0, 1), (1, 2), (2, 3), (3, 0)):
             frame_f.append([base + a, base + b, base + 4 + b, base + 4 + a])
             frame_uv.append(metric_uv(np.array([outer[a], outer[b], inner[b], inner[a]]), o, s, tile).tolist())
+        if rec > 0.0:
+            frame_v += list(pane)  # the returns reuse the inner ring and end on the pane corners
+            for a, b in ((0, 1), (1, 2), (2, 3), (3, 0)):
+                frame_f.append([base + 4 + a, base + 4 + b, base + 8 + b, base + 8 + a])
+                frame_uv.append(metric_uv(np.array([inner[a], inner[b], pane[b], pane[a]]), o, s, tile).tolist())
         base = len(glass_v)
-        glass_v += list(inner)
+        glass_v += list(pane)
         glass_f.append([base, base + 1, base + 2, base + 3])
         glass_uv.append([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]])
     return {"frame": (np.array(frame_v).reshape(-1, 3), frame_f, frame_uv),

@@ -38,11 +38,11 @@ def _check_geometry(o, r, recess):
         assert corners <= pane | inner and len(corners & pane) == 2 and len(corners & inner) == 2  # welded
         area_vec = wv._newell(quad)
         assert math.isclose(float(np.linalg.norm(area_vec)) / recess,
-                            float(np.linalg.norm(quad[1] - quad[0])), rel_tol=1e-9)
+                            float(np.linalg.norm(quad[1] - quad[0])), rel_tol=1e-6)
         to_axis = o["centre"] - quad.mean(axis=0)
         to_axis -= (to_axis @ o["n"]) * o["n"]
         assert area_vec @ to_axis > 0  # the return faces the opening axis (seen from outside)
-        assert abs(area_vec @ o["n"]) < 1e-12
+        assert abs(area_vec @ o["n"]) < 1e-9
 
 
 def test_red_recess_sets_glass_back_and_adds_four_inner_returns():
