@@ -53,7 +53,7 @@ The validator stages ([`standards/DELIVERY_VALIDATOR.yaml`](../../../standards/D
 of this sheet and of the other area sheets. A stage that names a row here is not a complete stage:
 partial rows above keep their unchecked part manual.
 
-- **V001** (both, ZIP): PKG-01, PKG-02, PKG-03, PKG-04; PKG-05 not checked (one archive at a time). A package whose OKS FBX has no source (Moskovsky v001: no same-revision school OKS, no zero mark) reports that part as a recorded `blocked: no source` exception, never a substitute FBX or a pass; the other V001 findings still count [D447].
+- **V001** (both, ZIP): PKG-01, PKG-02, PKG-03, PKG-04; PKG-05 not checked (one archive at a time). A package whose OKS FBX has no source (Moskovsky v001: no same-revision school OKS, no zero mark) reports that part as a recorded `blocked: no source` exception, never a substitute FBX or a pass; the other V001 findings still count [D447]. The same recorded exception holds for the Sokolniki cold-run delivery V001 (no Ground / MSK-77 source, Artem 2026-12-01) [D455].
 - **V002** (both, FBX format and units): PKG-09; PKG-10 units `not_run`.
 - **V003** (both, triangulation, budgets, object types): PKG-11, PKG-12; budgets in [BODY](body.md) and [Decor](decor.md).
 - **V004** (both, topology and transforms): [UCX R16](ucx.md) and the geometry sheets; not a package row.
