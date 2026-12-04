@@ -100,9 +100,8 @@ waiver. Manual gates and the NPM Ground gap remain; no full L2/L3 or delivery pa
 
 ### Explicit tiled Ground materials [D450]
 
-| NPM delivery | Exact material | Tiled map | Approval |
-| --- | --- | --- | --- |
-| Moskovsky site v001 (#1979) | `M_MoskovskySosh1200_Ground_10` | `T_MoskovskySosh1200_Ground_d_10.png` (slot 10, markings) | Artem, 2026-12-04; [R253](../../research/autoresearch-v006-island-gap-r253.md) |
+- Moskovsky site NPM v001 (#1979): `M_MoskovskySosh1200_Ground_10` — slot 10 markings,
+  `T_MoskovskySosh1200_Ground_d_10.png`. Approved by Artem on 2026-12-04; see [R253](../../research/autoresearch-v006-island-gap-r253.md).
 
 This entry records the classification, not a V006 pass. The 8 px check still applies to other NPM images unless they are explicitly listed as tiled Ground maps.
 
