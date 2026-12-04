@@ -29,32 +29,34 @@ flowchart TD
   class N10 stage
   N11["closure-gate<br/>Is every opening cut in the body closed before NPM derivation?"]
   class N11 stage
-  N12["brick-seams<br/>Do the approved sources call for brick seams?"]
+  N12["level-contour<br/>What do the source-matched sections and roof probes show?"]
   class N12 stage
-  N13["derive-npm<br/>Which atlas path and how are alpha, glass and budget handled?"]
+  N13["brick-seams<br/>Do the approved sources call for brick seams?"]
   class N13 stage
-  N14["id-scheme<br/>Do the NPM material IDs follow the ID scheme Artem accepted at Gate 1?"]
+  N14["derive-npm<br/>Which atlas path and how are alpha, glass and budget handled?"]
   class N14 stage
-  N15["master-qa<br/>Does the master pass topology before export?"]
+  N15["id-scheme<br/>Do the NPM material IDs follow the ID scheme Artem accepted at Gate 1?"]
   class N15 stage
-  N16["readback<br/>Does the exported file read back clean?"]
+  N16["master-qa<br/>Does the master pass topology before export?"]
   class N16 stage
-  N17["verifier<br/>Does the VLM verifier change the model?"]
+  N17["readback<br/>Does the exported file read back clean?"]
   class N17 stage
-  N18["build-manifest<br/>Is the export bound to one master revision?"]
+  N18["verifier<br/>Does the VLM verifier change the model?"]
   class N18 stage
-  N19["package-npm<br/>What goes with the NPM ZIP and which delivery data are known?"]
+  N19["build-manifest<br/>Is the export bound to one master revision?"]
   class N19 stage
-  N20["package-triangulate<br/>Does the derived delivery ZIP need the optional V003 copy step?"]
+  N20["package-npm<br/>What goes with the NPM ZIP and which delivery data are known?"]
   class N20 stage
-  N21["zip-complete<br/>Does the ZIP carry every map its FBX references?"]
+  N21["package-triangulate<br/>Does the derived delivery ZIP need the optional V003 copy step?"]
   class N21 stage
-  N22["validate<br/>Is a validator result a pass?"]
+  N22["zip-complete<br/>Does the ZIP carry every map its FBX references?"]
   class N22 stage
-  N23["review-scene<br/>Is the model visually accepted?"]
+  N23["validate<br/>Is a validator result a pass?"]
   class N23 stage
-  N24["checker<br/>What happens with SINTEZ findings?"]
+  N24["review-scene<br/>Is the model visually accepted?"]
   class N24 stage
+  N25["checker<br/>What happens with SINTEZ findings?"]
+  class N25 stage
   N0 -->|"no jobs/<ID>/passport.json"| N0B0("AGENT (D397)")
   class N0B0 agent
   N0B0 --> N1
@@ -157,102 +159,108 @@ flowchart TD
   N11 -->|"any through-hole listed"| N11B1("AGENT (fact)")
   class N11B1 agent
   N11B1 --> N12
-  N12 -->|"yes, with module/phase/width"| N12B0("AGENT (fact)")
+  N12 -->|"comparison completed"| N12B0("AGENT (fact)")
   class N12B0 agent
   N12B0 --> N13
-  N12 -->|"no / cassettes"| N12B1("AGENT (fact)")
+  N12 -->|"missing or invalid coverage"| N12B1("AGENT (fact)")
   class N12B1 agent
   N12B1 --> N13
-  N13 -->|"atlas path"| N13B0("AGENT (D292)")
+  N13 -->|"yes, with module/phase/width"| N13B0("AGENT (fact)")
   class N13B0 agent
   N13B0 --> N14
-  N13 -->|"transparency needed"| N13B1("AGENT (D020)")
+  N13 -->|"no / cassettes"| N13B1("AGENT (fact)")
   class N13B1 agent
   N13B1 --> N14
-  N13 -->|"over the triangle budget"| N13B2("AGENT (fact)")
-  class N13B2 agent
-  N13B2 --> N14
-  N14 -->|"no accepted scheme yet"| N14B0("ARTEM (fact)")
-  class N14B0 artem
+  N14 -->|"atlas path"| N14B0("AGENT (D292)")
+  class N14B0 agent
   N14B0 --> N15
-  N14 -->|"an accepted ID missing or merged"| N14B1("AGENT (fact)")
+  N14 -->|"transparency needed"| N14B1("AGENT (D020)")
   class N14B1 agent
   N14B1 --> N15
-  N15 -->|"an n-gon (> 4 sides)"| N15B0("AGENT (D312)")
-  class N15B0 agent
-  N15B0 -.-> STOP
-  N15 -->|"unavoidable triangles"| N15B1("AGENT (D312)")
+  N14 -->|"over the triangle budget"| N14B2("AGENT (fact)")
+  class N14B2 agent
+  N14B2 --> N15
+  N15 -->|"no accepted scheme yet"| N15B0("ARTEM (fact)")
+  class N15B0 artem
+  N15B0 --> N16
+  N15 -->|"an accepted ID missing or merged"| N15B1("AGENT (fact)")
   class N15B1 agent
   N15B1 --> N16
-  N15 -->|"inset elements"| N15B2("AGENT (D336)")
-  class N15B2 agent
-  N15B2 --> N16
-  N16 -->|"export written (exit 0)"| N16B0("AGENT (fact)")
+  N16 -->|"an n-gon (> 4 sides)"| N16B0("AGENT (D312)")
   class N16B0 agent
-  N16B0 --> N17
-  N16 -->|"xView overlaps"| N16B1("AGENT (D152)")
+  N16B0 -.-> STOP
+  N16 -->|"unavoidable triangles"| N16B1("AGENT (D312)")
   class N16B1 agent
   N16B1 --> N17
-  N16 -->|"an inset touches the body plane"| N16B2("AGENT (fact)")
+  N16 -->|"inset elements"| N16B2("AGENT (D336)")
   class N16B2 agent
   N16B2 --> N17
-  N17 -->|"default"| N17B0("AGENT (fact)")
+  N17 -->|"export written (exit 0)"| N17B0("AGENT (fact)")
   class N17B0 agent
   N17B0 --> N18
-  N17 -->|"fix mode wanted"| N17B1("ARTEM (fact)")
-  class N17B1 artem
+  N17 -->|"xView overlaps"| N17B1("AGENT (D152)")
+  class N17B1 agent
   N17B1 --> N18
-  N18 -->|"two master revisions or changed hashes"| N18B0("AGENT (fact)")
+  N17 -->|"an inset touches the body plane"| N17B2("AGENT (fact)")
+  class N17B2 agent
+  N17B2 --> N18
+  N18 -->|"default"| N18B0("AGENT (fact)")
   class N18B0 agent
-  N18B0 -.-> STOP
-  N18 -->|"package with several parts"| N18B1("AGENT (D328)")
-  class N18B1 agent
+  N18B0 --> N19
+  N18 -->|"fix mode wanted"| N18B1("ARTEM (fact)")
+  class N18B1 artem
   N18B1 --> N19
-  N19 -->|"every package"| N19B0("AGENT (D366, D198)")
+  N19 -->|"two master revisions or changed hashes"| N19B0("AGENT (fact)")
   class N19B0 agent
-  N19B0 --> N20
-  N19 -->|"address / district code / coordinates unknown"| N19B1("AGENT (fact)")
+  N19B0 -.-> STOP
+  N19 -->|"package with several parts"| N19B1("AGENT (D328)")
   class N19B1 agent
   N19B1 --> N20
-  N19 -->|"FNO code missing"| N19B2("AGENT (D220)")
-  class N19B2 agent
-  N19B2 --> N20
-  N20 -->|"triangulation finding on a derived binary FBX 7400 delivery ZIP"| N20B0("AGENT (fact)")
+  N20 -->|"every package"| N20B0("AGENT (D366, D198)")
   class N20B0 agent
-  N20B0 --> N22
-  N20 -->|"not selected"| N20B1("AGENT (fact)")
+  N20B0 --> N21
+  N20 -->|"address / district code / coordinates unknown"| N20B1("AGENT (fact)")
   class N20B1 agent
-  N20B1 --> N22
-  N20 -->|"unsupported geometry or ambiguous polygon data"| N20B2("AGENT (fact)")
+  N20B1 --> N21
+  N20 -->|"FNO code missing"| N20B2("AGENT (D220)")
   class N20B2 agent
-  N20B2 -.-> STOP
-  N21 -->|"zip gate pass"| N21B0("AGENT (fact)")
+  N20B2 --> N21
+  N21 -->|"triangulation finding on a derived binary FBX 7400 delivery ZIP"| N21B0("AGENT (fact)")
   class N21B0 agent
-  N21B0 --> N22
-  N21 -->|"maps missing / atlas not passed"| N21B1("AGENT (fact)")
+  N21B0 --> N23
+  N21 -->|"not selected"| N21B1("AGENT (fact)")
   class N21B1 agent
-  N21B1 --> N22
-  N22 -->|"unsupported, missing, review, not_run or partial"| N22B0("AGENT (fact)")
+  N21B1 --> N23
+  N21 -->|"unsupported geometry or ambiguous polygon data"| N21B2("AGENT (fact)")
+  class N21B2 agent
+  N21B2 -.-> STOP
+  N22 -->|"zip gate pass"| N22B0("AGENT (fact)")
   class N22B0 agent
   N22B0 --> N23
-  N22 -->|"any mandatory check or manual gate open"| N22B1("AGENT (fact)")
+  N22 -->|"maps missing / atlas not passed"| N22B1("AGENT (fact)")
   class N22B1 agent
   N22B1 --> N23
-  N23 -->|"Max is held by Artem"| N23B0("AGENT (D255)")
+  N23 -->|"unsupported, missing, review, not_run or partial"| N23B0("AGENT (fact)")
   class N23B0 agent
   N23B0 --> N24
-  N23 -->|"review copy ready"| N23B1("ARTEM (D104, D125)")
-  class N23B1 artem
-  N23B1 -.-> STOP
-  N24 -->|"order of checks"| N24B0("AGENT (D352)")
+  N23 -->|"any mandatory check or manual gate open"| N23B1("AGENT (fact)")
+  class N23B1 agent
+  N23B1 --> N24
+  N24 -->|"Max is held by Artem"| N24B0("AGENT (D255)")
   class N24B0 agent
-  N24B0 --> DONE
-  N24 -->|"findings"| N24B1("ARTEM (D365)")
+  N24B0 --> N25
+  N24 -->|"review copy ready"| N24B1("ARTEM (D104, D125)")
   class N24B1 artem
   N24B1 -.-> STOP
-  N24 -->|"final check closed"| N24B2("AGENT (D300)")
-  class N24B2 agent
-  N24B2 --> DONE
+  N25 -->|"order of checks"| N25B0("AGENT (D352)")
+  class N25B0 agent
+  N25B0 --> DONE
+  N25 -->|"findings"| N25B1("ARTEM (D365)")
+  class N25B1 artem
+  N25B1 -.-> STOP
+  N25 -->|"final check closed"| N25B2("AGENT (D300)")
+  class N25B2 agent
+  N25B2 --> DONE
   STOP(["stop: wait for the answer"])
   DONE(["done"])
   classDef agent fill:#d8f0d8,stroke:#2e7d32
@@ -295,37 +303,39 @@ flowchart TD
 |  |  |  | job Sokolniki: windows, doors, curtain walls -> flat insets; frames, mullions and glazing drawn in the atlas | AGENT | [D417, D418]: «the NPM windows and doors are NOT geometry - frames, mullions / transoms, sashes, door leaves and their glazing pattern are drawn in the facade atlas texture» (job-local: `jobs/sokolniki-uvk1000`) | mesh-quality |
 | 11 | `mesh-quality` | Does a bad mesh-quality score return the work? | any score -> record only, continue; one sheet line | AGENT | `docs/agents/SKELETONS-stages.md`: «`returns_work` is always `false`» | closure-gate |
 |  |  |  | a threshold or return mode is wanted -> only after Artem's word on the week's numbers | ARTEM (sheet: weekly digest line of verifier_summary.py) | `docs/agents/SKELETONS-stages.md`: «Both change only after Artem's word on the week's numbers.» | closure-gate |
-| 12 | `closure-gate` | Is every opening cut in the body closed before NPM derivation? | closure report: 0 through-holes -> go on to step 5 | AGENT | `routes/npm-oks.md`: «Closure report with 0 through-holes on the 3i output» | brick-seams |
-|  |  |  | any through-hole listed -> back to 3i: close it with a window / door / curtain plane | AGENT | `routes/npm-oks.md`: «a fail goes back to 3i, never on to 5» | brick-seams |
-| 13 | `brick-seams` | Do the approved sources call for brick seams? | yes, with module/phase/width -> agr brick-seams candidate plan | AGENT | `routes/npm-oks.md`: «only if approved source calls for brick seams» | derive-npm |
+| 12 | `closure-gate` | Is every opening cut in the body closed before NPM derivation? | closure report: 0 through-holes -> go on to step 5 | AGENT | `routes/npm-oks.md`: «Closure report with 0 through-holes on the 3i output» | level-contour |
+|  |  |  | any through-hole listed -> back to 3i: close it with a window / door / curtain plane | AGENT | `routes/npm-oks.md`: «a fail goes back to 3i, never on to 5» | level-contour |
+| 13 | `level-contour` | What do the source-matched sections and roof probes show? | comparison completed -> record per-level facts for review, independently of closure | AGENT | `routes/npm-oks.md`: «Compare every reported setback/roof/typical level, not the mean silhouette.» | brick-seams |
+|  |  |  | missing or invalid coverage -> investigate and keep the measured scope explicit | AGENT | `docs/domain/areas/body.md`: «Unusable geometry or missing coverage must not substitute for a pass» | brick-seams |
+| 14 | `brick-seams` | Do the approved sources call for brick seams? | yes, with module/phase/width -> agr brick-seams candidate plan | AGENT | `routes/npm-oks.md`: «only if approved source calls for brick seams» | derive-npm |
 |  |  |  | no / cassettes -> skip; never infer cassette cuts | AGENT | `routes/npm-oks.md`: «never infer cassette cuts» | derive-npm |
-| 14 | `derive-npm` | Which atlas path and how are alpha, glass and budget handled? | atlas path -> path A (UDIM) or B (material IDs), one per task, stated in the report | AGENT | [D292] `routes/npm-oks.md`: «Pick one per task and state it in the job report.» | id-scheme |
+| 15 | `derive-npm` | Which atlas path and how are alpha, glass and budget handled? | atlas path -> path A (UDIM) or B (material IDs), one per task, stated in the report | AGENT | [D292] `routes/npm-oks.md`: «Pick one per task and state it in the job report.» | id-scheme |
 |  |  |  | transparency needed -> no alpha; separate _o_ opacity map | AGENT | [D020]: «no alpha in any NPM image; opacity as a separate `_o_` map» | id-scheme |
 |  |  |  | over the triangle budget -> follow the vpm-to-npm budget ladder | AGENT | `docs/agents/SKELETONS.md`: «бюджет треугольников ОКС — по лестнице бюджета ячейки `vpm-to-npm`» | id-scheme |
-| 15 | `id-scheme` | Do the NPM material IDs follow the ID scheme Artem accepted at Gate 1? | no accepted scheme yet -> propose the project's scheme at Gate 1 and stop for Artem | ARTEM (sheet: proposed ID scheme table: ID, material/finish, window type, reveals) | `routes/npm-oks.md`: «no fixed ID template, the split differs per project with its window types and materials» | master-qa |
+| 16 | `id-scheme` | Do the NPM material IDs follow the ID scheme Artem accepted at Gate 1? | no accepted scheme yet -> propose the project's scheme at Gate 1 and stop for Artem | ARTEM (sheet: proposed ID scheme table: ID, material/finish, window type, reveals) | `routes/npm-oks.md`: «no fixed ID template, the split differs per project with its window types and materials» | master-qa |
 |  |  |  | an accepted ID missing or merged -> fix the atlas / IDs and rerun id-scheme | AGENT | `routes/npm-oks.md`: «fails when an accepted ID is missing or merged into another» | master-qa |
-| 16 | `master-qa` | Does the master pass topology before export? | an n-gon (> 4 sides) -> fail before export; fix the input and rebuild | AGENT | [D312]: «any n-gon (>4 sides) fails the master check» | stop |
+| 17 | `master-qa` | Does the master pass topology before export? | an n-gon (> 4 sides) -> fail before export; fix the input and rebuild | AGENT | [D312]: «any n-gon (>4 sides) fails the master check» | stop |
 |  |  |  | unavoidable triangles -> allowed, reported per object | AGENT | [D312]: «Triangles are allowed where unavoidable and must be reported per object» | readback |
 |  |  |  | inset elements -> judged per element, never welded to pass | AGENT | [D336]: «quads are judged per element» | readback |
-| 17 | `readback` | Does the exported file read back clean? | export written (exit 0) -> read back topology, UV, materials, transforms | AGENT | `docs/agents/agents-reference.md`: «A successful import or exit code 0 is not a finished model» | verifier |
+| 18 | `readback` | Does the exported file read back clean? | export written (exit 0) -> read back topology, UV, materials, transforms | AGENT | `docs/agents/agents-reference.md`: «A successful import or exit code 0 is not a finished model» | verifier |
 |  |  |  | xView overlaps -> must be 0 at 2 mm / 5 mm | AGENT | [D152]: «Overlapping Vertices at 0.002 m = 0 and Overlapping Faces at 0.005 m = 0» | verifier |
 |  |  |  | an inset touches the body plane -> offset/embed, never weld | AGENT | `docs/agents/SKELETONS-stages.md`: «never by welding» | verifier |
-| 18 | `verifier` | Does the VLM verifier change the model? | default -> observe only, write verifier.json; positions from geometry | AGENT | `docs/agents/SKELETONS-stages.md`: «The VLM confirms; positions and counts come from geometry and drawing vectors» | build-manifest |
+| 19 | `verifier` | Does the VLM verifier change the model? | default -> observe only, write verifier.json; positions from geometry | AGENT | `docs/agents/SKELETONS-stages.md`: «The VLM confirms; positions and counts come from geometry and drawing vectors» | build-manifest |
 |  |  |  | fix mode wanted -> only after Artem's word, at most 3 rounds | ARTEM (sheet: verifier findings with the main discrepancy) | `docs/agents/SKELETONS-stages.md`: «only after Artem's word; at most 3 rounds» | build-manifest |
-| 19 | `build-manifest` | Is the export bound to one master revision? | two master revisions or changed hashes -> V001 refuses; rebuild from one master | AGENT | `routes/npm-oks.md`: «refuses two master revisions» | stop |
+| 20 | `build-manifest` | Is the export bound to one master revision? | two master revisions or changed hashes -> V001 refuses; rebuild from one master | AGENT | `routes/npm-oks.md`: «refuses two master revisions» | stop |
 |  |  |  | package with several parts -> each part keeps its own master | AGENT | [D328]: «Each part of a delivery package keeps its own master» | package-npm |
-| 20 | `package-npm` | What goes with the NPM ZIP and which delivery data are known? | every package -> a quad work FBX next to the ZIP | AGENT | [D366, D198]: «Work FBX with quads is made for EVERY package type» | package-triangulate |
+| 21 | `package-npm` | What goes with the NPM ZIP and which delivery data are known? | every package -> a quad work FBX next to the ZIP | AGENT | [D366, D198]: «Work FBX with quads is made for EVERY package type» | package-triangulate |
 |  |  |  | address / district code / coordinates unknown -> never invent them | AGENT | `routes/npm-oks.md`: «No district code/address/coordinates are invented» | package-triangulate |
 |  |  |  | FNO code missing -> issued by SINTEZ after placement by the customer's DWG | AGENT | [D220]: «the FNO code is issued by SINTEZ once the object is placed by that DWG» | package-triangulate |
-| 21 | `package-triangulate` | Does the derived delivery ZIP need the optional V003 copy step? | triangulation finding on a derived binary FBX 7400 delivery ZIP -> triangulate a new copy only; retain the Model report and validate that copy | AGENT | `docs/agents/SKELETONS-stages.md`: «agr package triangulate --in ZIP --out NEW_DIR/SAME_NAME.zip» | validate |
+| 22 | `package-triangulate` | Does the derived delivery ZIP need the optional V003 copy step? | triangulation finding on a derived binary FBX 7400 delivery ZIP -> triangulate a new copy only; retain the Model report and validate that copy | AGENT | `docs/agents/SKELETONS-stages.md`: «agr package triangulate --in ZIP --out NEW_DIR/SAME_NAME.zip» | validate |
 |  |  |  | not selected -> validate the original derived package without rewriting it | AGENT | `docs/agents/SKELETONS-stages.md`: «Optional `package-triangulate` before `validate`» | validate |
 |  |  |  | unsupported geometry or ambiguous polygon data -> stop the copy operation; preserve the source and the refusal reason | AGENT | `docs/agents/SKELETONS-stages.md`: «the entire operation. No remeshing or tolerance waiver» | stop |
-| 22 | `zip-complete` | Does the ZIP carry every map its FBX references? | zip gate pass -> validate | AGENT | `routes/npm-oks.md`: «fails a ZIP whose FBX references maps the ZIP does not contain» | validate |
+| 23 | `zip-complete` | Does the ZIP carry every map its FBX references? | zip gate pass -> validate | AGENT | `routes/npm-oks.md`: «fails a ZIP whose FBX references maps the ZIP does not contain» | validate |
 |  |  |  | maps missing / atlas not passed -> repackage from the passed atlas; never deliver | AGENT | `routes/npm-oks.md`: «a ZIP whose maps are not the passed stage-5 atlas» | validate |
-| 23 | `validate` | Is a validator result a pass? | unsupported, missing, review, not_run or partial -> not a pass; report it | AGENT | `routes/npm-oks.md`: «Unsupported, missing, review, not_run and partial results are not passes» | review-scene |
+| 24 | `validate` | Is a validator result a pass? | unsupported, missing, review, not_run or partial -> not a pass; report it | AGENT | `routes/npm-oks.md`: «Unsupported, missing, review, not_run and partial results are not passes» | review-scene |
 |  |  |  | any mandatory check or manual gate open -> passed=true forbidden | AGENT | `docs/agents/agents-reference.md`: «`passed=true` is forbidden while any mandatory check or manual gate is open.» | review-scene |
-| 24 | `review-scene` | Is the model visually accepted? | Max is held by Artem -> open the review copy in Blender | AGENT | [D255]: «Whenever 3ds Max is held by Artem, any modelling or check step that would use Max may run in an agent-owned Blender» | checker |
+| 25 | `review-scene` | Is the model visually accepted? | Max is held by Artem -> open the review copy in Blender | AGENT | [D255]: «Whenever 3ds Max is held by Artem, any modelling or check step that would use Max may run in an agent-owned Blender» | checker |
 |  |  |  | review copy ready -> Artem accepts geometry visually before the final SINTEZ | ARTEM (sheet: acceptance sheet: model over album facades, overlays, material ids vs legend) | [D104, D125]: «geometry is accepted by a person (visual and mathematical) first, SINTEZ last» | stop |
-| 25 | `checker` | What happens with SINTEZ findings? | order of checks -> preliminary SINTEZ, Artem's acceptance, final SINTEZ on the same hashes | AGENT | [D352]: «preliminary SINTEZ → Artem's acceptance → final SINTEZ» | done |
+| 26 | `checker` | What happens with SINTEZ findings? | order of checks -> preliminary SINTEZ, Artem's acceptance, final SINTEZ on the same hashes | AGENT | [D352]: «preliminary SINTEZ → Artem's acceptance → final SINTEZ» | done |
 |  |  |  | findings -> report; fix only when Artem asks (sintez-fix cell) | ARTEM (sheet: checker summary: codes, counts, recommended fixes) | [D365]: «we fix SINTEZ findings ONLY when Artem asks, never automatically» | stop |
 |  |  |  | final check closed -> hand the package to Artem (archive or quad Max scene) | AGENT | [D300]: «The finished package goes to ARTEM» | done |
