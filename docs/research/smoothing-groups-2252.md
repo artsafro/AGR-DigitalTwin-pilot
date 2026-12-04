@@ -97,7 +97,7 @@ method puts on truth-smooth 20-50 deg edges (curves must have 0); pixel share ch
   boundary); since the visibly hard sets differ on only 9 edges, neither side changes shading. The FBX stores Blender bitflag smoothing groups (6 single bits,
   ByPolygon) plus ByPolygonVertex normals - the same layout the tool writes.
 
-## Round 6: Blender acceptance [D464]
+## Round 6: Blender acceptance [D465]
 
 Round 5's FBX conclusions above are historical diagnostics, not gates. Round 6 did not launch Max.
 The task is to match the shading in Artem's native `.blend` [D458], not the sharp attribute count or FBX bitmasks.
@@ -152,7 +152,7 @@ split on the untouched source topology, all on dihedrals > 1°. The reopened arr
 with zero unmarked visible splits. These are raw-source diagnostics, separate from the welded mapped benchmark.
 FBX round-trip is diagnostic only: synthetic export/readback regression retained; no new source-wide FBX or Max run.
 
-Evidence: `G:/Мой диск/AGR-evidence/smoothing-groups/round6-v2/` (`SHA256SUMS.txt`,
+Evidence: `G:/Мой диск/AGR-evidence/smoothing-groups/round6-final/` (`SHA256SUMS.txt`,
 `sheet_r6_truth_tool_auto30.png`, metrics, pixel diff and `measure_r6.py`). From the #2252 worktree replay
 `uv run python <evidence>/measure_r6.py --mapped C:/x/ev_t_b57eb92d/truth/mapped_v002.jsonl --out NEW_DIR --split dev`
 and `--split holdout`; for `--split sheet` supply `--cohort C:/x/ev_t_b57eb92d/truth/sheet20_r5/render_spec.json`.

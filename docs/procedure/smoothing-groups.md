@@ -1,7 +1,7 @@
 # Smoothing groups on MAF / NPM meshes (Blender tool)
 
 Owner: #2252. Rule: `src/dt_ai/geometry/smoothing_rule.py`; tool: `tools/blender/assign_smoothing.py`.
-Truth: Artem's `groundel_npm_v002.blend` [D458]. The acceptance target is the shading in Blender [D464].
+Truth: Artem's `groundel_npm_v002.blend` [D458]. The acceptance target is the shading in Blender [D465].
 
 ## When
 
@@ -48,7 +48,7 @@ save a new `.blend`, leaving the source and any accepted delivery intact. Shared
 `REPORT.json` per mesh: `hard` marks, `seams_split` (unwelded geometry is not edited), and `shading_mismatch` (effective
 corner-normal splits and assigned marks differ; inspect, do not treat a file's existence as pass). Native mode does not
 discard open sharp edges for group compatibility. `roundtrip: {"status": "not_requested"}` is expected in native mode.
-Optional diagnostic only [D464]: `Check FBX round-trip`, or explicit `.fbx` output (legacy, which drops unrepresentable
+Optional diagnostic only [D465]: `Check FBX round-trip`, or explicit `.fbx` output (legacy, which drops unrepresentable
 open sharp edges and reports them in `open_hard_smoothed`). Do not use that export to judge the `.blend` shading.
 
 ## Measure
@@ -56,5 +56,5 @@ open sharp edges and reports them in `open_hard_smoothed`). Do not use that expo
 - Truth [D458]: `tools/blender/smoothing_truth_dump.py IN.blend|IN.fbx OUT.jsonl` (world meshes + visibly hard
   edges), then `uv run python tools/research/smoothing_score.py truthmap TRUTH.jsonl --objects OBJ.jsonl --out
   MAPPED.jsonl` splits the merged truth back into the scene objects.
-- Use the round 6 replay and native metrics listed in [the experiment log](../research/smoothing-groups-2252.md#round-6-blender-acceptance-d464).
+- Use the round 6 replay and native metrics listed in [the experiment log](../research/smoothing-groups-2252.md#round-6-blender-acceptance-d465).
 - Older: `observe|maxcheck` with a Max dump (`tools/max/maf_smoothing_max.py`, batch only, on a copy).
