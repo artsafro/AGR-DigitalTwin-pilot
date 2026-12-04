@@ -19,7 +19,7 @@ Face width = farthest face vertex from the edge line; `wmax`/`wmin` = wider/narr
   of 5–50° shares its endpoint, including across one coplanar triangle diagonal. A straight bar has no such turn;
 - thin member (`wmax` <= 0.08 m): hard above 70 deg (round 4-12-gon tubes and rods smooth);
 - thick parts: hard above 40 deg unless a supported curve chain continues it and its dihedral is at most 45 deg.
-- short open square post [D468]: smooth the four axial corners only for an isolated sleeve with two matching open
+- short open square post [D470]: smooth the four axial corners only for an isolated sleeve with two matching open
   quadrilateral rims, near-right corner angles, width below `open_post_width_m` (0.06 m), and length between 8 and 16
   rim widths (exclusive). Capped bars, incomplete strips and longer uprights do not use this exception. Set the width
   to 0 to reproduce the pre-delta round-6 rule.

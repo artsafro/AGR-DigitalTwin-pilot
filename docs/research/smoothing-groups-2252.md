@@ -157,7 +157,7 @@ Evidence: `G:/Мой диск/AGR-evidence/smoothing-groups/round6-final/` (`SHA
 `uv run python <evidence>/measure_r6.py --mapped C:/x/ev_t_b57eb92d/truth/mapped_v002.jsonl --out NEW_DIR --split dev`
 and `--split holdout`; for `--split sheet` supply `--cohort C:/x/ev_t_b57eb92d/truth/sheet20_r5/render_spec.json`.
 
-### Row 16 delta [D468]
+### Row 16 delta [D470]
 
 Artem accepted the round-6 Blender sheet except for the faceted `T12_001` post. It is an open straight square sleeve:
 four approximately 90° longitudinal edges, ~0.055 m rim width, 0.748 m length, and no transverse bend. The initial
