@@ -350,6 +350,50 @@ def test_round3_open_hard_edges_are_closed_so_groups_reproduce_them():
         assert not unrep and sr.hard_edges_from_groups(groups, manifold) == closed
 
 
+@pytest.mark.parametrize("tri", [False, True])
+def test_round6_coarse_thick_curves_and_chamfer(tri):
+    for v, f, expected_smooth in [
+        arch(segments=4, thick=0.3, triangulate=tri),
+        (*cylinder(8, radius=0.5, triangulate=tri), {(i, i + 8) for i in range(8)}),
+    ]:
+        hard, _ = sr.classify_member(v, f)
+        assert not hard & expected_smooth
+    v, f = fx.chamfer_box(tri=tri)
+    hard, _ = sr.classify_member(v, f)
+    assert len(hard) == 15
+
+
+@pytest.mark.parametrize("tri", [False, True])
+def test_round6_wider_bent_tube_not_straight_bar(tri):
+    v, f, inside = _bent_square_tube(side=0.055, tri=tri)
+    assert not sr.classify_member(v, f)[0] & inside
+    v, f = extrude_profile([(0, 0), (0.055, 0), (0.055, 0.055), (0, 0.055)], 1.0,
+                           triangulate=tri)
+    assert len(sr.classify_member(v, f)[0]) == 12
+
+
+@pytest.mark.blender
+def test_round6_headless_saves_native_blend(tmp_path):
+    from dt_ai.core.blender_runner import run_blender
+
+    out = tmp_path / "smoothed.blend"
+    report = tmp_path / "report.json"
+    run_blender(ROOT / "tools/blender/assign_smoothing.py",
+                ["--fixtures", "--output", out, "--report", report],
+                output_json=report, outputs=[out], log_path=tmp_path / "assign.log")
+    result = json.loads(report.read_text(encoding="utf-8"))
+    assert result["status"] == "pass"
+    assert all(r["roundtrip"] == {"status": "not_requested"} for r in result["objects"])
+    dump = tmp_path / "readback.jsonl"
+    run_blender(ROOT / "tools/blender/smoothing_truth_dump.py", [out, dump],
+                outputs=[dump], log_path=tmp_path / "readback.log")
+    native = {r["name"]: r for r in map(json.loads, dump.read_text(encoding="utf-8").splitlines())}
+    assert set(native) == {r["name"] for r in result["objects"]}
+    assert [len(native[r["name"]]["truth_hard"]) for r in result["objects"]] == [
+        r["hard"] for r in result["objects"]
+    ]
+
+
 # ---------------------------------------------------------------- round 5: Artem's NPM truth (groundel_npm_v002)
 def _bent_square_tube(segments=12, side=0.04, tri=True):
     """Square 4 cm tube bent over 180 deg (fx.arch with thick == depth): the corner lines on the bend."""
