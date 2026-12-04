@@ -353,7 +353,7 @@ def test_round3_open_hard_edges_are_closed_so_groups_reproduce_them():
 @pytest.mark.parametrize("tri", [False, True])
 def test_round6_coarse_thick_curves_and_chamfer(tri):
     for v, f, expected_smooth in [
-        arch(segments=4, thick=0.3, triangulate=tri),
+        fx.arch(segments=4, thick=0.3, tri=tri),
         (*cylinder(8, radius=0.5, triangulate=tri), {(i, i + 8) for i in range(8)}),
     ]:
         hard, _ = sr.classify_member(v, f)
