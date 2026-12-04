@@ -109,3 +109,24 @@ mark the junction on the paired section, request the bottom junction sheet from
 АР, and preserve the prior `.blend` bytes. Successful revisions return
 `revision_status: awaiting_decision`; both outcomes are review-only and maintain
 non-target geometry/transform hashes. The previous combined scene is never overwritten.
+
+## Resume after a HEAD update or a repeated proposal
+
+The published versions and their `decision.json` receipts are the job state; there is no
+other store. `uv run agr window-samples state VERSION [--expect-sha256 SHA]` (read-only) verifies
+the version and its revision chain (`revision.parent` + `parent_sha256`) and prints the binding:
+`job`, `decision_sha256`, `acceptance_sha256` (`window-task.json`), `body_sha256`, the
+`pending_revision`, per-sample artifact hashes and every previous version. Changed or missing
+body, source, openings, acceptance or sample bytes fail closed (exit 2) with an itemized
+`path/expected/actual` list. Repository `library/windows/*.json` pins are resolved in the current
+checkout: a moved or updated HEAD is reported as `scenario_drift`, not as a model change.
+
+Restarting `revise` with the same version, sample and remark returns the published pending
+revision unchanged (`resumed: true`), even with a different `--out`. A proposal (`create`) whose
+`--out` sits beside a pending version of the same job resumes that pending head when its bound
+inputs are identical; with other inputs it is refused until the operator passes
+`--supersede <pending decision.json SHA-256>`. `revise` from a version that is not the job's
+pending head (a stale `--from-version` after a restart) is refused the same way: the error names
+the head path and its SHA-256, nothing is written and Blender is not called. Neither path
+approves anything or replaces a pending job silently. The version folder (`--out`'s parent) is
+the job store: keep every version of one job beside each other.
