@@ -69,7 +69,7 @@ The table contains **14 requirement rows**: **9** with `none` and **5** with par
 - **UV-07:** exemption classification before grading (NPM perimeter extrusion, Flora, OKS, GroundEl; VPM non-Diffuse maps).
 - **UV-08:** per-site record of baking versus slicing, and atlas review against the illustrative figures.
 - **UV-12:** split-at-tile, island overlap, tile-border margin and seam/shift/pattern-mismatch checks.
-- **UV-13:** island padding (NPM >= 8 px; VPM >= 16 px at 2048 and >= 32 px at 4096); local variants remain C29. Tiled Ground maps named in an explicit tiled-material list are outside the NPM 8 px atlas padding; every other NPM image keeps it [D450].
+- **UV-13:** NPM site V006 checks exported UV islands for at least 8 px between distinct image regions, including wrapped U, V and corner neighbours, against an FBX-bound layout ([D473], #2295). Islands using the same region are not compared. GroundEl and Flora use the actual embedded image dimensions (up to 512 and 2048 px, respectively). Exact D450 tiled materials are exempt from padding: Moskovsky `M_MoskovskySosh1200_Ground_1`–`_10`, including markings in slot 10. VPM padding (>= 16 px at 2048 and >= 32 px at 4096) and local variants remain separate.
 
 Remaining work on the partial rows: UV-06 has VPM density coverage, but NPM Ground density remains unchecked (10-40 px/m [D097]); applicability and split policy still require manual review, including C10. UV-10 checks archive filename sequence only and does not cross-check scene UV tile layout against filenames; UV-14 checks meshes named `*MainGlass` only and does not check GroundGlass. V009 implements a bounded part of roadmap T-UV-3, not the independent UV benchmark T-UV-2. No complete UV L2 or L3 is claimed.
 

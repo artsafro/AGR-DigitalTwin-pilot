@@ -2,6 +2,7 @@
 import hashlib
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 from copy import deepcopy
@@ -189,11 +190,59 @@ def test_package_writes_member_bound_site_layout(monkeypatch, tmp_path):
     assert _padding(monkeypatch, pkg, _rb([_face(30, 30)])).status == 'pass'
 
 
-def test_package_refuses_site_layout_output_alias(tmp_path):
+@pytest.mark.parametrize('suffix', ['', '.partial'])
+def test_package_refuses_site_layout_output_alias(tmp_path, suffix):
     pkg = _package(tmp_path)
-    source = pkg / SIDE
+    source = pkg / (SIDE + suffix)
     raw = json.dumps(_recipe({'one': [24, 24, 40, 40]})).encode()
     source.write_bytes(raw)
     result = _run_package(pkg, source)
     assert result.returncode == 1 and 'already exists' in result.stderr
     assert source.read_bytes() == raw and not list(tmp_path.glob('*.zip*'))
+
+
+def test_package_refuses_late_site_layout_hardlink(tmp_path, monkeypatch):
+    pn = _load(ROOT / 'tools/derive/package_npm.py')
+    pkg = _package(tmp_path)
+    source = tmp_path / 'regions.json'
+    raw = json.dumps(_recipe({'one': [24, 24, 40, 40]})).encode()
+    source.write_bytes(raw)
+    publish = pn.package_core._publish
+
+    def race(partial, target):
+        if Path(target).name == SIDE:
+            os.link(source, target)
+        return publish(partial, target)
+
+    monkeypatch.setattr(pn.package_core, '_publish', race)
+    with pytest.raises(FileExistsError):
+        pn.main([str(pkg), '--site-layout-source', str(source)])
+    assert (pkg / SIDE).samefile(source) and source.read_bytes() == raw
+    assert (pkg / FBX).read_bytes() == DATA
+    assert not list(tmp_path.glob('*.zip*')) and not (pkg / (SIDE + '.partial')).exists()
+
+
+def test_package_refuses_changed_ground_after_layout_bound(tmp_path, monkeypatch):
+    pn = _load(ROOT / 'tools/derive/package_npm.py')
+    pkg = _package(tmp_path)
+    source = tmp_path / 'regions.json'
+    source.write_text(json.dumps(_recipe({'one': [24, 24, 40, 40]})), encoding='utf-8')
+    write = pn.package_core._write_zip
+
+    def race(*args, **kwargs):
+        (pkg / FBX).write_bytes(b'replacement')
+        return write(*args, **kwargs)
+
+    monkeypatch.setattr(pn.package_core, '_write_zip', race)
+    with pytest.raises(ValueError, match='FBX bytes changed'):
+        pn.main([str(pkg), '--site-layout-source', str(source)])
+    assert (pkg / FBX).read_bytes() == b'replacement'
+    assert not list(tmp_path.glob('*.zip*')) and not (pkg / SIDE).exists()
+
+
+def test_rejects_duplicate_layout_key(monkeypatch, tmp_path):
+    doc = dict(_recipe({'one': [24, 24, 40, 40]}), fbx_sha256=_sha(DATA))
+    (tmp_path / SIDE).write_text(json.dumps(doc).replace('"schema": 1', '"schema": 0, "schema": 1'),
+                                encoding='utf-8')
+    finding = _padding(monkeypatch, tmp_path, _rb([_face(30, 30)]))
+    assert finding.status == 'fail' and "duplicate key 'schema'" in finding.observed
