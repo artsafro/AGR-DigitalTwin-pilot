@@ -22,6 +22,7 @@ from shapely.geometry import Polygon
 GRID_M = 0.0001
 EVENT_M = 0.02
 MIN_OUTLINE_AREA_M2 = 0.01
+ROOF_Z_RESOLUTION_M = 1e-7
 
 
 @dataclass(frozen=True)
@@ -193,23 +194,139 @@ def _plan(mesh, outline, scope):
 
 def _zones(mesh):
     flat = (mesh.high - mesh.low < GRID_M) & (mesh.plan_area > GRID_M**2)
-    groups, group_ids = np.unique(np.rint(mesh.high[flat] / EVENT_M) * EVENT_M, return_inverse=True)
+    groups, group_ids = np.unique(np.rint(mesh.high[flat] / GRID_M), return_inverse=True)
     triangles = mesh.tris[flat]
     covered = Polygon()
     zones = []
-    for i in reversed(range(len(groups))):
-        surface = _surface(triangles[group_ids == i, :, :2])
+    order = np.argsort(group_ids, kind='stable')
+    stops = np.cumsum(np.bincount(group_ids, minlength=len(groups)))
+    tile = (mesh.plan_area > 0) & ~flat
+    oblique, oblique_high = mesh.tris[tile], mesh.high[tile]
+    oblique_lo, oblique_hi = mesh.xy_low[tile], mesh.xy_high[tile]
+    for start, end in reversed(list(zip(np.r_[0, stops[:-1]], stops))):
+        group = triangles[order[start:end]]
+        surface = _surface(group[:, :, :2])
         surface = sh.union_all(_polygons(surface), grid_size=GRID_M)
         visible = sh.difference(surface, covered, grid_size=GRID_M)
         covered = sh.union(covered, surface, grid_size=GRID_M)
+        if visible.area < 0.5:
+            continue
+        # Oblique faces above this flat group can conceal part of the zone.
+        # Use its actual readback height, not the rounded bucket coordinate.
+        top = float(group[:, :, 2].max())
+        x0, y0, x1, y1 = visible.bounds
+        above = ((oblique_high > top + GRID_M) & (oblique_lo <= [x1, y1]).all(axis=1)
+                 & (oblique_hi >= [x0, y0]).all(axis=1))
+        if above.any():
+            visible = sh.difference(visible, _projection_above(oblique[above], top + GRID_M),
+                                    grid_size=GRID_M)
         for part in sorted(_polygons(visible), key=lambda p: p.bounds):
-            if part.area < 0.5:
-                continue
-            xy = tuple(part.representative_point().coords[0])
-            top = mesh.roof_hits(xy)
-            if top is not None and abs(top - groups[i]) <= EVENT_M:
-                zones.append(xy)
+            if part.area >= 0.5:
+                zones.append((top, part))
     return zones
+
+
+def _projection_above(triangles, z):
+    """Union of the XY projections of triangle pieces at or above Z."""
+    triangles = triangles[np.any(triangles[:, :, 2] >= z, axis=1)]
+    order = triangles[:, :, 2].argsort(axis=1)
+    a, b, c = np.take_along_axis(triangles, order[:, :, None], axis=1).transpose(1, 0, 2)
+    full = a[:, 2] >= z
+    two = (a[:, 2] < z) & (b[:, 2] >= z)
+    one = (b[:, 2] < z) & (c[:, 2] >= z)
+
+    def crossing(lo, hi):
+        f = (z - lo[:, 2]) / (hi[:, 2] - lo[:, 2])
+        return lo[:, :2] + f[:, None] * (hi[:, :2] - lo[:, :2])
+
+    parts = [sh.polygons(triangles[full, :, :2])]
+    if two.any():
+        parts.append(sh.polygons(np.stack((crossing(a[two], b[two]), b[two, :2], c[two, :2],
+                                          crossing(a[two], c[two])), axis=1)))
+    if one.any():
+        parts.append(sh.polygons(np.stack((crossing(a[one], c[one]), crossing(b[one], c[one]),
+                                          c[one, :2]), axis=1)))
+    polys = np.concatenate(parts)
+    return sh.union_all(polys[sh.area(polys) > 0], grid_size=GRID_M)
+
+
+class RoofEnvelope:
+    """Projected triangle index for coverage and extrema, not sampled rays."""
+
+    def __init__(self, mesh):
+        self.tris = mesh.tris[mesh.plan_area > 0]
+        self.plans = sh.polygons(self.tris[:, :, :2])
+        self.index = sh.STRtree(self.plans)
+
+    def zone(self, target, footprint, limit):
+        indices = np.sort(self.index.query(footprint, predicate='intersects'))
+        clipped = sh.intersection(self.plans[indices], footprint, grid_size=GRID_M)
+        interior = sh.area(clipped) > 0
+        triangles = self.tris[indices[interior]]
+        clipped = clipped[interior]
+        missing = float(sh.difference(footprint, sh.union_all(clipped, grid_size=GRID_M),
+                                      grid_size=GRID_M).area)
+        low = high = dz = None
+        reasons = []
+        if len(triangles):
+            # Each face height is affine; its maximum over the intersection
+            # occurs at a clipped polygon vertex, not a triangle centroid.
+            xy, owners = sh.get_coordinates(clipped, return_index=True)
+            a = triangles[owners, 0]
+            u, v = triangles[owners, 1] - a, triangles[owners, 2] - a
+            q = xy - a[:, :2]
+            cross = u[:, 0]*v[:, 1] - u[:, 1]*v[:, 0]
+            s = (q[:, 0]*v[:, 1] - q[:, 1]*v[:, 0]) / cross
+            r = (u[:, 0]*q[:, 1] - u[:, 1]*q[:, 0]) / cross
+            heights = triangles[:, :, 2]
+            z = np.clip(a[:, 2] + s*u[:, 2] + r*v[:, 2],
+                        heights.min(axis=1)[owners], heights.max(axis=1)[owners])
+            high = float(z.max())
+            if missing == 0:
+                # The upper envelope is >= h everywhere iff the union of
+                # triangle pieces at or above h covers the entire footprint.
+                # Keep the conservative endpoint of the Z search on this XY grid.
+                low = float(z.min())
+                upper = high
+                def covers(h):
+                    return sh.difference(footprint, _projection_above(triangles, h),
+                                         grid_size=GRID_M).is_empty
+
+                if upper - low > ROOF_Z_RESOLUTION_M and covers(high):
+                    low = high
+                else:
+                    while upper - low > ROOF_Z_RESOLUTION_M:
+                        mid = (low + upper) / 2
+                        if covers(mid):
+                            low = mid
+                        else:
+                            upper = mid
+                dz = max(abs(high - target), abs(low - target))
+        if missing > 0 or dz is None:
+            reasons.append('missing_roof_coverage')
+        if ((dz is not None and limit - dz <= ROOF_Z_RESOLUTION_M)
+                or (high is not None and high - target >= limit - ROOF_Z_RESOLUTION_M)):
+            reasons.append('roof_height')
+        return dict(xy_m=list(footprint.representative_point().coords[0]), source_top_m=target,
+                    footprint_area_m2=float(footprint.area), missing_area_m2=missing,
+                    model_top_m=high, model_min_top_m=low, abs_dz_m=dz,
+                    reasons=reasons, status='fail' if reasons else 'pass')
+
+
+def _upper_envelope(ref, cand, limit):
+    a, b = float(ref.high.max()), float(cand.high.max())
+    plane = a - EVENT_M
+    source_plan = _projection_above(ref.tris[ref.plan_area > 0], plane)
+    model_plan = _projection_above(cand.tris[cand.plan_area > 0], plane)
+    extra = sh.difference(model_plan, source_plan.buffer(GRID_M), grid_size=GRID_M)
+    reasons = []
+    if limit - (b - a) <= ROOF_Z_RESOLUTION_M:
+        reasons.append('above_source_top')
+    if extra.area > 0:
+        reasons.append('outside_top_plan')
+    return dict(source_top_m=a, model_top_m=b, extra_height_m=max(0.0, b-a),
+                plan_cut_z_m=plane, outside_top_plan_m2=float(extra.area),
+                reasons=reasons, status='fail' if reasons else 'pass')
 
 
 def measure(source, model, *, limits=Limits(), gap_m=0.0, typical_scope=None,
@@ -218,7 +335,8 @@ def measure(source, model, *, limits=Limits(), gap_m=0.0, typical_scope=None,
 
     An explicit typical scope `(z_min,z_max)` never certifies roof/full body.
     `section_levels` and `roof_points`, when provided, must come from the source
-    plan, never the candidate. A gap allowance approximates only outer closure.
+    plan, never the candidate. Roof points supplement rather than replace zone
+    coverage. A gap allowance approximates only outer closure.
     """
     if not math.isfinite(gap_m) or not 0 <= gap_m <= 6:
         raise ValueError('gap_m must be finite and in [0,6]')
@@ -271,8 +389,8 @@ def measure(source, model, *, limits=Limits(), gap_m=0.0, typical_scope=None,
             raise ValueError('roof probes are outside typical-only scope')
         points = []
     else:
-        points = _zones(ref) if roof_points is None else list(roof_points)
-    zones = []
+        points = [] if roof_points is None else list(roof_points)
+    probes = []
     seen = set()
     for point in points:
         if len(point) != 2 or not all(math.isfinite(x) for x in point):
@@ -283,18 +401,25 @@ def measure(source, model, *, limits=Limits(), gap_m=0.0, typical_scope=None,
         seen.add(xy)
         a, b = ref.roof_hits(xy), cand.roof_hits(xy)
         dz = None if a is None or b is None else abs(a-b)
-        zones.append(dict(xy_m=list(xy), source_top_m=a, model_top_m=b, abs_dz_m=dz,
-                          status='pass' if dz is not None and dz < limits.max_roof_dz_m else 'fail'))
-    failed = (any(row['status'] != 'pass' for row in levels + zones)
-              or (typical_scope is None and not zones))
+        probes.append(dict(xy_m=list(xy), source_top_m=a, model_top_m=b, abs_dz_m=dz,
+                           status='pass' if dz is not None and
+                           limits.max_roof_dz_m - dz > ROOF_Z_RESOLUTION_M else 'fail'))
+    zones, envelope = [], None
+    roof_status = 'out_of_scope'
+    if typical_scope is None:
+        model_roof = RoofEnvelope(cand)
+        zones = [model_roof.zone(z, part, limits.max_roof_dz_m) for z, part in _zones(ref)]
+        envelope = _upper_envelope(ref, cand, limits.max_roof_dz_m)
+        roof_status = 'pass' if zones and all(
+            r['status'] == 'pass' for r in [*zones, *probes, envelope]) else 'fail'
+    failed = any(row['status'] != 'pass' for row in levels) or roof_status == 'fail'
     return dict(schema='oks-level-contour/1', status='fail' if failed else 'pass',
                 scope=('typical_only' if typical_scope is not None else 'body'), scope_m=typical_scope,
                 level_selection='source_mesh' if section_levels is None else 'source_witness',
                 limits=asdict(limits), gap_m=gap_m, min_outline_area_m2=MIN_OUTLINE_AREA_M2,
-                levels=levels, roof_zones=zones,
+                levels=levels, roof_zones=zones, roof_probes=probes, roof_envelope=envelope,
                 max_abs_dz_m=max((r['abs_dz_m'] for r in zones if r['abs_dz_m'] is not None), default=None),
-                roof_status=('out_of_scope' if typical_scope else 'pass' if zones and
-                             all(r['status'] == 'pass' for r in zones) else 'fail'))
+                roof_status=roof_status)
 
 
 def _digest(path):

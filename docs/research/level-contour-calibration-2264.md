@@ -16,3 +16,10 @@ Three distinct calibration attempts are retained: whole-source sections with nom
 The pilot limits (IoU > 0.90, sampled Hausdorff < 2 m, sampled |dz| < 0.20 m, no unmatched measured exterior loops) separate these controls. The twelve typical cuts have minimum IoU 0.962 and maximum Hausdorff 1.366 m. K3 loses three loops on each of the two missing upper cuts; the Sokolniki builder also misses three lower roof probes. These are calibration limits, not a regulation. The calibration uses a 0.50 m gap approximation; that is not proof of closure.
 
 D467 changes only the v006 upper-roof calibration target: six deck samples and one parapet sample at +22.700 m, with both raw Revit and approved target Z in `sok-key-d467.json`. It does not change the production metric, the negative controls, or the v006 contour verdict. The known +13.22 m mismatch remains unexplained. A positive control with a deck below the parapet awaits another accepted body.
+
+The archived v003 roof values are **point** measurements, not area results. PR #2287 review P1-1
+found that a corner penthouse and a partially raised tier could evade that sampling. The updated BODY
+check keeps the calibrated limits and compares the model top across exposed flat source footprints;
+the two reviewer fixtures fail at +30 m with 4 m and 3 m deviation, respectively. It also checks upper
+geometry outside the top plan. D467 remains an exception for its recorded height witnesses, not an
+area-wide certification or a change to the Revit comparison.

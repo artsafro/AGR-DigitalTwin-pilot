@@ -101,13 +101,11 @@ def test_roof_rejects_extra_upper_geometry(outside_top):
 def test_roof_requires_coverage():
     from tools.qa.level_contour import measure
 
-    # Remove both horizontal faces over a 1 m² internal patch, retaining the
-    # outer walls; omit the podium cap so it cannot supply a lower hit here.
+    # Only the roof and outer walls remain; a 1 m² gap has no lower face either.
     cap = np.concatenate([box(x0, x1, y0, y1, 12, 30)[[1, 7]]
                           for x0, x1, y0, y1 in [(10, 30, 10, 26), (10, 30, 27, 30),
                                                   (10, 26, 26, 27), (27, 30, 26, 27)]])
-    model = np.concatenate((PODIUM[[1, 7] + list(range(2, 6)) + list(range(8, 12))] + [50, 0, 0],
-                            TOWER[list(range(2, 6)) + list(range(8, 12))], cap))
+    model = np.concatenate((TOWER[list(range(2, 6)) + list(range(8, 12))], cap))
     zone = upper_zone(measure(ROOF_SOURCE, model, section_levels=[20]))
     assert zone['status'] == 'fail'
     assert zone['missing_area_m2'] == pytest.approx(1)
