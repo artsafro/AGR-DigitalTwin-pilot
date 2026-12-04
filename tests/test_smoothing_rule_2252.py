@@ -302,3 +302,20 @@ def test_round2_chain_passes_through_creases_below_smooth_threshold():
     hard, manifold, normals, _ = hard_of(verts, faces, smooth_below_deg=40.0, hard_above_deg=50.0)
     sides = {e for e, pr in manifold.items() if 35 < sr.dihedral(normals, pr) < 45}
     assert len(sides) == 9 and not (hard & sides)
+
+
+def test_round3_open_hard_edges_are_closed_so_groups_reproduce_them():
+    """v003 MAF: 44/846 meshes lost hard edges in FBX smoothing groups (a hard edge inside one smooth region).
+    close_hard_edges smooths those (iterating until stable) and reports them, so groups == hard edges."""
+    import random
+
+    rng = random.Random(3)
+    verts, faces = cylinder(12, triangulate=True)
+    manifold, _, _ = sr.topology(verts, faces)
+    edges = sorted(manifold)
+    for _ in range(100):
+        hard = {e for e in edges if rng.random() < 0.25}
+        closed, opened = sr.close_hard_edges(faces, hard, manifold)
+        assert closed | set(opened) == hard and not (closed & set(opened))
+        groups, unrep = sr.smoothing_groups(faces, closed, manifold)
+        assert not unrep and sr.hard_edges_from_groups(groups, manifold) == closed
