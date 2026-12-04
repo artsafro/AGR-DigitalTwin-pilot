@@ -1,6 +1,12 @@
 """Wall-derived BodyPlan regressions (#2286)."""
+import json
+import os
+import subprocess
+import sys
 from importlib import import_module
+from pathlib import Path
 
+import jsonschema
 import numpy as np
 import pytest
 
@@ -39,6 +45,7 @@ def test_measured_openings_are_not_window_boxes():
     rows = sorted(report["openings"], key=lambda row: row["window"])
     assert [row["window"] for row in rows] == ["W1", "W2"]
     assert all(row["wall_faces_from"] == ["source_south"] for row in rows)
+    assert [row["reveal_m"] for row in rows] == pytest.approx([.3, .3])
     for field, expected in (("width_m", (1.5, 2)), ("height_m", (1.4, 1.4)), ("sill_m", (.9, 1.1))):
         assert [row[field] for row in rows] == pytest.approx(expected)
 
@@ -56,3 +63,25 @@ def test_invalid_floor_is_refused(fault):
         walls["source_west"][0, 0, 0] = float(fault)
     with pytest.raises(ValueError):
         _measure(walls, refs, lo, hi)
+
+
+def test_native_body_contains_only_new_wall_mesh(tmp_path):
+    blender = os.environ.get("AGR_TEST_BLENDER")
+    if not blender:
+        pytest.skip("set AGR_TEST_BLENDER to exercise fresh native readback")
+    plan, _ = _measure(*_fixture())
+    root = Path(__file__).resolve().parents[1]
+    schema = json.loads((root / "schemas/BodyPlan.schema.json").read_text(encoding="utf-8"))
+    jsonschema.validate(plan, schema)
+    input_file, out = tmp_path / "plan.json", tmp_path / "new_body"
+    input_file.write_text(json.dumps(plan, allow_nan=False), encoding="utf-8")
+    result = subprocess.run([sys.executable, "-m", "dt_ai.cli.agr", "body", "--blender", blender,
+                             str(input_file), str(out)], capture_output=True, text=True, timeout=90)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert json.loads((out / "build.json").read_bytes())["openings"] == 2
+    readback = subprocess.run([blender, "-b", "--factory-startup", "--disable-autoexec", str(out / "body.blend"),
+                               "--python-exit-code", "1", "--python-expr",
+                               "import bpy; meshes=[o.name for o in bpy.context.scene.objects if o.type=='MESH']; "
+                               "assert meshes == ['SM_Body_Main'], meshes"],
+                              capture_output=True, text=True, timeout=60)
+    assert readback.returncode == 0, readback.stdout + readback.stderr
