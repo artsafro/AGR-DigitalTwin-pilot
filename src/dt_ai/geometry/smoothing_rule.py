@@ -213,6 +213,81 @@ def classify_angle(verts, faces, angle_deg: float):
     return hard, {"classified": len(manifold), "dropped": dropped}
 
 
+@dataclass(frozen=True)
+class MemberParams:
+    """Round 5 rule, fitted on Artem's NPM truth (groundel_npm_v002, DEV split). Face width = the farthest
+    face vertex from the edge line; an edge is in a thin member when the wider of its two faces is narrow."""
+    smooth_below_deg: float = 30.0   # every edge up to this is smooth
+    hard_above_deg: float = 40.0     # thick parts: hard above this
+    thin_width_m: float = 0.08       # wider face <= this -> thin member
+    thin_hard_deg: float = 70.0      # thin members: hard above this (round 4..12-gon tubes stay smooth)
+    bent_width_m: float = 0.05       # bent members up to this width are fully smooth ...
+    width_ratio_min: float = 0.8     # ... when both faces have similar width (tube sides, not flat-bar edges)
+    bend_min_deg: float = 1.0        # ... and a face turns along the member by (bend_min, bend_max) deg
+    bend_max_deg: float = 45.0
+    bend_ignore_deg: float = 60.0    # other creases of the faces at or above this are not bends
+    weld: float = 1e-5
+
+    def validate(self) -> None:
+        for key, value in asdict(self).items():
+            if not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value):
+                raise ValueError(f"MemberParams.{key} must be a finite number, got {value!r}")
+        if not 0 < self.smooth_below_deg <= self.hard_above_deg < 180 or not 0 < self.thin_hard_deg < 180:
+            raise ValueError("need 0 < smooth_below_deg <= hard_above_deg < 180 and 0 < thin_hard_deg < 180")
+        if self.thin_width_m < 0 or self.bent_width_m < 0 or self.weld < 0:
+            raise ValueError("thin_width_m, bent_width_m, weld must be >= 0")
+        if not 0 <= self.width_ratio_min <= 1:
+            raise ValueError("width_ratio_min must be in [0, 1]")
+        if not 0 <= self.bend_min_deg < self.bend_max_deg <= self.bend_ignore_deg < 180:
+            raise ValueError("need 0 <= bend_min_deg < bend_max_deg <= bend_ignore_deg < 180")
+
+
+def face_width(verts, face, edge) -> float:
+    """Largest distance of a face vertex from the edge line (strip width across the edge)."""
+    a = verts[edge[0]]
+    d = _sub(verts[edge[1]], a)
+    length = _len(d)
+    if length <= 1e-12:
+        return 0.0
+    return max(_len(_cross(_sub(verts[k], a), d)) / length for k in face)
+
+
+def classify_member(verts, faces, params: MemberParams | None = None):
+    """Round 5 member rule: hard edges by dihedral, thin-member width and bend (see MemberParams)."""
+    p = params or MemberParams()
+    p.validate()
+    validate_mesh(verts, faces)
+    manifold, dropped, normals = topology(verts, faces)
+    angle = {e: dihedral(normals, pr) for e, pr in manifold.items()}
+    face_e = {}
+    for e, (i, j) in manifold.items():
+        face_e.setdefault(i, []).append(e)
+        face_e.setdefault(j, []).append(e)
+    hard, kinds = set(), {"smooth_angle": 0, "bent_member": 0, "thin": 0, "thick": 0}
+    for e, (i, j) in manifold.items():
+        a = angle[e]
+        if a <= p.smooth_below_deg + ANGLE_EPS:
+            kinds["smooth_angle"] += 1
+            continue
+        w1, w2 = face_width(verts, faces[i], e), face_width(verts, faces[j], e)
+        wmax, wmin = max(w1, w2), min(w1, w2)
+        bend = max((angle[x] for f in (i, j) for x in face_e[f] if x != e and angle[x] < p.bend_ignore_deg),
+                   default=0.0)
+        if (wmax <= p.bent_width_m and wmax > 0 and wmin / wmax >= p.width_ratio_min
+                and p.bend_min_deg < bend < p.bend_max_deg):
+            kinds["bent_member"] += 1
+            continue
+        if wmax <= p.thin_width_m:
+            kinds["thin"] += 1
+            if a > p.thin_hard_deg + ANGLE_EPS:
+                hard.add(e)
+        else:
+            kinds["thick"] += 1
+            if a > p.hard_above_deg + ANGLE_EPS:
+                hard.add(e)
+    return hard, {"classified": len(manifold), "dropped": dropped, "kinds": kinds}
+
+
 def classify_rule(verts, faces, params: RuleParams | None = None):
     """Crease-chain rule (see module docstring); returns (hard edge set, info)."""
     p = params or RuleParams()

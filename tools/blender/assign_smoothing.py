@@ -8,7 +8,8 @@ the smoothing-group bitmasks reproduce exactly the hard edges that were assigned
 Headless (one Blender process; exit 0 pass, 1 round-trip/shading mismatch, 2 refused input/paths):
   blender --background --factory-startup --python tools/blender/assign_smoothing.py -- \
       (--input IN.fbx|IN.blend | --fixtures) --output OUT.fbx --report REPORT.json \
-      [--mode rule|angle] [--angle 30] [--param smooth_below_deg=20 --param hard_above_deg=50 ...]
+      [--mode member|rule|angle] [--angle 30] [--param thin_width_m=0.08 ...]
+Default mode `member` = round 5 rule fitted on Artem's NPM truth groundel_npm_v002 [D-row in docs/decisions.md].
 UI: run this file from the Text editor (or install it as an add-on) -> 3D View sidebar "AGR" tab ->
 "Assign smoothing" (selected meshes) and "Check FBX round-trip".
 """
@@ -71,7 +72,9 @@ def effective_hard(me):
 def classify_mesh(me, mode, params, angle):
     verts, faces = mesh_arrays(me)
     wv, wf, remap = sr.weld(verts, faces, params.weld)
-    if mode == "rule":
+    if mode == "member":
+        hard_w, info = sr.classify_member(wv, wf, params)
+    elif mode == "rule":
         hard_w, info = sr.classify_rule(wv, wf, params)
     else:
         hard_w, info = sr.classify_angle(wv, wf, angle)
@@ -95,9 +98,9 @@ def clear_custom_normals(obj):
             bpy.ops.mesh.customdata_custom_splitnormals_clear()
 
 
-def apply_smoothing(obj, mode="rule", params=None, angle=30.0):
+def apply_smoothing(obj, mode="member", params=None, angle=30.0):
     """Assign the rule to one mesh object (its mesh datablock); returns a per-mesh report row."""
-    params = params or sr.RuleParams()
+    params = params or (sr.MemberParams() if mode == "member" else sr.RuleParams())
     me = obj.data
     if not me.polygons:
         raise ValueError(f"{obj.name}: mesh has no faces")
@@ -205,15 +208,16 @@ def _fixture_objects():
     return objs
 
 
-def parse_params(pairs):
-    names = {f.name: f.type for f in fields(sr.RuleParams)}
+def parse_params(pairs, mode="member"):
+    cls = sr.MemberParams if mode == "member" else sr.RuleParams
+    names = {f.name: f.type for f in fields(cls)}
     kw = {}
     for pair in pairs or []:
         key, sep, value = pair.partition("=")
         if not sep or key not in names:
-            raise ValueError(f"unknown rule parameter {key!r}; known: {sorted(names)}")
+            raise ValueError(f"unknown {mode} parameter {key!r}; known: {sorted(names)}")
         kw[key] = int(value) if key == "min_segments" else float(value)
-    p = sr.RuleParams(**kw)
+    p = cls(**kw)
     p.validate()
     return p
 
@@ -253,7 +257,7 @@ def main(argv):
     src.add_argument("--fixtures", action="store_true")
     ap.add_argument("--output", required=True)
     ap.add_argument("--report", required=True)
-    ap.add_argument("--mode", choices=("rule", "angle"), default="rule")
+    ap.add_argument("--mode", choices=("member", "rule", "angle"), default="member")
     ap.add_argument("--angle", type=float, default=30.0)
     ap.add_argument("--param", action="append")
     ap.add_argument("--dump", help="optional JSONL: world-space verts, polygons and hard edges per object")
@@ -262,7 +266,7 @@ def main(argv):
     if err:
         print("assign_smoothing: " + err, file=sys.stderr)
         return 2
-    params = parse_params(args.param)
+    params = parse_params(args.param, args.mode)
     if args.mode == "angle":
         sr.classify_angle([(0, 0, 0), (1, 0, 0), (0, 1, 0)], [(0, 1, 2)], args.angle)  # validates the angle
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -322,8 +326,9 @@ class AGR_OT_assign_smoothing(bpy.types.Operator):
     bl_description = "Hard edges by the AGR crease-chain rule (curves smooth, creases hard), custom normals cleared"
     bl_options = {"REGISTER", "UNDO"}
 
-    mode: bpy.props.EnumProperty(items=[("rule", "Crease-chain rule", ""), ("angle", "By angle", "")],
-                                 default="rule")
+    mode: bpy.props.EnumProperty(items=[("member", "Member rule (Artem v002 truth)", ""),
+                                        ("rule", "Crease-chain rule", ""), ("angle", "By angle", "")],
+                                 default="member")
     angle: bpy.props.FloatProperty(name="Angle", default=30.0, min=0.1, max=179.9)
     smooth_below_deg: bpy.props.FloatProperty(name="Always smooth below", default=20.0, min=0.1, max=179.9)
     hard_above_deg: bpy.props.FloatProperty(name="Always hard above", default=50.0, min=0.1, max=179.9)
@@ -331,8 +336,9 @@ class AGR_OT_assign_smoothing(bpy.types.Operator):
     min_segments: bpy.props.IntProperty(name="Min curve segments", default=2, min=1, max=64)
 
     def execute(self, context):
-        params = sr.RuleParams(smooth_below_deg=self.smooth_below_deg, hard_above_deg=self.hard_above_deg,
-                               width_ratio=self.width_ratio, min_segments=self.min_segments)
+        params = sr.MemberParams() if self.mode == "member" else sr.RuleParams(
+            smooth_below_deg=self.smooth_below_deg, hard_above_deg=self.hard_above_deg,
+            width_ratio=self.width_ratio, min_segments=self.min_segments)
         meshes = {}
         for o in context.selected_objects:
             if o.type == "MESH" and o.data.name not in meshes:

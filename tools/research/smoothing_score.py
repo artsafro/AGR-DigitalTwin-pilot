@@ -10,17 +10,22 @@ Truth = edges whose two faces share no Max smoothing bit (face group 0 = flat). 
   angle30/45/60   Blender smooth by angle;
   maxauto45       Max auto smooth 45 equivalent: angle 45 hard set closed through smoothing groups
                   (hard edges inside one smooth region are lost, like Max);
-  rule            dt_ai.geometry.smoothing_rule.classify_rule with the given parameters.
+  rule            dt_ai.geometry.smoothing_rule.classify_rule with the given parameters;
+  member          dt_ai.geometry.smoothing_rule.classify_member (round 5, the tool default).
+Reference smoothing from a merged NPM mesh (Artem's groundel_npm_v002, #2252 truth):
+  uv run python tools/research/smoothing_score.py truthmap TRUTH.jsonl --objects OBJ.jsonl --out MAPPED.jsonl
+  (TRUTH/OBJ from tools/blender/smoothing_truth_dump.py; rows carry truth_hard instead of sg.)
 Metric per method: hard-edge precision / recall / F1, per-edge agreement, and curve_hard = hard edges the
 method puts on truth-smooth edges sharper than 20 deg (curves that must stay smooth).
 """
 from __future__ import annotations
 
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import asdict
 import hashlib
 import json
+import math
 from pathlib import Path
 import sys
 
@@ -41,10 +46,12 @@ def load(path):
             if not line.strip():
                 continue
             row = json.loads(line)
-            for key in ("name", "verts", "faces", "sg"):
+            for key in ("name", "verts", "faces"):
                 if key not in row:
                     raise ValueError(f"{path}:{n}: record without {key!r}")
-            if len(row["sg"]) != len(row["faces"]):
+            if ("sg" in row) == ("truth_hard" in row):
+                raise ValueError(f"{path}:{n}: record needs exactly one truth: 'sg' (Max groups) or 'truth_hard'")
+            if "sg" in row and len(row["sg"]) != len(row["faces"]):
                 raise ValueError(f"{path}:{n}: {row['name']}: {len(row['sg'])} groups for {len(row['faces'])} faces")
             key = (row.get("instances") or [row["name"]])[0]
             if key in seen:
@@ -87,20 +94,113 @@ def observe(rows):
             "groups_top": groups.most_common(10), "distinct_groups": len(groups), "per_object": per}
 
 
+def truth_from_hard(raw_faces, keep, remap, manifold, raw_hard):
+    """Welded manifold edges that are hard in a reference mesh: the raw edge is in raw_hard, or the two faces do
+    not share that raw edge (vertices split = rendered hard)."""
+    raw_hard = {sr.edge_key(*e) for e in raw_hard}
+    out = set()
+    for e, (i, j) in manifold.items():
+        fi, fj = raw_faces[keep[i]], raw_faces[keep[j]]
+        ej = set(sr.face_edges(fj))
+        shared = [k for k in sr.face_edges(fi) if k in ej and sr.edge_key(remap[k[0]], remap[k[1]]) == e]
+        if not shared or any(k in raw_hard for k in shared):
+            out.add(e)
+    return out
+
+
+def _cell(p, q):
+    return tuple(int(math.floor(c / q)) for c in p)
+
+
+def map_truth(truth, objects, tol=0.002, instances=None):
+    """Split one merged reference mesh (truth row: verts, faces, hard) into the objects it was merged from
+    (object rows: name, world verts, faces). A truth face goes to the object holding all its vertex positions
+    (within tol); several candidates -> the one whose face centroid is nearest; none -> dropped with the reason.
+    Returns (rows with truth_hard in each row's own truth sub-mesh indices, report)."""
+    q = tol
+    vgrid = {}
+    for oi, o in enumerate(objects):
+        for v in o["verts"]:
+            vgrid.setdefault(_cell(v, q), set()).add(oi)
+
+    def owners(p):
+        c = _cell(p, q)
+        out = set()
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for dz in (-1, 0, 1):
+                    out |= vgrid.get((c[0] + dx, c[1] + dy, c[2] + dz), set())
+        return out
+
+    def centroid(vs, f):
+        return [sum(vs[k][a] for k in f) / len(f) for a in range(3)]
+
+    fgrid = {}
+    for oi, o in enumerate(objects):
+        for f in o["faces"]:
+            fgrid.setdefault(_cell(centroid(o["verts"], f), q * 50), set()).add(oi)
+    tv = truth["verts"]
+    vown = [owners(p) for p in tv]
+    assign = defaultdict(list)
+    drops = Counter()
+    ambiguous_resolved = 0
+    for fi, f in enumerate(truth["faces"]):
+        cand = set.intersection(*(vown[k] for k in f))
+        if len(cand) > 1:
+            c = _cell(centroid(tv, f), q * 50)
+            near = cand & fgrid.get(c, set())
+            ambiguous_resolved += 1
+            cand = near if len(near) == 1 else cand
+        if len(cand) != 1:
+            drops["no object holds all vertices" if not cand else "several objects (overlap)"] += 1
+            continue
+        assign[next(iter(cand))].append(fi)
+    hard = {sr.edge_key(*e) for e in truth["hard"]}
+    rows = []
+    for oi, o in enumerate(objects):
+        fis = assign.get(oi, [])
+        if not fis:
+            drops["object without truth faces"] += 1
+            continue
+        vmap, verts, faces = {}, [], []
+        for fi in fis:
+            g = []
+            for k in truth["faces"][fi]:
+                if k not in vmap:
+                    vmap[k] = len(verts)
+                    verts.append(tv[k])
+                g.append(vmap[k])
+            faces.append(g)
+        th = sorted({sr.edge_key(vmap[a], vmap[b]) for a, b in hard if a in vmap and b in vmap})
+        inst = (instances or {}).get(o["name"]) or [o["name"]]
+        rows.append({"name": o["name"], "instances": inst, "verts": verts, "faces": faces, "truth_hard": th,
+                     "object_faces": len(o["faces"])})
+    rep = {"truth_faces": len(truth["faces"]), "assigned_faces": sum(len(v) for v in assign.values()),
+           "objects": len(objects), "objects_mapped": len(rows), "drops": dict(drops),
+           "ambiguous_resolved": ambiguous_resolved, "tol_m": tol}
+    return rows, rep
+
+
 def prepare(row, weld=1e-5):
-    verts, faces, remap = sr.weld(row["verts"], [tuple(f) for f in row["faces"]], weld)
+    raw_faces = [tuple(f) for f in row["faces"]]
+    verts, faces, remap = sr.weld(row["verts"], raw_faces, weld)
     keep = [i for i, f in enumerate(faces) if len(f) >= 3]
     dropped_faces = len(faces) - len(keep)
     faces = [faces[i] for i in keep]
-    sg = [row["sg"][i] for i in keep]
     manifold, dropped, normals = sr.topology(verts, faces)
-    truth = sr.hard_edges_from_groups(sg, manifold)
+    if "truth_hard" in row:
+        truth = truth_from_hard(raw_faces, keep, remap, manifold, row["truth_hard"])
+    else:
+        truth = sr.hard_edges_from_groups([row["sg"][i] for i in keep], manifold)
     angle = {e: sr.dihedral(normals, pr) for e, pr in manifold.items()}
     return {"verts": verts, "faces": faces, "manifold": manifold, "truth": truth, "angle": angle,
             "dropped_edges": len(dropped), "dropped_faces": dropped_faces}
 
 
 def predict(m, method, params):
+    if method.endswith("_fbx"):  # what an FBX smoothing-group export keeps: open hard edges closed (round 3)
+        hard = predict(m, method[:-4], params)
+        return sr.close_hard_edges(m["faces"], hard, m["manifold"])[0]
     if method.startswith("angle"):
         return sr.classify_angle(m["verts"], m["faces"], float(method[5:]))[0]
     if method == "maxauto45":
@@ -109,6 +209,8 @@ def predict(m, method, params):
         return sr.hard_edges_from_groups(groups, m["manifold"])
     if method == "rule":
         return sr.classify_rule(m["verts"], m["faces"], params)[0]
+    if method == "member":
+        return sr.classify_member(m["verts"], m["faces"])[0]
     raise ValueError(f"unknown method {method!r}")
 
 
@@ -159,8 +261,8 @@ def score(rows, methods, params, split="dev", exclude=frozenset()):
             "table": table, "per_object": per_obj}
 
 
-def sheet(rows, names, params, out_dir, title, truth_label="эталон (группы Max)"):
-    """Render truth | angle30 | rule for the named objects (one Blender process) and compose a PNG sheet with
+def sheet(rows, names, params, out_dir, title, truth_label="эталон (группы Max)", tool_method="member"):
+    """Render truth | angle30 | tool for the named objects (one Blender process) and compose a PNG sheet with
     Russian captions; returns per-object pixel differences vs the truth render."""
     from PIL import Image, ImageChops, ImageDraw, ImageFont
 
@@ -172,12 +274,12 @@ def sheet(rows, names, params, out_dir, title, truth_label="эталон (гру
     missing = [n for n in names if n not in by_name]
     if missing:
         raise ValueError(f"objects not in the dump: {missing}")
-    labels = {"truth": truth_label, "angle30": "автосглаживание 30°", "rule": "инструмент (правило)"}
+    labels = {"truth": truth_label, "angle30": "автосглаживание 30°", "rule": f"инструмент ({tool_method})"}
     spec = []
     for n in names:
         m = prepare(by_name[n], params.weld)
         sets = {"truth": sorted(m["truth"]), "angle30": sorted(predict(m, "angle30", params)),
-                "rule": sorted(predict(m, "rule", params))}
+                "rule": sorted(predict(m, tool_method, params))}
         spec.append({"name": n, "verts": m["verts"], "faces": m["faces"], "sets": sets})
     spec_path = out_dir / "render_spec.json"
     spec_path.write_text(json.dumps(spec), encoding="utf-8")
@@ -274,9 +376,11 @@ def parse_params(pairs):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("observe", "score", "sheet", "maxcheck"))
+    ap.add_argument("cmd", choices=("observe", "score", "sheet", "maxcheck", "truthmap"))
     ap.add_argument("meshes")
     ap.add_argument("--max-dump", help="maxcheck: Max readback meshes.jsonl")
+    ap.add_argument("--objects", help="truthmap: per-object world meshes (smoothing_truth_dump of the scene FBX)")
+    ap.add_argument("--instances", help="truthmap: Max meshes.jsonl carrying the instance groups")
     ap.add_argument("--out")
     ap.add_argument("--names", help="sheet: comma-separated object names")
     ap.add_argument("--title", default="Сглаживание МАФ: эталон | автосглаживание 30° | инструмент")
@@ -295,6 +399,28 @@ def main(argv=None):
         if a.out:
             Path(a.out).write_text(json.dumps(res, indent=1, ensure_ascii=False), encoding="utf-8")
         return 1 if bad else 0
+    if a.cmd == "truthmap":
+        if not a.objects or not a.out:
+            raise SystemExit("truthmap needs --objects OBJ.jsonl and --out MAPPED.jsonl")
+        paths = {Path(p).resolve() for p in (a.meshes, a.objects, a.instances) if p}
+        out = Path(a.out).resolve()
+        if out in paths or out.exists():
+            raise SystemExit(f"refusing output {out}: it exists or is an input")
+        truths = load_all(a.meshes)
+        if len(truths) != 1:
+            raise SystemExit(f"{a.meshes}: expected one merged reference mesh, got {len(truths)}")
+        inst = {}
+        if a.instances:
+            for r in load_all(a.instances):
+                inst[r["name"]] = r.get("instances") or [r["name"]]
+        rows, rep = map_truth(truths[0], load_all(a.objects), instances=inst)
+        tmp = out.with_name(out.name + ".partial")
+        with tmp.open("w", encoding="utf-8") as fh:
+            for r in rows:
+                fh.write(json.dumps(r) + "\n")
+        tmp.replace(out)
+        print(json.dumps(rep, ensure_ascii=False))
+        return 0
     rows = load(a.meshes)
     if a.cmd == "sheet":
         if not a.out or not a.names:
