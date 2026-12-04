@@ -28,16 +28,18 @@
 (4) явный список D450, (5) отсутствие layout у нетайлового изображения → not_run/fail, не pass. С таким шагом
 V006 станет `pass`, только если слот 10 будет решён (в список D450 или отдельный layout) → счётчик 4 → 3.
 
-Вопрос Артёму: слот 10 (разметка, `T_MoskovskySosh1200_Ground_d_10.png`) — тайловая карта (добавить в список D450)
-или атласная (тогда нужна раскладка и зазор 8 px, в т.ч. через шов)? Рекомендация: тайловая — полоса разрезана
-швом u (части у u = 0 и у u = 1) и выглядит целой только при повторе текстуры, как у слотов 1–9.
+**Решение после замера (Артём, 2026-12-04, «Да»):** слот 10 — тайловая разметка. Материал
+`M_MoskovskySosh1200_Ground_10` внесён в [явный список D450](../domain/areas/uv-atlas.md#explicit-tiled-ground-materials-d450).
+Это не `pass` по V006: результат замера остаётся `[4, 4, 4]`. Изменения валидатора и запись раскладки с SHA-256 FBX
+вынесены в отдельную работу; переход с 4 до 3 пока не измерен.
 
 ## Result details (English)
 
 - Hypothesis parts: (a) layout-free >= 8 px — **confirmed for Flora, refuted for GroundEl** (6 same-rectangle pairs
   < 8 px, min 0.7422 px; cross-rectangle min 10.2395 px, all 31 clusters inside exactly one R252 rectangle);
   (b) injected 10.2395 -> 7.0 px on the closest cross-rectangle pair: `under_8px_cross_rect` 0 -> 1 — **confirmed**;
-  (c) slot 10 in-tile 1278.8259 px, seam-wrapped 0.0 px, min border 0 px — **confirmed**, verdict = needs decision.
+  (c) slot 10 in-tile 1278.8259 px, seam-wrapped 0.0 px, min border 0 px — **confirmed**; the frozen receipt
+  says `needs decision` as of measurement. The later approval records the classification, not a validator result.
 - Flora/GroundEl numbers are identical on r1 (`bbfb7ff6…`) and latest (member SHA-256 in the receipt).
 - Official: `[4,4,4]`, median 4, spread 0, wall 152.3 / 111.9 / 98.8 s, exit 1; the three JSON reports are
   byte-identical (`85872733…ad81`); V006 = 14 pass findings + `UV atlas padding` not_run.
