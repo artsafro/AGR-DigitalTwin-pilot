@@ -17,6 +17,8 @@ Per reference opening, the SAME probes run on the reference and on the candidate
   a side is present when >= 2 of 3 hit a face that faces the opening; every side the etalon has must be present;
 - own ID (per project, no fixed template): required only when the etalon's reveal label differs from both its
   facade and its closure label; the candidate's reveal label must then differ from the candidate facade/closure.
+  Both facade labels use the detector's outside-edge reach and recess band, anchored to the reference recess base
+  when scoring the candidate.
 - invented: candidate detections matching no etalon opening (a recess where the etalon has a plain wall).
 score = openings passing all three checks / (etalon openings + invented).
 
@@ -226,6 +228,17 @@ def _outside_points(rect):
             "bottom": (tm, z0 - OUTSIDE_M), "top": (tm, z1 + OUTSIDE_M)}
 
 
+def _outside_facade_hits(mesh, az, s_base, rect):
+    """Yield outside-edge hits in the detector's recess band in front of the base plane."""
+    n, _ = _frame(az)
+    for t, z in _outside_points(rect).values():
+        hit = mesh.cast(_pt(az, t, s_base + FRONT_M, z), (-n[0], -n[1], -n[2]), FRONT_M + 0.01)
+        if hit is not None:
+            recess = FRONT_M - hit[0]
+            if RECESS_MIN <= recess <= RECESS_MAX:
+                yield recess, hit[1]
+
+
 def probe_closure(mesh, az, s_facade, rect, depth_ref):
     """Median closure depth behind the facade plane over 5 rays, the hit labels, and the hit count."""
     n, _ = _frame(az)
@@ -291,18 +304,10 @@ def detect_openings(fp: dict | None = None, mesh: Mesh | None = None, drops: lis
                 break
         if not clear:
             continue
-        rec, flabels = {}, []
-        for side, (t, z) in _outside_points(c["rect"]).items():
-            h = mesh.cast(_pt(az, t, s + FRONT_M, z), (-n[0], -n[1], -n[2]), FRONT_M + 0.01)
-            if h is None:
-                continue
-            dep = FRONT_M - h[0]
-            if RECESS_MIN <= dep <= RECESS_MAX:
-                rec[side] = dep
-                flabels.append(h[1])
-        if len(rec) < 3:
+        facade_hits = list(_outside_facade_hits(mesh, az, s, c["rect"]))
+        if len(facade_hits) < 3:
             continue
-        deps = sorted(rec.values())
+        deps = sorted(dep for dep, _ in facade_hits)
         depth = deps[len(deps) // 2]
         s_fac = s + depth
         cdepth, clabels, _hits = probe_closure(mesh, az, s_fac, c["rect"], depth)
@@ -317,7 +322,7 @@ def detect_openings(fp: dict | None = None, mesh: Mesh | None = None, drops: lis
         present = [k for k in SIDES if sides[k]["present"]]
         rlabels = [lab for k in present for lab in sides[k]["labels"]]
         found.append({**rec_o, "depth": round(cdepth, 5), "recess": round(depth, 5), "sides": present,
-                      "facade_label": _mode(flabels), "closure_label": _mode(clabels),
+                      "facade_label": _mode([label for _, label in facade_hits]), "closure_label": _mode(clabels),
                       "reveal_label": _mode(rlabels)})
     found.sort(key=lambda o: -(o["rect"][1] - o["rect"][0]) * (o["rect"][3] - o["rect"][2]))
     kept = []
@@ -374,7 +379,8 @@ def score(ref_fp: dict, cand_fp: dict, align: str = "auto", ref_openings: list |
     for o in ops:
         az, rect, dref = o["az"], o["rect"], o["depth"]
         own_required = o["reveal_label"] is not None and o["reveal_label"] not in (o["facade_label"], o["closure_label"])
-        cdepth, clabels, hits = probe_closure(cand_mesh, az, o["s_facade"], rect, o.get("recess", dref))
+        recess = o.get("recess", dref)
+        cdepth, clabels, hits = probe_closure(cand_mesh, az, o["s_facade"], rect, recess)
         if cdepth is None:
             closure = "through"
         elif cdepth < FLUSH_M:
@@ -386,12 +392,8 @@ def score(ref_fp: dict, cand_fp: dict, align: str = "auto", ref_openings: list |
         sides = probe_sides(cand_mesh, az, o["s_facade"] - dref, dref, rect)
         missing = [k for k in o["sides"] if not sides[k]["present"]]
         cand_reveal = _mode([lab for k in o["sides"] if sides[k]["present"] for lab in sides[k]["labels"]])
-        n, _ = _frame(az)
-        flabels = []
-        for t, z in _outside_points(rect).values():
-            h = cand_mesh.cast(_pt(az, t, o["s_facade"] + 1.0, z), (-n[0], -n[1], -n[2]), 1.0 + 0.05)
-            if h is not None:
-                flabels.append(h[1])
+        s_base = o["s_facade"] - recess
+        flabels = [label for _, label in _outside_facade_hits(cand_mesh, az, s_base, rect)]
         cand_facade, cand_closure = _mode(flabels), _mode(clabels)
         id_fail = None
         if own_required:

@@ -1,0 +1,14 @@
+{
+  "cod22": {
+    "key": {"fingerprint_sha256": "e4fe493d15048dc02c6ab6ad828fe8e55f648c54ec6fb7cff61cd2817f23e852", "source_sha256": "eec5309ae7464e3699019887aa167aee2688f7b8e396cca32af9e35ae491e895", "bounds_xy_m": [[6579.99805, 15402.32324], [6669.03955, 15436.12793]]},
+    "cand": {"fingerprint_sha256": "ba37b5af03c3751e03f8560d8529215eaf7e422b11edf295ae34c4b57baba918", "source_sha256": "3dbda9c7df7902fc063b77aa576a07fff10ccdb529b8ea528705bf8645fb4c5b", "bounds_xy_m": [[-44.025, -15.2], [44.025, 15.2]]}
+  },
+  "ogorodniy": {
+    "key": {"fingerprint_sha256": "9b6e69da2eecae26d987b795ae0fa826c826b788ea52d12543bde25b51bf3206", "source_sha256": "750751b09b8d31b50cbbe6d2f0953369cba9da456f7c92ac8a7c17e409b96998", "bounds_xy_m": [[6865.59766, 16176.98145], [6938.80273, 16247.61816]]},
+    "cand": {"fingerprint_sha256": "c9c3c86369c81e141a1f97ba7a4a3e2dec8f26d9249bdae75e9ed81f4678e2a4", "source_sha256": "4863fa1d45b0dfb2f3ff13a80fafe629a757241defeb1fc8cb8e2ad4fa4f8836", "bounds_xy_m": [[-31.6538, -18.33585], [31.6538, 18.33585]]}
+  },
+  "skolkovo": {
+    "key": {"fingerprint_sha256": "b0d18dd0102d91e715dadde7ec0753d34f9542a9e0b2ef2a86cf6aa0b87edbe3", "source_sha256": "97f66df2f71ca00c19119266a6312ee694aa96d0adb2c2f9f695fcc822d8a4f9", "bounds_xy_m": [[-10144.80664, 2437.40747], [-10088.64844, 2498.45068]]},
+    "cand": {"fingerprint_sha256": "6a25e02f87d71b73216df815825e9dd6caf7199a8dbc8434c5ec1ee7ec0f3829", "source_sha256": "370f5f96729012088ecac1c0c096ff0a6bddb54c19134f5265eeb6e9a4db2178", "bounds_xy_m": [[-23.56, -18.575], [23.56, 18.575]]}
+  }
+}

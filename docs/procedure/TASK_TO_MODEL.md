@@ -163,6 +163,10 @@ and run IDs, ordered input paths/hashes, confirmed PartsList hash, ordered artif
 hashes, and file hashes must match the checklist, even if `run_id` was not changed.
 Map key order has no meaning; the dependency order above determines readiness.
 
+For the OKS NPM pilot, use the [first-detail comparison](production-preflight.md#first-detail) with
+the existing first-piece approval, and [verified stage resume](production-preflight.md#verified-stage-resume)
+after interruptions [D460]. Stage recovery selects a checked artifact/receipt, not a delivery pass.
+
 ## Machine walk (read-only, no DCC execution)
 
 ```bash
