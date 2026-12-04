@@ -1,6 +1,6 @@
 # Gate 1 tool admission (#2276)
 
-See [D469](../decisions.md). This is admission at AGR writer entry points, not OS isolation or delivery certification. Do not deploy the partial integration until the dependencies and writer coverage below are resolved.
+See [D471](../decisions.md). This is admission at AGR writer entry points, not OS isolation or delivery certification. Do not deploy the partial integration until the dependencies and writer coverage below are resolved.
 
 ## Job and evidence
 
