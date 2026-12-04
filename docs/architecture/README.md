@@ -404,6 +404,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | procedure/node-recipes | [procedure/NODE_RECIPES.md](../procedure/NODE_RECIPES.md) |  |
 | procedure/oks-modelling-plan | [procedure/oks-modelling-plan.md](../procedure/oks-modelling-plan.md) |  |
 | procedure/review-textures | [procedure/REVIEW_TEXTURES.md](../procedure/REVIEW_TEXTURES.md) |  |
+| procedure/smoothing-groups | [procedure/smoothing-groups.md](../procedure/smoothing-groups.md) | [research/smoothing-groups-2252.md](../research/smoothing-groups-2252.md) |
 | procedure/task-to-model | [procedure/TASK_TO_MODEL.md](../procedure/TASK_TO_MODEL.md) |  |
 | procedure/task-to-model-dry-run | [procedure/task-to-model-dry-run.md](../procedure/task-to-model-dry-run.md) |  |
 | project-state-milestones | [PROJECT_STATE.milestones.md](../PROJECT_STATE.milestones.md) |  |
