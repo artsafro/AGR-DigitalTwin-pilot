@@ -1,10 +1,10 @@
-"""Regression tests for source-bound OKS floor review evidence (#2285)."""
+"""new-case: regress source-bound OKS floor review evidence (#2285)."""
 import math
 
 import pytest
 
 
-def piece(name, u0, u1, z0, z1, d0=0, d1=.2):
+def piece(name, u0, u1, z0, z1, d0=0.0, d1=.2):
     return {"name": name, "hull": [[u0, d0], [u1, d0], [u1, d1], [u0, d1]], "z": [z0, z1]}
 
 

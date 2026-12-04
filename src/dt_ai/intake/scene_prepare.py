@@ -483,9 +483,13 @@ def _font(size, bold=False):
     return ImageFont.load_default()
 
 
-def _plan_image(census, size, only=None, box=None, highlight=None):
-    """Plan view of object bboxes coloured by layer (fallback when there are no Blender renders); with `highlight`
-    (a flag key) the other objects are light grey and the flagged ones keep their layer colour with a red outline."""
+def _plan_image(census, size, only=None, box=None, highlight=None, *, locator=None, ghost=False, clip=False):
+    """Plan fallback: source footprints when supplied, otherwise object bboxes.
+
+    `highlight` keeps the flagged layer colour over grey context. `ghost` draws
+    all context as outlines. `locator` outlines the exact close-up XY box;
+    `clip` restricts drawing to the world box, including in a letterboxed panel.
+    """
     from PIL import Image, ImageDraw
     col = {la["id"]: tuple(la["color"]) for la in census["layers"]}
     objs = [o for o in census["objects"] if only is None or o["layer"] in only]
@@ -501,16 +505,31 @@ def _plan_image(census, size, only=None, box=None, highlight=None):
     s = min((w - 20) / max(box[2] - box[0], 1e-6), (h - 20) / max(box[3] - box[1], 1e-6))
     img = Image.new("RGB", size, (255, 255, 255))
     d = ImageDraw.Draw(img)
+
+    def pixel(x, y):
+        return 10 + (x - box[0]) * s, h - 10 - (y - box[1]) * s
+
     for o in sorted(objs, key=lambda o: (hot and o.get("flag") == highlight, o["bbox"][5])):
         b = o["bbox"]
-        x0, x1 = 10 + (b[0] - box[0]) * s, 10 + (b[3] - box[0]) * s
-        y0, y1 = h - 10 - (b[4] - box[1]) * s, h - 10 - (b[1] - box[1]) * s
+        x0, y0 = pixel(b[0], b[4])
+        x1, y1 = pixel(b[3], b[1])
         mine = hot and o.get("flag") == highlight
-        rect = [x0, y0, max(x1, x0 + 1), max(y1, y0 + 1)]
-        if hot and not mine:  # context: thin grey outline only, so a large slab cannot hide the flagged objects
-            d.rectangle(rect, outline=(200, 200, 200))
+        fill, outline = (None, (200, 200, 200)) if (hot or ghost) and not mine else (
+            col[o["layer"]], (230, 0, 0) if mine else None)
+        if o.get("hull"):
+            d.polygon([pixel(x, y) for x, y in o["hull"]], fill=fill, outline=outline)
         else:
-            d.rectangle(rect, fill=col[o["layer"]], outline=(230, 0, 0) if mine else None, width=1)
+            d.rectangle([x0, y0, max(x1, x0 + 1), max(y1, y0 + 1)], fill=fill, outline=outline)
+    if locator is not None:
+        lx0, ly0, lx1, ly1 = locator
+        d.rectangle([pixel(lx0, ly1), pixel(lx1, ly0)], outline=(230, 0, 0), width=2)
+    if clip:
+        left, top = pixel(box[0], box[3])
+        right, bottom = pixel(box[2], box[1])
+        rect = (round(left), round(top), round(right) + 1, round(bottom) + 1)
+        clipped = Image.new("RGB", size, (255, 255, 255))
+        clipped.paste(img.crop(rect), rect[:2])
+        return clipped
     return img
 
 
