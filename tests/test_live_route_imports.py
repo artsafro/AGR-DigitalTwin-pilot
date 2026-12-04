@@ -12,6 +12,7 @@ from unittest.mock import patch
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+pytestmark = pytest.mark.usefixtures("admitted_writer_fixture")
 
 
 def job_origins(root, executed, modules):
@@ -152,14 +153,15 @@ def probe_route(route, tmp):
     print(f"{route}: no loaded job Python")
 
 
-def fresh_probe(mode, path):
-    return subprocess.run([sys.executable, "-I", "-B", __file__, mode, str(path)], cwd=path,
+def fresh_probe(mode, path, evidence=None):
+    return subprocess.run([sys.executable, "-I", "-B", __file__, mode, str(path),
+                           *([str(evidence)] if evidence is not None else [])], cwd=path,
                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
 
 
 @pytest.mark.parametrize("route", ["oks-npm", "oks-npm-copied", "ground-npm", "oks-vpm-body"])
-def test_live_route_has_no_job_origins(route, tmp_path):
-    result = fresh_probe(route, tmp_path)
+def test_live_route_has_no_job_origins(route, tmp_path, admitted_writer_fixture):
+    result = fresh_probe(route, tmp_path, admitted_writer_fixture)
     assert result.returncode == 0, result.stdout + result.stderr
     assert f"{route}: no loaded job Python" in result.stdout
 
@@ -211,8 +213,14 @@ def test_checkout_job_recipe_is_refused(tmp_path, parts):
 
 
 if __name__ == "__main__":
-    mode, path = sys.argv[1:]
+    mode, path, *evidence = sys.argv[1:]
     if mode == "unregistered":
         probe_unregistered(Path(path))
     else:
-        probe_route(mode, Path(path))
+        # -I deliberately ignores PYTHONPATH. Load only this test's known fixture
+        # and keep the real admission reader in the import graph being probed.
+        sys.path.insert(0, str(ROOT / "src"))
+        runpy.run_path(str(Path(evidence[0]) / "sitecustomize.py"))
+        from dt_ai.parts import gate1, gate1_host
+        with patch.object(gate1_host, "require_host_write", gate1.require_bound_write):
+            probe_route(mode, Path(path))

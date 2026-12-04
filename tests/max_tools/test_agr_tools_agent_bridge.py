@@ -171,7 +171,7 @@ class Daemon:
 
 
 @pytest.fixture
-def daemon(world, monkeypatch):
+def daemon(world, monkeypatch, admitted_writer_fixture):
     monkeypatch.setenv("AGR_MCP_UNSAFE", "1")  # D6: the bridge profile must still not expose agr_exec_unsafe
     d = Daemon("modeller")
     yield d

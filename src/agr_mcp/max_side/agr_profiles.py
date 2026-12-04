@@ -88,7 +88,11 @@ def profiled_catalog(profile: str):
 def build_server(profile: str, **kw):
     """server.build_server with the profile applied (dev also turns AGR_MCP_UNSAFE on for its own catalogue)."""
     from .. import server
+    from dt_ai.parts.gate1 import JOB_ENV
+
     profile = profile_of(value=profile)
     env = {"AGR_MCP_UNSAFE": "1"} if profile == "dev" else {}
+    if JOB_ENV in os.environ:
+        env[JOB_ENV] = os.environ[JOB_ENV]
     with profiled_catalog(profile):
         return server.build_server(env=env, **kw)
