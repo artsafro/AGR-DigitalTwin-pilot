@@ -49,6 +49,98 @@ def test_roof_zones():
     assert facts['max_abs_dz_m'] == 1
 
 
+PODIUM = box(0, 40, 0, 40, 0, 12)
+TOWER = box(10, 30, 10, 30, 12, 30)
+ROOF_SOURCE = np.concatenate((PODIUM, TOWER))
+
+
+def upper_zone(facts):
+    return next(row for row in facts['roof_zones'] if row['source_top_m'] == 30)
+
+
+@pytest.mark.parametrize('kind,dz', [('penthouse', 4), ('raised_strip', 3)])
+def test_roof_detects_local_raise(kind, dz):
+    from tools.qa.level_contour import measure
+
+    model = (np.concatenate((ROOF_SOURCE, box(24, 30, 24, 30, 30, 34))) if kind == 'penthouse' else
+             np.concatenate((PODIUM, box(18, 30, 10, 30, 12, 30), box(10, 18, 10, 30, 12, 33))))
+    for points in (None, [(20, 20)]):
+        facts = measure(ROOF_SOURCE, model, roof_points=points)
+        assert facts['roof_status'] == facts['status'] == 'fail'
+        assert upper_zone(facts)['abs_dz_m'] == pytest.approx(dz)
+        assert upper_zone(facts)['model_top_m'] == 30 + dz
+
+
+def test_roof_detects_local_depression():
+    from tools.qa.level_contour import measure
+
+    model = np.concatenate((PODIUM, box(10, 30, 10, 24, 12, 30),
+                            box(10, 24, 24, 30, 12, 30), box(24, 30, 24, 30, 12, 28)))
+    facts = measure(ROOF_SOURCE, model, section_levels=[6, 20])
+    assert all(row['status'] == 'pass' for row in facts['levels'])
+    assert facts['roof_status'] == 'fail'
+    zone = upper_zone(facts)
+    assert zone['abs_dz_m'] == pytest.approx(2, abs=1e-6)
+    assert zone['model_top_m'] == 30
+    assert zone['model_min_top_m'] == pytest.approx(28, abs=1e-6)
+
+
+@pytest.mark.parametrize('outside_top', [30, 34])
+def test_roof_rejects_extra_upper_geometry(outside_top):
+    from tools.qa.level_contour import measure
+
+    model = np.concatenate((ROOF_SOURCE, box(33, 33.05, 33, 33.05, 29, outside_top)))
+    facts = measure(ROOF_SOURCE, model, section_levels=[6, 20], roof_points=[(20, 20)])
+    assert all(row['status'] == 'pass' for row in facts['levels'])
+    assert upper_zone(facts)['status'] == 'pass'
+    assert facts['status'] == facts['roof_status'] == 'fail'
+    assert 'outside_top_plan' in facts['roof_envelope']['reasons']
+    assert ('above_source_top' in facts['roof_envelope']['reasons']) == (outside_top == 34)
+
+
+def test_roof_requires_coverage():
+    from tools.qa.level_contour import measure
+
+    # Remove both horizontal faces over a 1 m² internal patch, retaining the
+    # outer walls; omit the podium cap so it cannot supply a lower hit here.
+    cap = np.concatenate([box(x0, x1, y0, y1, 12, 30)[[1, 7]]
+                          for x0, x1, y0, y1 in [(10, 30, 10, 26), (10, 30, 27, 30),
+                                                  (10, 26, 26, 27), (27, 30, 26, 27)]])
+    model = np.concatenate((PODIUM[[1, 7] + list(range(2, 6)) + list(range(8, 12))] + [50, 0, 0],
+                            TOWER[list(range(2, 6)) + list(range(8, 12))], cap))
+    zone = upper_zone(measure(ROOF_SOURCE, model, section_levels=[20]))
+    assert zone['status'] == 'fail'
+    assert zone['missing_area_m2'] == pytest.approx(1)
+    assert zone['abs_dz_m'] is None
+
+
+def test_roof_sloped_extrema():
+    from tools.qa.level_contour import measure
+
+    cap = box(24, 29, 24, 29, 30, 31)
+    cap[:, :, 2] += np.where(cap[:, :, 2] == 31, (cap[:, :, 0] - 24) / 5, 0)
+    zone = upper_zone(measure(ROOF_SOURCE, np.concatenate((ROOF_SOURCE, cap))))
+    assert zone['abs_dz_m'] == pytest.approx(2)
+    assert zone['model_top_m'] == pytest.approx(32)
+
+
+def test_roof_strict_boundary_and_reset():
+    from tools.qa.level_contour import Limits, measure
+
+    # Rotate away from the world axes and permute/reverse the input faces.
+    transform = np.array([[0.8, -0.6, 0], [0.6, 0.8, 0], [0, 0, 1]])
+    source = ROOF_SOURCE @ transform
+    limits = Limits(max_roof_dz_m=0.25)
+    for x in (11, 16, 21, 26):
+        for y in (11, 16, 21, 26):
+            island = box(x, x + 0.15, y, y + 0.15, 30, 30.25) @ transform
+            model = np.concatenate((source, island))[::-1, ::-1]
+            facts = measure(source, model, limits=limits, section_levels=[6, 20])
+            assert upper_zone(facts)['status'] == 'fail'
+            assert upper_zone(facts)['abs_dz_m'] == pytest.approx(0.25)
+    assert measure(source, source, limits=limits)['status'] == 'pass'
+
+
 @pytest.mark.parametrize('bad', [np.empty((0, 3, 3)), SOURCE[:, :2],
                                  np.full_like(SOURCE, np.nan), np.full_like(SOURCE, np.inf)])
 def test_invalid_geometry(bad):
