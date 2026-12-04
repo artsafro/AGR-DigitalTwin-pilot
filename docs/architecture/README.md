@@ -414,6 +414,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/ac08-kernel-ops-752 | [research/ac08-kernel-ops-752.md](../research/ac08-kernel-ops-752.md) |  |
 | research/agent-first-audit-2068 | [research/agent-first-audit-2068.md](../research/agent-first-audit-2068.md) |  |
 | research/agent-harness-practices | [research/agent-harness-practices.md](../research/agent-harness-practices.md) |  |
+| research/aie-channel-2026q4 | [research/aie-channel-2026q4.md](../research/aie-channel-2026q4.md) |  |
 | research/agent-step-waste-1273 | [research/agent-step-waste-1273.md](../research/agent-step-waste-1273.md) |  |
 | research/agent-step-waste-1273/data/sessions-csv | [research/agent-step-waste-1273/data/sessions.csv](../research/agent-step-waste-1273/data/sessions.csv) |  |
 | research/agent-step-waste-1273/measure-py | [research/agent-step-waste-1273/measure.py](../research/agent-step-waste-1273/measure.py) |  |
@@ -487,6 +488,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/reveals-training-2230 | [research/reveals-training-2230.md](../research/reveals-training-2230.md) |  |
 | research/reveals-training-2230/reveals-metric-py | [research/reveals-training-2230/reveals_metric.py](../research/reveals-training-2230/reveals_metric.py) |  |
 | research/decision-authority-2001 | [research/decision-authority-2001.md](../research/decision-authority-2001.md) |  |
+| research/docling-v2-pdf-intake | [research/docling-v2-pdf-intake.md](../research/docling-v2-pdf-intake.md) |  |
 | research/elv-agent-vs-delivered | [research/elv-agent-vs-delivered.md](../research/elv-agent-vs-delivered.md) |  |
 | research/fab-megascans-licence-2026-11 | [research/fab-megascans-licence-2026-11.md](../research/fab-megascans-licence-2026-11.md) |  |
 | research/flora-texture-diagnosis | [research/flora-texture-diagnosis.md](../research/flora-texture-diagnosis.md) |  |
