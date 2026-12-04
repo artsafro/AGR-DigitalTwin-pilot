@@ -402,6 +402,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | procedure/node-r6-oks-body-facade | [procedure/node-r6-oks-body-facade.md](../procedure/node-r6-oks-body-facade.md) |  |
 | procedure/node-r7-flora-star-planes | [procedure/node-r7-flora-star-planes.md](../procedure/node-r7-flora-star-planes.md) |  |
 | procedure/node-recipes | [procedure/NODE_RECIPES.md](../procedure/NODE_RECIPES.md) |  |
+| procedure/oks-floor-parts-review | [procedure/oks-floor-parts-review.md](../procedure/oks-floor-parts-review.md) |  |
 | procedure/oks-modelling-plan | [procedure/oks-modelling-plan.md](../procedure/oks-modelling-plan.md) |  |
 | procedure/production-preflight | [procedure/production-preflight.md](../procedure/production-preflight.md) |  |
 | procedure/review-textures | [procedure/REVIEW_TEXTURES.md](../procedure/REVIEW_TEXTURES.md) |  |
