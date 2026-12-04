@@ -111,8 +111,13 @@ def _regular(path):
 def _font_path():
     # No silent fallback to a font without Cyrillic.
     path = getattr(sp._font(24), "path", None)
-    if not path:
-        raise StageSheetError("Укажите шрифт с кириллицей в поле font.")
+    if not isinstance(path, (str, bytes, Path)):
+        from PIL import ImageFont
+
+        try:
+            path = ImageFont.truetype("DejaVuSans.ttf", 24).path
+        except OSError as exc:
+            raise StageSheetError("Укажите шрифт с кириллицей в поле font.") from exc
     return Path(os.fsdecode(path)).resolve(strict=True)
 
 
@@ -120,6 +125,9 @@ def _inputs(job):
     cfg_path = _regular(job / "stage-sheet.json")
     cfg_data = cfg_path.read_bytes()
     config = Config.model_validate(read_json(cfg_data))
+    scope = config.floor_z_m
+    if scope is not None and (len(scope) != 2 or not scope[0] < scope[1]):
+        raise StageSheetError("Нужны две конечные отметки этажа по возрастанию.")
     paths = {role: (job / value).absolute() for role in (
         "source", "split", "scene", "recipe", "parts", "request", "dump", "rules", "font", "review_scene"
     ) if (value := getattr(config, role)) is not None}
@@ -185,8 +193,6 @@ def _census(config, paths, hashes, run, blender):
         raise StageSheetError("Дамп неполон или устарел относительно исходника.")
     rules = sp.load_rules(paths["rules"])
     scope = config.floor_z_m
-    if scope is not None and (len(scope) != 2 or not scope[0] < scope[1]):
-        raise StageSheetError("Нужны две конечные отметки этажа по возрастанию.")
     old, kept, dropped, seen = dump["objects"], [], [], set()
     for obj in old:
         if not isinstance(obj, dict):
@@ -405,6 +411,17 @@ def _write_decision(job, path, record, data):
     if path.parent.resolve().parent != job or path.parent.is_symlink() or path.is_symlink() or any(
             path.resolve() == p.resolve() or (path.exists() and p.exists() and path.samefile(p)) for p in protected):
         raise StageSheetError("Путь записи решения совпадает со входом или указывает за пределы задания.")
+
+    def check_existing():
+        if path.exists():
+            existing = _read(path)
+            if isinstance(existing, dict) and existing.get("status") == "project":
+                raise StageSheetError("Локальный ответ не заменяет проектное подтверждение.")
+            if (not isinstance(existing, dict) or existing.get("schema") != record["schema"]
+                    or existing.get("status") != "local"):
+                raise StageSheetError("По пути решения уже есть посторонний файл.")
+
+    check_existing()
     path.parent.mkdir(exist_ok=True)
     temp = None
     try:
@@ -412,6 +429,7 @@ def _write_decision(job, path, record, data):
             temp = Path(stream.name)
             stream.write(_json(record) + b"\n")
         validate_sheet(job, record["stage"], record["sheet_sha256"], receipt=data["receipt"])
+        check_existing()
         os.replace(temp, path)
     finally:
         if temp is not None:

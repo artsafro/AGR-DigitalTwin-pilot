@@ -220,6 +220,20 @@ def test_modelling_plan_replaced_while_combined_png_stays_same(accepted_job, pro
         validate_sheet(accepted_job, "3", data["sha256"])
 
 
+def test_local_reply_cannot_replace_project_confirmation(accepted_job, proposal_owner):
+    from dt_ai.intake.stage_sheet import StageSheetError, stage_decision, stage_sheet
+
+    data = stage_sheet(accepted_job, "3")
+    kwargs = dict(who="artsafro", session="test", source="opencode")
+    record = stage_decision(accepted_job, "3", data["sha256"], "принимаю", **kwargs)
+    target = accepted_job / "gate1/confirmation.json"
+    write(target, dict(record, status="project", project_ref="https://example.org/decision"))
+    sealed = target.read_bytes()
+    with pytest.raises(StageSheetError, match="проектное подтверждение"):
+        stage_decision(accepted_job, "3", data["sha256"], "отклоняю", **kwargs)
+    assert target.read_bytes() == sealed
+
+
 def test_readback_uses_existing_owner_and_refuses_false_success(bundle, monkeypatch):
     from dt_ai.intake import scene_prepare, stage_sheet
 
