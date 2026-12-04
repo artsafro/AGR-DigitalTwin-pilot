@@ -122,6 +122,21 @@ def test_roof_sloped_extrema():
     assert zone['model_top_m'] == pytest.approx(32)
 
 
+def test_roof_clip_can_overlap_one_arm_and_touch_another():
+    from tools.qa.level_contour import measure
+
+    left = box(0, 2, 0, 6, 0, 8)
+    base = box(2, 4, 0, 2, 0, 8)
+    right = box(4, 6, 0, 6, 0, 8)
+    source = np.concatenate((left, base, right))
+    # Clipping this triangle against the U-shaped roof yields both a polygon
+    # at the left arm and an isolated line touching the uncovered right arm.
+    bridge = np.array([[(1, 3, 8), (4, 3, 8), (4, 5, 8)]])
+    result = measure(source, np.concatenate((left, base, bridge)), section_levels=[4])
+    assert result['roof_status'] == 'fail'
+    assert result['roof_zones'][0]['missing_area_m2'] == pytest.approx(12)
+
+
 def test_roof_strict_boundary_and_reset():
     from tools.qa.level_contour import Limits, measure
 
