@@ -1,0 +1,144 @@
+"""new-case: public copy → measurement → body → decision sheet, in fresh processes."""
+import hashlib
+import json
+import os
+import subprocess
+import sys
+
+import pytest
+from PIL import Image
+
+from test_body_plan_2286 import _fixture
+
+
+def dump(path, payload):
+    path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def agr(*args, ok=True):
+    proc = subprocess.run([sys.executable, "-m", "dt_ai.cli.agr", *map(str, args)], capture_output=True,
+                          timeout=180, encoding="utf-8")
+    assert (proc.returncode == 0) == ok, proc.stdout + proc.stderr
+    return proc
+
+
+@pytest.fixture(scope="module")
+def step0(tmp_path_factory):
+    blender = os.environ.get("AGR_TEST_BLENDER")
+    if not blender:
+        pytest.skip("set AGR_TEST_BLENDER for native chain")
+    root = tmp_path_factory.mktemp("step0")
+    walls, refs, *_ = _fixture()
+    meshes = {**walls, **refs, "slat": refs["W1"], "disputed": refs["W2"]}
+    dump(root / "tris.json", {name: data.tolist() for name, data in meshes.items()})
+    script = root / "fixture.py"
+    script.write_text('''import bpy, json, sys
+from pathlib import Path
+p = Path(sys.argv[-1])
+bpy.ops.wm.read_factory_settings(use_empty=True)
+for name, faces in json.loads((p / "tris.json").read_bytes()).items():
+    ids = {}
+    indices = [[ids.setdefault(tuple(v), len(ids)) for v in face] for face in faces]
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(list(ids), [], indices)
+    bpy.context.scene.collection.objects.link(bpy.data.objects.new(name, mesh))
+bpy.ops.wm.save_as_mainfile(filepath=str(p / "scene_layers.blend"))
+bpy.ops.export_scene.fbx(filepath=str(p / "split_PROPOSED.fbx"), bake_anim=False)
+''', encoding="utf-8")
+    subprocess.run([blender, "-b", "--factory-startup", "--python-exit-code", "1", "--python", str(script),
+                    "--", str(root)], capture_output=True, check=True, timeout=60)
+    dump(root / "census.json", {"schema": "revit-census/1", "source_sha256": "1" * 64,
+                                "objects": [{"name": name} for name in meshes]})
+    return root, blender, walls, refs
+
+
+@pytest.fixture
+def admission(step0, tmp_path):
+    split, blender, walls, refs = step0
+    gate = tmp_path / "gate1"
+    gate.mkdir()
+    budget = {"npm": 0, "vpm": 0}
+    groups = [("walls", "wall", walls), ("windows", "window", refs), ("slats", "decor", ["slat"]),
+              ("disputed", "other", ["disputed"])]
+    parts = tmp_path / "PartsList.json"
+    dump(parts, dict(synthetic=False, object_id="test", source_tier="B", triangle_budget=budget,
+                     sources=[dict(kind="model", reference=name, sha256=sha(split / name)) for name in
+                              ("scene_layers.blend", "split_PROPOSED.fbx", "census.json")],
+                     parts=[dict(id=key, part_class=kind, operation="keep", triangle_budget=budget,
+                                 sources=[dict(kind="object", reference=name) for name in names])
+                            for key, kind, names in groups]))
+    png = gate / "sheet.png"
+    Image.new("RGB", (16, 16), "blue").save(png)
+    record = gate / "confirmation.json"
+    dump(record, dict(schema="agr-gate1-confirmation/1", stage="gate1", decision="accept", status="project",
+                      source="chat", text="confirmed fixture", who="Artem", when="2026-12-04T13:00:00+01:00",
+                      project_ref="https://example.test/confirmation", deferred_groups=["disputed"],
+                      parts_list_sha256=sha(parts), sheet_sha256=sha(png)))
+    return split, blender, parts, png, record
+
+
+def apply(admission, out, *, ok=True):
+    split, blender, parts, png, record = admission
+    return agr("scene", "apply-decision", parts.parent, "--split", split, "--decision", record, "--out", out,
+               "--blender", blender, ok=ok)
+
+
+def test_public_body_chain(admission, tmp_path):
+    split, blender, parts, png, record = admission
+    protected = [parts, png, record, *split.glob("*")]
+    hashes = [sha(path) for path in protected]
+    copied, plan, body, sheet = [tmp_path / name for name in ("split", "plan", "body", "sheet")]
+    apply(admission, copied)
+    applied = json.loads((copied / "applied.json").read_bytes())
+    assert applied["decision_sha256"] == sha(record)
+    assert applied["layers"]["DECOR_INSET"] == ["slat"] and applied["layers"]["DEFERRED"] == ["disputed"]
+    assert (copied / "split_CORRECTED.fbx").is_file()
+    agr("body-plan", copied, "--floor", "11.1..14.25", "--out", plan, "--blender", blender)
+    measured = json.loads((plan / "measurements.json").read_bytes())
+    assert measured["matched"] == 2 and len(measured["unmatched_windows"]) == 1
+    agr("body", "--blender", blender, plan / "BodyPlan.json", body)
+    agr("body-sheet", copied, plan, body, "--out", sheet, "--blender", blender)
+    data = json.loads((sheet / "receipt.json").read_bytes())
+    assert data["stage"] == "body" and data["status"] == "awaiting_decision" and len(data["reply_options"]) == 3
+    assert data["sha256"] == sha(sheet / "sheet.png")
+    assert data["matched"] == 2 and data["window_count"] == 3 and data["camera"]["projection"] == "orthographic"
+    assert not (tmp_path / "body-decision.json").exists()
+    apply(admission, copied, ok=False)
+    assert hashes == [sha(path) for path in protected]
+
+
+@pytest.mark.parametrize("fault, error", [("parts", "parts_list_sha256"), ("sheet", "sheet_sha256"),
+                                          ("local", "Gate 1"), ("deferred", "missing_id"),
+                                          ("alias", "new directory"), ("partial", "Gate 1"),
+                                          ("unknown_name", "NO_SUCH_WINDOW")])
+def test_rejected_apply(admission, tmp_path, fault, error):
+    split, _, parts, png, record = admission
+    data = json.loads(record.read_bytes())
+    out = tmp_path / "split"
+    if fault == "parts":
+        parts.write_bytes(parts.read_bytes() + b" ")
+    elif fault == "sheet":
+        png.write_bytes(png.read_bytes() + b" ")
+    elif fault == "local":
+        data["status"] = "local"
+    elif fault == "deferred":
+        data["deferred_groups"] = ["missing_id"]
+    elif fault == "alias":
+        out = split / "scene_layers.blend"
+    elif fault == "partial":
+        data.pop("sheet_sha256")
+    else:
+        payload = json.loads(parts.read_bytes())
+        payload["parts"][1]["sources"].append({"kind": "object", "reference": "NO_SUCH_WINDOW"})
+        dump(parts, payload)
+        data["parts_list_sha256"] = sha(parts)
+    dump(record, data)
+    protected = [parts, png, record, split / "scene_layers.blend"]
+    hashes = [sha(path) for path in protected]
+    assert error in apply(admission, out, ok=False).stderr
+    assert not out.exists() or fault == "alias"
+    assert hashes == [sha(path) for path in protected]
