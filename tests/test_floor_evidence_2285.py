@@ -77,3 +77,16 @@ def test_crop_rejects_unknown_and_outside_names():
     for bad in ["unknown", "out"]:
         with pytest.raises(ValueError, match=bad):
             floor_view_evidence(rows, wall_names=["in", "out"], crop=(-1, -1, 1, 1), shown_names=["in", bad])
+
+
+def test_plan_fallback_draws_locator_and_ghosted_source_walls():
+    from dt_ai.intake.scene_prepare import _plan_image
+
+    census = {"layers": [{"id": "wall", "color": [20, 30, 40]}], "objects": [
+        {"layer": "wall", "bbox": [0, 0, 0, 1, 1, 3], "hull": [[0, 0], [1, 0], [1, 1]]},
+        {"layer": "wall", "bbox": [9, 0, 0, 10, 1, 3], "hull": [[9, 0], [10, 0], [10, 1], [9, 1]]},
+    ]}
+    image = _plan_image(census, (120, 120), box=[0, -2, 10, 8], locator=[2, 2, 4, 4], ghost=True)
+    assert image.getpixel((30, 70)) == (230, 0, 0)  # crop corner on the overview
+    assert image.getpixel((105, 90)) == (200, 200, 200)  # the second wall, outside the crop
+    assert image.getpixel((10, 80)) == (255, 255, 255)  # no bounding box drawn over the triangular wall
