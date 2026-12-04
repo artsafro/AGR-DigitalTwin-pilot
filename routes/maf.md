@@ -1,4 +1,4 @@
-# New MAF modelling: passport → Forma → Blender draft
+# New MAF modelling: passport → Forma → Blender handoff
 
 This is the **new-model** branch of the [site trail](site.md). It does not replace the catalogue-first search,
 MAF acceptance, profile-specific UV/atlas work, placement or delivery. Start with the job passport and the
@@ -81,3 +81,9 @@ calibrated on a retained conforming and non-conforming control; 15° is the star
 regulatory limit. Equality at either threshold is non-pass. Exit 1 means a measured check failed; exit 2 means
 evidence was invalid/missing. These are OBSERVE diagnostics: record failures in the job report, do not claim a
 visual pass or silently move a threshold, and keep existing per-item human verification.
+
+For the T22 pilot, use the vendor-derived plan registered to the passport frame, not the uncalibrated
+catalogue photograph: IoU threshold 0.45 rejected both #2253 transverse layouts (0.268/0.258) and retained
+the seven diagonal arches (0.576). At the 15° bend threshold, all six retained #2253 Forma arches failed
+(16.0–28.9°); the newer seven measure at most 9.1°. Those thresholds are not a substitute for calibration on
+another part or view. The Russian sheets and SHA-256 manifest are in `G:/Мой диск/AGR-evidence/forma-maf-route/run-7559/`.

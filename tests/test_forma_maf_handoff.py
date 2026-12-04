@@ -8,6 +8,7 @@ import subprocess
 import sys
 
 import pytest
+from PIL import Image, ImageDraw
 
 from dt_ai.core.blender_runner import blender_executable
 from tools.blender import forma_maf_handoff as driver
@@ -87,6 +88,43 @@ def test_cli_refuses_stale_hash(tmp_path):
     assert set(tmp_path.iterdir()) == {source, mapping}
 
 
+@pytest.mark.parametrize('mutation,reason', [
+    ('empty', 'complete GLB'), ('partial', 'complete GLB'), ('mode', 'unsupported GLB primitive'),
+    ('infinite', 'nonfinite JSON'), ('duplicate-key', 'duplicate JSON key'), ('duplicate-input', 'path alias'),
+])
+def test_preflight_fail_closed_sources(tmp_path, mutation, reason):
+    source = split_cube(tmp_path / 'split.glb')
+    mapping = tmp_path / 'config.json'
+    old = source.read_bytes()
+    if mutation == 'empty':
+        source.write_bytes(b'')
+    elif mutation == 'partial':
+        source.write_bytes(old[:-4])
+    elif mutation == 'mode':
+        # Set a nontriangle primitive while keeping both GLB chunk lengths valid.
+        json_len = int.from_bytes(old[12:16], 'little')
+        spec = json.loads(old[20:20+json_len])
+        spec['meshes'][0]['primitives'][0]['mode'] = 1
+        data = json.dumps(spec).encode()
+        data += b' ' * (-len(data) % 4)
+        suffix = old[20+json_len:]
+        source.write_bytes(struct.pack('<4sIII4s', b'glTF', 2, 20+len(data)+len(suffix), len(data), b'JSON')
+                           + data + suffix)
+    if mutation == 'duplicate-input':
+        os.link(source, mapping)
+    else:
+        write_map(mapping, source, {'CubeMaterial': 'MAF_ID34_paint_ral1015', 'TopMaterial': 'MAF_ID35_paint_ral1002'})
+        if mutation in {'infinite', 'duplicate-key'}:
+            raw = mapping.read_text(encoding='utf8')
+            raw = raw.replace('"project": "fixture"', '"project": Infinity' if mutation == 'infinite'
+                              else '"project": "fixture", "project": "duplicate"')
+            mapping.write_text(raw, encoding='utf8')
+    before = {f.name: f.read_bytes() for f in tmp_path.iterdir()}
+    result = invoke(source, mapping, tmp_path/'new')
+    assert result.returncode != 0 and reason in result.stderr, result.stderr
+    assert {f.name: f.read_bytes() for f in tmp_path.iterdir()} == before
+
+
 @pytest.mark.parametrize('mutation,diagnostic', [
     ('native-fail', 'successful native'), ('false-zero', 'successful native'),
     ('input-drift', 'changed during'), ('late-output', 'exists'),
@@ -149,3 +187,22 @@ def test_headless_glb_roundtrip(tmp_path):
     repeated = invoke(glb, mapping, output)
     assert repeated.returncode != 0 and 'exists' in repeated.stderr
     assert report['fbx_sha256'] == hashlib.sha256((output / 'model.fbx').read_bytes()).hexdigest()
+
+    manifest = tmp_path/'reference.json'
+    mask_path = tmp_path/'elevation.png'
+    mask = Image.new('1', (4,4))
+    ImageDraw.Draw(mask).rectangle((1,1,2,2), fill=1)
+    mask.save(mask_path)
+    manifest.write_text(json.dumps({'schema': 'forma-maf-observe/1', 'source_ref': '1 m cube front',
+                                    'fbx_sha256': report['fbx_sha256'], 'bends': {},
+                                    'no_bends_reason': 'only straight edges',
+                                    'views': {'front': {'path': mask_path.name,
+                                                        'sha256': hashlib.sha256(mask_path.read_bytes()).hexdigest(),
+                                                        'u': [1,0,0], 'v': [0,0,1],
+                                                        'bounds': [-.5,-.5,1.5,1.5], 'threshold': .8}}}), encoding='utf8')
+    argv = [sys.executable, '-m', 'tools.blender.forma_maf_checks', str(output), str(manifest)]
+    observed = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, encoding='utf8', timeout=30)
+    assert observed.returncode == 0 and json.loads(observed.stdout)['views']['front']['iou'] == 1.0
+    mask_path.write_bytes(mask_path.read_bytes()+b'stale')
+    refused = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, encoding='utf8', timeout=30)
+    assert refused.returncode == 2 and 'stale or unbound evidence' in refused.stderr
