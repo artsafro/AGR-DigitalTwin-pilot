@@ -47,9 +47,11 @@ V006 станет `pass`, только если слот 10 будет решё�
   merges, components of the union); both give identical gaps here. The injected pair is the closest
   *cross-rectangle* pair (the closest overall pair is same-rectangle and already < 8 px), so the classification by
   the R252 rectangles is used for the control and the verdict basis — the layout-free part alone is the refuted (a).
-- Receipt: `docs/research/autoresearch-v006-island-gap-r253/receipt.json` SHA-256
+- Receipt (contains workstation paths, so kept only in the evidence folder, not in git):
+  `G:/Мой диск/AGR-evidence/253-moskovsky-v006-island-gap/receipt.json` SHA-256
   `bf2fcacac5bf800451d8990fc08966616229b61c09b561bc1b3c76d842d61f7d`, code `14341a8a9f95e5eaa3cc86c4c570051685457b5c`.
-  Evidence `G:/Мой диск/AGR-evidence/253-moskovsky-v006-island-gap/` (`SHA256SUMS.txt` SHA-256 `6debedde…ae8a`).
+  Folder `SHA256SUMS.txt` SHA-256 `6debeddee8849af862e4b9c627b047f257dc3b3791b22a80d33660b22065ae8a` (receipt,
+  3 official JSONs, run.py `49bccfc7…7ac5` = this branch's harness at `14341a8a`).
   Diagnostic wall: ~17 s per ZIP.
 
 Status: contract frozen before measurement (2026-12-04, commit `3ed0fff4`); result measured at `14341a8a`.
