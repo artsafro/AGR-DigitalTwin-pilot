@@ -442,7 +442,38 @@ def _publish(out, hashes, work):
     return dict(result, out=str(out), image=str(out/result['images'][0]))
 
 
-def create(job, body, openings, out, *, source=None, window_types=None, catalogue_root=None, blender=None):
+def _resumed(version):
+    """Return a verified pending version unchanged (restart, retry or repeated proposal)."""
+    from tools.windows.samples_state import state
+    binding = state(version)
+    record = read(Path(version)/'decision.json')
+    return dict(record, out=binding['version'], image=str(Path(binding['version'])/record['images'][0]),
+                resumed=True, decision_sha256=binding['decision_sha256'], binding=binding)
+
+
+def _pending_proposal(job, out, bound, source, body, supersede):
+    """A pending version of this job stays active: resume it, or require the operator's supersede."""
+    from tools.windows.samples_state import pending_head, state
+    head = pending_head(Path(out).absolute().parent, job)
+    if head is None:
+        return None
+    version, record, digest = head
+    if supersede == digest:
+        return digest
+    if supersede is not None:
+        raise ValueError(f'--supersede {supersede} does not name the pending head {version} ({digest})')
+    binding = state(version)  # a broken pending job fails closed; it is never silently replaced
+    if (record['source'], record['body']) == (str(source), str(body)) and all(
+            record['inputs'].get(k) == h for k, h in bound.items()):
+        return _resumed(version)
+    changed = sorted(k for k, h in bound.items() if record['inputs'].get(k) != h)
+    raise ValueError(f'job {job} has pending window samples {version} (decision.json {digest}, '
+                     f"revision {binding['pending_revision']}); a competing proposal with different inputs "
+                     f'{changed} needs an explicit operator decision: --supersede {digest}')
+
+
+def create(job, body, openings, out, *, source=None, window_types=None, catalogue_root=None, blender=None,
+           supersede=None):
     from tools.windows.generate import core
     from tools.windows.samples_sheet import sheets
     job = str(job)
@@ -458,6 +489,13 @@ def create(job, body, openings, out, *, source=None, window_types=None, catalogu
     if len({body,openings,source}) != 3 or any(a.samefile(b) for a,b in ((body,source),(body,openings),(source,openings))):
         raise ValueError('body, source and openings must be different files')
     rows, hashes = adapt(body,openings,source,Path(window_types).resolve(strict=True) if window_types else None)
+    target = Path(out).absolute()
+    if (target.exists() or target.is_symlink() or target.resolve() != target) and not (
+            target.is_dir() and (target/'decision.json').is_file()):  # an existing version: guard below
+        raise ValueError('out must be a new, unaliased version directory')
+    supersedes = _pending_proposal(job, out, hashes, source, body, supersede)
+    if isinstance(supersedes, dict):
+        return supersedes
     groups = group_types(rows)
     for row in rows:
         validate_placement(row)
@@ -501,6 +539,8 @@ def create(job, body, openings, out, *, source=None, window_types=None, catalogu
                    sheet_sha256=sha(stage/images[0]), reply_options=['accept','revise','defer'], path='deviation',
                    inputs=hashes, source=str(source), body=str(body), images=images,
                    samples=native['samples'], opening_count=len(rows), repetition=False)
+        if supersedes:
+            rec['supersedes'] = supersedes
         rec['artifacts'] = {f.name:sha(f) for f in stage.iterdir() if f.is_file()}
         write(stage/'decision.json',rec)
         return rec
@@ -509,6 +549,7 @@ def create(job, body, openings, out, *, source=None, window_types=None, catalogu
 
 def revise(job, sample, remark, out, *, from_version=None, blender=None):
     from tools.windows.samples_sheet import sheets
+    from tools.windows.samples_state import pending_versions, scenario_file, state
     version = Path(from_version or job).resolve(strict=True)
     if Path(out).resolve().is_relative_to(version):
         raise ValueError('revision must be a new sibling/version, never inside the prior version')
@@ -523,7 +564,14 @@ def revise(job, sample, remark, out, *, from_version=None, blender=None):
         raise ValueError('unsupported remark: only lower junction (нижнее примыкание) is implemented')
     if any(Path(name).name != name or '/' in name or '\\' in name for name in record['artifacts']):
         raise ValueError('invalid previous artifact path')
-    hashes = record['inputs'] | {str(version/f):h for f,h in record['artifacts'].items()}
+    state(version, expect_sha256=record_hash)  # itemized fail-closed check of model bytes and chain
+    for done, (rec, _) in pending_versions(Path(out).absolute().parent, record['job']).items():
+        r = rec.get('revision') or {}
+        if (r.get('parent_sha256'), r.get('sample'), r.get('remark')) == (record_hash, sample, remark):
+            return _resumed(done)  # restart/retry resumes the same pending revision, no new Blender run
+    # Repository scenario files may move with HEAD; they are drift, not model inputs of this revision.
+    hashes = {p: h for p, h in record['inputs'].items() if not scenario_file(p)}
+    hashes |= {str(version/f):h for f,h in record['artifacts'].items()}
     hashes[str(version/'decision.json')] = record_hash
     verify(hashes)
 
@@ -536,7 +584,8 @@ def revise(job, sample, remark, out, *, from_version=None, blender=None):
             if old.is_file() and not (stage/name).exists():
                 shutil.copyfile(old,stage/name)
         images=sheets(stage,native['samples'],revision=True)
-        rec = dict(record, revision=dict(sample=sample,remark=remark,parent_sha256=hashes[str(version/'decision.json')],
+        rec = dict(record, revision=dict(sample=sample,remark=remark,parent=str(version),
+                                         parent_sha256=hashes[str(version/'decision.json')],
                                          result=native['result']), images=images, sheet_sha256=sha(stage/images[0]))
         rec['samples'] = [native['samples'][0] if s['id']==sample else s for s in record['samples']]
         rec['artifacts'] = {f.name:sha(f) for f in stage.iterdir() if f.is_file()}
@@ -547,6 +596,9 @@ def revise(job, sample, remark, out, *, from_version=None, blender=None):
 
 def main(argv=None):
     args = list(sys.argv[1:] if argv is None else argv)
+    if args and args[0] == 'state':
+        from tools.windows.samples_state import main as state_main
+        return state_main(args[1:])
     mode = args.pop(0) if args and args[0] in ('revise','repeat') else 'create'
     p = argparse.ArgumentParser(prog='agr window-samples'+(' '+mode if mode!='create' else ''),
                                 description='Blender review only (no Max). Create, revise or refuse repetition.')
@@ -562,6 +614,7 @@ def main(argv=None):
             p.add_argument('--source')
             p.add_argument('--window-types')
             p.add_argument('--catalogue-root')
+            p.add_argument('--supersede', help='decision.json SHA-256 of the pending head the operator replaces')
         else:
             p.add_argument('--sample',required=True)
             p.add_argument('--remark',required=True)
@@ -575,6 +628,9 @@ def main(argv=None):
         display['images']=[str(Path(result['out'])/f) for f in result['images']]
         if 'revision' in result:
             display['revision_status']=result['revision']['result']['status']
+        if result.get('resumed'):
+            display['resumed']=True
+            display['decision_sha256']=result['decision_sha256']
         print(json.dumps(display,ensure_ascii=True))
         return 0
     except (ValueError, OSError, KeyError, TypeError, RuntimeError) as exc:
