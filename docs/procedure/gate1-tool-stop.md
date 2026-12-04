@@ -35,6 +35,6 @@ No production job can opt out with an environment switch. A separate fresh no-re
 
 ## Boundary inventory and rollout
 
-Covered here: MCP apply/unsafe dispatch (nonmutating preview remains available); `agr body` and its native writer; NPM/VPM packaging and ZIP triangulation; NPM FBX export and atlas; Ground mesh and FBX producers; placement, MAF light, Flora star, railing, window generation and UCX routes; native Flora-atlas and MAF-build Max entry points.
+Covered here: MCP apply/unsafe dispatch (nonmutating preview remains available); `agr body` and its native writer; NPM/VPM packaging and ZIP triangulation; NPM FBX export, atlas and material-ID scene application; Ground mesh and FBX producers; placement, MAF light, Flora star, railing, window generation and UCX routes; native Blender mesh/module exporters, Max batch export, Flora-atlas and MAF-build Max entry points; `agr open-review` and the Max review adapter.
 
 Still to verify before closure: sibling #2280 and #2284 on the shared base (the isolated exact-head integration is not a merge receipt); complete standard native writer inventory, including review-copy routing and other Max stage runners; a complete trainer model replay on an accepted etalon, not just the isolated real package writer test. Stored MCP previews bind to their launch job and recheck the held document and reported targets before applying. Arbitrary scripts outside AGR and an OS sandbox are outside the boundary.

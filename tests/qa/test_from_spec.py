@@ -300,13 +300,30 @@ def test_checker_wants_the_plane_at_the_profiles_seat():
 # The chain from an etalon FBX to the checker report (tools/qa/run_benchmark.py), synthetic etalon
 
 
+@pytest.fixture
+def admitted_mesh_export(admitted_writer_fixture, monkeypatch):
+    import shutil
+    import sys
+
+    checkout = admitted_writer_fixture
+    rel = Path("tools/export/export_mesh_blender.py")
+    (checkout / rel).parent.mkdir(parents=True)
+    shutil.copyfile(ROOT / rel, checkout / rel)
+    shutil.copytree(ROOT / "src/dt_ai", checkout / "src/dt_ai", ignore=shutil.ignore_patterns("__pycache__"))
+    for name in ("pyproject.toml", "uv.lock"):
+        shutil.copyfile(ROOT / name, checkout / name)
+    monkeypatch.setenv("UV_PROJECT_ENVIRONMENT", str(Path(sys.executable).parents[1]))
+    monkeypatch.setattr(run_benchmark, "EXPORT", checkout / rel)
+    return checkout / rel
+
+
 @pytest.mark.blender
 @pytest.mark.skipif(find_blender() is None, reason="Blender not installed")
-def test_chain_from_a_synthetic_etalon_fbx_to_a_green_report(tmp_path):
+def test_chain_from_a_synthetic_etalon_fbx_to_a_green_report(tmp_path, admitted_mesh_export):
     src = tmp_path / "etalon-src.json"
     src.write_text(json.dumps({**box_dump(), "source": "etalon.fbx"}), encoding="utf-8")
     base = [find_blender(), "--background", "--factory-startup", "--disable-autoexec", "--python-exit-code", "1"]
-    subprocess.run(base + ["--python", str(ROOT / "tools/export/export_mesh_blender.py"), "--", str(src),
+    subprocess.run(base + ["--python", str(admitted_mesh_export), "--", str(src),
                            str(tmp_path / "etalon.blend"), str(tmp_path / "etalon.fbx")], check=True, capture_output=True)
     bench = ROOT / "benchmark/bench-b01-box"
     argv = ["--etalon", str(tmp_path / "etalon.fbx"), "--object", str(bench / "object.json"),
@@ -332,11 +349,11 @@ def test_build_inputs_come_from_object_json_and_are_never_defaulted():
 # Codex review 1 of PR #51
 
 
-def export(tmp_path, mesh, name="x"):
+def export(tmp_path, script, mesh, name="x"):
     src = tmp_path / f"{name}.json"
     src.write_text(json.dumps({"meshes": [mesh], "helpers": []}), encoding="utf-8")
     base = [find_blender(), "--background", "--factory-startup", "--disable-autoexec", "--python-exit-code", "1"]
-    done = subprocess.run(base + ["--python", str(ROOT / "tools/export/export_mesh_blender.py"), "--", str(src),
+    done = subprocess.run(base + ["--python", str(script), "--", str(src),
                                   str(tmp_path / f"{name}.blend"), str(tmp_path / f"{name}.fbx")],
                           capture_output=True, text=True)
     return done.returncode, done.stdout + done.stderr
@@ -353,8 +370,8 @@ CONCAVE = {"name": "q", "vertices": [[0, 0, 0], [2, 0, 0], [2, 2, 0], [1.5, 0.5,
     ({**CONCAVE, "triangles": [[0, 1, 2], [0, 2, 3]], "material_ids": [6]}, False, "material ids for 2 triangles"),
     ({**CONCAVE, "triangles": [[0, 1, 2], [0, 2, 3]], "material_ids": [1, 6], "polygon_sizes": [4]}, False, "has ids"),
 ])
-def test_exporter_rebuilds_polygons_exactly_or_refuses(tmp_path, mesh, ok, message):
-    code, log = export(tmp_path, mesh)
+def test_exporter_rebuilds_polygons_exactly_or_refuses(tmp_path, admitted_mesh_export, mesh, ok, message):
+    code, log = export(tmp_path, admitted_mesh_export, mesh)
     assert (code == 0) == ok, log[-400:]
     assert message in log
     if ok:                                                     # a non-fan quad stays two triangles, none lost

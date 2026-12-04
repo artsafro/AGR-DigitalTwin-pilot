@@ -31,6 +31,9 @@ def test_external_body_without_job(tmp_path, monkeypatch, capsys):
 @pytest.mark.parametrize(("script", "paths"), [
     ("tools/methods/body/body_lattice_blender.py", ["PLAN.json", "body"]),
     ("tools/derive/export_npm.py", ["master.blend", "spec.json", "atlas", "export"]),
+    ("tools/export/export_mesh_blender.py", ["dump.json", "review.blend", "main.fbx"]),
+    ("tools/export/export_modules_blender.py", ["modules.json", "modules.blend"]),
+    ("tools/blender/npm_ids.py", ["apply", "source.fbx", "ids.blend", "--assignments", "assignments.json"]),
 ])
 def test_direct_blender_writers_stop_before_host_import(tmp_path, script, paths):
     result = subprocess.run([sys.executable, "-X", "utf8", str(ROOT / script), "--",
@@ -38,6 +41,32 @@ def test_direct_blender_writers_stop_before_host_import(tmp_path, script, paths)
                             encoding="utf-8", check=False)
     assert result.returncode != 0 and STOP in result.stderr
     assert not list(tmp_path.iterdir())
+
+
+def test_max_batch_export_does_not_load_scene_without_confirmation(tmp_path, monkeypatch):
+    import runpy
+
+    out = tmp_path / "out"
+    scene = tmp_path / "working.max"
+    scene.write_bytes(b"fixture; not a native scene")
+    request = tmp_path / "request.json"
+    request.write_text(json.dumps(dict(scene=str(scene), format="fbx", nodes=[], out_dir=str(out),
+                                      log_path=str(out / "run.jsonl"))), encoding="utf-8")
+    fake = ModuleType("pymxs")
+    calls = []
+
+    def load(*args, **kwargs):
+        calls.append(args)
+        raise AssertionError("must not load a scene")
+
+    from types import SimpleNamespace
+    fake.runtime = SimpleNamespace(loadMaxFile=load)
+    monkeypatch.setitem(sys.modules, "pymxs", fake)
+    monkeypatch.setenv("AGR_BATCH_EXPORT_REQUEST", str(request))
+    monkeypatch.delenv("AGR_JOB", raising=False)
+    with pytest.raises(SystemExit, match="Gate 1"):
+        runpy.run_path(str(ROOT / "tools/export/batch_export_max.py"), run_name="__main__")
+    assert not calls and not out.exists()
 
 
 def test_package_cli_unbound(tmp_path):
@@ -48,6 +77,37 @@ def test_package_cli_unbound(tmp_path):
     assert result.returncode != 0
     assert STOP in result.stderr
     assert not output.exists()
+
+
+def test_open_review_preflight_writes_nothing_without_gate(tmp_path, monkeypatch):
+    from tools import open_review_scene
+
+    source = tmp_path / "source.blend"
+    source.write_bytes(b"BLENDER-v300" + b"\x00" * 32)
+    output_root = tmp_path / "review"
+    monkeypatch.delenv("AGR_JOB", raising=False)
+    monkeypatch.setattr(open_review_scene, "choose_app", lambda *args: ("blender", "fixture"))
+    with pytest.raises(ValueError, match="Gate 1"):
+        open_review_scene.review(source, job="test", approved=False, root=output_root, prepare_only=True,
+                                 executables={"blender": Path(sys.executable)})
+    assert not output_root.exists()
+
+
+@pytest.mark.parametrize("adapter", ["BatchAdapter", "LiveAdapter"])
+def test_review_max_adapter_refuses_before_staging(tmp_path, monkeypatch, adapter):
+    import importlib
+
+    monkeypatch.syspath_prepend(str(ROOT / "tools/review"))
+    max_adapter = importlib.import_module("max_adapter")
+    source = tmp_path / "source.fbx"
+    source.touch()
+    output_root = tmp_path / "review"
+    monkeypatch.delenv("AGR_JOB", raising=False)
+    monkeypatch.setattr(max_adapter, "max_batch_path", lambda: Path(sys.executable))
+    monkeypatch.setattr(max_adapter, "_call", lambda *_: pytest.fail("Max must not run"))
+    with pytest.raises(ValueError, match="Gate 1"):
+        getattr(max_adapter, adapter)().build(source, output_root / "copy.max", output_root / "preview.png")
+    assert not output_root.exists()
 
 
 @pytest.mark.parametrize(("profile", "extra"), [("npm", []), ("vpm", ["textures", "--no-geojson"])])
