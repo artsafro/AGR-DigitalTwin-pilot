@@ -33,6 +33,11 @@ def test_worker_preflight_section_present():
     assert "## Preflight (card worker)" in _text()
 
 
+def test_task_intake_first_piece_before_fanout():
+    pilot = _text().split("4. First piece, then the rest:", 1)[1].split("## Preflight", 1)[0]
+    assert pilot.index("end to end") < pilot.index("«да»") < pilot.index("in parallel")
+
+
 def test_agents_md_links_the_doc_with_d186():
     line = next(l for l in (ROOT / "AGENTS.md").read_text(encoding="utf-8").splitlines() if "task-intake.md" in l)
     assert "docs/agents/task-intake.md" in line and "[D186]" in line
