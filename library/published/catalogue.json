@@ -9469,6 +9469,604 @@
    },
    "accepted": null,
    "rejected": null
+  },
+  {
+   "name": "AGR_maf_NavesVZoneKureniyaTip2_001",
+   "kind": "maf",
+   "version": "v002",
+   "status": "draft",
+   "published": "2026-12-04T02:44:59+01:00",
+   "origin": {
+    "batch": "batch-2257-forma-maf-draft-v002",
+    "object": "I08_smoking_canopy_t2",
+    "issue": "2257"
+   },
+   "identify": {
+    "result": "new",
+    "of": [],
+    "reason": "no article: nothing to match by article"
+   },
+   "card": {
+    "manufacturer": null,
+    "title_ru": "Навес в зоне курения. Тип 2",
+    "article": null,
+    "size_m": [
+     12.06,
+     3.265,
+     3.765
+    ],
+    "tris": {
+     "vpm": 7624,
+     "npm": null
+    },
+    "materials": {
+     "vpm": [
+      "MAF_ID36_paint_ral8004"
+     ],
+     "npm": []
+    }
+   },
+   "preview": "maf/AGR_maf_NavesVZoneKureniyaTip2_001/v002/preview.png",
+   "files": [
+    {
+     "path": "maf/AGR_maf_NavesVZoneKureniyaTip2_001/v002/I08_smoking_canopy_t2_GroundEl_high.fbx",
+     "sha256": "5685656974bad569c0c0127390cba80a6ae959c5af9f44c05069c8ec541eec30",
+     "role": "vpm"
+    },
+    {
+     "path": "maf/AGR_maf_NavesVZoneKureniyaTip2_001/v002/preview.png",
+     "sha256": "ef65ba9b391bee28d4e8b0a6716e89434d1579aee9740876d970765c0e6e3811",
+     "role": "preview"
+    }
+   ],
+   "qa": {
+    "verdict": "fail",
+    "findings": [
+     "vpm: pivot not centred on X (-0.020 m)",
+     "vpm: materials without texture maps: ['MAF_ID36_paint_ral8004']",
+     "npm: no NPM version in the object"
+    ]
+   },
+   "accepted": null,
+   "rejected": null
+  },
+  {
+   "name": "Mafmarket_SkamyaTiide_TID180B",
+   "kind": "maf",
+   "version": "v002",
+   "status": "draft",
+   "published": "2026-12-04T02:45:00+01:00",
+   "origin": {
+    "batch": "batch-2257-forma-maf-draft-v002",
+    "object": "T02_bench_tiide_tid180b",
+    "issue": "2257"
+   },
+   "identify": {
+    "result": "new",
+    "of": [],
+    "reason": "no library record with article 'TID180B'"
+   },
+   "card": {
+    "manufacturer": "Mafmarket",
+    "title_ru": "Скамья «Тииде»",
+    "article": "TID180B",
+    "size_m": [
+     1.804,
+     0.4485,
+     0.791
+    ],
+    "tris": {
+     "vpm": 1800,
+     "npm": null
+    },
+    "materials": {
+     "vpm": [
+      "MAF_ID16_wood_dark",
+      "MAF_ID34_paint_ral1015"
+     ],
+     "npm": []
+    }
+   },
+   "preview": "maf/Mafmarket_SkamyaTiide_TID180B/v002/preview.png",
+   "files": [
+    {
+     "path": "maf/Mafmarket_SkamyaTiide_TID180B/v002/preview.png",
+     "sha256": "91b0ad5027bdfa82daa2769d6ceefd23f31dbe6dc59bbb61c9876e300fb6ca5f",
+     "role": "preview"
+    },
+    {
+     "path": "maf/Mafmarket_SkamyaTiide_TID180B/v002/T02_bench_tiide_tid180b_GroundEl_high.fbx",
+     "sha256": "19d85188068fb514a2c8b2960d24d914adcb44ad6119f6b9e5512f9f03456586",
+     "role": "vpm"
+    }
+   ],
+   "qa": {
+    "verdict": "fail",
+    "findings": [
+     "vpm: materials without texture maps: ['MAF_ID16_wood_dark', 'MAF_ID34_paint_ral1015']",
+     "npm: no NPM version in the object"
+    ]
+   },
+   "accepted": null,
+   "rejected": null
+  },
+  {
+   "name": "Mafmarket_TaburetTiide_TID50",
+   "kind": "maf",
+   "version": "v002",
+   "status": "draft",
+   "published": "2026-12-04T02:45:01+01:00",
+   "origin": {
+    "batch": "batch-2257-forma-maf-draft-v002",
+    "object": "T04_stool_tiide_tid50",
+    "issue": "2257"
+   },
+   "identify": {
+    "result": "new",
+    "of": [],
+    "reason": "no library record with article 'TID50'"
+   },
+   "card": {
+    "manufacturer": "Mafmarket",
+    "title_ru": "Табурет «Тииде»",
+    "article": "TID50",
+    "size_m": [
+     0.504,
+     0.504,
+     0.47
+    ],
+    "tris": {
+     "vpm": 2228,
+     "npm": null
+    },
+    "materials": {
+     "vpm": [
+      "MAF_ID16_wood_dark",
+      "MAF_ID34_paint_ral1015"
+     ],
+     "npm": []
+    }
+   },
+   "preview": "maf/Mafmarket_TaburetTiide_TID50/v002/preview.png",
+   "files": [
+    {
+     "path": "maf/Mafmarket_TaburetTiide_TID50/v002/preview.png",
+     "sha256": "483187da8abcfa51097889221a4ec8eac81d26f7c61d45b324a68e1146bf378c",
+     "role": "preview"
+    },
+    {
+     "path": "maf/Mafmarket_TaburetTiide_TID50/v002/T04_stool_tiide_tid50_GroundEl_high.fbx",
+     "sha256": "ec231d8eae75337206a139245194badc46cbd9e5a02e158aab498c829479cf38",
+     "role": "vpm"
+    }
+   ],
+   "qa": {
+    "verdict": "fail",
+    "findings": [
+     "vpm: materials without texture maps: ['MAF_ID16_wood_dark', 'MAF_ID34_paint_ral1015']",
+     "npm: no NPM version in the object"
+    ]
+   },
+   "accepted": null,
+   "rejected": null
+  },
+  {
+   "name": "PuntoGrupp_UrnaBerlin_PG80516930",
+   "kind": "maf",
+   "version": "v002",
+   "status": "draft",
+   "published": "2026-12-04T02:45:02+01:00",
+   "origin": {
+    "batch": "batch-2257-forma-maf-draft-v002",
+    "object": "T08_bin_berlin_pg80516930",
+    "issue": "2257"
+   },
+   "identify": {
+    "result": "new",
+    "of": [],
+    "reason": "no library record with article 'PG80516930'"
+   },
+   "card": {
+    "manufacturer": "PuntoGrupp",
+    "title_ru": "Урна «Берлин»",
+    "article": "PG80516930",
+    "size_m": [
+     0.516,
+     0.516,
+     0.93
+    ],
+    "tris": {
+     "vpm": 2486,
+     "npm": null
+    },
+    "materials": {
+     "vpm": [
+      "MAF_ID22_cap_black",
+      "MAF_ID34_paint_ral1015"
+     ],
+     "npm": []
+    }
+   },
+   "preview": "maf/PuntoGrupp_UrnaBerlin_PG80516930/v002/preview.png",
+   "files": [
+    {
+     "path": "maf/PuntoGrupp_UrnaBerlin_PG80516930/v002/preview.png",
+     "sha256": "2361a1ee5045b32e775dbdc6f96e854b1e32121337301029d1387d0b186e63b4",
+     "role": "preview"
+    },
+    {
+     "path": "maf/PuntoGrupp_UrnaBerlin_PG80516930/v002/T08_bin_berlin_pg80516930_GroundEl_high.fbx",
+     "sha256": "0a11af53b0cd18e53ebccde3a1be91fcf8d5c68ebd627d208743d5b8653ac0ad",
+     "role": "vpm"
+    }
+   ],
+   "qa": {
+    "verdict": "fail",
+    "findings": [
+     "vpm: materials without texture maps: ['MAF_ID22_cap_black', 'MAF_ID34_paint_ral1015']",
+     "npm: no NPM version in the object"
+    ]
+   },
+   "accepted": null,
+   "rejected": null
+  },
+  {
+   "name": "AGR_maf_StolSuperkrug4_001",
+   "kind": "maf",
+   "version": "v002",
+   "status": "draft",
+   "published": "2026-12-04T02:45:04+01:00",
+   "origin": {
+    "batch": "batch-2257-forma-maf-draft-v002",
+    "object": "T09_table_superkrug4",
+    "issue": "2257"
+   },
+   "identify": {
+    "result": "new",
+    "of": [],
+    "reason": "no article: nothing to match by article"
+   },
+   "card": {
+    "manufacturer": null,
+    "title_ru": "Стол «Суперкруг 4»",
+    "article": null,
+    "size_m": [
+     0.6,
+     0.6,
+     0.7
+    ],
+    "tris": {
+     "vpm": 1512,
+     "npm": null
+    },
+    "materials": {
+     "vpm": [
+      "MAF_ID34_paint_ral1015"
+     ],
+     "npm": []
+    }
+   },
+   "preview": "maf/AGR_maf_StolSuperkrug4_001/v002/preview.png",
+   "files": [
+    {
+     "path": "maf/AGR_maf_StolSuperkrug4_001/v002/preview.png",
+     "sha256": "378dd17eccbfcec2879eed46777df77ea9f82d3f43133a23335a0fbc306ef302",
+     "role": "preview"
+    },
+    {
+     "path": "maf/AGR_maf_StolSuperkrug4_001/v002/T09_table_superkrug4_GroundEl_high.fbx",
+     "sha256": "6d64549776979a5204abbad47ae7295fe3f2a743adb36e4dfdedd9753c8f6ba8",
+     "role": "vpm"
+    }
+   ],
+   "qa": {
+    "verdict": "fail",
+    "findings": [
+     "vpm: materials without texture maps: ['MAF_ID34_paint_ral1015']",
+     "npm: no NPM version in the object"
+    ]
+   },
+   "accepted": null,
+   "rejected": null
+  },
+  {
+   "name": "AGR_maf_UlichnyyStulSPodlokotnikamiYo_001",
+   "kind": "maf",
+   "version": "v002",
+   "status": "draft",
+   "published": "2026-12-04T02:45:05+01:00",
+   "origin": {
+    "batch": "batch-2257-forma-maf-draft-v002",
+    "object": "T10_chair_yo_arm",
+    "issue": "2257"
+   },
+   "identify": {
+    "result": "new",
+    "of": [],
+    "reason": "no article: nothing to match by article"
+   },
+   "card": {
+    "manufacturer": null,
+    "title_ru": "Уличный стул с подлокотниками «Йо»",
+    "article": null,
+    "size_m": [
+     0.494,
+     0.5378,
+     0.773
+    ],
+    "tris": {
+     "vpm": 4200,
+     "npm": null
+    },
+    "materials": {
+     "vpm": [
+      "MAF_ID35_paint_ral1002"
+     ],
+     "npm": []
+    }
+   },
+   "preview": "maf/AGR_maf_UlichnyyStulSPodlokotnikamiYo_001/v002/preview.png",
+   "files": [
+    {
+     "path": "maf/AGR_maf_UlichnyyStulSPodlokotnikamiYo_001/v002/preview.png",
+     "sha256": "92d00226ae3dad0266b38137cf622a4814bbe0445306b6dfb82f131b0f1e7c0b",
+     "role": "preview"
+    },
+    {
+     "path": "maf/AGR_maf_UlichnyyStulSPodlokotnikamiYo_001/v002/T10_chair_yo_arm_GroundEl_high.fbx",
+     "sha256": "c90ffca2409ef1ab7c987a4b7b549959c57003f9b6ba1916a848dfa8ce67463c",
+     "role": "vpm"
+    }
+   ],
+   "qa": {
+    "verdict": "fail",
+    "findings": [
+     "vpm: lowest point +0.007 m, expected +0.000 m (pivot/seating)",
+     "vpm: materials without texture maps: ['MAF_ID35_paint_ral1002']",
+     "npm: no NPM version in the object"
+    ]
+   },
+   "accepted": null,
+   "rejected": null
+  },
+  {
+   "name": "AGR_maf_PufDrop_001",
+   "kind": "maf",
+   "version": "v002",
+   "status": "draft",
+   "published": "2026-12-04T02:45:07+01:00",
+   "origin": {
+    "batch": "batch-2257-forma-maf-draft-v002",
+    "object": "T17_pouf_drop",
+    "issue": "2257"
+   },
+   "identify": {
+    "result": "new",
+    "of": [],
+    "reason": "no article: nothing to match by article"
+   },
+   "card": {
+    "manufacturer": null,
+    "title_ru": "Пуф «Дроп»",
+    "article": null,
+    "size_m": [
+     0.4941,
+     0.49,
+     0.385
+    ],
+    "tris": {
+     "vpm": 1344,
+     "npm": null
+    },
+    "materials": {
+     "vpm": [
+      "MAF_ID34_paint_ral1015"
+     ],
+     "npm": []
+    }
+   },
+   "preview": "maf/AGR_maf_PufDrop_001/v002/preview.png",
+   "files": [
+    {
+     "path": "maf/AGR_maf_PufDrop_001/v002/preview.png",
+     "sha256": "6943b1f05710d82085c2fa2f6656e295dbc8498c7864e9ddce603c9f524159e9",
+     "role": "preview"
+    },
+    {
+     "path": "maf/AGR_maf_PufDrop_001/v002/T17_pouf_drop_GroundEl_high.fbx",
+     "sha256": "e12642039f7c064255bf5c730759930e0badcf1fcc9a4f92b9c3cdd56fbe8573",
+     "role": "vpm"
+    }
+   ],
+   "qa": {
+    "verdict": "fail",
+    "findings": [
+     "vpm: materials without texture maps: ['MAF_ID34_paint_ral1015']",
+     "npm: no NPM version in the object"
+    ]
+   },
+   "accepted": null,
+   "rejected": null
+  },
+  {
+   "name": "Mafmarket_SetIzDvukhVazonov_POL225",
+   "kind": "maf",
+   "version": "v002",
+   "status": "draft",
+   "published": "2026-12-04T02:45:08+01:00",
+   "origin": {
+    "batch": "batch-2257-forma-maf-draft-v002",
+    "object": "T18_planter_set_POL225",
+    "issue": "2257"
+   },
+   "identify": {
+    "result": "new",
+    "of": [],
+    "reason": "no library record with article 'POL225'"
+   },
+   "card": {
+    "manufacturer": "Mafmarket",
+    "title_ru": "Сет из двух вазонов",
+    "article": "POL225",
+    "size_m": [
+     0.62,
+     0.72,
+     0.72
+    ],
+    "tris": {
+     "vpm": 2148,
+     "npm": null
+    },
+    "materials": {
+     "vpm": [
+      "MAF_ID20_steel_stainless",
+      "MAF_ID26_sand",
+      "MAF_ID34_paint_ral1015",
+      "MAF_ID35_paint_ral1002"
+     ],
+     "npm": []
+    }
+   },
+   "preview": "maf/Mafmarket_SetIzDvukhVazonov_POL225/v002/preview.png",
+   "files": [
+    {
+     "path": "maf/Mafmarket_SetIzDvukhVazonov_POL225/v002/preview.png",
+     "sha256": "6c52fe354ab21742046d156d1ab013b31a4df5de0c992976ca65a9f814dc6fe8",
+     "role": "preview"
+    },
+    {
+     "path": "maf/Mafmarket_SetIzDvukhVazonov_POL225/v002/T18_planter_set_POL225_GroundEl_high.fbx",
+     "sha256": "3a09c8456bb32e6ab84734869914ea2566fbfce3663e2f9c3163b43c2b5fb2af",
+     "role": "vpm"
+    }
+   ],
+   "qa": {
+    "verdict": "fail",
+    "findings": [
+     "vpm: materials without texture maps: ['MAF_ID20_steel_stainless', 'MAF_ID26_sand', 'MAF_ID34_paint_ral1015', 'MAF_ID35_paint_ral1002']",
+     "npm: no NPM version in the object"
+    ]
+   },
+   "accepted": null,
+   "rejected": null
+  },
+  {
+   "name": "Aira_VeloparkovkaMonokhrom_VP029",
+   "kind": "maf",
+   "version": "v002",
+   "status": "draft",
+   "published": "2026-12-04T02:45:09+01:00",
+   "origin": {
+    "batch": "batch-2257-forma-maf-draft-v002",
+    "object": "T22_bike_rack_monochrom",
+    "issue": "2257"
+   },
+   "identify": {
+    "result": "new",
+    "of": [],
+    "reason": "no library record with article 'ВП 029'"
+   },
+   "card": {
+    "manufacturer": "Aira",
+    "title_ru": "Велопарковка «Монохром»",
+    "article": "ВП 029",
+    "size_m": [
+     2.5,
+     0.818,
+     1.0999
+    ],
+    "tris": {
+     "vpm": 3748,
+     "npm": null
+    },
+    "materials": {
+     "vpm": [
+      "MAF_ID34_paint_ral1015"
+     ],
+     "npm": []
+    }
+   },
+   "preview": "maf/Aira_VeloparkovkaMonokhrom_VP029/v002/preview.png",
+   "files": [
+    {
+     "path": "maf/Aira_VeloparkovkaMonokhrom_VP029/v002/preview.png",
+     "sha256": "4c0ba73a3d1d8c60dfc23ad2a9b4446e4e21e6e0f8e53a954567fdec2c7c8951",
+     "role": "preview"
+    },
+    {
+     "path": "maf/Aira_VeloparkovkaMonokhrom_VP029/v002/T22_bike_rack_monochrom_GroundEl_high.fbx",
+     "sha256": "366f1b0a67ccaafc2c97dc58f35b51646f2ac4f06241d40caf6f4bda4dc8b626",
+     "role": "vpm"
+    }
+   ],
+   "qa": {
+    "verdict": "fail",
+    "findings": [
+     "vpm: materials without texture maps: ['MAF_ID34_paint_ral1015']",
+     "npm: no NPM version in the object"
+    ]
+   },
+   "accepted": null,
+   "rejected": null
+  },
+  {
+   "name": "Mafmarket_OgrazhdayuschieStolbikiMielon_SM100",
+   "kind": "maf",
+   "version": "v002",
+   "status": "draft",
+   "published": "2026-12-04T02:45:10+01:00",
+   "origin": {
+    "batch": "batch-2257-forma-maf-draft-v002",
+    "object": "T23_bollard_mielon_sm100",
+    "issue": "2257"
+   },
+   "identify": {
+    "result": "new",
+    "of": [],
+    "reason": "no library record with article 'SM100'"
+   },
+   "card": {
+    "manufacturer": "Mafmarket",
+    "title_ru": "Ограждающие столбики «Mielon»",
+    "article": "SM100",
+    "size_m": [
+     0.07,
+     0.06,
+     1.05
+    ],
+    "tris": {
+     "vpm": 576,
+     "npm": null
+    },
+    "materials": {
+     "vpm": [
+      "MAF_ID34_paint_ral1015"
+     ],
+     "npm": []
+    }
+   },
+   "preview": "maf/Mafmarket_OgrazhdayuschieStolbikiMielon_SM100/v002/preview.png",
+   "files": [
+    {
+     "path": "maf/Mafmarket_OgrazhdayuschieStolbikiMielon_SM100/v002/preview.png",
+     "sha256": "f7280e7b40806c3c65f6572cf6304a189b3e6079b7a048be37bc2770c8b99b5e",
+     "role": "preview"
+    },
+    {
+     "path": "maf/Mafmarket_OgrazhdayuschieStolbikiMielon_SM100/v002/T23_bollard_mielon_sm100_GroundEl_high.fbx",
+     "sha256": "cccfefc61b3839da57220c882d097c583e48d3501be192e1edc0b6267e58d4f0",
+     "role": "vpm"
+    }
+   ],
+   "qa": {
+    "verdict": "fail",
+    "findings": [
+     "vpm: materials without texture maps: ['MAF_ID34_paint_ral1015']",
+     "npm: no NPM version in the object"
+    ]
+   },
+   "accepted": null,
+   "rejected": null
   }
  ]
 }
