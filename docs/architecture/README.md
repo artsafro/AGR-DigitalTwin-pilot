@@ -433,6 +433,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/autoresearch-ucx-benchmark-r243 | [research/autoresearch-ucx-benchmark-r243.md](../research/autoresearch-ucx-benchmark-r243.md) |  |
 | research/autoresearch-ucx-benchmark-r245 | [research/autoresearch-ucx-benchmark-r245.md](../research/autoresearch-ucx-benchmark-r245.md) |  |
 | research/autoresearch-ucx-benchmark-r247 | [research/autoresearch-ucx-benchmark-r247.md](../research/autoresearch-ucx-benchmark-r247.md) |  |
+| research/autoresearch-v004-groundel-r254 | [research/autoresearch-v004-groundel-r254.md](../research/autoresearch-v004-groundel-r254.md) |  |
 | research/autoresearch-view-face-arrow | [research/autoresearch-view-face-arrow.md](../research/autoresearch-view-face-arrow.md) |  |
 | research/autoresearch-view-face-arrow/fixture-json | [research/autoresearch-view-face-arrow/fixture.json](../research/autoresearch-view-face-arrow/fixture.json) |  |
 | research/autoresearch-view-face-arrow/receipt-json | [research/autoresearch-view-face-arrow/receipt.json](../research/autoresearch-view-face-arrow/receipt.json) |  |
