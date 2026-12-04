@@ -13,6 +13,9 @@ from importlib import import_module
 from io import BytesIO
 from pathlib import Path
 
+from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+from cryptography.hazmat.primitives.serialization import load_pem_public_key
 from jsonschema import Draft202012Validator, FormatChecker
 from PIL import Image
 
@@ -24,6 +27,8 @@ JOB_ENV = "AGR_JOB"
 REPO = "artsafro/AGR-DigitalTwin-pilot"
 PROJECT_REF = re.compile(rf"https://github\.com/{REPO}/issues/[1-9][0-9]*#issuecomment-([1-9][0-9]*)")
 JOB_ID = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*")
+OWNER_KEY = "standards/gate1/Artem.ed25519.pub.pem"
+SIGNATURE = "gate1/confirmation.ed25519.sig"
 OKS_CELLS = frozenset({"oks-npm", "oks-vpm"})
 UNCOVERED_CELLS = frozenset({"oks-npm-lite", "ground-npm", "ground-vpm", "maf", "flora", "ucx"})
 REPLAY_IDS = {
@@ -84,6 +89,27 @@ def _project_accepts(record: dict, job_id: str, request_sha256: str) -> bool:
     return line in comment["body"].splitlines()
 
 
+def signature_payload(job_id: str, approval: bytes, request: bytes) -> bytes:
+    """Bind the exact confirmation and request bytes to a job and this repository."""
+    if not JOB_ID.fullmatch(job_id):
+        raise ValueError("invalid Gate 1 job id")
+    return (f"agr-gate1-project/1\n{REPO}\n{job_id}\n"
+            f"{hashlib.sha256(approval).hexdigest()}\n{hashlib.sha256(request).hexdigest()}\n").encode("ascii")
+
+
+def _verify_signature(job: Path, approval: bytes, request: bytes):
+    try:
+        pin = _snapshot(ROOT, OWNER_KEY)
+        signature = _snapshot(job, SIGNATURE)
+        key = load_pem_public_key(pin[1])
+        if not isinstance(key, Ed25519PublicKey) or len(signature[1]) != 64:
+            raise ValueError("not a raw Ed25519 signature and public key")
+        key.verify(signature[1], signature_payload(job.name, approval, request))
+    except (InvalidSignature, UnsupportedAlgorithm, OSError, ValueError) as exc:
+        raise ValueError("нет проверенной личной подписи Артёма для текущего решения") from exc
+    return pin, signature
+
+
 def _proposal_check(job: Path, record: dict, request: dict, request_sha256: str) -> str:
     scenario, stage = request["scenario"], request["stage"]
     if request.get("goal") != "model":
@@ -139,11 +165,13 @@ def _confirmed(job_dir: Path) -> str:
         if (record["stage"] != "gate1" or record["decision"] != "accept" or record["status"] != "project"
                 or record["who"] != "artsafro" or record["parts_list_sha256"] != hashlib.sha256(parts[1]).hexdigest()):
             raise ValueError("нужно проектное подтверждение текущего перечня")
+        proof = _verify_signature(job, approval[1], request[1])
         request_sha256 = hashlib.sha256(request[1]).hexdigest()
         if not _project_accepts(record, job.name, request_sha256):
             raise ValueError("нет связанного подтверждения artsafro в комментарии")
         coverage = _proposal_check(job, record, _json(request[1]), request_sha256)
-        if snapshots != tuple(_snapshot(job, name) for name in names):
+        if (snapshots != tuple(_snapshot(job, name) for name in names)
+                or proof != (_snapshot(ROOT, OWNER_KEY), _snapshot(job, SIGNATURE))):
             raise ValueError("входные файлы изменились во время проверки")
         return coverage
     except (OSError, ValueError, TypeError, KeyError, AttributeError, ImportError, RuntimeError,
@@ -194,13 +222,15 @@ def require_write(job_id: str | None, *paths: str | Path, outputs: tuple[str | P
         raise Gate1Refused(f"{STOP} ({JOB_ENV})")
     jobs = ROOT / "jobs"
     job = jobs / job_id
+    pin_paths = {(ROOT / OWNER_KEY), (ROOT / OWNER_KEY).resolve()}
     for i, path in enumerate((*paths, *outputs)):
         supplied = Path(path).absolute()
         canonical = supplied.resolve()
         for candidate in (supplied, canonical):
             if candidate.is_relative_to(jobs) and not candidate.is_relative_to(job):
                 raise Gate1Refused(f"{STOP} (job mismatch: {candidate})")
-        protected = (canonical in jobs.parents or canonical in {jobs, job, job / "parts.json", job / "passport.json"}
+        protected = (any(pin.is_relative_to(candidate) for pin in pin_paths for candidate in (supplied, canonical))
+                     or canonical in jobs.parents or canonical in {jobs, job, job / "parts.json", job / "passport.json"}
                      or canonical.is_relative_to(job / "gate1") or canonical.is_relative_to(job / "stage-sheets"))
         if (supplied.is_relative_to(job) != canonical.is_relative_to(job)
                 or (i >= len(paths) and protected)):
@@ -260,7 +290,11 @@ def reserve_body_preview(job_id: str | None, plan: str | Path, output: str | Pat
 
 if __name__ == "__main__":
     try:
-        if sys.argv[1:2] == ["--first-body-preview"] and len(sys.argv) == 4:
+        if sys.argv[1:2] == ["--signature-payload"] and len(sys.argv) == 3:
+            job = Path(sys.argv[2]).absolute()
+            sys.stdout.buffer.write(signature_payload(job.name, _snapshot(job, "gate1/confirmation.json")[1],
+                                                      _snapshot(job, "gate1/request.json")[1]))
+        elif sys.argv[1:2] == ["--first-body-preview"] and len(sys.argv) == 4:
             reserve_body_preview(os.environ.get(JOB_ENV), *sys.argv[2:])
         elif sys.argv[1:2] == ["--outputs"] and len(sys.argv) >= 3:
             require_bound_write(*sys.argv[3:], outputs=tuple(_json(sys.argv[2].encode("utf-8"))))

@@ -13,6 +13,7 @@ name = "agr-digitaltwin"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "cryptography" },
     { name = "jsonschema" },
     { name = "markdown-it-py" },
     { name = "numpy" },
@@ -49,6 +50,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "anyio", marker = "extra == 'agr-mcp'", specifier = "==4.16.0" },
+    { name = "cryptography", specifier = "==50.0.2" },
     { name = "ezdxf", marker = "extra == 'cad'", specifier = "==1.4.3" },
     { name = "jsonschema", specifier = "==4.26.0" },
     { name = "markdown-it-py", specifier = ">=4,<5" },

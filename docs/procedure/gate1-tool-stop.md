@@ -1,6 +1,6 @@
 # Gate 1 tool admission (#2276)
 
-See [D471](../decisions.md). This is admission at AGR writer entry points, not OS isolation or delivery certification. Do not deploy the partial integration until the dependencies and writer coverage below are resolved.
+See [D472](../decisions.md). This is admission at AGR writer entry points, not OS isolation or delivery certification. Do not deploy the partial integration until the key, dependencies and writer coverage below are resolved.
 
 ## Job and evidence
 
@@ -14,15 +14,27 @@ Keep `jobs/<ID>/gate1/confirmation.json` in [Gate1Confirmation](../../schemas/Ga
 
 The confirmation `stage` is `gate1` (displayed step `3`; Step 0 does not count). Session identity stays in the adapter's separate receipt keyed by the confirmation bytes. Before confirmation, `AGR_JOB=ID agr body-preview` reads the valid PartsList draft and fixed `gate1/preview-plan.json`, exclusively reserves `gate1/first-preview/` and writes only `module.blend`. It does not replicate floors or export FBX. A second reservation, alternate output, or a production writer targeting Gate 1 evidence is refused. Keep a failed reservation visible for inspection.
 
-For the project scope, attach the actual GitHub issue-comment URL in `project_ref` and set `status: project`. The comment must be an explicit confirmation by `artsafro`, binding the job and the exact PartsList, review sheet and request hashes. The machine line (not the text of a quoted refusal) is:
+For project scope, prepare the final record with `status: project` and the actual GitHub issue-comment URL in `project_ref`. The comment is retained as provenance and must contain this exact affirmative line (not text quoting a refusal):
 
 ```text
 Gate 1 accept JOB_ID PARTS_LIST_SHA256 SHEET_SHA256 REQUEST_SHA256
 ```
 
-The write gate reads the actual repository comment through authenticated `gh api` and checks its author, canonical URL and line. A locally asserted `who`, URL or `project` status is not sufficient. Missing access, malformed/linked evidence, an unavailable checker or changed evidence refuses the write. Make a new proposal when the PartsList changes; an earlier acceptance is not transferable. This recheck is not a filesystem transaction; freeze evidence for the duration of a run.
+The record is not a project grant until Artem signs it. A shared GitHub identity is **not** evidence of personal approval. The reader requires a detached raw Ed25519 signature in `gate1/confirmation.ed25519.sig`, verified against the one repository [public key pin](../../standards/gate1/README.md). A missing or invalid signature grants at most local provenance, irrespective of the JSON status. There is no key override via arguments, job config or environment.
 
-Deployment prerequisite: the identity allowed to attest Gate 1 must be unavailable to agent writers. A GitHub token able to comment as `artsafro` cannot distinguish a user assertion from automation with the same credentials. The GitHub reader alone does not satisfy that separation on the pilot worker account.
+On the operator machine, inspect the final record, the exact PartsList, review sheet and request before signing. In Git Bash, prepare the payload in a new operator-controlled staging directory (where `gate1-payload.txt` does not yet exist):
+
+```bash
+(set -o noclobber; uv run python -m dt_ai.parts.gate1 --signature-payload jobs/JOB_ID > /operator/staging/gate1-payload.txt)
+```
+
+After checking the five LF-terminated ASCII lines (domain/version, repository, exact job folder name, SHA-256 of `confirmation.json`, SHA-256 of `request.json`), Artem signs with one OpenSSL 3 command on that machine:
+
+```bash
+openssl pkeyutl -sign -inkey /operator/private/gate1-ed25519.pem -rawin -in /operator/staging/gate1-payload.txt -out /operator/staging/confirmation.ed25519.sig
+```
+
+Transfer only the signature to `jobs/JOB_ID/gate1/confirmation.ed25519.sig`; do not transfer the private key. The signed confirmation bytes include the hashes of the PartsList and sheet, the decision, source, time and reference. Do not edit or reformat it after signing. The write gate then checks the actual canonical GitHub comment, current proposal/evidence and unchanged input snapshots. Missing credentials for comment readback, missing or changed evidence, and an unavailable required checker refuse the write. Freeze evidence during the run; admission is not a filesystem transaction.
 
 ## Explicit exceptions
 

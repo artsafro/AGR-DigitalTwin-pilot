@@ -56,7 +56,27 @@ def job(root):
 
 
 @pytest.fixture
-def admitted_writer_fixture(tmp_path_factory, monkeypatch, root):
+def sign_gate1():
+    """Pin a throwaway public key in the fixture checkout, never in the project tree."""
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+    from dt_ai.parts import gate1
+
+    key = Ed25519PrivateKey.generate()
+
+    def sign(job):
+        pin = gate1.ROOT / gate1.OWNER_KEY
+        pin.parent.mkdir(parents=True, exist_ok=True)
+        pin.write_bytes(key.public_key().public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo))
+        signature = key.sign(gate1.signature_payload(job.name, (job / "gate1/confirmation.json").read_bytes(),
+                                                    (job / "gate1/request.json").read_bytes()))
+        (job / gate1.SIGNATURE).write_bytes(signature)
+
+    return sign
+
+
+@pytest.fixture
+def admitted_writer_fixture(tmp_path_factory, monkeypatch, root, sign_gate1):
     """Authorize isolated legacy writer fixtures; only GitHub transport is doubled."""
     from PIL import Image
     from dt_ai.parts import gate1
@@ -83,6 +103,7 @@ def admitted_writer_fixture(tmp_path_factory, monkeypatch, root):
     comment = dict(html_url=ref, id=100, user={"login": "artsafro"}, author_association="OWNER",
                    body=f"Gate 1 accept {job.name} {parts_sha} {sheet_sha} {request_sha}")
     monkeypatch.setattr(gate1, "ROOT", sandbox)
+    sign_gate1(job)
     monkeypatch.setattr(gate1, "_issue_comment", lambda _: comment)
     monkeypatch.setenv("AGR_JOB", job.name)
     # Child Python entry points consume the same real evidence using the test transport.

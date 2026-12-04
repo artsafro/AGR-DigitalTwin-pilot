@@ -59,10 +59,10 @@ def test_package_profile_cli_unbound(tmp_path, profile, extra):
     assert not list(tmp_path.iterdir())
 
 
-def test_package_requires_gate(tmp_path, gate_job, capsys):
+def test_package_requires_gate(tmp_path, gate_job, capsys, sign_gate1):
     from test_package_triangulate_2171 import fbx, pack
 
-    _, _, parts, record_path, record, _ = gate_job
+    _, job, parts, record_path, record, _ = gate_job
     source = pack(tmp_path / "input.zip", **{"mesh.fbx": fbx()})
     original = source.read_bytes()
     output = tmp_path / "out.zip"
@@ -70,6 +70,9 @@ def test_package_requires_gate(tmp_path, gate_job, capsys):
     assert agr.main(args) == 2 and STOP in capsys.readouterr().err
     assert not output.exists()
     record_path.write_text(json.dumps(record), encoding="utf-8")
+    assert agr.main(args) == 2 and "подпис" in capsys.readouterr().err
+    assert not output.exists()
+    sign_gate1(job)
     assert agr.main(args) == 0
     assert json.loads(capsys.readouterr().out)["triangles_after"] == 2
     assert output.is_file() and source.read_bytes() == original
@@ -147,9 +150,10 @@ def test_concurrent_preview_reservation_has_one_winner(gate_job):
         assert list(pool.map(reserve, range(8))).count(True) == 1
 
 
-def test_output_cannot_clobber_evidence_through_hardlink(tmp_path, gate_job):
+def test_output_cannot_clobber_evidence_through_hardlink(tmp_path, gate_job, sign_gate1):
     gate1, job, parts, path, record, _ = gate_job
     path.write_text(json.dumps(record), encoding="utf-8")
+    sign_gate1(job)
     assert gate1.gate1_confirmed(job)
     original = parts.read_bytes()
     alias = tmp_path / "output.fbx"
@@ -191,7 +195,7 @@ def test_only_listed_isolated_replays_can_write(tmp_path, monkeypatch, capsys, k
         gate1.require_write(job_id, outputs=(out,))
 
 
-def test_real_stage_sheet_and_proposal_round_trip(tmp_path, monkeypatch):
+def test_real_stage_sheet_and_proposal_round_trip(tmp_path, monkeypatch, sign_gate1):
     from importlib.util import find_spec
     from dt_ai.parts import gate1
     from test_modelling_plan_1896 import inputs
@@ -230,6 +234,10 @@ def test_real_stage_sheet_and_proposal_round_trip(tmp_path, monkeypatch):
     ref = "https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2276#issuecomment-100"
     record_path = gate / "confirmation.json"
     record_path.write_text(json.dumps(dict(record, project_ref=ref, status="project")), encoding="utf-8")
+    (tmp_path / "schemas").mkdir()
+    shutil.copyfile(ROOT / "schemas/Gate1Confirmation.schema.json", tmp_path / "schemas/Gate1Confirmation.schema.json")
+    monkeypatch.setattr(gate1, "ROOT", tmp_path)
+    sign_gate1(tmp_path)
     digest = hashlib.sha256(request.read_bytes()).hexdigest()
     line = f'Gate 1 accept {tmp_path.name} {record["parts_list_sha256"]} {record["sheet_sha256"]} {digest}'
     monkeypatch.setattr(gate1, "_issue_comment", lambda _: dict(
@@ -338,7 +346,7 @@ def gate_job(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("scenario", ["ground-npm", "ground-vpm", "ucx", "maf", "flora", "unknown"])
-def test_uncovered_cells_are_explicit(gate_job, scenario, capsys):
+def test_uncovered_cells_are_explicit(gate_job, scenario, capsys, sign_gate1):
     from io import BytesIO
     from PIL import Image
 
@@ -354,6 +362,7 @@ def test_uncovered_cells_are_explicit(gate_job, scenario, capsys):
         old_digest, hashlib.sha256(request.read_bytes()).hexdigest())
     record["sheet_sha256"] = new_sheet
     path.write_text(json.dumps(record), encoding="utf-8")
+    sign_gate1(job)
     if scenario == "unknown":
         assert not gate1.gate1_confirmed(job)
     else:
@@ -363,9 +372,10 @@ def test_uncovered_cells_are_explicit(gate_job, scenario, capsys):
         assert not gate1.gate1_confirmed(job)
 
 
-def test_covered_cell_requires_current_stage_sheet_and_checker(gate_job, monkeypatch):
+def test_covered_cell_requires_current_stage_sheet_and_checker(gate_job, monkeypatch, sign_gate1):
     gate1, job, _, path, record, _ = gate_job
     path.write_text(json.dumps(record), encoding="utf-8")
+    sign_gate1(job)
     with monkeypatch.context() as patch:
         patch.setitem(sys.modules, "dt_ai.parts.proposal_check", None)
         assert not gate1.gate1_confirmed(job)
@@ -373,12 +383,13 @@ def test_covered_cell_requires_current_stage_sheet_and_checker(gate_job, monkeyp
     assert not gate1.gate1_confirmed(job)
 
 
-def test_confirmation_lifecycle(gate_job, monkeypatch):
+def test_confirmation_lifecycle(gate_job, monkeypatch, sign_gate1):
     gate1, job, parts, record_path, record, comment = gate_job
     assert not gate1.gate1_confirmed(job)
     record_path.write_text(json.dumps(dict(record, status="local", project_ref=None)), encoding="utf-8")
     assert not gate1.gate1_confirmed(job)
     record_path.write_text(json.dumps(record), encoding="utf-8")
+    sign_gate1(job)
     assert gate1.gate1_confirmed(job)
     assert gate1.gate1_confirmed(job)
     original = parts.read_bytes()
@@ -395,10 +406,99 @@ def test_confirmation_lifecycle(gate_job, monkeypatch):
     assert not gate1.gate1_confirmed(job)
 
 
-@pytest.mark.parametrize("result", [{}, {"status": "fail"}, {"status": "pass", "parts_sha256": "b" * 64}])
-def test_checker_refusal_is_not_approval(gate_job, monkeypatch, result):
+def test_owner_comment_without_personal_signature_cannot_grant_write(gate_job):
     gate1, job, _, path, record, _ = gate_job
     path.write_text(json.dumps(record), encoding="utf-8")
+    with pytest.raises(gate1.Gate1Refused, match="подпис"):
+        gate1.require_write(job.name)
+
+
+def test_writer_cannot_target_trust_anchor(gate_job, sign_gate1):
+    gate1, job, _, record_path, record, _ = gate_job
+    record_path.write_text(json.dumps(record), encoding="utf-8")
+    sign_gate1(job)
+    pin = gate1.ROOT / gate1.OWNER_KEY
+    assert gate1.gate1_confirmed(job)
+    for target in (pin, pin.parent, pin.parent.parent):
+        with pytest.raises(gate1.Gate1Refused, match="protected job evidence"):
+            gate1.require_write(job.name, outputs=(target,))
+
+
+@pytest.mark.parametrize("mutation", ["missing-pin", "garbage-pin", "wrong-key", "truncated", "corrupt",
+                                      "record-bytes", "request-bytes", "other-job", "during-check"])
+def test_personal_signature_is_bound_to_current_job_and_inputs(gate_job, sign_gate1, monkeypatch, mutation):
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+    gate1, job, _, record_path, record, comment = gate_job
+    record_path.write_text(json.dumps(record), encoding="utf-8")
+    sign_gate1(job)
+    assert gate1.gate1_confirmed(job)
+    sig, pin, request = job / gate1.SIGNATURE, gate1.ROOT / gate1.OWNER_KEY, job / "gate1/request.json"
+    originals = {p: p.read_bytes() for p in (sig, pin, request, record_path)}
+    reason = "подпис"
+    if mutation == "missing-pin":
+        pin.unlink()
+    elif mutation == "garbage-pin":
+        pin.write_bytes(b"not a key")
+    elif mutation == "wrong-key":
+        pin.write_bytes(Ed25519PrivateKey.generate().public_key().public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo))
+    elif mutation == "truncated":
+        sig.write_bytes(originals[sig][:-1])
+    elif mutation == "corrupt":
+        sig.write_bytes(bytes([originals[sig][0] ^ 1]) + originals[sig][1:])
+    elif mutation == "record-bytes":
+        record_path.write_bytes(originals[record_path] + b"\n")
+    elif mutation == "request-bytes":
+        request.write_bytes(originals[request] + b"\n")
+    elif mutation == "other-job":
+        other = job.with_name("other-job")
+        shutil.copytree(job, other)
+        with pytest.raises(gate1.Gate1Refused, match=reason):
+            gate1.require_write(other.name)
+        return
+    else:
+        def mutate_during_lookup(_):
+            sig.write_bytes(b"tampered")
+            return comment
+        monkeypatch.setattr(gate1, "_issue_comment", mutate_during_lookup)
+        reason = "изменились во время проверки"
+    with pytest.raises(gate1.Gate1Refused, match=reason):
+        gate1.require_write(job.name)
+    monkeypatch.setattr(gate1, "_issue_comment", lambda _: comment)
+    for path, original in originals.items():
+        if not path.exists() or path.read_bytes() != original:
+            path.write_bytes(original)
+    assert gate1.gate1_confirmed(job)
+
+
+def test_operator_signing_command_round_trip(gate_job):
+    openssl = shutil.which("openssl")
+    if not openssl:
+        pytest.skip("operator OpenSSL CLI not installed")
+    assert openssl is not None
+    gate1, job, _, record_path, record, _ = gate_job
+    record_path.write_text(json.dumps(record), encoding="utf-8")
+    private_key, payload, pin = job.parent / "ephemeral.pem", job.parent / "payload.txt", gate1.ROOT / gate1.OWNER_KEY
+    pin.parent.mkdir(parents=True)
+    subprocess.run([openssl, "genpkey", "-algorithm", "ED25519", "-out", str(private_key)], check=True)
+    subprocess.run([openssl, "pkey", "-in", str(private_key), "-pubout", "-out", str(pin)], check=True)
+    result = subprocess.run([sys.executable, "-m", "dt_ai.parts.gate1", "--signature-payload", str(job)],
+                            capture_output=True, check=True)
+    assert result.stdout.splitlines() == [b"agr-gate1-project/1", b"artsafro/AGR-DigitalTwin-pilot", job.name.encode(),
+                                         hashlib.sha256(record_path.read_bytes()).hexdigest().encode(),
+                                         hashlib.sha256((job / "gate1/request.json").read_bytes()).hexdigest().encode()]
+    payload.write_bytes(result.stdout)
+    subprocess.run([openssl, "pkeyutl", "-sign", "-inkey", str(private_key), "-rawin", "-in", str(payload),
+                    "-out", str(job / gate1.SIGNATURE)], check=True)
+    assert gate1.gate1_confirmed(job)
+
+
+@pytest.mark.parametrize("result", [{}, {"status": "fail"}, {"status": "pass", "parts_sha256": "b" * 64}])
+def test_checker_refusal_is_not_approval(gate_job, monkeypatch, result, sign_gate1):
+    gate1, job, _, path, record, _ = gate_job
+    path.write_text(json.dumps(record), encoding="utf-8")
+    sign_gate1(job)
     monkeypatch.setattr(gate1, "_project_accepts", lambda *a: True)
     monkeypatch.setattr(sys.modules["dt_ai.parts.proposal_check"], "check_proposal", lambda *a: result)
     assert not gate1.gate1_confirmed(job)
@@ -419,9 +519,10 @@ def test_bad_records(gate_job, field, value):
 
 
 @pytest.mark.parametrize("mutation", ["author", "association", "url", "not-accept", "other-job", "wrong-sheet"])
-def test_project_proof_not_a_local_assertion(gate_job, mutation):
+def test_project_proof_not_a_local_assertion(gate_job, mutation, sign_gate1):
     gate1, job, _, path, record, comment = gate_job
     path.write_text(json.dumps(record), encoding="utf-8")
+    sign_gate1(job)
     if mutation == "author":
         comment["user"]["login"] = "another-user"
     elif mutation == "association":
