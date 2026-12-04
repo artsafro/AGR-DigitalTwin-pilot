@@ -103,6 +103,7 @@ def dump(nodes, errors):
 errors = []
 if IMPORT:
     rt.resetMaxFile(rt.Name("noPrompt"))
+    rt.FBXImporterSetParam("SmoothingGroups", True)
     rt.importFile(IMPORT, rt.Name("noPrompt"), using=rt.FBXIMP)
     nodes = list(rt.objects)
     mode = "readback"

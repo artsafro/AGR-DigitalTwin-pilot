@@ -224,21 +224,26 @@ def _norm_midpoints(verts, edges):
 def max_readback_check(blender_dump, max_dump):
     """Hard edges assigned in Blender vs hard edges Max derives from the imported FBX smoothing groups.
     Coordinates are compared bbox-normalised (Max may convert units/axes); every Blender object must exist."""
-    want = {}
+    want, nverts = {}, {}
     with Path(blender_dump).open(encoding="utf-8") as fh:
         for line in fh:
             if line.strip():
                 r = json.loads(line)
-                want[r["name"]] = _norm_midpoints(r["verts"], r["hard"])
+                want[r["name"]] = {tuple(sorted(e)) for e in r["hard"]}
+                nverts[r["name"]] = len(r["verts"])
     got = {}
     for row in load_all(max_dump):
-        m = prepare(row)
-        got[row["name"]] = _norm_midpoints(m["verts"], m["truth"])
+        if nverts.get(row["name"]) != len(row["verts"]):
+            got[row["name"]] = None  # vertex list changed: index comparison impossible, reported as an error
+            continue
+        m = prepare(row, weld=0)  # same vertex order as the FBX: compare raw index pairs
+        got[row["name"]] = {e for e in m["truth"] if m["angle"][e] > VISIBLE_DEG}
     rows = []
     for name, w in want.items():
         g = got.get(name)
         if g is None:
-            rows.append({"name": name, "equal": False, "error": "missing in Max readback"})
+            why = "missing in Max readback" if name not in got else "vertex count changed in Max"
+            rows.append({"name": name, "equal": False, "error": why})
             continue
         rows.append({"name": name, "equal": g == w, "hard_blender": len(w), "hard_max": len(g),
                      "lost": len(w - g), "invented": len(g - w)})
