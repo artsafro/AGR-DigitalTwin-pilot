@@ -47,5 +47,47 @@ method puts on truth-smooth 20-50 deg edges (curves must have 0); pixel share ch
 
 ## Open
 
-- Truth for MAF: Artem accepts/corrects the 20-object sheet; then DEV rounds on it and the HOLDOUT score.
+- ~~Truth for MAF: Artem accepts/corrects the 20-object sheet~~ -> replaced by Artem's own NPM truth [D456], below.
 - Max import loses 20 % of hard edges from correct FBX groups.
+
+## Round 5: Artem's truth `groundel_npm_v002` [D456]
+
+- Truth: `groundel_npm_v002.blend` (sha256 7cb4f0ed...), one merged object, 157 744 faces (157 723 tris + 21 quads),
+  all faces smooth, no custom normals, 58 745 sharp marks, **58 244 visibly hard** edges (corner normals split; the
+  501 others are open sharp marks that never split normals). Same world frame as v003.
+- Mapping (`tools/blender/smoothing_truth_dump.py` + `smoothing_score.py truthmap`, 2 mm vertex match against the
+  v003 Max FBX `maf_layer.fbx`, 846 objects): 157 736 / 157 744 truth faces assigned to 842 objects; dropped: 8 faces
+  (several overlapping objects), 4 objects without truth faces. Instances scored once (119 unique meshes;
+  DEV 84 / HOLDOUT split by sha256(name) % 4).
+- OBSERVE (DEV, visible edges > 1 deg): edges <= 30 deg are smooth (110 of ~15 500 hard); > 60 deg edges whose wider
+  face is > 8 cm are hard (11 835 vs 13); thin members (<= 8 cm) are mixed: 3 460 smooth vs 2 012 hard 80-100 deg
+  tube corners. Smooth ones sit on **bent** square tubes (arches T22/I10, ring X01, bent rails I12-I14); straight thin
+  bars stay hard. 30-60 deg round tubes (8-12 gons) are smooth.
+- Rule `member` (two DEV sweeps, 972 + 180 configs, simplest best kept): see `docs/procedure/smoothing-groups.md`.
+
+| method | DEV F1 (P / R) | DEV curve_hard | HOLDOUT F1 (P / R) | HOLDOUT exact objects |
+|---|---|---|---|---|
+| angle30 (Blender auto smooth 30) | 0.860 (0.758 / 0.993) | 1101 | 0.898 (0.822 / 0.988) | 6 |
+| angle40 | 0.871 | 424 | 0.906 | 6 |
+| angle45 | 0.868 | 176 | 0.911 | 8 |
+| angle60 | 0.861 | 0 | 0.911 | 6 |
+| maxauto45 | 0.855 | 61 | 0.902 | 8 |
+| rule (round 2 default) | 0.845 | 1885 | 0.880 | 5 |
+| **member (round 5, new default)** | **0.914 (0.883 / 0.947)** | 175 | **0.947 (0.931 / 0.963)** | **10** |
+| angle30_fbx / angle60_fbx | 0.859 / 0.847 | 807 / 0 | 0.893 / 0.906 | 6 / 6 |
+| rule_fbx | 0.844 | 1836 | 0.877 | 6 |
+| member_fbx (what the tool's FBX groups deliver) | 0.865 (0.891 / 0.841) | 104 | 0.901 (0.946 / 0.860) | 10 |
+
+- Sheet (20 v003 sheet objects, truth | auto smooth 30 | tool): mean changed-pixel share vs truth 0.65 % (auto 30)
+  -> 0.41 % (tool); tool <= auto 30 on 17/20.
+- FBX tool run on all 846 v003 objects (`--mode member`): exit 0, FBX group round-trip 846/846 equal, shading
+  mismatch 0, 7 331 open hard edges smoothed for the groups.
+- `_fbx` = after `close_hard_edges` (round 3). It costs recall: Artem's own truth loses 2 129 of 21 283 visible hard
+  edges (10 %) under it, while his delivery FBX keeps them (below) - his FBX carries them in the exported normals.
+  Next round (open): keep open hard edges and verify them through the FBX normals instead of the groups.
+- Artem's FBX round-trip (58 745 -> 60 895 sharp marks, `tools/research/smoothing_fbx_diff_2252.py`, vertex match
+  3 mm, 0 unmatched): visibly hard edges 58 244 -> 58 244, differing on 9 edges. The +2 150 marks are importer marks
+  with no shading effect: +2 663 FBX-only marks (1 550 coplanar <= 1 deg, 1 100 smoothed by the imported custom
+  normals, 12 new quad diagonals, 1 boundary) and -513 .blend marks not re-marked (502 on > 1 deg edges, 11
+  boundary); since the visibly hard sets differ on only 9 edges, neither side changes shading. The FBX stores Blender bitflag smoothing groups (6 single bits,
+  ByPolygon) plus ByPolygonVertex normals - the same layout the tool writes.

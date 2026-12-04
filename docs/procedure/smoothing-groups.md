@@ -1,13 +1,24 @@
 # Smoothing groups on MAF / NPM meshes (Blender tool)
 
 Owner: #2252. Rule: `src/dt_ai/geometry/smoothing_rule.py`; tool: `tools/blender/assign_smoothing.py`.
+Truth: Artem's `groundel_npm_v002` [D456].
 
 ## When
 
 MAF Step 6 (hard edges, MAF-20) and any NPM mesh before the delivery FBX, after geometry and before material IDs
 and the atlas. Imported FBX custom normals are cleared first [D259].
 
-## Rule (crease chains)
+## Rule (default `--mode member`, fitted on D456 DEV, confirmed on HOLDOUT)
+
+Face width = farthest face vertex from the edge line; `wmax`/`wmin` = wider/narrower of the two faces.
+
+- dihedral <= 30 deg: smooth;
+- bent thin member: `wmax` <= 0.05 m, `wmin/wmax` >= 0.8 (tube sides) and a face turns by 1-45 deg along the
+  member (arch, ring, bent rail): smooth even at 90 deg corners;
+- thin member (`wmax` <= 0.08 m): hard above 70 deg (round 4-12-gon tubes and rods smooth);
+- thick parts: hard above 40 deg.
+
+## Older mode `rule` (crease chains, round 2)
 
 - dihedral <= `smooth_below_deg` (20): smooth;
 - dihedral > `hard_above_deg` (50): hard;
@@ -22,19 +33,23 @@ and the atlas. Imported FBX custom normals are cleared first [D259].
 # headless, one Blender process; exit 0 pass, 1 round-trip/shading mismatch, 2 refused paths/input
 "C:/Program Files/Blender Foundation/Blender 5.1/blender.exe" --background --factory-startup \
   --python tools/blender/assign_smoothing.py -- --input IN.fbx --output OUT.fbx --report REPORT.json \
-  [--mode angle --angle 30] [--param smooth_below_deg=20 --param hard_above_deg=50]
+  [--mode member|rule|angle] [--param thin_width_m=0.08 ...]
 ```
 
 In the Blender UI: run the file in the Text editor -> 3D View sidebar `AGR` -> `Assign smoothing`
 (selected meshes) and `Check FBX round-trip`.
 
-`REPORT.json` per mesh: `hard` edges, `seams_split` (edges kept split by unwelded vertices - always hard),
-`shading_mismatch` (corner normals disagree with the assigned edges; must be 0) and `roundtrip` (FBX
+`REPORT.json` per mesh: `hard` edges, `open_hard_smoothed` (hard edges inside one smooth region that FBX
+smoothing groups cannot carry - smoothed and reported), `seams_split` (edges kept split by unwelded vertices -
+always hard), `shading_mismatch` (corner normals disagree with the assigned edges; must be 0) and `roundtrip` (FBX
 `LayerElementSmoothing` bitmasks re-read with Blender's FBX parser give exactly the assigned hard edges).
 Export with `mesh_smooth_type='SMOOTH_GROUP'`; Max reads those bitmasks as its smoothing groups.
 
 ## Measure
 
-`uv run python tools/research/smoothing_score.py observe|score|sheet|maxcheck --help` - Max dump
-(`tools/max/maf_smoothing_max.py`, batch only, on a copy) as truth, hard-edge precision/recall, curve check
-and the truth | auto smooth 30 | tool sheet.
+- Truth [D456]: `tools/blender/smoothing_truth_dump.py IN.blend|IN.fbx OUT.jsonl` (world meshes + visibly hard
+  edges), then `uv run python tools/research/smoothing_score.py truthmap TRUTH.jsonl --objects OBJ.jsonl --out
+  MAPPED.jsonl` splits the merged truth back into the scene objects.
+- `smoothing_score.py score|sheet MAPPED.jsonl`: hard-edge precision/recall (method suffix `_fbx` = after closing
+  open hard edges, what the FBX groups deliver) and the truth | auto smooth 30 | tool sheet.
+- Older: `observe|maxcheck` with a Max dump (`tools/max/maf_smoothing_max.py`, batch only, on a copy).
