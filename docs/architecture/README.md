@@ -490,6 +490,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/elv-agent-vs-delivered | [research/elv-agent-vs-delivered.md](../research/elv-agent-vs-delivered.md) |  |
 | research/fab-megascans-licence-2026-11 | [research/fab-megascans-licence-2026-11.md](../research/fab-megascans-licence-2026-11.md) |  |
 | research/flora-texture-diagnosis | [research/flora-texture-diagnosis.md](../research/flora-texture-diagnosis.md) |  |
+| research/forma-maf-ab-2253 | [research/forma-maf-ab-2253.md](../research/forma-maf-ab-2253.md) |  |
 | research/geojson-d220-customer-files | [research/geojson-d220-customer-files.md](../research/geojson-d220-customer-files.md) |  |
 | research/geojson-overflow-caller-exposure | [research/geojson-overflow-caller-exposure.md](../research/geojson-overflow-caller-exposure.md) |  |
 | research/ground-npm-atlas-fbx-roundtrip | [research/ground-npm-atlas-fbx-roundtrip.md](../research/ground-npm-atlas-fbx-roundtrip.md) |  |
