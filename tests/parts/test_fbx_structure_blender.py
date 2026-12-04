@@ -242,21 +242,26 @@ def test_inventory_limit_keeps_floor_context_and_reports_omissions(blender, fbx_
     run = extract(blender, src, out, "--inventory-limit", "2")
     assert run.returncode == 0, run.stdout[-2000:] + run.stderr[-2000:]
     inventory = json.loads(out.read_text(encoding="utf-8"))
-    assert inventory["format"] == "fbx_mesh_inventory/1"
+    assert inventory["format"] == "fbx_source_mesh_index/1"
     assert inventory["source"] == full["source"]
     assert inventory["source"]["sha256"] == sha256(src.read_bytes()).hexdigest()
-    assert inventory["blender"] == full["blender"]
-    assert inventory["importer"] == "legacy"
+    assert inventory["geometry_payloads_validated"] is False
     assert inventory["coverage"] == {
-        "scope": "nonempty_imported_meshes", "order": "object_name", "limit": 2,
-        "total": 3, "returned": 2, "omitted_by_limit": 1, "excluded": {"non_mesh": 3, "empty_mesh": 0},
+        "scope": "binary_fbx_mesh_model_records", "order": "name_then_model_id", "limit": 2,
+        "total": 3, "returned": 2, "omitted_by_limit": 1, "non_mesh_models": 3,
         "complete": False,
     }
-    keys = ("name", "type", "parent", "polygons", "bbox")
-    assert inventory["objects"] == [{k: row[k] for k in keys} for row in full["objects"] if
-                                    row["name"] in ("Wall_1", "Wall_2")]
-    assert [(o["parent"], o["bbox"]["min"][2]) for o in inventory["objects"]] == [
-        ("Level_1", 2.5), ("Level_2", 5.5)]
+    assert [(o["name"], o["parent"]["name"], o["declared_vertex_count"]) for o in inventory["objects"]] == [
+        ("Wall_1", "Level_1", 8), ("Wall_2", "Level_2", 8)]
+    assert [(o["name"], o["parent"]["name"]) for o in inventory["objects"]] == [
+        (o["name"], o["parent"]) for o in full["objects"] if o["name"] in ("Wall_1", "Wall_2")]
+    complete_path = tmp_path / "all.json"
+    run = extract(blender, src, complete_path, "--inventory-limit", "3")
+    assert run.returncode == 0, run.stdout[-2000:] + run.stderr[-2000:]
+    complete = json.loads(complete_path.read_text(encoding="utf-8"))
+    assert complete["coverage"]["complete"] is True
+    assert complete["objects"][:2] == inventory["objects"]
+    assert complete["objects"][2]["name"] == "Wall_3"
     assert not {"contacts", "components"}.intersection(inventory)
     assert reader.main([str(out), str(tmp_path / "refused.json"), "--fbx", str(src), "--synthetic"]) != 0
     assert not (tmp_path / "refused.json").exists()
