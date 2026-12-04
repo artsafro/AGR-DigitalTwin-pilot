@@ -433,6 +433,7 @@ frozen fixtures (`tests/fixtures/` and `evals/*/fixtures/`) carry no id, for Mar
 | D453 | 2026-12-02 | The OKS NPM delivery frame is site coordinates, as in Artem's scene, not centred; the cold-run scorer compares `transform_bbox` in that frame. | `routes/npm-oks.md` | Artem 2026-12-02 23:55 «Да, принимаю» (#2229, recommendation 4 of PR #2226) |
 | D454 | 2026-12-02 | The Sokolniki cold-run visual key is Artem's scene `LP_OKS_003_my.max`, object `SM_Adress_001_Main` (export `SM_etalon.fbx`), replacing `package_v001`. | `docs/cases.md` | Artem 2026-12-02 23:55 «Да, принимаю» (#2229) |
 | D455 | 2026-12-02 | Sokolniki delivery V001 is the recorded exception `blocked: no source` (no Ground / MSK-77 source). | `docs/domain/areas/package.md` | Artem 2026-12-01, accepted 2026-12-02 23:55 «Да, принимаю» (#2229) |
+| D461 | 2026-12-04 | Give newcomers a read-only OKS NPM example at the existing scenario door; keep the author evidence rules in WORKFLOW and link them from review. Keep routine status on the card and do not repeat unchanged decision pings or pictures; never suppress mandatory checks, evidence or acceptance requests. Board profile and notification changes are proposals only. | `docs/agents/first-run-oks.md`, `docs/agents/WORKFLOW.md`, `docs/agents/COORDINATION.md` | Artem 2026-12-04 «по видео надо внедрить все что необходимо»; implementation split #2271 (plan PR #2263) |
 
 [ucx-d134-r09-source]: https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2204
 [ucx-r247-source]: https://github.com/artsafro/AGR-DigitalTwin-pilot/pull/2203

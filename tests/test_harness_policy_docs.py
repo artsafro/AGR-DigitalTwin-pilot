@@ -25,9 +25,10 @@ def test_agents_oks_quickstart_is_scoped():
 
 def _oks_command():
     card = (ROOT / FIRST_RUN).read_text(encoding="utf-8")
-    block = re.search(r"^```bash\n([^\n]+)\n```", card, re.M)
-    assert block, "The card needs one copyable command"
-    args = shlex.split(block[1])
+    blocks = [token.content.strip() for token in MarkdownIt().parse(card)
+              if token.type == "fence" and token.info == "bash"]
+    assert len(blocks) == 1, "The card needs one copyable command"
+    args = shlex.split(blocks[0])
     assert args == ["uv", "run", "python", "tools/architecture/skeleton_guard.py", "--show", "oks-npm"]
     return [sys.executable, *args[3:]]
 
@@ -39,10 +40,14 @@ def _lookup(args):
 def test_oks_quickstart_runs_canonical_lookup():
     result = _lookup(_oks_command())
     assert result.returncode == 0, result.stderr
-    example = re.search(r"^```text\n(.+?)\n```", (ROOT / FIRST_RUN).read_text(encoding="utf-8"), re.M | re.S)
-    assert example
+    card = (ROOT / FIRST_RUN).read_text(encoding="utf-8")
+    examples = [token.content for token in MarkdownIt().parse(card)
+                if token.type == "fence" and token.info == "text"]
+    assert len(examples) == 1
+    expected_lines = examples[0].splitlines()
+    assert len(expected_lines) >= 3
     lines = iter(result.stdout.splitlines())
-    for expected in example[1].splitlines():
+    for expected in expected_lines:
         assert any(expected == actual for actual in lines), (expected, result.stdout)
 
 
@@ -164,9 +169,6 @@ def test_verification_boundary_distinguishes_author_and_reviewer():
 
 
 def test_pr_template_trace_generation_preserves_evidence_and_card_footer(tmp_path):
-    import subprocess
-    import sys
-
     template = ROOT / ".github/pull_request_template.md"
     assert template.is_file(), "Provide a repository PR evidence template"
     original = template.read_text(encoding="utf-8")
