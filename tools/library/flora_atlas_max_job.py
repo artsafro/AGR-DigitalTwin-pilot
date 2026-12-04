@@ -205,7 +205,16 @@ def reject_unsupported_uvs(inventory):
 
 
 def main():
+    from pathlib import Path
+
     plan = preflight_job(os.environ)
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+    from dt_ai.parts.gate1_host import require_host_write
+    outputs = [plan[k] for k in ("out_dir", "result", "scene_out")]
+    if plan["synth"]:
+        outputs.append(plan["scene"])
+    inputs = (plan["catalogue"],) if plan["synth"] else (plan["catalogue"], plan["scene"])
+    require_host_write(*inputs, outputs=tuple(outputs))
     from pymxs import runtime as rt
 
     scene = plan["scene"]

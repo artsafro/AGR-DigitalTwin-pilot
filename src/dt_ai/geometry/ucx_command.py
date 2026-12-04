@@ -355,6 +355,8 @@ def main(argv=None) -> int:
         return 0
     try:
         a = parse(argv)
+        from dt_ai.parts.gate1 import require_bound_write
+        require_bound_write(a["model"], outputs=tuple(a[k] for k in ("out", "report", "build_report")))
     except (Refused, ValueError) as exc:
         print(f"ERROR: agr ucx refused: {exc}; nothing written", file=sys.stderr)
         return 4

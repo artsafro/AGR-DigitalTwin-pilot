@@ -32,6 +32,8 @@ def main(argv=None):
     parser.add_argument('--blender')
     args = parser.parse_args(argv)
     try:
+        from dt_ai.parts.gate1 import require_bound_write
+        require_bound_write(args.spline, outputs=(args.out,))
         out = args.out.resolve()
         if args.out.is_symlink() or out.exists() or out.suffix.lower() != '.blend':
             raise ValueError('output must be a new .blend; existing and aliased files are refused')
@@ -108,6 +110,9 @@ def _opacity_material(bpy, member):
 
 
 def write_blend(spec, output):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
+    from dt_ai.parts.gate1_host import require_host_write
+    require_host_write(spec, outputs=(output,))
     import bpy
 
     report = json.loads(Path(spec).read_text(encoding='utf-8'))

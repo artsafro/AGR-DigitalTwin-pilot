@@ -206,6 +206,8 @@ def main(argv=None):
         return 0
     if not a.spec or not a.out:
         ap.error('generation requires spec and out')
+    from dt_ai.parts.gate1 import require_bound_write
+    require_bound_write(*(p for p in (a.spec, a.master, a.kpp_spec, a.recipe_dir) if p), outputs=(a.out,))
     cell, pad = a.cell, a.pad
     if not 1 <= cell <= ATLAS or not 0 <= pad or 2 * pad >= cell:
         raise ValueError("layout requires 1 <= cell <= 2048 and 0 <= 2*pad < cell")

@@ -255,7 +255,7 @@ def main(argv):
     a = parse(argv)
     sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
     from dt_ai.parts.gate1_host import require_host_write
-    require_host_write(a.master, a.spec, a.atlas_dir, a.out, Path(a.out).absolute().parent)
+    require_host_write(a.master, a.spec, a.atlas_dir, outputs=(a.out, Path(a.out).absolute().parent))
     import bmesh
     import bpy
     from mathutils import Matrix, Vector

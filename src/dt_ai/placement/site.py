@@ -513,8 +513,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--seed", type=int, required=True)
     a = ap.parse_args(argv)
     try:
+        from dt_ai.parts.gate1 import require_bound_write
+        require_bound_write(a.spec, outputs=(a.out,))
         return run_file(a.spec, a.out, a.seed)
-    except SpecError as exc:
+    except (SpecError, ValueError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
 

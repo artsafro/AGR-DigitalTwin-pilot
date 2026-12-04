@@ -17,6 +17,7 @@ from types import SimpleNamespace
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+pytestmark = pytest.mark.usefixtures("admitted_writer_fixture")
 sys.path.insert(0, str(ROOT / "src"))
 from dt_ai.cli import shared_tools  # noqa: E402
 from dt_ai.cli.main import parser  # noqa: E402

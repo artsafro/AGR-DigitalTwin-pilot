@@ -587,7 +587,7 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     try:
         from dt_ai.parts.gate1 import require_bound_write
-        require_bound_write(args.source, args.out)
+        require_bound_write(args.source, outputs=(args.out,))
         result = triangulate_package(args.source, args.out)
     except (ValueError, OSError, zipfile.BadZipFile, EOFError, zlib.error, struct.error) as exc:
         print(f'ERROR: {exc}', file=sys.stderr)

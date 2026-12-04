@@ -10,7 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from dt_ai.parts.gate1 import Gate1Refused, require_bound_write
+from dt_ai.parts.gate1 import Gate1Refused, JOB_ENV, body_preview_paths, require_bound_write
 
 ALIASES = {"inspect": ["inspect"], "package-vpm": ["derive", "package"], "package-npm": ["derive", "package-npm"], "ground": ["ground", "v015"],
            "zero": ["ground", "zero"],
@@ -63,6 +63,7 @@ def _dispatch(args: list[str]) -> int:
         print("  vpm-to-npm         dt derive atlas + dt derive npm (stop on failure)")
         print("  maf-npm-to-vpm     --plan: inspect the MAF skeleton (no conversion)")
         print("  body               stage-1 body core tools/methods/body/body_lattice.py in Blender (#1736)")
+        print("  body-preview       one bound job's floor module preview (no replication or FBX)")
         print("  scene prepare      step 0: split a Revit FBX into layers for Artem's Max correction [D390] (#1867)")
         print("  ucx                UCX Main/Ground: ucx_build -> readback -> ucx10_core gap + V010 [D330]")
         for name, pointer in STUBS.items():
@@ -92,6 +93,18 @@ def _dispatch(args: list[str]) -> int:
     if args and args[0] in SCRIPTS:
         script = Path(__file__).resolve().parents[3] / SCRIPTS[args[0]]
         return subprocess.run([sys.executable, str(script), *args[1:]], check=False).returncode
+    if args[:1] == ["body-preview"]:
+        tail = args[1:]
+        if tail in (["--help"], ["-h"]):
+            print("usage: AGR_JOB=ID agr body-preview [--blender EXE] (fixed job-local preview-plan.json)")
+            return 0
+        if tail and (len(tail) != 2 or tail[0] != "--blender"):
+            raise Gate1Refused("body-preview: only --blender EXE is supported")
+        plan, out = body_preview_paths(os.environ.get(JOB_ENV))
+        from dt_ai.core.blender_runner import blender_command
+        script = Path(__file__).resolve().parents[3] / "tools/methods/body/body_lattice_blender.py"
+        return subprocess.run(blender_command(script, ["--first-preview", str(plan), str(out)],
+                                              executable=tail[1] if tail else None), check=False).returncode
     if args and args[0] == "body":
         # #1736: ONE stage-1 body builder; core tools/methods/body/body_lattice.py, Blender front body_lattice_blender.py
         tail = args[1:]
@@ -104,7 +117,10 @@ def _dispatch(args: list[str]) -> int:
         exe = None
         if tail[:1] == ["--blender"] and len(tail) >= 2:
             exe, tail = tail[1], tail[2:]
-        require_bound_write(*tail[:2])
+        if len(tail) >= 2:
+            require_bound_write(tail[0], outputs=(tail[1],))
+        else:
+            require_bound_write(*tail)
         from dt_ai.core.blender_runner import blender_command
         script = Path(__file__).resolve().parents[3] / "tools/methods/body/body_lattice_blender.py"
         return subprocess.run(blender_command(script, tail, executable=exe), check=False).returncode

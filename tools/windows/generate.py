@@ -182,6 +182,8 @@ def main(argv=None):
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args(argv)
     try:
+        from dt_ai.parts.gate1 import require_bound_write
+        require_bound_write(*(p for p in (args.request, args.kpp1_source, args.kpp1_census) if p), outputs=(args.out,))
         from collections import Counter
         inputs = [args.library / f for f in core.LIBRARY_FILES] + [
             Path(__file__).resolve(), ROOT / 'adapters/max/agr_tools/windowgen_core.py',

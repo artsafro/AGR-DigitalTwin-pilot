@@ -30,7 +30,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     from dt_ai.parts.gate1 import require_bound_write
     package_path = Path(a.package_dir)
-    require_bound_write(package_path, package_path.resolve().parent, *([a.meta] if a.meta else []))
+    require_bound_write(*([a.meta] if a.meta else []), outputs=(package_path, package_path.resolve().parent))
     pkg = Path(a.package_dir).resolve(strict=True)
     meta_path = address_meta_path(pkg, a.meta)
     meta = load_meta(meta_path)

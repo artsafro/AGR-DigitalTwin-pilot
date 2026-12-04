@@ -1,3 +1,6 @@
+import hashlib
+import json
+import os
 import statistics
 import time
 from pathlib import Path
@@ -50,6 +53,47 @@ def root():
 @pytest.fixture
 def job(root):
     return BuildJob.model_validate(read_json((root / "jobs/SYNTH-001/project.json").read_bytes()))
+
+
+@pytest.fixture
+def admitted_writer_fixture(tmp_path_factory, monkeypatch, root):
+    """Authorize isolated legacy writer fixtures; only GitHub transport is doubled."""
+    from PIL import Image
+    from dt_ai.parts import gate1
+
+    sandbox = tmp_path_factory.mktemp("gate1-evidence")
+    job = sandbox / "jobs" / "test-writer"
+    gate = job / "gate1"
+    gate.mkdir(parents=True)
+    parts = (root / "jobs/COD-20207/parts.json").read_bytes()
+    request = b'{"scenario":"ground-vpm","stage":"surfaces","goal":"model"}'
+    (job / "parts.json").write_bytes(parts)
+    (gate / "request.json").write_bytes(request)
+    image = gate / "first-fragment.png"
+    Image.new("RGB", (1, 1)).save(image)
+    (sandbox / "schemas").mkdir()
+    schema = "schemas/Gate1Confirmation.schema.json"
+    (sandbox / schema).write_bytes((root / schema).read_bytes())
+    parts_sha, request_sha, sheet_sha = (hashlib.sha256(p).hexdigest() for p in (parts, request, image.read_bytes()))
+    ref = "https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2276#issuecomment-100"
+    record = dict(schema="agr-gate1-confirmation/1", parts_list_sha256=parts_sha, sheet_sha256=sheet_sha,
+                  stage="gate1", decision="accept", deferred_groups=[], text="Принимаю", who="artsafro",
+                  when="2026-12-04T10:00:00+01:00", source="board", status="project", project_ref=ref)
+    (gate / "confirmation.json").write_text(json.dumps(record), encoding="utf-8")
+    comment = dict(html_url=ref, id=100, user={"login": "artsafro"}, author_association="OWNER",
+                   body=f"Gate 1 accept {job.name} {parts_sha} {sheet_sha} {request_sha}")
+    monkeypatch.setattr(gate1, "ROOT", sandbox)
+    monkeypatch.setattr(gate1, "_issue_comment", lambda _: comment)
+    monkeypatch.setenv("AGR_JOB", job.name)
+    # Child Python entry points consume the same real evidence using the test transport.
+    (sandbox / "sitecustomize.py").write_text(
+        f"from pathlib import Path\nfrom dt_ai.parts import gate1\n"
+        f"gate1.ROOT = Path({str(sandbox)!r})\ngate1._issue_comment = lambda _: {comment!r}\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("PYTHONPATH", os.pathsep.join(filter(None, [str(sandbox), str(root / "src"), os.environ.get("PYTHONPATH")])))
+    assert gate1.gate1_confirmed(job)
+    return sandbox
 
 
 @pytest.fixture

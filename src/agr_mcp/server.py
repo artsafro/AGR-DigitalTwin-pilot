@@ -71,6 +71,12 @@ def _journal_mode(spec, meta: dict, arguments: dict) -> str:
     return "read"
 
 
+def _admit_write(job: str | None, args: dict) -> None:
+    inputs = tuple(args[k] for k in ("scene", "job_dir") if isinstance(args.get(k), str))
+    target = args.get("target")
+    require_write(job, *inputs, outputs=(target,) if isinstance(target, str) else ())
+
+
 def build_server(env=None, max_transport=None, lock_timeout: float = 900, store: PreviewStore | None = None) -> Server:
     store = store or PreviewStore()
     gate_job = (os.environ if env is None else env).get(JOB_ENV)
@@ -126,7 +132,7 @@ def build_server(env=None, max_transport=None, lock_timeout: float = 900, store:
                                or name in {"agr_handoff_export", "agr_handoff_import"}
                                and not arguments.get("preview_id"))
                     if not spec.read_only and not preview:
-                        await anyio.to_thread.run_sync(require_write, gate_job)
+                        await anyio.to_thread.run_sync(_admit_write, gate_job, arguments)
                     out = await anyio.to_thread.run_sync(spec.handler, arguments)
             except locks.LockBusy as exc:
                 record["status"] = "busy"
