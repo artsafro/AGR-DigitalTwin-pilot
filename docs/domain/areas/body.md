@@ -75,6 +75,7 @@ A candidate must not determine the levels or registration. The automatic level p
 patches as event candidates and probes contour changes on both sides, band interiors and below the highest
 source cap. For a reviewed source plan, `--plan PLAN.json` takes `source_readback_sha256`, `section_levels`
 and optionally `roof_points` (XY); `typical_scope` (two Z bounds) means roof **out of scope**, not pass [D462].
+The v006 upper roof target [D467] is a Sokolniki calibration-only exception; it does not replace Revit heights generally or authorize the +13.22 m contour.
 The presence and Z of source-supported roof hits are reported per probe; they are not whole-surface proof.
 Coplanar faces at cut height contribute area. Loop counts refer to outer components, not interior voids.
 `--gap-m` is an explicit plan-opening approximation (default zero); it does not certify closed openings.
