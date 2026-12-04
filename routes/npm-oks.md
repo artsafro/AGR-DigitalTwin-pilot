@@ -57,6 +57,34 @@ Recipes: accepted node recipes R1-R7 live in [NODE_RECIPES](../docs/procedure/NO
 
 For the OKS trail, prepare the [Step 3 modelling-plan sheet](../docs/procedure/oks-modelling-plan.md)
 from the human-accepted Step 0 split and obtain picture acceptance before modelling.
+Before repeating the pilot detail, follow the [first-detail gate](../docs/procedure/production-preflight.md#first-detail).
+After an interruption, use [verified stage resume](../docs/procedure/production-preflight.md#verified-stage-resume)
+before restarting the next stage [D460]. Neither changes existing STOP points or acceptance gates.
+
+### Step 6: closure on the delivered FBX [D457]
+
+After packaging, run this for **each** OKS FBX in the final ZIP (not Ground, not the master or an
+adjacent standalone FBX). Use the same listed-opening schedule as step 3c if it was supplied.
+
+```sh
+uv run python tools/qa/oks_trail_gates.py delivery-facts PACKAGE.zip --member EXACT_OKS.fbx \
+  --atlas npm_atlas.json --scheme ACCEPTED.json --map MAP.json --openings-count N --out NEW.json
+```
+
+Use the Gate-1 scheme and the step-5 mapping and opening count; add `--openings O.json` when using
+the listed schedule. The report records the ZIP SHA-256, exact member and FBX SHA-256. The tool
+imports a private copy with headless Blender (`--blender EXE` to select it), reuses step 3c's closure
+algorithm and limits, and runs the existing exported xView check for that member. Missing or
+unmeasurable facts are `unknown`, not `yes`. Exit 0 means all listed machine checks are positive;
+exit 1 writes negative/incomplete facts; exit 2 is an invalid invocation with no new report.
+Use this xView result for the step-6 export check on that digest; keep the checks after geometry writes.
+
+Require `facts.openings_closed.answer = yes` on the current delivery bytes before step 7; if not,
+stop and repair the model/route or recover the missing evidence. A positive sampled result does not
+clear sub-resolution or design-intent checks. Start review with the per-member facts and their
+scope, then the narrative. For atlas data, presence includes embedded map names; it is not a
+certificate of embedded-map byte parity. Keep all mandatory package, provenance, source/visual,
+manual and checker gates. A facts report is not human acceptance or a replacement for those gates.
 
 ### STOP points: exact ids and file names (#2229)
 
