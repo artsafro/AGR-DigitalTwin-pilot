@@ -96,3 +96,63 @@ method puts on truth-smooth 20-50 deg edges (curves must have 0); pixel share ch
   normals, 12 new quad diagonals, 1 boundary) and -513 .blend marks not re-marked (502 on > 1 deg edges, 11
   boundary); since the visibly hard sets differ on only 9 edges, neither side changes shading. The FBX stores Blender bitflag smoothing groups (6 single bits,
   ByPolygon) plus ByPolygonVertex normals - the same layout the tool writes.
+
+## Round 6: Blender acceptance [D464]
+
+Round 5's FBX conclusions above are historical diagnostics, not gates. Round 6 did not launch Max.
+The task is to match the shading in Artem's native `.blend` [D458], not the sharp attribute count or FBX bitmasks.
+On a Blender copy the operator and native headless route no longer close open marks to make FBX groups expressible.
+
+### DEV trials and freeze
+
+- Start at `ddddf652`. Freeze the existing mapped DEV/HOLDOUT partition and the 20-object sheet cohort. The mapped
+  dump SHA-256 is `0e3c1651a9ebf5c6292a1ce9e3875c43ab35159a5080688f1b805a1d251feb06`.
+- Full connected near-planar patch bend was too permissive: at 8 cm and width ratio 0.65 it fixed 1,054 errors and
+  introduced 1,387. Restrict the witness to a shared endpoint, at most one coplanar neighbor, a transverse turn of
+  5–50°, `wmax <= 0.06 m`, `wmin/wmax >= 0.7`, and edge length > twice `wmax`. Additive rule: retain the R5 bend
+  witness as well. DEV raw-mark F1 `0.91399 -> 0.92371` (bent/thin-without-bend both improved).
+- Lowering the thin-bar angle threshold did not improve all classes. Retain 70° on thin members without a bend witness.
+- Broad parts: repeat turns in an existing crease chain support smoothing *up to 45°*. DEV raw-mark F1 `0.91637` for
+  this exception alone; same score at 50°, so keep the narrower exception. Isolated chamfer remains sharp.
+- Combined raw-mark DEV F1 `0.92610`. Freeze at `7a91eeb3`, then read HOLDOUT in Blender 5.1.
+
+### Blender corner-normal readback
+
+Same mapped reference faces and orientations for all arms, welded at 10 µm for the benchmark only. All arms are
+smooth faces with assigned sharp marks; effective hard means a corner-normal split > 1° at either endpoint. Score
+manifold dihedral > 1° against the pre-existing, mapped native reference (36,154 DEV edges and 11,840 HOLDOUT edges;
+84 and 31 scored object representatives). The original report's 119 representatives include four unscorable ones.
+The per-edge class partition is fixed using **R5 geometry**, not the candidate or truth labels: thick `wmax > 8 cm`;
+otherwise bent if the strongest adjacent turn under 60° is in `(1°,45°)`, and straight/thin otherwise. The latter is a
+proxy for straight bars, also containing edges without a local bend witness on a bent object. F1 is micro-averaged.
+
+| Class | Split | Auto 30° | Auto 45° | Auto 60° | R5 marks read in Blender | R6 marks read in Blender |
+|---|---|---:|---:|---:|---:|---:|
+| All | DEV | 0.85972 | 0.86742 | 0.86116 | 0.91346 | **0.92530** |
+| All | HOLDOUT | 0.89745 | 0.91081 | 0.91063 | 0.94731 | **0.95597** |
+| Bent thin tubes | DEV | 0.69813 | 0.71350 | 0.72347 | 0.81370 | **0.83285** |
+| Bent thin tubes | HOLDOUT | 0.78836 | 0.79420 | 0.80442 | 0.94799 | **0.95763** |
+| Straight thin / bars | DEV | 0.67949 | 0.69178 | 0.70731 | 0.71124 | **0.72850** |
+| Straight thin / bars | HOLDOUT | 0.70740 | 0.72232 | 0.73799 | 0.75526 | **0.77106** |
+| Thick | DEV | 0.96444 | 0.97074 | 0.95240 | 0.97871 | **0.98225** |
+| Thick | HOLDOUT | 0.95967 | 0.97712 | 0.97058 | 0.97167 | **0.97848** |
+
+R6 precision/recall: DEV 0.92696/0.92365 (1,140 FP, 1,196 FN); HOLDOUT 0.95376/0.95818 (261 FP, 235 FN).
+Improved F1 comes with a recall loss vs R5, not perfect edge parity. The four-segment thick arch and both triangulations
+of the coarse thick cylinder and 55 mm bent member have zero hard edges on the tested curve witnesses; that does
+not prove zero on every production curve. The isolated chamfer and the straight 55 mm bar retain their hard edges.
+
+Sheet in Russian: truth | R6 | auto 30°, identical view; rows without differences above the comparison threshold have
+no enlarged crop. Mean changed luminance pixels (>8/255): R6 0.346%, auto30 0.653%; R6 no worse on 17/20. Visual acceptance
+is pending; focus on I12_u001 (row 02), I15_u001 (row 10), T12_001 (row 16), and T05_001 (row 17).
+
+Full-scene native CLI smoke (existing v003 FBX, no delivery edits): 846 objects saved and reopened in a fresh
+Blender process. Exit 1 (`fail`), not a pass: 587 of the 56,243 sharp marks on 75 objects do not produce a visible
+split on the untouched source topology, all on dihedrals > 1°. The reopened arrays confirm all 587 are mark-only,
+with zero unmarked visible splits. These are raw-source diagnostics, separate from the welded mapped benchmark.
+FBX round-trip is diagnostic only: synthetic export/readback regression retained; no new source-wide FBX or Max run.
+
+Evidence: `G:/Мой диск/AGR-evidence/smoothing-groups/round6-v2/` (`SHA256SUMS.txt`,
+`sheet_r6_truth_tool_auto30.png`, metrics, pixel diff and `measure_r6.py`). From the #2252 worktree replay
+`uv run python <evidence>/measure_r6.py --mapped C:/x/ev_t_b57eb92d/truth/mapped_v002.jsonl --out NEW_DIR --split dev`
+and `--split holdout`; for `--split sheet` supply `--cohort C:/x/ev_t_b57eb92d/truth/sheet20_r5/render_spec.json`.

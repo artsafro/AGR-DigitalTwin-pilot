@@ -8,15 +8,14 @@ OUT_DIR/<index>_<label>.png (320 px, anti-aliasing off). OUT_DIR must not exist.
 Optional item field `render: false` skips its PNGs; the native effective-edge arrays are always written.
 """
 import json
-import math
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import bpy
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from assign_smoothing import effective_hard  # noqa: E402
+from assign_smoothing import effective_hard
 
 spec_path, out_dir = sys.argv[sys.argv.index("--") + 1:][:2]
 OUT = Path(out_dir)

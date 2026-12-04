@@ -394,6 +394,46 @@ def test_round6_headless_saves_native_blend(tmp_path):
     ]
 
 
+@pytest.mark.blender
+def test_round6_native_keeps_visible_open_crease_and_refuses_hardlink(tmp_path):
+    import os
+    import subprocess
+
+    from dt_ai.core.blender_runner import blender_command, run_blender
+
+    profile = [(0, 0), (.8, 0), (1, .2), (1, .8), (.8, 1), (.2, 1), (0, .8)]
+    verts, faces = extrude_profile(profile, 1.0)
+    shared = (0, 7)  # Only one hard longitudinal edge, but its ends meet hard caps.
+    hard, _ = sr.classify_angle(verts, faces, 60)
+    manifold, _, _ = sr.topology(verts, faces)
+    assert shared in hard and shared not in sr.close_hard_edges(faces, hard, manifold)[0]
+    source, out = tmp_path / "source.blend", tmp_path / "copy.blend"
+    create = tmp_path / "create.py"
+    create.write_text(
+        f"import bpy\nbpy.ops.wm.read_factory_settings(use_empty=True)\n"
+        f"m=bpy.data.meshes.new('open')\nm.from_pydata({verts!r}, [], {faces!r})\n"
+        f"bpy.context.scene.collection.objects.link(bpy.data.objects.new('open', m))\n"
+        f"bpy.ops.wm.save_as_mainfile(filepath={str(source)!r})\n", encoding="utf-8")
+    run_blender(create, [], outputs=[source], log_path=tmp_path / "create.log")
+    source_bytes = source.read_bytes()
+    script = ROOT / "tools/blender/assign_smoothing.py"
+    alias = tmp_path / "alias.blend"
+    os.link(source, alias)
+    report = tmp_path / "report.json"
+    blocked = subprocess.run(blender_command(script, ["--input", source, "--output", alias, "--report", report]),
+                             check=False, capture_output=True, timeout=120)
+    assert blocked.returncode == 2 and not report.exists()
+    assert alias.read_bytes() == source_bytes
+    run_blender(script, ["--input", source, "--output", out, "--report", report, "--mode", "angle", "--angle", 60],
+                outputs=[out], log_path=tmp_path / "assign.log")
+    dump = tmp_path / "dump.jsonl"
+    run_blender(ROOT / "tools/blender/smoothing_truth_dump.py", [out, dump],
+                outputs=[dump], log_path=tmp_path / "readback.log")
+    read = json.loads(dump.read_text(encoding="utf-8"))
+    assert set(map(tuple, read["hard"])) == hard
+    assert source.read_bytes() == source_bytes
+
+
 # ---------------------------------------------------------------- round 5: Artem's NPM truth (groundel_npm_v002)
 def _bent_square_tube(segments=12, side=0.04, tri=True):
     """Square 4 cm tube bent over 180 deg (fx.arch with thick == depth): the corner lines on the bend."""

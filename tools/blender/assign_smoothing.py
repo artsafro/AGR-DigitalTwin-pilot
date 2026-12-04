@@ -2,7 +2,7 @@
 
 The rule lives in src/dt_ai/geometry/smoothing_rule.py (pure Python). This file applies it in Blender:
 every face smooth-shaded, custom normals cleared [D259] and the rule's hard edges marked sharp. Inspect
-the Blender mesh and save a new .blend [D460]. Optional .fbx output checks group bitmasks diagnostically.
+the Blender mesh and save a new .blend [D464]. Optional .fbx output checks group bitmasks diagnostically.
 
 Headless (one Blender process; exit 0 pass, 1 round-trip/shading mismatch, 2 refused input/paths):
   blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
@@ -353,7 +353,7 @@ def main(argv):
 class AGR_OT_assign_smoothing(bpy.types.Operator):
     bl_idname = "agr.assign_smoothing"
     bl_label = "Assign smoothing"
-    bl_description = "Assign Blender sharp edges by the AGR member rule [D460]; clears imported custom normals"
+    bl_description = "Assign Blender sharp edges by the AGR member rule [D464]; clears imported custom normals"
     bl_options = {"REGISTER", "UNDO"}
 
     mode: bpy.props.EnumProperty(items=[("member", "Member rule (Artem v002 truth)", ""),
