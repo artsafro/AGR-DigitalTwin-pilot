@@ -91,7 +91,7 @@ def _admit_write(job: str | None, args: dict, store: PreviewStore) -> None:
             outputs.extend(data[k] for k in ("target", "out", "agent_dir", "materials_next_to_scene")
                            if isinstance(data.get(k), str))
         outputs.extend(p for p in plan.get("done", ()) if isinstance(p, str) and Path(p).is_absolute())
-    require_write(job, *inputs, outputs=tuple(outputs))
+    require_write(job, *inputs, outputs=tuple(outputs), allow_replay=False)
 
 
 def build_server(env=None, max_transport=None, lock_timeout: float = 900, store: PreviewStore | None = None) -> Server:
@@ -148,7 +148,8 @@ def build_server(env=None, max_transport=None, lock_timeout: float = 900, store:
                     preview = (name in _MODE_PREVIEWS and arguments.get("mode") == "preview"
                                or name in {"agr_handoff_export", "agr_handoff_import"}
                                and not arguments.get("preview_id"))
-                    if not spec.read_only and not preview:
+                    # K4 owns its held preview and is also invoked by the dock's HTTP route.
+                    if not spec.read_only and not preview and name != "agr_agent_op_apply":
                         await anyio.to_thread.run_sync(_admit_write, gate_job, arguments, store)
                     out = await anyio.to_thread.run_sync(spec.handler, arguments)
             except locks.LockBusy as exc:

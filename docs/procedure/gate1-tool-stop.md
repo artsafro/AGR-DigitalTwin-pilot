@@ -28,7 +28,7 @@ The gate checks the record and current hashes, not authorship at the source. The
 
 ## Explicit exceptions
 
-No production job can opt out with an environment switch. A separate fresh no-remote practice repository named `wt` uses `jobs/<exception-id>/gate1/not-applicable.json` with exactly `{"schema":"agr-gate1-not-applicable/1","kind":"trainer","id":"<etalon-id>"}` (or `kind: research`). `AGR_JOB` is `trainer-<etalon-id>` or `research-<id>`. Copied inputs are under sibling `inputs/` or `built/`; all writer outputs must be explicit and inside `built/`. Aliased paths, production destinations, and MCP actions with no known output do not use this exception. Admission prints `not_applicable`; outputs are not deliveries.
+No production job can opt out with an environment switch. A separate fresh no-remote practice repository named `wt` uses `jobs/<exception-id>/gate1/not-applicable.json` with exactly `{"schema":"agr-gate1-not-applicable/1","kind":"trainer","id":"<etalon-id>"}` (or `kind: research`). `AGR_JOB` is `trainer-<etalon-id>` or `research-<id>`. Copied inputs are under sibling `inputs/` or `built/`; all writer outputs must be explicit and inside `built/`. Aliased paths, production destinations, and MCP operations do not use this exception. The dock's K4 HTTP apply checks the same bound job in its own preview handler before contacting Max. Admission prints `not_applicable`; outputs are not deliveries.
 
 - Trainer: `kpp1-v004`, `g22-k2-stage1`, `63a-stage1`, `kpp1-ucx-v004`, `moskovsky-ground-v002`. `trainer run` installs the declaration after copying and checking the accepted etalon inputs, and does not inherit a production job binding.
 - Research: `b01-fixture`, a synthetic geometry fixture. No general research wildcard.

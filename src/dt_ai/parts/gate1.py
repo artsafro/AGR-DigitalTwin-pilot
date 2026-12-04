@@ -218,7 +218,8 @@ def _isolated_replay(job: Path, inputs: tuple, outputs: tuple) -> str | None:
         return None
 
 
-def require_write(job_id: str | None, *paths: str | Path, outputs: tuple[str | Path, ...] = ()) -> None:
+def require_write(job_id: str | None, *paths: str | Path, outputs: tuple[str | Path, ...] = (),
+                  allow_replay: bool = True) -> None:
     """Require an explicit same-job binding even when deliverables live outside jobs/."""
     if not isinstance(job_id, str) or not JOB_ID.fullmatch(job_id):
         raise Gate1Refused(f"{STOP} ({JOB_ENV})")
@@ -238,7 +239,7 @@ def require_write(job_id: str | None, *paths: str | Path, outputs: tuple[str | P
             raise Gate1Refused(f"{STOP} (protected job evidence: {canonical})")
         if i >= len(paths) and canonical.is_file() and canonical.stat().st_nlink != 1:
             raise Gate1Refused(f"{STOP} (output already exists as a hardlink: {canonical})")
-    replay = _isolated_replay(job, paths, outputs)
+    replay = _isolated_replay(job, paths, outputs) if allow_replay else None
     if replay:
         print(f"Gate 1 [{job_id}] not_applicable: {replay} (isolated output)", file=sys.stderr)
         return

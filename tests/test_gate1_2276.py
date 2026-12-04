@@ -243,7 +243,9 @@ def test_only_listed_isolated_replays_can_write(tmp_path, monkeypatch, capsys, k
     out = tmp_path / "built" / "out.fbx"
     if permitted:
         gate1.require_write(job_id, outputs=(out,))
-        assert "not_applicable" in capsys.readouterr().err
+        assert "not_applicable: " in capsys.readouterr().err
+        with pytest.raises(gate1.Gate1Refused, match="Gate 1"):
+            gate1.require_write(job_id, outputs=(out,), allow_replay=False)
     else:
         with pytest.raises(gate1.Gate1Refused, match="Gate 1"):
             gate1.require_write(job_id, outputs=(out,))
