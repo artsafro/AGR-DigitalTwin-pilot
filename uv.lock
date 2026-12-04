@@ -13,6 +13,7 @@ name = "agr-digitaltwin"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "jsonschema" },
     { name = "markdown-it-py" },
     { name = "numpy" },
     { name = "pillow" },
@@ -25,7 +26,6 @@ dependencies = [
 [package.optional-dependencies]
 agr-mcp = [
     { name = "anyio" },
-    { name = "jsonschema" },
     { name = "mcp" },
 ]
 cad = [
@@ -39,7 +39,6 @@ pdf-review = [
 dev = [
     { name = "anyio" },
     { name = "ezdxf" },
-    { name = "jsonschema" },
     { name = "mcp" },
     { name = "pyside6-essentials" },
     { name = "pytest" },
@@ -51,7 +50,7 @@ dev = [
 requires-dist = [
     { name = "anyio", marker = "extra == 'agr-mcp'", specifier = "==4.16.0" },
     { name = "ezdxf", marker = "extra == 'cad'", specifier = "==1.4.3" },
-    { name = "jsonschema", marker = "extra == 'agr-mcp'", specifier = "==4.26.0" },
+    { name = "jsonschema", specifier = "==4.26.0" },
     { name = "markdown-it-py", specifier = ">=4,<5" },
     { name = "mcp", marker = "extra == 'agr-mcp'", specifier = "==1.30.0" },
     { name = "numpy", specifier = "==2.5.3" },
@@ -68,7 +67,6 @@ provides-extras = ["pdf-review", "cad", "agr-mcp"]
 dev = [
     { name = "anyio", specifier = "==4.16.0" },
     { name = "ezdxf", specifier = "==1.4.3" },
-    { name = "jsonschema", specifier = "==4.26.0" },
     { name = "mcp", specifier = "==1.30.0" },
     { name = "pyside6-essentials", specifier = "==6.12.0" },
     { name = "pytest", specifier = "==9.1.1" },

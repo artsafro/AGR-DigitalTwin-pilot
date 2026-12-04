@@ -10,6 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from dt_ai.parts.gate1 import Gate1Refused, require_bound_write
 
 ALIASES = {"inspect": ["inspect"], "package-vpm": ["derive", "package"], "package-npm": ["derive", "package-npm"], "ground": ["ground", "v015"],
            "zero": ["ground", "zero"],
@@ -44,7 +45,7 @@ def main(argv=None) -> int:
     """Return the delegated status; refuse unavailable commands without launching tools."""
     try:
         return _dispatch(list(sys.argv[1:] if argv is None else argv))
-    except OSError as exc:
+    except (OSError, Gate1Refused) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
 
@@ -103,6 +104,7 @@ def _dispatch(args: list[str]) -> int:
         exe = None
         if tail[:1] == ["--blender"] and len(tail) >= 2:
             exe, tail = tail[1], tail[2:]
+        require_bound_write(*tail[:2])
         from dt_ai.core.blender_runner import blender_command
         script = Path(__file__).resolve().parents[3] / "tools/methods/body/body_lattice_blender.py"
         return subprocess.run(blender_command(script, tail, executable=exe), check=False).returncode

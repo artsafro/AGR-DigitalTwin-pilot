@@ -35,11 +35,14 @@ def _mesh(bpy, name, data, mats):
 
 
 def main(argv):
-    import bpy
-
     args = argv[argv.index("--") + 1:] if "--" in argv else argv
     if len(args) < 2:
         raise SystemExit("usage: -- PLAN.json OUT_DIR [--tex DIR] [--max-side M]")
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
+    from dt_ai.parts.gate1_host import require_host_write
+    require_host_write(*args[:2])
+    import bpy
+
     plan_path, out = os.path.realpath(args[0]), os.path.realpath(args[1])
     tex_dir = args[args.index("--tex") + 1] if "--tex" in args else None
     max_side = float(args[args.index("--max-side") + 1]) if "--max-side" in args else None
