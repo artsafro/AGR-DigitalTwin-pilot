@@ -156,3 +156,20 @@ Evidence: `G:/Мой диск/AGR-evidence/smoothing-groups/round6-final/` (`SHA
 `sheet_r6_truth_tool_auto30.png`, metrics, pixel diff and `measure_r6.py`). From the #2252 worktree replay
 `uv run python <evidence>/measure_r6.py --mapped C:/x/ev_t_b57eb92d/truth/mapped_v002.jsonl --out NEW_DIR --split dev`
 and `--split holdout`; for `--split sheet` supply `--cohort C:/x/ev_t_b57eb92d/truth/sheet20_r5/render_spec.json`.
+
+### Row 16 delta [D468]
+
+Artem accepted the round-6 Blender sheet except for the faceted `T12_001` post. It is an open straight square sleeve:
+four approximately 90° longitudinal edges, ~0.055 m rim width, 0.748 m length, and no transverse bend. The initial
+open-sleeve rule also changed two accepted rows (not retained). Limiting the exception to short sleeves (open matching
+rims, length/width strictly between 8 and 16) preserves both; no object name, coordinates, or material is a selector.
+
+Blender 5.1.2 Workbench, same 20 objects, views, resolution and threshold (>8/255 luminance): **0.346% → 0.202%**
+(7,087 → 4,139 of 2,048,000 pixels). In row 16, 2,948 changed pixels became zero and the full RGB frame matches the
+reference. Exactly four effective corner-normal splits were removed. All other 19 tool RGB images, predicted marks
+and effective edge sets are identical to pre-delta; all 20 reference and auto30 RGB images are unchanged.
+
+An auxiliary check over the mapped instance representatives found four false-positive **marks** removed in DEV and
+four in HOLDOUT, with no added marks or removed true positives. This is not a re-score of Blender corner normals.
+No Max or delivery edit was made. Evidence (one crop, pixel counts, hashes):
+`G:/Мой диск/AGR-evidence/smoothing-groups/round6-row16/`.

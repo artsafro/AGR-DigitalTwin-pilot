@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 import pytest
@@ -460,6 +461,43 @@ def test_round5_bent_thin_tube_is_smooth_straight_bar_is_hard(tri):
     hard, _ = sr.classify_member(bar_v, bar_f)
     m, _, nb = sr.topology(bar_v, bar_f)
     assert hard == {e for e, pr in m.items() if sr.dihedral(nb, pr) > 80}
+
+
+@pytest.mark.parametrize("tri", [False, True])
+@pytest.mark.parametrize("yaw", [0.0, 0.61, 1.35])
+def test_open_straight_post_smooth_but_capped_bar_and_partial_strip_hard(tri, yaw):
+    """A complete open square post is smooth, not an incomplete patch or a solid bar."""
+    side = 0.054
+    profile = [(0, 0), (side, 0), (side, side), (0, side)]
+    profile = [(146 + x * math.cos(yaw) - y * math.sin(yaw),
+                17640 + x * math.sin(yaw) + y * math.cos(yaw)) for x, y in profile]
+    v, capped = extrude_profile(profile, 0.748, triangulate=tri)
+    side_faces = [face for face in capped if len({v[i][1] for i in face}) == 2]
+    v, side_faces, _ = sr.weld(v, side_faces)
+    m, _, normals = sr.topology(v, side_faces)
+    longitudinal = {e for e, pair in m.items() if sr.dihedral(normals, pair) > 85}
+    assert len(longitudinal) == 4
+    assert not sr.classify_member(v, side_faces)[0] & longitudinal
+    assert longitudinal <= sr.classify_member(v, capped)[0]
+    long_v = [(x, y * 3, z) for x, y, z in v]
+    assert longitudinal <= sr.classify_member(long_v, side_faces)[0]
+    partial = side_faces[:-(2 if tri else 1)]
+    assert len(sr.classify_member(v, partial)[0]) == 2
+    # A nearby real creased member in the same mesh must not inherit the exception.
+    count = len(v)
+    mixed_v = v + [(x + 1, y, z) for x, y, z in v]
+    mixed_f = side_faces + [tuple(i + count for i in face) for face in capped]
+    assert sr.classify_member(mixed_v, mixed_f)[0] == {
+        tuple(i + count for i in edge) for edge in sr.classify_member(v, capped)[0]
+    }
+
+
+@pytest.mark.parametrize("width,aspect,max_width", [(0.03125, 12, 0.03125), (0.03125, 8, 0.06),
+                                                    (0.03125, 16, 0.06)])
+def test_open_straight_post_threshold_keeps_hard_edges(width, aspect, max_width):
+    v, capped = extrude_profile([(0, 0), (width, 0), (width, width), (0, width)], width * aspect)
+    hard, _ = sr.classify_member(v, capped[:4], sr.MemberParams(open_post_width_m=max_width))
+    assert hard == {(0, 4), (1, 5), (2, 6), (3, 7)}
 
 
 @pytest.mark.parametrize("tri", [False, True])

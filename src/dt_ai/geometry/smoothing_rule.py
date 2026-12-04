@@ -229,6 +229,7 @@ class MemberParams:
     weld: float = 1e-5
     transverse_bent_width_m: float = 0.06  # 0 disables the round 6 transverse witness
     thick_curve_max_deg: float = 45.0      # 0 disables the round 6 thick curve exception
+    open_post_width_m: float = 0.06       # 0 disables the uncapped straight-post exception
 
     def validate(self) -> None:
         for key, value in asdict(self).items():
@@ -244,6 +245,8 @@ class MemberParams:
             raise ValueError("need 0 <= bend_min_deg < bend_max_deg <= bend_ignore_deg < 180")
         if self.transverse_bent_width_m < 0 or not 0 <= self.thick_curve_max_deg <= 61:
             raise ValueError("need transverse_bent_width_m >= 0 and thick_curve_max_deg in [0, 61]")
+        if self.open_post_width_m < 0:
+            raise ValueError("open_post_width_m must be >= 0")
 
 
 def face_width(verts, face, edge) -> float:
@@ -273,6 +276,62 @@ def _has_transverse_bend(verts, edge, pair, face_e, manifold, angles):
                 if direction is not None and abs(_dot(axis, direction)) < 0.75:
                     return True
     return False
+
+
+def _open_post_rails(verts, hard, angles, dropped, max_width):
+    """Recognize complete open square sleeves, not capped bars or partial strips."""
+    if not max_width or not dropped or not hard:
+        return set()
+    connected = _UF(len(verts))
+    all_edges = angles.keys() | dropped.keys()
+    for a, b in all_edges:
+        connected.union(a, b)
+
+    components = {}
+    for edge in all_edges:
+        components.setdefault(connected.find(edge[0]), []).append(edge)
+
+    smooth = set()
+    for edges in components.values():
+        vertices = {v for edge in edges for v in edge}
+        if len(vertices) != 8:
+            continue
+        rims = {edge for edge in edges if dropped.get(edge) == "boundary"}
+        rails = sorted(edge for edge in edges if 85 < angles.get(edge, 0) < 95)
+        if (len(rims) != 8 or len(rails) != 4 or {v for edge in rails for v in edge} != vertices
+                or not hard.issuperset(rails)
+                or any(edge not in rims and edge not in rails and angles.get(edge, 180) > 1 for edge in edges)):
+            continue
+
+        def vector(edge):
+            a, b = edge
+            return _sub(verts[b], verts[a])
+
+        widths = [_len(vector(edge)) for edge in rims]
+        width = max(widths)
+        if not 0 < width < max_width or min(widths) < 0.9 * width:
+            continue
+        axis = vector(rails[0])
+        length = _len(axis)
+        # A short stand is distinct from the much longer open uprights in the accepted cohort.
+        if not 8 * width < length < 16 * width:
+            continue
+        mapping = {}
+        for a, b in rails:
+            d = vector((a, b))
+            if _dot(axis, d) < 0:
+                a, b, d = b, a, _mul(d, -1)
+            if _len(_sub(d, axis)) > 0.05 * width:
+                break
+            mapping[a] = b
+        if len(mapping) != 4:
+            continue
+        first_rim = {e for e in rims if all(v in mapping for v in e)}
+        if (len(first_rim) == 4 and all(sum(v in e for e in first_rim) == 2 for v in mapping)
+                and rims - first_rim == {edge_key(mapping[a], mapping[b]) for a, b in first_rim}
+                and all(abs(_dot(axis, vector(e))) < 0.05 * width * length for e in first_rim)):
+            smooth.update(rails)
+    return smooth
 
 
 def classify_member(verts, faces, params: MemberParams | None = None):
@@ -318,6 +377,7 @@ def classify_member(verts, faces, params: MemberParams | None = None):
     if thick_candidates:
         chain_hard, _ = classify_rule(verts, faces, RuleParams(hard_above_deg=61.0))
         hard.difference_update(thick_candidates - chain_hard)
+    hard.difference_update(_open_post_rails(verts, hard, angle, dropped, p.open_post_width_m))
     return hard, {"classified": len(manifold), "dropped": dropped, "kinds": kinds}
 
 
