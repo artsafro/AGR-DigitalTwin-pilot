@@ -78,13 +78,13 @@ def test_exported_rings_measure_bend_not_radial_tessellation(step, status):
 def test_route_and_skill_name_the_same_default():
     root = Path(__file__).resolve().parents[1]
     route = (root / 'routes/maf.md').read_text(encoding='utf-8')
-    for token in ('Forma-Pipe', 'forma-3d@0.4.4', 'Blender', 'job report', '[D458]',
+    for token in ('Forma-Pipe', 'forma-3d@0.4.4', 'Blender', 'job report', '[D459]',
                   'tools.blender.forma_maf_handoff', 'tools.blender.forma_maf_checks'):
         assert token in route
     for mirror in ('.agents', '.claude'):
         text = (root / mirror / 'skills/model-maf/SKILL.md').read_text(encoding='utf-8')
         model = text.split('### Step 3', 1)[1].split('### Step 4', 1)[0]
-        assert 'Forma' in model and 'routes/maf.md' in model and '[D458]' in model
+        assert 'Forma' in model and 'routes/maf.md' in model and '[D459]' in model
     assert 'routes/maf.md' in (root / 'routes/site.md').read_text(encoding='utf-8') or (
         '(maf.md)' in (root / 'routes/site.md').read_text(encoding='utf-8'))
 

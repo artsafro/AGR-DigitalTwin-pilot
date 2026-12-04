@@ -27,7 +27,7 @@
 <tspan x="30" dy="24">Маршрут МАФ (GroundEl, НПМ + ВПМ) — короткая схема</tspan>
 </text>
 <text x="30" y="80" font-size="13" text-anchor="start" fill="#1e1e1e">
-<tspan x="30" dy="13">Редакция YAML SHA-256: cd07b932cfda0f163b266805e4a653e2fa0bddb9e90d257abe76c2d627234190</tspan>
+<tspan x="30" dy="13">Редакция YAML SHA-256: e0b7fd64bf6743477998b34064917fe80feaa0a34139f5b3f13eab7f648bf188</tspan>
 </text>
 <text x="555.0" y="150.0" font-size="15" text-anchor="middle" fill="#1e1e1e">
 <tspan x="555.0" dy="15">Ревизия исходников: Спецификация МАФ и СПОЗУ: ревизия, SHA-256, позиции и точки в реестре исходников</tspan>
