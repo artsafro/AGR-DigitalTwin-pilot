@@ -62,6 +62,7 @@ def _dispatch(args: list[str]) -> int:
         print("  vpm-to-npm         dt derive atlas + dt derive npm (stop on failure)")
         print("  maf-npm-to-vpm     --plan: inspect the MAF skeleton (no conversion)")
         print("  body               stage-1 body core tools/methods/body/body_lattice.py in Blender (#1736)")
+        print("  proposal-check     REQUEST.json PARTS.json [PLAN_DIR]: read-only OKS proposal check (#2280)")
         print("  scene prepare      step 0: split a Revit FBX into layers for Artem's Max correction [D390] (#1867)")
         print("  ucx                UCX Main/Ground: ucx_build -> readback -> ucx10_core gap + V010 [D330]")
         for name, pointer in STUBS.items():
@@ -75,6 +76,9 @@ def _dispatch(args: list[str]) -> int:
         return 0
     if args[:1] == ["maf-npm-to-vpm"]:
         return _maf_plan(args[1:])
+    if args[:1] == ["proposal-check"]:
+        from dt_ai.parts.proposal_check import main as proposal_main
+        return proposal_main(args[1:])
     if args[:2] == ["package", "triangulate"]:
         from dt_ai.geometry import package_triangulate
         return package_triangulate.main(args[2:])

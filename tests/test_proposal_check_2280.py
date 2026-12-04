@@ -161,7 +161,8 @@ def test_invalid_or_stale_inputs_do_not_reuse_pass(model):
     assert check_proposal(req_path, parts)["status"] == "pass"
     for text in ("", "{}", "[", '{"goal":"model","goal":"control_copy"}',
                  json.dumps({**req, "stage": "texture"}), json.dumps({**req, "f": float("nan")}),
-                 json.dumps({**req, "f": float("inf")}), json.dumps({**req, "f": 1e999})):
+                 json.dumps({**req, "f": float("inf")}), json.dumps({**req, "f": 1e999}),
+                 json.dumps({**req, "request_text": "\ud800"})):
         req_path.write_text(text, encoding="utf-8")
         first = check_proposal(req_path, parts)
         assert first["status"] == "refuse" and "parts_sha256" not in first
@@ -176,6 +177,15 @@ def test_invalid_or_stale_inputs_do_not_reuse_pass(model):
     assert check_proposal(req_path, parts)["status"] == "pass"
 
 
+def test_stale_picture_stops_cli_even_with_valid_model(model, plan):
+    _, _, req, parts = model
+    out, _, png = plan
+    png.write_bytes(png.read_bytes() + b"changed")
+    rc, result = invoke(req, parts, out)
+    assert rc == 2 and result["status"] == "refuse"
+    assert "step3_picture" in codes(result) and "parts_sha256" not in result
+
+
 def test_aliased_inputs_are_read_only(model, tmp_path):
     from dt_ai.parts.proposal_check import check_proposal
 
@@ -187,3 +197,40 @@ def test_aliased_inputs_are_read_only(model, tmp_path):
         assert "input_alias" in codes(check_proposal(request_path, path))
         assert path.read_bytes() == original
     assert request_path.read_bytes() == original
+
+
+@pytest.mark.parametrize("operation,extra", [
+    ("primitive", {"build_as": "box"}), ("from_face", {}),
+    ("library_replace", {"library_ref": "wall-a"}), ("detail_per_profile", {}),
+    ("to_texture", {"triangle_budget": {"npm": 0, "vpm": 0}}),
+])
+def test_body_operation_cannot_contradict_lattice(model, operation, extra):
+    from dt_ai.parts.proposal_check import check_proposal
+
+    _, parts, req_path, parts_path = model
+    parts["parts"][0].update(operation=operation, **extra)
+    put(parts_path, parts)
+    result = check_proposal(req_path, parts_path)
+    assert result["status"] == "refuse"
+    assert any(r["code"] == "body_operation" and r["part_id"] == "WallsOpenings" for r in result["reasons"])
+
+
+def test_changed_input_fails_before_pass_and_resets(model, monkeypatch):
+    from dt_ai.parts import proposal_check
+
+    _, parts, req_path, parts_path = model
+    classify = proposal_check._model_reasons
+
+    def change_parts_after_capture(req, parsed):
+        parts["parts"][0]["operation"] = "keep"
+        put(parts_path, parts)
+        return classify(req, parsed)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(proposal_check, "_model_reasons", change_parts_after_capture)
+        result = proposal_check.check_proposal(req_path, parts_path)
+        assert "input_changed" in codes(result) and "parts_sha256" not in result
+    assert "body_keep" in codes(proposal_check.check_proposal(req_path, parts_path))
+    parts["parts"][0]["operation"] = "contour_rebuild"
+    put(parts_path, parts)
+    assert proposal_check.check_proposal(req_path, parts_path)["status"] == "pass"
