@@ -96,12 +96,12 @@ def _model_reasons(req: _Request, parts: PartsList) -> list[dict]:
         reasons.append(_reason("body_missing", "В списке нет ни одной детали тела здания."))
     if req.stage == "windows" and not has_windows:
         reasons.append(_reason("windows_missing", "В списке нет ни одного окна или рамы."))
-    if has_body and req.body is None:
+    if req.stage == "body" and has_body and req.body is None:
         reasons.append(_reason("body_plan_required", "Укажите сборку lattice из BodyPlan, обмеры и материалы приёмки."))
     if has_windows and req.windows is None:
         reasons.append(_reason("window_plan_required", "Укажите определение типа окна, сверку с библиотекой и условие запуска генератора."))
     for part in parts.parts:
-        if part.part_class in BODY_CLASSES:
+        if req.stage == "body" and part.part_class in BODY_CLASSES:
             if part.operation == "keep":
                 reasons.append(_reason("body_keep", "Нельзя сохранять исходное тело при запросе на моделирование: нужна сборка из BodyPlan.", part_id=part.id))
             elif part.operation != "contour_rebuild":

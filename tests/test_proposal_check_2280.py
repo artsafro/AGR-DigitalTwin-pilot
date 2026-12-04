@@ -90,6 +90,21 @@ def test_control_copy_needs_its_own_request(tmp_path):
         assert check_proposal(path, K3)["status"] == "pass"
 
 
+def test_windows_stage_keeps_body_context_but_not_the_window_block(model):
+    from dt_ai.parts.proposal_check import check_proposal
+
+    req, parts, req_path, parts_path = model
+    put(req_path, request(stage="windows", windows=req["windows"]))
+    parts["parts"][0]["operation"] = "keep"
+    put(parts_path, parts)
+    assert check_proposal(req_path, parts_path)["status"] == "pass"
+    parts["parts"][1]["operation"] = "keep"
+    del parts["parts"][1]["library_ref"]
+    put(parts_path, parts)
+    result = check_proposal(req_path, parts_path)
+    assert result["status"] == "refuse" and codes(result) == {"window_keep"}
+
+
 @pytest.fixture
 def plan(model, tmp_path):
     req, _, req_path, _ = model

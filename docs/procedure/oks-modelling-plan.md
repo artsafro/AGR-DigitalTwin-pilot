@@ -93,8 +93,9 @@ proposals, put the plan text in the same request file. Example:
 }
 ```
 
-Use `contour_rebuild` for body parts in `PARTS.json` (the
-[body route](../domain/areas/body.md)), and describe the
+Use `contour_rebuild` for body parts in `PARTS.json` in the `body` stage (the
+[body route](../domain/areas/body.md)). In the `windows` stage an existing body
+can remain context. In either stage describe the
 [window route](../scenarios/oks-vpm.md#rules-that-bind-this-cell) when windows or
 frames are listed. The check requires these declarations; it does not verify the
 actual measurements, a library match, the operator's identity or human approval.
