@@ -210,6 +210,21 @@ def test_2307_windows_alias_of_asset_store_is_refused(scoped, alias):
     assert walked == []
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows 8.3 short names")
+def test_2307_short_name_alias_of_asset_store_is_refused_before_walk(scoped):
+    import ctypes
+
+    _, dirs, walked, run = scoped
+    buffer = ctypes.create_unicode_buffer(1024)
+    ctypes.windll.kernel32.GetShortPathNameW(str(dirs["control_inbox"]), buffer, 1024)
+    if buffer.value.lower() == str(dirs["control_inbox"]).lower():
+        pytest.skip("8.3 names disabled on this volume")
+    short_store = Path(buffer.value).parent / "assets"
+    with pytest.raises(ValueError, match="includes the shared asset store"):
+        run([short_store.parent], asset_store=dirs["assets"])
+    assert walked == []
+
+
 @pytest.mark.parametrize("inventory_only", [False, True])
 def test_2307_empty_job_specific_root_is_accepted_not_refused(scoped, inventory_only):
     _, dirs, walked, run = scoped
