@@ -8,6 +8,7 @@ import re
 import sys
 from datetime import datetime
 from pathlib import Path
+from textwrap import wrap
 
 from dt_ai.intake.scene_prepare import ROOT, _blender, _sha
 from dt_ai.parts.model import PartsList
@@ -300,13 +301,24 @@ def _draw_sheet(wall_geometry, body_geometry, measured, png, *, zone_window=None
     lo = np.array([-width / 2, z0 - .15])
     hi = np.array([width / 2, z1 + .15])
     dims = (620, 345)
-    sheet = Image.new("RGB", (1280, 855), (255, 255, 255))
+    notes = []
+    if "section_reconstruction" in measured:
+        checks = measured["section_checks"]
+        levels = "; ".join(str(c["height_m"]).replace(".", ",") for c in checks)
+        notes = wrap(f"Отметки проверенных сечений (м): {levels}", width=100)
+        fills = sum(row["status"] == "unscheduled" for c in checks for row in c["contour_fills"])
+        spans = sum(row["status"] == "unscheduled" for c in checks for row in c["unsupported_contour_spans"])
+        notes.append(f"Вне ведомости: заполнения — {fills}, участки без опоры — {spans} (по сечениям; см. отчёт).")
+    header_extra = 23 * len(notes)
+    sheet = Image.new("RGB", (1280, 855 + header_extra), (255, 255, 255))
     text = ImageDraw.Draw(sheet)
     text.text((15, 10), "Тело этажа · проверка, не приёмка", fill=INK, font=_font(28, True))
     text.text((15, 48), f"Проёмы: {measured['matched']}/{measured['window_count']} | "
               f"Макс. расхождение контура на проверенных сечениях: {measured['contour_deviation_mm']:.2f} мм",
               fill=INK, font=_font(20))
-    text.text((15, 81), "Обзор в плане: новое тело — синее, контур исходных стен — серый, зона A — метка",
+    for i, note in enumerate(notes):
+        text.text((15, 81 + i * 23), note, fill=INK, font=_font(17))
+    text.text((15, 81 + header_extra), "Обзор в плане: новое тело — синее, контур исходных стен — серый, зона A — метка",
               fill=INK, font=_font(19))
     h = measured["section_checks"][0]["height_m"]
     source_lines, body_lines = section_segments(walls, h), section_segments(body, h)
@@ -321,14 +333,14 @@ def _draw_sheet(wall_geometry, body_geometry, measured, png, *, zone_window=None
     x, y = view(origin)
     d.ellipse((x - 7, y - 7, x + 7, y + 7), fill=(218, 77, 46))
     d.text((x + 9, y - 10), "A", fill=INK, font=_font(18, True))
-    sheet.paste(overview, (15, 110))
+    sheet.paste(overview, (15, 110 + header_extra))
     for x, title, tris, color in ((15, "Зона A · исходные стены", walls, SOURCE),
                                     (645, "Зона A · новое тело", body, BODY)):
-        text.text((x, 414), title, fill=INK, font=_font(21, True))
-        sheet.paste(_panel(tris, origin, along, inward, lo, hi, dims, color), (x, 446))
-    text.text((15, 805), "Что оценить: контур, уступы, число и положение проёмов. Обе панели — один ракурс и масштаб.",
+        text.text((x, 414 + header_extra), title, fill=INK, font=_font(21, True))
+        sheet.paste(_panel(tris, origin, along, inward, lo, hi, dims, color), (x, 446 + header_extra))
+    text.text((15, 805 + header_extra), "Что оценить: контур, уступы, число и положение проёмов. Обе панели — один ракурс и масштаб.",
               fill=INK, font=_font(19))
-    text.text((15, 831), "Ответ: принимаю / правки: 1 — … / отклоняю", fill=INK, font=_font(17))
+    text.text((15, 831 + header_extra), "Ответ: принимаю / правки: 1 — … / отклоняю", fill=INK, font=_font(17))
     with png.open("xb") as stream:
         sheet.save(stream, format="PNG")
     return {"projection": "orthographic", "origin_xy_m": origin.tolist(), "tangent_xy": along.tolist(),

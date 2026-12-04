@@ -21,6 +21,7 @@ CAP_LIMIT = 0.001
 SECTION_LIMIT = 0.005
 SECTION_CLOSE = .5  # #1619 BM-01, only in the explicitly scheduled reconstruction
 SECTION_JOG = .06   # #1619 BM-08/09, not an aperture tolerance
+SECTION_SAMPLE = .002  # at most 1 mm from a sample along a section edge
 
 
 def _mesh(data, label):
@@ -149,6 +150,45 @@ def _read_voids(walls, labels, names, ring, lo, hi):
     return rows, nonplanar
 
 
+def _section_distance(source, target):
+    coords = shapely.get_coordinates(shapely.segmentize(source, SECTION_SAMPLE))
+    _, distances = target.query_nearest(shapely.points(coords), return_distance=True, all_matches=False)
+    return float(np.max(distances))
+
+
+def _check_restored_section(ring, level, section, scheduled):
+    cross = shapely.multilinestrings(section)
+    cross_index = shapely.STRtree(cross.geoms)
+    # Node the unclosed source linework at import precision, without the large
+    # reconstruction buffer. Use its exterior only when it encloses the band
+    # interior; disconnected wall fragments alone do not establish a footprint.
+    noded = shapely.union_all(cross.geoms, grid_size=GRID)
+    source = shapely.union_all(shapely.get_parts(shapely.polygonize(shapely.get_parts(noded))))
+    outline = Polygon(source.exterior) if isinstance(source, Polygon) and source.covers(ring.representative_point()) else None
+
+    def status(geometry):
+        return "scheduled" if scheduled.covers(geometry) else "unscheduled"
+
+    fills, gaps = [], []
+    if outline is not None:
+        edge_index = shapely.STRtree([LineString((a, b)) for a, b in zip(ring.exterior.coords, ring.exterior.coords[1:])])
+        for patch in shapely.get_parts(ring.difference(outline)):
+            # Record even tiny real additions; import-grid slivers alone are excluded.
+            if patch.geom_type == "Polygon" and patch.area > GRID ** 2:
+                fills.append({"status": status(patch), "bounds_xy_m": list(patch.bounds),
+                              "area_m2": patch.area,
+                              "max_depth_mm": 1000 * _section_distance(patch.boundary, edge_index)})
+    # Open sections have no trustworthy fill depth. Report every unsupported
+    # interval of the rebuilt ring, including the middle of a bridged edge.
+    for gap in shapely.get_parts(ring.exterior.difference(cross.buffer(PLANE))):
+        if gap.geom_type == "LineString" and gap.length > GRID:
+            gaps.append({"status": status(gap), "xy_m": list(gap.coords),
+                         "length_m": gap.length, "max_source_distance_mm": 1000 * _section_distance(gap, cross_index)})
+    distance = max([_section_distance(ring.exterior, cross_index), *(row["max_depth_mm"] / 1000 for row in fills)])
+    return {"height_m": level, "source_segments": len(section), "max_source_edge_distance_m": distance,
+            "source_outline_closed": outline is not None, "contour_fills": fills, "unsupported_contour_spans": gaps}
+
+
 def _section_ring(walls, schedule, z0, z1):
     if not isinstance(schedule, dict) or set(schedule) != {"levels_m", "closure_polygons_xy_m"}:
         raise ValueError("Expected explicit section levels and closure polygons")
@@ -182,9 +222,8 @@ def _section_ring(walls, schedule, z0, z1):
         if joined.geom_type != "Polygon" or joined.is_empty:
             raise ValueError("Scheduled closures do not form one exterior")
         ring = Polygon(joined.exterior).simplify(SECTION_JOG)
-    sampled = [{"height_m": level, "source_segments": len(section), "max_source_edge_distance_m": float(
-        np.max(shapely.distance(shapely.points(ring.exterior.coords[:-1]), shapely.multilinestrings(section))))}
-        for level, section in zip(levels, lines)]
+    scheduled = shapely.union_all(fills).buffer(GRID)
+    sampled = [_check_restored_section(ring, level, section, scheduled) for level, section in zip(levels, lines)]
     return orient(ring), sampled
 
 

@@ -9,6 +9,7 @@ from pathlib import Path
 import jsonschema
 import numpy as np
 import pytest
+from shapely.geometry import Point, Polygon
 
 
 def _box(x0, x1, y0, y1, z0, z1):
@@ -81,6 +82,56 @@ def test_section_schedule_recovers_only_contour_and_measures_sill_at_band_start(
     assert [row["window"] for row in report["unmatched_windows"]] == ["orphan"]
     assert report["cap_deviation_mm"] is None
     assert report["section_reconstruction"]["levels_m"] == [13.8, 14]
+
+
+@pytest.mark.parametrize("left,width,depth", [(4, .8, 2), (2, .6, 1.2), (7, .9, 2.3)])
+def test_restored_contour_reports_closed_recess_even_with_supported_edge_vertices(left, width, depth):
+    walls, refs, lo, hi = _fixture()
+    right, back = left + width, 8 - depth
+    walls["source_north"] = np.concatenate([
+        _box(0, left, 7.7, 8, lo, hi), _box(right, 10, 7.7, 8, lo, hi),
+        _box(left - .3, left, back, 7.7, lo, hi), _box(right, right + .3, back, 7.7, lo, hi),
+        _box(left - .3, right + .3, back - .3, back, lo, hi),
+    ])
+    caps, control = _measure(walls, refs, lo, hi)
+    assert (left, back) in {tuple(p) for p in caps["rings"][0]["xy"]}
+    assert control["contour_deviation_mm"] == pytest.approx(0)
+    plan, report = _measure(walls, refs, lo, hi, section_schedule={
+        "levels_m": [13.8, 14], "closure_polygons_xy_m": [],
+    })
+    assert len(plan["rings"][0]["xy"]) == 4  # the historical closing bridges the mouth
+    rebuilt = Polygon(plan["rings"][0]["xy"]).exterior
+    expected = 1000 * max(Point(x, back).distance(rebuilt) for x in (left, right))
+    assert expected >= (depth - .05) * 1000
+    if depth == 2:
+        assert expected >= 1980
+    assert report["contour_deviation_mm"] == pytest.approx(expected, abs=1)
+    for check in report["section_checks"]:
+        patch, = check["contour_fills"]
+        assert patch["status"] == "unscheduled"
+        x0, y0, x1, y1 = patch["bounds_xy_m"]
+        assert (x0, y0, x1) == pytest.approx([left, back, right]) and 7.95 < y1 <= 8
+        assert patch["max_depth_mm"] == pytest.approx(expected, abs=1)
+    assert report["matched"] == 2 and len(report["unmatched_wall_openings"]) == 1
+
+
+def test_open_section_names_unsupported_spans_without_inventing_fill_depth():
+    _, report = _measure(*_fixture(), section_schedule={
+        "levels_m": [12.7, 13.8], "closure_polygons_xy_m": [],
+    })
+    through_openings, solid = report["section_checks"]
+    assert through_openings["source_outline_closed"] is False
+    assert through_openings["contour_fills"] == []
+    gaps = through_openings["unsupported_contour_spans"]
+    assert all(gap["status"] == "unscheduled" for gap in gaps)
+    # The three aperture spans are distinct from the smaller reconstruction offsets.
+    assert sorted(gap["length_m"] for gap in gaps if gap["max_source_distance_mm"] > 400) == pytest.approx(
+        [1, 1.5, 2], abs=.002)
+    assert report["contour_deviation_mm"] == pytest.approx(1000, abs=1)
+    assert solid["source_outline_closed"] is True
+    assert solid["contour_fills"] == []
+    assert all(gap["max_source_distance_mm"] < 60 for gap in solid["unsupported_contour_spans"])
+    assert report["matched"] == 2 and len(report["unmatched_wall_openings"]) == 1
 
 
 @pytest.mark.parametrize("levels,closures", [([], []), ([13.8, 14.2], []), ([13.8, float("nan")], []),
