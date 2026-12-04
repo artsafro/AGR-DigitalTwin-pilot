@@ -1292,10 +1292,13 @@ def test_pytest_report_forms_verify_without_widening_receipt_gate():
 
 def test_workflow_distinguishes_suite_success_from_dcc_coverage():
     workflow = WORKFLOW_MD.read_text(encoding="utf-8")
-    assert "Aggregate suite success does not attest native DCC test coverage." in workflow
-    assert "grouped source locations, not exact test IDs" in workflow
-    assert "per-test outcome" in workflow
-    assert "native readback evidence" in workflow
+    receipts = workflow.split("### Author receipts in PR", 1)[1].split("### Handoff evidence check", 1)[0]
+    text = " ".join(receipts.split())
+    assert "Aggregate suite counts do not attest native DCC coverage." in text
+    assert "`--pytest-log` for skip reasons and locations (which can be grouped)" in text
+    assert "same-revision outcomes by exact test node ID" in text
+    assert "actual native readback from that run" in text
+    assert "neither a missing skip nor a synthetic fixture proves it" in text
 
 
 def test_pytest_log_saves_streams_and_requests_long_tracebacks(tmp_path, monkeypatch):
