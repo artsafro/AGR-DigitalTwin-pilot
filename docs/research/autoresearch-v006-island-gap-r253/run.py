@@ -1,5 +1,7 @@
 """R253 read-only, hash-pinned replay: official V001-V010 x3 + layout-free per-image island gap. Run from repo root.
 
+Pattern: new-case: docs/research/autoresearch-v006-island-gap-r253/run.py - OBSERVE replay harness for one research round
+
 usage: PYTHONUTF8=1 uv run --offline --locked python docs/research/autoresearch-v006-island-gap-r253/run.py NEW_EMPTY_DIR
 """
 from hashlib import file_digest, sha256
