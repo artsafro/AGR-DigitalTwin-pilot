@@ -192,6 +192,11 @@ def _plan(mesh, outline, scope):
     return rows
 
 
+def _area_only(geom):
+    """Fixed-grid overlay can emit collapsed point/line parts alongside area."""
+    return geom if geom.geom_type in ('Polygon', 'MultiPolygon') else geom.buffer(0)
+
+
 def _zones(mesh):
     flat = (mesh.high - mesh.low < GRID_M) & (mesh.plan_area > GRID_M**2)
     groups, group_ids = np.unique(np.rint(mesh.high[flat] / GRID_M), return_inverse=True)
@@ -205,10 +210,9 @@ def _zones(mesh):
     oblique_lo, oblique_hi = mesh.xy_low[tile], mesh.xy_high[tile]
     for start, end in reversed(list(zip(np.r_[0, stops[:-1]], stops))):
         group = triangles[order[start:end]]
-        surface = _surface(group[:, :, :2])
-        surface = sh.union_all(_polygons(surface), grid_size=GRID_M)
-        visible = sh.difference(surface, covered, grid_size=GRID_M)
-        covered = sh.union(covered, surface, grid_size=GRID_M)
+        surface = _area_only(_surface(group[:, :, :2]))
+        visible = _area_only(sh.difference(surface, covered, grid_size=GRID_M))
+        covered = _area_only(sh.union(covered, surface, grid_size=GRID_M))
         if visible.area < 0.5:
             continue
         # Oblique faces above this flat group can conceal part of the zone.
@@ -218,8 +222,8 @@ def _zones(mesh):
         above = ((oblique_high > top + GRID_M) & (oblique_lo <= [x1, y1]).all(axis=1)
                  & (oblique_hi >= [x0, y0]).all(axis=1))
         if above.any():
-            visible = sh.difference(visible, _projection_above(oblique[above], top + GRID_M),
-                                    grid_size=GRID_M)
+            visible = _area_only(sh.difference(visible, _projection_above(oblique[above], top + GRID_M),
+                                               grid_size=GRID_M))
         for part in sorted(_polygons(visible), key=lambda p: p.bounds):
             if part.area >= 0.5:
                 zones.append((top, part))
@@ -247,7 +251,7 @@ def _projection_above(triangles, z):
         parts.append(sh.polygons(np.stack((crossing(a[one], c[one]), crossing(b[one], c[one]),
                                           c[one, :2]), axis=1)))
     polys = np.concatenate(parts)
-    return sh.union_all(polys[sh.area(polys) > 0], grid_size=GRID_M)
+    return _area_only(sh.union_all(polys[sh.area(polys) > 0], grid_size=GRID_M))
 
 
 class RoofEnvelope:
@@ -269,8 +273,8 @@ class RoofEnvelope:
         interior = sh.area(clipped) > 0
         triangles = self.tris[indices[interior]]
         clipped = clipped[interior]
-        missing = float(sh.difference(footprint, sh.union_all(clipped, grid_size=GRID_M),
-                                      grid_size=GRID_M).area)
+        cover = _area_only(sh.union_all(clipped, grid_size=GRID_M))
+        missing = float(sh.difference(footprint, cover, grid_size=GRID_M).area)
         low = high = dz = None
         reasons = []
         if len(triangles):
@@ -295,7 +299,7 @@ class RoofEnvelope:
                 upper = high
                 def covers(h):
                     return sh.difference(footprint, _projection_above(triangles, h),
-                                         grid_size=GRID_M).is_empty
+                                         grid_size=GRID_M).area == 0
 
                 if upper - low > ROOF_Z_RESOLUTION_M and covers(high):
                     low = high

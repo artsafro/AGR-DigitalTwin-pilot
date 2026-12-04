@@ -161,7 +161,7 @@ def test_roof_area_overlays_reject_collapsed_linework_as_coverage():
     # output in GEOS. Their collapsed edges cannot enter later area overlays.
     xy = np.array([[(3, 9), (6, 4), (10, 11)], [(11, 4), (6, 3), (3, 6)]]) / 10000
     thin = np.concatenate((xy, np.array([[[7]] * 3, [[6]] * 3])), axis=2)
-    source = np.concatenate((box(-2, 2, -2, 2, 0, 4), thin))
+    source = np.concatenate((box(2, 6, -2, 2, 0, 4), thin))
     facts = measure(source, source, section_levels=[2])
     assert facts['status'] == 'pass'
     assert len(facts['roof_zones']) == 1
