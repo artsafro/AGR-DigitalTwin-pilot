@@ -118,6 +118,8 @@ def _font_path():
             path = ImageFont.truetype("DejaVuSans.ttf", 24).path
         except OSError as exc:
             raise StageSheetError("Укажите шрифт с кириллицей в поле font.") from exc
+    if not isinstance(path, (str, bytes, Path)):
+        raise StageSheetError("Укажите файл шрифта с кириллицей в поле font.")
     return Path(os.fsdecode(path)).resolve(strict=True)
 
 
@@ -318,10 +320,13 @@ def stage_sheet(job, stage, *, out=None, blender=None, plan_only=False) -> dict[
         questions = _questions(config, census)
         proof = None
         if actual == "0":
+            assert census is not None
             base = run / "split.png"
             title = ("Шаг 0: исходные объекты типового этажа — НЕ ПРИНЯТО"
                      if config.inventory_only else "Шаг 0: разбиение по слоям — НЕ ПРИНЯТО")
-            sp.make_sheet(census, base, title=title)
+            # The existing renderer's count is explicitly "without geometry". Never mix floor exclusions into it.
+            no_geometry = [row for row in census["dropped"] if row["reason"] == "no_geometry"]
+            sp.make_sheet(dict(census, dropped=no_geometry), base, title=title)
         elif actual == "3":
             base, proof = _plan(paths, hashes, run)
         else:
@@ -405,7 +410,7 @@ def _intent(text, limit):
     return None
 
 
-def _write_decision(job, path, record, data):
+def _write_decision(job, path, record, data, session):
     _, paths, _ = _inputs(job)
     protected = [*paths.values(), job / "stage-sheet.json", Path(data["receipt"]), Path(data["png"])]
     if path.parent.resolve().parent != job or path.parent.is_symlink() or path.is_symlink() or any(
@@ -424,11 +429,22 @@ def _write_decision(job, path, record, data):
     check_existing()
     path.parent.mkdir(exist_ok=True)
     temp = None
+    encoded = _json(record) + b"\n"
     try:
         with NamedTemporaryFile(dir=path.parent, delete=False) as stream:
             temp = Path(stream.name)
-            stream.write(_json(record) + b"\n")
-        validate_sheet(job, record["stage"], record["sheet_sha256"], receipt=data["receipt"])
+            stream.write(encoded)
+        validate_sheet(job, data["stage"], record["sheet_sha256"], receipt=data["receipt"])
+        if record["stage"] == "gate1":
+            # #2276's shared schema is closed. Store session provenance separately,
+            # keyed by the exact confirmation bytes, before publishing the record.
+            digest = sha256(encoded).hexdigest()
+            provenance = path.parent / f"session-{digest}.json"
+            if any(provenance.resolve() == p.resolve() for p in protected):
+                raise StageSheetError("Путь записи сессии совпадает со входом.")
+            with provenance.open("xb") as stream:
+                stream.write(_json(dict(confirmation_sha256=digest, sheet_sha256=data["sha256"],
+                                        stage=data["stage"], session=session)) + b"\n")
         check_existing()
         os.replace(temp, path)
     finally:
@@ -449,11 +465,13 @@ def stage_decision(job, stage, sheet, text, *, who, session, source, receipt=Non
         return {"clarifying_question": "Принимаете лист, отклоняете его или укажете номер пункта и правку?"}
     gate = data["stage"] == "3"
     record = dict(schema="agr-gate1-confirmation/1" if gate else "agr-stage-review-decision/1",
-                  parts_list_sha256=data["inputs"].get("parts"), sheet_sha256=sheet, stage=data["stage"],
-                  decision=intent, deferred_groups=[], text=text, who=who, session=session,
+                  parts_list_sha256=data["inputs"].get("parts"), sheet_sha256=sheet,
+                  stage="gate1" if gate else data["stage"], decision=intent, deferred_groups=[], text=text, who=who,
                   when=datetime.now(timezone.utc).isoformat(), source=source, status="local", project_ref=None)
+    if not gate:
+        record["session"] = session
     path = job / ("gate1/confirmation.json" if gate else f"stage-sheets/{'split' if data['stage'] == '0' else 'readback'}-decision.json")
-    _write_decision(job, path, record, data)
+    _write_decision(job, path, record, data, session)
     return record
 
 
@@ -467,7 +485,7 @@ def current_gate1(job, sheet, *, receipt=None) -> bool:
     try:
         record = _read(job / "gate1" / "confirmation.json")
         if (record["sheet_sha256"] != sheet or record["parts_list_sha256"] != data["inputs"]["parts"]
-                or record["stage"] != data["stage"]):
+                or record["stage"] != "gate1"):
             return False
     except (OSError, ValueError, TypeError, KeyError):
         return False

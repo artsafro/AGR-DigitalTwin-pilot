@@ -54,7 +54,9 @@ executor-supplied receipts in place of its own recorded review session.
 
 Forward verbatim text, e.g. `принимаю`, `правки: 2 — окна библиотекой`, `отклоняю`. If the result contains
 `clarifying_question`, ask that one question and do not infer a decision. Step 0 and readback decisions
-are kept separately from Gate 1. Step 3 writes `gate1/confirmation.json` as `status: local` with null
-`project_ref`; only the #2276 consumer can determine pilot authorization and delivery trust. It may be
-called via `current_gate1(job, sha, receipt=...)` after freshness validation; no reader means no pass.
+are kept separately from Gate 1. Step 3 writes `gate1/confirmation.json` as `stage: gate1`, `status: local`
+with null `project_ref`. `gate1/session-<confirmation SHA-256>.json` keeps the session and the displayed
+stage, without extending #2276's closed schema. Only the #2276 consumer can determine pilot authorization
+and delivery trust. It may be called via `current_gate1(job, sha, receipt=...)` after freshness validation;
+no reader means no pass.
 The #2276 reader/schema and the project-confirmation channel are outside this writer's ownership.

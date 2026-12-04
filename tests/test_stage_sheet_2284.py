@@ -195,6 +195,11 @@ def test_step3_writes_shared_local_record_and_refuses_each_changed_input(accepte
     target = accepted_job / "gate1/confirmation.json"
     assert record == json.loads(target.read_bytes())
     assert record["schema"] == "agr-gate1-confirmation/1"
+    assert record["stage"] == "gate1" and "session" not in record
+    [provenance] = list(target.parent.glob("session-*.json"))
+    bound = json.loads(provenance.read_bytes())
+    assert (bound["session"], bound["stage"], bound["confirmation_sha256"]) == (
+        "k3-test", "3", hashlib.sha256(target.read_bytes()).hexdigest())
     assert record["status"] == "local" and record["project_ref"] is None
     assert record["parts_list_sha256"] == sheet_data["inputs"]["parts"]
     before = target.read_bytes()
@@ -344,10 +349,13 @@ def test_new_split_invalidates_fallback_and_duplicate_input_refused(bundle):
     assert result.returncode == 2 and "Повтор входного файла" in result.stderr
 
 
-@pytest.mark.xfail(strict=False, reason="TODO #2276: both shared Gate 1 reader and #2280 must be merged")
+@pytest.mark.xfail(strict=False, raises=AssertionError,
+                   reason="TODO #2276: merge both readers and expose separate local-pilot admission")
 def test_real_proposal_and_gate1_consumers(accepted_job):
-    from dt_ai.intake.stage_sheet import current_gate1, stage_decision, stage_sheet
+    from dt_ai.intake.stage_sheet import _optional_module, current_gate1, stage_decision, stage_sheet
 
+    assert _optional_module("dt_ai.parts.proposal_check") is not None
+    assert _optional_module("dt_ai.parts.gate1") is not None
     data = stage_sheet(accepted_job, "3")
     stage_decision(accepted_job, "3", data["sha256"], "принимаю", who="artsafro", session="test", source="opencode")
     assert current_gate1(accepted_job, data["sha256"]) is True
