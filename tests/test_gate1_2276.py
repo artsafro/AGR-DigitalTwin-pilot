@@ -512,9 +512,10 @@ def test_checker_refusal_is_not_approval(gate_job, monkeypatch, result, sign_gat
                                         ("sheet_sha256", float("inf")), (None, ""),
                                         (None, "{\"schema\":\"agr-gate1-confirmation/1\""),
                                         (None, '{"status":"local","status":"project"}')])
-def test_bad_records(gate_job, field, value):
+def test_bad_records(gate_job, field, value, sign_gate1):
     gate1, job, _, path, record, _ = gate_job
     path.write_text(value if field is None else json.dumps(dict(record, **{field: value})), encoding="utf-8")
+    sign_gate1(job)  # Invalid content must fail even when its exact bytes are signed.
     assert not gate1.gate1_confirmed(job)
 
 
