@@ -49,6 +49,24 @@ sources + `docs/decisions.md` + the card/issue comments do not answer it: block 
 questions in one list, each with your recommended answer — do not guess and do not discover them one per run.
 Items listed under «Не трогать» are never changed «to make it work»; a conflict with them is a question.
 
+For the decision-list shadow pilot [D460], see [STOP and needs_input replay](#stop-and-needs_input-replay).
+
+## STOP and needs_input replay
+
+Keep the existing escalation and Gate-1 approval rules. In the shadow copy, collect only choices Artem must make
+(or a source only he can supply), after checking the card, domain rules and recorded answers. For each use one
+stable, scope-bound decision key (job/object, subject, revision) across STOP, `needs_input` and the status push.
+Record the choice, recommendation, why, first observation time and source ref for each report. Reuse an answer
+only when its evidence covers that exact scope and revision; never transfer approvals across changed scope,
+content, or a different mandatory gate. Do not combine different decisions just because their wording matches.
+
+Rank decisions blocking the next required step and unable to wait for the normal push as `urgent`; record why,
+and route them immediately through the existing channel. Batch other open decisions. The list puts urgent first,
+oldest urgent observation first within that tier; otherwise oldest first, with the key as the stable tie-break.
+The normal status push uses the same keyed list, not a second request for the same choice. Conflicting records
+for a key require reconciliation, not a guessed answer or a suppressed urgent STOP. This is shadow-only until
+measured and approved under [D432]; the replay contract is in [friction-log.md](friction-log.md#decision-replay).
+
 ## Checklist
 
 Common:
