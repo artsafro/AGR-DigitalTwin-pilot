@@ -87,7 +87,7 @@ contexts:
       - at: "tools/materials/npm_atlas_udim.py:785"
         match: "def main("
         issue: "#1141"
-        ru: "job-specific инструмент UV / атласа с собственной раскладкой (зарегистрированный обход atlas_core, #1141); подсказка agr unwrap-atlas в src/dt_ai/cli/agr.py:36, не исполняемый алиас"
+        ru: "job-specific инструмент UV / атласа с собственной раскладкой (зарегистрированный обход atlas_core, #1141); подсказка agr unwrap-atlas в src/dt_ai/cli/agr.py:37, не исполняемый алиас"
         status: live-bypass
         step: "#1380"
   - id: validation

@@ -23,6 +23,7 @@ GROUND_STEPS = ("site", "zero", "v015")
 # checker (#1379): the SINTEZ stage command; Blender side tools/blender/sintez_checker.py via blender_runner.
 # build-manifest (#1423): core adapters/max/agr_tools/build_manifest.py (delivery set consistency, FBX export owner).
 SCRIPTS = {"openings": "tools/source/openings.py", "validate": "tools/qa/validate_package.py", "export-meta": "tools/derive/export_meta.py",
+           "decor": "tools/methods/body/decor_command.py",  # DEC-06 section measurement and copy-only application
            "checker": "tools/qa/sintez_checker.py", "build-manifest": "tools/derive/build_manifest.py",
            "npm-ids": "tools/derive/npm_ids.py", "window-generate": "tools/windows/generate.py",
            "railing": "tools/blender/railing.py",
@@ -58,10 +59,12 @@ def _dispatch(args: list[str]) -> int:
             print(f"  {name:18} {script}")
         print("  ground site|zero   dt ground site SPEC NEW_OUT (any site, D293 order) | dt ground zero (#1406)")
         print("  brick-seams        tools.materials.brick_seams (shared stdlib core, JSON candidate)")
+        print("  finish-trial       local exterior-face tile trial on a new Blender copy (#2300)")
         print("  package triangulate --in ZIP --out NEW_ZIP (optional V003 copy-only step)")
         print("  vpm-to-npm         dt derive atlas + dt derive npm (stop on failure)")
         print("  maf-npm-to-vpm     --plan: inspect the MAF skeleton (no conversion)")
         print("  body               stage-1 body core tools/methods/body/body_lattice.py in Blender (#1736)")
+        print("  proposal-check     REQUEST.json PARTS.json [PLAN_DIR]: read-only OKS proposal check (#2280)")
         print("  scene prepare      step 0: split a Revit FBX into layers for Artem's Max correction [D390] (#1867)")
         print("  scene apply-decision  copy Step 0 with the hash-bound floor composition (#2286)")
         print("  body-plan          measure wall openings on a confirmed single-band copy (#2286)")
@@ -78,6 +81,9 @@ def _dispatch(args: list[str]) -> int:
         return 0
     if args[:1] == ["maf-npm-to-vpm"]:
         return _maf_plan(args[1:])
+    if args[:1] == ["proposal-check"]:
+        from dt_ai.parts.proposal_check import main as proposal_main
+        return proposal_main(args[1:])
     if args[:2] == ["package", "triangulate"]:
         from dt_ai.geometry import package_triangulate
         return package_triangulate.main(args[2:])
@@ -91,6 +97,10 @@ def _dispatch(args: list[str]) -> int:
     if args and args[0] == "brick-seams":
         script = Path(__file__).resolve().parents[3] / "tools/materials/brick_seams.py"
         return subprocess.run([sys.executable, str(script), *args[1:]], check=False).returncode
+    if args[:1] == ["finish-trial"]:
+        from dt_ai.intake.finish_trial import main
+
+        return main(args[1:])
     if args and args[0] in SCRIPTS:
         script = Path(__file__).resolve().parents[3] / SCRIPTS[args[0]]
         return subprocess.run([sys.executable, str(script), *args[1:]], check=False).returncode

@@ -47,6 +47,56 @@ RVT (nothing else opens it); Blender — FBX import, census, stage-1 lattice bod
 chains are Blender scripts run headless); 3ds Max — AGR Tools windowgen/checker steps and the Max 2026
 quad acceptance view. Confirm application, document, units and version before each DCC call.
 
+## Deferred drawing lookup (#2298)
+
+For a request such as “find the dimensioned lower window section”, resolve the exact job, opening ID,
+required detail and reference dimension first. From the project checkout run:
+
+```bash
+uv run python -m dt_ai.drawing.job_search JOB --subject OPENING_ID --detail "AR lower window junction" --dimension-mm 960
+```
+
+The passport and `sources.json` must identify the same job. Only `customer-source` and `working-copy`
+drawing rows and files below the registry's optional `drawing_roots` array are eligible. A root must be an
+explicit job-specific authorization (such as that job's inbox or its `ТЗ_Архитекторы`), not an asset store,
+user home, search location taken from chat, or a folder inferred from a `folder`/`asset_store` note.
+Relative registry paths are relative to the job directory. No linked paths are followed. If source access
+isn't authorized in this session, use `--inventory-only`; it does not access external source paths.
+
+1. **RVT:** apply the existing copy and identity checks above. Locate sheets and views with
+   `revit_list_sheets` / `revit_get_views` (or the native Project Browser on the hashed copy). Inspect the
+   matching detail/section and its actual dimension annotation in Revit; record sheet number, view name and
+   ID, drawing region, and what the annotation spans. The index of sheets/views alone is not a content read.
+   Use the hash of the document actually inspected; an upgraded copy must have its own registered identity.
+   Record the observed subset, leave unread views open, and close without saving or syncing. If neither the
+   copy nor a matching prior content readback is available, report the RVT as **not checked** with the reason.
+2. **PDF / CAD / images:** the search uses the same PDF text-layer reader as `dt index-pdf`, without making
+   exports. A numeric token only prioritizes a page; a blank text layer does not rule out an image drawing.
+   Inspect the actual page/crop, use the [existing DWG/DXF intake](../.agents/skills/analyze-architectural-source/SKILL.md#2d-drawings--dwg--dxf-branch-f14)
+   on a hash-bound copy, or visually inspect the registered image. Never confirm a filename, OCR token,
+   title hit or measurement from a different opening as a dimensioned detail.
+3. Feed only **trusted, actual content observations** through `--readback READBACK.json` (separate from the
+   source; it can be prepared from this session or replayed). Example shape with illustrative values:
+
+   ```json
+   {"schema":"drawing-readback/1", "job":"JOB", "subject":"OPENING_ID", "detail":"AR lower window junction", "files":[
+     {"path":"C:/job-copy/model.rvt", "sha256":"<64 lowercase hex>", "method":"revit-intake",
+      "regions":[{"locator":"AR-12 / Section 2 (view 90)", "region":"Lower left, sill detail",
+                  "observation":"Dimension line spans the lower opening between the two jambs",
+                  "dimension_mm":960}]}
+   ]}
+   ```
+
+   Other methods: `pdf-visual`, `cad-readback` and `image-visual`. Include `dimension_mm` only for the actual
+   requested span on that opening/type; omit it for an inspected negative region. Keep the original intake
+   evidence separately. The command verifies scope and current bytes, not the correctness of the observer's
+   interpretation. Do not submit unresolved competing source interpretations as a confirmed reading.
+4. Return `confirmed` links and locators, `reviewed` regions, `text_checked`, `unavailable` and
+   `not_checked_rvt` separately. `drawing_found` refers to a recorded drawing observation only, not
+   design approval. On `drawing_required`, request the exact missing AR detail, leave the sample and geometry
+   untouched, and continue an independent stage if already authorized. Exit 0 means the report was built,
+   not that the drawing was found. This is not a revision command, and it does not change D322.
+
 ## Inventory checklist (step 2, read-only)
 
 Record each line with its value **and** the call that produced it; a missing value is a question, not a default.
