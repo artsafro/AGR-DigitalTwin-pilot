@@ -1,4 +1,4 @@
-"""Wall-derived BodyPlan regressions (#2286)."""
+"""new-case: wall-derived BodyPlan regressions (#2286)."""
 import json
 import os
 import subprocess
@@ -19,9 +19,9 @@ def _box(x0, x1, y0, y1, z0, z1):
 
 def _fixture():
     lo, hi = 11.1, 14.25
-    # Wall blocks omit two actual voids in the south facade, independently of the reference meshes.
-    south = [_box(a, b, 0, .3, lo, hi) for a, b in ((0, 2), (3.5, 6), (8, 10))]
-    for a, b, sill, head in ((2, 3.5, 12, 13.4), (6, 8, 12.2, 13.6)):
+    # Three physical voids; the third has no reference and the orphan reference is in solid wall.
+    south = [_box(a, b, 0, .3, lo, hi) for a, b in ((0, 2), (3.5, 4.9), (5.9, 6), (8, 10))]
+    for a, b, sill, head in ((2, 3.5, 12, 13.4), (4.9, 5.9, 12, 13.4), (6, 8, 12.2, 13.6)):
         south.extend((_box(a, b, 0, .3, lo, sill), _box(a, b, 0, .3, head, hi)))
     walls = {
         "source_south": np.concatenate(south), "source_north": _box(0, 10, 7.7, 8, lo, hi),
@@ -42,6 +42,9 @@ def test_measured_openings_are_not_window_boxes():
     assert len(plan["windows"]) == 2
     assert report["matched"] == 2 and report["window_count"] == 3
     assert report["unmatched_windows"] == [{"window": "orphan", "reason": "no_measured_wall_opening"}]
+    unlinked, = report["unmatched_wall_openings"]
+    assert unlinked["reason"] == "no_reference" and unlinked["width_m"] == pytest.approx(1)
+    assert {tuple(np.round(p, 4)) for p in unlinked["jambs_world_xy_m"]} == {(4.9, 0), (5.9, 0)}
     rows = sorted(report["openings"], key=lambda row: row["window"])
     assert [row["window"] for row in rows] == ["W1", "W2"]
     assert all(row["wall_faces_from"] == ["source_south"] for row in rows)

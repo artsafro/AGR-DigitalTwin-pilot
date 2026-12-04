@@ -102,6 +102,7 @@ def test_public_body_chain(admission, tmp_path):
     agr("body-plan", copied, "--floor", "11.1..14.25", "--out", plan, "--blender", blender)
     measured = json.loads((plan / "measurements.json").read_bytes())
     assert measured["matched"] == 2 and len(measured["unmatched_windows"]) == 1
+    assert len(measured["unmatched_wall_openings"]) == 1
     agr("body", "--blender", blender, plan / "BodyPlan.json", body)
     agr("body-sheet", copied, plan, body, "--out", sheet, "--blender", blender)
     data = json.loads((sheet / "receipt.json").read_bytes())
@@ -110,8 +111,8 @@ def test_public_body_chain(admission, tmp_path):
     assert data["matched"] == 2 and data["window_count"] == 3 and data["camera"]["projection"] == "orthographic"
     assert not (tmp_path / "body-decision.json").exists()
     with Image.open(sheet / "sheet.png") as review:
-        assert (147, 149, 149) in review.crop((15, 446, 635, 791)).getdata()
-        assert (50, 111, 159) in review.crop((645, 446, 1265, 791)).getdata()
+        assert any(color == (147, 149, 149) for _, color in review.crop((15, 446, 635, 791)).getcolors())
+        assert any(color == (50, 111, 159) for _, color in review.crop((645, 446, 1265, 791)).getcolors())
     apply(admission, copied, ok=False)
     assert hashes == [sha(path) for path in protected]
     candidate = body / "body.blend"
