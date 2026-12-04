@@ -34,11 +34,12 @@ def test_external_body_without_job(tmp_path, monkeypatch, capsys):
     ("tools/export/export_mesh_blender.py", ["dump.json", "review.blend", "main.fbx"]),
     ("tools/export/export_modules_blender.py", ["modules.json", "modules.blend"]),
     ("tools/blender/npm_ids.py", ["apply", "source.fbx", "ids.blend", "--assignments", "assignments.json"]),
+    ("tools/materials/finish_trial_blender.py", ["source.blend", "request.json", "trial"]),
+    ("tools/methods/body/decor_blender.py", ["apply", "source.blend", "body.blend", "packet.json", "out"]),
 ])
 def test_direct_blender_writers_stop_before_host_import(tmp_path, script, paths):
-    result = subprocess.run([sys.executable, "-X", "utf8", str(ROOT / script), "--",
-                             *(str(tmp_path / p) for p in paths)], capture_output=True,
-                            encoding="utf-8", check=False)
+    result = subprocess.run([sys.executable, "-X", "utf8", str(ROOT / script), "--", *paths],
+                            cwd=tmp_path, capture_output=True, encoding="utf-8", check=False)
     assert result.returncode != 0 and STOP in result.stderr
     assert not list(tmp_path.iterdir())
 

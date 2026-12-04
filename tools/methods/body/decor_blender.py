@@ -6,6 +6,16 @@ import json
 from pathlib import Path
 import sys
 
+if __name__ == '__main__':
+    _step, *_paths = sys.argv[sys.argv.index('--') + 1:]
+    if _step == 'apply':
+        _source, _body, _packet, _out = map(Path, _paths)
+        sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'src'))
+        from dt_ai.parts.gate1_host import require_host_write
+
+        require_host_write(_source, _body, _packet, outputs=(_out, *(_out / name for name in (
+            'body.blend', 'overview.png', 'source.png', 'detail.png', 'readback.json'))))
+
 import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree

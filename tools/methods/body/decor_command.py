@@ -126,6 +126,9 @@ def apply_scene(source, report_path, body, decision_path, out, blender):
         raise ValueError('Report is not bound to this decor source')
     rows = approved_rows(decision, report, hashes[report_path], hashes[body])
     detail = min(rows, key=lambda r: max(s['projection_mm'] for s in r['sections']))['id']
+    from dt_ai.parts.gate1 import require_bound_write
+
+    require_bound_write(source, report_path, body, decision_path, outputs=(out,))
     out.mkdir()
     # Sibling placement gives Blender's relative asset remap the same parent
     # and directory depth as the published copy.

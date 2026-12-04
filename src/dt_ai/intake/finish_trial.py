@@ -86,6 +86,9 @@ def _run(args):
             raise ValueError('working ID acceptance required for this exact scene')
     _validate(packet)
     out = args.out.resolve()
+    from dt_ai.parts.gate1 import require_bound_write
+
+    require_bound_write(*inputs.values(), outputs=(out,))
     out.mkdir(exist_ok=False)
     worker = Path(__file__).resolve().parents[3] / 'tools/materials/finish_trial_blender.py'
     outputs = [out / name for name in ('trial.blend', 'before.png', 'after.png')]

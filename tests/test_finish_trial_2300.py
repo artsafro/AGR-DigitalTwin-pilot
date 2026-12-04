@@ -50,6 +50,16 @@ def test_ordinary_route_refuses_before_working_ids_acceptance(tmp_path):
     assert not (tmp_path / 'v002').exists()
 
 
+def test_experiment_is_not_a_gate1_waiver(tmp_path, monkeypatch):
+    scene = tmp_path / 'accepted.blend'
+    scene.write_bytes(b'not launched')
+    request(tmp_path, scene)
+    monkeypatch.delenv('AGR_JOB', raising=False)
+    result = command(tmp_path, '--experiment', '--blender', 'not-installed')
+    assert result.returncode == 2 and 'Gate 1' in result.stderr
+    assert not (tmp_path / 'v002').exists()
+
+
 @pytest.mark.parametrize('kind', ['pending', 'local_trial_only', 'stale_scene', 'missing_approval'])
 def test_ordinary_route_rejects_nonacceptance_receipts(tmp_path, kind):
     scene = tmp_path / 'accepted.blend'
@@ -70,7 +80,19 @@ def test_ordinary_route_rejects_nonacceptance_receipts(tmp_path, kind):
 
 
 @pytest.fixture
-def native_scene(tmp_path):
+def native_scene(tmp_path, admitted_writer_fixture, monkeypatch):
+    import shutil
+
+    checkout = admitted_writer_fixture
+    root = Path(__file__).resolve().parents[1]
+    shutil.copytree(root / 'src/dt_ai', checkout / 'src/dt_ai', ignore=shutil.ignore_patterns('__pycache__'))
+    rel = Path('tools/materials/finish_trial_blender.py')
+    (checkout / rel).parent.mkdir(parents=True)
+    shutil.copyfile(root / rel, checkout / rel)
+    for name in ('pyproject.toml', 'uv.lock'):
+        shutil.copyfile(root / name, checkout / name)
+    monkeypatch.setenv('PYTHONPATH', str(checkout / 'src'))
+    monkeypatch.setenv('UV_PROJECT_ENVIRONMENT', str(Path(sys.executable).parents[1]))
     if not Path(blender_executable()).is_file():
         pytest.skip('requires native Blender')
     scene = tmp_path / 'accepted.blend'
