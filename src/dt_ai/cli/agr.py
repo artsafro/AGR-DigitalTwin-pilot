@@ -63,6 +63,8 @@ def _dispatch(args: list[str]) -> int:
         print("  maf-npm-to-vpm     --plan: inspect the MAF skeleton (no conversion)")
         print("  body               stage-1 body core tools/methods/body/body_lattice.py in Blender (#1736)")
         print("  scene prepare      step 0: split a Revit FBX into layers for Artem's Max correction [D390] (#1867)")
+        print("  stage-sheet        current review picture and questions (OKS VPM)")
+        print("  stage-decision     record a reply bound to the current review picture")
         print("  ucx                UCX Main/Ground: ucx_build -> readback -> ucx10_core gap + V010 [D330]")
         for name, pointer in STUBS.items():
             print(f"  {name:18} unavailable: {pointer}")
@@ -106,6 +108,9 @@ def _dispatch(args: list[str]) -> int:
         from dt_ai.core.blender_runner import blender_command
         script = Path(__file__).resolve().parents[3] / "tools/methods/body/body_lattice_blender.py"
         return subprocess.run(blender_command(script, tail, executable=exe), check=False).returncode
+    if args[:1] in (["stage-sheet"], ["stage-decision"]):
+        from dt_ai.intake import stage_sheet
+        return stage_sheet.main(args[0], args[1:])
     if args and args[0] == "scene":
         # #1867 step 0 [D390]: propose the source split into layers; core dt_ai.intake.scene_prepare
         from dt_ai.intake import scene_prepare

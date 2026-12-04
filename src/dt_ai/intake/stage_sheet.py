@@ -1,0 +1,481 @@
+"""new-case: bind the current OKS review picture and a local reply to its inputs."""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sys
+from datetime import datetime, timezone
+from functools import cache
+from hashlib import sha256
+from importlib import import_module
+from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
+from tempfile import NamedTemporaryFile, TemporaryDirectory
+from uuid import uuid4
+
+from PIL import Image
+from PIL.PngImagePlugin import PngInfo
+from pydantic import BaseModel, ConfigDict, FiniteFloat, StringConstraints
+from typing import Annotated, Any
+
+from dt_ai.core.io import read_json
+from dt_ai.intake import scene_prepare as sp
+
+ROOT = Path(__file__).resolve().parents[3]
+STAGES = ("0", "3", "readback")
+SOURCES = ("board", "telegram", "dsh", "opencode", "chat")
+OPTIONS = ["Принимаю", "Правки: номер — что изменить", "Отклоняю"]
+JUDGE = {
+    "0": ["Правильно ли распределены видимые части здания?",
+          "Какие отмеченные детали нужно перенести или уточнить?",
+          "Всё ли нужное попало в показываемую часть исходника?"],
+    "3": ["Какие стены строим решёткой по измеренным проёмам?",
+          "Какие окна берём из библиотеки, а какие строим генератором?",
+          "Что не показано на плане и остаётся за пределами этого шага?"],
+    "readback": ["Совпадают ли силуэт и проёмы с согласованным предложением?",
+                 "Видны ли стыки и откосы на крупных видах?",
+                 "Что ещё надо исправить до следующего этапа?"],
+}
+RECEIPT = "stage-sheet.receipt.json"
+PNG = "stage-sheet.png"
+HASH = re.compile(r"[a-f0-9]{64}")
+RUSSIAN = re.compile(r"[А-Яа-яЁё]")
+Text = Annotated[str, StringConstraints(min_length=1, max_length=260)]
+
+
+class StageSheetError(ValueError):
+    """An input or a review receipt is not admissible."""
+
+
+class Question(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    names: list[Text]
+    question: Text
+    proposal: Text
+    reply_options: list[Text]
+
+    def check(self):
+        if not self.names or len(self.names) != len(set(self.names)) or any(not n.strip() for n in self.names):
+            raise StageSheetError("Пустая группа или повтор имени в вопросе.")
+        captions = [self.question, self.proposal, *self.reply_options]
+        if not self.reply_options or any(not RUSSIAN.search(line) or re.search(r"[a-zA-Z/\\\r\n]", line)
+                                         for line in captions):
+            raise StageSheetError("Вопрос, предложение и варианты ответа нужны на русском, без путей.")
+        return self
+
+
+class Config(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    source: Text
+    split: Text | None = None
+    scene: Text | None = None
+    recipe: Text | None = None
+    parts: Text | None = None
+    request: Text | None = None
+    dump: Text | None = None
+    rules: Text | None = None
+    font: Text | None = None
+    review_scene: Text | None = None
+    review_frame: Text | None = None
+    floor_z_m: list[FiniteFloat] | None = None
+    inventory_only: bool = False
+    questions: list[Question] = []
+
+
+def _json(doc):
+    return json.dumps(doc, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+
+
+def _read(path):
+    return read_json(path.read_bytes())
+
+
+def _job(job):
+    path = Path(job)
+    if not path.is_dir() and len(path.parts) == 1 and path.name not in {".", ".."}:
+        path = ROOT / "jobs" / path
+    path = path.resolve(strict=True)
+    if not path.is_dir():
+        raise StageSheetError("Нужна папка задания.")
+    return path
+
+
+def _regular(path):
+    if not path.is_file():
+        raise StageSheetError(f"Нет входного файла: {path}")
+    return path
+
+
+def _font_path():
+    # No silent fallback to a font without Cyrillic.
+    path = getattr(sp._font(24), "path", None)
+    if not path:
+        raise StageSheetError("Укажите шрифт с кириллицей в поле font.")
+    return Path(os.fsdecode(path)).resolve(strict=True)
+
+
+def _inputs(job):
+    cfg_path = _regular(job / "stage-sheet.json")
+    cfg_data = cfg_path.read_bytes()
+    config = Config.model_validate(read_json(cfg_data))
+    paths = {role: (job / value).absolute() for role in (
+        "source", "split", "scene", "recipe", "parts", "request", "dump", "rules", "font", "review_scene"
+    ) if (value := getattr(config, role)) is not None}
+    paths.setdefault("rules", sp.DEFAULT_RULES)
+    if "font" not in paths:
+        paths["font"] = _font_path()
+    if paths["source"].suffix.lower() != ".fbx":
+        raise StageSheetError("Для этого сценария источник должен быть в формате ФБХ.")
+    # Absence of the configured split is itself an input, and later arrival invalidates Step 0.
+    absent, present = [], {"config": cfg_path}
+    for role, path in paths.items():
+        if role == "split" and not path.exists() and not path.is_symlink():
+            absent.append(role)
+        else:
+            present[role] = _regular(path)
+    identities = set()
+    for path in present.values():
+        st = path.stat()
+        identity = (st.st_dev, st.st_ino)
+        if identity in identities:
+            raise StageSheetError(f"Повтор входного файла (в том числе через ссылку): {path}")
+        identities.add(identity)
+    hashes = {role: sp._sha(path) for role, path in present.items() if role != "config"}
+    hashes.update({role: None for role in absent})
+    hashes["config"] = sha256(cfg_data).hexdigest()
+    return config, paths, dict(sorted(hashes.items()))
+
+
+@cache
+def _modelling_plan():
+    # agr is an editable package; tools/ is a repository directory, not a site-package.
+    spec = spec_from_file_location("_agr_stage_modelling_plan", ROOT / "tools/methods/body/modelling_plan.py")
+    if spec is None or spec.loader is None:
+        raise StageSheetError("Генератор плана недоступен.")
+    module = module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def _stage(requested, paths, hashes):
+    if requested not in STAGES:
+        raise StageSheetError(f"Нет генератора листа для этапа {requested}.")
+    if requested != "3":
+        return requested
+    if hashes.get("split") is None:
+        return "0"
+    split = _modelling_plan().Split.model_validate(_read(paths["split"]))
+    if split.status == "proposed" and split.approval_ref is None:
+        return "0"
+    if split.status != "accepted" or not split.approval_ref:
+        raise StageSheetError("Несогласованный статус разбиения и его решения.")
+    return "3"
+
+
+def _census(config, paths, hashes, run, blender):
+    dump_path = paths.get("dump", run / "dump.json")
+    if "dump" not in paths:
+        sp._blender(sp.DUMP_SCRIPT, [paths["source"], dump_path], blender)
+    dump = _read(dump_path)
+    if (not isinstance(dump, dict) or dump.get("schema") != "revit-fbx-dump/1"
+            or dump.get("sha256") != hashes["source"] or not isinstance(dump.get("objects"), list)):
+        raise StageSheetError("Дамп неполон или устарел относительно исходника.")
+    rules = sp.load_rules(paths["rules"])
+    scope = config.floor_z_m
+    if scope is not None and (len(scope) != 2 or not scope[0] < scope[1]):
+        raise StageSheetError("Нужны две конечные отметки этажа по возрастанию.")
+    old, kept, dropped, seen = dump["objects"], [], [], set()
+    for obj in old:
+        if not isinstance(obj, dict):
+            raise StageSheetError("В дампе встречена неполная запись объекта.")
+        has_geometry = sp._check_record(obj)
+        name = obj["name"]
+        if name in seen:
+            raise StageSheetError(f"Повтор имени: {name}")
+        seen.add(name)
+        if not has_geometry:
+            dropped.append({"name": name, "reason": "no_geometry"})
+        elif scope is not None and not (scope[0] <= obj["z"][0] <= obj["z"][1] <= scope[1]):
+            dropped.append({"name": name, "reason": "outside_requested_floor"})
+        else:
+            kept.append(obj)
+    if not kept:
+        raise StageSheetError("В указанном объёме нет объектов с геометрией.")
+    if not config.inventory_only:
+        census = sp.classify(dict(dump, objects=kept), rules)
+    else:
+        if scope is None or not config.questions:
+            raise StageSheetError("Инвентарный лист требует явного диапазона этажа и групп вопросов.")
+        objects = []
+        for obj in kept:
+            x, y = zip(*obj["hull"], strict=True)
+            objects.append({"name": obj["name"], "layer": "UNCLASSIFIED",
+                            "bbox": [min(x), min(y), obj["z"][0], max(x), max(y), obj["z"][1]]})
+        layer = next(layer for layer in rules["layers"] if layer["id"] == "UNCLASSIFIED")
+        census = dict(source=dump["source"], source_sha256=hashes["source"], objects=objects,
+                      layers=[dict(layer, max_layer="ИСХОДНЫЕ ОБЪЕКТЫ", ru="Слои ещё не назначены", color=[166, 174, 184],
+                                   count=len(objects), families=[])], unclassified=[], flags=[])
+    return dict(census, dropped=dropped)
+
+
+def _questions(config, census):
+    questions = [q.check() for q in config.questions]
+    if census is None:
+        return questions
+    covered = {name for q in questions for name in q.names}
+    unresolved = [row["name"] for row in census["unclassified"] if row["name"] not in covered]
+    if unresolved:
+        questions.append(Question(names=unresolved, question="К каким группам отнести неопределённые детали?",
+                                  proposal="Не назначать им слой без решения",
+                                  reply_options=["Оставить на проверку", "Указать слой в правках"]))
+        covered.update(unresolved)
+    for flag in census["flags"]:
+        names = [row["name"] for row in census["objects"] if row.get("flag") == flag["key"] and row["name"] not in covered]
+        if names:
+            layer_labels = sorted({layer["ru"].split(" (")[0] for layer in census["layers"] if layer["id"] in flag["layers"]})
+            questions.append(Question(names=names, question="Подходит ли распределение отмеченных деталей?",
+                                      proposal="Оставить предложенные группы: " + ", ".join(layer_labels),
+                                      reply_options=["Оставить как показано", "Указать перенос в правках"]))
+    return questions
+
+
+def _optional_module(name):
+    try:
+        return import_module(name)
+    except ModuleNotFoundError as exc:
+        if exc.name != name:
+            raise
+        return None
+
+
+def _check_proposal(paths, hashes, plan_dir):
+    # #2280 owns goal/operations and canonical Step 3 picture validation.
+    owner = _optional_module("dt_ai.parts.proposal_check")
+    if owner is None:
+        raise StageSheetError("Проверка предложения #2280 недоступна; лист плана не публикуется.")
+    request = _read(paths["request"])
+    if not isinstance(request, dict) or "step3_plan_sha256" in request:
+        raise StageSheetError("Запрос должен быть объектом без заранее заданного хеша плана.")
+    bound_request = plan_dir.parent / "bound-request.json"
+    bound_request.write_bytes(_json(dict(request, step3_plan_sha256=sp._sha(plan_dir / "modelling_plan.json"))))
+    result = owner.check_proposal(bound_request, paths["parts"], plan_dir)
+    proof = result.get("plan")
+    if (result.get("status") != "pass" or result.get("parts_sha256") != hashes["parts"]
+            or not isinstance(proof, dict) or proof.get("picture") != "modelling_plan.png"
+            or proof.get("manifest_sha256") != sp._sha(plan_dir / "modelling_plan.json")
+            or proof.get("picture_sha256") != sp._sha(plan_dir / "modelling_plan.png")):
+        raise StageSheetError("Предложение отклонено проверкой: " + json.dumps(result.get("reasons"), ensure_ascii=False))
+    return proof
+
+
+def _plan(paths, hashes, run):
+    _require(paths, "recipe", "parts", "request")
+    target = run / "plan"
+    _modelling_plan().generate(paths["split"], paths.get("scene", paths["source"]), paths["recipe"], target,
+                               font=paths["font"])
+    receipt = _check_proposal(paths, hashes, target)
+    return target / "modelling_plan.png", receipt
+
+
+def _require(paths, *roles):
+    for role in roles:
+        if role not in paths:
+            raise StageSheetError(f"В настройках листа не задан вход: {role}")
+
+
+def _new_output(out, job, paths):
+    private = job / "stage-sheets" / "split-decision.json"
+    gate = job / "gate1" / "confirmation.json"
+    protected = [job / "stage-sheet.json", private, gate, *paths.values()]
+    if (out.exists() or out.is_symlink() or any(
+            out.resolve() == p.resolve() or p.resolve().is_relative_to(out.resolve()) for p in protected)):
+        raise StageSheetError(f"Нужна новая папка, не совпадающая со входами: {out}")
+
+
+def stage_sheet(job, stage, *, out=None, blender=None, plan_only=False) -> dict[str, Any]:
+    """Generate a new review receipt. Revalidate it before displaying any question or PNG."""
+    from dt_ai.intake import stage_sheet_picture as picture
+
+    job = _job(job)
+    stage = str(stage)
+    config, paths, hashes = _inputs(job)
+    actual = _stage(stage, paths, hashes)
+    output = Path(out).absolute() if out is not None else job / "stage-sheets" / uuid4().hex
+    _new_output(output, job, paths)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=".stage-sheet-", dir=output.parent) as scratch:
+        run = Path(scratch)
+        census = _census(config, paths, hashes, run, blender) if actual == "0" or config.questions else None
+        questions = _questions(config, census)
+        proof = None
+        if actual == "0":
+            base = run / "split.png"
+            title = ("Шаг 0: исходные объекты типового этажа — НЕ ПРИНЯТО"
+                     if config.inventory_only else "Шаг 0: разбиение по слоям — НЕ ПРИНЯТО")
+            sp.make_sheet(census, base, title=title)
+        elif actual == "3":
+            base, proof = _plan(paths, hashes, run)
+        else:
+            base = picture.readback(paths, config.review_frame, run, blender)
+        image, panels, caption = picture.compose(base, actual, JUDGE[actual], OPTIONS, questions, census,
+                                                  paths, run, blender=blender, plan_only=plan_only,
+                                                  inventory_only=config.inventory_only)
+        payload = dict(schema="agr-stage-sheet/1", run=uuid4().hex, job=str(job), stage=actual,
+                       requested_stage=stage, inputs=hashes, inputs_sha256=sha256(_json(hashes)).hexdigest(),
+                       status="proposed", judge=JUDGE[actual], reply_options=OPTIONS, questions=panels,
+                       scope_z_m=config.floor_z_m, objects=len(census["objects"]) if census else None,
+                       dropped=census["dropped"] if census else [], proposal_check=proof)
+        prepared = run / PNG
+        metadata = PngInfo()
+        metadata.add_itxt("review_caption", caption)
+        metadata.add_text("review_binding", sha256(_json(payload)).hexdigest())
+        image.save(prepared, pnginfo=metadata)
+        receipt = dict(payload, sha256=sp._sha(prepared))
+        if _inputs(job)[2] != hashes:
+            raise StageSheetError("Лист устарел: входные данные изменились во время подготовки.")
+        _new_output(output, job, paths)
+        output.mkdir()  # no-clobber, including a racing writer
+        for source, name in [(prepared, PNG), *((run / "plan" / key, key) for key in (
+                "modelling_plan.png", "modelling_plan.json") if proof is not None)]:
+            with (output / name).open("xb") as stream:
+                stream.write(source.read_bytes())
+        with (output / RECEIPT).open("xb") as stream:
+            stream.write(_json(receipt))
+    return dict(receipt, png=str(output / PNG), receipt=str(output / RECEIPT))
+
+
+def validate_sheet(job, stage, sheet, *, receipt=None) -> dict[str, Any]:
+    """Check exact picture bytes, its bound receipt, and current inputs; return paths for the adapter."""
+    job = _job(job)
+    if not isinstance(sheet, str) or not HASH.fullmatch(sheet):
+        raise StageSheetError("Нужен точный хеш показанного листа.")
+    if receipt is None:
+        matches = []
+        for path in (job / "stage-sheets").glob(f"*/{RECEIPT}"):
+            try:
+                data = _read(path)
+                if isinstance(data, dict) and data.get("sha256") == sheet:
+                    matches.append(path)
+            except (OSError, ValueError):
+                continue  # A truncated unrelated receipt cannot authorize a reply.
+        if len(matches) != 1:
+            raise StageSheetError("Лист не найден или устарел; покажите новый лист.")
+        receipt = matches[0]
+    receipt = Path(receipt).absolute()
+    image_path = receipt.parent / PNG
+    try:
+        payload = _read(receipt)
+        if not isinstance(payload, dict) or payload.pop("sha256", None) != sheet or sp._sha(image_path) != sheet:
+            raise ValueError("picture digest")
+        with Image.open(image_path) as image:
+            if image.info.get("review_binding") != sha256(_json(payload)).hexdigest():
+                raise ValueError("receipt binding")
+        if (payload["schema"] != "agr-stage-sheet/1" or payload["job"] != str(job)
+                or payload["stage"] != str(stage) or payload["status"] != "proposed"
+                or _inputs(job)[2] != payload["inputs"]):
+            raise ValueError("input digest or stage")
+        if payload["stage"] == "3":
+            proof = payload["proposal_check"]
+            if (sp._sha(receipt.parent / "modelling_plan.png") != proof["picture_sha256"] or
+                    sp._sha(receipt.parent / "modelling_plan.json") != proof["manifest_sha256"]):
+                raise ValueError("canonical modelling plan changed")
+    except (KeyError, OSError, TypeError, ValueError) as exc:
+        raise StageSheetError("Лист устарел или не соответствует этапу; покажите новый лист.") from exc
+    return dict(payload, sha256=sheet, png=str(image_path), receipt=str(receipt))
+
+
+def _intent(text, limit):
+    phrase = text.strip().casefold()
+    if re.fullmatch(r"(?:принимаю|принято|согласен|согласна)[.!]?", phrase):
+        return "accept"
+    if re.fullmatch(r"(?:отклоняю|не принимаю|не согласен|не согласна)[.!]?", phrase):
+        return "reject"
+    edit = re.fullmatch(r"правки\s*:\s*([1-9][0-9]{0,5})\s*[—–-]\s*(\S[^\r\n]*)", phrase)
+    if edit and int(edit[1]) <= limit:
+        return "edits"
+    return None
+
+
+def _write_decision(job, path, record, data):
+    _, paths, _ = _inputs(job)
+    protected = [*paths.values(), job / "stage-sheet.json", Path(data["receipt"]), Path(data["png"])]
+    if path.parent.resolve().parent != job or path.parent.is_symlink() or path.is_symlink() or any(
+            path.resolve() == p.resolve() or (path.exists() and p.exists() and path.samefile(p)) for p in protected):
+        raise StageSheetError("Путь записи решения совпадает со входом или указывает за пределы задания.")
+    path.parent.mkdir(exist_ok=True)
+    temp = None
+    try:
+        with NamedTemporaryFile(dir=path.parent, delete=False) as stream:
+            temp = Path(stream.name)
+            stream.write(_json(record) + b"\n")
+        validate_sheet(job, record["stage"], record["sheet_sha256"], receipt=data["receipt"])
+        os.replace(temp, path)
+    finally:
+        if temp is not None:
+            temp.unlink(missing_ok=True)
+
+
+def stage_decision(job, stage, sheet, text, *, who, session, source, receipt=None) -> dict[str, Any]:
+    """Record only local provenance; project authority belongs to the Gate 1 consumer."""
+    job = _job(job)
+    data = validate_sheet(job, stage, sheet, receipt=receipt)
+    if source not in SOURCES or any(not isinstance(v, str) or not v.strip() for v in (who, session)):
+        raise StageSheetError("Нужны автор, идентификатор сессии и источник ответа.")
+    if not isinstance(text, str):
+        raise StageSheetError("Нужна фраза пользователя.")
+    intent = _intent(text, len(data["judge"]) + len(data["questions"]))
+    if intent is None:
+        return {"clarifying_question": "Принимаете лист, отклоняете его или укажете номер пункта и правку?"}
+    gate = data["stage"] == "3"
+    record = dict(schema="agr-gate1-confirmation/1" if gate else "agr-stage-review-decision/1",
+                  parts_list_sha256=data["inputs"].get("parts"), sheet_sha256=sheet, stage=data["stage"],
+                  decision=intent, deferred_groups=[], text=text, who=who, session=session,
+                  when=datetime.now(timezone.utc).isoformat(), source=source, status="local", project_ref=None)
+    path = job / ("gate1/confirmation.json" if gate else f"stage-sheets/{'split' if data['stage'] == '0' else 'readback'}-decision.json")
+    _write_decision(job, path, record, data)
+    return record
+
+
+def current_gate1(job, sheet, *, receipt=None) -> bool:
+    """Optional #2276 reader for adapters; there is no positive fallback to the local JSON."""
+    job = _job(job)
+    data = validate_sheet(job, "3", sheet, receipt=receipt)
+    reader = _optional_module("dt_ai.parts.gate1")
+    if reader is None:
+        return False
+    try:
+        record = _read(job / "gate1" / "confirmation.json")
+        if (record["sheet_sha256"] != sheet or record["parts_list_sha256"] != data["inputs"]["parts"]
+                or record["stage"] != data["stage"]):
+            return False
+    except (OSError, ValueError, TypeError, KeyError):
+        return False
+    return reader.gate1_confirmed(job) is True
+
+
+def main(command, argv):
+    parser = argparse.ArgumentParser(prog=f"agr {command}")
+    parser.add_argument("job", help="job ID or job directory")
+    parser.add_argument("stage", choices=STAGES)
+    if command == "stage-sheet":
+        parser.add_argument("--out", type=Path)
+        parser.add_argument("--blender")
+        parser.add_argument("--plan-only", action="store_true", help="explicitly use plan-view question panels")
+    else:
+        parser.add_argument("--sheet", required=True)
+        parser.add_argument("--text", required=True)
+        parser.add_argument("--who", required=True)
+        parser.add_argument("--session", required=True)
+        parser.add_argument("--source", choices=SOURCES, required=True)
+        parser.add_argument("--receipt", type=Path)
+    try:
+        result = (stage_sheet if command == "stage-sheet" else stage_decision)(**vars(parser.parse_args(argv)))
+    except (OSError, ValueError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
+    # ASCII transport is safe even when an adapter captured stdout under a non-UTF-8 locale.
+    print(json.dumps(result, allow_nan=False))
+    return 0

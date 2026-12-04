@@ -436,6 +436,7 @@ frozen fixtures (`tests/fixtures/` and `evals/*/fixtures/`) carry no id, for Mar
 | D457 | 2026-12-04 | For OKS NPM, repeat step 3c closure on each exact delivery ZIP OKS FBX before visual review. Lead the review with artifact-bound machine facts before prose; failure or unmeasured coverage is not a pass. Keep step 3c and all existing acceptance gates. | `routes/npm-oks.md`, `tools/qa/oks_trail_gates.py` | Artem 2026-12-04 «по видео надо внедрить все что необходимо», scope recorded in [#2259][oks-delivery-facts-source] |
 | D459 | 2026-12-04 | For a newly modelled MAF, author the form in Forma by default, then finish it in headless Blender. Keep Blender as the first modelling step for complex forms that Forma cannot express at the required fidelity; record why. Triangles from Forma are accepted. | `routes/maf.md`, `docs/domain/areas/groundel-maf.md` | Artem 2026-12-04 «Поддерживаю» after «у формы тут лучше сетка, более оптимальная» on the #2253 close-up sheet (PR #2255, #2257) |
 | D460 | 2026-12-04 | OKS NPM pilot: compare the saved first detail to its source frame, datum and finishes before first-piece approval and repetition; reconcile shared decisions before task fan-out; after interruption resume only from a verified file and receipt tied to the current inputs. Existing human and delivery gates remain. | `docs/procedure/production-preflight.md` | Artem 2026-12-04 «по видео надо внедрить все что необходимо» ([A2/A6/A9][aie-first-detail-source]) |
+| D468 | 2026-12-04 | OKS VPM review uses a current hash-bound stage sheet with Russian judgement criteria and exact object groups for every pictured question. If the accepted split is absent, show a Step 0 proposal, not a bare stop. Record the user's verbatim reply against the shown hash without promoting a local decision to delivery approval. | `docs/scenarios/oks-vpm.md`, `docs/agents/stage-sheet-adapter.md` | Artem 2026-12-04, [K3 OpenCode issue #2284][stage-sheet-source] |
 
 [oks-delivery-facts-source]: https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2259#issuecomment-7397655941
 [ucx-d134-r09-source]: https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2204
@@ -450,3 +451,4 @@ frozen fixtures (`tests/fixtures/` and `evals/*/fixtures/`) carry no id, for Mar
 
 [sokolniki-v002-source]: https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2098
 [aie-first-detail-source]: https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2270
+[stage-sheet-source]: https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2284
