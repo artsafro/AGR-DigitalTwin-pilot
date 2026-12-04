@@ -51,6 +51,9 @@ external PNG UDIM sets. Ground, MAF and Flora of the same site are the `ground-v
 For the OKS trail, prepare the [Step 3 modelling-plan sheet](../procedure/oks-modelling-plan.md)
 from the human-accepted Step 0 split and obtain picture acceptance before modelling.
 
+For “find the deferred window drawing”, use the [job-scoped drawing lookup](../../routes/revit-intake.md#deferred-drawing-lookup-2298)
+before revising the sample. A file list or title match is not a checked detail.
+
 The stage-1 body has no alternative route: the lattice [D373]; [D250] and VARIANTS R14 for the body are history
 [D392]. For windows / roof, **after Gate 1**, when **Max is held**, a Max step may run in an agent-owned Blender
 as `path: deviation` [D255]. Append the [deviation log](../procedure/TASK_TO_MODEL.md#free-path-and-deviation-log)
@@ -95,6 +98,10 @@ for the UV, texel and UCX stages; `dt qa xview` [D152]; SINTEZ AGR Checker befor
 
 ## Known gaps (do not assume a tool exists)
 
+For a local exterior-finish comparison after **working ID acceptance**, OpenCode and DSH can call
+[`agr finish-trial`](../agents/finish-trial-adapter.md). Do not schedule it before that acceptance;
+a separately requested experiment leaves the ordinary route and all approvals untouched.
+
 Before showing a BODY part (`standard`), run
 `uv run python tools/qa/body_layout.py MASTER.blend --profile VPM-OKS --part BODY_OBJECT --out NEW.json`.
 This invokes `twinqa.look.part_layout_report`: per-part wall diagonals, sliver strips,
@@ -103,3 +110,33 @@ Thresholds are named orchestrator defaults, user may change; [definitions/eviden
 Decor embed [D199] and T-junction continuity [D200] also exist in `src/twinqa/look.py`.
 No shared NPM↔VPM derive command (T-DER-2); `_Light.fbx` content has no validator stage;
 the GeoJSON generator `export.geojson_write` is not delivery-ready until the customer examples are studied [D220].
+
+## Detached strips — DEC-06 measurement and partial application (#2299)
+
+Use a hash-pinned **decided source `.blend` copy** (the split upstream of `agr body`), its
+BodyPlan, and the already accepted `body.blend`. Do not regenerate or edit the body.
+
+```bash
+uv run agr decor measure SPLIT.blend --scope SCOPE.json --plan BodyPlan.json --out NEW_MEASURE_DIR
+uv run agr decor apply SPLIT.blend --report NEW_MEASURE_DIR/sections.json --body ACCEPTED.blend --decision APPLICATION.json --out NEW_COPY_DIR
+```
+
+- `SCOPE.json`: `source_sha256`, `plan_sha256`, `strips`, `cladding`, `context`. The last three
+  are explicit scene object IDs from the decided floor inventory. `cladding` is the subset
+  of `context` eligible as the facade reference; other context objects are tested as blockers.
+  The BodyPlan supplies one counterclockwise outer ring in the same world frame (metres).
+- `sections.json`: mid-band samples from nearby cladding level breaks. The closest ring edge
+  seeds the outside direction; the outermost coherent plane must span the sampled strip width
+  and shoulders. Each section records the support ID, contributing source IDs, normal and plane.
+  Projection is measured to the outside edge; air gap to the rear edge, both in millimetres.
+  A competing edge, side return, change of plane, or intervening context withholds a supported
+  measurement or disposition. Candidate distances are diagnostic only. This is sampled evidence,
+  not a continuous clearance or fastening certificate. Even exactly 50 mm never triggers baking.
+- `APPLICATION.json` consumes, but does not store or infer, an approval: `reference` (existing
+  approval evidence), `report_sha256`, `body_sha256`, `approved_ids`, `deferred_ids`. The caller
+  authenticates the approval; the command verifies hashes and the exact partition, and transfers
+  only explicitly approved strips with detached measurements.
+- The new copy is reopened before publication to check unchanged body objects, strip coordinates
+  and positive normal gaps at the approved sections. Show `overview.png` and same-camera
+  `comparison.png`; `receipt.json` stops at `awaiting_visual_review`. This is not full-facade
+  acceptance, permission to repeat this floor, or delivery.

@@ -7,6 +7,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import os
 import random
 import subprocess
 import sys
@@ -68,7 +69,9 @@ def case(tmp_path):
 
 def _cli(*args):
     return subprocess.run([sys.executable, str(TOOL), *map(str, args)], capture_output=True, text=True,
-                          encoding="utf-8", timeout=120)
+                          encoding="utf-8", timeout=120,
+                          # child prints non-ASCII: a cp1251 runner (merge-batch env, no PYTHONUTF8) broke the reader
+                          env={**os.environ, "PYTHONIOENCODING": "utf-8"})
 
 
 def test_positive_fresh_process_reports_hashes_units_and_inputs(case):
