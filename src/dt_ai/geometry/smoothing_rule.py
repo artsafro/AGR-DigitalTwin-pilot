@@ -355,6 +355,23 @@ def smoothing_groups(faces, hard_edges, manifold):
     return [1 << colour[uf.find(i)] for i in range(len(faces))], sorted(unrep)
 
 
+def close_hard_edges(faces, hard_edges, manifold):
+    """Smoothing groups can only express hard edges that separate two smooth regions. Smooth every hard edge
+    lying inside one region (repeat: merging regions can open more) and return (closed hard set, opened list)."""
+    hard = {e for e in hard_edges if e in manifold}
+    opened = []
+    while True:
+        uf = _UF(len(faces))
+        for e, (f0, f1) in manifold.items():
+            if e not in hard:
+                uf.union(f0, f1)
+        inner = [e for e in hard if uf.find(manifold[e][0]) == uf.find(manifold[e][1])]
+        if not inner:
+            return hard, sorted(opened)
+        hard.difference_update(inner)
+        opened.extend(inner)
+
+
 def hard_edges_from_groups(groups, manifold):
     """Edges whose two faces share no smoothing bit (a face with group 0 is flat: all its edges hard)."""
     if any(not isinstance(g, int) or g < 0 for g in groups):

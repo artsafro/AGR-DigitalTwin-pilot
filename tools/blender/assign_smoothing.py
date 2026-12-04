@@ -78,11 +78,13 @@ def classify_mesh(me, mode, params, angle):
     ef = blender_edge_faces(me)
     raw2 = {e for e, fs in ef.items() if len(fs) == 2}
     hard_raw = {e for e in raw2 if sr.edge_key(remap[e[0]], remap[e[1]]) in hard_w}
+    raw_manifold = {e: tuple(ef[e]) for e in raw2}
+    hard_raw, opened = sr.close_hard_edges([tuple(p.vertices) for p in me.polygons], hard_raw, raw_manifold)
     joined = {sr.edge_key(remap[e[0]], remap[e[1]]) for e in raw2}
     manifold_w, _, _ = sr.topology(wv, wf)
     seams = set(manifold_w) - joined  # welded-manifold edges the raw mesh keeps split (always hard)
     return {"hard_w": hard_w, "hard_raw": hard_raw, "raw2": raw2, "seams": seams, "info": info,
-            "remap": remap}
+            "remap": remap, "opened": opened}
 
 
 def clear_custom_normals(obj):
@@ -106,7 +108,7 @@ def apply_smoothing(obj, mode="rule", params=None, angle=30.0):
     me.update()
     shown = effective_hard(me)
     row = {"name": obj.name, "mesh": me.name, "faces": len(me.polygons), "edges": len(res["raw2"]),
-           "hard": len(res["hard_raw"]), "seams_split": len(res["seams"]),
+           "hard": len(res["hard_raw"]), "open_hard_smoothed": len(res["opened"]), "seams_split": len(res["seams"]),
            "shading_mismatch": len(shown ^ res["hard_raw"]), "chains": res["info"].get("chains", []),
            "dropped": len(res["info"]["dropped"])}
     return row, res

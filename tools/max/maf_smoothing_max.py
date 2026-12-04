@@ -21,6 +21,7 @@ OUT = Path(os.environ["AGR_SMOOTH_OUT"])
 OUT.mkdir(parents=True, exist_ok=False)
 LAYER = os.environ.get("AGR_SMOOTH_LAYER", "MAF")
 IMPORT = os.environ.get("AGR_SMOOTH_IMPORT", "")
+PICKED = []
 
 DUMP_MS = r"""
 fn agrSmoothDump obj path = (
@@ -41,17 +42,28 @@ rt.execute(DUMP_MS)
 
 
 def layer_nodes(name):
-    lay = rt.LayerManager.getLayerFromName(name)
-    if lay is None:
-        raise RuntimeError("layer not found: " + name)
-    todo, nodes = [lay], []
+    layers = [rt.LayerManager.getLayer(i) for i in range(rt.LayerManager.count)]
+    names = [str(x.name) for x in layers]
+    (OUT / "layers.json").write_text(json.dumps(names, ensure_ascii=False, indent=0), encoding="utf-8")
+    picked = [x for x in layers if str(x.name).lower() == name.lower()]
+    if not picked:  # e.g. "MAF" inside a longer layer name; every pick is listed in summary.json
+        picked = [x for x in layers if name.lower() in str(x.name).lower()]
+    if not picked:
+        raise RuntimeError("layer not found: %s (layers: %s)" % (name, names))
+    PICKED.extend(str(x.name) for x in picked)
+    todo, nodes = list(picked), []
     while todo:
         cur = todo.pop()
         refs = rt.execute("fn agrLayerNodes l = (local a = #(); l.nodes &a; a)")(cur)
         nodes.extend(list(refs))
         for k in range(1, cur.getNumChildren() + 1):
             todo.append(cur.getChild(k))
-    return nodes
+    seen, unique = set(), []
+    for n in nodes:
+        if n.inode.handle not in seen:
+            seen.add(n.inode.handle)
+            unique.append(n)
+    return unique
 
 
 def dump(nodes, errors):
@@ -108,7 +120,7 @@ if mode == "export":
     rt.exportFile(str(OUT / "maf_layer.fbx"), rt.Name("noPrompt"), selectedOnly=True, using=rt.FBXEXP)
 top = sorted(used.items(), key=lambda kv: -kv[1])[:20]
 (OUT / "summary.json").write_text(json.dumps({
-    "mode": mode, "layer": LAYER, "import": IMPORT, "max_file": str(rt.maxFilePath) + str(rt.maxFileName),
+    "mode": mode, "layer": LAYER, "layers_picked": PICKED, "import": IMPORT, "max_file": str(rt.maxFilePath) + str(rt.maxFileName),
     "nodes": len(nodes), "faces": n_faces, "groups_top": top, "distinct_groups": len(used),
     "errors": errors}, indent=1), encoding="utf-8")
 print("AGR_SMOOTH_DONE", mode, len(nodes), n_faces)

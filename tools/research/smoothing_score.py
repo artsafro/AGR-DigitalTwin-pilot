@@ -159,7 +159,7 @@ def score(rows, methods, params, split="dev", exclude=frozenset()):
             "table": table, "per_object": per_obj}
 
 
-def sheet(rows, names, params, out_dir, title):
+def sheet(rows, names, params, out_dir, title, truth_label="эталон (группы Max)"):
     """Render truth | angle30 | rule for the named objects (one Blender process) and compose a PNG sheet with
     Russian captions; returns per-object pixel differences vs the truth render."""
     from PIL import Image, ImageChops, ImageDraw, ImageFont
@@ -172,7 +172,7 @@ def sheet(rows, names, params, out_dir, title):
     missing = [n for n in names if n not in by_name]
     if missing:
         raise ValueError(f"objects not in the dump: {missing}")
-    labels = {"truth": "эталон (группы Max)", "angle30": "автосглаживание 30°", "rule": "инструмент (правило)"}
+    labels = {"truth": truth_label, "angle30": "автосглаживание 30°", "rule": "инструмент (правило)"}
     spec = []
     for n in names:
         m = prepare(by_name[n], params.weld)
@@ -275,6 +275,7 @@ def main(argv=None):
     ap.add_argument("--out")
     ap.add_argument("--names", help="sheet: comma-separated object names")
     ap.add_argument("--title", default="Сглаживание МАФ: эталон | автосглаживание 30° | инструмент")
+    ap.add_argument("--truth-label", default="эталон (группы Max)")
     ap.add_argument("--split", default="dev", choices=("dev", "holdout", "all"))
     ap.add_argument("--methods", default="angle30,angle45,angle60,maxauto45,rule")
     ap.add_argument("--param", action="append")
@@ -293,7 +294,7 @@ def main(argv=None):
     if a.cmd == "sheet":
         if not a.out or not a.names:
             raise SystemExit("sheet needs --out DIR and --names")
-        diffs = sheet(rows, a.names.split(","), parse_params(a.param), a.out, a.title)
+        diffs = sheet(rows, a.names.split(","), parse_params(a.param), a.out, a.title, a.truth_label)
         (Path(a.out) / "pixel_diff.json").write_text(json.dumps(diffs, indent=1, ensure_ascii=False), encoding="utf-8")
         for d in diffs:
             print(d)
