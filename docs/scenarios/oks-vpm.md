@@ -84,6 +84,10 @@ for the UV, texel and UCX stages; `dt qa xview` [D152]; SINTEZ AGR Checker befor
 
 ## Known gaps (do not assume a tool exists)
 
+For a local exterior-finish comparison after **working ID acceptance**, OpenCode and DSH can call
+[`agr finish-trial`](../agents/finish-trial-adapter.md). Do not schedule it before that acceptance;
+a separately requested experiment leaves the ordinary route and all approvals untouched.
+
 Before showing a BODY part (`standard`), run
 `uv run python tools/qa/body_layout.py MASTER.blend --profile VPM-OKS --part BODY_OBJECT --out NEW.json`.
 This invokes `twinqa.look.part_layout_report`: per-part wall diagonals, sliver strips,
