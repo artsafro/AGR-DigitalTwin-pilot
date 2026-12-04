@@ -134,6 +134,19 @@ def test_open_section_names_unsupported_spans_without_inventing_fill_depth():
     assert report["matched"] == 2 and len(report["unmatched_wall_openings"]) == 1
 
 
+def test_closed_interior_loop_does_not_stand_in_for_an_open_source_facade():
+    # A bounded interior room contains the rebuilt footprint's representative
+    # point, but the outer-wall linework is not enclosed by that room.
+    check = import_module("tools.methods.body.body_plan_measure")._check_restored_section
+    ring = Polygon([(0, 0), (8, 0), (8, 8), (0, 8)])
+    room = [(2, 2), (6, 2), (6, 6), (2, 6), (2, 2)]
+    section = list(zip(room, room[1:])) + [((0, 0), (8, 0)), ((8, 0), (8, 7)), ((0, 8), (0, 0))]
+    result = check(ring, 12.7, section, Polygon())
+    assert result["source_outline_closed"] is False
+    assert result["contour_fills"] == []
+    assert result["unsupported_contour_spans"]
+
+
 @pytest.mark.parametrize("levels,closures", [([], []), ([13.8, 14.2], []), ([13.8, float("nan")], []),
                                                 ([13.8, 14], [[[100, 100], [101, 100], [100, 101]]])])
 def test_invalid_reconstruction_schedule_refused(levels, closures):

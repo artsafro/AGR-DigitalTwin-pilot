@@ -160,11 +160,13 @@ def _check_restored_section(ring, level, section, scheduled):
     cross = shapely.multilinestrings(section)
     cross_index = shapely.STRtree(cross.geoms)
     # Node the unclosed source linework at import precision, without the large
-    # reconstruction buffer. Use its exterior only when it encloses the band
-    # interior; disconnected wall fragments alone do not establish a footprint.
+    # reconstruction buffer. A bounded interior room does not establish an
+    # exterior when the source still has wall lines outside that room.
     noded = shapely.union_all(cross.geoms, grid_size=GRID)
     source = shapely.union_all(shapely.get_parts(shapely.polygonize(shapely.get_parts(noded))))
     outline = Polygon(source.exterior) if isinstance(source, Polygon) and source.covers(ring.representative_point()) else None
+    if outline is not None and not outline.buffer(PLANE).covers(noded):
+        outline = None
 
     def status(geometry):
         return "scheduled" if scheduled.covers(geometry) else "unscheduled"
