@@ -57,6 +57,9 @@ Recipes: accepted node recipes R1-R7 live in [NODE_RECIPES](../docs/procedure/NO
 
 For the OKS trail, prepare the [Step 3 modelling-plan sheet](../docs/procedure/oks-modelling-plan.md)
 from the human-accepted Step 0 split and obtain picture acceptance before modelling.
+Before repeating the pilot detail, follow the [first-detail gate](../docs/procedure/production-preflight.md#first-detail).
+After an interruption, use [verified stage resume](../docs/procedure/production-preflight.md#verified-stage-resume)
+before restarting the next stage [D460]. Neither changes existing STOP points or acceptance gates.
 
 ### STOP points: exact ids and file names (#2229)
 

@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+import time
 
 import pytest
 
@@ -55,6 +56,7 @@ def test_first_detail_requires_all_three_on_exact_piece(detail):
     assert out['plan_sha256'] == expected_hash and 'approval' not in out
     for field, value, check in [('piece', 'pier-b', None), ('frame', 'local', 'frame'),
                                 ('datum', 'local-zero', 'elevation'), ('levels_m', {'sill': 104}, 'elevation'),
+                                ('xy_m', {'a': [12000, 6000], 'b': [12000, 6004], 'c': [11998, 6000]}, 'frame'),
                                 ('finishes', {'wall': 'brick-blue', 'base': 'granite'}, 'finishes')]:
         put(path, {**data, 'observed': {**data['observed'], field: value}})
         code, out = invoke('first-detail', path)
@@ -117,7 +119,8 @@ def test_swarm_frame_replay():
 
 def briefs():
     claims = {'frame': 'site', 'finish-authority': 'album', 'scope': 'building-only'}
-    return {'schema': 'fan-out/1', 'decisions': {k: {'value': v, 'ref': 'intake#' + k} for k, v in claims.items()},
+    return {'schema': 'fan-out/1', 'decisions': {k: {'value': v, 'ref': 'intake#' + k, 'status': 'resolved'}
+                                                  for k, v in claims.items()},
             'briefs': [{'worker': worker, 'claims': claims.copy()} for worker in ['body', 'facade']]}
 
 
@@ -162,7 +165,20 @@ def test_interrupt_resume_and_stale_checkpoint(resume):
     plan, _ = resume
     root = plan.parent
     body = certify(plan, 'body')
-    (root / 'facade.fbx').write_bytes(b'unverified interrupted write')
+    # The child crosses the artifact-write boundary but cannot write a receipt until released.
+    pending = root / 'facade-attempt-001.fbx'
+    writer = subprocess.Popen([sys.executable, '-c',
+        "from pathlib import Path; Path('facade-attempt-001.fbx').write_bytes(b'partial'); input()"],
+        cwd=root, stdin=subprocess.PIPE)
+    try:
+        deadline = time.monotonic() + 20
+        while not pending.exists() and writer.poll() is None and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert pending.is_file() and writer.poll() is None
+    finally:
+        writer.terminate()
+        writer.communicate(timeout=20)
+    assert writer.returncode != 0 and not (root / 'facade.json').exists()
     code, out = invoke('resume', plan)
     assert code == 0 and out['next_stage'] == 'facade'
     assert out['checkpoint']['stage'] == 'body' and out['checkpoint']['artifact'] == 'body.fbx'
@@ -178,6 +194,7 @@ def test_interrupt_resume_and_stale_checkpoint(resume):
     certify(plan, 'export', facade)
     code, out = invoke('resume', plan)
     assert code == 0 and out['next_stage'] is None and out['checkpoint']['stage'] == 'export'
+    assert pending.read_bytes() == b'partial'
 
 
 def test_resume_starts_without_reusing_unverified_file(resume):
@@ -222,12 +239,20 @@ def test_resume_refuses_partial_or_failing_receipts(resume, field, value):
 
 def test_bad_plans_fail_closed(tmp_path, resume):
     path = tmp_path / 'fan-out.json'
-    for variant in [[], [briefs()['briefs'][0]] * 2, [{'worker': 'body', 'claims': {'other': 'site'}}]]:
-        put(path, {**briefs(), 'briefs': variant})
+    missing = briefs()
+    del missing['briefs'][0]['claims']['finish-authority']
+    unresolved = briefs()
+    unresolved['decisions']['frame']['status'] = 'unresolved'
+    bad_briefs = [[], [briefs()['briefs'][0]] * 2, [{'worker': 'body', 'claims': {'other': 'site'}}]]
+    variants = [{**briefs(), 'briefs': value} for value in bad_briefs]
+    for variant in [*variants, missing, unresolved]:
+        put(path, variant)
         code, out = invoke('fan-out', path)
         assert code != 0 and not out.get('admitted')
     path.write_text('{"schema":"fan-out/1","schema":"fan-out/1"}', encoding='utf-8')
     assert invoke('fan-out', path)[0] != 0
+    put(path, briefs())
+    assert invoke('fan-out', path)[0] == 0
     plan, data = resume
     put(plan, {**data, 'stages': []})
     assert invoke('resume', plan)[0] != 0
@@ -247,18 +272,25 @@ def test_alias_and_snapshot_guards(resume, monkeypatch, capsys):
     assert code != 0 and 'alias' in out['error']
     assert alias.read_bytes() == (root / 'body.fbx').read_bytes()
     alias.unlink()
+    saved_plan = plan.read_bytes()
+    proc = subprocess.run([sys.executable, str(CLI), 'resume', str(plan), '--out', str(plan)],
+                          capture_output=True, timeout=20)
+    assert proc.returncode != 0 and plan.read_bytes() == saved_plan
     original = guard.Snapshot.finish
-    for name in ['source.dwg', 'body.json']:
+    for name in ['source.dwg', 'body.json', 'facade.json']:
         file = root / name
-        saved = file.read_bytes()
+        saved = file.read_bytes() if file.exists() else None
 
         def change(snapshot):
-            file.write_bytes(saved + b' ')
+            file.write_bytes((saved or b'') + b' ')
             original(snapshot)
 
         monkeypatch.setattr(guard.Snapshot, 'finish', change)
         assert guard.main(['resume', str(plan)]) != 0
         assert 'changed' in json.loads(capsys.readouterr().out)['error']
-        file.write_bytes(saved)
+        if saved is None:
+            file.unlink()
+        else:
+            file.write_bytes(saved)
     assert decoy.read_bytes() == b'foreign temp'
     assert invoke('resume', plan)[0] == 0

@@ -40,6 +40,8 @@ object, profile (VPM / NPM / both / lite), scenario cell, stages, sources, simil
 4. First piece, then the rest: one object / building / facade end to end (target 20–40 min), a picture to Artem, his
    «да» — only then the same script for the rest, in parallel. When Artem is online, use the opened scene
    and absolute path instead of the picture/render; apply the [check-level image limits](../procedure/TASK_TO_MODEL.md#check-levels) otherwise [D273].
+   For the OKS NPM pilot, select the piece and its site-frame, datum and finish references at intake;
+   attach the [first-detail comparison](../procedure/production-preflight.md#first-detail) before asking him to approve that piece [D460].
 
 ## Preflight (card worker)
 

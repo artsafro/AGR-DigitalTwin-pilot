@@ -433,6 +433,7 @@ frozen fixtures (`tests/fixtures/` and `evals/*/fixtures/`) carry no id, for Mar
 | D453 | 2026-12-02 | The OKS NPM delivery frame is site coordinates, as in Artem's scene, not centred; the cold-run scorer compares `transform_bbox` in that frame. | `routes/npm-oks.md` | Artem 2026-12-02 23:55 «Да, принимаю» (#2229, recommendation 4 of PR #2226) |
 | D454 | 2026-12-02 | The Sokolniki cold-run visual key is Artem's scene `LP_OKS_003_my.max`, object `SM_Adress_001_Main` (export `SM_etalon.fbx`), replacing `package_v001`. | `docs/cases.md` | Artem 2026-12-02 23:55 «Да, принимаю» (#2229) |
 | D455 | 2026-12-02 | Sokolniki delivery V001 is the recorded exception `blocked: no source` (no Ground / MSK-77 source). | `docs/domain/areas/package.md` | Artem 2026-12-01, accepted 2026-12-02 23:55 «Да, принимаю» (#2229) |
+| D460 | 2026-12-04 | OKS NPM pilot: compare the saved first detail to its source frame, datum and finishes before first-piece approval and repetition; reconcile shared decisions before task fan-out; after interruption resume only from a verified file and receipt tied to the current inputs. Existing human and delivery gates remain. | `docs/procedure/production-preflight.md` | Artem 2026-12-04 «по видео надо внедрить все что необходимо» ([A2/A6/A9][aie-first-detail-source]) |
 
 [ucx-d134-r09-source]: https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2204
 [ucx-r247-source]: https://github.com/artsafro/AGR-DigitalTwin-pilot/pull/2203
@@ -445,3 +446,4 @@ frozen fixtures (`tests/fixtures/` and `evals/*/fixtures/`) carry no id, for Mar
 [package-route-source]: https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/1673#issuecomment-6974056175
 
 [sokolniki-v002-source]: https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2098
+[aie-first-detail-source]: https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2270
