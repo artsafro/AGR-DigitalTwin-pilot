@@ -20,7 +20,8 @@ is in every result and in the audit.
 | 3 handoff tools (1.1.0): `agr_handoff_export` (class `file`, operator+), `agr_handoff_import` (class `markup`, operator+), `agr_handoff_verify` (read, observer+) | rows `handoff.*` of plan version 1.1 (`catalog.py`, `max_side/max_bridge.py`, `max_side/agr_profiles.py`) | export/import: no `preview_id` = preview, with `preview_id` = apply of the held preview (new bundle folder, layer `AGENT_<req>`); import and verify take no selection; `handoff.restore_materials` only via `agr_op_preview`, apply by button (`needs_human`) |
 | `ops_d108.register(catalog)` | branch U's D108 operations (empty stub now) | appended without editing `tools.py` |
 
-Previews (`preview_store.py`): `preview_id = sha256(canonical(report))`; bound to host, Max pid
+Previews (`preview_store.py`): `preview_id = sha256(canonical({report, gate_job}))`; bound to the
+server's launch job, host, Max pid
 (`AGR_MCP_MAX_PID`), document, runtime version, `plan.state_hash`, row and targets; TTL `AGR_MCP_PREVIEW_TTL`
 (1800 s). Unknown, expired, applied or re-bound -> `stale_preview`; the bridge re-checks doc and runtime version in
 Max and the runtime glue re-checks the plan hash and the scene state. In memory; `AGR_MCP_PREVIEW_STORE=file` also

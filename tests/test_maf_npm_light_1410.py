@@ -18,6 +18,7 @@ import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+pytestmark = pytest.mark.usefixtures("admitted_writer_fixture")
 
 
 def _load(name, rel):
@@ -322,7 +323,7 @@ def test_cli_dt_derive_and_agr_alias_route_to_the_tool(tmp_path):
     assert Path(argv[1]).resolve() == (ROOT / "tools/library/maf_npm_light.py").resolve()
     bad = tmp_path / "bad.json"
     bad.write_text("{}", encoding="utf-8")
-    env = dict(os.environ, PYTHONPATH=str(ROOT / "src"))
+    env = os.environ.copy()  # preserve the fixture's isolated Gate 1 transport in the child
     proc = subprocess.run([sys.executable, "-m", "dt_ai.cli.main", "derive", "maf-npm-light", str(bad),
                            "--out", str(tmp_path / "out")], capture_output=True, text=True, env=env, cwd=str(ROOT))
     assert proc.returncode == 2 and "schema" in proc.stderr

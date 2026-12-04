@@ -108,6 +108,11 @@ replace it (review #514: a local check said 0 where xView said 185).
 
 ## Gate 1 handoff
 
+The [Gate 1 writer admission contract](gate1-tool-stop.md) [D475] adds a separate
+approval record for the complete PartsList file and the exact shown sheet. The
+embedded approval below still supplies the evidence walker's content identity;
+it neither authorizes a writer by itself nor replaces the project record.
+
 Use the existing #1205 channel: post an issue comment with the versioned PartsList path,
 file SHA-256, approval content hash, questions and proposed choices. Record the request URL
 in the job report; keep parts `status: review`, `waits: user` in `job.yaml` while unanswered.

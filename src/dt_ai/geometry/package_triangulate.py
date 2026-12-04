@@ -586,6 +586,8 @@ def main(argv=None) -> int:
     parser.add_argument('--out', type=Path, required=True, help='new ZIP in an existing directory')
     args = parser.parse_args(argv)
     try:
+        from dt_ai.parts.gate1 import require_bound_write
+        require_bound_write(args.source, outputs=(args.out,))
         result = triangulate_package(args.source, args.out)
     except (ValueError, OSError, zipfile.BadZipFile, EOFError, zlib.error, struct.error) as exc:
         print(f'ERROR: {exc}', file=sys.stderr)

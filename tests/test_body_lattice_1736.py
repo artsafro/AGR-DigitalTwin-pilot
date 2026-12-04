@@ -5,6 +5,7 @@ Pattern: n/a | new-case: tests of tools/methods/body/body_lattice.py (pure core)
 import importlib.util
 import json
 import math
+import os
 import random
 import shutil
 import subprocess
@@ -334,20 +335,71 @@ BLENDER = Path("C:/Program Files/Blender Foundation/Blender 4.4/blender.exe")
 
 
 @pytest.mark.skipif(not BLENDER.exists(), reason="Blender 4.4 not installed")
-def test_blender_writer_matches_the_pure_core_and_refuses_existing_out(tmp_path):
-    plan = tmp_path / "plan.json"
+def test_blender_writer_matches_the_pure_core_and_refuses_existing_out(tmp_path, native_gate_checkout):
+    checkout, env = native_gate_checkout
+    declaration = checkout / "jobs/research-b01-fixture/gate1"
+    declaration.mkdir(parents=True)
+    (declaration / "not-applicable.json").write_text(
+        '{"schema":"agr-gate1-not-applicable/1","kind":"research","id":"b01-fixture"}', encoding="utf-8")
+    env["AGR_JOB"] = "research-b01-fixture"
+    plan = tmp_path / "inputs" / "plan.json"
     plan.write_text(json.dumps(_plan()), encoding="utf-8")
-    out = tmp_path / "out"
-    w = str(BODY / "body_lattice_blender.py")
+    out = tmp_path / "built" / "out"
+    w = str(checkout / "tools/methods/body/body_lattice_blender.py")
     cmd = [str(BLENDER), "-b", "--factory-startup", "--python-exit-code", "1", "--python", w, "--", str(plan), str(out)]
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+    r = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace", timeout=300, env=env)
     assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
+    assert "not_applicable: research" in r.stderr
     rep = json.loads((out / "build.json").read_text(encoding="utf-8"))
     pure = core.replicate(core.build_module(_plan()), _plan())["report"]
     assert rep["module"] == pure["module"] and rep["body"] == pure["body"]
     assert {p.name for p in out.iterdir()} >= {"module.blend", "body.blend", "body.fbx", "build.json"}
-    r2 = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+    r2 = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace", timeout=300, env=env)
     assert r2.returncode != 0 and "refused" in (r2.stdout + r2.stderr)
+
+
+@pytest.fixture
+def native_gate_checkout(tmp_path):
+    checkout = tmp_path / "wt"
+    checkout.mkdir()
+    subprocess.run(["git", "init", "-q", str(checkout)], check=True)
+    for d in ("src/dt_ai", "tools/methods/body"):
+        shutil.copytree(ROOT / d, checkout / d, ignore=shutil.ignore_patterns("__pycache__"))
+    for name in ("pyproject.toml", "uv.lock"):
+        shutil.copyfile(ROOT / name, checkout / name)
+    for name in ("inputs", "built"):
+        (tmp_path / name).mkdir()
+    return checkout, {**os.environ, "PYTHONPATH": str(checkout / "src"),
+                      "UV_PROJECT_ENVIRONMENT": str(Path(sys.executable).parents[1])}
+
+
+@pytest.mark.skipif(not BLENDER.exists(), reason="Blender not installed")
+def test_first_preview_does_not_build_the_body(native_gate_checkout):
+    checkout, env = native_gate_checkout
+    env["AGR_JOB"] = "sokolniki-replay"
+    job = checkout / "jobs" / env["AGR_JOB"]
+    gate = job / "gate1"
+    gate.mkdir(parents=True)
+    shutil.copyfile(ROOT / "jobs/COD-20207/parts.json", job / "parts.json")
+    plan = gate / "preview-plan.json"
+    plan.write_text(json.dumps(_plan()), encoding="utf-8")
+    cmd = [sys.executable, "-X", "utf8", "-m", "dt_ai.cli.agr"]
+    def invoke(argv):
+        return subprocess.run(argv, cwd=checkout, env=env, capture_output=True, encoding="utf-8",
+                              errors="replace", timeout=120)
+
+    preview = [*cmd, "body-preview", "--blender", str(BLENDER)]
+    first = invoke(preview)
+    assert first.returncode == 0, first.stdout + first.stderr
+    folder = gate / "first-preview"
+    assert sorted(p.name for p in folder.iterdir()) == ["module.blend"]
+    original = (folder / "module.blend").read_bytes()
+    again = invoke(preview)
+    assert again.returncode != 0
+    out = checkout.parent / "built" / "full-body"
+    full = invoke([*cmd, "body", str(plan), str(out)])
+    assert full.returncode != 0 and "Gate 1 не подтверждён" in full.stderr
+    assert not out.exists() and (folder / "module.blend").read_bytes() == original
 
 
 # ---- lines of a new building from the openings list (KPP1 route) [D373] --------------------------

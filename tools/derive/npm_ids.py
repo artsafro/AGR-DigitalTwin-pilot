@@ -231,6 +231,9 @@ def main(argv=None):
             assignments = stage/'mesh_ids.json'
             assignments.write_text(json.dumps(doc, ensure_ascii=False, allow_nan=False), encoding='utf-8')
             if report['status'] == 'ok' and source.suffix.lower() == '.fbx' and not args.intake_only:
+                from dt_ai.parts.gate1 import require_bound_write
+
+                require_bound_write(*inputs, outputs=(output, output / 'npm_ids.blend'))
                 run_blender(ROOT/'tools/blender/npm_ids.py', ['apply', source, stage/'npm_ids.blend',
                             '--assignments', assignments], executable=args.blender, outputs=[stage/'npm_ids.blend'],
                             log_path=stage/'apply.log')

@@ -20,6 +20,7 @@ from dt_ai.geometry import ground_cake as gc
 from dt_ai.geometry import ground_site as gs
 
 ROOT = Path(__file__).resolve().parents[1]
+pytestmark = pytest.mark.usefixtures("admitted_writer_fixture")
 SITE = ROOT / "tools/ground/build_ground_site.py"
 ZERO = ROOT / "tools/ground/project_zero.py"
 
@@ -506,7 +507,7 @@ def test_cli_fresh_process_builds_and_reads_back(tmp_path):
     assert {p[3] for p in back["points"]} == {0, 1}  # inset level written as group ground_inset1
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def built_site(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("site1406")
     spec, _ = make_spec(tmp)

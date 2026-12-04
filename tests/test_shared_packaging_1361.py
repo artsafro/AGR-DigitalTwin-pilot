@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+pytestmark = pytest.mark.usefixtures("admitted_writer_fixture")
 sys.path.insert(0, str(ROOT))
 from adapters.max.agr_tools import package_core
 

@@ -87,7 +87,7 @@ def _run_max(script: Path, card: str) -> None:
 
 
 @pytest.mark.max
-def test_real_max_keeps_fbx_mesh_named_review_camera(review, tmp_path):
+def test_real_max_keeps_fbx_mesh_named_review_camera(review, tmp_path, admitted_writer_fixture):
     adapter = _load('max_adapter')
     if adapter.max_batch_path() is None:
         pytest.skip('3ds Max is not installed')

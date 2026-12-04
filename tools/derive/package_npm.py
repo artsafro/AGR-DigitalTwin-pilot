@@ -28,6 +28,9 @@ def main(argv=None):
     ap.add_argument('--meta', help='explicit export metadata (required when several exporter sidecars exist)')
     ap.add_argument('--allow-incomplete', action='store_true', help='diagnostic archive, exit 1 if composition incomplete')
     a = ap.parse_args(argv)
+    from dt_ai.parts.gate1 import require_bound_write
+    package_path = Path(a.package_dir)
+    require_bound_write(*([a.meta] if a.meta else []), outputs=(package_path, package_path.resolve().parent))
     pkg = Path(a.package_dir).resolve(strict=True)
     meta_path = address_meta_path(pkg, a.meta)
     meta = load_meta(meta_path)

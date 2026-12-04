@@ -252,10 +252,13 @@ def map_white_glass(glass, atlas, img):
 def main(argv):
     if argv[:1] == ["--dry-check"]:
         return dry_check(argv[1:])
+    a = parse(argv)
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+    from dt_ai.parts.gate1_host import require_host_write
+    require_host_write(a.master, a.spec, a.atlas_dir, outputs=(a.out, Path(a.out).absolute().parent))
     import bmesh
     import bpy
     from mathutils import Matrix, Vector
-    a = parse(argv)
 
     out = os.path.abspath(a.out)
     meta_path = os.path.join(out, "..", "export_npm_meta.json")

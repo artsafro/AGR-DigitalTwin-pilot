@@ -77,6 +77,9 @@ def build(src, out, address, crs=None, source_id=None, *, profile=None, methods_
     import os
     root = str(Path(__file__).resolve().parents[2])
     sys.path.insert(0, root)
+    sys.path.insert(0, str(Path(root) / "src"))
+    from dt_ai.parts.gate1_host import require_host_write
+    require_host_write(src, outputs=(out,))
     from adapters.max.agr_tools import build_manifest as bm
     from adapters.max.agr_tools.export_meta import record_export, resolve_export_profile
     from tools.blender import ground_fbx_provenance as prov

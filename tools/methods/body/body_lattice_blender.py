@@ -35,23 +35,38 @@ def _mesh(bpy, name, data, mats):
 
 
 def main(argv):
-    import bpy
-
     args = argv[argv.index("--") + 1:] if "--" in argv else argv
+    preview = args[:1] == ["--first-preview"]
+    if preview:
+        args = args[1:]
+        if len(args) != 2:
+            raise SystemExit("refused: first preview takes only its fixed input and output paths")
     if len(args) < 2:
         raise SystemExit("usage: -- PLAN.json OUT_DIR [--tex DIR] [--max-side M]")
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
+    from dt_ai.parts.gate1_host import require_host_write
+    if preview:
+        require_host_write(*args, first_body_preview=True)
+    else:
+        inputs = [args[0]]
+        if "--tex" in args:
+            inputs.append(args[args.index("--tex") + 1])
+        require_host_write(*inputs, outputs=(args[1],))
+    import bpy
+
     plan_path, out = os.path.realpath(args[0]), os.path.realpath(args[1])
     tex_dir = args[args.index("--tex") + 1] if "--tex" in args else None
     max_side = float(args[args.index("--max-side") + 1]) if "--max-side" in args else None
-    if os.path.exists(out):
+    if not preview and os.path.exists(out):
         raise SystemExit("refused: OUT_DIR exists, outputs are versioned (new folder per run)")
     if os.path.splitdrive(plan_path)[0].lower() == os.path.splitdrive(out)[0].lower() \
             and os.path.commonpath([plan_path, out]) == out:
         raise SystemExit("refused: PLAN is inside OUT_DIR")
     plan = core.load_plan(plan_path)
     module = core.build_module(plan, max_side=max_side)
-    body = core.replicate(module, plan)
-    os.makedirs(out)
+    body = None if preview else core.replicate(module, plan)
+    if body is not None:
+        os.makedirs(out)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     mats = {}
     for n in module["materials"]:
@@ -69,6 +84,8 @@ def main(argv):
     bpy.context.scene.collection.objects.link(mod)
     mod.location.z = z0
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, "module.blend"), copy=True)
+    if body is None:
+        return
     bpy.data.objects.remove(mod)
     ob = bpy.data.objects.new("SM_Body_Main", _mesh(bpy, "SM_Body_Main", body, mats))
     bpy.context.scene.collection.objects.link(ob)

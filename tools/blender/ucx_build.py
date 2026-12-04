@@ -167,6 +167,8 @@ def main():
     except (OSError, ValueError) as exc:
         print(f'UCX_BUILD refused: {exc}; nothing written', file=sys.stderr)
         return 4
+    from dt_ai.parts.gate1_host import require_host_write
+    require_host_write(src, outputs=tuple(outputs))
     import bpy
 
     report = {"source": src.name, "target": target, "blender": bpy.app.version_string, "ok": False,

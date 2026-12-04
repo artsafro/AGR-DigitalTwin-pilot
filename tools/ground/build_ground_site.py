@@ -227,6 +227,8 @@ def main(argv=None) -> int:
         print(__doc__)
         return 0 if args in (["--help"], ["-h"]) else 2
     try:
+        from dt_ai.parts.gate1 import require_bound_write
+        require_bound_write(args[0], outputs=(args[1],))
         return run(Path(args[0]), Path(args[1]))
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"ERROR: {type(exc).__name__}: {exc}", file=sys.stderr)

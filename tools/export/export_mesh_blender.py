@@ -13,12 +13,16 @@ import json
 import sys
 from pathlib import Path
 
-import bpy
-
 args = sys.argv[sys.argv.index("--") + 1:]
 if len(args) != 3:
     raise SystemExit("usage: ... -- <dump.json> <out.blend> <out.fbx>")
 source, blend, fbx = (Path(a).resolve() for a in args)
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+from dt_ai.parts.gate1_host import require_host_write  # noqa: E402
+
+require_host_write(source, outputs=(blend, fbx))
+import bpy  # noqa: E402
+
 for out in (blend, fbx):
     if out.exists():
         raise SystemExit(f"{out} exists; write a new versioned output")

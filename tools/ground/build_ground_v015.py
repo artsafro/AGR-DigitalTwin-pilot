@@ -407,6 +407,9 @@ def main(argv=None):
     ap.add_argument('--pair-hints',type=Path,help='geometry-bound exclusions, never cached acceptance')
     ap.add_argument('--job-dir',type=Path,default=ROOT,help='site job holding the v015 approval/exception/void/material-ID JSONs')
     a=ap.parse_args(argv)
+    from dt_ai.parts.gate1 import require_bound_write
+    require_bound_write(a.adapter_json, a.source_master, a.d150_reference, a.job_dir,
+                        *([a.pair_hints] if a.pair_hints else []), outputs=(a.out,))
     J=a.job_dir
     paths=[a.adapter_json,a.source_master,a.d150_reference,J/'ground-notch-approval-v015.json',J/'ground-gap-exceptions.json',J/'ground-source-void-v015.json',J/'ground-material-ids-v015.json']
     if a.pair_hints is not None:paths.append(a.pair_hints)

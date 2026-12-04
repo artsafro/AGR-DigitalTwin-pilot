@@ -15,6 +15,7 @@ import pytest
 from twinqa import fbx_header as header
 
 ROOT = Path(__file__).resolve().parents[1]
+pytestmark = pytest.mark.usefixtures("admitted_writer_fixture")
 MAGIC = b'Kaydara FBX Binary  \x00\x1a\x00'
 
 
