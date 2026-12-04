@@ -32,9 +32,9 @@ def _fixture():
     return walls, refs, lo, hi
 
 
-def _measure(*args):
+def _measure(*args, **kwargs):
     core = import_module("tools.methods.body.body_plan_measure")
-    return core.measure(*args)
+    return core.measure(*args, **kwargs)
 
 
 def test_measured_openings_are_not_window_boxes():
@@ -66,6 +66,31 @@ def test_invalid_floor_is_refused(fault):
         walls["source_west"][0, 0, 0] = float(fault)
     with pytest.raises(ValueError):
         _measure(walls, refs, lo, hi)
+
+
+def test_section_schedule_recovers_only_contour_and_measures_sill_at_band_start():
+    # The requested lower level equals a physical sill, not a sealed crop cap.
+    # This reference is deliberately much smaller than the actual wall aperture.
+    walls, refs, _, _ = _fixture()
+    plan, report = _measure(walls, refs, 12, 14.2, section_schedule={
+        "levels_m": [13.8, 14], "closure_polygons_xy_m": [[[.5, .04], [1, -.01], [1.5, .04]]],
+    })
+    assert plan["z0"] == 12 and plan["floors"] == 1
+    first, = [row for row in report["openings"] if row["window"] == "W1"]
+    assert (first["sill_m"], first["width_m"], first["height_m"], first["reveal_m"]) == pytest.approx((0, 1.5, 1.4, .3))
+    assert [row["window"] for row in report["unmatched_windows"]] == ["orphan"]
+    assert report["cap_deviation_mm"] is None
+    assert report["section_reconstruction"]["levels_m"] == [13.8, 14]
+
+
+@pytest.mark.parametrize("levels,closures", [([], []), ([13.8, 14.2], []), ([13.8, float("nan")], []),
+                                                ([13.8, 14], [[[100, 100], [101, 100], [100, 101]]])])
+def test_invalid_reconstruction_schedule_refused(levels, closures):
+    walls, refs, _, _ = _fixture()
+    with pytest.raises(ValueError):
+        _measure(walls, refs, 12, 14.2, section_schedule={
+            "levels_m": levels, "closure_polygons_xy_m": closures,
+        })
 
 
 def test_native_body_contains_only_new_wall_mesh(tmp_path):

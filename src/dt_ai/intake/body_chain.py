@@ -17,6 +17,7 @@ STEP0 = ("scene_layers.blend", "split_PROPOSED.fbx", "census.json")
 COPY = ("scene_layers.blend", "split_CORRECTED.fbx")
 PLAN = "BodyPlan.json"
 MEASURE = "measurements.json"
+SCHEDULE = "ContourSchedule.json"
 RECORD = {"schema", "stage", "decision", "status", "source", "text", "who", "when", "project_ref",
           "deferred_groups", "parts_list_sha256", "sheet_sha256"}
 LAYER = {"wall": "BODY", "window": "WINDOWS", "decor": "DECOR_INSET"}
@@ -99,6 +100,14 @@ def apply(job, split, decision, out, blender=None):
         bindings = [ref.sha256 for ref in parts.sources if ref.kind == "model" and ref.reference == name]
         if bindings != [inputs[path]]:
             raise ValueError(f"Gate 1: missing, duplicated or stale Step 0 binding: {name}")
+    scheduled = [ref.sha256 for ref in parts.sources if ref.kind == "model" and ref.reference == SCHEDULE]
+    if scheduled:
+        schedule = job / SCHEDULE
+        if any(schedule.samefile(path) for path in inputs):
+            raise ValueError(f"Aliased contour schedule: {schedule}")
+        inputs[schedule] = _sha(schedule)
+        if scheduled != [inputs[schedule]]:
+            raise ValueError("Gate 1: duplicated or stale contour schedule")
     census = _read(census_path)
     if census["schema"] != "agr-scene-census/1":
         raise ValueError("Expected agr-scene-census/1")
@@ -132,6 +141,8 @@ def apply(job, split, decision, out, blender=None):
               "sheet_sha256": inputs[sheet], "step0_sha256": {p.name: inputs[p] for p in (native, fbx, census_path)},
               "copy_sha256": {name: _sha(out / name) for name in COPY}, "layers": layers,
               "unmoved_out_of_scope": sorted(names - used), "step0_dropped": census.get("dropped", [])}
+    if scheduled:
+        report["contour_schedule_sha256"] = scheduled[0]
     _write(out / "applied.json", report)
     return {"output": str(out), "decision_sha256": inputs[decision]}
 
@@ -146,7 +157,7 @@ def _applied(split):
     return paths[0], paths[1], inputs
 
 
-def body_plan(split, floor, out, blender=None):
+def body_plan(split, floor, out, blender=None, contour_schedule=None):
     import numpy as np
 
     from tools.methods.body.body_plan_measure import PLANE, measure
@@ -158,6 +169,24 @@ def body_plan(split, floor, out, blender=None):
     if not all(map(math.isfinite, (z0, z1))) or z1 - z0 <= 4 * PLANE:
         raise ValueError("--floor must be finite, increasing and above measurement resolution")
     receipt, blend, inputs = _applied(split)
+    applied = _read(receipt)
+    expected = applied.get("contour_schedule_sha256")
+    section_schedule = None
+    if bool(expected) != (contour_schedule is not None):
+        raise ValueError("Contour schedule must be supplied if and only if bound to the applied scene")
+    if contour_schedule is not None:
+        if any(contour_schedule.samefile(path) for path in inputs):
+            raise ValueError("Aliased contour schedule input")
+        inputs[contour_schedule] = _sha(contour_schedule)
+        if inputs[contour_schedule] != expected:
+            raise ValueError("Stale contour schedule")
+        entry = _read(contour_schedule)
+        if (not isinstance(entry, dict) or set(entry) != {"schema", "source_sha256", "floor_m", "levels_m",
+                                                         "closure_polygons_xy_m"}
+                or entry["schema"] != "agr-wall-section-schedule/1" or entry["floor_m"] != [z0, z1]
+                or entry["source_sha256"] != applied["source_sha256"]):
+            raise ValueError("Unsupported contour schedule or wrong source/band")
+        section_schedule = {key: entry[key] for key in ("levels_m", "closure_polygons_xy_m")}
     out = _out(out, inputs)
     geometry = out / "wall-geometry.json"
     _blender(NATIVE, ["geometry", blend, receipt, geometry], blender)
@@ -165,13 +194,19 @@ def body_plan(split, floor, out, blender=None):
     for layer, meshes in groups.items():
         for name, faces in meshes.items():
             z = np.asarray(faces)[:, :, 2]
+            if layer == "BODY" and section_schedule is not None:
+                if z.min() >= z1 or z.max() <= z0:
+                    raise ValueError(f"Scheduled BODY object does not intersect the band: {name}")
+                continue  # keep source surfaces outside the band for actual sill/head evidence
             if z.min() <= z0 - PLANE or z.max() >= z1 + PLANE:
                 raise ValueError(f"{layer} object outside requested band: {name}")
-    plan, measured = measure(groups["BODY"], groups["WINDOWS"], z0, z1)
+    plan, measured = measure(groups["BODY"], groups["WINDOWS"], z0, z1, section_schedule=section_schedule)
     _unchanged(inputs)
     _write(out / PLAN, plan)
     measured.update({"applied_sha256": inputs[receipt], "plan_sha256": _sha(out / PLAN),
                      "geometry_sha256": _sha(geometry), "floor_m": [z0, z1]})
+    if section_schedule is not None:
+        measured["contour_schedule_sha256"] = expected
     _write(out / MEASURE, measured)
     return {"output": str(out), "matched": measured["matched"], "window_count": measured["window_count"]}
 
@@ -221,6 +256,7 @@ def main(command, argv):
         parser.add_argument("--out", required=True, type=Path)
         if command == "body-plan":
             parser.add_argument("--floor", required=True)
+            parser.add_argument("--contour-schedule", type=Path, help="exact project-confirmed ContourSchedule.json")
             fn = body_plan
         else:
             parser.add_argument("plan", type=Path)

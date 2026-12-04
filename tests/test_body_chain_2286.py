@@ -187,3 +187,36 @@ def test_mutated_record_during_apply(admission, tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="Input changed during the run"):
         body_chain.apply(parts.parent, split, record, out, blender)
     assert not (out / "applied.json").exists()
+
+
+def test_section_schedule_requires_exact_confirmed_bytes(admission, tmp_path):
+    split, blender, parts, _, record = admission
+    schedule = tmp_path / "ContourSchedule.json"
+    dump(schedule, {"schema": "agr-wall-section-schedule/1", "source_sha256": "1" * 64,
+                    "floor_m": [12, 14.2], "levels_m": [13.8, 14], "closure_polygons_xy_m": []})
+    copied, plan = tmp_path / "copied", tmp_path / "plan"
+    part_data = json.loads(parts.read_bytes())
+    part_data["sources"].append(dict(kind="model", reference=schedule.name, sha256=sha(schedule)))
+    dump(parts, part_data)
+    dump(record, dict(json.loads(record.read_bytes()), parts_list_sha256=sha(parts)))
+    apply(admission, copied)
+    args = ("body-plan", copied, "--floor", "12..14.2", "--out", plan, "--blender", blender)
+    before = schedule.read_bytes()
+    assert "schedule" in agr(*args, ok=False).stderr.lower()
+    schedule.write_bytes(before + b" ")
+    assert "stale" in agr(*args, "--contour-schedule", schedule, ok=False).stderr.lower()
+    assert not plan.exists()
+    schedule.write_bytes(before)
+    alias = tmp_path / "schedule-link"
+    os.link(schedule, alias)
+    assert "new directory" in agr("body-plan", copied, "--floor", "12..14.2", "--out", alias,
+                                  "--contour-schedule", schedule, ok=False).stderr
+    assert alias.read_bytes() == before
+    for wrong_band in ("11.1..14.2", "12..14.25"):
+        assert "wrong source/band" in agr("body-plan", copied, "--floor", wrong_band, "--out", plan,
+                                          "--contour-schedule", schedule, ok=False).stderr
+    assert not plan.exists()
+    agr(*args, "--contour-schedule", schedule)
+    report = json.loads((plan / "measurements.json").read_bytes())
+    assert report["contour_schedule_sha256"] == sha(schedule)
+    assert report["matched"] == 2 and report["cap_deviation_mm"] is None

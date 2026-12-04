@@ -19,6 +19,8 @@ GRID = 0.0001  # metre coordinates after float32 FBX import
 PLANE = 0.0006
 CAP_LIMIT = 0.001
 SECTION_LIMIT = 0.005
+SECTION_CLOSE = .5  # #1619 BM-01, only in the explicitly scheduled reconstruction
+SECTION_JOG = .06   # #1619 BM-08/09, not an aperture tolerance
 
 
 def _mesh(data, label):
@@ -147,7 +149,109 @@ def _read_voids(walls, labels, names, ring, lo, hi):
     return rows, nonplanar
 
 
-def measure(wall_meshes, window_meshes, z0, z1):
+def _section_ring(walls, schedule, z0, z1):
+    if not isinstance(schedule, dict) or set(schedule) != {"levels_m", "closure_polygons_xy_m"}:
+        raise ValueError("Expected explicit section levels and closure polygons")
+    levels, closures = schedule["levels_m"], schedule["closure_polygons_xy_m"]
+    if (not isinstance(levels, list) or len(levels) < 2 or not all(
+            type(z) in (int, float) and math.isfinite(z) and z0 + PLANE < z < z1 - PLANE for z in levels
+            ) or any(b - a <= PLANE for a, b in zip(levels, levels[1:])) or not isinstance(closures, list)):
+        raise ValueError("Invalid section schedule: expected distinct increasing interior levels")
+    lines = [section_segments(walls, z) for z in levels]
+    if not all(lines):
+        raise ValueError("Missing source triangles at a scheduled section")
+    strips = [LineString(s).buffer(.05, cap_style="flat") for section in lines for s in section]
+    blob = shapely.union_all(strips).buffer(SECTION_CLOSE, join_style="mitre")
+    # Unlike the historical largest-island shortcut, do not silently drop disconnected wall sections.
+    if blob.geom_type != "Polygon" or not blob.interiors:
+        raise ValueError("Scheduled source sections do not support one enclosed outer contour")
+    ring = Polygon(blob.exterior).buffer(-SECTION_CLOSE - .05, join_style="mitre").simplify(SECTION_JOG)
+    if ring.geom_type != "Polygon" or ring.is_empty:
+        raise ValueError("Invalid contour after section closing")
+    fills = []
+    for i, row in enumerate(closures):
+        xy = np.asarray(row, dtype=float)
+        if xy.ndim != 2 or xy.shape[1] != 2 or len(xy) < 3 or not np.isfinite(xy).all():
+            raise ValueError(f"Invalid scheduled closure {i}")
+        fill = Polygon(xy)
+        if not fill.is_valid or fill.distance(ring.exterior) >= SECTION_JOG:
+            raise ValueError(f"Scheduled closure {i} is invalid or remote from the source ring")
+        fills.append(fill)
+    if fills:
+        joined = shapely.union_all([ring, *fills]).buffer(.005, join_style="mitre").buffer(-.005, join_style="mitre")
+        if joined.geom_type != "Polygon" or joined.is_empty:
+            raise ValueError("Scheduled closures do not form one exterior")
+        ring = Polygon(joined.exterior).simplify(SECTION_JOG)
+    sampled = [{"height_m": level, "source_segments": len(section), "max_source_edge_distance_m": float(
+        np.max(shapely.distance(shapely.points(ring.exterior.coords[:-1]), shapely.multilinestrings(section))))}
+        for level, section in zip(levels, lines)]
+    return orient(ring), sampled
+
+
+def _section_voids(walls, labels, names, ring, lo, hi):
+    """Use only enclosed holes in original coplanar faces, never gaps in the restored contour."""
+    rows, unsupported, station = [], [], 0.
+    z = walls[:, :, 2]
+    for side, (a, b) in enumerate(zip(ring, np.roll(ring, -1, axis=0))):
+        length = float(np.linalg.norm(b - a))
+        if length <= PLANE:
+            raise ValueError(f"Degenerate contour segment {side}")
+        u = (b - a) / length
+        n = np.array([-u[1], u[0]])
+        xy = walls[:, :, :2] - a
+        along, inward = xy @ u, xy @ n
+        offset = inward.mean(axis=1)
+        visible = (np.ptp(inward, axis=1) < PLANE) & (abs(offset) < SECTION_JOG) & (
+            (along.max(axis=1) > 0) & (along.min(axis=1) < length))
+        offsets = sorted(set(np.round(offset[visible] / GRID)), key=lambda x: (abs(x), x))
+        side_holes = []
+        if not offsets:
+            unsupported.append({"side": side, "reason": "no_coplanar_source_face"})
+        for key in offsets:
+            d = key * GRID
+            on = visible & (abs(inward - d).max(axis=1) < PLANE)
+            faces = _union(np.stack((along[on], z[on]), axis=-1))
+            for face in shapely.get_parts(faces):
+                if face.geom_type != "Polygon":
+                    continue
+                for interior in face.interiors:
+                    hole = Polygon(interior)
+                    left, sill, right, head = hole.bounds
+                    if head <= lo or sill >= hi or right <= 0 or left >= length or hole.area < PLANE * hole.length:
+                        continue
+                    if any(max(abs(x - y) for x, y in zip(hole.bounds, old)) < 2 * PLANE for old in side_holes):
+                        continue
+                    side_holes.append(hole.bounds)
+                    reason = None
+                    if (left <= PLANE or right >= length - PLANE or sill < lo - PLANE or head >= hi - PLANE
+                            or min(right - left, head - sill) <= 4 * PLANE
+                            or box(*hole.bounds).area - hole.area >= PLANE * hole.length):
+                        reason = "aperture_not_rectangular_or_within_one_band_side"
+                    try:
+                        if reason is None:
+                            depths, shifts = _depths(along, inward - d, z, left, right, sill, head, length)
+                    except ValueError as exc:
+                        reason = str(exc)
+                    if reason is not None:
+                        unsupported.append({"side": side, "bounds_wall_m": list(hole.bounds), "reason": reason})
+                        continue
+                    bottom = lo if abs(sill - lo) < PLANE else sill
+                    touches = (on & (along.max(axis=1) >= left - PLANE) & (along.min(axis=1) <= right + PLANE)
+                               & (z.min(axis=1) <= head + PLANE) & (z.max(axis=1) >= sill - PLANE))
+                    rows.append(({
+                        "side": side, "s0": station + left, "s1": station + right,
+                        "bottom_m": bottom, "top_m": head, "width_m": right - left, "height_m": head - sill,
+                        "sill_m": sill - lo, "source_sill_z_m": sill, "reveal_m": min(depths.values()),
+                        "source_face_depths_m": depths, "source_plane_offset_m": float(d),
+                        "jambs_world_xy_m": [(a + q * u + d * n).tolist() for q in (left, right)],
+                        "tangent_xy": u.tolist(), "inward_xy": n.tolist(), "screened_by_return_m": shifts,
+                        "wall_faces_from": [names[i] for i in np.unique(labels[touches])],
+                    }, a, u, n, left, right))
+        station += length
+    return rows, unsupported
+
+
+def measure(wall_meshes, window_meshes, z0, z1, *, section_schedule=None):
     """Measure wall geometry first, associate references geometrically and report both orphan directions."""
     if not (math.isfinite(z0) and math.isfinite(z1) and z1 - z0 > 4 * PLANE):
         raise ValueError("Invalid floor band: expected increasing finite metre levels")
@@ -157,18 +261,25 @@ def measure(wall_meshes, window_meshes, z0, z1):
     chunks = [_mesh(wall_meshes[name], name) for name in names]
     walls = np.concatenate(chunks)
     labels = np.repeat(np.arange(len(chunks)), [len(c) for c in chunks])
-    if abs(float(walls[:, :, 2].min()) - z0) >= PLANE or abs(float(walls[:, :, 2].max()) - z1) >= PLANE:
-        raise ValueError("Wall geometry does not match the requested band caps; provide a band split")
-    base, top = _cap(walls, z0), _cap(walls, z1)
-    cap_error = base.exterior.hausdorff_distance(top.exterior)
-    if cap_error >= CAP_LIMIT:
-        raise ValueError(f"Wall-band caps disagree by {cap_error * 1000:.3f} mm; one extruded band is unsupported")
+    restored = section_schedule is not None
+    if restored:
+        base, checks = _section_ring(walls, section_schedule, z0, z1)
+        cap_error = None
+    else:
+        checks = []
+        if abs(float(walls[:, :, 2].min()) - z0) >= PLANE or abs(float(walls[:, :, 2].max()) - z1) >= PLANE:
+            raise ValueError("Wall geometry does not match the requested band caps; provide a band split")
+        base, top = _cap(walls, z0), _cap(walls, z1)
+        cap_error = base.exterior.hausdorff_distance(top.exterior)
+        if cap_error >= CAP_LIMIT:
+            raise ValueError(f"Wall-band caps disagree by {cap_error * 1000:.3f} mm; one extruded band is unsupported")
     ring = np.array(base.exterior.coords[:-1])
     windows = sorted(window_meshes)
     # Centre is a matching hint only. No reference mesh supplies any of the aperture dimensions.
     hints = np.array([np.unique(_mesh(window_meshes[name], name).reshape(-1, 3), axis=0).mean(axis=0)
                       for name in windows])
-    voids, nonplanar = _read_voids(walls, labels, names, ring, z0, z1)
+    read_voids = _section_voids if restored else _read_voids
+    voids, nonplanar = read_voids(walls, labels, names, ring, z0, z1)
     if not voids:
         raise ValueError("No physical wall apertures found")
     candidates = []
@@ -193,13 +304,13 @@ def measure(wall_meshes, window_meshes, z0, z1):
     all_rows = [entry[0] for entry in voids]
     # Check the spandrels and a cut through the aperture band. Do not count the
     # designed voids as missing source contour. This remains a sampled metric.
-    checks = []
+
     first_sill = min(row["bottom_m"] for row in all_rows)
     last_head = max(row["top_m"] for row in all_rows)
     next_point = np.roll(ring, -1, axis=0)
     lengths = np.linalg.norm(next_point - ring, axis=1)
     midpoints = np.cumsum(lengths) - lengths / 2
-    for z in ((z0 + first_sill) / 2, (first_sill + last_head) / 2, (last_head + z1) / 2):
+    for z in (() if restored else ((z0 + first_sill) / 2, (first_sill + last_head) / 2, (last_head + z1) / 2)):
         solid = np.ones(len(ring), dtype=bool)
         for row in all_rows:
             if row["bottom_m"] < z < row["top_m"]:
@@ -225,7 +336,9 @@ def measure(wall_meshes, window_meshes, z0, z1):
     report = {"schema": "agr-body-measurement/1", "window_count": len(windows), "matched": len(matched),
               "openings": matched, "unmatched_windows": unmatched, "unmatched_wall_openings": unlinked,
               "contour_xy_m": xy, "wall_names": names, "levels_m": [*levels, z1],
-              "contour_deviation_mm": 1000 * max(cap_error, *(r["max_source_edge_distance_m"] for r in checks)),
-              "cap_deviation_mm": 1000 * cap_error, "section_checks": checks,
+              "contour_deviation_mm": 1000 * max(cap_error or 0, *(r["max_source_edge_distance_m"] for r in checks)),
+              "cap_deviation_mm": None if restored else 1000 * cap_error, "section_checks": checks,
               "unmeasured_aperture_spans": nonplanar}
+    if restored:
+        report["section_reconstruction"] = section_schedule
     return plan, report
