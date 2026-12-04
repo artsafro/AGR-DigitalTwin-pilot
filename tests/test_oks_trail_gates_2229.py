@@ -112,14 +112,17 @@ for geometry, output in zip(json.loads(Path(source).read_text()), outputs, stric
         assert report["facts"]["openings_closed"]["through_holes"] == (state == "no")
 
 
-@pytest.mark.parametrize("names, target", [
-    ([], "building.fbx"), (["building.fbx"], "absent.fbx"),
-    (["building.fbx", "Building.FBX"], "building.fbx"),
-    (["building.fbx", "building.fbx"], "building.fbx"),
-    (["building_Ground.fbx"], "building_Ground.fbx"), (["building.txt"], "building.txt"),
-    (["../building.fbx"], "../building.fbx"), (["building.fbx"], "building.fbx"),
+@pytest.mark.parametrize("names, target, error", [
+    ([], "building.fbx", "missing exact ZIP member"),
+    (["building.fbx"], "absent.fbx", "missing exact ZIP member"),
+    (["building.fbx", "Building.FBX"], "building.fbx", "ambiguous ZIP member"),
+    (["building.fbx", "building.fbx"], "building.fbx", "ambiguous ZIP member"),
+    (["building_Ground.fbx"], "building_Ground.fbx", "expected an OKS FBX member"),
+    (["building.txt"], "building.txt", "expected an OKS FBX member"),
+    (["../building.fbx"], "../building.fbx", "non-flat"),
+    (["building.fbx"], "building.fbx", "empty or unsupported binary FBX"),
 ])
-def test_delivery_facts_rejects_invalid_target(tmp_path, names, target):
+def test_delivery_facts_rejects_invalid_target(tmp_path, names, target, error):
     from warnings import catch_warnings, simplefilter
 
     package, out = tmp_path / "delivery.zip", tmp_path / "facts.json"
@@ -128,7 +131,7 @@ def test_delivery_facts_rejects_invalid_target(tmp_path, names, target):
         for name in names:
             zf.writestr(name, b"")  # empty member is also invalid
     result = _delivery_cli(package, target, out)
-    assert result.returncode == 2 and "error:" in result.stderr and not out.exists(), result.stderr
+    assert result.returncode == 2 and error in result.stderr and not out.exists(), result.stderr
 
 
 def test_delivery_facts_protects_input(tmp_path):
@@ -601,7 +604,7 @@ def delivery(tmp_path, monkeypatch):
         return _fp(_wall(hole=False))
 
     xview = {"passed": True, "input": {"sha256": expected_sha}, "parts": [{"part": "Wall"}],
-             "totals": {"overlapping_vertices": 0, "overlapping_faces": 0}}
+             "totals": {"vertex_pairs": 0, "face_pairs": 0, "bowtie_vertices": 0, "parts_without_faces": 0}}
     monkeypatch.setattr(blender_runner, "run_blender", read_faces)
     monkeypatch.setattr(xview_gate, "run", lambda *a, **kw: xview)
     return package, inputs, sidecars, xview
@@ -614,6 +617,7 @@ def delivery(tmp_path, monkeypatch):
     ("unmapped", "id_scheme_matches", "unknown"),
     ("stale", "xview_clean", "unknown"),
     ("partial", "xview_clean", "unknown"),
+    ("contradictory", "xview_clean", "unknown"),
     ("false", "xview_clean", "no"),
 ])
 def test_delivery_facts_does_not_promote_unmeasured(delivery, tmp_path, damaged, key, answer):
@@ -635,8 +639,9 @@ def test_delivery_facts_does_not_promote_unmeasured(delivery, tmp_path, damaged,
             xv["input"] = {"sha256": "0" * 64}
         elif damaged == "partial":
             xv.pop("parts")
-        elif damaged == "false":
-            xv["passed"] = False
+        elif damaged in ("false", "contradictory"):
+            xv["passed"] = damaged == "contradictory"
+            xv["totals"]["face_pairs"] = 1
     out = tmp_path / "facts.json"
     assert g.main(["delivery-facts", *inputs, *args, "--out", str(out)]) == 1
     facts = json.loads(out.read_text(encoding="utf-8"))["facts"]
@@ -644,6 +649,22 @@ def test_delivery_facts_does_not_promote_unmeasured(delivery, tmp_path, damaged,
     assert facts["openings_closed"]["answer"] == "yes"
     if damaged == "unmapped":
         assert "WALL" in facts[key]["reason"]
+
+
+@pytest.mark.parametrize("bad", ['[]', '[{"centre":[0,0,0],"normal":[NaN,0,0]}]',
+                                 '[{"centre":[0,0,0],"normal":[1e999,0,0]}]'])
+def test_delivery_facts_bad_schedule_does_not_hide_an_open_hole(delivery, tmp_path, monkeypatch, bad):
+    from dt_ai.core import blender_runner
+
+    _, inputs, sidecars, _ = delivery
+    schedule = tmp_path / "openings.json"
+    schedule.write_text(bad, encoding="utf-8")
+    for i, (hole, expected) in enumerate([(True, "no"), (False, "unknown")]):
+        monkeypatch.setattr(blender_runner, "run_blender", lambda *a, **kw: _fp(_wall(hole=hole)))
+        out = tmp_path / f"facts-{i}.json"
+        assert g.main(["delivery-facts", *inputs, *sidecars, "--openings", str(schedule), "--out", str(out)]) == 1
+        result = json.loads(out.read_bytes())["facts"]["openings_closed"]
+        assert result["answer"] == expected and result["listed_openings_error"]
 
 
 def test_delivery_facts_with_complete_checks_and_replay(delivery, tmp_path):
