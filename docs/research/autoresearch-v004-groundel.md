@@ -13,7 +13,7 @@
 |---|---|---|---|---|
 | Ограждения: одиночные вертикальные панели, каждая со своими вершинами, стыки ≤ 1,8 мм | 19 | 703 | 1070 (+35 внутренних пересечений) | безопасная сварка убирает 680 из 703; но панели односторонние и часть смотрит внутрь → «перевёрнутые нормали» растут 200 → 576 |
 | Тонкие плиты (z < 0,2 м): отдельные замкнутые доски, касающиеся рёбрами | 91 | 628 | 940 | сварка невозможна без неманифолдных/несогласованных рёбер (полная сварка: 288 несогласованных, 1728 перевёрнутых) |
-| Мягкие рёбра 40–46° (низкополигональные круглые профили, 8–9 сегментов) | 109 + 91 | — | — | не сварка; правило «жёсткое ребро > 40°» |
+| Мягкие рёбра 40–46° (низкополигональные круглые профили, 8–9 сегментов) | 109 + 91 | — | — | добавить сегментов на этапе МАФ; порог 40° не менять |
 | Сонаправленные грани < 5 мм (953 пары, много 0 мм) | — | — | — | не сварка; совпадающие грани |
 
 Варианты (медиана из 3, все прогоны одинаковы):
@@ -24,10 +24,9 @@
 | B: полная сварка 2 мм | `c293b366…0f60` | **0 pass** | 7 (не pass) | 1728 / **288** / 14 | 721 | 1175 | 5 | 1,79 мм |
 | C: безопасная сварка 2 мм | `f28b1b0b…e9e3` | 1009 fail | 655 fail | 576 / 0 / 14 | 721 | 923 | 6 | 1,01 мм |
 
-Рекомендация: общий шаг `agr package weld --safe` (сырой FBX, как `package triangulate`, только сварка внутри допуска
-валидатора, без сдвига > 2 мм, без потери нормалей/UV) полезен **только вместе** с исправлением модели ограждений и плит;
-сам по себе он V004 не закрывает и делает находку перевёрнутых нормалей больше. Полная сварка (B) зеленит гейт топологии,
-но прячет касающиеся доски в неманифолдные рёбра — не рекомендую. Три вопроса к Артёму — ниже.
+Не добавлять общий шаг сварки в упаковку. Безопасная сварка сама по себе V004 не закрывает и увеличивает число
+перевёрнутых граней; полная сварка (B) обнуляет гейт топологии ценой неманифолдных/несогласованных рёбер.
+Артём принял три правки исходной модели на этапе МАФ [D464]; план проверки ниже, правки не выполнялись.
 
 ## Contract (frozen for this round)
 
@@ -62,16 +61,36 @@
    become volume-determined (undetermined 41 → 14) and their single-sided panels face inward. Refuted as a stand-alone fix.
 5. Controls: baseline (known-bad) flags all classes; idempotence — B on B and C on C merge 0 vertices, max move 0.
 
-## Questions for Artem (0-PARK)
+## Approved MAF-stage follow-up [D464] (plan only)
 
-1. Ограждения GroundEl — односторонние панели (флип-проверка требует наружные грани; односторонние допустимы только для
-   Flora НПМ). Делать вторую сторону (полигоны ×2) или считать сетчатое ограждение исключением? Рекомендую вторую сторону
-   на этапе МАФ, затем безопасная сварка.
-2. Тонкие плиты/доски (91 кусок, 628 дублей): отдельные замкнутые доски касаются рёбрами в пределах 2 мм, и SINTEZ 2.3.7
-   считает это дублями. Раздвигать доски на > 2 мм, объединять в одно тело на этапе МАФ, или принять как review?
-   Рекомендую объединение на этапе МАФ (вид не меняется), а не раздвижку.
-3. Мягкие рёбра 40–46° (721 ребро, круглые профили из 8–9 сегментов): жёсткое ребро по правилу 40° (граненый вид) или
-   больше сегментов? Рекомендую больше сегментов только для видимых круглых профилей; порог 40° не трогать.
+Artem, 2026-12-04: «Все принимаю» (card `t_a8980ca6`, 08:11 decision note). Apply only to the affected Moskovsky NPM
+GroundEl parts, in [site trail step 7, MAF selection and build](../../routes/site.md#stages-owner-boundary-and-evidence), before NPM-light/atlas,
+placement and packaging. Use the [MAF modelling procedure](../../.agents/skills/model-maf/SKILL.md#step-3--model-from-the-reference)
+for authoring and smoothing readback; do not add a ZIP cleanup hook.
+
+| Scope | Authoring action for a separately authorized copy | Read-only inputs for binding the affected parts |
+|---|---|---|
+| Fence panels | Build the second side and join the perimeter into a closed solid with outward normals, not two coincident reversed faces. Verify the actual source construction/material first; no blanket change to NPM opacity-plane rules. | [Fence kit](../../jobs/moskovsky-sosh1200/maf/fence_kit.md) and [fence placements](../../jobs/moskovsky-sosh1200/maf/fence_lines.json); use source dimensions, never the kit's unresolved proposals or invented dimensions for 35/39 [D449]. |
+| 91 thin slabs | Make one connected body per slab from its touching boards, removing internal contact faces while retaining the exterior envelope and visible joint appearance. Do not merge neighbouring slabs together or move boards apart. | [MAF plan](../../jobs/moskovsky-sosh1200/maf/maf_plan.json) and [library match](../../jobs/moskovsky-sosh1200/maf/library_match.md); bind probe pieces to authoring objects before any edit. |
+| Affected round profiles | Add segments to the 8–9-segment profiles only; keep the 40° V004 threshold and verify the actual soft-edge angles after export. | Same MAF plan and library-match files; identify profiles from the hash-bound R251 class readback, not from similar-looking names. |
+
+**Bounds and evidence for the next lane.** Locate the MAF v002 authoring inputs via the [job state](../../jobs/moskovsky-sosh1200/STATE.md)
+and its `site-npm-v001/assemble-config.json` snapshot; use the [#2233 pilot receipt](../../jobs/moskovsky-sosh1200/2233/README.md)
+and the R251 manifest below to bind them to the measured `f22d6ba1…7191` baseline. That snapshot is a locator, not a replay
+command. Freeze source paths, hashes and the source-object mapping before authoring. If a part cannot be bound or its
+construction conflicts with the NPM opacity rule, stop that part and report the source gap; do not infer geometry from the
+merged delivery FBX. Start with one source-bound witness per class and an untouched passing control; expand only to the
+three affected classes. Preserve placement, scale, materials, atlas appearance and the shared NPM triangle budget.
+
+In that follow-up only, compare the frozen baseline to one combined candidate in a new diagnostic output location.
+Use the same `agr validate` command and options for each side (median of 3, record spread and JSON), with exact exported
+FBX readback. Report the GroundEl topology gate count (baseline **2013**), flipped faces (**200**), and non-pass V001–V010
+count (**4**: V001 `fail`, V003 `not_run`, V004 `fail`, V006 `not_run`). Report the remaining IDs and reasons; missing
+OKS/manifest, `--master` and `npm_atlas.json` inputs are separate from this MAF fix. `not_run` and `error` count as
+unresolved, not an improvement. Check the other V004 findings for regression (including soft edges and co-directional
+faces), the total triangle budget and acceptance-sheet pixel diff (≤ 0.5%); report maximum vertex move and its measurement
+method. Stop after this candidate. Success for this plan means V004 actually passes without a regression, not just a lower
+topology count; no candidate or appearance delta was measured in this documentation update.
 
 ## Replay
 
