@@ -273,10 +273,14 @@ def measure(source, model, *, limits=Limits(), gap_m=0.0, typical_scope=None,
     else:
         points = _zones(ref) if roof_points is None else list(roof_points)
     zones = []
+    seen = set()
     for point in points:
         if len(point) != 2 or not all(math.isfinite(x) for x in point):
             raise ValueError('roof probes must be finite XY pairs')
         xy = tuple(float(x) for x in point)
+        if xy in seen:
+            raise ValueError(f'roof probes must be unique: {xy}')
+        seen.add(xy)
         a, b = ref.roof_hits(xy), cand.roof_hits(xy)
         dz = None if a is None or b is None else abs(a-b)
         zones.append(dict(xy_m=list(xy), source_top_m=a, model_top_m=b, abs_dz_m=dz,

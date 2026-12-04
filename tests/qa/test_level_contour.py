@@ -106,3 +106,54 @@ def test_cli_typical_only_and_stale_plan(tmp_path):
     np.save(source, SOURCE + [1, 0, 0])
     result = subprocess.run(command, capture_output=True, text=True, check=False)
     assert result.returncode == 2 and 'bind the source' in result.stderr and not report.exists()
+
+
+@pytest.mark.parametrize('points', [[(5, 5), (5, 5)], [(5, 5), (1,)],
+                                   [(5, 5), (float('nan'), 2)], [(5, 5), (2, float('inf'))]])
+def test_invalid_roof_plan(points):
+    from tools.qa.level_contour import measure
+
+    with pytest.raises(ValueError, match='roof probes'):
+        measure(SOURCE, SOURCE, roof_points=points)
+
+
+def test_cli_duplicate_inputs(tmp_path):
+    from tools.qa.level_contour import main
+
+    source, alias, report = [tmp_path / n for n in ('s.npy', 'alias.npy', 'r.json')]
+    np.save(source, SOURCE)
+    before = source.read_bytes()
+    alias.hardlink_to(source)
+    with pytest.raises(SystemExit) as exc:
+        main([str(source), str(alias), '--out', str(report)])
+    assert exc.value.code == 2 and not report.exists()
+    assert source.read_bytes() == alias.read_bytes() == before
+
+
+@pytest.mark.parametrize('race', ['changed_input', 'competing_writer'])
+def test_cli_rejects_publication_race(tmp_path, monkeypatch, race):
+    from tools.qa import level_contour
+
+    source, model, report = [tmp_path / n for n in ('s.npy', 'm.npy', 'r.json')]
+    np.save(source, SOURCE)
+    np.save(model, SOURCE)
+    before = source.read_bytes()
+    real_measure = level_contour.measure
+
+    def observed_measure(*args, **kwargs):
+        facts = real_measure(*args, **kwargs)
+        if race == 'changed_input':
+            np.save(model, LOW)
+        else:
+            report.hardlink_to(source)
+        return facts
+
+    monkeypatch.setattr(level_contour, 'measure', observed_measure)
+    with pytest.raises(SystemExit) as exc:
+        level_contour.main([str(source), str(model), '--out', str(report)])
+    assert exc.value.code == 2 and source.read_bytes() == before
+    if race == 'changed_input':
+        assert not report.exists()
+        np.testing.assert_array_equal(np.load(model), LOW)
+    else:
+        assert report.samefile(source) and report.read_bytes() == before
