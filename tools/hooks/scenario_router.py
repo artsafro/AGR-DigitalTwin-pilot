@@ -7,8 +7,9 @@
 Triggers are lower-case word prefixes («впм» matches «ВПМ», «озелен» matches «озеленение»). A prompt with both a
 profile and an object class names a cell; a prompt with only one of them gets a question instead of a guess. A cell is
 announced once per session (state next to the transcript, like context_watch.py); a question repeats. Advisory only.
-A pasted report or log stays silent: a prompt over MAX_PROMPT characters, one with a `<pasted_content` block, or one
-that names more than MAX_CELLS cells is a status text, not a task statement.
+A pasted report or log stays silent: a prompt over MAX_PROMPT task characters, one with a `<pasted_content` block,
+or one that names more than MAX_CELLS cells is a status text, not a task statement. Attached Windows FBX paths
+are not task text or routing signals.
 """
 import json
 import re
@@ -18,6 +19,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TABLE = ROOT / "docs/scenarios/scenarios.json"
 _WORD = re.compile(r"[0-9a-zа-яё][0-9a-zа-яё_-]*")
+_WINDOWS_ROOT = r"(?:[a-z]:[\\/]|\\\\)"
+_FBX_ATTACHMENT = re.compile(
+    rf'(?<!\S)(?:"{_WINDOWS_ROOT}[^"\r\n]+\.fbx"|{_WINDOWS_ROOT}[^\s"]+\.fbx)(?=\s|$)', re.I
+)
 
 PROFILE_ASK = "Ask the user which profile: НПМ, НПМ упрощённый или ВПМ?"
 OBJECT_ASK = "Ask the user which object class: ОКС, Ground, МАФ или Флора?"
@@ -69,6 +74,13 @@ def route(prompt, table=None):
     if not profiles:
         result["ask"] = PROFILE_ASK
         return result
+    if "ucx" in objects and "vpm" not in profiles:
+        # UCX belongs to VPM by default; see docs/domain/npm-vpm.md for the customer-spec exception.
+        profile_label = "НПМ (упрощённая)" if "npm-lite" in profiles else "НПМ"
+        scope = " и ".join("ОКС" if kind == "oks" else "Ground" for kind in kinds)
+        target = f"{profile_label} {scope}" if scope else profile_label
+        result["ask"] = f"UCX входит в ВПМ; нужен UCX для {target} по ТЗ заказчика?"
+        return result
     if not kinds:
         result["ask"] = UCX_ASK if "ucx" in objects else OBJECT_ASK
         return result
@@ -106,10 +118,15 @@ def hint(result, table=None, seen=()):
 
 def check(payload):
     prompt = payload.get("prompt") or ""
-    if prompt.lstrip().startswith("/") or len(prompt) > MAX_PROMPT or "<pasted_content" in prompt:
+    if prompt.lstrip().startswith("/") or "<pasted_content" in prompt:
+        return {}
+    task, attachments = _FBX_ATTACHMENT.subn(" ", prompt)
+    if attachments:
+        task = task.strip()
+    if len(task) > MAX_PROMPT:
         return {}
     table = load()
-    result = route(prompt, table)
+    result = route(task, table)
     if (not result["cells"] and not result["ask"]) or len(result["cells"]) > MAX_CELLS:
         return {}
     transcript = payload.get("transcript_path")
