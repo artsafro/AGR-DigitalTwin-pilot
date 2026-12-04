@@ -1,15 +1,15 @@
 """new-case: Blender "assign smoothing" tool - hard edges + FBX smoothing groups for MAF/NPM meshes (#2252).
 
 The rule lives in src/dt_ai/geometry/smoothing_rule.py (pure Python). This file applies it in Blender:
-every face smooth-shaded, custom normals cleared [D259], the rule's hard edges marked sharp, then the
-delivery FBX is written with mesh_smooth_type='SMOOTH_GROUP' and re-read (Blender's own FBX parser) to prove
-the smoothing-group bitmasks reproduce exactly the hard edges that were assigned (the round-trip check).
+every face smooth-shaded, custom normals cleared [D259] and the rule's hard edges marked sharp. Inspect
+the Blender mesh and save a new .blend [D460]. Optional .fbx output checks group bitmasks diagnostically.
 
 Headless (one Blender process; exit 0 pass, 1 round-trip/shading mismatch, 2 refused input/paths):
-  blender --background --factory-startup --python tools/blender/assign_smoothing.py -- \
-      (--input IN.fbx|IN.blend | --fixtures) --output OUT.fbx --report REPORT.json \
+  blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
+      --python tools/blender/assign_smoothing.py -- \
+      (--input IN.fbx|IN.blend | --fixtures) --output OUT.blend --report REPORT.json \
       [--mode member|rule|angle] [--angle 30] [--param thin_width_m=0.08 ...]
-Default mode `member` = round 5 rule fitted on Artem's NPM truth groundel_npm_v002 [D-row in docs/decisions.md].
+Default mode `member` is fitted on Artem's NPM truth groundel_npm_v002 [D458].
 UI: run this file from the Text editor (or install it as an add-on) -> 3D View sidebar "AGR" tab ->
 "Assign smoothing" (selected meshes) and "Check FBX round-trip".
 """
@@ -69,7 +69,7 @@ def effective_hard(me):
     return out
 
 
-def classify_mesh(me, mode, params, angle):
+def classify_mesh(me, mode, params, angle, *, fbx_groups=False):
     verts, faces = mesh_arrays(me)
     wv, wf, remap = sr.weld(verts, faces, params.weld)
     if mode == "member":
@@ -81,8 +81,10 @@ def classify_mesh(me, mode, params, angle):
     ef = blender_edge_faces(me)
     raw2 = {e for e, fs in ef.items() if len(fs) == 2}
     hard_raw = {e for e in raw2 if sr.edge_key(remap[e[0]], remap[e[1]]) in hard_w}
-    raw_manifold = {e: tuple(ef[e]) for e in raw2}
-    hard_raw, opened = sr.close_hard_edges([tuple(p.vertices) for p in me.polygons], hard_raw, raw_manifold)
+    opened = []
+    if fbx_groups:
+        raw_manifold = {e: tuple(ef[e]) for e in raw2}
+        hard_raw, opened = sr.close_hard_edges(faces, hard_raw, raw_manifold)
     joined = {sr.edge_key(remap[e[0]], remap[e[1]]) for e in raw2}
     manifold_w, _, _ = sr.topology(wv, wf)
     seams = set(manifold_w) - joined  # welded-manifold edges the raw mesh keeps split (always hard)
@@ -98,14 +100,14 @@ def clear_custom_normals(obj):
             bpy.ops.mesh.customdata_custom_splitnormals_clear()
 
 
-def apply_smoothing(obj, mode="member", params=None, angle=30.0):
+def apply_smoothing(obj, mode="member", params=None, angle=30.0, *, fbx_groups=False):
     """Assign the rule to one mesh object (its mesh datablock); returns a per-mesh report row."""
     params = params or (sr.MemberParams() if mode == "member" else sr.RuleParams())
     me = obj.data
     if not me.polygons:
         raise ValueError(f"{obj.name}: mesh has no faces")
+    res = classify_mesh(me, mode, params, angle, fbx_groups=fbx_groups)
     clear_custom_normals(obj)
-    res = classify_mesh(me, mode, params, angle)
     me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
     me.edges.foreach_set("use_edge_sharp", [sr.edge_key(*e.vertices) in res["hard_raw"] for e in me.edges])
     me.update()
@@ -226,7 +228,7 @@ def preflight(args):
     """Refuse aliasing paths or existing outputs before anything is written (exit 2)."""
     out = Path(args.output).resolve()
     report = Path(args.report).resolve()
-    partial = out.with_name(out.stem + ".partial.fbx")
+    partial = out.with_name(out.stem + ".partial" + out.suffix)
     paths = {"output": out, "report": report, "partial": partial}
     if args.dump:
         paths["dump"] = Path(args.dump).resolve()
@@ -236,18 +238,34 @@ def preflight(args):
         paths["input"] = Path(args.input).resolve()
         if not paths["input"].is_file():
             return f"input not found: {paths['input']}"
+        if paths["input"].suffix.lower() not in (".blend", ".fbx"):
+            return f"input must be .blend or .fbx: {paths['input']}"
     seen = {}
     for k, v in paths.items():
         key = os.path.normcase(str(v))
         if key in seen:
             return f"{k} and {seen[key]} are the same file: {v}"
         seen[key] = k
-    if out.suffix.lower() != ".fbx":
-        return f"output must be .fbx: {out}"
+    if out.suffix.lower() not in (".blend", ".fbx"):
+        return f"output must be .blend or .fbx: {out}"
     for k in ("output", "partial", "report"):
         if paths[k].exists():
             return f"{k} already exists (refusing to overwrite): {paths[k]}"
     return None
+
+
+def save_native_copy(out):
+    """Stage beside the destination for relative paths; publish without replacing a file."""
+    with tempfile.NamedTemporaryFile(dir=out.parent, suffix=".blend", delete=False) as stage:
+        staged = Path(stage.name)
+    try:
+        bpy.context.preferences.filepaths.save_version = 0
+        result = bpy.ops.wm.save_as_mainfile(filepath=str(staged), copy=True, relative_remap=True)
+        if result != {"FINISHED"} or not staged.stat().st_size:
+            raise RuntimeError(f"Blender did not save a native copy: {result}")
+        os.link(staged, out)
+    finally:
+        staged.unlink(missing_ok=True)
 
 
 def main(argv):
@@ -281,13 +299,15 @@ def main(argv):
     if not objs:
         print("assign_smoothing: no mesh objects in input", file=sys.stderr)
         return 2
+    out = Path(args.output).resolve()
+    fbx_groups = out.suffix.lower() == ".fbx"
     rows, expected, done = [], {}, {}
     for o in objs:
         if o.data.name in done:  # instances share one mesh: classified once
             rows.append(dict(done[o.data.name], name=o.name, instance_of=o.data.name))
             continue
-        row, res = apply_smoothing(o, args.mode, params, args.angle)
-        if o.name.startswith("fx_arch"):
+        row, res = apply_smoothing(o, args.mode, params, args.angle, fbx_groups=fbx_groups)
+        if args.fixtures and o.name.startswith("fx_arch"):
             from dt_ai.geometry.smoothing_fixtures import arch
 
             inside = arch(int(o.name[len("fx_arch"):]))[2]
@@ -296,18 +316,23 @@ def main(argv):
         rows.append(row)
         done[o.data.name] = row
         expected[o.data.name] = ([tuple(p.vertices) for p in o.data.polygons], res["hard_raw"])
-    out = Path(args.output).resolve()
-    partial = out.with_name(out.stem + ".partial.fbx")
-    try:  # preflight proved this partial did not exist: an unhandled error removes only our own file
-        export_fbx(objs, partial)
-        rt = roundtrip_check(partial, expected)
-    except BaseException:
-        partial.unlink(missing_ok=True)
-        raise
+    rt = {}
+    if fbx_groups:
+        partial = out.with_name(out.stem + ".partial" + out.suffix)
+        with partial.open("xb"):
+            pass
+        try:
+            export_fbx(objs, partial)
+            rt = roundtrip_check(partial, expected)
+            os.link(partial, out)
+        finally:
+            partial.unlink(missing_ok=True)
+    else:
+        save_native_copy(out)
     for r in rows:
-        r["roundtrip"] = rt.get(r.get("instance_of", r["mesh"]), {"equal": False, "error": "not checked"})
-    ok = all(r["roundtrip"]["equal"] and r["shading_mismatch"] == 0 for r in rows)
-    os.replace(partial, out)
+        r["roundtrip"] = (rt.get(r.get("instance_of", r["mesh"]), {"equal": False, "error": "not checked"})
+                          if fbx_groups else {"status": "not_requested"})
+    ok = all(r["shading_mismatch"] == 0 and (not fbx_groups or r["roundtrip"]["equal"]) for r in rows)
     if args.dump:
         with open(args.dump, "x", encoding="utf-8") as fh:
             for o in objs:
@@ -318,7 +343,8 @@ def main(argv):
     report = {"status": "pass" if ok else "fail", "mode": args.mode, "angle": args.angle,
               "params": sr.asdict(params), "blender": bpy.app.version_string, "input": args.input,
               "output": str(out), "objects": rows}
-    Path(args.report).write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")
+    with Path(args.report).open("x", encoding="utf-8") as fh:
+        json.dump(report, fh, indent=1, ensure_ascii=False)
     print(f"assign_smoothing: {report['status']} - {len(rows)} objects -> {out}")
     return 0 if ok else 1
 
@@ -327,7 +353,7 @@ def main(argv):
 class AGR_OT_assign_smoothing(bpy.types.Operator):
     bl_idname = "agr.assign_smoothing"
     bl_label = "Assign smoothing"
-    bl_description = "Hard edges by the AGR rule (default member [D458]; curves smooth, creases hard), custom normals cleared"
+    bl_description = "Assign Blender sharp edges by the AGR member rule [D460]; clears imported custom normals"
     bl_options = {"REGISTER", "UNDO"}
 
     mode: bpy.props.EnumProperty(items=[("member", "Member rule (Artem v002 truth)", ""),

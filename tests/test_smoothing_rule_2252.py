@@ -389,7 +389,7 @@ def test_round6_headless_saves_native_blend(tmp_path):
                 outputs=[dump], log_path=tmp_path / "readback.log")
     native = {r["name"]: r for r in map(json.loads, dump.read_text(encoding="utf-8").splitlines())}
     assert set(native) == {r["name"] for r in result["objects"]}
-    assert [len(native[r["name"]]["truth_hard"]) for r in result["objects"]] == [
+    assert [len(native[r["name"]]["hard"]) for r in result["objects"]] == [
         r["hard"] for r in result["objects"]
     ]
 

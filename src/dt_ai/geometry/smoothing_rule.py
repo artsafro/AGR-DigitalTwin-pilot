@@ -215,7 +215,7 @@ def classify_angle(verts, faces, angle_deg: float):
 
 @dataclass(frozen=True)
 class MemberParams:
-    """Round 5 rule, fitted on Artem's NPM truth (groundel_npm_v002, DEV split). Face width = the farthest
+    """Member rule fitted on Artem's NPM truth (groundel_npm_v002, DEV split). Face width = the farthest
     face vertex from the edge line; an edge is in a thin member when the wider of its two faces is narrow."""
     smooth_below_deg: float = 30.0   # every edge up to this is smooth
     hard_above_deg: float = 40.0     # thick parts: hard above this
@@ -227,6 +227,8 @@ class MemberParams:
     bend_max_deg: float = 45.0
     bend_ignore_deg: float = 60.0    # other creases of the faces at or above this are not bends
     weld: float = 1e-5
+    transverse_bent_width_m: float = 0.06  # 0 disables the round 6 transverse witness
+    thick_curve_max_deg: float = 45.0      # 0 disables the round 6 thick curve exception
 
     def validate(self) -> None:
         for key, value in asdict(self).items():
@@ -240,6 +242,8 @@ class MemberParams:
             raise ValueError("width_ratio_min must be in [0, 1]")
         if not 0 <= self.bend_min_deg < self.bend_max_deg <= self.bend_ignore_deg < 180:
             raise ValueError("need 0 <= bend_min_deg < bend_max_deg <= bend_ignore_deg < 180")
+        if self.transverse_bent_width_m < 0 or not 0 <= self.thick_curve_max_deg <= 61:
+            raise ValueError("need transverse_bent_width_m >= 0 and thick_curve_max_deg in [0, 61]")
 
 
 def face_width(verts, face, edge) -> float:
@@ -252,8 +256,27 @@ def face_width(verts, face, edge) -> float:
     return max(_len(_cross(_sub(verts[k], a), d)) / length for k in face)
 
 
+def _has_transverse_bend(verts, edge, pair, face_e, manifold, angles):
+    """Look for a turn across the member, including across one coplanar triangulation diagonal."""
+    axis = _unit(_sub(verts[edge[1]], verts[edge[0]]))
+    if axis is None:
+        return False
+    for f in pair:
+        neighbors = set(face_e[f])
+        for x in face_e[f]:
+            if angles[x] <= 1:
+                i, j = manifold[x]
+                neighbors.update(face_e[j if i == f else i])
+        for x in neighbors:
+            if x != edge and 5 < angles[x] < 50 and (edge[0] in x or edge[1] in x):
+                direction = _unit(_sub(verts[x[1]], verts[x[0]]))
+                if direction is not None and abs(_dot(axis, direction)) < 0.75:
+                    return True
+    return False
+
+
 def classify_member(verts, faces, params: MemberParams | None = None):
-    """Round 5 member rule: hard edges by dihedral, thin-member width and bend (see MemberParams)."""
+    """Hard edges by dihedral, section width and bend; preserve supported thick curves as well."""
     p = params or MemberParams()
     p.validate()
     validate_mesh(verts, faces)
@@ -264,6 +287,7 @@ def classify_member(verts, faces, params: MemberParams | None = None):
         face_e.setdefault(i, []).append(e)
         face_e.setdefault(j, []).append(e)
     hard, kinds = set(), {"smooth_angle": 0, "bent_member": 0, "thin": 0, "thick": 0}
+    thick_candidates = set()
     for e, (i, j) in manifold.items():
         a = angle[e]
         if a <= p.smooth_below_deg + ANGLE_EPS:
@@ -280,11 +304,20 @@ def classify_member(verts, faces, params: MemberParams | None = None):
         if wmax <= p.thin_width_m:
             kinds["thin"] += 1
             if a > p.thin_hard_deg + ANGLE_EPS:
+                if (0 < wmax <= p.transverse_bent_width_m and wmin >= 0.7 * wmax
+                        and _len(_sub(verts[e[1]], verts[e[0]])) > 2 * wmax
+                        and _has_transverse_bend(verts, e, (i, j), face_e, manifold, angle)):
+                    continue
                 hard.add(e)
         else:
             kinds["thick"] += 1
             if a > p.hard_above_deg + ANGLE_EPS:
                 hard.add(e)
+                if a <= p.thick_curve_max_deg + ANGLE_EPS:
+                    thick_candidates.add(e)
+    if thick_candidates:
+        chain_hard, _ = classify_rule(verts, faces, RuleParams(hard_above_deg=61.0))
+        hard.difference_update(thick_candidates - chain_hard)
     return hard, {"classified": len(manifold), "dropped": dropped, "kinds": kinds}
 
 
