@@ -230,6 +230,35 @@ def test_blender_cli_fail_closed(tmp_path):
     assert proc.returncode != 0 and not (tmp_path / "o4.fbx").exists() and not (tmp_path / "r4.json").exists()
 
 
+@pytest.mark.blender
+def test_blender_cli_unhandled_error_exits_nonzero(tmp_path):
+    """Review r1 P1-2: an unhandled Python error (corrupt .blend input) -> exit 1 and nothing written."""
+    import subprocess
+
+    from dt_ai.core.blender_runner import blender_command
+
+    bad = tmp_path / "corrupt.blend"
+    bad.write_bytes(b"not a blend file")
+    cmd = blender_command(ROOT / "tools" / "blender" / "assign_smoothing.py",
+                          ["--input", bad, "--output", tmp_path / "out.fbx", "--report", tmp_path / "rep.json",
+                           "--dump", tmp_path / "dump.jsonl"])
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+    assert proc.returncode == 1, (proc.returncode, proc.stderr[-500:])
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["corrupt.blend"]
+
+
+def test_howto_headless_command_exits_nonzero_on_python_error():
+    """Review r1 P1-2: the documented command carries blender_command's fail-closed flags."""
+    from dt_ai.core.blender_runner import blender_command
+
+    text = (ROOT / "docs" / "procedure" / "smoothing-groups.md").read_text(encoding="utf-8")
+    run = text.split("## Run", 1)[1].split("```", 2)[1]
+    flags = [a for a in blender_command(ROOT / "x.py", []) if a.startswith("--") and a != "--python"]
+    for flag in flags + ["--python-exit-code 1"]:
+        assert flag in run, flag
+    assert "1 = also an unhandled Python error" in run
+
+
 # ---------------------------------------------------------------- scorer on a Max-style dump
 def _scorer():
     import importlib.util

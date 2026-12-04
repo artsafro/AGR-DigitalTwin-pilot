@@ -47,10 +47,10 @@ method puts on truth-smooth 20-50 deg edges (curves must have 0); pixel share ch
 
 ## Open
 
-- ~~Truth for MAF: Artem accepts/corrects the 20-object sheet~~ -> replaced by Artem's own NPM truth [D456], below.
+- ~~Truth for MAF: Artem accepts/corrects the 20-object sheet~~ -> replaced by Artem's own NPM truth [D458], below.
 - Max import loses 20 % of hard edges from correct FBX groups.
 
-## Round 5: Artem's truth `groundel_npm_v002` [D456]
+## Round 5: Artem's truth `groundel_npm_v002` [D458]
 
 - Truth: `groundel_npm_v002.blend` (sha256 7cb4f0ed...), one merged object, 157 744 faces (157 723 tris + 21 quads),
   all faces smooth, no custom normals, 58 745 sharp marks, **58 244 visibly hard** edges (corner normals split; the
@@ -74,9 +74,14 @@ method puts on truth-smooth 20-50 deg edges (curves must have 0); pixel share ch
 | maxauto45 | 0.855 | 61 | 0.902 | 8 |
 | rule (round 2 default) | 0.845 | 1885 | 0.880 | 5 |
 | **member (round 5, new default)** | **0.914 (0.883 / 0.947)** | 175 | **0.947 (0.931 / 0.963)** | **10** |
-| angle30_fbx / angle60_fbx | 0.859 / 0.847 | 807 / 0 | 0.893 / 0.906 | 6 / 6 |
+| angle30_fbx / angle45_fbx / angle60_fbx | 0.859 / 0.855 / 0.847 | 807 / 61 / 0 | 0.893 / 0.902 / 0.906 | 6 / 8 / 6 |
 | rule_fbx | 0.844 | 1836 | 0.877 | 6 |
 | member_fbx (what the tool's FBX groups deliver) | 0.865 (0.891 / 0.841) | 104 | 0.901 (0.946 / 0.860) | 10 |
+
+- **Delivered vs delivered** (`_fbx` rows, what reaches the FBX): DEV member_fbx 0.865 vs best delivered baseline
+  angle30_fbx 0.859 (+0.006); HOLDOUT member_fbx 0.901 vs angle45_fbx 0.902 / angle60_fbx 0.906 - **no delivery
+  gain on HOLDOUT**. The member gain (0.947) is in the Blender edges only; it reaches the FBX after the open round
+  below (carry open hard edges via normals). angle40_fbx was not scored.
 
 - Sheet (20 v003 sheet objects, truth | auto smooth 30 | tool): mean changed-pixel share vs truth 0.65 % (auto 30)
   -> 0.41 % (tool); tool <= auto 30 on 17/20.

@@ -32,7 +32,7 @@ import bpy  # noqa: E402
 from dt_ai.geometry import smoothing_rule as sr  # noqa: E402
 
 bl_info = {"name": "AGR assign smoothing", "blender": (5, 1, 0), "category": "Mesh",
-           "description": "Hard edges and FBX smoothing groups by the AGR crease-chain rule (#2252)"}
+           "description": "Hard edges and FBX smoothing groups by the AGR member rule [D458] (#2252)"}
 
 SPLIT_TOL_DEG = 1.0  # corner normals further apart than this make an edge visibly hard
 
@@ -298,8 +298,12 @@ def main(argv):
         expected[o.data.name] = ([tuple(p.vertices) for p in o.data.polygons], res["hard_raw"])
     out = Path(args.output).resolve()
     partial = out.with_name(out.stem + ".partial.fbx")
-    export_fbx(objs, partial)
-    rt = roundtrip_check(partial, expected)
+    try:  # preflight proved this partial did not exist: an unhandled error removes only our own file
+        export_fbx(objs, partial)
+        rt = roundtrip_check(partial, expected)
+    except BaseException:
+        partial.unlink(missing_ok=True)
+        raise
     for r in rows:
         r["roundtrip"] = rt.get(r.get("instance_of", r["mesh"]), {"equal": False, "error": "not checked"})
     ok = all(r["roundtrip"]["equal"] and r["shading_mismatch"] == 0 for r in rows)
@@ -323,7 +327,7 @@ def main(argv):
 class AGR_OT_assign_smoothing(bpy.types.Operator):
     bl_idname = "agr.assign_smoothing"
     bl_label = "Assign smoothing"
-    bl_description = "Hard edges by the AGR crease-chain rule (curves smooth, creases hard), custom normals cleared"
+    bl_description = "Hard edges by the AGR rule (default member [D458]; curves smooth, creases hard), custom normals cleared"
     bl_options = {"REGISTER", "UNDO"}
 
     mode: bpy.props.EnumProperty(items=[("member", "Member rule (Artem v002 truth)", ""),

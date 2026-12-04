@@ -1,14 +1,17 @@
 # Smoothing groups on MAF / NPM meshes (Blender tool)
 
 Owner: #2252. Rule: `src/dt_ai/geometry/smoothing_rule.py`; tool: `tools/blender/assign_smoothing.py`.
-Truth: Artem's `groundel_npm_v002` [D456].
+Truth: Artem's `groundel_npm_v002` [D458].
 
 ## When
 
 MAF Step 6 (hard edges, MAF-20) and any NPM mesh before the delivery FBX, after geometry and before material IDs
 and the atlas. Imported FBX custom normals are cleared first [D259].
 
-## Rule (default `--mode member`, fitted on D456 DEV, confirmed on HOLDOUT)
+## Rule (default `--mode member`, fitted on D458 DEV, confirmed on HOLDOUT in Blender edges)
+
+Delivered FBX groups (`member_fbx`) give no HOLDOUT gain yet: 0.901 vs auto smooth 45/60 FBX 0.902/0.906
+(`docs/research/smoothing-groups-2252.md`, round 5).
 
 Face width = farthest face vertex from the edge line; `wmax`/`wmin` = wider/narrower of the two faces.
 
@@ -30,8 +33,11 @@ Face width = farthest face vertex from the edge line; `wmax`/`wmin` = wider/narr
 ## Run
 
 ```bash
-# headless, one Blender process; exit 0 pass, 1 round-trip/shading mismatch, 2 refused paths/input
+# headless, one Blender process (the flags of dt_ai.core.blender_runner.blender_command);
+# exit 0 pass, 1 round-trip/shading mismatch - 1 = also an unhandled Python error (traceback, nothing written),
+# 2 refused paths/input
 "C:/Program Files/Blender Foundation/Blender 5.1/blender.exe" --background --factory-startup \
+  --disable-autoexec --python-exit-code 1 \
   --python tools/blender/assign_smoothing.py -- --input IN.fbx --output OUT.fbx --report REPORT.json \
   [--mode member|rule|angle] [--param thin_width_m=0.08 ...]
 ```
@@ -47,7 +53,7 @@ Export with `mesh_smooth_type='SMOOTH_GROUP'`; Max reads those bitmasks as its s
 
 ## Measure
 
-- Truth [D456]: `tools/blender/smoothing_truth_dump.py IN.blend|IN.fbx OUT.jsonl` (world meshes + visibly hard
+- Truth [D458]: `tools/blender/smoothing_truth_dump.py IN.blend|IN.fbx OUT.jsonl` (world meshes + visibly hard
   edges), then `uv run python tools/research/smoothing_score.py truthmap TRUTH.jsonl --objects OBJ.jsonl --out
   MAPPED.jsonl` splits the merged truth back into the scene objects.
 - `smoothing_score.py score|sheet MAPPED.jsonl`: hard-edge precision/recall (method suffix `_fbx` = after closing
