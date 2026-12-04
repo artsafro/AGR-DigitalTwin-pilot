@@ -1,4 +1,4 @@
-"""Pattern: n/a | new-case: #2229 OKS NPM trail gates from the Sokolniki cold run (stdlib only).
+"""Pattern: n/a | new-case: #2229 OKS NPM trail gates from the Sokolniki cold run.
 
 Three fail-closed gates of `routes/npm-oks.md`:
 
@@ -27,6 +27,7 @@ IN.fbx|IN.zip OUT.json`` (Blender 4.4 headless).
     python tools/qa/oks_trail_gates.py id-scheme SCHEME.json FACES.json --map MAP.json --openings-count N
                                        [--atlas npm_atlas.json] --out NEW.json
     python tools/qa/oks_trail_gates.py zip PACKAGE.zip [--atlas npm_atlas.json] --out NEW.json
+    python tools/qa/oks_trail_gates.py delivery-facts PACKAGE.zip --member EXACT_OKS.fbx --out NEW.json
 
 Exit 0 pass, 1 fail, 2 bad input (nothing written). The output must be a new path that is not an input.
 """
@@ -40,6 +41,7 @@ import json
 import math
 import os
 import posixpath
+import shutil
 import sys
 import zipfile
 from bisect import bisect_left, bisect_right
@@ -589,7 +591,7 @@ def _fbxmaps():
     return mod
 
 
-def zip_gate(zip_path, atlas: dict | None = None) -> dict:
+def zip_gate(zip_path, atlas: dict | None = None, *, member: str | None = None) -> dict:
     """Every map an FBX in the ZIP references is in the ZIP (member or embedded); no maps at all fails."""
     core = _fbxmaps()
     try:
@@ -598,7 +600,7 @@ def zip_gate(zip_path, atlas: dict | None = None) -> dict:
         raise GateInputError(f"not a readable ZIP: {zip_path} ({exc})") from exc
     with zf:
         names = [n for n in zf.namelist() if not n.endswith("/")]
-        fbx = [n for n in names if n.lower().endswith(".fbx")]
+        fbx = [n for n in names if n.lower().endswith(".fbx") and (member is None or n == member)]
         if not fbx:
             raise GateInputError(f"ZIP has no FBX member: {zip_path}")
         members = {posixpath.basename(n).lower(): n for n in names if n.lower().endswith(MAP_EXT)}
@@ -609,6 +611,8 @@ def zip_gate(zip_path, atlas: dict | None = None) -> dict:
                 doc = core.read_material_maps(data)
             except (ValueError, IndexError, KeyError) as exc:
                 raise GateInputError(f"{n}: unreadable FBX ({exc})") from exc
+            if member is not None and doc["conflicts"]:
+                raise GateInputError(f"{n}: {'; '.join(doc['conflicts'])}")
             for mat, rows in doc["materials"].items():
                 for r in rows:
                     refs.append({"fbx": n, "material": mat, "channel": r["channel"], "file": r["file"]})
@@ -659,7 +663,8 @@ def blender_faces(src: str, out: str):  # pragma: no cover - runs inside Blender
         with zipfile.ZipFile(src) as z:
             member = next(n for n in z.namelist() if n.lower().endswith(".fbx"))
             path = z.extract(member, tempfile.mkdtemp())
-    bpy.ops.import_scene.fbx(filepath=path, use_image_search=False)
+    if bpy.ops.import_scene.fbx(filepath=path, use_image_search=False) != {"FINISHED"}:
+        raise GateInputError(f"FBX import did not finish: {src}")
     faces = []
     for o in bpy.data.objects:
         if o.type != "MESH":
@@ -710,6 +715,179 @@ def _read_json(p):
         raise GateInputError(f"{p}: {exc}") from exc
 
 
+def _sha256_file(path):
+    with Path(path).open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def _finite_json(data):
+    def number(token):
+        value = float(token)
+        if not math.isfinite(value):
+            raise GateInputError(f"non-finite JSON number: {token}")
+        return value
+
+    def object_pairs(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise GateInputError(f"duplicate JSON key: {key}")
+            result[key] = value
+        return result
+
+    return json.loads(data.decode("utf-8"), parse_float=number, parse_constant=number,
+                      object_pairs_hook=object_pairs)
+
+
+def _stage_delivery_member(package, member, output):
+    """No archive path becomes a filesystem path. Do not guess an OKS from ZIP order."""
+    stem = member.lower().removesuffix(".fbx")
+    if not member.lower().endswith(".fbx") or stem.endswith(("_ground", "_light")):
+        raise GateInputError(f"expected an OKS FBX member, got {member!r}")
+    with zipfile.ZipFile(package) as archive:
+        names = set()
+        for info in archive.infolist():
+            name = info.filename
+            if (name != info.orig_filename or not name or any(c in name for c in "/\\:")
+                    or name.rstrip(" .") != name or name.casefold() in names):
+                raise GateInputError(f"non-flat or ambiguous ZIP member: {info.orig_filename!r}")
+            names.add(name.casefold())
+        if member not in archive.namelist():
+            raise GateInputError(f"missing exact ZIP member: {member!r}")
+        with archive.open(member) as stream, output.open("xb") as staged:
+            header = stream.read(23)
+            if header != b"Kaydara FBX Binary  \x00\x1a\x00":
+                raise GateInputError(f"empty or unsupported binary FBX: {member!r}")
+            staged.write(header)
+            shutil.copyfileobj(stream, staged)
+
+
+def _measure_delivery(args, staged_zip, fbx, digest, work, records, reasons):
+    from dt_ai.core.blender_runner import BlenderRunError, run_blender
+    from dt_ai.ops import xview_gate
+
+    def answer(ok, **detail):
+        return {"answer": "yes" if ok is True else "no" if ok is False else "unknown", **detail}
+
+    facts = {}
+    fp = None
+    try:
+        faces_path = work / "faces.json"
+        fp = run_blender(Path(__file__).resolve(), ["faces", fbx, faces_path], executable=args.blender,
+                         output_json=faces_path, log_path=work / "faces.log")
+        facts["readback_ok"] = answer(True, faces=len(_faces(fp)))
+    except (BlenderRunError, GateInputError) as exc:
+        facts["readback_ok"] = answer(False, reason=str(exc))
+        fp = None
+    if fp is None:
+        facts["openings_closed"] = answer(None, reason="no valid face readback")
+    else:
+        listed_error = reasons.get("openings") if args.openings else None
+        try:
+            closure = closure_gate(fp, records.get("openings"))
+        except GateInputError as exc:
+            # Missing listed coverage cannot mask an independently detected through-hole.
+            listed_error = str(exc)
+            closure = closure_gate(fp)
+        holes = closure["through_holes"]
+        closed = closure["status"] == "pass"
+        facts["openings_closed"] = answer(
+            None if closed and listed_error else closed, openings=closure["openings"], closed=closure["closed"],
+            through_holes=len(holes), unclassified=len(closure["unclassified_loops"]),
+            slits_not_gated=closure["slits_not_gated"], limits=closure["limits"],
+            example=next((h["see_through_at"][0] for h in holes if h["see_through_at"]), None),
+            listed_openings_error=listed_error)
+
+    atlas = records.get("atlas")
+    try:
+        if atlas is not None and (not isinstance(atlas, dict) or type(atlas.get("passed")) is not bool):
+            raise GateInputError("atlas record needs a boolean passed field")
+        checks = {c["check"]: c for c in zip_gate(staged_zip, atlas, member=args.member)["checks"]}
+        for key in ("maps_exist", "maps_referenced_present", "atlas_maps_in_zip", "atlas_passed"):
+            row = checks.get(key)
+            facts[key] = (answer(row["status"] == "pass", value=row["value"]) if row else
+                          answer(None, reason=reasons["atlas"]))
+    except (ValueError, TypeError, AttributeError, OSError, zipfile.BadZipFile, RuntimeError) as exc:
+        for key in ("maps_exist", "maps_referenced_present", "atlas_maps_in_zip", "atlas_passed"):
+            facts[key] = answer(None, reason=str(exc))
+
+    scheme = records.get("scheme")
+    facts["accepted_id_scheme_present"] = answer(None, reason=reasons.get("scheme", "no accepted scheme"))
+    if scheme is not None:
+        try:
+            facts["accepted_id_scheme_present"] = answer(True, ids=len(_scheme_ids(scheme)))
+        except GateInputError as exc:
+            facts["accepted_id_scheme_present"] = answer(False, reason=str(exc))
+    prerequisites = [reasons[k] for k in ("map", "atlas") if k in reasons and (k == "map" or args.atlas)]
+    if fp is None or not isinstance(scheme, dict) or args.openings_count is None:
+        prerequisites.append("requires valid face readback, accepted scheme and --openings-count")
+        facts["id_scheme_matches"] = answer(None, reason="; ".join(prerequisites))
+    elif prerequisites or facts["accepted_id_scheme_present"]["answer"] != "yes":
+        facts["id_scheme_matches"] = answer(None, reason="; ".join(prerequisites) or "scheme not accepted")
+    else:
+        try:
+            ids = id_scheme_gate(scheme, fp, records["map"], args.openings_count, atlas)
+            facts["id_scheme_matches"] = answer(ids["status"] == "pass", checks=ids["checks"])
+        except (ValueError, TypeError, KeyError, AttributeError) as exc:
+            facts["id_scheme_matches"] = answer(None, reason=str(exc))
+
+    try:
+        xv = xview_gate.run(fbx, work / "xview.json", profile="NPM", blender=args.blender, timeout=900)
+        totals = xv["totals"]
+        counts = [totals[k] for k in ("vertex_pairs", "face_pairs", "bowtie_vertices", "parts_without_faces")]
+        if (xv["input"]["sha256"] != digest or not isinstance(xv["parts"], list) or not xv["parts"]
+                or any(type(n) is not int or n < 0 for n in counts) or xv["passed"] is not (not any(counts))):
+            raise GateInputError("partial, stale or contradictory xView evidence")
+        facts["xview_clean"] = answer(xv["passed"], totals=totals)
+    except (BlenderRunError, ValueError, KeyError, TypeError, OSError) as exc:
+        facts["xview_clean"] = answer(None, reason=str(exc))
+    return facts
+
+
+def delivery_facts(args):
+    """Observe the exact selected NPM OKS ZIP member; never declare delivery accepted."""
+    from dt_ai.core.blender_runner import temporary_workspace
+
+    package = Path(args.package).absolute()
+    records, identities, reasons = {}, {}, {}
+    seen = [package]
+    for key in ("openings", "scheme", "map", "atlas"):
+        name = getattr(args, key)
+        if name is None:
+            reasons[key] = f"no --{key} input"
+            continue
+        path = Path(name).absolute()
+        if any(_same(path, p) for p in seen):
+            raise GateInputError(f"duplicate input for --{key}: {path}")
+        seen.append(path)
+        data = path.read_bytes()
+        identities[key] = {"path": str(path), "sha256": hashlib.sha256(data).hexdigest()}
+        try:
+            records[key] = _finite_json(data)
+            if records[key] is None:
+                del records[key]
+                raise GateInputError("null input")
+        except ValueError as exc:
+            reasons[key] = f"{path}: {exc}"
+    with temporary_workspace("oks-delivery-", directory=Path(args.out).absolute().parent) as directory:
+        work = Path(directory)
+        staged_zip, fbx = work / "package.zip", work / "delivery.fbx"
+        shutil.copyfile(package, staged_zip)
+        package_digest = _sha256_file(staged_zip)
+        _stage_delivery_member(staged_zip, args.member, fbx)
+        digest = _sha256_file(fbx)
+        facts = _measure_delivery(args, staged_zip, fbx, digest, work, records, reasons)
+        snapshots = {str(package): package_digest, str(staged_zip): package_digest, str(fbx): digest}
+        snapshots.update((row["path"], row["sha256"]) for row in identities.values())
+        for path, expected in snapshots.items():
+            if _sha256_file(path) != expected:
+                raise GateInputError(f"input changed during readback: {path}")
+    status = "pass" if all(f["answer"] == "yes" for f in facts.values()) else "fail"
+    return {"gate": "delivery-facts", "schema_version": 1, "status": status,
+            "package": str(package), "package_sha256": package_digest, "member": args.member,
+            "fbx_sha256": digest, "facts": facts, "inputs": identities}
+
+
 def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if "--" in argv:
@@ -741,6 +919,13 @@ def main(argv=None) -> int:
     z.add_argument("package")
     z.add_argument("--atlas")
     z.add_argument("--out", required=True)
+    d = sub.add_parser("delivery-facts")
+    d.add_argument("package")
+    d.add_argument("--member", required=True)
+    for key in ("atlas", "scheme", "map", "openings", "blender"):
+        d.add_argument(f"--{key}")
+    d.add_argument("--openings-count", type=int)
+    d.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     inputs = [p for p in (getattr(a, k, None) for k in ("faces", "openings", "scheme", "map", "atlas", "package")) if p]
     try:
@@ -750,10 +935,13 @@ def main(argv=None) -> int:
         elif a.cmd == "id-scheme":
             res = id_scheme_gate(_read_json(a.scheme), _read_json(a.faces), _read_json(a.map), a.openings_count,
                                  _read_json(a.atlas) if a.atlas else None)
-        else:
+        elif a.cmd == "zip":
             res = zip_gate(a.package, _read_json(a.atlas) if a.atlas else None)
-        _write_new_json(a.out, res, indent=1, ensure_ascii=False)
-    except GateInputError as exc:
+        else:
+            _require_new_output(a.out, [a.blender] if a.blender else [])
+            res = delivery_facts(a)
+        _write_new_json(a.out, res, indent=1, ensure_ascii=False, allow_nan=False)
+    except (ValueError, OSError, zipfile.BadZipFile, RuntimeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     print(f"{res['gate']}: {res['status']}")

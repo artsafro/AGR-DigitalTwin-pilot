@@ -17,14 +17,9 @@ confidence. Current checklist: this file. Historical source: `archive/2026-11:do
    Every regression test must fail on the commit before the fix and pass after it.
    Did the author provide a valid regression eval receipt per
    [WORKFLOW.md#before-requesting-review-author](WORKFLOW.md#before-requesting-review-author)
-   (report path, passed / failed / not measured counts, and reasons)? The pass criterion is
-   100 % for measured checks: a failed check blocks the merge, and a check that is not
-   measured is named with its reason (no transcript, a torn line, an unclassified question),
-   never counted as a pass. The tasks and what fails each: `evals/README.md`, "Regression tasks".
-   Does the author's handoff evidence check (`--check-handoff` on the PR body and head) exit 0
-   ([WORKFLOW.md#handoff-evidence-check-584](WORKFLOW.md#handoff-evidence-check-584))? A missing Affected tests
-   line on the head, RED/GREEN or sample output is a finding, not a pass. The reviewer does not run the tests
-   for the author; the full suite runs once in the merge batch before main [D297].
+   (including the measured pass criterion and unmeasured reasons)? Does `--check-handoff` on
+   the published PR body and exact head exit 0 per [WORKFLOW.md#handoff-evidence-check-584](WORKFLOW.md#handoff-evidence-check-584)?
+   Missing evidence is a finding; reviewer runs do not replace author receipts.
 4. **Visual Before/After.** A visible change (geometry, UV, materials, textures, renders, Max UI) without Before/After = changes requested.
    Both images are labelled, from a real baseline and the same camera, per
    [WORKFLOW.md#visual-evidence-beforeafter-d286](WORKFLOW.md#visual-evidence-beforeafter-d286).
@@ -57,9 +52,8 @@ The reviewer independently attacks the guarantee; the author's probe is input, n
    If filing is forbidden or unavailable, use that procedure's explicit pending-issue record instead of
    claiming an issue exists. The reviewer's prompt carries this definition.
 3. **The review's input** is the diff, this checklist and the affected tests and benchmarks - not the whole
-   repository and not the full suite. The author runs the affected tests before every review request and
-   every benchmark once; the full suite runs once in the merge batch before main, and a red batch suite sends
-   the PR back to rework [D297].
+   repository and not the full suite. Verify the author's benchmark runs and the
+   [author/merge-batch testing split](WORKFLOW.md#handoff-evidence-check-584) [D297].
 4. **Timing.** Start formal round 1 on the author's review-ready revision. Apply each applicable item
    above in that round, report inapplicable items as `n/a` with a reason, and return all independently
    checkable P1s together. For a new job hook, check the skeleton entry, failure on incomplete input, and

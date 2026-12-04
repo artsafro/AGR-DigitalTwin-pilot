@@ -56,11 +56,29 @@ def test_search_by_three_articles_per_batch_returns_the_draft():
                       ("171620", "Mesto_PesochnayaFabrika_171620"),
                       ("1536", "KrasivyyGorod_SkamyaParkovaya_1536")]:
         hits = [h for h in by_art.get(ii.lib._article_key(art), []) if h.get("source") == "published"]
-        assert [(h["name"], h["status"]) for h in hits] == [(name, "draft")], art
-    names = {r["name"] for r in pub.available(CAT, kind="maf")}
-    assert {r["name"] for r in RECS} <= names
-    indexed = {r["name"]: r.get("status") for r in UNIFIED["records"] if r.get("source") == "published"}
-    assert all(indexed.get(r["name"]) == "draft" for r in RECS)
+        version, = [r["version"] for r in RECS if r["name"] == name]
+        assert [(h["name"], h["status"]) for h in hits if h["version"] == version] == [(name, "draft")], art
+    versions = {(r["name"], r["version"]) for r in pub.available(CAT, kind="maf")}
+    assert {(r["name"], r["version"]) for r in RECS} <= versions
+    indexed = {(r["name"], r["version"]): r.get("status") for r in UNIFIED["records"] if r.get("source") == "published"}
+    assert all(indexed.get((r["name"], r["version"])) == "draft" for r in RECS)
+
+
+def test_forma_study_registers_ten_separate_draft_versions():
+    drafts = {"T02", "T04", "T08", "T09", "T10", "T17", "T18", "T22", "T23", "I08"}
+    old = {r["origin"]["object"]: r for r in RECS if r["origin"]["batch"] == "backfill-staropetrovskiy-maf-v001"}
+    study = [r for r in CAT["records"] if r["origin"]["issue"] == "2257"]
+    assert len(study) == 10 and {r["origin"]["object"].split("_")[0] for r in study} == drafts
+    by_art, _, _ = ii.maf_library(UNIFIED)
+    for r in study:
+        previous = old[r["origin"]["object"]]
+        assert (previous["name"], previous["version"], previous["status"]) == (r["name"], "v001", "draft")
+        assert r["version"] == "v002" and r["status"] == "draft" and r["accepted"] is None
+        art = r["card"]["article"]
+        hits = by_art[ii.lib._article_key(art)] if art else UNIFIED["records"]
+        for version in ("v001", "v002"):
+            matches = [h for h in hits if h["name"] == r["name"] and h.get("version") == version]
+            assert len(matches) == 1 and matches[0]["status"] == "draft"
 
 
 def test_same_maf_twice_is_one_entry():
