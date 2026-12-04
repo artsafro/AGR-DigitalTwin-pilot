@@ -179,11 +179,11 @@
 </text>
 <text x="695.0" y="728.5" font-size="13" text-anchor="middle" fill="#1e1e1e">
 <tspan x="695.0" dy="13">Ветка: нет в библиотеке</tspan>
-<tspan x="695.0" dy="16.25">→ новая модель по картинке /</tspan>
-<tspan x="695.0" dy="16.25">схеме: лего-разбор со</tspan>
-<tspan x="695.0" dy="16.25">врезками, без крепежа;</tspan>
-<tspan x="695.0" dy="16.25">отдельная строка проверки</tspan>
-<tspan x="695.0" dy="16.25">[D165, D226]</tspan>
+<tspan x="695.0" dy="16.25">→ форма по паспорту в Forma →</tspan>
+<tspan x="695.0" dy="16.25">черновой FBX через Blender;</tspan>
+<tspan x="695.0" dy="16.25">сложная геометрия — сразу</tspan>
+<tspan x="695.0" dy="16.25">Blender с обоснованием [D165,</tspan>
+<tspan x="695.0" dy="16.25">D226, D457]</tspan>
 </text>
 <text x="965.0" y="110.0" font-size="15" text-anchor="middle" fill="#1e1e1e">
 <tspan x="965.0" dy="15">Агент</tspan>

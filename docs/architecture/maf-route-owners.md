@@ -2,7 +2,7 @@
 
 Сгенерировано route_map.py из тех же YAML, что короткая схема; не редактировать вручную.
 
-Редакция YAML SHA-256: `8c8abc66a55861b6777b74e7583edac92c139d3a25ae5309a1c00573e45cdce0`.
+Редакция YAML SHA-256: `a7ab8dde64b23ebea16276e5e297d84ebd316831b38b6a12c21e80bd36da9af0`.
 
 Ревизия исходников: Спецификация МАФ и СПОЗУ: ревизия, SHA-256, позиции и точки в реестре исходников.
 
@@ -71,7 +71,7 @@
 |---|---|---|
 | Спецификация МАФ и точки СПОЗУ прочитаны: позиция, габариты, цвет, блок, число, XY и поворот | D186, D166 | [`.agents/skills/model-maf/SKILL.md`](../../.agents/skills/model-maf/SKILL.md); [`docs/domain/areas/groundel-maf.md`](../../docs/domain/areas/groundel-maf.md); сдача НПМ / ВПМ: полный маршрут: атлас, триангуляция на экспорте, утопление 10 см; только визуализация: mid-poly в Blender, один общий Multi/Sub, box UV 1 м — вне маршрута НПМ / ВПМ |
 | Кандидаты из библиотеки: G:/Мой диск/AGR-assets/maf, каталог 931 МАФ, манифесты, A101 | D164, D151, D230 | [`library/maf/catalogue.json`](../../library/maf/catalogue.json); [`library/maf/README.md`](../../library/maf/README.md); [`library/README.md`](../../library/README.md); [`library/assets/UNIFIED.md`](../../library/assets/UNIFIED.md); [`assets/manifest.json`](../../assets/manifest.json);  |
-| Кандидат выбран: превью = картинка спецификации и контур DWG; нет в каталоге — Артём называет объект | D164, D190 | [`.agents/skills/model-maf/SKILL.md`](../../.agents/skills/model-maf/SKILL.md); [`docs/domain/areas/groundel-maf.md`](../../docs/domain/areas/groundel-maf.md); есть в библиотеке: id каталога с причиной; модель не подменяется похожей; нет в библиотеке: новая модель по картинке / схеме: лего-разбор со врезками, без крепежа; отдельная строка проверки |
+| Кандидат выбран: превью = картинка спецификации и контур DWG; нет в каталоге — Артём называет объект | D164, D190 | [`.agents/skills/model-maf/SKILL.md`](../../.agents/skills/model-maf/SKILL.md); [`docs/domain/areas/groundel-maf.md`](../../docs/domain/areas/groundel-maf.md); есть в библиотеке: id каталога с причиной; модель не подменяется похожей; нет в библиотеке: форма по паспорту в Forma → черновой FBX через Blender; сложная геометрия — сразу Blender с обоснованием |
 | Габариты по спецификации: ≤ 10 см по оси; цвет и материалы — по картинке и спецификации проекта | D094, D230 | [`src/twinqa/maf_checks.py`](../../src/twinqa/maf_checks.py); [`tools/library/maf_site_set.py`](../../tools/library/maf_site_set.py);  |
 | Жёсткие рёбра по углу; ID материалов из общего списка (v007) | D259, D168, D181, D240 | [`library/maf/material_ids_v007.json`](../../library/maf/material_ids_v007.json); [`.agents/skills/model-maf/SKILL.md`](../../.agents/skills/model-maf/SKILL.md);  |
 | ВПМ-версия (high-poly): текстуры по ID, UDIM — после тайлов Ground | D210, D229 | [`library/maf/atlas_layout_v006.md`](../../library/maf/atlas_layout_v006.md); [`tools/library/maf_atlas_layout.py`](../../tools/library/maf_atlas_layout.py);  |

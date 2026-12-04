@@ -433,6 +433,7 @@ frozen fixtures (`tests/fixtures/` and `evals/*/fixtures/`) carry no id, for Mar
 | D453 | 2026-12-02 | The OKS NPM delivery frame is site coordinates, as in Artem's scene, not centred; the cold-run scorer compares `transform_bbox` in that frame. | `routes/npm-oks.md` | Artem 2026-12-02 23:55 «Да, принимаю» (#2229, recommendation 4 of PR #2226) |
 | D454 | 2026-12-02 | The Sokolniki cold-run visual key is Artem's scene `LP_OKS_003_my.max`, object `SM_Adress_001_Main` (export `SM_etalon.fbx`), replacing `package_v001`. | `docs/cases.md` | Artem 2026-12-02 23:55 «Да, принимаю» (#2229) |
 | D455 | 2026-12-02 | Sokolniki delivery V001 is the recorded exception `blocked: no source` (no Ground / MSK-77 source). | `docs/domain/areas/package.md` | Artem 2026-12-01, accepted 2026-12-02 23:55 «Да, принимаю» (#2229) |
+| D457 | 2026-12-04 | For a newly modelled MAF, author the form in Forma by default, then finish it in headless Blender. Keep Blender as the first modelling step for complex forms that Forma cannot express at the required fidelity; record why. Triangles from Forma are accepted. | `routes/maf.md`, `docs/domain/areas/groundel-maf.md` | Artem 2026-12-04 «Поддерживаю» after «у формы тут лучше сетка, более оптимальная» on the #2253 close-up sheet (PR #2255, #2257) |
 
 [ucx-d134-r09-source]: https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2204
 [ucx-r247-source]: https://github.com/artsafro/AGR-DigitalTwin-pilot/pull/2203

@@ -126,13 +126,13 @@ stages:
           - library/maf/catalogue.json
       - id: new
         when_ru: "нет в библиотеке"
-        ru: "новая модель по картинке / схеме: лего-разбор со врезками, без крепежа; отдельная строка проверки"
+        ru: "форма по паспорту в Forma → черновой FBX через Blender; сложная геометрия — сразу Blender с обоснованием"
         rules:
           - D165
           - D226
+          - D457
         evidence:
-          - tools/library/maf_gen_bench.py
-          - docs/plans/425-maf-route-2026-11.md
+          - routes/maf.md
   - id: dims
     event_ru: "Габариты по спецификации: ≤ 10 см по оси; цвет и материалы — по картинке и спецификации проекта"
     actor: agent
