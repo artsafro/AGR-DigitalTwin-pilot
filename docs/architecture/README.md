@@ -92,6 +92,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | agents/agents-reference | [agents/agents-reference.md](../agents/agents-reference.md) |  |
 | agents/agr-tools-1-0-rules | [agents/agr-tools-1.0-rules.md](../agents/agr-tools-1.0-rules.md) |  |
 | agents/agr-tools-impl-rules | [agents/agr-tools-impl-rules.md](../agents/agr-tools-impl-rules.md) |  |
+| agents/body-review-adapter | [agents/body-review-adapter.md](../agents/body-review-adapter.md) |  |
 | agents/capabilities | [agents/CAPABILITIES.md](../agents/CAPABILITIES.md) |  |
 | agents/codex | [agents/codex.md](../agents/codex.md) |  |
 | agents/commands | [agents/COMMANDS.md](../agents/COMMANDS.md) |  |
