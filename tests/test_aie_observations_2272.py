@@ -83,7 +83,7 @@ def test_decisions_reject_malformed_mixed_snapshot(tmp_path, change, error):
     altered = dict(row, source='card:x', **change)
     result, _ = invoke(tmp_path, 'decisions', decision_record([row, altered]))
     assert result.returncode == 2 and not result.stdout
-    assert error in result.stderr
+    assert result.stderr.startswith('aie observations: ') and error in result.stderr
 
 
 def test_held_out_recurring_authority_friction():
@@ -169,7 +169,7 @@ def test_cost_rejects_malformed_mixed_snapshot(tmp_path, case, error):
     payload = costs_record() if case == 'empty' else costs_record(good, other)
     result, _ = invoke(tmp_path, 'costs', payload)
     assert result.returncode == 2 and not result.stdout
-    assert error in result.stderr
+    assert result.stderr.startswith('aie observations: ') and error in result.stderr
 
 
 def test_cost_no_denominator_and_reset(tmp_path):
@@ -195,7 +195,7 @@ def test_strict_json_and_unsupported_version(tmp_path, data, error):
     path.write_text(data, encoding='utf-8')
     result = run_cli('costs', path)
     assert result.returncode == 2 and not result.stdout
-    assert error in result.stderr
+    assert result.stderr.startswith('aie observations: ') and error in result.stderr
 
 
 def test_input_mutation_refused(tmp_path, monkeypatch, capsys):
