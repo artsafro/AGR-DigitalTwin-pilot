@@ -96,6 +96,27 @@ def test_etalon_scores_one():
     assert r["score"] == 1.0 and r["parts"]["openings"] == NX * NZ
 
 
+def test_etalon_ignores_out_of_band_facade_label():
+    ref = build()
+    # The first cell's bottom, top and right wall strips have distinct finishes.
+    for index, label in ((0, "BASE"), (1, "LINTEL"), (3, "PIER")):
+        ref["faces"][index]["label"] = label
+    # A small foreground patch covers just the left outside ray. It has the reveal
+    # label, but at 0.85 m in front of the closure it is not a facade sample.
+    ref["faces"].append(_wall_rect(0.39, 0.45, 1.62, 1.68, y=-0.65, label="REVEAL"))
+
+    openings = rm.detect_openings(ref)
+    assert len(openings) == NX * NZ
+    target = next(o for o in openings if o["rect"] == list(WIN))
+    assert target["reveal_label"] == "REVEAL" and target["facade_label"] == "PIER"
+
+    result = rm.score(ref, ref)
+    scored = next(o for o in result["openings"] if o["id"] == target["id"])
+    assert scored["own_id_required"] and scored["id_fail"] is None
+    assert scored["facade_label"] == "PIER"
+    assert result["parts"]["id_ok"] == NX * NZ and result["parts"]["invented"] == 0
+
+
 def test_red_through_hole():
     r = rm.score(build(), build(through={(1, 1)}))
     bad = [o for o in r["openings"] if not o["pass"]]
