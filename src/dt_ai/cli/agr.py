@@ -25,8 +25,7 @@ GROUND_STEPS = ("site", "zero", "v015")
 SCRIPTS = {"openings": "tools/source/openings.py", "validate": "tools/qa/validate_package.py", "export-meta": "tools/derive/export_meta.py",
            "checker": "tools/qa/sintez_checker.py", "build-manifest": "tools/derive/build_manifest.py",
            "npm-ids": "tools/derive/npm_ids.py", "window-generate": "tools/windows/generate.py",
-           "window-samples": "tools/windows/samples.py",
-           "railing": "tools/blender/railing.py",
+           "window-samples": "tools/windows/samples.py", "railing": "tools/blender/railing.py",
            "trainer": "tools/trainer/trainer.py",  # #1855 [D387]: etalon bank, practice run, score, ledger
            "library": "tools/library/publish.py",  # #1743, #1980: publish|accept|reject|reindex|check-job [D372, D368-D371, D421]
            # open-review (#1740): skeleton stage review-scene; copy to C:/x/review-<job>/, new Max 2026 or Blender
