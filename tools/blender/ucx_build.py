@@ -146,8 +146,6 @@ def main():
         return 4
     src, out = Path(args[0]), Path(args[1])
     rep_path = out.with_name(out.name + ".ucx_build.json")
-    from dt_ai.parts.gate1_host import require_host_write
-    require_host_write(src, outputs=(out, rep_path))
     for dst in (out, rep_path):
         alias = ua.output_alias_reason(src, dst)
         if alias:
@@ -169,6 +167,8 @@ def main():
     except (OSError, ValueError) as exc:
         print(f'UCX_BUILD refused: {exc}; nothing written', file=sys.stderr)
         return 4
+    from dt_ai.parts.gate1_host import require_host_write
+    require_host_write(src, outputs=tuple(outputs))
     import bpy
 
     report = {"source": src.name, "target": target, "blender": bpy.app.version_string, "ok": False,

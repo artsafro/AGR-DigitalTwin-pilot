@@ -97,6 +97,15 @@ def admitted_writer_fixture(tmp_path_factory, monkeypatch, root):
 
 
 @pytest.fixture
+def admitted_writer_inprocess_dcc(admitted_writer_fixture, monkeypatch):
+    """In-process fake DCC tests use the owner directly, without spawning uv."""
+    from dt_ai.parts import gate1, gate1_host
+
+    monkeypatch.setattr(gate1_host, "require_host_write", gate1.require_bound_write)
+    return admitted_writer_fixture
+
+
+@pytest.fixture
 def measure_process_time():
     """Return a perf-lane timer: one warm-up run, then the median CPU time of `repeats` runs.
 

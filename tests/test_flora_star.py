@@ -14,6 +14,7 @@ from PIL import Image
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+pytestmark = pytest.mark.usefixtures("admitted_writer_fixture")
 
 
 def _load(name, rel):

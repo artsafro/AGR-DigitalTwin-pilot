@@ -203,8 +203,10 @@ def require_write(job_id: str | None, *paths: str | Path, outputs: tuple[str | P
         protected = (canonical in jobs.parents or canonical in {jobs, job, job / "parts.json", job / "passport.json"}
                      or canonical.is_relative_to(job / "gate1") or canonical.is_relative_to(job / "stage-sheets"))
         if (supplied.is_relative_to(job) != canonical.is_relative_to(job)
-                or (i >= len(paths) and (protected or (canonical.is_file() and canonical.stat().st_nlink != 1)))):
+                or (i >= len(paths) and protected)):
             raise Gate1Refused(f"{STOP} (protected job evidence: {canonical})")
+        if i >= len(paths) and canonical.is_file() and canonical.stat().st_nlink != 1:
+            raise Gate1Refused(f"{STOP} (output already exists as a hardlink: {canonical})")
     replay = _isolated_replay(job, paths, outputs)
     if replay:
         print(f"Gate 1 [{job_id}] not_applicable: {replay} (isolated output)", file=sys.stderr)

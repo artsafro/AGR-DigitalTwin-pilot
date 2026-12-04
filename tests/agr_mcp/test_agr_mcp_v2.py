@@ -16,6 +16,8 @@ from pathlib import Path
 import anyio
 import jsonschema
 import pytest
+
+pytestmark = pytest.mark.usefixtures("admitted_writer_fixture")
 from mcp.shared.memory import create_connected_server_and_client_session as connect
 
 from agr_mcp import (ERROR_CODES, TOOL_SCHEMA_VERSION, catalog, envelope, ops_d108, preview_store, server,
@@ -51,7 +53,7 @@ def journal_lines(tmp_path):
 
 def run_calls(calls, transport=None, store=None, env=None):
     async def main():
-        srv = server.build_server(env=env, max_transport=transport, store=store)
+        srv = server.build_server(env={**(env or {}), "AGR_JOB": "test-writer"}, max_transport=transport, store=store)
         async with connect(srv) as client:
             listed = {t.name: t for t in (await client.list_tools()).tools}
             return listed, [await client.call_tool(n, a) for n, a in calls]

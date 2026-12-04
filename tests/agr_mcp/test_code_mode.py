@@ -6,6 +6,8 @@ import subprocess
 
 import pytest
 
+pytestmark = pytest.mark.usefixtures("admitted_writer_fixture")
+
 import anyio
 from mcp import types
 from test_agr_mcp_v2 import fake_max, isolated  # shared synthetic pymxs/installed-runtime fixtures
@@ -190,7 +192,7 @@ def test_existing_guard(tmp_path, monkeypatch):
                        ("AGR_JOURNAL_DIR", "journal"), ("AGR_MCP_DATA_DIR", "data")]:
         monkeypatch.setenv(key, str(tmp_path / child))
     async def run():
-        async with connect(server.build_server(env={})) as backend:
+        async with connect(server.build_server(env={"AGR_JOB": "test-writer"})) as backend:
             async with connect(build_server(backend)) as frontend:
                 names = [t.name for t in (await frontend.list_tools()).tools]
                 assert names == ["agr_code_search", "agr_code_run"]

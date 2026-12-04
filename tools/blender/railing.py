@@ -32,11 +32,11 @@ def main(argv=None):
     parser.add_argument('--blender')
     args = parser.parse_args(argv)
     try:
-        from dt_ai.parts.gate1 import require_bound_write
-        require_bound_write(args.spline, outputs=(args.out,))
         out = args.out.resolve()
         if args.out.is_symlink() or out.exists() or out.suffix.lower() != '.blend':
             raise ValueError('output must be a new .blend; existing and aliased files are refused')
+        from dt_ai.parts.gate1 import require_bound_write
+        require_bound_write(args.spline, outputs=(args.out,))
         if args.spline.suffix.lower() != '.json':
             raise ValueError('spline must be a JSON document')
         data = args.spline.read_bytes()

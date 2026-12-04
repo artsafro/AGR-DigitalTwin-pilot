@@ -373,7 +373,7 @@ def native_gate_checkout(tmp_path):
                       "UV_PROJECT_ENVIRONMENT": str(Path(sys.executable).parents[1])}
 
 
-@pytest.mark.skipif(not BLENDER, reason="Blender not installed")
+@pytest.mark.skipif(not BLENDER.exists(), reason="Blender not installed")
 def test_first_preview_does_not_build_the_body(native_gate_checkout):
     checkout, env = native_gate_checkout
     env["AGR_JOB"] = "sokolniki-replay"
@@ -384,17 +384,20 @@ def test_first_preview_does_not_build_the_body(native_gate_checkout):
     plan = gate / "preview-plan.json"
     plan.write_text(json.dumps(_plan()), encoding="utf-8")
     cmd = [sys.executable, "-X", "utf8", "-m", "dt_ai.cli.agr"]
-    opts = dict(cwd=checkout, env=env, capture_output=True, encoding="utf-8", errors="replace", timeout=120)
+    def invoke(argv):
+        return subprocess.run(argv, cwd=checkout, env=env, capture_output=True, encoding="utf-8",
+                              errors="replace", timeout=120)
+
     preview = [*cmd, "body-preview", "--blender", str(BLENDER)]
-    first = subprocess.run(preview, **opts)
+    first = invoke(preview)
     assert first.returncode == 0, first.stdout + first.stderr
     folder = gate / "first-preview"
     assert sorted(p.name for p in folder.iterdir()) == ["module.blend"]
     original = (folder / "module.blend").read_bytes()
-    again = subprocess.run(preview, **opts)
+    again = invoke(preview)
     assert again.returncode != 0
     out = checkout.parent / "built" / "full-body"
-    full = subprocess.run([*cmd, "body", str(plan), str(out)], **opts)
+    full = invoke([*cmd, "body", str(plan), str(out)])
     assert full.returncode != 0 and "Gate 1 не подтверждён" in full.stderr
     assert not out.exists() and (folder / "module.blend").read_bytes() == original
 

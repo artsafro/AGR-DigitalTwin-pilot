@@ -126,6 +126,39 @@ def test_first_body_preview_cannot_change_scope_or_repeat(gate_job):
         gate1.require_write(job.name, outputs=(out / "body.fbx",))
 
 
+def test_concurrent_preview_reservation_has_one_winner(gate_job):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    gate1, job, _, _, _, _ = gate_job
+    plan, out = gate1.body_preview_paths(job.name)
+    plan.write_text("{}", encoding="utf-8")
+    barrier = Barrier(8, timeout=15)
+
+    def reserve(_):
+        barrier.wait()
+        try:
+            gate1.reserve_body_preview(job.name, plan, out)
+        except gate1.Gate1Refused:
+            return False
+        return True
+
+    with ThreadPoolExecutor(8) as pool:
+        assert list(pool.map(reserve, range(8))).count(True) == 1
+
+
+def test_output_cannot_clobber_evidence_through_hardlink(tmp_path, gate_job):
+    gate1, job, parts, path, record, _ = gate_job
+    path.write_text(json.dumps(record), encoding="utf-8")
+    assert gate1.gate1_confirmed(job)
+    original = parts.read_bytes()
+    alias = tmp_path / "output.fbx"
+    os.link(parts, alias)
+    with pytest.raises(gate1.Gate1Refused, match="hardlink"):
+        gate1.require_write(job.name, outputs=(alias,))
+    assert alias.read_bytes() == parts.read_bytes() == original
+
+
 @pytest.mark.parametrize("kind,slug,permitted", [
     ("trainer", "kpp1-v004", True), ("trainer", "63b-stage1", False),
     ("research", "b01-fixture", True), ("research", "any-job", False),
