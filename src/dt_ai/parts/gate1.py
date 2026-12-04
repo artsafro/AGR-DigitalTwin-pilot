@@ -5,17 +5,14 @@ import hashlib
 import json
 import os
 import re
-import subprocess
 import sys
 from configparser import ConfigParser, Error as ConfigError
 from datetime import datetime
 from importlib import import_module
 from io import BytesIO
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
-from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-from cryptography.hazmat.primitives.serialization import load_pem_public_key
 from jsonschema import Draft202012Validator, FormatChecker
 from PIL import Image
 
@@ -24,11 +21,11 @@ from .model import PartsList
 ROOT = Path(__file__).resolve().parents[3]
 STOP = "Gate 1 не подтверждён: предъяви перечень партов и первый фрагмент"
 JOB_ENV = "AGR_JOB"
-REPO = "artsafro/AGR-DigitalTwin-pilot"
-PROJECT_REF = re.compile(rf"https://github\.com/{REPO}/issues/[1-9][0-9]*#issuecomment-([1-9][0-9]*)")
+
+ACCEPT_REPLY = re.compile(r"(?:принимаю|принято|согласен|согласна)[.!]?")
 JOB_ID = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*")
-OWNER_KEY = "standards/gate1/Artem.ed25519.pub.pem"
-SIGNATURE = "gate1/confirmation.ed25519.sig"
+CONFIRMATION = "gate1/confirmation.json"
+EVIDENCE = ("parts.json", CONFIRMATION, "gate1/request.json")
 OKS_CELLS = frozenset({"oks-npm", "oks-vpm"})
 UNCOVERED_CELLS = frozenset({"oks-npm-lite", "ground-npm", "ground-vpm", "maf", "flora", "ucx"})
 REPLAY_IDS = {
@@ -69,46 +66,6 @@ def _snapshot(job: Path, relative: str):
         return (info.st_dev, info.st_ino, info.st_mtime_ns), stream.read()
 
 
-def _issue_comment(comment_id: str) -> dict:
-    result = subprocess.run(["gh", "api", "--hostname", "github.com", f"repos/{REPO}/issues/comments/{comment_id}"],
-                            stdin=subprocess.DEVNULL, capture_output=True, check=True, timeout=15)
-    return _json(result.stdout)
-
-
-def _project_accepts(record: dict, job_id: str, request_sha256: str) -> bool:
-    ref = record["project_ref"]
-    match = PROJECT_REF.fullmatch(ref) if ref else None
-    if match is None:
-        return False
-    comment = _issue_comment(match[1])
-    if (comment["html_url"] != ref or comment["id"] != int(match[1])
-            or comment["user"]["login"] != "artsafro" or comment["author_association"] != "OWNER"):
-        return False
-    # An explicit affirmative line, not a mere mention of the digest or a quoted refusal.
-    line = f'Gate 1 accept {job_id} {record["parts_list_sha256"]} {record["sheet_sha256"]} {request_sha256}'
-    return line in comment["body"].splitlines()
-
-
-def signature_payload(job_id: str, approval: bytes, request: bytes) -> bytes:
-    """Bind the exact confirmation and request bytes to a job and this repository."""
-    if not JOB_ID.fullmatch(job_id):
-        raise ValueError("invalid Gate 1 job id")
-    return (f"agr-gate1-project/1\n{REPO}\n{job_id}\n"
-            f"{hashlib.sha256(approval).hexdigest()}\n{hashlib.sha256(request).hexdigest()}\n").encode("ascii")
-
-
-def _verify_signature(job: Path, approval: bytes, request: bytes):
-    try:
-        pin = _snapshot(ROOT, OWNER_KEY)
-        signature = _snapshot(job, SIGNATURE)
-        key = load_pem_public_key(pin[1])
-        if not isinstance(key, Ed25519PublicKey) or len(signature[1]) != 64:
-            raise ValueError("not a raw Ed25519 signature and public key")
-        key.verify(signature[1], signature_payload(job.name, approval, request))
-    except (InvalidSignature, UnsupportedAlgorithm, OSError, ValueError) as exc:
-        raise ValueError("нет проверенной личной подписи Артёма для текущего решения") from exc
-    return pin, signature
-
 
 def _proposal_check(job: Path, record: dict, request: dict, request_sha256: str) -> str:
     scenario, stage = request["scenario"], request["stage"]
@@ -145,39 +102,84 @@ def _proposal_check(job: Path, record: dict, request: dict, request_sha256: str)
     return "pass"
 
 
+def _read_evidence(job: Path) -> tuple:
+    if not JOB_ID.fullmatch(job.name) or job.resolve(strict=True) != job or not job.is_dir():
+        raise ValueError("недопустимый каталог job")
+    return tuple(_snapshot(job, name) for name in EVIDENCE)
+
+
+def _validate_record(record: dict) -> None:
+    schema = _json((ROOT / "schemas/Gate1Confirmation.schema.json").read_bytes())
+    if not Draft202012Validator(schema, format_checker=FormatChecker()).is_valid(record):
+        raise ValueError("запись подтверждения не соответствует схеме")
+    if datetime.fromisoformat(record["when"]).utcoffset() is None:
+        raise ValueError("нет часового пояса подтверждения")
+
+
+def _check_project(job: Path, record: dict, snapshots: tuple) -> str:
+    _validate_record(record)
+    parts, _, request = snapshots
+    if PartsList.model_validate(_json(parts[1])).synthetic:
+        raise ValueError("синтетический перечень не может подтвердить производственный job")
+    if (record["stage"] != "gate1" or record["decision"] != "accept" or record["status"] != "project"
+            or record["who"] != "artsafro" or record["parts_list_sha256"] != hashlib.sha256(parts[1]).hexdigest()):
+        raise ValueError("нужно проектное подтверждение текущего перечня")
+    if not ACCEPT_REPLY.fullmatch(record["text"].strip().casefold()):
+        raise ValueError("нужен дословный ответ Артёма о принятии")
+    coverage = _proposal_check(job, record, _json(request[1]), hashlib.sha256(request[1]).hexdigest())
+    if snapshots != _read_evidence(job):
+        raise ValueError("входные файлы изменились во время проверки")
+    return coverage
+
+
+_EVIDENCE_ERRORS = (OSError, ValueError, TypeError, KeyError, AttributeError, ImportError, RuntimeError, SyntaxError)
+
+
+def _refused(exc: Exception) -> Gate1Refused:
+    reason = str(exc).splitlines()
+    return Gate1Refused(f"{STOP} ({reason[0] if reason else type(exc).__name__})")
+
+
 def _confirmed(job_dir: Path) -> str:
     try:
         job = Path(job_dir).absolute()
-        if not JOB_ID.fullmatch(job.name) or job.resolve(strict=True) != job or not job.is_dir():
-            raise ValueError("недопустимый каталог job")
-        names = ("parts.json", "gate1/confirmation.json", "gate1/request.json")
-        parts, approval, request = snapshots = tuple(_snapshot(job, name) for name in names)
-        model = PartsList.model_validate(_json(parts[1]))
-        if model.synthetic:
-            raise ValueError("синтетический перечень не может подтвердить производственный job")
-        schema = _json((ROOT / "schemas/Gate1Confirmation.schema.json").read_bytes())
-        record = _json(approval[1])
-        validator = Draft202012Validator(schema, format_checker=FormatChecker())
-        if not validator.is_valid(record):
-            raise ValueError("запись подтверждения не соответствует схеме")
-        if datetime.fromisoformat(record["when"]).utcoffset() is None:
-            raise ValueError("нет часового пояса подтверждения")
-        if (record["stage"] != "gate1" or record["decision"] != "accept" or record["status"] != "project"
-                or record["who"] != "artsafro" or record["parts_list_sha256"] != hashlib.sha256(parts[1]).hexdigest()):
-            raise ValueError("нужно проектное подтверждение текущего перечня")
-        proof = _verify_signature(job, approval[1], request[1])
-        request_sha256 = hashlib.sha256(request[1]).hexdigest()
-        if not _project_accepts(record, job.name, request_sha256):
-            raise ValueError("нет связанного подтверждения artsafro в комментарии")
-        coverage = _proposal_check(job, record, _json(request[1]), request_sha256)
-        if (snapshots != tuple(_snapshot(job, name) for name in names)
-                or proof != (_snapshot(ROOT, OWNER_KEY), _snapshot(job, SIGNATURE))):
-            raise ValueError("входные файлы изменились во время проверки")
-        return coverage
-    except (OSError, ValueError, TypeError, KeyError, AttributeError, ImportError, RuntimeError,
-            SyntaxError, subprocess.SubprocessError) as exc:
-        reason = str(exc).splitlines()
-        raise Gate1Refused(f"{STOP} ({reason[0] if reason else type(exc).__name__})") from exc
+        snapshots = _read_evidence(job)
+        return _check_project(job, _json(snapshots[1][1]), snapshots)
+    except _EVIDENCE_ERRORS as exc:
+        raise _refused(exc) from exc
+
+
+def promote_confirmation(job_id: str, project_ref: str) -> dict:
+    """Operator-only local-to-project transition; not authentication or OS isolation."""
+    if (os.environ.get("HERMES_PROFILE", "").strip().lower().startswith("dt-")
+            or os.environ.get("HERMES_KANBAN_TASK")
+            or os.environ.get("AGR_GATE1_WRITER") not in {"orchestrator", "human-client"}):
+        raise Gate1Refused(f"{STOP} (worker: только status local)")
+    if not isinstance(job_id, str) or not JOB_ID.fullmatch(job_id):
+        raise Gate1Refused(f"{STOP} ({JOB_ENV})")
+    job = ROOT / "jobs" / job_id
+    temp = None
+    try:
+        snapshots = _read_evidence(job)
+        record = _json(snapshots[1][1])
+        _validate_record(record)
+        if record["status"] != "local":
+            raise ValueError("исходная запись должна иметь status local")
+        project = dict(record, status="project", project_ref=project_ref)
+        _check_project(job, project, snapshots)
+        path = job / CONFIRMATION
+        with NamedTemporaryFile(dir=path.parent, delete=False) as stream:
+            temp = Path(stream.name)
+            stream.write((json.dumps(project, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8"))
+        if snapshots != _read_evidence(job):
+            raise ValueError("входные файлы изменились во время повышения статуса")
+        os.replace(temp, path)
+        return project
+    except _EVIDENCE_ERRORS as exc:
+        raise _refused(exc) from exc
+    finally:
+        if temp is not None:
+            temp.unlink(missing_ok=True)
 
 
 def gate1_confirmed(job_dir: Path) -> bool:
@@ -222,15 +224,14 @@ def require_write(job_id: str | None, *paths: str | Path, outputs: tuple[str | P
         raise Gate1Refused(f"{STOP} ({JOB_ENV})")
     jobs = ROOT / "jobs"
     job = jobs / job_id
-    pin_paths = {(ROOT / OWNER_KEY), (ROOT / OWNER_KEY).resolve()}
+
     for i, path in enumerate((*paths, *outputs)):
         supplied = Path(path).absolute()
         canonical = supplied.resolve()
         for candidate in (supplied, canonical):
             if candidate.is_relative_to(jobs) and not candidate.is_relative_to(job):
                 raise Gate1Refused(f"{STOP} (job mismatch: {candidate})")
-        protected = (any(pin.is_relative_to(candidate) for pin in pin_paths for candidate in (supplied, canonical))
-                     or canonical in jobs.parents or canonical in {jobs, job, job / "parts.json", job / "passport.json"}
+        protected = (canonical in jobs.parents or canonical in {jobs, job, job / "parts.json", job / "passport.json"}
                      or canonical.is_relative_to(job / "gate1") or canonical.is_relative_to(job / "stage-sheets"))
         if (supplied.is_relative_to(job) != canonical.is_relative_to(job)
                 or (i >= len(paths) and protected)):
@@ -290,10 +291,10 @@ def reserve_body_preview(job_id: str | None, plan: str | Path, output: str | Pat
 
 if __name__ == "__main__":
     try:
-        if sys.argv[1:2] == ["--signature-payload"] and len(sys.argv) == 3:
-            job = Path(sys.argv[2]).absolute()
-            sys.stdout.buffer.write(signature_payload(job.name, _snapshot(job, "gate1/confirmation.json")[1],
-                                                      _snapshot(job, "gate1/request.json")[1]))
+        if sys.argv[1:2] == ["--promote"]:
+            if len(sys.argv) != 4:
+                raise ValueError("usage: python -m dt_ai.parts.gate1 --promote JOB_ID PROJECT_REF")
+            print(json.dumps(promote_confirmation(*sys.argv[2:]), allow_nan=False))
         elif sys.argv[1:2] == ["--first-body-preview"] and len(sys.argv) == 4:
             reserve_body_preview(os.environ.get(JOB_ENV), *sys.argv[2:])
         elif sys.argv[1:2] == ["--outputs"] and len(sys.argv) >= 3:

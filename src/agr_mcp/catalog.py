@@ -191,8 +191,9 @@ def _meta(payload: dict, **more) -> dict:
 class Catalogue:
     """v2 handlers sharing one preview store and Max transport."""
 
-    def __init__(self, plan: dict, store: PreviewStore, transport=None):
+    def __init__(self, plan: dict, store: PreviewStore, transport=None, gate_job: str | None = None):
         self.plan, self.store, self.transport = plan, store, transport
+        self.gate_job = gate_job
         self.labels = {r["id"]: r.get("label_ru") or r["id"] for r in _rows(plan)}
         self.apply = frozenset(apply_ids(plan))
 
@@ -213,7 +214,7 @@ class Catalogue:
         elif isinstance(plan, dict) and plan.get("hash"):
             binding = {"host": "max-live", "instance": current_instance(), "doc": payload.get("doc"),
                        "runtime_version": payload.get("runtime_version"), "state_hash": plan.get("state_hash"),
-                       "op": row}
+                       "op": row, "gate_job": self.gate_job}
             keep = {k: bargs[k] for k in ("scene", "handles", "scope") if k in bargs}
             pid = self.store.put(report, binding, keep)
             meta["preview_id"] = pid
@@ -283,7 +284,7 @@ class Catalogue:
         if isinstance(plan, dict) and plan.get("hash"):
             binding = {"host": "max-live", "instance": current_instance(), "doc": payload.get("doc"),
                        "runtime_version": payload.get("runtime_version"), "state_hash": plan.get("state_hash"),
-                       "op": row}
+                       "op": row, "gate_job": self.gate_job}
             keep = {k: bargs[k] for k in ("scene", "handles", "scope") if k in bargs}
             pid = self.store.put(report, binding, keep)
             meta["preview_id"] = pid
@@ -352,10 +353,11 @@ def _timeout(_args: dict) -> float:
     return MAX_TIMEOUT
 
 
-def specs(plan: dict | None = None, store: PreviewStore | None = None, transport=None) -> list[Spec]:
+def specs(plan: dict | None = None, store: PreviewStore | None = None, transport=None,
+          gate_job: str | None = None) -> list[Spec]:
     plan = plan or load_plan()
     check_routes(plan)
-    cat = Catalogue(plan, store or PreviewStore(), transport)
+    cat = Catalogue(plan, store or PreviewStore(), transport, gate_job)
     out = []
     for r in stage_rows(plan):
         row = r["id"]

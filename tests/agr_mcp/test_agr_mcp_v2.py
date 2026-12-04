@@ -324,10 +324,11 @@ def test_preview_id_is_bound_and_apply_takes_only_it(fake_max, tmp_path):
     sc = ok2(pre)
     report = sc["result"]
     pid = sc["preview_id"]
-    assert pid == envelope.sha256(report) and sc["next_actions"] == ["agr_op_apply(preview_id='{}')".format(pid)]
+    assert pid == envelope.sha256({"report": report, "gate_job": "test-writer"})
+    assert sc["next_actions"] == ["agr_op_apply(preview_id='{}')".format(pid)]
     held = store.get(pid, {})
     assert held.binding == {"host": "max-live", "instance": None, "doc": fake_max.doc, "runtime_version": "1.0.1",
-                            "state_hash": report["plan"]["state_hash"], "op": "model.triangulate"}
+                            "state_hash": report["plan"]["state_hash"], "op": "model.triangulate", "gate_job": "test-writer"}
     assert held.targets == {"scene": "live", "handles": [1]}
     _, (app, again) = run_calls([("agr_op_apply", {"preview_id": pid}), ("agr_op_apply", {"preview_id": pid})],
                                 fake_max.transport, store)

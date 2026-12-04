@@ -1,6 +1,6 @@
 # Gate 1 tool admission (#2276)
 
-See [D472](../decisions.md). This is admission at AGR writer entry points, not OS isolation or delivery certification. Do not deploy the partial integration until the key, dependencies and writer coverage below are resolved.
+See [D475](../decisions.md). This is admission at AGR writer entry points, not OS isolation, authentication or delivery certification. Do not deploy the partial integration until the dependencies and writer coverage below are resolved.
 
 ## Job and evidence
 
@@ -14,29 +14,17 @@ Keep `jobs/<ID>/gate1/confirmation.json` in [Gate1Confirmation](../../schemas/Ga
 
 The confirmation `stage` is `gate1` (displayed step `3`; Step 0 does not count). Session identity stays in the adapter's separate receipt keyed by the confirmation bytes. Before confirmation, `AGR_JOB=ID agr body-preview` reads the valid PartsList draft and fixed `gate1/preview-plan.json`, exclusively reserves `gate1/first-preview/` and writes only `module.blend`. It does not replicate floors or export FBX. A second reservation, alternate output, or a production writer targeting Gate 1 evidence is refused. Keep a failed reservation visible for inspection.
 
-For project scope, prepare the final record with `status: project` and the actual GitHub issue-comment URL in `project_ref`. The comment is retained as provenance and must contain this exact affirmative line (not text quoting a refusal):
+To promote a local reply, the orchestrator or human-operated client opens the source message and checks the author, exact reply and which job, PartsList hash and sheet hash it answers. If the two hashes are in the prompt rather than the reply, retain that prompt in the same thread. Use a repo issue/PR comment permalink (`#issuecomment-…`), a Telegram message permalink, or a scoped `channel:conversation-id/message-id` locator that the reviewer can resolve in the original client. A bare issue URL or paraphrase is not sufficient. For DSH/OpenCode, stage the local JSON with the original timestamp, retain the session receipt, and hand the original reply locator to the operator; do not create a substitute approval comment.
 
-```text
-Gate 1 accept JOB_ID PARTS_LIST_SHA256 SHEET_SHA256 REQUEST_SHA256
-```
-
-The record is not a project grant until Artem signs it. A shared GitHub identity is **not** evidence of personal approval. The reader requires a detached raw Ed25519 signature in `gate1/confirmation.ed25519.sig`, verified against the sole pin `standards/gate1/Artem.ed25519.pub.pem` (Ed25519 SubjectPublicKeyInfo PEM). A missing or invalid signature grants at most local provenance, irrespective of the JSON status. There is no key override via arguments, job config or environment.
-
-The pin is intentionally absent until Artem supplies his public key through the operator channel. Export **only** the public key on the operator machine with `openssl pkey -in /operator/private/gate1-ed25519.pem -pubout -out Artem.ed25519.pub.pem`. Review its installation or rotation and deploy the verifier and pin together from a checkout agents cannot modify. Never install a fixture key. Rotation invalidates signatures made with the former key. This guard does not protect against replacing the verifier or its trust anchor in an untrusted checkout.
-
-On the operator machine, inspect the final record, the exact PartsList, review sheet and request before signing. In Git Bash, prepare the payload in a new operator-controlled staging directory (where `gate1-payload.txt` does not yet exist):
+From the orchestrator or human client, outside a Kanban worker process:
 
 ```bash
-(set -o noclobber; uv run python -m dt_ai.parts.gate1 --signature-payload jobs/JOB_ID > /operator/staging/gate1-payload.txt)
+AGR_GATE1_WRITER=orchestrator uv run python -m dt_ai.parts.gate1 --promote JOB_ID 'dsh:session-42/message-7'
 ```
 
-After checking the five LF-terminated ASCII lines (domain/version, repository, exact job folder name, SHA-256 of `confirmation.json`, SHA-256 of `request.json`), Artem signs with one OpenSSL 3 command on that machine:
+A user-facing adapter launcher uses `AGR_GATE1_WRITER=human-client` instead. A `dt-*` profile or process carrying `HERMES_KANBAN_TASK` may record local answers only; it cannot use the promotion entry point even if an operator role is set. The writer changes only `status` and `project_ref` after checking current evidence. The exact reply is kept unchanged; the short affirmative vocabulary matches Stage 3 (`Принимаю`, `Принято`, `Согласен`, `Согласна`, ignoring case, surrounding whitespace and optional final `.` or `!`). Do not promote concurrently with another recorder.
 
-```bash
-openssl pkeyutl -sign -inkey /operator/private/gate1-ed25519.pem -rawin -in /operator/staging/gate1-payload.txt -out /operator/staging/confirmation.ed25519.sig
-```
-
-Transfer only the signature to `jobs/JOB_ID/gate1/confirmation.ed25519.sig`; do not transfer the private key. The signed confirmation bytes include the hashes of the PartsList and sheet, the decision, source, time and reference. Do not edit or reformat it after signing. The write gate then checks the actual canonical GitHub comment, current proposal/evidence and unchanged input snapshots. Missing credentials for comment readback, missing or changed evidence, and an unavailable required checker refuse the write. Freeze evidence during the run; admission is not a filesystem transaction.
+The gate checks the record and current hashes, not authorship at the source. The reviewer checks the source message and its exact job/digest context. A shared GitHub account is not identity proof. No signature, key or live message fetch is required. This is tool policy plus an audit trail, not a tamper-proof boundary against editing JSON, environment or code. Freeze evidence during the run; admission is not a filesystem transaction.
 
 ## Explicit exceptions
 
@@ -49,4 +37,4 @@ No production job can opt out with an environment switch. A separate fresh no-re
 
 Covered here: MCP apply/unsafe dispatch (nonmutating preview remains available); `agr body` and its native writer; NPM/VPM packaging and ZIP triangulation; NPM FBX export and atlas; Ground mesh and FBX producers; placement, MAF light, Flora star, railing, window generation and UCX routes; native Flora-atlas and MAF-build Max entry points.
 
-Still to verify before closure: sibling #2280 and #2284 on the shared base (the isolated exact-head integration is not a merge receipt); complete standard native writer inventory, including review-copy routing and other Max stage runners; bound scene/output identities inside stored MCP previews; a complete trainer model replay on an accepted etalon, not just the isolated real package writer test. Arbitrary scripts outside AGR and an OS sandbox are outside the boundary.
+Still to verify before closure: sibling #2280 and #2284 on the shared base (the isolated exact-head integration is not a merge receipt); complete standard native writer inventory, including review-copy routing and other Max stage runners; a complete trainer model replay on an accepted etalon, not just the isolated real package writer test. Stored MCP previews bind to their launch job and recheck the held document and reported targets before applying. Arbitrary scripts outside AGR and an OS sandbox are outside the boundary.

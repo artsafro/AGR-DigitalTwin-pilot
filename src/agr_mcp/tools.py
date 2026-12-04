@@ -390,7 +390,7 @@ DEPRECATED = (" Deprecated (tool_schema_version 1 tool, kept for compatibility):
               "agr_check_run, agr_op_preview / agr_op_apply.")
 
 
-def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, Spec]:
+def catalog(unsafe: bool = False, max_transport=None, store=None, gate_job: str | None = None) -> dict[str, Spec]:
     specs = [
         Spec("agr_xview_check", "AGR Tools runtime.xview in the pinned open 3ds Max (read-only: the selection "
              "before the call is restored; geometry and files untouched).",
@@ -474,7 +474,7 @@ def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, S
     specs += phase2_specs(max_transport)
     from . import catalog as v2
     from . import ops_d108
-    specs += v2.specs(store=store, transport=max_transport)
+    specs += v2.specs(store=store, transport=max_transport, gate_job=gate_job)
     out = {s.name: s for s in specs}
     if len(out) != len(specs):
         raise RuntimeError("duplicate tool names in the catalogue")

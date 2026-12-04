@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import os
 import time
+from pathlib import Path
 
 import anyio
 import jsonschema
@@ -20,7 +21,7 @@ import mcp.types as types
 from mcp.server.lowlevel import Server
 from mcp.types import LATEST_PROTOCOL_VERSION
 
-from dt_ai.parts.gate1 import Gate1Refused, JOB_ENV, require_write
+from dt_ai.parts.gate1 import Gate1Refused, JOB_ENV, STOP, require_write
 
 from . import SERVER_NAME, SERVER_VERSION, TOOL_SCHEMA_VERSION, audit, envelope, journal, locks, tools
 from .max_side import max_bridge
@@ -71,16 +72,32 @@ def _journal_mode(spec, meta: dict, arguments: dict) -> str:
     return "read"
 
 
-def _admit_write(job: str | None, args: dict) -> None:
-    inputs = tuple(args[k] for k in ("scene", "job_dir") if isinstance(args.get(k), str))
+def _admit_write(job: str | None, args: dict, store: PreviewStore) -> None:
+    inputs = [args[k] for k in ("scene", "job_dir") if isinstance(args.get(k), str)]
     target = args.get("target")
-    require_write(job, *inputs, outputs=(target,) if isinstance(target, str) else ())
+    outputs = [target] if isinstance(target, str) else []
+    pid = args.get("preview_id")
+    if job and pid and store.replay(args.get("idempotency_key"), pid) is None:
+        held = store.get(pid, {})
+        if held.binding.get("gate_job") != job:
+            raise Gate1Refused(f"{STOP} (preview job mismatch)")
+        for path in (held.targets.get("scene"), held.binding.get("doc")):
+            if isinstance(path, str) and path not in {"live", "untitled"}:
+                inputs.append(path)
+        plan = held.report["plan"]
+        options = plan.get("options") or {}
+        for data in (plan, options):
+            inputs.extend(data[k] for k in ("job_dir", "bundle", "fbx", "materials") if isinstance(data.get(k), str))
+            outputs.extend(data[k] for k in ("target", "out", "agent_dir", "materials_next_to_scene")
+                           if isinstance(data.get(k), str))
+        outputs.extend(p for p in plan.get("done", ()) if isinstance(p, str) and Path(p).is_absolute())
+    require_write(job, *inputs, outputs=tuple(outputs))
 
 
 def build_server(env=None, max_transport=None, lock_timeout: float = 900, store: PreviewStore | None = None) -> Server:
     store = store or PreviewStore()
     gate_job = (os.environ if env is None else env).get(JOB_ENV)
-    catalog = tools.catalog(unsafe=unsafe_enabled(env), max_transport=max_transport, store=store)
+    catalog = tools.catalog(unsafe=unsafe_enabled(env), max_transport=max_transport, store=store, gate_job=gate_job)
     server = Server(SERVER_NAME, version=SERVER_VERSION, instructions=INSTRUCTIONS)
 
     @server.list_tools()
@@ -132,7 +149,7 @@ def build_server(env=None, max_transport=None, lock_timeout: float = 900, store:
                                or name in {"agr_handoff_export", "agr_handoff_import"}
                                and not arguments.get("preview_id"))
                     if not spec.read_only and not preview:
-                        await anyio.to_thread.run_sync(_admit_write, gate_job, arguments)
+                        await anyio.to_thread.run_sync(_admit_write, gate_job, arguments, store)
                     out = await anyio.to_thread.run_sync(spec.handler, arguments)
             except locks.LockBusy as exc:
                 record["status"] = "busy"

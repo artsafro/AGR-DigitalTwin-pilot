@@ -56,28 +56,8 @@ def job(root):
 
 
 @pytest.fixture
-def sign_gate1():
-    """Pin a throwaway public key in the fixture checkout, never in the project tree."""
-    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
-    from dt_ai.parts import gate1
-
-    key = Ed25519PrivateKey.generate()
-
-    def sign(job):
-        pin = gate1.ROOT / gate1.OWNER_KEY
-        pin.parent.mkdir(parents=True, exist_ok=True)
-        pin.write_bytes(key.public_key().public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo))
-        signature = key.sign(gate1.signature_payload(job.name, (job / "gate1/confirmation.json").read_bytes(),
-                                                    (job / "gate1/request.json").read_bytes()))
-        (job / gate1.SIGNATURE).write_bytes(signature)
-
-    return sign
-
-
-@pytest.fixture
-def admitted_writer_fixture(tmp_path_factory, monkeypatch, root, sign_gate1):
-    """Authorize isolated legacy writer fixtures; only GitHub transport is doubled."""
+def admitted_writer_fixture(tmp_path_factory, monkeypatch, root):
+    """Provide real Gate 1 evidence in a disposable fixture checkout."""
     from PIL import Image
     from dt_ai.parts import gate1
 
@@ -94,22 +74,17 @@ def admitted_writer_fixture(tmp_path_factory, monkeypatch, root, sign_gate1):
     (sandbox / "schemas").mkdir()
     schema = "schemas/Gate1Confirmation.schema.json"
     (sandbox / schema).write_bytes((root / schema).read_bytes())
-    parts_sha, request_sha, sheet_sha = (hashlib.sha256(p).hexdigest() for p in (parts, request, image.read_bytes()))
+    parts_sha, sheet_sha = (hashlib.sha256(p).hexdigest() for p in (parts, image.read_bytes()))
     ref = "https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2276#issuecomment-100"
     record = dict(schema="agr-gate1-confirmation/1", parts_list_sha256=parts_sha, sheet_sha256=sheet_sha,
                   stage="gate1", decision="accept", deferred_groups=[], text="Принимаю", who="artsafro",
                   when="2026-12-04T10:00:00+01:00", source="board", status="project", project_ref=ref)
     (gate / "confirmation.json").write_text(json.dumps(record), encoding="utf-8")
-    comment = dict(html_url=ref, id=100, user={"login": "artsafro"}, author_association="OWNER",
-                   body=f"Gate 1 accept {job.name} {parts_sha} {sheet_sha} {request_sha}")
     monkeypatch.setattr(gate1, "ROOT", sandbox)
-    sign_gate1(job)
-    monkeypatch.setattr(gate1, "_issue_comment", lambda _: comment)
     monkeypatch.setenv("AGR_JOB", job.name)
-    # Child Python entry points consume the same real evidence using the test transport.
+    # Child Python entry points consume the same real evidence in the disposable checkout.
     (sandbox / "sitecustomize.py").write_text(
-        f"from pathlib import Path\nfrom dt_ai.parts import gate1\n"
-        f"gate1.ROOT = Path({str(sandbox)!r})\ngate1._issue_comment = lambda _: {comment!r}\n",
+        f"from pathlib import Path\nfrom dt_ai.parts import gate1\ngate1.ROOT = Path({str(sandbox)!r})\n",
         encoding="utf-8",
     )
     monkeypatch.setenv("PYTHONPATH", os.pathsep.join(filter(None, [str(sandbox), str(root / "src"), os.environ.get("PYTHONPATH")])))

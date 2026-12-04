@@ -16,7 +16,6 @@ dependencies = [
     "shapely==2.1.2",
     "markdown-it-py>=4,<5",
     "jsonschema==4.26.0",
-    "cryptography==50.0.2",
 ]
 
 [project.optional-dependencies]

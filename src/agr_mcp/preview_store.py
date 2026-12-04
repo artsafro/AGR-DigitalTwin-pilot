@@ -1,6 +1,6 @@
 """new-case: previews held by the agr-mcp server (mcp-review REPORT.md 3.3, #1024 branch 0).
 
-`preview_id = sha256(canonical(report))` of the preview report the runtime answered (edit_core contract: the report
+`preview_id` hashes the preview report and its Gate 1 job (edit_core contract: the report
 carries plan.hash and plan.state_hash). The server keeps the report and its binding; the agent gets only the id and
 `agr_op_apply` takes only the id (+ optional idempotency_key). Binding: host, instance (AGR_MCP_MAX_PID), doc
 (the open document the bridge reported), runtime_version, state_hash (plan.state_hash), op (plan row), targets
@@ -26,7 +26,7 @@ from typing import Callable
 
 from . import envelope
 
-BINDING_KEYS = ("host", "instance", "doc", "runtime_version", "state_hash", "op")
+BINDING_KEYS = ("host", "instance", "doc", "runtime_version", "state_hash", "op", "gate_job")
 
 
 class PreviewError(ValueError):
@@ -64,7 +64,7 @@ class PreviewStore:
         return self.folder or (envelope.data_dir() / "previews")
 
     def put(self, report: dict, binding: dict, targets: dict) -> str:
-        pid = envelope.sha256(report)
+        pid = envelope.sha256({"report": report, "gate_job": binding.get("gate_job")})
         held = Held(pid, report, {k: binding.get(k) for k in BINDING_KEYS}, dict(targets), self.clock())
         with self._lock:
             self._held[pid] = held

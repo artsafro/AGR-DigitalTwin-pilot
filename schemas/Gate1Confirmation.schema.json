@@ -25,7 +25,7 @@
   },
   "allOf": [
     {"if": {"properties": {"status": {"const": "project"}}},
-     "then": {"properties": {"project_ref": {"type": "string", "format": "uri", "pattern": "^https://"}}},
+     "then": {"properties": {"project_ref": {"type": "string", "format": "uri", "pattern": "^(?:https://github\\.com/artsafro/AGR-DigitalTwin-pilot/(?:issues|pull)/[1-9][0-9]*#issuecomment-[1-9][0-9]*|https://t\\.me/(?:c/[1-9][0-9]*|[A-Za-z0-9_]{5,})/[1-9][0-9]*|(?:board|telegram|chat|opencode|dsh):[A-Za-z0-9_-]+/[A-Za-z0-9_-]+)(?![\\s\\S])"}}},
      "else": {"properties": {"project_ref": {"type": "null"}}}},
     {"if": {"properties": {"decision": {"const": "defer_disputed"}}},
      "then": {"properties": {"deferred_groups": {"minItems": 1}}},
