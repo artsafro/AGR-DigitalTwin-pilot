@@ -547,7 +547,31 @@ def create(job, body, openings, out, *, source=None, window_types=None, catalogu
     return _publish(out,hashes,work)
 
 
-def revise(job, sample, remark, out, *, from_version=None, blender=None):
+def _stale_revision(job, version, out, record_hash, supersede):
+    """Revise only the job's pending head; a stale version forks it only by the operator's supersede."""
+    from tools.windows.samples_state import pending_head
+    heads = {}
+    for folder in {Path(out).absolute().parent, Path(version).absolute().parent}:
+        if (head := pending_head(folder, job)) is not None:
+            heads[head[0]] = head[2]
+    stale = {v: d for v, d in heads.items() if d != record_hash}
+    if len(stale) > 1:
+        raise ValueError(f'ambiguous pending heads for job {job}: {sorted(map(str, stale))}')
+    if not stale:
+        if supersede is not None:
+            raise ValueError(f'--supersede {supersede} names no pending head to replace; '
+                             f'{version} is the pending head of job {job}')
+        return None
+    (head, digest), = stale.items()
+    if supersede == digest:
+        return digest
+    raise ValueError(f'{version} is not the pending head of job {job}: pending head {head} '
+                     f'(decision.json {digest}) carries a newer revision; revising the older version '
+                     f'needs an explicit operator decision: --supersede {digest}'
+                     + ('' if supersede is None else f' (got {supersede})'))
+
+
+def revise(job, sample, remark, out, *, from_version=None, blender=None, supersede=None):
     from tools.windows.samples_sheet import sheets
     from tools.windows.samples_state import pending_versions, scenario_file, state
     version = Path(from_version or job).resolve(strict=True)
@@ -569,6 +593,7 @@ def revise(job, sample, remark, out, *, from_version=None, blender=None):
         r = rec.get('revision') or {}
         if (r.get('parent_sha256'), r.get('sample'), r.get('remark')) == (record_hash, sample, remark):
             return _resumed(done)  # restart/retry resumes the same pending revision, no new Blender run
+    supersedes = _stale_revision(record['job'], version, out, record_hash, supersede)
     # Repository scenario files may move with HEAD; they are drift, not model inputs of this revision.
     hashes = {p: h for p, h in record['inputs'].items() if not scenario_file(p)}
     hashes |= {str(version/f):h for f,h in record['artifacts'].items()}
@@ -587,6 +612,8 @@ def revise(job, sample, remark, out, *, from_version=None, blender=None):
         rec = dict(record, revision=dict(sample=sample,remark=remark,parent=str(version),
                                          parent_sha256=hashes[str(version/'decision.json')],
                                          result=native['result']), images=images, sheet_sha256=sha(stage/images[0]))
+        if supersedes:
+            rec['supersedes'] = supersedes
         rec['samples'] = [native['samples'][0] if s['id']==sample else s for s in record['samples']]
         rec['artifacts'] = {f.name:sha(f) for f in stage.iterdir() if f.is_file()}
         write(stage/'decision.json',rec)
@@ -614,11 +641,11 @@ def main(argv=None):
             p.add_argument('--source')
             p.add_argument('--window-types')
             p.add_argument('--catalogue-root')
-            p.add_argument('--supersede', help='decision.json SHA-256 of the pending head the operator replaces')
         else:
             p.add_argument('--sample',required=True)
             p.add_argument('--remark',required=True)
             p.add_argument('--from-version')
+        p.add_argument('--supersede', help='decision.json SHA-256 of the pending head the operator replaces')
     opts = vars(p.parse_args(args))
     try:
         if mode=='repeat':

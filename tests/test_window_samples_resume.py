@@ -219,6 +219,33 @@ def test_competing_proposal_needs_explicit_operator_supersede(k3, monkeypatch):
         other_job('K3-B', *args[1:], **kw)
 
 
+def test_revise_from_a_stale_version_needs_explicit_operator_supersede(k3, monkeypatch):
+    """Review r1 P1: a revise from a non-head version must not fork a second pending head."""
+    work, inputs, v1 = k3
+    app, calls = samples(), []
+    fake_blender(monkeypatch, calls)
+    v2, v3 = work/'job'/'K3-SAMPLES-V002', work/'job'/'K3-SAMPLES-V003'
+    app.revise('K3', TARGET, REMARK, v2, from_version=v1)
+    head = app.sha(v2/'decision.json')
+    before = tree(work)
+    for supersede in (None, '0'*64, app.sha(v1/'decision.json')):
+        with pytest.raises(ValueError, match='pending head') as refused:
+            app.revise('K3', IDS[1], REMARK, v3, from_version=v1,
+                       **({} if supersede is None else dict(supersede=supersede)))
+        assert str(v2) in str(refused.value) and head in str(refused.value)
+    assert not v3.exists() and tree(work) == before and calls == ['revision']
+    again = app.revise('K3', TARGET, REMARK, v3, from_version=v1)  # same retry still resumes V002
+    assert again['resumed'] is True and again['out'] == str(v2) and not v3.exists()
+    with pytest.raises(ValueError, match='pending head'):  # no head to replace when revising the head
+        app.revise('K3', IDS[1], REMARK, v3, from_version=v2, supersede=head)
+    admitted = app.revise('K3', IDS[1], REMARK, v3, from_version=v1, supersede=head)
+    assert admitted['supersedes'] == head and admitted['revision']['parent_sha256'] == app.sha(v1/'decision.json')
+    assert calls == ['revision', 'revision'] and tree(v2) == {k: v for k, v in before.items() if k.startswith(str(v2))}
+    sm = importlib.import_module('tools.windows.samples_state')
+    assert sm.pending_head(work/'job', 'K3')[0] == v3  # one head: V002 superseded by the operator
+    assert sm.state(v3)['pending_revision']['sample'] == IDS[1]
+
+
 PRODUCER = '''
 import importlib, json, sys
 from pathlib import Path

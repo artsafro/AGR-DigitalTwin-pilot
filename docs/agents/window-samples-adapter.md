@@ -125,5 +125,8 @@ Restarting `revise` with the same version, sample and remark returns the publish
 revision unchanged (`resumed: true`), even with a different `--out`. A proposal (`create`) whose
 `--out` sits beside a pending version of the same job resumes that pending head when its bound
 inputs are identical; with other inputs it is refused until the operator passes
-`--supersede <pending decision.json SHA-256>`. Neither path approves anything or replaces a
-pending job silently.
+`--supersede <pending decision.json SHA-256>`. `revise` from a version that is not the job's
+pending head (a stale `--from-version` after a restart) is refused the same way: the error names
+the head path and its SHA-256, nothing is written and Blender is not called. Neither path
+approves anything or replaces a pending job silently. The version folder (`--out`'s parent) is
+the job store: keep every version of one job beside each other.

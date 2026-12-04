@@ -203,7 +203,9 @@ def test_native_revise_preserves_other_samples_and_refuses_unreadable(native_sam
     assert 'junction' in fixed['samples'][0]['objects']
     assert app.sha(old/'samples.blend')==frozen
     assert app.sha(work/'v002/W-002-review.png')==app.sha(old/'W-002-review.png')
-    open_case=app.revise('DEMO','W-002','bottom junction',work/'v003',from_version=old)
+    # v001 is no longer the pending head: a second revision from it is the operator's explicit supersede.
+    open_case=app.revise('DEMO','W-002','bottom junction',work/'v003',from_version=old,
+                         supersede=app.sha(work/'v002/decision.json'))
     assert open_case['revision']['result']['status']=='drawing_required'
     assert app.sha(work/'v003/samples.blend')==frozen
 
