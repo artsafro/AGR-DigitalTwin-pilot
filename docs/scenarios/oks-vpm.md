@@ -51,6 +51,9 @@ external PNG UDIM sets. Ground, MAF and Flora of the same site are the `ground-v
 For the OKS trail, prepare the [Step 3 modelling-plan sheet](../procedure/oks-modelling-plan.md)
 from the human-accepted Step 0 split and obtain picture acceptance before modelling.
 
+For “find the deferred window drawing”, use the [job-scoped drawing lookup](../../routes/revit-intake.md#deferred-drawing-lookup-2298)
+before revising the sample. A file list or title match is not a checked detail.
+
 The stage-1 body has no alternative route: the lattice [D373]; [D250] and VARIANTS R14 for the body are history
 [D392]. For windows / roof, **after Gate 1**, when **Max is held**, a Max step may run in an agent-owned Blender
 as `path: deviation` [D255]. Append the [deviation log](../procedure/TASK_TO_MODEL.md#free-path-and-deviation-log)
