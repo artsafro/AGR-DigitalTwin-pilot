@@ -77,6 +77,22 @@ def test_family_strips_revit_id_suffixes():
     assert sp.family_of("Ограждение ADSK_МГН_h 900 [2275445]_[16826].002") == "Ограждение ADSK_МГН_h 900 [2275445]_[16826]"
 
 
+@pytest.mark.parametrize("name", [
+    "Базовая стена Вентфасад 250 250 к_0cc83ac",
+    "Базовая стена Шт_фасад 135 135 ки_285d882",
+])
+def test_k3_facade_family_supports_envelope(rules, name):
+    # Exact names from K3's Revit census; use a synthetic closed floor to exercise placement in CI.
+    faces = [box(f"{name}_{index}", *bounds, 11.1, 14.25) for index, bounds in enumerate([
+        (0, 0, 8, .25), (0, 7.75, 8, 8), (0, .25, .25, 7.75), (7.75, .25, 8, 7.75),
+    ])]
+    interior = box(f"{name}_control", 3, 3, 4, 3.25, 11.1, 14.25)
+    census = sp.classify({"schema": "revit-fbx-dump/1", "objects": [*faces, interior]}, rules)
+    assert {o["name"]: o["layer"] for o in census["objects"]} == {
+        **{o["name"]: "BODY" for o in faces}, interior["name"]: "INTERIOR_OUT",
+    }
+
+
 def test_classify_known_layers(rules):
     census = sp.classify(synthetic_dump(), rules)
     got = {o["name"]: o["layer"] for o in census["objects"]}
