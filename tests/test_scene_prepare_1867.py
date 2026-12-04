@@ -464,7 +464,9 @@ def test_invalid_new_rule_keys_are_errors(tmp_path, mutate, msg):
 
 def _cli(*args):
     return subprocess.run([sys.executable, "-m", "dt_ai.intake.scene_prepare", *map(str, args)],
-                          capture_output=True, text=True, encoding="utf-8", cwd=ROOT)
+                          capture_output=True, text=True, encoding="utf-8", cwd=ROOT,
+                          # child prints non-ASCII: a cp1251 runner (merge-batch env, no PYTHONUTF8) broke the reader
+                          env={**os.environ, "PYTHONIOENCODING": "utf-8"})
 
 
 def test_cli_refuses_existing_out_and_out_equal_to_source(tmp_path):

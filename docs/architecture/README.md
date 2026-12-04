@@ -100,6 +100,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | agents/decision-trees | [agents/decision-trees.json](../agents/decision-trees.json) | [agents/decision-trees/ground-npm.md](../agents/decision-trees/ground-npm.md), [agents/decision-trees/ground-vpm.md](../agents/decision-trees/ground-vpm.md), [agents/decision-trees/library-publish.md](../agents/decision-trees/library-publish.md), [agents/decision-trees/maf-npm-to-vpm.md](../agents/decision-trees/maf-npm-to-vpm.md), [agents/decision-trees/npm-to-vpm.md](../agents/decision-trees/npm-to-vpm.md), [agents/decision-trees/oks-npm.md](../agents/decision-trees/oks-npm.md), [agents/decision-trees/oks-npm-lite.md](../agents/decision-trees/oks-npm-lite.md), [agents/decision-trees/oks-vpm.md](../agents/decision-trees/oks-vpm.md), [agents/decision-trees/sintez-fix.md](../agents/decision-trees/sintez-fix.md), [agents/decision-trees/vpm-to-npm.md](../agents/decision-trees/vpm-to-npm.md) |
 | agents/domain | [agents/domain.md](../agents/domain.md) |  |
 | agents/examples/swarm/writers-json | [agents/examples/swarm/writers.json](../agents/examples/swarm/writers.json) |  |
+| agents/finish-trial-adapter | [agents/finish-trial-adapter.md](../agents/finish-trial-adapter.md) |  |
 | agents/friction-log | [agents/friction-log.md](../agents/friction-log.md) |  |
 | agents/harness-inventory | [agents/harness-inventory.md](../agents/harness-inventory.md) |  |
 | agents/issue-tracker | [agents/issue-tracker.md](../agents/issue-tracker.md) |  |
@@ -508,6 +509,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/job-retro-tec26-oks-pr574 | [research/job-retro-tec26-oks-pr574.md](../research/job-retro-tec26-oks-pr574.md) |  |
 | research/job-retro-vyatskaya-tow02-pr392 | [research/job-retro-vyatskaya-tow02-pr392.md](../research/job-retro-vyatskaya-tow02-pr392.md) |  |
 | research/job-retro-vyatskaya-tow02-pr515 | [research/job-retro-vyatskaya-tow02-pr515.md](../research/job-retro-vyatskaya-tow02-pr515.md) |  |
+| research/k3-finish-trial-2300 | [research/k3-finish-trial-2300.md](../research/k3-finish-trial-2300.md) |  |
 | research/kpi-card-kind-attribution-boundary | [research/kpi-card-kind-attribution-boundary.md](../research/kpi-card-kind-attribution-boundary.md) |  |
 | research/kpp1-cold-skeleton-1608 | [research/kpp1-cold-skeleton-1608.md](../research/kpp1-cold-skeleton-1608.md) |  |
 | research/link-info-inherit-fbx-2026-11 | [research/link-info-inherit-fbx-2026-11.md](../research/link-info-inherit-fbx-2026-11.md) |  |

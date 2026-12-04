@@ -46,3 +46,24 @@ Root: `C:\Users\artsafro\Desktop\!3D viz\!А101\63_4BK_vlad\`.
 - Known window defects go to a separate kanban card (TASK.md "Known window defects").
 - Facade grid rule (report-only check): to write after acceptance (Artem 2026-11-15, «Сначала только отчёт»).
 - Backlog Q10: shared visibility checker implemented in #1447; not rerun on the accepted K3 models.
+
+### W-e1d68591 — deferred AR drawing lookup (#2298)
+
+- **`drawing_required`.** Request the K3 AR dimensioned lower window-junction section for the **960 mm**
+  opening, showing the frame bottom, flashing, support/sub-sill and their tie-in to the bare reveal, with
+  the opening/type identified and the seat and offsets dimensioned. No confirmed file, sheet/view or region.
+- **Previously reviewed** (K3 OpenCode check, 2026-12-04, reported in the issue): the eight architect images
+  in `ТЗ_Архитекторы`: `1.jpg`, `1 эт_2.jpg`, `2.jpg`, `3.jpg`, `file.ObyMIe.png`, `file.VqRdor.png`,
+  `photo_2026-11-11_14-49-53.jpg`, `Screenshot_1.png`. No 960 mm detail was reported there; no separate
+  PDF/DWG was found in that search. This is prior evidence, not a fresh image inspection.
+- **Not accessed in this run:** the owner's inbox and architect folder (no Desktop access); the 14 registered
+  records include 11 images (eight architect images and three texture maps), two FBXs and one work scene.
+  No RVT is registered in the checked-in manifest. The **nine RVTs** mentioned in the prior search remain
+  **not checked**: names only, no authorized hashed copy or sheet/view content receipt available to this run;
+  the configured Revit HTTP endpoint refused the connection (`WinError 10061`). No inference about their sheets.
+- The parent sample's **0 mm** vertical gap is to the retained lower component; the gap from the frame
+  to the bare reveal is **30 mm**. Keep the geometry unchanged; do not revise or repeat this window based
+  on either measurement.
+- Independent desk check: read `k3-samples-final/W-4b9b0130-review.png` from the published #2288 review
+  evidence. It is a generated **1670 × 1900 mm** sample for eight openings, `awaiting_decision`, not an AR
+  detail and not approval to repeat. No scene or accepted asset was opened or changed.

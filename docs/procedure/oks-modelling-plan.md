@@ -56,3 +56,62 @@ Use a clean output directory whose parent already exists. A rerun must use a new
 name. On errors exit 2; ignore incomplete directories from interrupted writes. No
 scene writes, no reclassification, no DCC launch. The final snapshot check detects
 input bytes changed across reads, not edits made and restored between reads.
+
+## DSH / OpenCode adapter: check before showing the proposal [D466]
+
+From the repository checkout, run `uv run agr proposal-check REQUEST.json PARTS.json`
+before showing the text proposal. When presenting Step 3, run
+`uv run agr proposal-check REQUEST.json PARTS.json PLAN_DIR` instead. AGR Tools MCP
+or any Python adapter can call `dt_ai.parts.proposal_check.check_proposal(request_path, parts_path, plan_dir=None)`.
+Proceed to **present**, not to build, only on exit 0 **and** JSON `status: "pass"`
+(in-process: require `status == "pass"`). Treat all other outcomes, missing or
+unparseable stdout included, as refusal. Show the `reasons[].message` strings;
+`reasons[].code` and optional `part_id` are for routing and diagnostics.
+
+The adapter takes `scenario` (`oks-vpm` or `oks-npm`), `stage` (`body` or `windows`),
+and `goal` (`model` or `control_copy`) from the actual user request, not from the
+executor's proposed operations. Do not relabel a modelling task as `control_copy`:
+that goal requires the user's explicit `request_text` or `approval_ref`. For model
+proposals, put the plan text in the same request file. Example:
+
+```json
+{
+  "scenario": "oks-vpm",
+  "stage": "body",
+  "goal": "model",
+  "body": {
+    "operation": "lattice",
+    "input": "BodyPlan",
+    "measurements": ["Контуры этажей, высоты и габариты проёмов"],
+    "acceptance_material": ["Наложение сечений на исходник и обзор собранного этажа"]
+  },
+  "windows": {
+    "type_determination": "Определить тип по форме, габаритам и членению",
+    "library_match": "Сверить профиль, размеры и раскладку с библиотекой",
+    "generator_when": "Нет совпадения в библиотеке: agr window-generate"
+  }
+}
+```
+
+Use `contour_rebuild` for body parts in `PARTS.json` in the `body` stage (the
+[body route](../domain/areas/body.md)). In the `windows` stage an existing body
+can remain context. In either stage describe the
+[window route](../scenarios/oks-vpm.md#rules-that-bind-this-cell) when windows or
+frames are listed. The check requires these declarations; it does not verify the
+actual measurements, a library match, the operator's identity or human approval.
+The FBX reader's `keep` stays an inventory default, not a modelling decision.
+
+For a picture, the adapter must run `modelling_plan.py` successfully in a new,
+adapter-owned directory and put the SHA-256 of the **producer's exact**
+`modelling_plan.json` bytes into `step3_plan_sha256` in `REQUEST.json`. Never pin
+an untrusted candidate's manifest. Display only `plan.picture` from `PLAN_DIR`,
+comparing the bytes actually displayed with `plan.picture_sha256`; never substitute
+another image. No `PLAN_DIR` means no checked picture (`plan: null`). Before consuming
+a pass, compare `request_sha256` and `parts_sha256` with the exact bytes being used;
+these are snapshot identities, not a write permit or a substitute for Gate 1.
+
+**Артёму:** запрос на моделирование проверяется до показа: для тела нужна сборка
+из BodyPlan, для окон — тип, сверка с библиотекой и условие запуска генератора.
+`keep` стен и целых оконных блоков не заменяет моделирование; контрольная копия —
+отдельный явный запрос. Для Step 3 показываем только проверенный лист плана, не
+рендер исходника. Результат проверки не означает согласование.
