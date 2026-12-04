@@ -154,6 +154,20 @@ def test_roof_strict_boundary_and_reset():
     assert measure(source, source, limits=limits)['status'] == 'pass'
 
 
+def test_roof_area_overlays_reject_collapsed_linework_as_coverage():
+    from tools.qa.level_contour import measure
+
+    # Union of these two snapped upper triangles produces mixed-dimensional
+    # output in GEOS. Their collapsed edges cannot enter later area overlays.
+    xy = np.array([[(3, 9), (6, 4), (10, 11)], [(11, 4), (6, 3), (3, 6)]]) / 10000
+    thin = np.concatenate((xy, np.array([[[7]] * 3, [[6]] * 3])), axis=2)
+    source = np.concatenate((box(-2, 2, -2, 2, 0, 4), thin))
+    facts = measure(source, source, section_levels=[2])
+    assert facts['status'] == 'pass'
+    assert len(facts['roof_zones']) == 1
+    assert facts['roof_zones'][0]['source_top_m'] == 4
+
+
 @pytest.mark.parametrize('bad', [np.empty((0, 3, 3)), SOURCE[:, :2],
                                  np.full_like(SOURCE, np.nan), np.full_like(SOURCE, np.inf)])
 def test_invalid_geometry(bad):
