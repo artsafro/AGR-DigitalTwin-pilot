@@ -51,6 +51,8 @@ external PNG UDIM sets. Ground, MAF and Flora of the same site are the `ground-v
 For the OKS trail, prepare the [Step 3 modelling-plan sheet](../procedure/oks-modelling-plan.md)
 from the human-accepted Step 0 split and obtain picture acceptance before modelling.
 
+For an operator-confirmed single-floor split, see the [measured wall-band and review contract](../agents/body-review-adapter.md) (#2286). The review receipt stops at `awaiting_decision`; it does not grant permission to model windows.
+
 The stage-1 body has no alternative route: the lattice [D373]; [D250] and VARIANTS R14 for the body are history
 [D392]. For windows / roof, **after Gate 1**, when **Max is held**, a Max step may run in an agent-owned Blender
 as `path: deviation` [D255]. Append the [deviation log](../procedure/TASK_TO_MODEL.md#free-path-and-deviation-log)

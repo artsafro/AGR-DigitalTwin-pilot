@@ -3,7 +3,8 @@ import hashlib
 import json
 import os
 import subprocess
-import sys
+import sysconfig
+from pathlib import Path
 
 import pytest
 from PIL import Image
@@ -20,7 +21,8 @@ def sha(path):
 
 
 def agr(*args, ok=True):
-    proc = subprocess.run([sys.executable, "-m", "dt_ai.cli.agr", *map(str, args)], capture_output=True,
+    exe = Path(sysconfig.get_path("scripts")) / ("agr.exe" if os.name == "nt" else "agr")
+    proc = subprocess.run([str(exe), *map(str, args)], capture_output=True,
                           timeout=180, encoding="utf-8")
     assert (proc.returncode == 0) == ok, proc.stdout + proc.stderr
     return proc
@@ -51,7 +53,7 @@ bpy.ops.export_scene.fbx(filepath=str(p / "split_PROPOSED.fbx"), bake_anim=False
 ''', encoding="utf-8")
     subprocess.run([blender, "-b", "--factory-startup", "--python-exit-code", "1", "--python", str(script),
                     "--", str(root)], capture_output=True, check=True, timeout=60)
-    dump(root / "census.json", {"schema": "revit-census/1", "source_sha256": "1" * 64,
+    dump(root / "census.json", {"schema": "agr-scene-census/1", "source_sha256": "1" * 64,
                                 "objects": [{"name": name} for name in meshes]})
     return root, blender, walls, refs
 
@@ -107,8 +109,20 @@ def test_public_body_chain(admission, tmp_path):
     assert data["sha256"] == sha(sheet / "sheet.png")
     assert data["matched"] == 2 and data["window_count"] == 3 and data["camera"]["projection"] == "orthographic"
     assert not (tmp_path / "body-decision.json").exists()
+    with Image.open(sheet / "sheet.png") as review:
+        assert (147, 149, 149) in review.crop((15, 446, 635, 791)).getdata()
+        assert (50, 111, 159) in review.crop((645, 446, 1265, 791)).getdata()
     apply(admission, copied, ok=False)
     assert hashes == [sha(path) for path in protected]
+    candidate = body / "body.blend"
+    candidate.write_bytes(candidate.read_bytes() + b"stale")
+    assert "Stale" in agr("body-sheet", copied, plan, body, "--out", tmp_path / "stale",
+                          "--blender", blender, ok=False).stderr
+    assert not (tmp_path / "stale").exists()
+    for invalid in ("", "nan..14.25", "11.1..inf", "0..0.0024"):
+        assert "--floor" in agr("body-plan", copied, "--floor", invalid, "--out", tmp_path / "invalid",
+                                ok=False).stderr
+    assert not (tmp_path / "invalid").exists()
 
 
 @pytest.mark.parametrize("fault, error", [("parts", "parts_list_sha256"), ("sheet", "sheet_sha256"),
@@ -142,3 +156,31 @@ def test_rejected_apply(admission, tmp_path, fault, error):
     assert error in apply(admission, out, ok=False).stderr
     assert not out.exists() or fault == "alias"
     assert hashes == [sha(path) for path in protected]
+
+
+def test_aliased_input(admission, tmp_path):
+    split, blender, parts, png, _ = admission
+    alias = tmp_path / "aliased-decision.json"
+    os.link(parts, alias)
+    attempt = (split, blender, parts, png, alias)
+    before = sha(parts)
+    assert "Aliased inputs" in apply(attempt, tmp_path / "result", ok=False).stderr
+    assert sha(parts) == sha(alias) == before
+    assert not (tmp_path / "result").exists()
+
+
+def test_mutated_record_during_apply(admission, tmp_path, monkeypatch):
+    from dt_ai.intake import body_chain
+
+    split, blender, parts, _, record = admission
+    native = body_chain._blender
+
+    def changed(*args):
+        native(*args)
+        record.write_bytes(record.read_bytes() + b" ")
+
+    monkeypatch.setattr(body_chain, "_blender", changed)
+    out = tmp_path / "result"
+    with pytest.raises(ValueError, match="Input changed during the run"):
+        body_chain.apply(parts.parent, split, record, out, blender)
+    assert not (out / "applied.json").exists()

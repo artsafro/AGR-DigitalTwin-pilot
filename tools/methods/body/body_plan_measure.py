@@ -139,6 +139,8 @@ def _read_voids(walls, labels, names, ring, lo, hi):
                 "side": side, "s0": station + left, "s1": station + right,
                 "bottom_m": sill, "top_m": head, "width_m": right - left, "height_m": head - sill,
                 "sill_m": sill - lo, "reveal_m": min(depths.values()), "source_face_depths_m": depths,
+                "jambs_world_xy_m": [(a + left * u).tolist(), (a + right * u).tolist()],
+                "tangent_xy": u.tolist(), "inward_xy": n.tolist(),
                 "screened_by_return_m": shifts, "wall_faces_from": [names[i] for i in np.unique(labels[touches])],
             }, a, u, n, left, right))
         station += length
