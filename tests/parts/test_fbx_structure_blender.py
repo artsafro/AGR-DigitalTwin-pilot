@@ -5,6 +5,7 @@ A factory Blender process writes synthetic FBX files into the test's temp dir (n
 """
 import json
 import subprocess
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
@@ -98,6 +99,13 @@ box("BoxB", (1.002, 1.002, 1.002))
 box("BoxC", (-1.001, 0, 0))
 export("d_diagonal.fbx")
 
+# Three levels with the same wall geometry and label prefix, at distinct elevations.
+reset()
+for level in range(1, 4):
+    col, empty = collection(f"Level_{level}")
+    move(box(f"Wall_{level}", (0, 0, 3 * level)), col, empty)
+export("repeated_floors.fbx")
+
 # no mesh: one empty only
 reset()
 bpy.context.scene.collection.objects.link(bpy.data.objects.new("Lonely", None))
@@ -128,9 +136,10 @@ def fbx_dir(blender, tmp_path_factory):
     return out
 
 
-def extract(blender, fbx: Path, out: Path):
+def extract(blender, fbx: Path, out: Path, *options):
     return subprocess.run([blender, "--background", "--factory-startup", "--python-exit-code", "1", "--python",
-                           str(EXTRACTOR), "--", str(fbx), str(out)], capture_output=True, text=True, timeout=600,
+                           str(EXTRACTOR), "--", str(fbx), str(out), *options],
+                          capture_output=True, text=True, timeout=600,
                           encoding="utf-8", errors="replace")
 
 
@@ -224,3 +233,30 @@ def test_unrelated_partial_sentinel_is_preserved(blender, fbx_dir, tmp_path):
     assert run.returncode == 0, run.stdout[-2000:] + run.stderr[-2000:]
     assert sentinel.read_bytes() == b"sentinel"
     assert sorted(p.name for p in tmp_path.iterdir()) == ["structure.json", "structure.json.partial"]
+
+
+def test_inventory_limit_keeps_floor_context_and_reports_omissions(blender, fbx_dir, tmp_path):
+    src = fbx_dir / "repeated_floors.fbx"
+    full, _ = parts_for(blender, fbx_dir, src.name, tmp_path)
+    out = tmp_path / "inventory.json"
+    run = extract(blender, src, out, "--inventory-limit", "2")
+    assert run.returncode == 0, run.stdout[-2000:] + run.stderr[-2000:]
+    inventory = json.loads(out.read_text(encoding="utf-8"))
+    assert inventory["format"] == "fbx_mesh_inventory/1"
+    assert inventory["source"] == full["source"]
+    assert inventory["source"]["sha256"] == sha256(src.read_bytes()).hexdigest()
+    assert inventory["blender"] == full["blender"]
+    assert inventory["importer"] == "legacy"
+    assert inventory["coverage"] == {
+        "scope": "nonempty_imported_meshes", "order": "object_name", "limit": 2,
+        "total": 3, "returned": 2, "omitted_by_limit": 1, "excluded": {"non_mesh": 3, "empty_mesh": 0},
+        "complete": False,
+    }
+    keys = ("name", "type", "parent", "polygons", "bbox")
+    assert inventory["objects"] == [{k: row[k] for k in keys} for row in full["objects"] if
+                                    row["name"] in ("Wall_1", "Wall_2")]
+    assert [(o["parent"], o["bbox"]["min"][2]) for o in inventory["objects"]] == [
+        ("Level_1", 2.5), ("Level_2", 5.5)]
+    assert not {"contacts", "components"}.intersection(inventory)
+    assert reader.main([str(out), str(tmp_path / "refused.json"), "--fbx", str(src), "--synthetic"]) != 0
+    assert not (tmp_path / "refused.json").exists()
