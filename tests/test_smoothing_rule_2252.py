@@ -319,3 +319,76 @@ def test_round3_open_hard_edges_are_closed_so_groups_reproduce_them():
         assert closed | set(opened) == hard and not (closed & set(opened))
         groups, unrep = sr.smoothing_groups(faces, closed, manifold)
         assert not unrep and sr.hard_edges_from_groups(groups, manifold) == closed
+
+
+# ---------------------------------------------------------------- round 5: Artem's NPM truth (groundel_npm_v002)
+def _bent_square_tube(segments=12, side=0.04, tri=True):
+    """Square 4 cm tube bent over 180 deg (fx.arch with thick == depth): the corner lines on the bend."""
+    verts, faces, _ = fx.arch(segments, radius=1.0, thick=side, depth=side, tri=tri)
+    w_verts, w_faces, _ = sr.weld(verts, faces)
+    n = segments + 3  # ring length: leg, arc start, segments-1 arc points, arc end, leg
+    corners = {sr.edge_key(r * n + i, r * n + i + 1) for r in range(4) for i in range(1, segments + 1)}
+    return w_verts, w_faces, corners
+
+
+@pytest.mark.parametrize("tri", [False, True])
+def test_round5_bent_thin_tube_is_smooth_straight_bar_is_hard(tri):
+    """Artem's truth: thin members bent along a curve (arches, rings) are fully smooth even with 90 deg
+    corners; a straight thin square bar keeps its 4 corner lines hard; thick parts keep > 40 deg hard."""
+    verts, faces, corners = _bent_square_tube(tri=tri)
+    manifold, _, normals = sr.topology(verts, faces)
+    assert corners <= set(manifold) and all(sr.dihedral(normals, manifold[e]) > 80 for e in corners)
+    hard, info = sr.classify_member(verts, faces)
+    assert not (hard & corners), "bent thin tube corner lines must be smooth"
+    base, _ = sr.classify_angle(verts, faces, 60.0)
+    assert corners <= base  # every angle baseline keeps them hard
+    bar_v, bar_f = extrude_profile([(0, 0), (0.04, 0), (0.04, 0.04), (0, 0.04)], 1.0, triangulate=tri)
+    bar_v, bar_f, _ = sr.weld(bar_v, bar_f)
+    hard, _ = sr.classify_member(bar_v, bar_f)
+    m, _, nb = sr.topology(bar_v, bar_f)
+    assert hard == {e for e, pr in m.items() if sr.dihedral(nb, pr) > 80}
+
+
+@pytest.mark.parametrize("tri", [False, True])
+def test_round5_member_rule_keeps_fixtures(tri):
+    verts, faces, inside = arch(segments=5, triangulate=tri)
+    w_verts, w_faces, _ = sr.weld(verts, faces)
+    hard, _ = sr.classify_member(w_verts, w_faces)
+    assert not (hard & inside)
+    verts, faces = extrude_profile(CHAMFER_BOX, 1.0, triangulate=tri)
+    manifold, _, normals = sr.topology(verts, faces)
+    hard, _ = sr.classify_member(verts, faces)
+    assert hard == {e for e, pr in manifold.items() if sr.dihedral(normals, pr) > 1.0}
+
+
+@pytest.mark.parametrize("kw", [{"thin_width_m": float("nan")}, {"bent_width_m": -0.01},
+                                {"smooth_below_deg": 50.0, "hard_above_deg": 40.0},
+                                {"bend_min_deg": 45.0, "bend_max_deg": 1.0}, {"width_ratio_min": 1.5}])
+def test_round5_bad_member_params_are_an_error(kw):
+    with pytest.raises(ValueError):
+        sr.MemberParams(**kw).validate()
+
+
+def test_round5_truthmap_assigns_faces_and_reports_drops():
+    """Merged reference mesh -> per-object rows: every truth face lands in one object or a reported drop."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("smoothing_score", ROOT / "tools" / "research" / "smoothing_score.py")
+    ss = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ss)
+    a_v, a_f = extrude_profile([(0, 0), (1, 0), (1, 1), (0, 1)], 1.0, triangulate=True)
+    b_v = [(x + 5.0, y, z) for x, y, z in a_v]
+    stray = [(50.0, 0.0, 0.0), (51.0, 0.0, 0.0), (50.0, 1.0, 0.0)]
+    tv = list(a_v) + list(b_v) + stray
+    n = len(a_v)
+    tf = [list(f) for f in a_f] + [[k + n for k in f] for f in a_f] + [[2 * n, 2 * n + 1, 2 * n + 2]]
+    hard = [list(e) for e in sr.classify_angle(*sr.weld(a_v, a_f)[:2], 30.0)[0]]
+    truth = {"verts": tv, "faces": tf, "hard": hard}
+    objs = [{"name": "A", "verts": a_v, "faces": a_f}, {"name": "B", "verts": b_v, "faces": a_f},
+            {"name": "C", "verts": [(90.0, 0, 0), (91.0, 0, 0), (90.0, 1, 0)], "faces": [(0, 1, 2)]}]
+    rows, rep = ss.map_truth(truth, objs)
+    assert [r["name"] for r in rows] == ["A", "B"]
+    assert rep["assigned_faces"] == 2 * len(a_f) and rep["drops"] == {"no object holds all vertices": 1,
+                                                                        "object without truth faces": 1}
+    m = ss.prepare(rows[0])
+    assert len(m["truth"]) == 12 and ss.prepare(rows[1])["truth"] == set()  # B carries no hard marks
