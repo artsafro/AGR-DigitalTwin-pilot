@@ -52,6 +52,8 @@ this research ran no DCC or delivery validation.
 
 ## Project practice
 
+- **Moskovsky NPM, R254 pilot only [D476].** Restore the existing opacity mask on panels 35/39 without adding thickness. Preserve the measured 1 mm Bunker board gap at position 32: do not join that pair, and check only independently confirmed contacts. This is not delivery approval or a V004 exception; see the [OBSERVE result](../../research/autoresearch-v004-groundel-r254.md#mask-only-package-result).
+
 **Project practice, not regulation.** Sourced from user Artem grilling notes (`C:/Users/artsafro/hermes_kanban/docs/grill/maf-2026-10-15.md`) with grilling round provenance recorded in issue [#181](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/181) and decision provenance in [#180](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/180) for [D094], [D095], and [D096]. Atlas and smoothing links to #181 cite user practice, not decision IDs. The 2026-10-21 grilling rounds (lego decomposition, no substitution, naming, budget split, no MAF collision, material IDs, review showcase) are quoted inline below and logged as [D164], [D165], [D166], [D167] and [D168].
 
 - **New form.** Start new geometry in Forma [D459] after checking the catalogue. See the [MAF modelling route](../../../routes/maf.md) for the headless handoff, complex Blender fallback and silhouette/bend observation. The Forma triangle exception is for the working geometry, not an exception to export or acceptance checks.
