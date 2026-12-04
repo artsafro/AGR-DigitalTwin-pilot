@@ -111,8 +111,10 @@ def test_public_body_chain(admission, tmp_path):
     assert data["matched"] == 2 and data["window_count"] == 3 and data["camera"]["projection"] == "orthographic"
     assert not (tmp_path / "body-decision.json").exists()
     with Image.open(sheet / "sheet.png") as review:
-        assert any(color == (147, 149, 149) for _, color in review.crop((15, 446, 635, 791)).getcolors())
-        assert any(color == (50, 111, 159) for _, color in review.crop((645, 446, 1265, 791)).getcolors())
+        source_colors = review.crop((15, 446, 635, 791)).getcolors() or []
+        body_colors = review.crop((645, 446, 1265, 791)).getcolors() or []
+        assert any(color == (147, 149, 149) for _, color in source_colors)
+        assert any(color == (50, 111, 159) for _, color in body_colors)
     apply(admission, copied, ok=False)
     assert hashes == [sha(path) for path in protected]
     candidate = body / "body.blend"
