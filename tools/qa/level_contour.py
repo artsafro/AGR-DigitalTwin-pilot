@@ -261,6 +261,11 @@ class RoofEnvelope:
     def zone(self, target, footprint, limit):
         indices = np.sort(self.index.query(footprint, predicate='intersects'))
         clipped = sh.intersection(self.plans[indices], footprint, grid_size=GRID_M)
+        # A triangle may overlap one arm of a concave zone and only touch
+        # another. Discard isolated lines/points before polygon-only overlay
+        # and before computing extrema for the occupied area.
+        mixed = sh.get_type_id(clipped) == sh.GeometryType.GEOMETRYCOLLECTION
+        clipped[mixed] = sh.buffer(clipped[mixed], 0)
         interior = sh.area(clipped) > 0
         triangles = self.tris[indices[interior]]
         clipped = clipped[interior]
