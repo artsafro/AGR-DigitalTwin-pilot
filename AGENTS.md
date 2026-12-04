@@ -6,6 +6,7 @@ commands, identifiers and docs in English.
 
 One door [D324-D327]: `docs/agents/SKELETONS.md` -> your cell's block
 (`uv run python tools/architecture/skeleton_guard.py --show <cell>`) -> its trail -> rule + command at the step.
+New to `oks-npm`? [First run: OKS NPM](docs/agents/first-run-oks.md) shows the same door with an example.
 Passport first [D397]: `jobs/<ID>/passport.json` (`schemas/ProjectPassport.schema.json`).
 Trails: OKS `routes/npm-oks.md`, site `routes/site.md`.
 For Revit-source tasks read `routes/revit-intake.md` (read-only intake first, [D237]).

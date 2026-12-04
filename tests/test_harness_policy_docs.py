@@ -1,11 +1,92 @@
 """Keep the retro's author/reviewer evidence contract discoverable in repository docs."""
 import re
+import shlex
+import subprocess
+import sys
 from pathlib import Path
 
 from markdown_it import MarkdownIt
 
 ROOT = Path(__file__).resolve().parents[1]
 COORDINATION = "docs/agents/COORDINATION.md"
+FIRST_RUN = "docs/agents/first-run-oks.md"
+
+
+def test_agents_oks_quickstart_is_scoped():
+    entry = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    assert any(
+        child.type == "link_open" and child.attrGet("href") == FIRST_RUN
+        for token in MarkdownIt().parse(entry) for child in token.children or ()
+    )
+    line = next(line for line in entry.splitlines() if f"]({FIRST_RUN})" in line)
+    assert "`oks-npm`" in line
+    assert "One door" in entry and "docs/agents/SKELETONS.md" in entry
+
+
+def _oks_command():
+    card = (ROOT / FIRST_RUN).read_text(encoding="utf-8")
+    blocks = [token.content.strip() for token in MarkdownIt().parse(card)
+              if token.type == "fence" and token.info == "bash"]
+    assert len(blocks) == 1, "The card needs one copyable command"
+    args = shlex.split(blocks[0])
+    assert args == ["uv", "run", "python", "tools/architecture/skeleton_guard.py", "--show", "oks-npm"]
+    return [sys.executable, *args[3:]]
+
+
+def _lookup(args):
+    return subprocess.run(args, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", timeout=20)
+
+
+def test_oks_quickstart_runs_canonical_lookup():
+    result = _lookup(_oks_command())
+    assert result.returncode == 0, result.stderr
+    card = (ROOT / FIRST_RUN).read_text(encoding="utf-8")
+    examples = [token.content for token in MarkdownIt().parse(card)
+                if token.type == "fence" and token.info == "text"]
+    assert len(examples) == 1
+    expected_lines = examples[0].splitlines()
+    assert len(expected_lines) >= 3
+    lines = iter(result.stdout.splitlines())
+    for expected in expected_lines:
+        assert any(expected == actual for actual in lines), (expected, result.stdout)
+
+
+def test_oks_quickstart_lookup_rejects_bad_cell_and_resets():
+    args = _oks_command()
+    original = _lookup(args)
+    for cell in ("oks-npm-missing", ""):
+        rejected = _lookup([*args[:-1], cell])
+        assert rejected.returncode != 0
+        assert "trail:" not in rejected.stdout
+    reset = _lookup(args)
+    assert original.returncode == reset.returncode == 0
+    assert original.stdout == reset.stdout
+
+
+def test_oks_quickstart_preserves_intake_stops():
+    card = (ROOT / FIRST_RUN).read_text(encoding="utf-8")
+    for clause in ("passport.json", "task-intake.md", "Gate 1", "confirmed PartsList", "read-only",
+                   "stop the dependent step", "do not ask the same question again"):
+        assert clause in card
+
+
+def test_handoff_has_one_author_policy():
+    checklist = (ROOT / "docs/agents/REVIEW_CHECKLIST.md").read_text(encoding="utf-8")
+    anchor = "WORKFLOW.md#handoff-evidence-check-584"
+    assert anchor in checklist
+    assert "full suite runs once in the merge batch" not in checklist
+    author = section("docs/agents/WORKFLOW.md", "Before requesting review (author)")
+    assert "### Handoff evidence check (#584)" in author
+    assert "full suite runs ONCE in the merge batch" in " ".join(author.split())
+    assert "--require-acceptance-table" in author and "--sha <full HEAD sha>" in author
+
+
+def test_decision_updates_keep_required_evidence():
+    guide = (ROOT / COORDINATION).read_text(encoding="utf-8")
+    rule = next(line for line in guide.splitlines() if line.startswith("- **Decision updates"))
+    for clause in ("new or changed decision", "no repeat ping", "no extra picture",
+                   "mandatory", "TASK_TO_MODEL.md#check-levels", "visual-evidence-beforeafter-d286"):
+        assert clause in rule
 
 
 def test_agents_links_to_worker_coordination():
@@ -88,9 +169,6 @@ def test_verification_boundary_distinguishes_author_and_reviewer():
 
 
 def test_pr_template_trace_generation_preserves_evidence_and_card_footer(tmp_path):
-    import subprocess
-    import sys
-
     template = ROOT / ".github/pull_request_template.md"
     assert template.is_file(), "Provide a repository PR evidence template"
     original = template.read_text(encoding="utf-8")
