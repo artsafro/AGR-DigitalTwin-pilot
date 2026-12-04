@@ -20,7 +20,9 @@ For project scope, prepare the final record with `status: project` and the actua
 Gate 1 accept JOB_ID PARTS_LIST_SHA256 SHEET_SHA256 REQUEST_SHA256
 ```
 
-The record is not a project grant until Artem signs it. A shared GitHub identity is **not** evidence of personal approval. The reader requires a detached raw Ed25519 signature in `gate1/confirmation.ed25519.sig`, verified against the one repository [public key pin](../../standards/gate1/README.md). A missing or invalid signature grants at most local provenance, irrespective of the JSON status. There is no key override via arguments, job config or environment.
+The record is not a project grant until Artem signs it. A shared GitHub identity is **not** evidence of personal approval. The reader requires a detached raw Ed25519 signature in `gate1/confirmation.ed25519.sig`, verified against the sole pin `standards/gate1/Artem.ed25519.pub.pem` (Ed25519 SubjectPublicKeyInfo PEM). A missing or invalid signature grants at most local provenance, irrespective of the JSON status. There is no key override via arguments, job config or environment.
+
+The pin is intentionally absent until Artem supplies his public key through the operator channel. Export **only** the public key on the operator machine with `openssl pkey -in /operator/private/gate1-ed25519.pem -pubout -out Artem.ed25519.pub.pem`. Review its installation or rotation and deploy the verifier and pin together from a checkout agents cannot modify. Never install a fixture key. Rotation invalidates signatures made with the former key. This guard does not protect against replacing the verifier or its trust anchor in an untrusted checkout.
 
 On the operator machine, inspect the final record, the exact PartsList, review sheet and request before signing. In Git Bash, prepare the payload in a new operator-controlled staging directory (where `gate1-payload.txt` does not yet exist):
 
