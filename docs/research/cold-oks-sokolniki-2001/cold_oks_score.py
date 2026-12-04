@@ -574,6 +574,28 @@ def closure_check(cfp: dict) -> dict:
             "limit": f"0 see-through openings within {r['limits']['max_depth_m']} m, 0 unclassified loops"}
 
 
+def contour_check(kfp: dict, cfp: dict) -> dict:
+    """Use the same registered readbacks as the BODY comparison, not builder verdicts."""
+    root = str(Path(__file__).resolve().parents[3])
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    from shapely import GEOSException
+
+    from tools.qa.level_contour import measure
+
+    def triangles(fp):
+        faces = fp['faces']
+        if any(len(face['v']) < 3 for face in faces):
+            raise ValueError('incomplete face in body fingerprint')
+        return [tri for face in faces for tri in tri_fan(face['v'])]
+
+    try:
+        report = measure(triangles(kfp), triangles(cfp), gap_m=0.5)
+    except (KeyError, TypeError, ValueError, GEOSException) as exc:
+        return {"check": "level_contour", "status": "fail", "value": str(exc), "limit": "readable BODY triangles"}
+    return {"check": "level_contour", "status": report['status'], "value": report, "limit": report['limits']}
+
+
 def id_scheme_check(cs: dict, cfp: dict, openings_count: int) -> dict:
     """Step 5 against the project's ACCEPTED ID scheme from Gate 1 [D452]; no scheme = fail, never a template."""
     limit = "accepted per-project ID scheme: no ID missing or merged, reveal area per opening [D452]"
@@ -655,6 +677,8 @@ def score(key_dir: Path, key_set: dict, cand: dict, run_dir: Path | None = None)
                     ca = analyse(cfp, relabel(cfp, _load(cs.get("atlas")), _load(cs.get("finish_map"))), c_re)
                     row["checks"] += compare(ka, ca, kind)
                     row["checks"].append(xview_check(_load(ks.get("xview")), _load(cs.get("xview"))))
+                    if kind == "body":
+                        row["checks"].append(contour_check(kfp, cfp))
                     if kind in ("insets", "npm"):
                         row["checks"].append(closure_check(cfp))
                     if kind == "npm":

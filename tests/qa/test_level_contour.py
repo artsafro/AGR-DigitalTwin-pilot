@@ -1,6 +1,8 @@
 """new-case: source-derived OKS setback and roof measurements (#2264)."""
 from __future__ import annotations
 
+import hashlib
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -47,7 +49,8 @@ def test_roof_zones():
     assert facts['max_abs_dz_m'] == 1
 
 
-@pytest.mark.parametrize('bad', [np.empty((0, 3, 3)), SOURCE[:, :2], SOURCE * np.nan, SOURCE * np.inf])
+@pytest.mark.parametrize('bad', [np.empty((0, 3, 3)), SOURCE[:, :2],
+                                 np.full_like(SOURCE, np.nan), np.full_like(SOURCE, np.inf)])
 def test_invalid_geometry(bad):
     from tools.qa.level_contour import measure
 
@@ -86,3 +89,20 @@ def test_cli_no_clobber(tmp_path):
                          capture_output=True, text=True, check=False)
     assert run.returncode and 'exists' in run.stderr
     assert source.read_bytes() == alias.read_bytes() == before
+
+
+def test_cli_typical_only_and_stale_plan(tmp_path):
+    source, model, plan, report = [tmp_path / n for n in ('s.npy', 'm.npy', 'plan.json', 'r.json')]
+    np.save(source, SOURCE)
+    np.save(model, LOW)
+    plan.write_text(json.dumps({'source_readback_sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
+                                'section_levels': [5], 'typical_scope': [0, 10]}), encoding='utf-8')
+    script = Path(__file__).resolve().parents[2] / 'tools/qa/level_contour.py'
+    command = [sys.executable, str(script), str(source), str(model), '--plan', str(plan), '--out', str(report)]
+    assert subprocess.run(command, capture_output=True, check=False).returncode == 0
+    facts = json.loads(report.read_text(encoding='utf-8'))
+    assert facts['scope'] == 'typical_only' and facts['roof_status'] == 'out_of_scope'
+    report.unlink()
+    np.save(source, SOURCE + [1, 0, 0])
+    result = subprocess.run(command, capture_output=True, text=True, check=False)
+    assert result.returncode == 2 and 'bind the source' in result.stderr and not report.exists()

@@ -108,6 +108,14 @@
         {"when": "any through-hole listed", "when_ru": "есть сквозной проём в списке", "then": "back to 3i: close it with a window / door / curtain plane", "then_ru": "назад к 3i: закрыть плоскостью окна / двери / витража", "decider": "AGENT", "rule": ["fact:routes/npm-oks.md"], "quote": "a fail goes back to 3i, never on to 5"}
       ]
     },
+    "level-contour": {
+      "q": "What do the source-matched sections and roof probes show?",
+      "q_ru": "Что показали сечения и точки обмера кровли относительно источника?",
+      "branches": [
+        {"when": "comparison completed", "when_ru": "сравнение выполнено", "then": "record per-level facts for review, independently of closure", "then_ru": "внести факты по отметкам в ревью отдельно от проверки проёмов", "decider": "AGENT", "rule": ["fact:routes/npm-oks.md"], "quote": "Compare every reported setback/roof/typical level, not the mean silhouette."},
+        {"when": "missing or invalid coverage", "when_ru": "покрытие отсутствует или невалидно", "then": "investigate and keep the measured scope explicit", "then_ru": "выяснить причину и не расширять область измерения", "decider": "AGENT", "rule": ["fact:docs/domain/areas/body.md"], "quote": "Unusable geometry or missing coverage must not substitute for a pass"}
+      ]
+    },
     "id-scheme": {
       "q": "Do the NPM material IDs follow the ID scheme Artem accepted at Gate 1?",
       "q_ru": "Соответствуют ли ID НПМ схеме, принятой Артёмом на Gate 1?",

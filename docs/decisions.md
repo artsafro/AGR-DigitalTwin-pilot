@@ -433,7 +433,9 @@ frozen fixtures (`tests/fixtures/` and `evals/*/fixtures/`) carry no id, for Mar
 | D453 | 2026-12-02 | The OKS NPM delivery frame is site coordinates, as in Artem's scene, not centred; the cold-run scorer compares `transform_bbox` in that frame. | `routes/npm-oks.md` | Artem 2026-12-02 23:55 «Да, принимаю» (#2229, recommendation 4 of PR #2226) |
 | D454 | 2026-12-02 | The Sokolniki cold-run visual key is Artem's scene `LP_OKS_003_my.max`, object `SM_Adress_001_Main` (export `SM_etalon.fbx`), replacing `package_v001`. | `docs/cases.md` | Artem 2026-12-02 23:55 «Да, принимаю» (#2229) |
 | D455 | 2026-12-02 | Sokolniki delivery V001 is the recorded exception `blocked: no source` (no Ground / MSK-77 source). | `docs/domain/areas/package.md` | Artem 2026-12-01, accepted 2026-12-02 23:55 «Да, принимаю» (#2229) |
+| D462 | 2026-12-04 | For the OKS level contour check (#2264), 63A, 63C and G22 k2 stage-2 references are positive controls only inside their accepted typical bands (up to +47.95, +44.78 and +32.30 m respectively), never roof controls. Use Revit → accepted Sokolniki body v006 [D409] for the positive roof comparison. K3 DSH v001 and the Sokolniki cold-run builder #2001 are negatives. | `routes/npm-oks.md` | Artem 2026-12-04 «Все принимаю» ([pilot #2264][level-contour-calibration-source]) |
 
+[level-contour-calibration-source]: https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2264#issuecomment-7404365570
 [ucx-d134-r09-source]: https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2204
 [ucx-r247-source]: https://github.com/artsafro/AGR-DigitalTwin-pilot/pull/2203
 
