@@ -20,6 +20,7 @@ DATA = b'export-bound synthetic FBX'
 
 def _load(path):
     spec = importlib.util.spec_from_file_location(path.stem, path)
+    assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -69,7 +70,7 @@ def _padding(monkeypatch, tmp_path, rb, recipe=None, *, sha=None):
     monkeypatch.setattr(qa, 'scene_findings', lambda *args, **kwargs: {})
     monkeypatch.setattr(qa, '_no_texture_findings', lambda *args: None)
     monkeypatch.setattr(qa, 'maf_dimensions_not_run', lambda *args: [])
-    stages = {'V006': qa.Stage('V006', 'NPM textures', [9], True)}
+    stages = {'V006': qa.Stage('V006', 'NPM textures', 'blocking', [9])}
     qa.add_scene(stages, 'npm', {}, {FBX: DATA}, [], target=target)
     findings = [f for f in stages['V006'].findings if f.name == 'UV atlas padding']
     assert len(findings) == 1
