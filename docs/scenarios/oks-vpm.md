@@ -51,6 +51,8 @@ external PNG UDIM sets. Ground, MAF and Flora of the same site are the `ground-v
 For the OKS trail, prepare the [Step 3 modelling-plan sheet](../procedure/oks-modelling-plan.md)
 from the human-accepted Step 0 split and obtain picture acceptance before modelling.
 
+For an operator-confirmed single-floor split, see the [measured wall-band and review contract](../agents/body-review-adapter.md) (#2286). The review receipt stops at `awaiting_decision`; it does not grant permission to model windows.
+
 For “find the deferred window drawing”, use the [job-scoped drawing lookup](../../routes/revit-intake.md#deferred-drawing-lookup-2298)
 before revising the sample. A file list or title match is not a checked detail.
 

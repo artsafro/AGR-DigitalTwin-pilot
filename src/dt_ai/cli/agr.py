@@ -66,6 +66,9 @@ def _dispatch(args: list[str]) -> int:
         print("  body               stage-1 body core tools/methods/body/body_lattice.py in Blender (#1736)")
         print("  proposal-check     REQUEST.json PARTS.json [PLAN_DIR]: read-only OKS proposal check (#2280)")
         print("  scene prepare      step 0: split a Revit FBX into layers for Artem's Max correction [D390] (#1867)")
+        print("  scene apply-decision  copy Step 0 with the hash-bound floor composition (#2286)")
+        print("  body-plan          measure wall openings on a confirmed single-band copy (#2286)")
+        print("  body-sheet         compare the newly built wall band with source and wait for review (#2286)")
         print("  ucx                UCX Main/Ground: ucx_build -> readback -> ucx10_core gap + V010 [D330]")
         for name, pointer in STUBS.items():
             print(f"  {name:18} unavailable: {pointer}")
@@ -116,6 +119,10 @@ def _dispatch(args: list[str]) -> int:
         from dt_ai.core.blender_runner import blender_command
         script = Path(__file__).resolve().parents[3] / "tools/methods/body/body_lattice_blender.py"
         return subprocess.run(blender_command(script, tail, executable=exe), check=False).returncode
+    if args[:2] == ["scene", "apply-decision"] or args[:1] in (["body-plan"], ["body-sheet"]):
+        from dt_ai.intake import body_chain
+        width = 2 if args[0] == "scene" else 1
+        return body_chain.main(" ".join(args[:width]), args[width:])
     if args and args[0] == "scene":
         # #1867 step 0 [D390]: propose the source split into layers; core dt_ai.intake.scene_prepare
         from dt_ai.intake import scene_prepare
