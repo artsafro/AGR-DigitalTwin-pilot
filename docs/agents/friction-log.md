@@ -1,4 +1,4 @@
-# Pilot friction log [D461]
+# Pilot friction log [D463]
 
 Log a cause only after at least two evidenced occurrences. Record the cause once, not one row per STOP,
 card, symptom, or chat message. Follow [experience capture](WORKFLOW.md) for accepted modelling lessons;
@@ -42,7 +42,7 @@ minutes Artem spent answering, and urgent latency from first urgent observation 
 real required approvals as controls. Do not claim a latency improvement from sort order alone. The existing
 immediate urgent path must stay available whether the report can be produced or not.
 
-## Accepted-object cost [D462]
+## Accepted-object cost [D463]
 
 Run `uv run python tools/state/aie_observations.py costs <snapshot.json>`. Use a frozen, curated delivery cohort
 from actual job records and authoritative Artem messages. Do not use PR merges, machine pass, card status,

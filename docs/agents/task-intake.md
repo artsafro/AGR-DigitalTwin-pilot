@@ -49,7 +49,7 @@ sources + `docs/decisions.md` + the card/issue comments do not answer it: block 
 questions in one list, each with your recommended answer — do not guess and do not discover them one per run.
 Items listed under «Не трогать» are never changed «to make it work»; a conflict with them is a question.
 
-For the decision-list shadow pilot [D460], see [STOP and needs_input replay](#stop-and-needs_input-replay).
+For the decision-list shadow pilot [D463], see [STOP and needs_input replay](#stop-and-needs_input-replay).
 
 ## STOP and needs_input replay
 
