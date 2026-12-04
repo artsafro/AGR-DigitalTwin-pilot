@@ -1,0 +1,1138 @@
+{
+  "code_commit": "14341a8a9f95e5eaa3cc86c4c570051685457b5c",
+  "probe_sha256": "49bccfc7b271f2c66b0338d6cddfbbc8c3a7a475d3519926c81b54992e207ac5",
+  "argv": [
+    "C:\\Users\\artsafro\\agr-pilot\\AGR-DigitalTwin\\.worktrees\\t_7dd82045\\.venv\\Scripts\\agr.exe",
+    "validate",
+    "C:\\x\\ev_t_7dd82045\\r253\\trial\\0000_MoskovskySosh1200.zip",
+    "--scene",
+    "--profile",
+    "npm",
+    "--ground-area-m2",
+    "16123.87893960585",
+    "--footprint-holes",
+    "[[[-9765.93958458766, -7070.256565826366], [-9765.991567054341, -7070.148409351027], [-9759.096591751522, -7066.83452710016], [-9759.044609284841, -7066.942683575498], [-9749.761178485736, -7062.4808551858105], [-9749.819531174311, -7062.359444611708], [-9748.656849064413, -7061.800633094891], [-9748.598496375838, -7061.922043668992], [-9748.13883135481, -7061.701118185197], [-9748.197184043385, -7061.579707611097], [-9746.394576121065, -7060.713333166418], [-9746.33622343249, -7060.834743740519], [-9745.88557145191, -7060.6181501293495], [-9746.66530845212, -7058.995802999262], [-9739.725267951204, -7055.660261387258], [-9738.945530950994, -7057.282608517346], [-9733.717967976245, -7054.770122627769], [-9742.6199653953, -7036.248326225954], [-9733.606925783704, -7031.916454002564], [-9735.296355950826, -7028.401368554041], [-9726.508642329525, -7024.177793136239], [-9728.198072496649, -7020.662707687711], [-9719.861010855926, -7016.655725881077], [-9721.550441023048, -7013.1406404325535], [-9721.460310627206, -7013.097321710452], [-9721.512293093887, -7012.9891652351125], [-9714.103574532879, -7009.428366267354], [-9705.972650369364, -7026.345841618767], [-9706.080806844702, -7026.397824085448], [-9702.138803121417, -7034.599690132], [-9701.68815114084, -7034.383096520832], [-9701.750963288297, -7034.252407446008], [-9699.948355365977, -7033.386033001329], [-9699.88554321852, -7033.516722076154], [-9699.427030429173, -7033.2963503811625], [-9699.492008512523, -7033.161154786989], [-9698.329326402627, -7032.60234327017], [-9698.264348319277, -7032.737538864344], [-9697.812544107852, -7032.520391464774], [-9698.592281108062, -7030.8980443346845], [-9693.544978925569, -7028.472195889587], [-9692.765241925359, -7030.094543019674], [-9673.477337156539, -7020.82433646162], [-9690.978100939254, -6984.411656430307], [-9691.113296533209, -6984.476634514116], [-9691.672108050027, -6983.31395240422], [-9691.536912455851, -6983.248974320867], [-9691.757837939245, -6982.789309300677], [-9691.7702161458, -6982.795258548817], [-9691.915566132448, -6982.865117064586], [-9692.781940577126, -6981.062509142267], [-9692.624212383922, -6980.986701378356], [-9693.273993217648, -6979.634745436167], [-9693.544384405997, -6979.764701602869], [-9694.02089035057, -6978.773267245592], [-9693.750499162223, -6978.64331107889], [-9697.215996940935, -6971.432879389612], [-9699.35659384868, -6972.461699042664], [-9699.315441062558, -6972.547322918974], [-9700.309041355946, -6973.019322343741], [-9700.348028205957, -6972.9382049872365], [-9705.372797789429, -6975.35322375178], [-9705.730177247859, -6974.609647983823], [-9705.820307643975, -6974.652966706058], [-9706.470088477483, -6973.301010764318], [-9706.379958081367, -6973.257692042083], [-9707.36545901219, -6971.207225530442], [-9714.958944884953, -6974.856827878645], [-9714.956502054676, -6974.861910513802], [-9714.89396680374, -6974.9920234738465], [-9715.884847372683, -6975.469681649119], [-9715.950379244365, -6975.3333338242455], [-9736.162120571244, -6985.047557284173], [-9736.110138104565, -6985.155713759512], [-9742.599526624632, -6988.274661760216], [-9742.65150909131, -6988.166505284878], [-9744.048530230053, -6988.837945478996], [-9744.002125306322, -6988.934497130153], [-9745.80473322864, -6989.80087157483], [-9745.851138152373, -6989.704319923674], [-9746.310803173905, -6989.925245407711], [-9746.26439825018, -6990.021797058858], [-9747.427080360076, -6990.580608575674], [-9747.473485283801, -6990.484056924529], [-9749.456353998345, -6991.43706881367], [-9749.404371531664, -6991.545225289008], [-9760.355214659738, -6996.808450040418], [-9760.407197126418, -6996.700293565081], [-9762.840717821295, -6997.869899065273], [-9762.786569418502, -6997.982562060417], [-9766.21152447091, -6999.628673505305], [-9766.2656728737, -6999.516010510161], [-9789.69957586413, -7010.778878291107], [-9785.021153862868, -7020.512961071631], [-9796.422648971487, -7025.992779434194], [-9795.426318360134, -7028.065778544804], [-9795.155927171785, -7027.9358223781], [-9794.722739949446, -7028.837126339261], [-9794.993131137795, -7028.967082505964], [-9790.899511886666, -7037.484404938977], [-9790.790762261331, -7037.432137390892], [-9789.924387816653, -7039.2347453132115], [-9790.03313744199, -7039.287012861296], [-9789.812211958597, -7039.746677881487], [-9789.677016364425, -7039.681699798137], [-9789.118204847606, -7040.844381908035], [-9789.20833524372, -7040.887700630267], [-9789.253400441778, -7040.909359991385], [-9773.420407465286, -7073.852019771779], [-9765.93958458766, -7070.256565826366]]]",
+    "--ground-materials",
+    "M_MoskovskySosh1200_Ground_1,M_MoskovskySosh1200_Ground_2,M_MoskovskySosh1200_Ground_3,M_MoskovskySosh1200_Ground_4,M_MoskovskySosh1200_Ground_5,M_MoskovskySosh1200_Ground_6,M_MoskovskySosh1200_Ground_7,M_MoskovskySosh1200_Ground_8,M_MoskovskySosh1200_Ground_9,M_MoskovskySosh1200_Ground_10",
+    "--master",
+    "ground=C:\\x\\ev_t_7dd82045\\r253\\trial\\work_MoskovskySosh1200_Ground.fbx",
+    "--json"
+  ],
+  "inputs": {
+    "old": [
+      "G:\\\u041c\u043e\u0439 \u0434\u0438\u0441\u043a\\AGR-evidence\\moskovsky-v001-e2e\\candidate-r1\\0000_MoskovskySosh1200.zip",
+      "bbfb7ff68154585b566d4a3ce91e7895ddab15dcca12cd1a2a0ce7c0f27a0548"
+    ],
+    "latest": [
+      "G:\\\u041c\u043e\u0439 \u0434\u0438\u0441\u043a\\AGR-evidence\\moskovsky-v001-e2e\\accepted-decisions-20261203\\trial-combined\\0000_MoskovskySosh1200.zip",
+      "6f1b41da10f51ab1646e02d817e7d961be96b4b6c5fda278916c7e341dd1cf77"
+    ],
+    "work": [
+      "G:\\\u041c\u043e\u0439 \u0434\u0438\u0441\u043a\\AGR-evidence\\moskovsky-v001-e2e\\accepted-decisions-20261203\\trial-combined\\work_MoskovskySosh1200_Ground.fbx",
+      "298d3976f672b70647297ff1b80cb8d74ac73269bd3d7057c290f2c06a0664d0"
+    ],
+    "delivery": [
+      "G:\\\u041c\u043e\u0439 \u0434\u0438\u0441\u043a\\AGR-evidence\\moskovsky-v001-e2e\\accepted-decisions-20261203\\trial-combined\\0000_MoskovskySosh1200.zip.delivery.json",
+      "5c807165eef00360013d4cafd7f71e3968416920eb1ddde7e686e1ed704c5153"
+    ],
+    "cut": [
+      "G:\\\u041c\u043e\u0439 \u0434\u0438\u0441\u043a\\AGR-evidence\\moskovsky-v001-e2e\\accepted-decisions-20261203\\cut.adapter.json",
+      "4f491b97bcc2b05abffe2b661bbc741f8bd2d4795664c26b54e80ce42fc85a9d"
+    ],
+    "GroundEl": [
+      "G:\\\u041c\u043e\u0439 \u0434\u0438\u0441\u043a\\AGR-evidence\\1979-moskovsky-sosh1200\\work\\maf\\atlas\\atlas_512_v008.json",
+      "a03aeb019b6d40b0be396eef5e3bf7cbb74a0517757ccbc83e845d4d62e7722e"
+    ],
+    "Flora": [
+      "G:\\\u041c\u043e\u0439 \u0434\u0438\u0441\u043a\\AGR-evidence\\1979-moskovsky-sosh1200\\outputs\\flora-npm-v002\\flora-atlas.json",
+      "2fd453118c618146438f7f9a99251b031b540a391b12c33f2eedb75c8888e6ed"
+    ]
+  },
+  "official": [
+    {
+      "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "not_run",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run"
+      },
+      "V006": [
+        [
+          "embedded textures",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "texture dimensions",
+          "pass"
+        ],
+        [
+          "UV atlas padding",
+          "not_run"
+        ]
+      ],
+      "exit": 1,
+      "seconds": 152.265,
+      "nonpass": 4
+    },
+    {
+      "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "not_run",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run"
+      },
+      "V006": [
+        [
+          "embedded textures",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "texture dimensions",
+          "pass"
+        ],
+        [
+          "UV atlas padding",
+          "not_run"
+        ]
+      ],
+      "exit": 1,
+      "seconds": 111.856,
+      "nonpass": 4
+    },
+    {
+      "stages": {
+        "V001": "fail",
+        "V002": "pass",
+        "V003": "not_run",
+        "V004": "fail",
+        "V005": "pass",
+        "V006": "not_run"
+      },
+      "V006": [
+        [
+          "embedded textures",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "embedded texture size",
+          "pass"
+        ],
+        [
+          "texture dimensions",
+          "pass"
+        ],
+        [
+          "UV atlas padding",
+          "not_run"
+        ]
+      ],
+      "exit": 1,
+      "seconds": 98.772,
+      "nonpass": 4
+    }
+  ],
+  "median": 4,
+  "spread": 0,
+  "diagnostic": {
+    "old": {
+      "member_sha256": "88ea4c3eea685b1080d53c444ddb8fd54acafe9603295c479621c8ee42ef49f4",
+      "materials": {
+        "M_Glass_01": {
+          "meshes": [
+            "SM_MoskovskySosh1200_GroundElGlass"
+          ],
+          "faces": 12,
+          "images": [],
+          "status": "no single image size: []"
+        },
+        "M_MoskovskySosh1200_Flora_1": {
+          "meshes": [
+            "SM_MoskovskySosh1200_Flora"
+          ],
+          "faces": 44615,
+          "images": [
+            [
+              "T_MoskovskySosh1200_Flora_d_1.png",
+              [
+                2048,
+                2048
+              ]
+            ],
+            [
+              "T_MoskovskySosh1200_Flora_o_1.png",
+              [
+                2048,
+                2048
+              ]
+            ]
+          ],
+          "uv_outside_01": 0,
+          "islands": 150,
+          "min_border_px": 41.2091,
+          "rule_A_overlap": {
+            "clusters": 12,
+            "min_gap_px": 62.9348,
+            "under_8px": 0,
+            "closest": [
+              1,
+              2
+            ],
+            "closest_at_or_above_8": [
+              62.9348,
+              1,
+              2
+            ],
+            "clusters_without_single_rect": 0,
+            "under_8px_same_rect": 0,
+            "under_8px_cross_rect": 0,
+            "under_8px_pairs": [],
+            "min_cross_rect_gap_px": 91.7156,
+            "closest_cross_rect": [
+              0,
+              1
+            ]
+          },
+          "rule_B_touch": {
+            "clusters": 12,
+            "min_gap_px": 62.9348,
+            "under_8px": 0,
+            "closest": [
+              2,
+              3
+            ],
+            "closest_at_or_above_8": [
+              62.9348,
+              2,
+              3
+            ],
+            "clusters_without_single_rect": 0,
+            "under_8px_same_rect": 0,
+            "under_8px_cross_rect": 0,
+            "under_8px_pairs": [],
+            "min_cross_rect_gap_px": 91.7156,
+            "closest_cross_rect": [
+              1,
+              2
+            ]
+          },
+          "status": "diagnostic >= 8 px",
+          "status_basis": "under_8px_cross_rect"
+        },
+        "M_MoskovskySosh1200_GroundEl_1": {
+          "meshes": [
+            "SM_MoskovskySosh1200_GroundEl"
+          ],
+          "faces": 47344,
+          "images": [
+            [
+              "T_MoskovskySosh1200_GroundEl_d_1.png",
+              [
+                512,
+                512
+              ]
+            ]
+          ],
+          "uv_outside_01": 0,
+          "islands": 1148,
+          "min_border_px": 5.1198,
+          "rule_A_overlap": {
+            "clusters": 31,
+            "min_gap_px": 0.7422,
+            "under_8px": 6,
+            "closest": [
+              11,
+              12
+            ],
+            "closest_at_or_above_8": [
+              10.2395,
+              8,
+              11
+            ],
+            "clusters_without_single_rect": 0,
+            "under_8px_same_rect": 6,
+            "under_8px_cross_rect": 0,
+            "under_8px_pairs": [
+              [
+                0.7422,
+                1,
+                1
+              ],
+              [
+                0.9951,
+                6,
+                6
+              ],
+              [
+                1.8356,
+                7,
+                7
+              ],
+              [
+                2.1237,
+                1,
+                1
+              ],
+              [
+                2.1237,
+                1,
+                1
+              ],
+              [
+                7.6298,
+                18,
+                18
+              ]
+            ],
+            "min_cross_rect_gap_px": 10.2395,
+            "closest_cross_rect": [
+              8,
+              11
+            ]
+          },
+          "rule_B_touch": {
+            "clusters": 31,
+            "min_gap_px": 0.7422,
+            "under_8px": 6,
+            "closest": [
+              5,
+              6
+            ],
+            "closest_at_or_above_8": [
+              10.2395,
+              1,
+              17
+            ],
+            "clusters_without_single_rect": 0,
+            "under_8px_same_rect": 6,
+            "under_8px_cross_rect": 0,
+            "under_8px_pairs": [
+              [
+                0.7422,
+                1,
+                1
+              ],
+              [
+                0.9951,
+                6,
+                6
+              ],
+              [
+                1.8356,
+                7,
+                7
+              ],
+              [
+                2.1237,
+                1,
+                1
+              ],
+              [
+                2.1237,
+                1,
+                1
+              ],
+              [
+                7.6298,
+                18,
+                18
+              ]
+            ],
+            "min_cross_rect_gap_px": 10.2395,
+            "closest_cross_rect": [
+              1,
+              17
+            ]
+          },
+          "status": "diagnostic >= 8 px",
+          "status_basis": "under_8px_cross_rect"
+        },
+        "M_MoskovskySosh1200_Ground_1": {
+          "meshes": [
+            "SM_MoskovskySosh1200_Ground"
+          ],
+          "faces": 45,
+          "images": [
+            [
+              "T_MoskovskySosh1200_Ground_d_1.png",
+              [
+                2048,
+                2048
+              ]
+            ]
+          ],
+          "status": "exempt_D450 (not_exercised)"
+        },
+        "M_MoskovskySosh1200_Ground_10": {
+          "meshes": [
+            "SM_MoskovskySosh1200_GroundMarkings"
+          ],
+          "faces": 8796,
+          "images": [
+            [
+              "T_MoskovskySosh1200_Ground_d_10.png",
+              [
+                2048,
+                2048
+              ]
+            ]
+          ],
+          "uv_outside_01": 0,
+          "islands": 70,
+          "min_border_px": -0.0,
+          "rule_A_overlap": {
+            "clusters": 30,
+            "min_gap_px": 1.86,
+            "under_8px": 7,
+            "closest": [
+              11,
+              24
+            ],
+            "closest_at_or_above_8": [
+              8.1611,
+              9,
+              11
+            ]
+          },
+          "rule_B_touch": {
+            "clusters": 30,
+            "min_gap_px": 1.86,
+            "under_8px": 7,
+            "closest": [
+              11,
+              27
+            ],
+            "closest_at_or_above_8": [
+              8.1611,
+              11,
+              15
+            ]
+          },
+          "seam_wrapped_min_gap_px": 0.1897,
+          "status": "needs decision (not on D450 list)",
+          "status_basis": "under_8px"
+        },
+        "M_MoskovskySosh1200_Ground_2": {
+          "meshes": [
+            "SM_MoskovskySosh1200_Ground"
+          ],
+          "faces": 684,
+          "images": [
+            [
+              "T_MoskovskySosh1200_Ground_d_2.png",
+              [
+                2048,
+                2048
+              ]
+            ]
+          ],
+          "status": "exempt_D450 (not_exercised)"
+        },
+        "M_MoskovskySosh1200_Ground_3": {
+          "meshes": [
+            "SM_MoskovskySosh1200_Ground"
+          ],
+          "faces": 474,
+          "images": [
+            [
+              "T_MoskovskySosh1200_Ground_d_3.png",
+              [
+                2048,
+                2048
+              ]
+            ]
+          ],
+          "status": "exempt_D450 (not_exercised)"
+        },
+        "M_MoskovskySosh1200_Ground_4": {
+          "meshes": [
+            "SM_MoskovskySosh1200_Ground"
+          ],
+          "faces": 622,
+          "images": [
+            [
+              "T_MoskovskySosh1200_Ground_d_4.png",
+              [
+                2048,
+                2048
+              ]
+            ]
+          ],
+          "status": "exempt_D450 (not_exercised)"
+        },
+        "M_MoskovskySosh1200_Ground_5": {
+          "meshes": [
+            "SM_MoskovskySosh1200_Ground"
+          ],
+          "faces": 538,
+          "images": [
+            [
+              "T_MoskovskySosh1200_Ground_d_5.png",
+              [
+                2048,
+                2048
+              ]
+            ]
+          ],
+          "status": "exempt_D450 (not_exercised)"
+        },
+        "M_MoskovskySosh1200_Ground_6": {
+          "meshes": [
+            "SM_MoskovskySosh1200_Ground"
+          ],
+          "faces": 346,
+          "images": [
+            [
+              "T_MoskovskySosh1200_Ground_d_6.png",
+              [
+                2048,
+                2048
+              ]
+            ]
+          ],
+          "status": "exempt_D450 (not_exercised)"
+        },
+        "M_MoskovskySosh1200_Ground_7": {
+          "meshes": [
+            "SM_MoskovskySosh1200_Ground"
+          ],
+          "faces": 215,
+          "images": [
+            [
+              "T_MoskovskySosh1200_Ground_d_7.png",
+              [
+                2048,
+                2048
+              ]
+            ]
+          ],
+          "status": "exempt_D450 (not_exercised)"
+        },
+        "M_MoskovskySosh1200_Ground_8": {
+          "meshes": [
+            "SM_MoskovskySosh1200_Ground"
+          ],
+          "faces": 175,
+          "images": [
+            [
+              "T_MoskovskySosh1200_Ground_d_8.png",
+              [
+                2048,
+                2048
+              ]
+            ]
+          ],
+          "status": "exempt_D450 (not_exercised)"
+        },
+        "M_MoskovskySosh1200_Ground_9": {
+          "meshes": [
+            "SM_MoskovskySosh1200_Ground"
+          ],
+          "faces": 202,
+          "images": [
+            [
+              "T_MoskovskySosh1200_Ground_d_9.png",
+              [
+                2048,
+                2048
+              ]
+            ]
+          ],
+          "status": "exempt_D450 (not_exercised)"
+        }
+      },
+      "seconds": 15.084
+    },
+    "latest": {
+      "member_sha256": "0079fafe7053f57ca3b737bd4ac48435e0acf3e0aee22e79f57a7d6f82be084f",
+      "materials": {
+        "M_Glass_01": {
+          "meshes": [
+            "SM_MoskovskySosh1200_GroundElGlass"
+          ],
+          "faces": 12,
+          "images": [],
+          "status": "no single image size: []"
+        },
+        "M_MoskovskySosh1200_Flora_1": {
+          "meshes": [
+            "SM_MoskovskySosh1200_Flora"
+          ],
+          "faces": 44615,
+          "images": [
+            [
+              "T_MoskovskySosh1200_Flora_d_1.png",
+              [
+                2048,
+                2048
+              ]
+            ],
+            [
+              "T_MoskovskySosh1200_Flora_o_1.png",
+              [
+                2048,
+                2048
+              ]
+            ]
+          ],
+          "uv_outside_01": 0,
+          "islands": 150,
+          "min_border_px": 41.2091,
+          "rule_A_overlap": {
+            "clusters": 12,
+            "min_gap_px": 62.9348,
+            "under_8px": 0,
+            "closest": [
+              1,
+              2
+            ],
+            "closest_at_or_above_8": [
+              62.9348,
+              1,
+              2
+            ],
+            "clusters_without_single_rect": 0,
+            "under_8px_same_rect": 0,
+            "under_8px_cross_rect": 0,
+            "under_8px_pairs": [],
+            "min_cross_rect_gap_px": 91.7156,
+            "closest_cross_rect": [
+              0,
+              1
+            ]
+          },
+          "rule_B_touch": {
+            "clusters": 12,
+            "min_gap_px": 62.9348,
+            "under_8px": 0,
+            "closest": [
+              2,
+              3
+            ],
+            "closest_at_or_above_8": [
+              62.9348,
+              2,
+              3
+            ],
+            "clusters_without_single_rect": 0,
+            "under_8px_same_rect": 0,
+            "under_8px_cross_rect": 0,
+            "under_8px_pairs": [],
+            "min_cross_rect_gap_px": 91.7156,
+            "closest_cross_rect": [
+              1,
+              2
+            ]
+          },
+          "status": "diagnostic >= 8 px",
+          "status_basis": "under_8px_cross_rect"
+        },
+        "M_MoskovskySosh1200_GroundEl_1": {
+          "meshes": [
+            "SM_MoskovskySosh1200_GroundEl"
+          ],
+          "faces": 47344,
+          "images": [
+            [
+              "T_MoskovskySosh1200_GroundEl_d_1.png",
+              [
+                512,
+                512
+              ]
+            ]
+          ],
+          "uv_outside_01": 0,
+          "islands": 1148,
+          "min_border_px": 5.1198,
+          "rule_A_overlap": {
+            "clusters": 31,
+            "min_gap_px": 0.7422,
+            "under_8px": 6,
+            "closest": [
+              11,
+              12
+            ],
+            "closest_at_or_above_8": [
+              10.2395,
+              8,
+              11
+            ],
+            "clusters_without_single_rect": 0,
+            "under_8px_same_rect": 6,
+            "under_8px_cross_rect": 0,
+            "under_8px_pairs": [
+              [
+                0.7422,
+                1,
+                1
+              ],
+              [
+                0.9951,
+                6,
+                6
+              ],
+              [
+                1.8356,
+                7,
+                7
+              ],
+              [
+                2.1237,
+                1,
+                1
+              ],
+              [
+                2.1237,
+                1,
+                1
+              ],
+              [
+                7.6298,
+                18,
+                18
+              ]
+            ],
+            "min_cross_rect_gap_px": 10.2395,
+            "closest_cross_rect": [
+              8,
+              11
+            ]
+          },
+          "rule_B_touch": {
+            "clusters": 31,
+            "min_gap_px": 0.7422,
+            "under_8px": 6,
+            "closest": [
+              5,
+              6
+            ],
+            "closest_at_or_above_8": [
+              10.2395,
+              1,
+              17
+            ],
+            "clusters_without_single_rect": 0,
+            "under_8px_same_rect": 6,
+            "under_8px_cross_rect": 0,
+            "under_8px_pairs": [
+              [
+                0.7422,
+                1,
+                1
+              ],
+              [
+                0.9951,
+                6,
+                6
+              ],
+              [
+                1.8356,
+                7,
+                7
+              ],
+              [
+                2.1237,
+                1,
+                1
+              ],
+              [
+                2.1237,
+                1,
+                1
+              ],
+              [
+                7.6298,
+                18,
+                18
+              ]
+            ],
+            "min_cross_rect_gap_px": 10.2395,
+            "closest_cross_rect": [
+              1,
+              17
+            ]
+          },
+          "injected": {
+            "moved_cluster": 1,
+            "toward": 17,
+            "before_px": 10.2395,
+            "after_pair_px": 7.0,
+            "rule_B_touch": {
+              "clusters": 31,
+              "min_gap_px": 0.7422,
+              "under_8px": 7,
+              "closest": [
+                5,
+                6
+              ],
+              "closest_at_or_above_8": [
+                10.2395,
+                5,
+                7
+              ],
+              "clusters_without_single_rect": 1,
+              "under_8px_same_rect": 6,
+              "under_8px_cross_rect": 1,
+              "min_cross_rect_gap_px": 7.0,
+              "closest_cross_rect": [
+                1,
+                17
+              ]
+            }
+          },
+          "status": "diagnostic >= 8 px",
+          "status_basis": "under_8px_cross_rect"
+        },
+        "M_MoskovskySosh1200_Ground_1": {
+          "meshes": [
+            "SM_MoskovskySosh1200_Ground"
+          ],
+          "faces": 45,
+          "images": [
+            [
+              "T_MoskovskySosh1200_Ground_d_1.png",
+              [
+                2048,
+                2048
+              ]
+            ]
+          ],
+          "status": "exempt_D450 (not_exercised)"
+        },
+        "M_MoskovskySosh1200_Ground_10": {
+          "meshes": [
+            "SM_MoskovskySosh1200_Ground"
+          ],
+          "faces": 30,
+          "images": [
+            [
+              "T_MoskovskySosh1200_Ground_d_10.png",
+              [
+                2048,
+                2048
+              ]
+            ]
+          ],
+          "uv_outside_01": 0,
+          "islands": 2,
+          "min_border_px": 0.0,
+          "rule_A_overlap": {
+            "clusters": 2,
+            "min_gap_px": 1278.8259,
+            "under_8px": 0,
+            "closest": [
+              0,
+              1
+            ],
+            "closest_at_or_above_8": [
+              1278.8259,
+              0,
+              1
+            ]
+          },
+          "rule_B_touch": {
+            "clusters": 2,
+            "min_gap_px": 1278.8259,
+            "under_8px": 0,
+            "closest": [
+              0,
+              1
+            ],
+            "closest_at_or_above_8": [
+              1278.8259,
+              0,
+              1
+            ]
+          },
+          "seam_wrapped_min_gap_px": 0.0,
+          "status": "needs decision (not on D450 list)",
+          "status_basis": "under_8px"
+        },
+        "M_MoskovskySosh1200_Ground_2": {
+          "meshes": [
+            "SM_MoskovskySosh1200_Ground"
+          ],
+          "faces": 683,
+          "images": [
+            [
+              "T_MoskovskySosh1200_Ground_d_2.png",
+              [
+                2048,
+                2048
+              ]
+            ]
+          ],
+          "status": "exempt_D450 (not_exercised)"
+        },
+        "M_MoskovskySosh1200_Ground_3": {
+          "meshes": [
+            "SM_MoskovskySosh1200_Ground"
+          ],
+          "faces": 475,
+          "images": [
+            [
+              "T_MoskovskySosh1200_Ground_d_3.png",
+              [
+                2048,
+                2048
+              ]
+            ]
+          ],
+          "status": "exempt_D450 (not_exercised)"
+        },
+        "M_MoskovskySosh1200_Ground_4": {
+          "meshes": [
+            "SM_MoskovskySosh1200_Ground"
+          ],
+          "faces": 664,
+          "images": [
+            [
+              "T_MoskovskySosh1200_Ground_d_4.png",
+              [
+                2048,
+                2048
+              ]
+            ]
+          ],
+          "status": "exempt_D450 (not_exercised)"
+        },
+        "M_MoskovskySosh1200_Ground_5": {
+          "meshes": [
+            "SM_MoskovskySosh1200_Ground"
+          ],
+          "faces": 545,
+          "images": [
+            [
+              "T_MoskovskySosh1200_Ground_d_5.png",
+              [
+                2048,
+                2048
+              ]
+            ]
+          ],
+          "status": "exempt_D450 (not_exercised)"
+        },
+        "M_MoskovskySosh1200_Ground_6": {
+          "meshes": [
+            "SM_MoskovskySosh1200_Ground"
+          ],
+          "faces": 350,
+          "images": [
+            [
+              "T_MoskovskySosh1200_Ground_d_6.png",
+              [
+                2048,
+                2048
+              ]
+            ]
+          ],
+          "status": "exempt_D450 (not_exercised)"
+        },
+        "M_MoskovskySosh1200_Ground_7": {
+          "meshes": [
+            "SM_MoskovskySosh1200_Ground"
+          ],
+          "faces": 212,
+          "images": [
+            [
+              "T_MoskovskySosh1200_Ground_d_7.png",
+              [
+                2048,
+                2048
+              ]
+            ]
+          ],
+          "status": "exempt_D450 (not_exercised)"
+        },
+        "M_MoskovskySosh1200_Ground_8": {
+          "meshes": [
+            "SM_MoskovskySosh1200_Ground"
+          ],
+          "faces": 188,
+          "images": [
+            [
+              "T_MoskovskySosh1200_Ground_d_8.png",
+              [
+                2048,
+                2048
+              ]
+            ]
+          ],
+          "status": "exempt_D450 (not_exercised)"
+        },
+        "M_MoskovskySosh1200_Ground_9": {
+          "meshes": [
+            "SM_MoskovskySosh1200_Ground"
+          ],
+          "faces": 217,
+          "images": [
+            [
+              "T_MoskovskySosh1200_Ground_d_9.png",
+              [
+                2048,
+                2048
+              ]
+            ]
+          ],
+          "status": "exempt_D450 (not_exercised)"
+        }
+      },
+      "seconds": 14.36
+    }
+  }
+}
