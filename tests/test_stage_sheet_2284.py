@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from PIL import Image
+from PIL.PngImagePlugin import PngInfo
 
 from test_scene_prepare_1867 import box, synthetic_dump
 
@@ -68,7 +69,7 @@ def partial_bundle(bundle):
                    dict(ids=ids[85:97], status="deferred", reason="Side face"),
                    dict(ids=ids[97:], status="deferred", reason="Competing reference")],
         deferred_groups=[dict(id="W-e1d68591", reason="Drawing not verified")],
-        method="separate_geometry", assembly="partial", assembled_ids=ids[:12], serial_placement_allowed=False,
+        method="separate_geometry", assembly="complete", assembled_ids=ids[:36], serial_placement_allowed=False,
         independent_steps=[dict(id="material-audit", text="Продолжай проверку материалов", who="reviewer",
                                 session="earlier-session")],
     )
@@ -87,6 +88,59 @@ def partial_sheet(job):
 
 def partial_read(job, data):
     return cli("stage-decision", job, "readback", "--sheet", data["sha256"], "--read")
+
+
+def test_partial_review_refuses_to_show_12_of_36(partial_bundle):
+    job, _, report = partial_bundle
+    report.update(assembly="partial", assembled_ids=report["detached_ids"][:12])
+    write(job / "review.json", report)
+
+    result = cli("stage-sheet", job, "readback", "--plan-only")
+    assert result.returncode == 2, result.stdout
+    assert "12 из 36" in result.stderr
+    assert not list((job / "stage-sheets").iterdir())
+
+
+def test_partial_review_refuses_legacy_12_of_36_decision_on_restart(partial_bundle):
+    job, _, report = partial_bundle
+    data = partial_sheet(job)
+    result = reply(job, data, "Да")
+    assert result.returncode == 0, result.stderr
+    record = json.loads(result.stdout)
+
+    # Recreate the former format: internally consistent digests, but a question
+    # highlighting all 36 and a saved yes when only 12 were assembled.
+    report.update(assembly="partial", assembled_ids=report["detached_ids"][:12])
+    report_path = write(job / "review.json", report)
+    receipt_path = job / data["receipt"]
+    receipt = json.loads(receipt_path.read_bytes())
+    del receipt["sha256"]
+    receipt["inputs"]["review_report"] = hashlib.sha256(report_path.read_bytes()).hexdigest()
+
+    def digest(payload):
+        return hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True,
+                                         separators=(",", ":")).encode("utf-8")).hexdigest()
+
+    receipt.update(partial_review=report, inputs_sha256=digest(receipt["inputs"]))
+    metadata = PngInfo()
+    metadata.add_text("review_binding", digest(receipt))
+    png = job / data["png"]
+    with Image.open(png) as image:
+        metadata.add_itxt("review_caption", image.info["review_caption"])
+        picture = image.copy()
+    picture.save(png, pnginfo=metadata)
+    receipt["sha256"] = hashlib.sha256(png.read_bytes()).hexdigest()
+    write(receipt_path, receipt)
+    record.update(partial_review=report, inputs=receipt["inputs"], sheet_sha256=receipt["sha256"])
+    legacy_record = write(job / "stage-sheets" / f"readback-{receipt['sha256']}-decision.json", record)
+    before = legacy_record.read_bytes()
+
+    restarted = partial_read(job, receipt)
+    assert restarted.returncode == 2, restarted.stdout[:200]
+    assert "12 из 36" in restarted.stderr
+    retried = reply(job, receipt, "Да")
+    assert retried.returncode == 2 and "12 из 36" in retried.stderr
+    assert legacy_record.read_bytes() == before
 
 
 def test_partial_review_survives_a_fresh_process_without_promoting_stage(partial_bundle):

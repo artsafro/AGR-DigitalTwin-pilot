@@ -198,6 +198,17 @@ def _inputs(job):
     return config, paths, dict(sorted(hashes.items()))
 
 
+def _require_complete_selection(report: PartialReview) -> None:
+    targets = set(report.detached_ids)
+    assembled = set(report.assembled_ids)
+    if (not assembled or not assembled <= targets or len(assembled) != len(report.assembled_ids)
+            or (report.assembly == "complete") != (assembled == targets)):
+        raise StageSheetError("Состояние сборки не соответствует её ID.")
+    if assembled != targets:
+        raise StageSheetError(f"Собрано {len(assembled)} из {len(targets)} деталей; "
+                              "лист приёмки требует сборки всех деталей выбранного набора.")
+
+
 def _partial_review(actual, paths, hashes, config, census):
     roles = {"review_report", "review_artifact", "review_picture"}
     if not roles.intersection(paths):
@@ -229,10 +240,7 @@ def _partial_review(actual, paths, hashes, config, census):
         raise StageSheetError("Нужна причина для каждой отложенной группы или детали.")
     if not targets or config.questions:
         raise StageSheetError("Нужна одна панель с точным набором принимаемых ID.")
-    assembled = unique(report.assembled_ids)
-    if (not assembled or not assembled <= set(targets)
-            or (report.assembly == "complete") != (assembled == set(targets))):
-        raise StageSheetError("Состояние сборки не соответствует её ID.")
+    _require_complete_selection(report)
     if any(not all(value.strip() for value in (step.text, step.who, step.session))
            for step in report.independent_steps):
         raise StageSheetError("Для независимого шага нужны отдельная реплика, автор и сессия.")
@@ -490,8 +498,12 @@ def validate_sheet(job, stage, sheet, *, receipt=None) -> dict[str, Any]:
             if (sp._sha(receipt.parent / "modelling_plan.png") != proof["picture_sha256"] or
                     sp._sha(receipt.parent / "modelling_plan.json") != proof["manifest_sha256"]):
                 raise ValueError("canonical modelling plan changed")
+        partial = PartialReview.model_validate(payload["partial_review"]) if "partial_review" in payload else None
     except (KeyError, OSError, TypeError, ValueError) as exc:
         raise StageSheetError("Лист устарел или не соответствует этапу; покажите новый лист.") from exc
+    if partial is not None:
+        # Old receipts may have highlighted every detached ID before it was assembled.
+        _require_complete_selection(partial)
     return dict(payload, sha256=sheet, png=str(image_path), receipt=str(receipt))
 
 
