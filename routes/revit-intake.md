@@ -51,9 +51,42 @@ For a large copied binary Revit FBX, get source mesh identities before starting 
 `uv run python tools/blender/fbx_structure.py COPY.fbx NEW.json --inventory-limit 12`.
 `fbx_source_mesh_index/1` records the copy's hash, its raw names/types, parent links and declared
 mesh array counts. The limit caps returned rows, not source validation of the index records;
-check `coverage` before using the list. Parent names are not authoritative Revit levels. Use
-the existing full Blender readback for world coordinates, materials, topology and contacts,
-or use read-only Revit inventory for authoritative levels and families.
+check `coverage` before using the list. Parent names are not authoritative Revit levels.
+
+### Selected source geometry (#2317)
+
+```bash
+uv run python tools/blender/fbx_structure.py COPY.fbx NEW.json \
+  --measure-index INDEX.json --model-id ID_A --model-id ID_B
+```
+
+- Use a copied binary FBX 7.4–7.7 and its `fbx_source_mesh_index/1` receipt. Pass 1–31 distinct
+  canonical decimal Model IDs from the index's returned rows (not Geometry IDs, names or row numbers).
+  A capped index is fine, but requesting an ID outside it is an error. The command verifies the file's
+  SHA-256 and byte count and rechecks the index rows, coverage and unit metadata against the FBX.
+  The FBX and index must be smaller than 512 MiB and 64 MiB respectively. The selected declarations,
+  counting instances separately, must total less than 250,000 vertices and 750,000 polygon corners.
+- A fresh UTF-8 `fbx_selected_geometry/1` JSON binds both input hashes. `objects` follows request
+  order and preserves Model, Geometry and immediate parent IDs. A measured row contains FBX control
+  points as `vertices_m` and zero-based `polygons` in original corner order. The points include the
+  supported Model and ancestor transforms. `frame` records the file's declared axes, signs and unit
+  factor: coordinates are in **FBX world XYZ, metres**, without reorienting or assigning a project datum.
+- Scope is static `T * Rz * Ry * Rx * S`, positive mesh-local scales and unit-scale Null ancestors
+  (fewer than 64 nodes in the chain). The route refuses unsupported pivots, pre/post rotations,
+  geometric offsets, deformation/animation connections and other unsupported transform records.
+  It validates selected array lengths, finite points and polygon encodings; it neither triangulates
+  nor verifies materials, normals, UVs, manifoldness, or the contents of unselected geometry arrays.
+- Exit `0` / `measured` means **all requested IDs only** were measured. Exit `2` with a receipt
+  means `partial` or `unmeasured`: each omitted requested ID has a reason and no geometry arrays.
+  `coverage` counts total Mesh Models, selected, measured and omitted. `not_selected` is the source
+  inventory complement of the explicit IDs, not a list of failed measurements. Invalid requests,
+  corrupt shared index metadata or existing output paths cannot publish a new receipt; argument
+  syntax errors also exit nonzero. Use a new path, enforce the caller deadline, and require both
+  exit `0` and the matching format, input hashes and requested IDs before consuming a success.
+- This is not a full Blender structure receipt, a PartsList input, a checker, a level schedule or
+  an accepted Step 0. Measure any further geometry explicitly; don't turn bounds, source labels or
+  an unmeasured area into sections, contours or floor levels. Use read-only Revit inventory for
+  authoritative levels/families and full native readback when materials/topology/contacts are needed.
 
 ## Deferred drawing lookup (#2298)
 
