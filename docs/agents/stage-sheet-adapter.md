@@ -60,3 +60,57 @@ stage, without extending #2276's closed schema. Only the #2276 consumer can dete
 and delivery trust. It may be called via `current_gate1(job, sha, receipt=...)` after freshness validation;
 no reader means no pass.
 The #2276 reader/schema and the project-confirmation channel are outside this writer's ownership.
+
+## Partial visual decisions and restart (#2297)
+
+OpenCode and DSH use the same `readback` route. Use a versioned job copy, not an accepted scene in place.
+Configure `review_report`, `review_artifact` (saved assembly) and `review_picture` (its PNG view) together
+in `stage-sheet.json`, instead of `review_scene`/`review_frame`. Keep `questions` empty: the producer
+builds one question and one highlighted panel, not a choice between several possible subjects for `Да`.
+The adapter must use trusted report, artifact and view from the same assembly attempt, not arbitrary
+executor files. Hashes pin bytes; the command does not prove that a screenshot depicts a particular Max file.
+
+| Report field (`schema: "agr-partial-review/1"`) | Meaning |
+| --- | --- |
+| `inventory_ids` | Exact stable source mesh names for the group, checked against the in-scope census. |
+| `detached_ids`, `bake_ids`, `remainder` | A disjoint, exhaustive partition. Only `detached_ids` are asked about. `bake_ids` are report classifications, not permission to bake. `remainder` is a list of `{ids, status, reason}` with `deferred`, `pending` or `rejected` status. No names in these lists can be guessed from counts or prefixes. |
+| `method`, `assembly`, `assembled_ids` | `separate_geometry` is the prior method, not a visual verdict. `assembled_ids` are the measured placed IDs, a nonempty subset of `detached_ids`; `partial` or `complete` describes only that subset's assembly coverage, never the stage. |
+| `deferred_groups` | Separate `{id, reason}` entries outside this mesh inventory, e.g. window sample `W-e1d68591` awaiting a dimensioned drawing. These are not a window resume request. |
+| `serial_placement_allowed` | Always `false` here: no subset reply, readback or independent step unlocks repetition. |
+| `independent_steps` | List of `{id, text, who, session}` for separately authorized steps that do not depend on approval of deferred work. Use `[]` if there is no such authorization. `text` is the original continuation instruction, not an agent summary or the subset reply. |
+
+```text
+agr stage-sheet JOB readback [--out NEW_DIR]
+agr stage-decision JOB readback --sheet SHA --text "Да" --who AUTHENTICATED_USER --session SESSION --source opencode
+agr stage-decision JOB readback --sheet SHA --read
+```
+
+Before writing, bind the authenticated reply to the **one outstanding displayed question** in that
+conversation, with its original job, `stage`, SHA and receipt. If reply threading or the exact display
+cannot be established, ask again; do not pick a sheet by date, last output, matching count, or the word
+`Да` alone. Forward verbatim. Only `Да` or `Нет` (case-insensitive, with at most one final `.` or `!`)
+are decisions on this sheet. Mixed replies and `принимаю` request clarification without a write. `Да`
+to a method, or permission to continue after assembly feedback, is not a visual decision.
+
+The existing `stage-sheets` store keeps one immutable `readback-<sheet SHA>-decision.json` record
+(`agr-stage-review-decision/2`). It keeps original
+reply, author, source, session, sheet SHA and input hashes (including report, picture and assembly),
+the complete scoped report, and `partial_accept` or `partial_reject`. `stage_accepted` is always
+false. An identical retry returns the first record (including its timestamp); a different reply or
+identity cannot overwrite it. Use a new displayed sheet for reconsideration. A fresh process/chat
+uses `--read` or `read_stage_decision(job, "readback", sha, receipt=...)`, not old chat text or
+`STATE.md`. Both reading and writing revalidate exact sheet/receipt and all current input bytes.
+Use `--receipt` on both calls when the sheet was generated outside the default store.
+
+For [verified resume](../procedure/production-preflight.md#verified-stage-resume), keep the last
+verified wall checkpoint and its technical receipt separate. Pin the decision file, report and saved
+artifact as evidence inputs for a frozen continuation plan; re-read the decision for its original
+sheet and require the resume check to select the exact authorized independent step. Do not synthesize
+a `pass` receipt for the partial stage or reopen wall approval solely because some pieces are deferred.
+Neither command starts a stage or signs off a delivery.
+
+K3 evidence (#2288, #2299): 36 detached, 66 deferred, zero to bake; `W-e1d68591` stays deferred and
+serial placement is not authorized. The method, the actual assembly and the subset visual decision
+remain separate. Historical chat/`STATE` and the #2299 assembly measurement are evidence, not an
+original `Да` to a newly generated exact sheet. The CLI replay test models these counts without
+creating a new production acceptance.
