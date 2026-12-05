@@ -1,0 +1,225 @@
+"""new-case: source-ID geometry measurement receipts and fail-closed selections."""
+import json
+import os
+import runpy
+import struct
+import subprocess
+import sys
+import zlib
+from pathlib import Path
+
+import pytest
+
+from test_fbx_source_mesh_index import EXTRACTOR, binary, connection, ident, node, record, run, string
+
+
+def property_node(name, *values):
+    fields = (name, 'Vector3D' if len(values) == 3 else 'Number', '', '')
+    return node('P', *map(string, fields), *(b'I' + struct.pack('<i', v) if type(v) is int
+                                           else b'D' + struct.pack('<d', v) for v in values))
+
+
+def properties(*rows):
+    return node('Properties70', children=rows)
+
+
+def array_node(name, code, values, compressed=False, suffix=b''):
+    payload = struct.pack(f'<{len(values)}{code}', *values)
+    if compressed:
+        payload = zlib.compress(payload) + suffix
+    return node(name, code.encode() + struct.pack('<III', len(values), compressed, len(payload)) + payload)
+
+
+def specimen(version=7400, *, reverse=False, issue=None):
+    coords = (0., 0., 0., 1., 0., 0., 0., 1., 0.)
+    # A separate geometry lets the selected set mix a positive with a bad payload.
+    bad_coords = (*coords[:-1], float(issue)) if issue in ('nan', 'inf') else coords
+    bad_corners = {'unterminated': (0, 1, 2), 'bad-index': (0, 1, -4),
+                   'repeated-corner': (0, 1, -2)}.get(issue, (0, 1, -3))
+
+    def mesh(key, points, corners, suffix=b''):
+        return node('Geometry', ident(key), string('Shared\x00\x01Geometry'), string('Mesh'), children=(
+            array_node('Vertices', 'd', points, version == 7700, suffix),
+            array_node('PolygonVertexIndex', 'i', corners)))
+
+    def model(key, kind, *p):
+        name, fields, _ = record('Model', key, 'Duplicate', kind)
+        return name, fields, (properties(*p),)
+
+    trs = [property_node('Lcl Translation', 1., 0., 0.), property_node('Lcl Rotation', 0., 0., 90.)]
+    if issue == 'pivot':
+        trs.append(property_node('RotationPivot', 1., 0., 0.))
+    elif issue == 'scaling-limit':
+        trs.append(property_node('ScalingActive', 1))
+    elif issue == 'inheritance':
+        trs.append(property_node('InheritType', 3))
+    elif issue == 'geom-scale':
+        trs.append(property_node('GeometricScaling', 2., 1., 1.))
+    elif issue == 'custom-rotation-order':
+        trs.append(property_node('RotationOrder', 1))
+    elif issue == 'nonfinite-transform':
+        trs[1] = property_node('Lcl Rotation', 0., 0., float('inf'))
+    ancestor_scale = [property_node('Lcl Scaling', 2., 1., 1.)] if issue == 'parent-scale' else []
+    nodes = [model(20, 'Mesh', property_node('Lcl Translation', 4., 5., 6.),
+                   property_node('Lcl Scaling', 2., 3., 1.)), model(30, 'Mesh', *trs),
+             model(40, 'Null', property_node('Lcl Translation', 10., 20., 30.),
+                   property_node('Lcl Rotation', 0., 0., 90.), *ancestor_scale),
+             mesh(10, coords, (0, 1, -3))]
+    target = 10
+    if issue in ('nan', 'inf', 'unterminated', 'bad-index', 'repeated-corner', 'compression-trailing'):
+        target = 11
+        nodes.append(mesh(11, bad_coords, bad_corners, b'junk' if issue == 'compression-trailing' else b''))
+    links = [connection(10, 20), connection(target, 30), connection(20, 0), connection(30, 40), connection(40, 0)]
+    if issue == 'deformer':
+        nodes.append(record('Deformer', 88, 'Skin', 'Skin'))
+        links.append(connection(88, 10))
+    if reverse:
+        nodes.reverse()
+        links.reverse()
+    axes = dict(UpAxis=2, UpAxisSign=1, CoordAxis=0, CoordAxisSign=1, FrontAxis=1, FrontAxisSign=-1)
+    if issue == 'invalid-axes':
+        axes['FrontAxis'] = 0
+    global_settings = node('GlobalSettings', children=(properties(property_node('UnitScaleFactor', 25.),
+                           *(property_node(k, v) for k, v in axes.items())),))
+    definitions = []
+    if issue == 'template-pivot':
+        # A non-default template affects both instances even though neither declares a pivot.
+        definitions.append(node('Definitions', children=(node('ObjectType', string('Model'), children=(
+            node('PropertyTemplate', string('FbxNode'), children=(properties(
+                property_node('RotationPivot', 1., 0., 0.)),)),)),)))
+    return binary(global_settings, *definitions, node('Objects', children=nodes),
+                  node('Connections', children=links), version=version)
+
+
+def make_inputs(tmp_path, *, data=None, limit=2):
+    src, idx = tmp_path / 'copy.fbx', tmp_path / 'index.json'
+    src.write_bytes(data if data is not None else specimen())
+    indexed = run(src, idx, limit)
+    assert indexed.returncode == 0, indexed.stderr
+    return src, idx, tmp_path / 'out.json'
+
+
+def measure(src, idx, dst, *ids):
+    args = [str(EXTRACTOR), str(src), str(dst), '--measure-index', str(idx)]
+    for key in ids:
+        args += ['--model-id', key]
+    return subprocess.run([sys.executable, *args], capture_output=True, text=True, encoding='utf-8', timeout=20,
+                          env={**os.environ, 'PYTHONIOENCODING': 'utf-8'})
+
+
+@pytest.mark.parametrize('version', [7400, 7700])
+@pytest.mark.parametrize('reverse', [False, True])
+@pytest.mark.parametrize('ids', [('30',), ('20', '30'), ('30', '20')])
+def test_shared_geometry_world_receipt(tmp_path, version, reverse, ids):
+    inputs = make_inputs(tmp_path, data=specimen(version, reverse=reverse))
+    got = measure(*inputs, *ids)
+    assert got.returncode == 0, got.stderr
+    receipt = json.loads(inputs[-1].read_bytes())
+    assert receipt['format'] == 'fbx_selected_geometry/1'
+    assert receipt['status'] == 'measured' and receipt['frame']['coordinate_unit'] == 'm'
+    assert receipt['coverage'] == {'total': 2, 'selected': len(ids), 'measured': len(ids), 'omitted': 2-len(ids),
+                                  'omitted_by_reason': {'not_selected': 2-len(ids)}}
+    expected = {'20': [(1., 1.25, 1.5), (1.5, 1.25, 1.5), (1., 2., 1.5)],
+                '30': [(2.5, 5.25, 7.5), (2.25, 5.25, 7.5), (2.5, 5., 7.5)]}
+    assert [r['model_id'] for r in receipt['objects']] == list(ids)
+    for row in receipt['objects']:
+        assert row['status'] == 'measured' and row['geometry_id'] == '10'
+        assert row['polygons'] == [[0, 1, 2]]
+        for actual, target in zip(row['vertices_m'], expected[row['model_id']], strict=True):
+            assert actual == pytest.approx(target, abs=1e-12)
+
+
+@pytest.mark.parametrize('issue,reason', [
+    ('empty', 'requires 1'), ('duplicate', 'duplicate'), ('unknown', '999'), ('exact-cap', 'requires 1'),
+    ('outside-index', '30'), ('stale-source', 'SHA-256'), ('stale-row', 'index'), ('bad-coverage', 'index'),
+    ('invalid-axes', 'axis'), ('alternate-id', '020'), ('duplicate-index-key', 'duplicate'),
+])
+def test_invalid_selection_or_index(tmp_path, issue, reason):
+    src, idx, dst = make_inputs(tmp_path, limit=1 if issue == 'outside-index' else 2,
+                                data=specimen(issue=issue))
+    ids = {'empty': (), 'duplicate': ('20', '20'), 'unknown': ('20', '999'),
+           'exact-cap': tuple(str(i) for i in range(1, 33)), 'outside-index': ('20', '30'),
+           'alternate-id': ('020',)}.get(issue, ('20',))
+    if issue == 'stale-source':
+        src.write_bytes(specimen(reverse=True))
+    elif issue in ('stale-row', 'bad-coverage'):
+        j = json.loads(idx.read_bytes())
+        if issue == 'stale-row':
+            j['objects'][1]['geometry_id'] = '42'
+        else:
+            j['coverage']['total'] = 42
+        idx.write_text(json.dumps(j), encoding='utf-8')
+    elif issue == 'duplicate-index-key':
+        idx.write_bytes(b'{"format": null,' + idx.read_bytes()[1:])
+    result = measure(src, idx, dst, *ids)
+    assert result.returncode != 0 and reason in result.stderr and not dst.exists()
+
+
+@pytest.mark.parametrize('issue,reason', [
+    ('pivot', 'RotationPivot'), ('inheritance', 'InheritType'), ('parent-scale', 'ancestor'),
+    ('scaling-limit', 'ScalingActive'), ('geom-scale', 'GeometricScaling'),
+    ('custom-rotation-order', 'RotationOrder'), ('nonfinite-transform', 'Lcl Rotation'),
+    ('template-pivot', 'RotationPivot'), ('deformer', 'Deformer'), ('nan', 'non-finite'), ('inf', 'non-finite'),
+    ('unterminated', 'unterminated'), ('bad-index', 'index'), ('repeated-corner', 'repeated'),
+    ('compression-trailing', 'compressed'),
+])
+def test_partial_selection_is_not_success(tmp_path, issue, reason):
+    inputs = make_inputs(tmp_path, data=specimen(7700, issue=issue))
+    got = measure(*inputs, '20', '30')
+    assert got.returncode == 2 and 'FBX_SELECTED_GEOMETRY_OK' not in got.stdout, got.stderr
+    receipt = json.loads(inputs[-1].read_bytes())
+    none = issue in ('deformer', 'template-pivot')
+    assert receipt['status'] == ('unmeasured' if none else 'partial')
+    assert receipt['coverage']['omitted'] == (2 if none else 1)
+    row = receipt['objects'][1]
+    assert row['model_id'] == '30' and row['status'] == 'omitted' and reason in row['reason']
+    assert 'vertices_m' not in row and 'polygons' not in row
+
+
+def test_output_alias_stale_receipt_and_temp_are_preserved(tmp_path):
+    src, idx, dst = make_inputs(tmp_path)
+    sentinel = dst.with_suffix('.json.partial')
+    sentinel.write_bytes(b'keep')
+    snapshots = {p: p.read_bytes() for p in (src, idx, sentinel)}
+    for path in (src, idx):
+        alias = tmp_path / (path.name + '.hardlink')
+        os.link(path, alias)
+        for bad in (path, alias):
+            assert measure(src, idx, bad, '20').returncode != 0
+            assert bad.read_bytes() == snapshots[path]
+    assert measure(src, idx, dst, '20').returncode == 0
+    old = dst.read_bytes()
+    snapshots[dst] = old
+    assert b'"model_id": "20"' in old
+    assert measure(src, idx, dst, '30').returncode != 0
+    assert all(p.read_bytes() == data for p, data in snapshots.items())
+
+
+@pytest.mark.parametrize('which', ['source', 'index', 'late-alias'])
+def test_changed_input_or_competing_output_before_publication(tmp_path, monkeypatch, which):
+    src, idx, dst = make_inputs(tmp_path)
+    command = runpy.run_path(str(EXTRACTOR))['main']
+    g = command.__globals__
+    original = g['json'].dumps
+    snapshots = {p: p.read_bytes() for p in (src, idx)}
+
+    def race(obj, *args, **kwargs):
+        if isinstance(obj, dict) and obj.get('format') == 'fbx_selected_geometry/1':
+            if which == 'late-alias':
+                os.link(idx, dst)
+            else:
+                path = src if which == 'source' else idx
+                path.write_bytes(snapshots[path] + b'changed')
+        return original(obj, *args, **kwargs)
+
+    monkeypatch.setattr(g['json'], 'dumps', race)
+    monkeypatch.setattr(sys, 'argv', [str(EXTRACTOR), str(src), str(dst), '--measure-index', str(idx),
+                                     '--model-id', '20'])
+    if which == 'late-alias':
+        with pytest.raises(FileExistsError):
+            command()
+        assert dst.samefile(idx) and idx.read_bytes() == snapshots[idx]
+    else:
+        with pytest.raises(ValueError, match='changed'):
+            command()
+        assert not dst.exists()
