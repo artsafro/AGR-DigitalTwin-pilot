@@ -47,6 +47,14 @@ RVT (nothing else opens it); Blender — FBX import, census, stage-1 lattice bod
 chains are Blender scripts run headless); 3ds Max — AGR Tools windowgen/checker steps and the Max 2026
 quad acceptance view. Confirm application, document, units and version before each DCC call.
 
+For a large copied binary Revit FBX, get source mesh identities before starting Blender (#2314):
+`uv run python tools/blender/fbx_structure.py COPY.fbx NEW.json --inventory-limit 12`.
+`fbx_source_mesh_index/1` records the copy's hash, its raw names/types, parent links and declared
+mesh array counts. The limit caps returned rows, not source validation of the index records;
+check `coverage` before using the list. Parent names are not authoritative Revit levels. Use
+the existing full Blender readback for world coordinates, materials, topology and contacts,
+or use read-only Revit inventory for authoritative levels and families.
+
 ## Deferred drawing lookup (#2298)
 
 For a request such as “find the dimensioned lower window section”, resolve the exact job, opening ID,
