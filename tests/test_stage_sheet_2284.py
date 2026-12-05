@@ -67,6 +67,57 @@ def test_missing_split_shows_new_step_zero(bundle):
         assert image.crop((0, 0, image.width, 240)).getcolors(1) is None  # rendered, not metadata alone
 
 
+def test_floor_review_keeps_all_source_walls_and_compares_same_crop(bundle):
+    job, config, groups = bundle
+    dump = json.loads((job / "dump.json").read_text(encoding="utf-8"))
+    # Isolated source walls outside both the question and the crop must still appear.
+    far = [box(f"Базовая стена контроль {i}", 23 + i, 2, 23.4 + i, 4, 0, 4) for i in range(31)]
+    dump["objects"].extend(far)
+    write(job / "dump.json", dump)
+    shown = dump["objects"][0]["name"]
+    review = {"wall_name_prefixes": ["Базовая стена"], "crop_xy_m": [-0.1, -0.1, 0.9, 1.1],
+              "shown_names": [shown]}
+    write(job / "stage-sheet.json", dict(config, floor_z_m=[0.0, 4.2], floor_review=review))
+    data = sheet(job)
+    evidence = data["floor_review"]
+    expected = {o["name"] for o in dump["objects"] if o["name"].startswith("Базовая стена")}
+    assert set(evidence["overview"]["wall_names"]) == expected
+    assert evidence["overview"]["locator_xy_m"] == review["crop_xy_m"]
+    close = evidence["closeup"]
+    assert close["source_names"] == sorted([shown, dump["objects"][3]["name"]])
+    assert close["shown_names"] == [shown]
+    assert close["hidden_names"] == [dump["objects"][3]["name"]]
+    assert close["counts"] == {"source": 2, "shown": 1, "hidden": 1}
+    assert [set(q["highlighted_names"]) for q in data["questions"][:2]] == list(map(set, groups))
+    with Image.open(data["png"]) as image:
+        panels = {key: image.crop(bounds) for key, bounds in evidence["panel_boxes"].items()}
+        assert (230, 0, 0) in panels["overview"].getdata()
+        assert (200, 200, 200) in panels["overview"].getdata()
+        assert panels["source"].size == panels["shown"].size
+        assert panels["source"].tobytes() != panels["shown"].tobytes()
+        assert "Скрыто: 1" in image.info["review_caption"]
+    # Changing only the comparison invalidates the old whole-sheet receipt.
+    write(job / "stage-sheet.json", dict(config, floor_z_m=[0.0, 4.2],
+                                         floor_review=dict(review, shown_names=close["source_names"])))
+    assert reply(job, data, "Принято").returncode != 0
+
+
+@pytest.mark.parametrize("change", [None, {"wall_name_prefixes": []}, {"wall_name_prefixes": ["нет стен"]},
+    {"crop_xy_m": [0, 0, 0, 2]}, {"crop_xy_m": [0, 0, float("inf"), 2]},
+    {"crop_xy_m": [0, 0, float("nan"), 2]}, {"shown_names": ["нет объекта"]}, {"unmapped": 1}])
+def test_floor_review_rejects_unbound_or_invalid_comparison(bundle, change):
+    job, config, _ = bundle
+    review = {"wall_name_prefixes": ["Базовая стена"], "crop_xy_m": [-0.1, -0.1, 1.0, 2.0],
+              "shown_names": ["Базовая стена ADSK_Наружная_уте_0000001"]}
+    if change is not None:
+        config["floor_z_m"] = [0.0, 4.2]
+        review.update(change)
+    write(job / "stage-sheet.json", dict(config, floor_review=review))
+    out = job / "invalid-floor-review"
+    result = cli("stage-sheet", job, "0", "--plan-only", "--out", str(out))
+    assert result.returncode != 0 and not out.exists()
+
+
 @pytest.mark.parametrize("mutate", ["source", "dump", "config", "png", "missing_png"])
 def test_stale_sheet_refused(bundle, mutate):
     from pathlib import Path
