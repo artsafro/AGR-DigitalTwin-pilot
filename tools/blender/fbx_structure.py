@@ -6,6 +6,7 @@
 For first intake (no Blender required):
 
     python tools/blender/fbx_structure.py <model.fbx> <new-index.json> --inventory-limit N
+    python tools/blender/fbx_structure.py <model.fbx> <new-measurement.json> --measure-index INDEX --model-id ID
 
 The fbx_source_mesh_index/1 receipt covers source Mesh Model records and their direct FBX
 Geometry/parent links. It skips geometry payloads, so it is not an imported geometry census,
@@ -116,7 +117,19 @@ def index_nodes(data, start, end, version, *, root=False):
     raise ValueError(f"missing FBX terminator at offset {start}")
 
 
-def index_facts(data, limit):
+def array_span(data, node, formats):
+    start, end = node["props_at"], node["props_end"]
+    code = chr(data[start]) if start < end else ""
+    if node["num_props"] != 1 or end - start < 13 or code not in formats or node["end_offset"] != end:
+        raise ValueError(f"invalid FBX {node['name']} array header at offset {start}")
+    count, compression, size = struct.unpack_from("<III", data, start + 1)
+    if (size != end - start - 13 or not size or compression not in (0, 1)
+            or (compression == 0 and size != count * formats[code])):
+        raise ValueError(f"invalid FBX {node['name']} array span at offset {start}")
+    return code, count, compression, start + 13, end
+
+
+def index_facts(data, limit, *, capture=None):
     encoding, version = _header.fbx_header(data)
     if encoding != "binary" or version is None or not 7400 <= version <= 7700:
         raise ValueError("mesh index requires binary FBX 7.4–7.7")
@@ -131,31 +144,29 @@ def index_facts(data, limit):
     def props(node):
         return _header._parse_props(data, node["props_at"], node["props_end"], node["num_props"])
 
-    def array_length(node, formats):
-        start, end = node["props_at"], node["props_end"]
-        code = chr(data[start]) if start < end else ""
-        if node["num_props"] != 1 or end - start < 13 or code not in formats or node["end_offset"] != end:
-            raise ValueError(f"invalid FBX {node['name']} array header at offset {start}")
-        count, compression, size = struct.unpack_from("<III", data, start + 1)
-        if (size != end - start - 13 or not size or compression not in (0, 1)
-                or (compression == 0 and size != count * formats[code])):
-            raise ValueError(f"invalid FBX {node['name']} array span at offset {start}")
-        return count
-
     sections = {}
+    required = {"Objects", "Connections"}
+    wanted = required if capture is None else required | {"GlobalSettings", "Definitions"}
     for node in index_nodes(data, 27, len(data) - 140, version, root=True):
         name = node["name"]
-        if name in ("Objects", "Connections"):
+        if name in wanted:
             if name in sections or node["num_props"] or node["props_at"] != node["props_end"]:
                 raise ValueError(f"invalid or duplicate FBX section: {name}")
             sections[name] = node
-    if sections.keys() != {"Objects", "Connections"}:
+    if not required <= sections.keys():
         raise ValueError("FBX index needs Objects and Connections sections")
 
     models, geometries, object_ids = {}, {}, set()
+    model_nodes, geometry_arrays, other_objects = {}, {}, {}
     for node in children(sections["Objects"]):
         kind = node["name"]
         if kind not in ("Model", "Geometry"):
+            if capture is not None:
+                obj_id, label = auxiliary_object(data, node, props)
+                if obj_id == 0 or obj_id in object_ids:
+                    raise ValueError(f"invalid or duplicate FBX object ID {obj_id}")
+                object_ids.add(obj_id)
+                other_objects[obj_id] = label
             continue
         record = props(node)
         if [code for code, _ in record] != ["L", "S", "S"]:
@@ -169,26 +180,43 @@ def index_facts(data, limit):
             if not raw_name or not sep or raw_kind != "Model" or not subtype:
                 raise ValueError(f"invalid FBX Model label/type for {obj_id}")
             models[obj_id] = (raw_name.encode("latin-1").decode("utf-8"), subtype)
+            if capture is not None:
+                model_nodes[obj_id] = node
         elif subtype == "Mesh":
             arrays = {}
+            spans = {}
             for child in children(node):
                 field = child["name"]
                 if field in ("Vertices", "PolygonVertexIndex"):
                     if field in arrays:
                         raise ValueError(f"duplicate {field} for FBX geometry {obj_id}")
-                    arrays[field] = array_length(child, {"d": 8, "f": 4} if field == "Vertices" else {"i": 4})
+                    span = array_span(data, child, {"d": 8, "f": 4} if field == "Vertices" else {"i": 4})
+                    arrays[field] = span[1]
+                    if capture is not None:
+                        spans[field] = span
             coords, corners = arrays.get("Vertices", 0), arrays.get("PolygonVertexIndex", 0)
             if coords < 9 or coords % 3 or corners < 3:
                 raise ValueError(f"missing or invalid mesh arrays for FBX geometry {obj_id}")
             geometries[obj_id] = (coords // 3, corners)
+            if capture is not None:
+                geometry_arrays[obj_id] = spans
+        elif capture is not None:
+            other_objects[obj_id] = f"Geometry/{subtype}"
 
     links, parents = {}, {}
+    extra_links = {}
     mesh_ids = {key for key, (_, subtype) in models.items() if subtype == "Mesh"}
     for node in children(sections["Connections"]):
         record = props(node)
         if node["name"] != "C" or not record or record[0][0] != "S":
             raise ValueError(f"unsupported FBX connection at offset {node['props_at']}")
         if record[0][1] != "OO":
+            if capture is not None:
+                if [code for code, _ in record] != ["S", "L", "L", "S"] or record[0][1] != "OP":
+                    raise ValueError(f"unsupported FBX connection at offset {node['props_at']}")
+                for _, endpoint in record[1:3]:
+                    if endpoint in models or endpoint in geometries:
+                        extra_links.setdefault(endpoint, set()).add(f"OP {record[3][1]}")
             continue  # property connections are not hierarchy or mesh links
         if [code for code, _ in record] != ["S", "L", "L"]:
             raise ValueError(f"invalid FBX OO connection at offset {node['props_at']}")
@@ -197,10 +225,17 @@ def index_facts(data, limit):
             if dst not in mesh_ids or dst in links:
                 raise ValueError(f"duplicate/ambiguous geometry link for FBX Model {dst}")
             links[dst] = src
-        if src in models and (dst == 0 or dst in models):
+        elif src in models and (dst == 0 or dst in models):
             if src in parents or src == dst:
                 raise ValueError(f"invalid/ambiguous parent link for FBX Model {src}")
             parents[src] = dst
+        elif capture is not None:
+            incoming = other_objects.get(src, f"ID {src}")
+            if dst in geometries or (dst in models and incoming not in
+                    {"Material", "NodeAttribute/Null", "ObjectMetaData", "Object/ProxyObject"}):
+                extra_links.setdefault(dst, set()).add(f"incoming {incoming}")
+            if src in models or src in geometries:
+                extra_links.setdefault(src, set()).add(f"outgoing {other_objects.get(dst, f'ID {dst}')}")
     if not mesh_ids:
         fail(2, "FBX index holds no Mesh Model records")
     missing_geometry = mesh_ids - links.keys()
@@ -224,6 +259,10 @@ def index_facts(data, limit):
         rows.append({"model_id": str(key), "name": name, "fbx_type": subtype, "geometry_id": str(geometry),
                      "parent": {"model_id": str(parent), "name": models[parent][0]} if parent else None,
                      "declared_vertex_count": vertices, "declared_polygon_index_count": corners})
+    if capture is not None:
+        capture.update(sections=sections, children=children, props=props, models=models, model_nodes=model_nodes,
+                       parents=parents, geometry_arrays=geometry_arrays, extra_links=extra_links,
+                       units={"fbx": _header.fbx_units(data)})
     return {
         "format": "fbx_source_mesh_index/1", "fbx_version": version, "python": platform.python_version(),
         "geometry_payloads_validated": False,
@@ -233,6 +272,22 @@ def index_facts(data, limit):
                      "non_mesh_models": len(models) - len(mesh_ids), "complete": len(mesh_ids) == len(rows)},
         "objects": rows,
     }
+
+
+def auxiliary_object(data, node, props):
+    """Classify connection endpoints without decoding unrelated object payloads."""
+    start = node["props_at"]
+    if node["props_end"] - start < 9 or data[start] != ord("L"):
+        raise ValueError(f"unsupported FBX {node['name']} object identity at offset {start}")
+    kind = node["name"]
+    if kind in {"NodeAttribute", "Object"} and node["props_end"] - start < 1024:
+        record = props(node)
+        if [code for code, _ in record] == ["L", "S", "S"]:
+            if kind == "NodeAttribute":
+                kind += "/" + record[2][1]
+            elif record[1][1] == "ProxyObject_" and record[2][1] == "":
+                kind = "Object/ProxyObject"
+    return struct.unpack_from("<q", data, start + 1)[0], kind
 
 
 def full_facts(scene, scale):
@@ -268,8 +323,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--inventory-limit", type=int)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--inventory-limit", type=int)
+    mode.add_argument("--measure-index", type=Path)
+    parser.add_argument("--model-id", action="append", default=[])
     opts = parser.parse_args(args)
+    if opts.measure_index is not None:
+        meter = _load("fbx_selected_geometry", "tools/blender/fbx_selected_geometry.py")
+        code = meter.run(opts.source, opts.measure_index, opts.output, opts.model_id,
+                         index_facts=index_facts, stamp=source_stamp, publish=_publish.publish)
+        if code:
+            sys.exit(code)
+        return
+    if opts.model_id:
+        parser.error("--model-id requires --measure-index")
     if opts.inventory_limit is not None and opts.inventory_limit < 1:
         fail(1, "--inventory-limit must be a positive integer")
     source = opts.source.resolve()

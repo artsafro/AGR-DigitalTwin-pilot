@@ -35,12 +35,17 @@ def specimen(version=7400, *, reverse=False, issue=None):
     # A separate geometry lets the selected set mix a positive with a bad payload.
     bad_coords = (*coords[:-1], float(issue)) if issue in ('nan', 'inf') else coords
     bad_corners = {'unterminated': (0, 1, 2), 'bad-index': (0, 1, -4),
-                   'repeated-corner': (0, 1, -2)}.get(issue, (0, 1, -3))
+                   'repeated-corner': (0, 1, -2)}.get(issue or '', (0, 1, -3))
 
     def mesh(key, points, corners, suffix=b''):
-        return node('Geometry', ident(key), string('Shared\x00\x01Geometry'), string('Mesh'), children=(
-            array_node('Vertices', 'd', points, version == 7700, suffix),
-            array_node('PolygonVertexIndex', 'i', corners)))
+        arrays = [array_node('Vertices', 'd', points, version == 7700, suffix),
+                  array_node('PolygonVertexIndex', 'i', corners)]
+        # Header declarations alone hit the aggregate boundary; do not decode their fake payloads.
+        if key == 11 and issue == 'vertex-cap':
+            arrays[0] = node('Vertices', b'd' + struct.pack('<III', (250_000 - 3) * 3, 1, 1) + b'x')
+        if key == 11 and issue == 'corner-cap':
+            arrays[1] = node('PolygonVertexIndex', b'i' + struct.pack('<III', 750_000 - 3, 1, 1) + b'x')
+        return node('Geometry', ident(key), string('Shared\x00\x01Geometry'), string('Mesh'), children=tuple(arrays))
 
     def model(key, kind, *p):
         name, fields, _ = record('Model', key, 'Duplicate', kind)
@@ -66,7 +71,8 @@ def specimen(version=7400, *, reverse=False, issue=None):
                    property_node('Lcl Rotation', 0., 0., 90.), *ancestor_scale),
              mesh(10, coords, (0, 1, -3))]
     target = 10
-    if issue in ('nan', 'inf', 'unterminated', 'bad-index', 'repeated-corner', 'compression-trailing'):
+    if issue in ('nan', 'inf', 'unterminated', 'bad-index', 'repeated-corner', 'compression-trailing',
+                 'vertex-cap', 'corner-cap'):
         target = 11
         nodes.append(mesh(11, bad_coords, bad_corners, b'junk' if issue == 'compression-trailing' else b''))
     links = [connection(10, 20), connection(target, 30), connection(20, 0), connection(30, 40), connection(40, 0)]
@@ -133,21 +139,24 @@ def test_shared_geometry_world_receipt(tmp_path, version, reverse, ids):
     ('empty', 'requires 1'), ('duplicate', 'duplicate'), ('unknown', '999'), ('exact-cap', 'requires 1'),
     ('outside-index', '30'), ('stale-source', 'SHA-256'), ('stale-row', 'index'), ('bad-coverage', 'index'),
     ('invalid-axes', 'axis'), ('alternate-id', '020'), ('duplicate-index-key', 'duplicate'),
+    ('stale-units', 'index units'), ('vertex-cap', 'cap'), ('corner-cap', 'cap'),
 ])
 def test_invalid_selection_or_index(tmp_path, issue, reason):
     src, idx, dst = make_inputs(tmp_path, limit=1 if issue == 'outside-index' else 2,
                                 data=specimen(issue=issue))
     ids = {'empty': (), 'duplicate': ('20', '20'), 'unknown': ('20', '999'),
            'exact-cap': tuple(str(i) for i in range(1, 33)), 'outside-index': ('20', '30'),
-           'alternate-id': ('020',)}.get(issue, ('20',))
+           'alternate-id': ('020',), 'vertex-cap': ('20', '30'), 'corner-cap': ('20', '30')}.get(issue, ('20',))
     if issue == 'stale-source':
         src.write_bytes(specimen(reverse=True))
-    elif issue in ('stale-row', 'bad-coverage'):
+    elif issue in ('stale-row', 'bad-coverage', 'stale-units'):
         j = json.loads(idx.read_bytes())
         if issue == 'stale-row':
             j['objects'][1]['geometry_id'] = '42'
-        else:
+        elif issue == 'bad-coverage':
             j['coverage']['total'] = 42
+        else:
+            j['units']['fbx']['unit_scale_factor'] = 42
         idx.write_text(json.dumps(j), encoding='utf-8')
     elif issue == 'duplicate-index-key':
         idx.write_bytes(b'{"format": null,' + idx.read_bytes()[1:])
@@ -195,21 +204,27 @@ def test_output_alias_stale_receipt_and_temp_are_preserved(tmp_path):
     assert all(p.read_bytes() == data for p, data in snapshots.items())
 
 
-@pytest.mark.parametrize('which', ['source', 'index', 'late-alias'])
+@pytest.mark.parametrize('which', ['source', 'index', 'same-stamp-source', 'same-stamp-index', 'late-alias'])
 def test_changed_input_or_competing_output_before_publication(tmp_path, monkeypatch, which):
     src, idx, dst = make_inputs(tmp_path)
     command = runpy.run_path(str(EXTRACTOR))['main']
     g = command.__globals__
     original = g['json'].dumps
     snapshots = {p: p.read_bytes() for p in (src, idx)}
+    stamps = {p: g['source_stamp'](p) for p in snapshots}
+    if which.startswith('same-stamp'):
+        # Model a same-length change on a filesystem where change metadata stays unchanged.
+        monkeypatch.setitem(g, 'source_stamp', stamps.__getitem__)
 
     def race(obj, *args, **kwargs):
         if isinstance(obj, dict) and obj.get('format') == 'fbx_selected_geometry/1':
             if which == 'late-alias':
                 os.link(idx, dst)
             else:
-                path = src if which == 'source' else idx
-                path.write_bytes(snapshots[path] + b'changed')
+                path = src if which.endswith('source') else idx
+                data = snapshots[path]
+                path.write_bytes(data[:-1] + bytes([data[-1] ^ 1]) if which.startswith('same-stamp')
+                                 else data + b'changed')
         return original(obj, *args, **kwargs)
 
     monkeypatch.setattr(g['json'], 'dumps', race)
