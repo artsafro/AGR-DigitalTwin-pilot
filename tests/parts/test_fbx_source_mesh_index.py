@@ -95,8 +95,10 @@ def fixture(version=7700, *, issue=None, reverse=False, units=1.0):
 
 
 def run(src, dst, limit):
+    # Match the child pipes to the decoder even under a legacy Windows code page.
     return subprocess.run([sys.executable, str(EXTRACTOR), str(src), str(dst), "--inventory-limit", str(limit)],
-                          capture_output=True, text=True, encoding="utf-8", timeout=20)
+                          capture_output=True, text=True, encoding="utf-8", timeout=20,
+                          env={**os.environ, "PYTHONIOENCODING": "utf-8"})
 
 
 @pytest.mark.parametrize("version", [7400, 7700])
