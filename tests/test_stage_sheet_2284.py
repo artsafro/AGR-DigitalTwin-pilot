@@ -84,18 +84,19 @@ def test_floor_review_keeps_all_source_walls_and_compares_same_crop(bundle):
     assert set(evidence["overview"]["wall_names"]) == expected
     assert evidence["overview"]["locator_xy_m"] == review["crop_xy_m"]
     close = evidence["closeup"]
-    assert close["source_names"] == sorted([shown, dump["objects"][3]["name"]])
+    hidden = sorted(dump["objects"][i]["name"] for i in (3, 5))  # includes roof, not just walls
+    assert close["source_names"] == sorted([shown, *hidden])
     assert close["shown_names"] == [shown]
-    assert close["hidden_names"] == [dump["objects"][3]["name"]]
-    assert close["counts"] == {"source": 2, "shown": 1, "hidden": 1}
+    assert close["hidden_names"] == hidden
+    assert close["counts"] == {"source": 3, "shown": 1, "hidden": 2}
     assert [set(q["highlighted_names"]) for q in data["questions"][:2]] == list(map(set, groups))
     with Image.open(data["png"]) as image:
         panels = {key: image.crop(bounds) for key, bounds in evidence["panel_boxes"].items()}
-        assert (230, 0, 0) in panels["overview"].getdata()
-        assert (200, 200, 200) in panels["overview"].getdata()
+        assert (230, 0, 0) in panels["overview"].get_flattened_data()
+        assert (200, 200, 200) in panels["overview"].get_flattened_data()
         assert panels["source"].size == panels["shown"].size
         assert panels["source"].tobytes() != panels["shown"].tobytes()
-        assert "Скрыто: 1" in image.info["review_caption"]
+        assert "Скрыто: 2" in image.info["review_caption"]
     # Changing only the comparison invalidates the old whole-sheet receipt.
     write(job / "stage-sheet.json", dict(config, floor_z_m=[0.0, 4.2],
                                          floor_review=dict(review, shown_names=close["source_names"])))

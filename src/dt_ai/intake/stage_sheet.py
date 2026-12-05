@@ -66,6 +66,13 @@ class Question(BaseModel):
         return self
 
 
+class FloorReview(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    wall_name_prefixes: list[Text]
+    crop_xy_m: list[FiniteFloat]
+    shown_names: list[Text]
+
+
 class Config(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     source: Text
@@ -82,6 +89,7 @@ class Config(BaseModel):
     floor_z_m: list[FiniteFloat] | None = None
     inventory_only: bool = False
     questions: list[Question] = []
+    floor_review: FloorReview | None = None
 
 
 def _json(doc):
@@ -130,6 +138,8 @@ def _inputs(job):
     scope = config.floor_z_m
     if scope is not None and (len(scope) != 2 or not scope[0] < scope[1]):
         raise StageSheetError("Нужны две конечные отметки этажа по возрастанию.")
+    if config.floor_review is not None and scope is None:
+        raise StageSheetError("Сравнение планов требует диапазон этажа (floor_z_m).")
     paths = {role: (job / value).absolute() for role in (
         "source", "split", "scene", "recipe", "parts", "request", "dump", "rules", "font", "review_scene"
     ) if (value := getattr(config, role)) is not None}
@@ -226,7 +236,7 @@ def _census(config, paths, hashes, run, blender):
         census = dict(source=dump["source"], source_sha256=hashes["source"], objects=objects,
                       layers=[dict(layer, max_layer="ИСХОДНЫЕ ОБЪЕКТЫ", ru="Слои ещё не назначены", color=[166, 174, 184],
                                    count=len(objects), families=[])], unclassified=[], flags=[])
-    return dict(census, dropped=dropped)
+    return dict(census, dropped=dropped, source_floor={obj["name"]: obj for obj in kept})
 
 
 def _questions(config, census):
@@ -331,14 +341,17 @@ def stage_sheet(job, stage, *, out=None, blender=None, plan_only=False) -> dict[
             base, proof = _plan(paths, hashes, run)
         else:
             base = picture.readback(paths, config.review_frame, run, blender)
+        floor = picture.floor_comparison(census, config.floor_review) if actual == "0" and config.floor_review else None
         image, panels, caption = picture.compose(base, actual, JUDGE[actual], OPTIONS, questions, census,
                                                   paths, run, blender=blender, plan_only=plan_only,
-                                                  inventory_only=config.inventory_only)
+                                                  inventory_only=config.inventory_only, floor=floor)
         payload = dict(schema="agr-stage-sheet/1", run=uuid4().hex, job=str(job), stage=actual,
                        requested_stage=stage, inputs=hashes, inputs_sha256=sha256(_json(hashes)).hexdigest(),
                        status="proposed", judge=JUDGE[actual], reply_options=OPTIONS, questions=panels,
                        scope_z_m=config.floor_z_m, objects=len(census["objects"]) if census else None,
                        dropped=census["dropped"] if census else [], proposal_check=proof)
+        if floor is not None:
+            payload["floor_review"] = floor[0]
         prepared = run / PNG
         metadata = PngInfo()
         metadata.add_itxt("review_caption", caption)
