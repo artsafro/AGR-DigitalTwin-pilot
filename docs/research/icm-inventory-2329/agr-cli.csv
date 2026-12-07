@@ -1,0 +1,35 @@
+help_entry,delegation_or_status,owner
+inspect,dt inspect,src/dt_ai/cli/agr.py
+package-vpm,dt derive package,src/dt_ai/cli/agr.py
+package-npm,dt derive package-npm,src/dt_ai/cli/agr.py
+ground,dt ground v015,src/dt_ai/cli/agr.py
+zero,dt ground zero,src/dt_ai/cli/agr.py
+place,dt place site,src/dt_ai/cli/agr.py
+npm-light,dt derive maf-npm-light,src/dt_ai/cli/agr.py
+openings,tools/source/openings.py,src/dt_ai/cli/agr.py
+validate,tools/qa/validate_package.py,src/dt_ai/cli/agr.py
+export-meta,tools/derive/export_meta.py,src/dt_ai/cli/agr.py
+decor,tools/methods/body/decor_command.py,src/dt_ai/cli/agr.py
+checker,tools/qa/sintez_checker.py,src/dt_ai/cli/agr.py
+build-manifest,tools/derive/build_manifest.py,src/dt_ai/cli/agr.py
+npm-ids,tools/derive/npm_ids.py,src/dt_ai/cli/agr.py
+window-generate,tools/windows/generate.py,src/dt_ai/cli/agr.py
+railing,tools/blender/railing.py,src/dt_ai/cli/agr.py
+trainer,tools/trainer/trainer.py,src/dt_ai/cli/agr.py
+library,tools/library/publish.py,src/dt_ai/cli/agr.py
+open-review,tools/open_review_scene.py,src/dt_ai/cli/agr.py
+ground site|zero,"dt ground site SPEC NEW_OUT (any site, D293 order) | dt ground zero (#1406)",src/dt_ai/cli/agr.py
+brick-seams,"tools.materials.brick_seams (shared stdlib core, JSON candidate)",src/dt_ai/cli/agr.py
+finish-trial,local exterior-face tile trial on a new Blender copy (#2300),src/dt_ai/cli/agr.py
+package triangulate --in ZIP --out NEW_ZIP (optional V003 copy-only step),vpm-to-npm         dt derive atlas + dt derive npm (stop on failure),src/dt_ai/cli/agr.py
+maf-npm-to-vpm,--plan: inspect the MAF skeleton (no conversion),src/dt_ai/cli/agr.py
+body,stage-1 body core tools/methods/body/body_lattice.py in Blender (#1736),src/dt_ai/cli/agr.py
+proposal-check,REQUEST.json PARTS.json [PLAN_DIR]: read-only OKS proposal check (#2280),src/dt_ai/cli/agr.py
+scene prepare,step 0: split a Revit FBX into layers for Artem's Max correction [D390] (#1867),src/dt_ai/cli/agr.py
+stage-sheet,current review picture and questions (OKS VPM),src/dt_ai/cli/agr.py
+stage-decision,record a reply bound to the current review picture,src/dt_ai/cli/agr.py
+ucx,UCX Main/Ground: ucx_build -> readback -> ucx10_core gap + V010 [D330],src/dt_ai/cli/agr.py
+unwrap-atlas,unavailable: dt derive atlas --help; tools/materials/npm_atlas_udim.py (job-specific UV work),src/dt_ai/cli/agr.py
+delivery-export,unavailable: dt derive npm --help; routes/npm-oks.md (export/readback),src/dt_ai/cli/agr.py
+open-in-max,unavailable: routes/npm-oks.md step 7; existing Max bridge (confirm ownership first),src/dt_ai/cli/agr.py
+contact-renders,"unavailable: routes/npm-oks.md step 7; existing job review/contact renders, no universal command",src/dt_ai/cli/agr.py
