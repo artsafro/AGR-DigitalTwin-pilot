@@ -10,15 +10,21 @@ import tempfile
 from pathlib import Path
 
 
-def publish(path, data: bytes) -> None:
-    """Write `data` to `path` atomically through a fresh exclusive temporary file in the same directory."""
+def publish(path, data: bytes, *, replace: bool = True) -> None:
+    """Publish from a fresh exclusive temp file; optionally refuse an existing destination."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
     try:
         with os.fdopen(fd, "wb") as handle:
             handle.write(data)
-        os.replace(tmp, path)
+        if replace:
+            os.replace(tmp, path)
+        elif os.name == "nt":
+            os.rename(tmp, path)  # Windows rename does not replace the destination.
+        else:
+            os.link(tmp, path)
+            os.unlink(tmp)
     except BaseException:
         try:
             os.unlink(tmp)

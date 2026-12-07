@@ -15,6 +15,7 @@ from pypdf.errors import PdfReadError
 
 FORMATS = {".pdf", ".dwg", ".dxf", ".rvt", ".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp"}
 SOURCE_KINDS = {"customer-source", "working-copy"}
+DEFAULT_ASSET_STORE = "G:/Мой диск/AGR-assets/"  # AGENTS.md: customer sources outside git
 
 
 def _load(path):
@@ -49,6 +50,42 @@ def _registered_path(base, value):
     if any(":" in part for part in path.parts[1:]):
         raise ValueError(f"Unsafe registry path: {value}")
     return path
+
+
+def _norm(path):
+    # String-only normalization (Windows: GetFullPathName drops trailing dots/spaces); no source access.
+    return Path(os.path.abspath(path))
+
+
+def _protected(repo, job, registry):
+    """Paths a drawing root of `job` must not contain: asset stores and every other job's registered roots."""
+    protected = [(_norm(DEFAULT_ASSET_STORE), "the shared asset store")]
+    registries = [(repo / "jobs" / job, registry, job)]
+    for other in sorted((repo / "jobs").iterdir()):
+        if other.name == job or not other.is_dir():
+            continue
+        protected.append((_norm(other), f"job folder of {other.name}"))
+        if (other / "sources.json").exists():
+            registries.append((other, _load(other / "sources.json"), other.name))
+    for base, record, owner in registries:
+        store = record.get("asset_store")
+        if store is not None:
+            protected.append((_norm(_registered_path(base, store)), "the shared asset store"))
+        if owner == job:
+            continue
+        for raw in record.get("drawing_roots", []):
+            protected.append((_norm(_registered_path(base, raw)), f"a drawing root of job {owner}"))
+        for row in record.get("files", []):
+            protected.append((_norm(_registered_path(base, row["path"])).parent, f"a source root of job {owner}"))
+    return protected
+
+
+def _check_root(root, repo, protected):
+    if root == Path(root.anchor) or repo.is_relative_to(root):
+        raise ValueError(f"Drawing root is too broad: {root}")
+    for path, label in protected:
+        if path.is_relative_to(root):
+            raise ValueError(f"Drawing root is too broad: {root} includes {label}")
 
 
 def _receipt(path, job, subject, detail):
@@ -128,10 +165,13 @@ def search_job(repo, job, *, subject, detail, dimension_mm, readback=None, inven
             candidates[path] = row
     unchecked_roots = []
     inventory = []
-    for raw in registry.get("drawing_roots", []):
-        root = _registered_path(base, raw)
-        if root == Path(root.anchor) or repo.is_relative_to(root):
-            raise ValueError(f"Drawing root is too broad: {root}")
+    # #2307: every root is checked against the asset store and other jobs before any root is opened.
+    roots = [_registered_path(base, raw) for raw in registry.get("drawing_roots", [])]
+    protected = _protected(repo, job, registry) if roots else []
+    for root in roots:
+        _check_root(_norm(root), _norm(repo), protected)
+    readable = []
+    for root in roots:
         if inventory_only:
             unchecked_roots.append({"path": str(root), "reason": "inventory only: source access not requested"})
             continue
@@ -141,7 +181,10 @@ def search_job(repo, job, *, subject, detail, dimension_mm, readback=None, inven
         except (OSError, ValueError) as exc:
             unchecked_roots.append({"path": str(root), "reason": str(exc)})
             continue
+        _check_root(Path(os.path.realpath(root)), _norm(repo), protected)  # 8.3 / case aliases on disk
+        readable.append(root)
 
+    for root in readable:
         def onerror(exc):
             unchecked_roots.append({"path": str(exc.filename), "reason": str(exc)})
 

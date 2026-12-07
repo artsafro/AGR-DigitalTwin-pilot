@@ -71,6 +71,13 @@ this research ran no DCC or delivery validation.
 - **No collision.** MAF carry no UCX: collisions are built only for Ground and the building. Artem: «Для МАФ коллизии не делаются.» (matches MAF-22). Fences and canopies of MAF get no UCX at any thickness, the ≤ 5 cm reading of reg p.36 §13.2 notwithstanding [D298].
 - **Review showcase.** User review is one showcase scene per type/site: NPM/VPM pairs side by side, with a text object to the right of each MAF stating what it is by the specification.
 
+### Moskovsky NPM GroundEl (job-specific)
+
+At MAF authoring, close the affected one-sided fence panels as solids, make one body per affected thin slab of
+touching boards, and add segments to the affected 8–9-segment round profiles; leave the V004 threshold at 40° [D464].
+This is not a change to package cleanup, opacity rules, or the global MAF route. See the
+[bounded follow-up plan](../../research/autoresearch-v004-groundel.md#approved-maf-stage-follow-up-d464-plan-only).
+
 ## Source-image evidence
 
 All numbers, units and limits stated in the table were visually checked on PyMuPDF-rendered PDF
