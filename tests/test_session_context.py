@@ -622,3 +622,49 @@ def test_irrelevant_only_rename_does_not_warn(repo):
     ctx = start(repo, "startup")
     assert "merge irrelevant rename" not in ctx
     assert "behind origin/main by" not in ctx
+
+
+# --- harness audit 2026-12-07 (C:/x/harness-audit): F1 session root, F4a visible cut ------------------------------
+
+def start_with(repo, payload, **env_extra):
+    env = {**os.environ, "CLAUDE_PROJECT_DIR": str(repo), "PATH": os.path.dirname(shutil.which("git")), **env_extra}
+    r = subprocess.run([sys.executable, str(HOOK), "start"], input=json.dumps(payload), capture_output=True,
+                       text=True, encoding="utf-8", env=env)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"]
+
+
+def test_worktree_session_describes_its_own_checkout(repo, tmp_path_factory):
+    """F1: a desktop worktree session gets the MAIN checkout as CLAUDE_PROJECT_DIR; the payload `cwd` wins."""
+    wt = tmp_path_factory.mktemp("wt") / "friendly"
+    git(repo, "worktree", "add", "-q", "-b", "claude/friendly-feynman-fe12ef", str(wt))
+    (repo / "main-only.txt").write_text("x\n", encoding="utf-8")          # dirty main checkout, clean worktree
+    for cwd in (wt, wt / "docs"):                                       # the root, or a subdirectory of it
+        ctx = start_with(repo, {"source": "startup", "cwd": str(cwd)})
+        assert "Branch: claude/friendly-feynman-fe12ef" in ctx and "Branch: task/a" not in ctx
+        assert "BRANCH NAME:" in ctx                                    # the [D078] rename prompt fires there
+        assert "git status --short: clean" in ctx and "main-only.txt" not in ctx
+        assert Path(re.search(r"Worktree: (.+)$", ctx, re.M).group(1).strip()).resolve() == wt.resolve()
+
+
+def test_cwd_outside_a_checkout_falls_back_to_the_project_dir(repo, tmp_path_factory):
+    nogit = tmp_path_factory.mktemp("nogit")
+    for cwd in (str(nogit), str(repo / "missing"), 42, None):
+        ctx = start_with(repo, {"source": "startup", "cwd": cwd}, GIT_CEILING_DIRECTORIES=str(nogit.parent))
+        assert "Branch: task/a" in ctx
+
+
+def test_cut_metadata_says_it_was_cut(repo):
+    """F4a: the metadata block used to end mid-title with no marker."""
+    assert "metadata cut here" not in start(repo, "startup")
+    base = git_out(repo, "rev-parse", "HEAD")
+    (repo / "src").mkdir()
+    for i in range(40):                                                  # ~40 x 290 chars of relevant merges
+        (repo / f"src/f{i}.py").write_text("x\n", encoding="utf-8")
+        git(repo, "add", "--", f"src/f{i}.py")
+        git(repo, "commit", "-q", "-m", f"Merge {i} " + "y" * 280)
+    git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+    git(repo, "reset", "-q", "--hard", base)
+    ctx = start(repo, "startup")
+    assert "[... session metadata cut here: run git / gh yourself for the rest]" in ctx
+    assert len(ctx) < 10_000 and "--- docs/HANDOFF.md ---" in ctx and "Do X." in ctx

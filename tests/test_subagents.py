@@ -112,6 +112,46 @@ def test_stop_names_tracked_files_a_subagent_changed(repo):
     assert run("stop", {**retry, "last_assistant_message": "I changed a.txt."}, root=repo) == {}
 
 
+@pytest.fixture
+def worktree(repo):
+    wt = repo.parent / "wt"
+    subprocess.run(["git", "worktree", "add", "-q", "-b", "claude/x-fe12ef", str(wt)], cwd=repo, check=True,
+                   capture_output=True)
+    return wt
+
+
+def test_stop_checks_the_checkout_the_subagent_runs_in(repo, worktree):
+    """Harness audit 2026-12-07 F2: in a worktree session CLAUDE_PROJECT_DIR is the main checkout; payload cwd wins."""
+    ids = {"agent_type": "bench-runner", "agent_id": "t-wt", "cwd": str(worktree)}
+    run("start", ids, root=repo)
+    (repo / "a.txt").write_text("main checkout edit\n", encoding="utf-8")      # another checkout entirely
+    assert run("stop", {**ids, "last_assistant_message": "done"}, root=repo) == {}
+    run("start", ids, root=repo)
+    (worktree / "a.txt").write_text("changed\n", encoding="utf-8")
+    out = run("stop", {**ids, "last_assistant_message": "done"}, root=repo)
+    assert out["decision"] == "block" and "a.txt" in out["reason"]
+
+
+def test_stop_reason_does_not_claim_the_subagent_changed_the_files(repo):
+    """F2: the main agent keeps working while a background subagent runs; the block must not assert authorship."""
+    run("start", {"agent_id": "t-who"}, root=repo)
+    (repo / "a.txt").write_text("changed by the main agent\n", encoding="utf-8")
+    reason = run("stop", {"agent_type": "bench-runner", "agent_id": "t-who", "last_assistant_message": "done"},
+                 root=repo)["reason"]
+    assert "during your run" not in reason
+    assert "may have changed them" in reason and "whether you changed it" in reason and "a.txt" in reason
+
+
+def test_checker_in_a_worktree_reads_geometry_of_neither_checkout(repo, worktree):
+    """F2 root change must not open the main checkout's geometry to a checker running in a worktree."""
+    for base in (repo, worktree):
+        out = run("deny-geometry", {"tool_name": "Read", "cwd": str(worktree),
+                                    "tool_input": {"file_path": str(base / "src/dt_ai/geometry/x.py")}}, root=repo)
+        assert out["hookSpecificOutput"]["permissionDecision"] == "deny", base
+    out = run("deny-geometry", {"tool_name": "Grep", "cwd": str(worktree), "tool_input": {"pattern": "x"}}, root=repo)
+    assert out["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+
 @pytest.mark.parametrize("raw", ["not json", "[]", "null", '"x"'])
 def test_hooks_fail_closed_on_bad_input(raw):
     assert run("stop", raw)["decision"] == "block"

@@ -31,6 +31,7 @@ from branch_names import RENAME_HINT, is_auto  # noqa: E402
 HANDOFF = "docs/HANDOFF.md"
 LIMIT = 9500                                         # under the 10 000-character hook cap
 LINE = 300                                           # one commit subject, PR title or status line
+METADATA_CUT = "[... session metadata cut here: run git / gh yourself for the rest]"
 RELEVANT_PATHS = ("src/", "tools/", "standards/", "docs/domain/", "docs/decisions.md",
                   "docs/procedure/", "docs/agents/CAPABILITIES.md")
 BRANCH_LINE = re.compile(r"^Branch:\s*`([^`]+)`", re.M)
@@ -38,8 +39,27 @@ COMMIT_LINE = re.compile(r"Commit:\s*`([0-9a-f]{7,40})`")
 TRANSCRIPT_LINE = re.compile(r"^Transcript:[ \t]*`([^`\n]+)`", re.M)
 
 
+_SESSION_ROOT = None                                 # the checkout of the hook payload's `cwd` (harness audit F1)
+
+
 def _root():
-    return Path(os.environ.get("CLAUDE_PROJECT_DIR") or Path(__file__).resolve().parents[2])
+    return _SESSION_ROOT or Path(os.environ.get("CLAUDE_PROJECT_DIR") or Path(__file__).resolve().parents[2])
+
+
+def _use_session_cwd(payload):
+    """A desktop worktree session gets the MAIN checkout as CLAUDE_PROJECT_DIR: describe the checkout of the payload's
+    `cwd` instead (harness audit 2026-12-07 F1). No usable `cwd` keeps CLAUDE_PROJECT_DIR."""
+    global _SESSION_ROOT
+    cwd = payload.get("cwd")
+    if not isinstance(cwd, str) or not cwd or not Path(cwd).is_dir():
+        return
+    try:
+        r = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=cwd, capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return
+    if r.returncode == 0 and r.stdout.strip():
+        _SESSION_ROOT = Path(r.stdout.strip())
 
 
 def _git(*args):
@@ -274,7 +294,9 @@ def context(source):
     if source in ("startup", "clear", "compact"):
         head += ["If the user says «продолжай»: first name the branch, the HEAD commit and the next step from the "
                  "handoff (and any warning above), then do that step. /takeover is the full reconciliation."]
-    body = "\n".join(_line(h) for h in head)[:LIMIT - 1000]   # metadata never crowds the handoff out (review 1)
+    body = "\n".join(_line(h) for h in head)
+    if len(body) > LIMIT - 1000:                     # metadata never crowds the handoff out (review 1), and a cut
+        body = body[:LIMIT - 1100] + "\n" + METADATA_CUT       # says so (harness audit 2026-12-07 F4a)
     room = LIMIT - len(body) - 200
     if text and own:
         cut = text if len(text) <= room else text[:max(room, 0)] + f"\n[... cut at {room} characters: read {HANDOFF}]"
@@ -319,6 +341,7 @@ def main(mode):
         payload = {}
     if not isinstance(payload, dict):
         payload = {}
+    _use_session_cwd(payload)
     if mode == "start":
         try:
             text = context(payload.get("source") or "startup")

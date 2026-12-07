@@ -2,8 +2,9 @@
 
   py -3 .claude/hooks/subagents.py start          SubagentStart: the read-only reminder as additionalContext, and
                                                   a snapshot of `git status` for the stop check
-  py -3 .claude/hooks/subagents.py stop           SubagentStop: tracked files changed during the run block the
-                                                  stop until the subagent names them; for independent-checker also
+  py -3 .claude/hooks/subagents.py stop           SubagentStop: tracked files changed during the run (by anyone,
+                                                  not only the subagent) block the stop until the subagent names
+                                                  them; for independent-checker also
                                                   a verdict table (a data row ending in pass / fail / not measured)
   py -3 .claude/hooks/subagents.py guard          PreToolUse in every subagent: Bash that plainly writes (a
                                                   redirect into a file, tee, sed -i, cp / mv / rm, git writes,
@@ -37,12 +38,36 @@ WRITES = re.compile(r"(?<![<>=!-])>{1,2}\s*(?!&|\s*/dev/null|\s*nul\b)\S"     # 
 SEARCH = re.compile(r"\b(grep|rg|find|findstr|Select-String|Get-ChildItem|dir|ls|cat|type|more|head|tail)\b", re.I)
 
 
-def _root():
+_SESSION_ROOT = None                                 # the checkout of the hook payload's `cwd` (harness audit F2)
+
+
+def _project_dir():
     return Path(os.environ.get("CLAUDE_PROJECT_DIR") or Path(__file__).resolve().parents[2])
 
 
+def _root():
+    """The checkout the subagent runs in: a worktree session gets the MAIN checkout as CLAUDE_PROJECT_DIR."""
+    return _SESSION_ROOT or _project_dir()
+
+
+def _use_session_cwd(payload):
+    global _SESSION_ROOT
+    cwd = (payload or {}).get("cwd")
+    if not isinstance(cwd, str) or not cwd or not Path(cwd).is_dir():
+        return
+    try:
+        r = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=cwd, capture_output=True, text=True,
+                           timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return
+    if r.returncode == 0 and r.stdout.strip():
+        _SESSION_ROOT = Path(r.stdout.strip())
+
+
 def _forbidden():
-    return (_root() / "src" / "dt_ai" / "geometry").resolve()
+    """src/dt_ai/geometry/ of the session's checkout AND of CLAUDE_PROJECT_DIR: a checker in a worktree must not
+    read the main checkout's copy either."""
+    return list(dict.fromkeys((base / "src" / "dt_ai" / "geometry").resolve() for base in (_root(), _project_dir())))
 
 
 def _snapshot_path(agent_id):
@@ -95,8 +120,9 @@ def stop(payload):
         last = payload.get("last_assistant_message") or ""
         unnamed = [p for p in paths if p not in last]
         if unnamed:                                  # named in the report, or the stop stays blocked
-            reasons.append(f"tracked files changed during your run: {unnamed}; name each in your report (you are "
-                           "read only)")
+            reasons.append(f"tracked files changed while you ran (the main agent or another session may have "
+                           f"changed them): {unnamed}; name each in your report and say whether you changed it "
+                           "(you are read only)")
     if payload.get("agent_type") == "independent-checker" and not _has_verdict_table(
             payload.get("last_assistant_message") or ""):
         reasons.append("report the table: check | expected | measured | pass/fail")
@@ -147,9 +173,9 @@ def deny_geometry(payload):
         if not value:
             continue
         p = (_root() / value).resolve() if not Path(value).is_absolute() else Path(value).resolve()
-        if _inside(p, geo) or (tool in ("Grep", "Glob") and _inside(geo, p)):   # an ancestor search reads it too
-            return _deny(reason)
-    if tool in ("Grep", "Glob") and not args.get("path") and _inside(geo, _root().resolve()):
+        if any(_inside(p, g) or (tool in ("Grep", "Glob") and _inside(g, p)) for g in geo):   # an ancestor
+            return _deny(reason)                                              # search reads it too
+    if tool in ("Grep", "Glob") and not args.get("path") and any(_inside(g, _root().resolve()) for g in geo):
         return _deny(reason)                                                  # no path: the whole project
     pattern = str(args.get("pattern", "")) + str(args.get("glob", ""))
     if "dt_ai/geometry" in pattern.replace("\\", "/") or "from_spec" in pattern:
@@ -164,6 +190,7 @@ def main(mode):
         payload = None
     if not isinstance(payload, dict):                # fail closed on anything but an object
         payload = None
+    _use_session_cwd(payload)
     if mode == "start":
         out = start(payload or {})
     elif payload is None:
