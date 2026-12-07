@@ -142,7 +142,6 @@ def asset_proxy(key, label='ProxyObject_Glass', subtype='', *, payload='asset'):
         'trs': (properties(prop, property_node('Lcl Translation', 1., 2., 3.)),),
         'extra-child': (properties(prop), node('Transform')),
     }[payload]
-    # The production header reader treats strings as bytes via Latin-1; FBX names use UTF-8 bytes.
     return node('Object', ident(key), string(label), string(subtype), children=children)
 
 
@@ -171,6 +170,16 @@ def test_unknown_proxy_link_is_named_and_omitted(tmp_path, variant, reason):
     assert accepted['model_id'] == '20' and accepted['status'] == 'measured'
     assert refused['model_id'] == '30' and refused['status'] == 'omitted'
     assert reason in refused['reason'] and 'vertices_m' not in refused and 'polygons' not in refused
+
+
+def test_unknown_connection_code_is_named(tmp_path):
+    proxy = asset_proxy(88)
+    inputs = make_inputs(tmp_path, data=specimen(extra_objects=(proxy,), extra_links=(
+        connection(88, 20), node('C', string('PP'), ident(88), ident(30), string('Lcl Translation')),
+    )))
+    got = measure(*inputs, '20', '30')
+    assert got.returncode != 0 and "unsupported FBX connection 'PP'" in got.stderr
+    assert not inputs[-1].exists()
 
 
 @pytest.mark.parametrize('version', [7400, 7700])

@@ -27,6 +27,7 @@ import importlib.util
 import json
 import math
 import platform
+import re
 import struct
 import sys
 from pathlib import Path
@@ -162,7 +163,7 @@ def index_facts(data, limit, *, capture=None):
         kind = node["name"]
         if kind not in ("Model", "Geometry"):
             if capture is not None:
-                obj_id, label = auxiliary_object(data, node, props)
+                obj_id, label = auxiliary_object(data, node, props, children)
                 if obj_id == 0 or obj_id in object_ids:
                     raise ValueError(f"invalid or duplicate FBX object ID {obj_id}")
                 object_ids.add(obj_id)
@@ -213,7 +214,7 @@ def index_facts(data, limit, *, capture=None):
         if record[0][1] != "OO":
             if capture is not None:
                 if [code for code, _ in record] != ["S", "L", "L", "S"] or record[0][1] != "OP":
-                    raise ValueError(f"unsupported FBX connection at offset {node['props_at']}")
+                    raise ValueError(f"unsupported FBX connection {record[0][1]!r} at offset {node['props_at']}")
                 for _, endpoint in record[1:3]:
                     if endpoint in models or endpoint in geometries:
                         extra_links.setdefault(endpoint, set()).add(f"OP {record[3][1]}")
@@ -274,7 +275,7 @@ def index_facts(data, limit, *, capture=None):
     }
 
 
-def auxiliary_object(data, node, props):
+def auxiliary_object(data, node, props, children):
     """Classify connection endpoints without decoding unrelated object payloads."""
     start = node["props_at"]
     if node["props_end"] - start < 9 or data[start] != ord("L"):
@@ -285,9 +286,38 @@ def auxiliary_object(data, node, props):
         if [code for code, _ in record] == ["L", "S", "S"]:
             if kind == "NodeAttribute":
                 kind += "/" + record[2][1]
-            elif record[1][1] == "ProxyObject_" and record[2][1] == "":
-                kind = "Object/ProxyObject"
+            else:
+                label, subtype = (value for _, value in record[1:])
+                if label.startswith("ProxyObject_") and not subtype and is_revit_asset_reference(node, props, children):
+                    # Only incoming OO to a Model gets this exception. Revit's asset reference
+                    # is neither a geometry instance nor a transform; Model and parent TRS still apply.
+                    kind = "Object/ProxyObject"
+                else:
+                    label = label.encode("latin-1").decode("utf-8", errors="backslashreplace")
+                    kind = f"Object/{label!r} subtype={subtype!r}"
     return struct.unpack_from("<q", data, start + 1)[0], kind
+
+
+def is_revit_asset_reference(node, props, children):
+    """Recognize the observed Properties70-only ADSK material asset reference, not a name alone."""
+    if node["end_offset"] == node["props_end"]:
+        return False
+    fields = children(node)
+    field = next(fields, None)
+    if (field is None or next(fields, None) is not None or
+            field["name"] != "Properties70" or field["num_props"] or
+            field["props_at"] != field["props_end"] or field["end_offset"] == field["props_end"]):
+        return False
+    properties = children(field)
+    prop = next(properties, None)
+    if (prop is None or next(properties, None) is not None or
+            prop["name"] != "P" or prop["num_props"] != 5 or prop["end_offset"] != prop["props_end"] or
+            prop["props_end"] - prop["props_at"] >= 1024):
+        return False
+    record = props(prop)
+    return (record[:4] == [("S", "ADSKAssetReferenceID"), ("S", "KString"), ("S", ""), ("S", "")]
+            and record[4][0] == "S"
+            and re.fullmatch(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", record[4][1]) is not None)
 
 
 def full_facts(scene, scale):
