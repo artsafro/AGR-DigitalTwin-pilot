@@ -483,7 +483,7 @@ def _font(size, bold=False):
     return ImageFont.load_default()
 
 
-def _plan_image(census, size, only=None, box=None, highlight=None):
+def _plan_image(census, size, only=None, box=None, highlight=None, *, coverage=None):
     """Plan view of object bboxes coloured by layer (fallback when there are no Blender renders); with `highlight`
     (a flag key) the other objects are light grey and the flagged ones keep their layer colour with a red outline."""
     from PIL import Image, ImageDraw
@@ -507,6 +507,10 @@ def _plan_image(census, size, only=None, box=None, highlight=None):
         y0, y1 = h - 10 - (b[4] - box[1]) * s, h - 10 - (b[1] - box[1]) * s
         mine = hot and o.get("flag") == highlight
         rect = [x0, y0, max(x1, x0 + 1), max(y1, y0 + 1)]
+        if coverage is not None and rect[0] < w and rect[2] >= 0 and rect[1] < h and rect[3] >= 0:
+            coverage["highlighted" if mine else "context"].append(o["name"])
+            if mine and min(x1 - x0, y1 - y0) <= 4:
+                coverage["small"].append(o["name"])
         if hot and not mine:  # context: thin grey outline only, so a large slab cannot hide the flagged objects
             d.rectangle(rect, outline=(200, 200, 200))
         else:

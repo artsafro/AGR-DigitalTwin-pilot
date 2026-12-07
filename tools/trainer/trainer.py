@@ -742,15 +742,25 @@ def _run_windows_codex(cmd, *, input, stdout, stderr, timeout, env):
                 return child.wait(timeout=timeout)
             except subprocess.TimeoutExpired:
                 # npm's .CMD launches descendants. Kill the tree while its root still exists.
-                try:
-                    cleanup = subprocess.run(["taskkill", "/PID", str(child.pid), "/T", "/F"], timeout=10,
-                                             stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
-                                             encoding="oem", errors="replace")
-                    if cleanup.returncode:
-                        print(f"Trainer: taskkill exited {cleanup.returncode}; child tree cleanup unverified: "
-                              f"{cleanup.stderr.strip()}", file=stderr)
-                except (OSError, subprocess.TimeoutExpired) as error:
-                    print(f"Trainer: child tree cleanup failed: {error}", file=stderr)
+                for attempt in range(2):
+                    try:
+                        cleanup = subprocess.run(["taskkill", "/PID", str(child.pid), "/T", "/F"], timeout=10,
+                                                 stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                                                 encoding="oem", errors="replace")
+                    except subprocess.TimeoutExpired as error:
+                        # taskkill itself can stall under load. Retry once before reaping the launcher,
+                        # but only if it is still alive (an exited root cannot locate its tree).
+                        if attempt == 0 and child.poll() is None:
+                            print(f"Trainer: retrying child tree cleanup after {error}", file=stderr)
+                            continue
+                        print(f"Trainer: child tree cleanup failed: {error}", file=stderr)
+                    except OSError as error:
+                        print(f"Trainer: child tree cleanup failed: {error}", file=stderr)
+                    else:
+                        if cleanup.returncode:
+                            print(f"Trainer: taskkill exited {cleanup.returncode}; child tree cleanup unverified: "
+                                  f"{cleanup.stderr.strip()}", file=stderr)
+                    break
                 try:
                     child.wait(timeout=2)
                 except subprocess.TimeoutExpired:
