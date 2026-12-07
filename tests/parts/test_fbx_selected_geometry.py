@@ -30,7 +30,7 @@ def array_node(name, code, values, compressed=False, suffix=b''):
     return node(name, code.encode() + struct.pack('<III', len(values), compressed, len(payload)) + payload)
 
 
-def specimen(version=7400, *, reverse=False, issue=None):
+def specimen(version=7400, *, reverse=False, issue=None, extra_objects=(), extra_links=()):
     coords = (0., 0., 0., 1., 0., 0., 0., 1., 0.)
     # A separate geometry lets the selected set mix a positive with a bad payload.
     bad_coords = (*coords[:-1], float(issue)) if issue in ('nan', 'inf') else coords
@@ -79,6 +79,8 @@ def specimen(version=7400, *, reverse=False, issue=None):
     if issue == 'deformer':
         nodes.append(record('Deformer', 88, 'Skin', 'Skin'))
         links.append(connection(88, 10))
+    nodes.extend(extra_objects)
+    links.extend(extra_links)
     if reverse:
         nodes.reverse()
         links.reverse()
@@ -111,6 +113,21 @@ def measure(src, idx, dst, *ids):
         args += ['--model-id', key]
     return subprocess.run([sys.executable, *args], capture_output=True, text=True, encoding='utf-8', timeout=20,
                           env={**os.environ, 'PYTHONIOENCODING': 'utf-8'})
+
+
+@pytest.mark.parametrize('version,reverse', [(7400, False), (7700, True)])
+def test_named_proxy_preserves_model_world_coordinates(tmp_path, version, reverse):
+    proxy = node('Object', ident(88), string('ProxyObject_12_Aluminium'), string(''),
+                 children=(properties(property_node('Opacity', 1.)),))
+    inputs = make_inputs(tmp_path, data=specimen(version, reverse=reverse, extra_objects=(proxy,),
+                                                extra_links=(connection(88, 20), connection(88, 30))))
+    got = measure(*inputs, '30', '20')
+    assert got.returncode == 0, got.stdout + got.stderr
+    rows = json.loads(inputs[-1].read_bytes())['objects']
+    assert [r['model_id'] for r in rows] == ['30', '20']
+    assert [r['parent']['model_id'] if r['parent'] else None for r in rows] == ['40', None]
+    assert rows[0]['vertices_m'][1] == pytest.approx([2.25, 5.25, 7.5], abs=1e-12)
+    assert rows[1]['vertices_m'][1] == pytest.approx([1.5, 1.25, 1.5], abs=1e-12)
 
 
 @pytest.mark.parametrize('version', [7400, 7700])
