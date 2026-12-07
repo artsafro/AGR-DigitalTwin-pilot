@@ -117,10 +117,10 @@ def measure(src, idx, dst, *ids):
 
 @pytest.mark.parametrize('version,reverse', [(7400, False), (7700, True)])
 def test_named_proxy_preserves_model_world_coordinates(tmp_path, version, reverse):
-    proxy = node('Object', ident(88), string('ProxyObject_12_Aluminium'), string(''),
-                 children=(properties(property_node('Opacity', 1.)),))
+    proxy = asset_proxy(88, label='ProxyObject_12_Алюминий')
     inputs = make_inputs(tmp_path, data=specimen(version, reverse=reverse, extra_objects=(proxy,),
-                                                extra_links=(connection(88, 20), connection(88, 30))))
+                                                extra_links=(connection(88, 20), connection(88, 30),
+                                                             connection(88, 40))))
     got = measure(*inputs, '30', '20')
     assert got.returncode == 0, got.stdout + got.stderr
     rows = json.loads(inputs[-1].read_bytes())['objects']
@@ -128,6 +128,49 @@ def test_named_proxy_preserves_model_world_coordinates(tmp_path, version, revers
     assert [r['parent']['model_id'] if r['parent'] else None for r in rows] == ['40', None]
     assert rows[0]['vertices_m'][1] == pytest.approx([2.25, 5.25, 7.5], abs=1e-12)
     assert rows[1]['vertices_m'][1] == pytest.approx([1.5, 1.25, 1.5], abs=1e-12)
+
+
+def asset_proxy(key, label='ProxyObject_Glass', subtype='', *, payload='asset'):
+    prop = node('P', *map(string, ('ADSKAssetReferenceID', 'KString', '', '',
+                                  '54A1F9D6-B04B-46FE-8F01-DF0F9AFB9AD2')))
+    children = {
+        'asset': (properties(prop),),
+        'missing': (),
+        'empty': (properties(),),
+        'short': (properties(node('P', string('ADSKAssetReferenceID'), string('KString'))),),
+        'empty-id': (properties(node('P', *map(string, ('ADSKAssetReferenceID', 'KString', '', '', ''))),),),
+        'trs': (properties(prop, property_node('Lcl Translation', 1., 2., 3.)),),
+        'extra-child': (properties(prop), node('Transform')),
+    }[payload]
+    # The production header reader treats strings as bytes via Latin-1; FBX names use UTF-8 bytes.
+    return node('Object', ident(key), string(label), string(subtype), children=children)
+
+
+@pytest.mark.parametrize('variant,reason', [
+    ('name', 'UnclassifiedGlass'), ('subtype', 'Constraint'), ('missing', 'ProxyObject_Glass'),
+    ('empty', 'ProxyObject_Glass'), ('short', 'ProxyObject_Glass'), ('empty-id', 'ProxyObject_Glass'),
+    ('trs', 'ProxyObject_Glass'), ('extra-child', 'ProxyObject_Glass'),
+    ('reversed', 'outgoing Object/ProxyObject'), ('property', 'OP Lcl Translation'),
+])
+def test_unknown_proxy_link_is_named_and_omitted(tmp_path, variant, reason):
+    valid = asset_proxy(88, label='ProxyObject_')
+    suspect = asset_proxy(89, label='UnclassifiedGlass' if variant == 'name' else 'ProxyObject_Glass',
+                          subtype='Constraint' if variant == 'subtype' else '',
+                          payload=variant if variant in {'missing', 'empty', 'short', 'empty-id', 'trs',
+                                                         'extra-child'} else 'asset')
+    bad_link = {'reversed': connection(30, 89),
+                'property': node('C', string('OP'), ident(89), ident(30), string('Lcl Translation'))
+                }.get(variant, connection(89, 30))
+    inputs = make_inputs(tmp_path, data=specimen(7700, extra_objects=(valid, suspect),
+                                                extra_links=(connection(88, 20), connection(88, 30), bad_link)))
+    got = measure(*inputs, '20', '30')
+    assert got.returncode == 2 and 'FBX_SELECTED_GEOMETRY_OK' not in got.stdout
+    receipt = json.loads(inputs[-1].read_bytes())
+    assert receipt['status'] == 'partial' and receipt['coverage']['measured'] == 1
+    accepted, refused = receipt['objects']
+    assert accepted['model_id'] == '20' and accepted['status'] == 'measured'
+    assert refused['model_id'] == '30' and refused['status'] == 'omitted'
+    assert reason in refused['reason'] and 'vertices_m' not in refused and 'polygons' not in refused
 
 
 @pytest.mark.parametrize('version', [7400, 7700])
