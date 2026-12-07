@@ -52,8 +52,6 @@ this research ran no DCC or delivery validation.
 
 ## Project practice
 
-- **Moskovsky NPM, R254 pilot only [D476].** Restore the existing opacity mask on panels 35/39 without adding thickness. Preserve the measured 1 mm Bunker board gap at position 32: do not join that pair, and check only independently confirmed contacts. This is not delivery approval or a V004 exception; see the [OBSERVE result](../../research/autoresearch-v004-groundel-r254.md#mask-only-package-result).
-
 **Project practice, not regulation.** Sourced from user Artem grilling notes (`C:/Users/artsafro/hermes_kanban/docs/grill/maf-2026-10-15.md`) with grilling round provenance recorded in issue [#181](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/181) and decision provenance in [#180](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/180) for [D094], [D095], and [D096]. Atlas and smoothing links to #181 cite user practice, not decision IDs. The 2026-10-21 grilling rounds (lego decomposition, no substitution, naming, budget split, no MAF collision, material IDs, review showcase) are quoted inline below and logged as [D164], [D165], [D166], [D167] and [D168].
 
 - **New form.** Start new geometry in Forma [D459] after checking the catalogue. See the [MAF modelling route](../../../routes/maf.md) for the headless handoff, complex Blender fallback and silhouette/bend observation. The Forma triangle exception is for the working geometry, not an exception to export or acceptance checks.
@@ -72,6 +70,18 @@ this research ran no DCC or delivery validation.
 - **Library colours vs project spec.** The colour zones of the 13 Vatutino positions are the accepted library baseline; in a real project library MAF colours are reconciled against that project's specification and, where they differ, the library entry is updated toward the spec - no per-project colour forks [D230].
 - **No collision.** MAF carry no UCX: collisions are built only for Ground and the building. Artem: «Для МАФ коллизии не делаются.» (matches MAF-22). Fences and canopies of MAF get no UCX at any thickness, the ≤ 5 cm reading of reg p.36 §13.2 notwithstanding [D298].
 - **Review showcase.** User review is one showcase scene per type/site: NPM/VPM pairs side by side, with a text object to the right of each MAF stating what it is by the specification.
+
+### Moskovsky NPM GroundEl (job-specific)
+
+At MAF authoring, close the affected one-sided fence panels as solids, make one body per affected thin slab of
+touching boards, and add segments to the affected 8–9-segment round profiles; leave the V004 threshold at 40° [D464].
+This is not a change to package cleanup, opacity rules, or the global MAF route. See the
+[bounded follow-up plan](../../research/autoresearch-v004-groundel.md#approved-maf-stage-follow-up-d464-plan-only).
+
+**R254 OBSERVE copy only [D476].** For positions 35/39, restore the existing opacity mask instead of closing the
+panels as solids or adding thickness. At Bunker position 32, preserve the measured 1 mm board gap: do not join
+that pair, and check only independently confirmed contacts. This is not delivery approval or a V004 exception;
+see the [mask-only result](../../research/autoresearch-v004-groundel-r254.md#mask-only-package-result).
 
 ## Source-image evidence
 

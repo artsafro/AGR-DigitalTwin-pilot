@@ -775,8 +775,13 @@ def test_practice_disables_windows_known_folder_skills(tmp_path, monkeypatch):
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows CMD and file sharing semantics")
-@pytest.mark.parametrize("taskkill_available", [True, False], ids=["tree-killed", "cleanup-degraded"])
-def test_practice_timeout_cleans_locked_codex_home(tmp_path, monkeypatch, taskkill_available):
+@pytest.mark.parametrize("cleanup_fault, expected_attempts", [
+    pytest.param(None, 1, id="tree-killed"),
+    pytest.param("unavailable", 1, id="cleanup-degraded"),
+    pytest.param("timeout-once", 2, id="taskkill-retry"),
+    pytest.param("timeout-always", 2, id="taskkill-timeout-degraded"),
+])
+def test_practice_timeout_cleans_locked_codex_home(tmp_path, monkeypatch, cleanup_fault, expected_attempts):
     """A synthetic npm-style launcher must not outlive the timeout holding CODEX_HOME open."""
     import time
 
@@ -799,7 +804,7 @@ home = Path(os.environ['CODEX_HOME'])
 with (home / 'log.sqlite').open('w'):
     print(home, flush=True)
     release = Path(__file__).with_name('release')
-    deadline = time.monotonic() + 20
+    deadline = time.monotonic() + 45
     while not release.exists() and time.monotonic() < deadline:
         time.sleep(0.02)
 Path(__file__).with_name('released').touch()
@@ -808,15 +813,20 @@ Path(__file__).with_name('released').touch()
     python = getattr(sys, "_base_executable", sys.executable)
     shim.write_text(f'@echo off\n"{python}" "{child}"\n', encoding="utf-8")
     monkeypatch.setattr(T.shutil, "which", lambda name: str(shim))
-    if not taskkill_available:
-        real_run = subprocess.run
+    real_run = subprocess.run
+    attempts = 0
 
-        def run(cmd, **kwargs):
-            if cmd[0] == "taskkill":
+    def run(cmd, **kwargs):
+        nonlocal attempts
+        if cmd[0] == "taskkill":
+            attempts += 1
+            if cleanup_fault == "unavailable":
                 raise OSError("synthetic taskkill failure")
-            return real_run(cmd, **kwargs)
+            if cleanup_fault == "timeout-always" or (cleanup_fault == "timeout-once" and attempts == 1):
+                raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
+        return real_run(cmd, **kwargs)
 
-        monkeypatch.setattr(T.subprocess, "run", run)
+    monkeypatch.setattr(T.subprocess, "run", run)
     out = tmp_path / "run"
     etalon = {**_E, "id": "synthetic", "practice_ready": True, "scenario": "fixture", "sources": [],
               "task": "Synthetic timeout probe."}
@@ -828,12 +838,14 @@ Path(__file__).with_name('released').touch()
         assert home.name == ".codex", "the child never acquired its lock"
         assert not (home / "auth.json").exists()
         assert auth.read_bytes() == b'{"synthetic":true}'
-        if taskkill_available:
-            assert not home.parent.exists()
+        stderr = (out / "stderr.txt").read_text(encoding="utf-8")
+        if cleanup_fault in (None, "timeout-once"):
+            assert not home.parent.exists(), stderr
         else:
             assert (home / "log.sqlite").exists()
-            stderr = (out / "stderr.txt").read_text(encoding="utf-8")
-            assert "synthetic taskkill failure" in stderr and str(home.parent) in stderr
+            fault = "synthetic taskkill failure" if cleanup_fault == "unavailable" else "timed out after"
+            assert fault in stderr and str(home.parent) in stderr
+        assert attempts == expected_attempts
     finally:
         # Let a surviving fixture release its own file on RED; never kill by an unverified PID.
         (tmp_path / "release").touch()

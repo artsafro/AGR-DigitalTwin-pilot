@@ -4,6 +4,7 @@ Pattern: n/a | new-case: tests/test_decision_trees_2039.py - tests of the decisi
 """
 import copy
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -106,7 +107,9 @@ def test_rendered_markdown_in_sync():
 
 def test_show_prints_stage_node():
     out = subprocess.run([sys.executable, str(ROOT / "tools/architecture/decision_trees.py"), "--show", "oks-npm",
-                          "--stage", "body"], capture_output=True, text=True, encoding="utf-8", cwd=ROOT)
+                          "--stage", "body"], capture_output=True, text=True, encoding="utf-8", cwd=ROOT,
+                         # child prints non-ASCII: a cp1251 runner (merge-batch env, no PYTHONUTF8) broke the reader
+                         env={**os.environ, "PYTHONIOENCODING": "utf-8"})
     assert out.returncode == 0, out.stderr
     assert "[D336]" in out.stdout and "AGENT" in out.stdout
 
