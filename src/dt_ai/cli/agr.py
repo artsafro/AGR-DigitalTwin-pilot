@@ -69,6 +69,8 @@ def _dispatch(args: list[str]) -> int:
         print("  scene apply-decision  copy Step 0 with the hash-bound floor composition (#2286)")
         print("  body-plan          measure wall openings on a confirmed single-band copy (#2286)")
         print("  body-sheet         compare the newly built wall band with source and wait for review (#2286)")
+        print("  stage-sheet        current review picture and questions (OKS VPM)")
+        print("  stage-decision     record a reply bound to the current review picture")
         print("  ucx                UCX Main/Ground: ucx_build -> readback -> ucx10_core gap + V010 [D330]")
         for name, pointer in STUBS.items():
             print(f"  {name:18} unavailable: {pointer}")
@@ -123,6 +125,9 @@ def _dispatch(args: list[str]) -> int:
         from dt_ai.intake import body_chain
         width = 2 if args[0] == "scene" else 1
         return body_chain.main(" ".join(args[:width]), args[width:])
+    if args[:1] in (["stage-sheet"], ["stage-decision"]):
+        from dt_ai.intake import stage_sheet
+        return stage_sheet.main(args[0], args[1:])
     if args and args[0] == "scene":
         # #1867 step 0 [D390]: propose the source split into layers; core dt_ai.intake.scene_prepare
         from dt_ai.intake import scene_prepare

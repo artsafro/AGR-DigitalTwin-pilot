@@ -116,6 +116,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | agents/skeleton-template-json | [agents/skeleton.template.json](../agents/skeleton.template.json) |  |
 | agents/skeletons | [agents/SKELETONS.md](../agents/SKELETONS.md) | [agents/SKELETONS-stages.md](../agents/SKELETONS-stages.md), [agents/first-run-oks.md](../agents/first-run-oks.md) |
 | agents/skeletons-json | [agents/skeletons.json](../agents/skeletons.json) |  |
+| agents/stage-sheet-adapter | [agents/stage-sheet-adapter.md](../agents/stage-sheet-adapter.md) |  |
 | agents/task-intake | [agents/task-intake.md](../agents/task-intake.md) |  |
 | agents/triage-labels | [agents/triage-labels.md](../agents/triage-labels.md) |  |
 | agents/workflow | [agents/WORKFLOW.md](../agents/WORKFLOW.md) |  |
@@ -435,6 +436,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/autoresearch-ucx-benchmark-r243 | [research/autoresearch-ucx-benchmark-r243.md](../research/autoresearch-ucx-benchmark-r243.md) |  |
 | research/autoresearch-ucx-benchmark-r245 | [research/autoresearch-ucx-benchmark-r245.md](../research/autoresearch-ucx-benchmark-r245.md) |  |
 | research/autoresearch-ucx-benchmark-r247 | [research/autoresearch-ucx-benchmark-r247.md](../research/autoresearch-ucx-benchmark-r247.md) |  |
+| research/autoresearch-v004-groundel | [research/autoresearch-v004-groundel.md](../research/autoresearch-v004-groundel.md) |  |
 | research/autoresearch-view-face-arrow | [research/autoresearch-view-face-arrow.md](../research/autoresearch-view-face-arrow.md) |  |
 | research/autoresearch-view-face-arrow/fixture-json | [research/autoresearch-view-face-arrow/fixture.json](../research/autoresearch-view-face-arrow/fixture.json) |  |
 | research/autoresearch-view-face-arrow/receipt-json | [research/autoresearch-view-face-arrow/receipt.json](../research/autoresearch-view-face-arrow/receipt.json) |  |

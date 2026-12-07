@@ -62,6 +62,20 @@ as `path: deviation` [D255]. Append the [deviation log](../procedure/TASK_TO_MOD
 before continuing; all eight gates remain required, including before/after invariants, export readback,
 visual acceptance and final SINTEZ. This route permission is not Gate 1 approval or a waiver of a failed check.
 
+## Show the current stage [D468]
+
+For «покажи предложение», call `agr stage-sheet JOB 3`. The scenario selects the current artefact:
+without a human-accepted split it returns **Step 0, not accepted**, with the split proposal or an explicitly
+scoped inventory proposal. With an accepted split it generates the Step 3 modelling plan and checks
+it via #2280. `agr stage-sheet JOB readback` selects the existing saved-scene review renderer.
+The receipt binds the picture, numbered Russian review criteria, exact question groups, and current
+inputs. No question may be shown without its matching panel. A fallback plan is labelled as such.
+
+Before the run, the executor reads `jobs/<ID>/TASK.md`, `STATE.md`, `PASSPORT.md` and `sources.json`
+read-only (see `job_reads` in [scenarios.json](scenarios.json)). The adapter owns the job-local input selection,
+inline display in the user's session, and forwarding the user's verbatim reply. See the
+[stage-sheet adapter contract](../agents/stage-sheet-adapter.md) for the API, permissions and examples.
+
 ## Etalons
 
 - `jobs/elv-tc-vpm` — VPM only from a Revit FBX + AGR booklet; accepted 2026-11-05 (geometry accepted, not delivered [#1441]); first passed=true attempt (D220).
