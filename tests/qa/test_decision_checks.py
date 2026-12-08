@@ -15,7 +15,7 @@ from PIL import Image
 
 import validate_package as vp
 from test_scene import mesh, rb, statuses
-from test_validator import PROFILES, STEM, good_files, png
+from test_validator import PROFILES, STEM, fbx, good_files, png
 from twinqa.master import master_findings
 from twinqa.look import edge_loop_findings
 from twinqa.scene import main_glass_findings, scene_findings
@@ -120,6 +120,26 @@ def _solid_diffuse(side):
     return buf.getvalue()
 
 
+def _ground_density_files(inventory):
+    files = {f"{STEM}_Ground.fbx": fbx()}
+    for slot, tile, side in inventory:
+        for kind, data in (("Diffuse", _solid_diffuse(side)), ("ERM", png((0, 170, 0))),
+                           ("Normal", png((128, 128, 255)))):
+            files[f"T_Test_K_1_Ground_{kind}_{slot}.{tile}.png"] = data
+    return files
+
+
+def _ground_density_cli(tmp_path, monkeypatch, capsys, files, facts):
+    monkeypatch.setattr(vp, "readback", lambda path: dict(facts, source=str(path)))
+    archive = _zip(tmp_path, files, f"{STEM}_Ground")
+    original_bytes = archive.read_bytes()
+    code = vp.main([str(archive), "--profile", "vpm", "--scene", "--json"])
+    report = json.loads(capsys.readouterr().out)
+    assert code == report["exit_code"]
+    assert archive.read_bytes() == original_bytes
+    return {s["id"]: s for s in report["stages"]}
+
+
 @pytest.mark.parametrize("inventory, faces, link, bounds, polygon_status, counts", [
     pytest.param(((1, 1001, 4096),), (("Ground_1", 1001),), None,
                  ("pass", 655.36, "pass", 655.36), "pass", (1, 0), id="slot-1"),
@@ -151,30 +171,32 @@ def _solid_diffuse(side):
 def test_ground_zip_v009_binds_polygon_diffuse(tmp_path, monkeypatch, capsys, inventory, faces, link,
                                               bounds, polygon_status, counts):
     stem = f"{STEM}_Ground"
-    files = {f"{stem}.fbx": good_files()[f"{STEM}.fbx"]}
-    for slot, tile, side in inventory:
-        for kind, data in (("Diffuse", _solid_diffuse(side)), ("ERM", png((0, 170, 0))),
-                           ("Normal", png((128, 128, 255)))):
-            files[f"T_Test_K_1_Ground_{kind}_{slot}.{tile}.png"] = data
     meshes = []
-    for i, (name, tile) in enumerate(faces):
+    for name, tile in faces:
         material = name if name.startswith("M_") else f"M_Test_K_1_{name}"
-        mesh_name = stem if i == 0 else f"{stem}.{i:03}"
-        if name.startswith("GroundGlass"):
-            mesh_name = f"{STEM}_GroundGlass"
+        mesh_name = f"{STEM}_GroundGlass" if name.startswith("GroundGlass") else stem
         m = textured(name=mesh_name, tile=tile, material=material, uv_side=0.16)
-        m["udim_tiles"] = list(range(1001, tile + 1))
-        meshes.append(m)
+        if meshes and mesh_name == stem:
+            geom = meshes[0]["face_geometry"]
+            offset = len(geom["vertices"])
+            geom["vertices"].extend(_quad(float(offset), 1.0))
+            geom["polygons"].append(list(range(offset, offset + 4)))
+            geom["polygon_uv"].extend(m["face_geometry"]["polygon_uv"])
+            geom["polygon_material"].append(material)
+            meshes[0]["materials"].insert(0, material)  # deliberately opposite face order
+        else:
+            meshes.append(m)
     facts = rb(*meshes)
     if link is not None:
+        material, = meshes[0]["materials"]
         facts["materials"] = [{"name": material, "maps": [{"socket": "Base Color", "image": "linked"}]}]
         facts["images"] = [{"name": "linked", "packed": False,
                             "filepath": f"//T_Test_K_1_Ground_Diffuse_{link}.<UDIM>.png"}]
-    monkeypatch.setattr(vp, "readback", lambda path: dict(facts, source=str(path)))
-
-    vp.main([str(_zip(tmp_path, files, stem)), "--profile", "vpm", "--scene", "--json"])
-    stages = {s["id"]: s for s in json.loads(capsys.readouterr().out)["stages"]}
-    assert [(f["name"], f["status"]) for f in stages["V007"]["findings"]] == [("VPM maps", "pass")]
+    stages = _ground_density_cli(tmp_path, monkeypatch, capsys, _ground_density_files(inventory), facts)
+    assert stages["V007"]["status"] == "pass"
+    assert [(f["name"], f["status"], f["observed"]) for f in stages["V007"]["findings"]] == [
+        ("VPM maps", "pass", f"{3 * len(inventory)} PNG: names, 8-bit, sizes, alpha rules, sets, ERM order, DirectX green")]
+    assert stages["V009"]["status"] == polygon_status
     density = {f["name"]: f for f in stages["V009"]["findings"]}
     poly = density["texel density per polygon"]
     assert poly["status"] == polygon_status, poly
@@ -188,12 +210,67 @@ def test_ground_zip_v009_binds_polygon_diffuse(tmp_path, monkeypatch, capsys, in
     coverage = density.get("texel density coverage")
     if counts[1]:
         name, tile = faces[-1]
-        assert coverage["status"] == "not_run"
+        assert coverage is not None and coverage["status"] == "not_run"
+        assert coverage["data"]["unmeasured_polygons"] == counts[1]
         assert name in coverage["observed"] and str(tile) in coverage["observed"]
     else:
         assert coverage is None
     uv = next(f for f in stages["V008"]["findings"] if f["name"] == "UV outside UDIM tile")
     assert uv["status"] == ("fail" if faces[-1][1] not in {t for _, t, _ in inventory} else "pass")
+
+
+@pytest.mark.parametrize("case, v007", [("empty", "pass"), ("missing-diffuse", "fail"),
+                                       ("duplicate", "fail"), ("truncated", "pass"), ("stale", "pass")])
+def test_ground_zip_v009_rejects_unusable_binding(tmp_path, monkeypatch, capsys, case, v007):
+    name = "T_Test_K_1_Ground_Diffuse_1.1001.png"
+    files = _ground_density_files([] if case == "empty" else [(1, 1001, 2048), (2, 1001, 2048)])
+    material = "M_Test_K_1_Ground_1"
+    if case == "missing-diffuse":
+        del files[name]
+    elif case == "duplicate":
+        files[name.replace("_1.1001", "_01.1001")] = files[name]
+    elif case == "truncated":
+        files[name] = files[name][:-12]  # remove IEND, retaining legacy V007 header/dimension evidence
+    elif case == "stale":
+        material += ".001"
+    facts = rb(textured(name=f"{STEM}_Ground", material=material))
+    stages = _ground_density_cli(tmp_path, monkeypatch, capsys, files, facts)
+    assert stages["V007"]["status"] == v007
+    assert stages["V009"]["status"] == "not_run"
+    rows = {r["name"]: r for r in stages["V009"]["findings"]}
+    assert rows["texel density per polygon"]["data"]["unmeasured_polygons"] == 1
+    assert all(r["measured"] is None for r in rows.values())
+    assert material in rows["texel density coverage"]["observed"]
+
+
+@pytest.mark.parametrize("case, v008, v009", [("empty", "pass", "fail"), ("partial", "fail", "fail"),
+                                            ("nan", "fail", "fail"), ("inf", "fail", "fail"),
+                                            ("unsupported", "fail", "fail"), ("crossing", "fail", "not_run"),
+                                            ("udim-alias", "fail", "not_run"), ("inclusive-min", "pass", "pass")])
+def test_ground_zip_v009_does_not_mask_uv_evidence(tmp_path, monkeypatch, capsys, case, v008, v009):
+    m = textured(name=f"{STEM}_Ground", material="M_Test_K_1_Ground_1")
+    geom = m["face_geometry"]
+    uv = [[0.25, 0.25], [0.5, 0.25], [0.5, 0.5], [0.25, 0.5]]  # exactly 512 px/m
+    geom["polygon_uv"] = [uv]
+    if case == "empty":
+        geom["polygons"], geom["polygon_uv"], geom["vertices"] = [], [], []
+    elif case == "partial":
+        uv.pop()
+    elif case in {"nan", "inf"}:
+        uv[0][0] = float(case)
+    elif case == "unsupported":
+        uv[0] = [0.25, 0.25, 0.0]
+    elif case == "crossing":
+        uv[0][0] = 1.25
+    elif case == "udim-alias":
+        geom["polygon_uv"] = [[[u + 10, v - 1] for u, v in uv]]  # SINTEZ integer tile formula aliases 1001
+    stages = _ground_density_cli(tmp_path, monkeypatch, capsys, _ground_density_files([(1, 1001, 2048)]), rb(m))
+    assert stages["V007"]["status"] == "pass"
+    assert stages["V009"]["status"] == v009
+    assert next(r for r in stages["V008"]["findings"] if r["name"] == "UV outside UDIM tile")["status"] == v008
+    if case == "inclusive-min":
+        density = next(r for r in stages["V009"]["findings"] if r["name"] == "texel density")
+        assert (density["measured"], density["threshold"], density["margin"]) == (512.0, 512, 0.0)
 
 
 def _texture_archive_witness(tmp_path, monkeypatch, files, tile):
