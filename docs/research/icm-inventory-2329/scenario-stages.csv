@@ -28,7 +28,7 @@ vpm-to-npm,14,stage,package-npm,mapped,agr package-npm (dt derive package-npm ->
 vpm-to-npm,15,stage,package-triangulate,optional,agr package triangulate --in ZIP --out NEW_DIR/SAME_NAME.zip (V003; changed Model names on stdout),,src/dt_ai/geometry/package_triangulate.py | adapters/max/agr_tools/package_core.py,0,6686,4,9360,2,16046
 vpm-to-npm,16,stage,validate,mapped,agr validate (tools/qa/validate_package.py),,tools/qa/validate_package.py,0,6686,4,20002,4,26688
 vpm-to-npm,17,stage,checker,mapped,agr checker (tools/qa/sintez_checker.py),,tools/qa/sintez_checker.py | tools/blender/sintez_checker.py,1,6686,4,174,1,6860
-vpm-to-npm,18,stage,review-scene,mapped,"agr open-review FILE --open-approved (tools/open_review_scene.py review: copy to C:/x/review-<job>/<stem>_review_vNNN, NEW Max 2026 process; Blender when the max-live lock is held or Max is missing; never the original, lock only read)",,tools/open_review_scene.py,1,6686,4,135,1,6821
+vpm-to-npm,18,stage,review-scene,mapped,"agr open-review FILE --open-approved (tools/open_review_scene.py review: copy to <review-scratch>/review-<job>/<stem>_review_vNNN, NEW Max 2026 process; Blender when the max-live lock is held or Max is missing; never the original, lock only read)",,tools/open_review_scene.py,1,6686,4,135,1,6821
 maf-npm-to-vpm,1,entry,passport,mapped,,,,0,8071,4,2109,2,10180
 maf-npm-to-vpm,2,entry,intake,mapped,,,,1,8071,4,127,1,8198
 maf-npm-to-vpm,3,entry,check-level,mapped,,,,0,8071,4,685,2,8756
@@ -79,7 +79,7 @@ oks-vpm,19,stage,package-vpm,mapped,agr package-vpm (dt derive package -> packag
 oks-vpm,20,stage,light-fbx,mapped,agr validate ZIP --profile vpm (V012 Light FBX findings; no Blender needed),,tools/qa/validate_package.py,0,9741,4,74,1,9815
 oks-vpm,21,stage,package-triangulate,optional,agr package triangulate --in ZIP --out NEW_DIR/SAME_NAME.zip (V003; changed Model names on stdout),,src/dt_ai/geometry/package_triangulate.py | adapters/max/agr_tools/package_core.py,0,9741,4,9358,2,19099
 oks-vpm,22,stage,validate,mapped,agr validate (tools/qa/validate_package.py),,tools/qa/validate_package.py,0,9741,4,20004,4,29745
-oks-vpm,23,stage,review-scene,mapped,"agr open-review FILE --open-approved (tools/open_review_scene.py review: copy to C:/x/review-<job>/<stem>_review_vNNN, NEW Max 2026 process; Blender when the max-live lock is held or Max is missing; never the original, lock only read)",,tools/open_review_scene.py,1,9741,4,133,1,9874
+oks-vpm,23,stage,review-scene,mapped,"agr open-review FILE --open-approved (tools/open_review_scene.py review: copy to <review-scratch>/review-<job>/<stem>_review_vNNN, NEW Max 2026 process; Blender when the max-live lock is held or Max is missing; never the original, lock only read)",,tools/open_review_scene.py,1,9741,4,133,1,9874
 oks-vpm,24,stage,checker,mapped,agr checker (tools/qa/sintez_checker.py),,tools/qa/sintez_checker.py | tools/blender/sintez_checker.py,1,9741,4,168,1,9909
 ground-npm,1,entry,passport,mapped,,,,0,9962,5,2106,2,12068
 ground-npm,2,entry,intake,mapped,,,,1,9962,5,124,1,10086
@@ -125,7 +125,7 @@ oks-npm,20,stage,package-npm,mapped,agr package-npm (dt derive package-npm -> pa
 oks-npm,21,stage,package-triangulate,optional,agr package triangulate --in ZIP --out NEW_DIR/SAME_NAME.zip (V003; changed Model names on stdout),,src/dt_ai/geometry/package_triangulate.py | adapters/max/agr_tools/package_core.py,0,11874,4,9358,2,21232
 oks-npm,22,stage,zip-complete,mapped,uv run python tools/qa/oks_trail_gates.py zip PACKAGE.zip --atlas npm_atlas.json --out NEW.json,,tools/qa/oks_trail_gates.py,0,11874,4,118,1,11992
 oks-npm,23,stage,validate,mapped,agr validate (tools/qa/validate_package.py),,tools/qa/validate_package.py,0,11874,4,14245,3,26119
-oks-npm,24,stage,review-scene,mapped,"agr open-review FILE --open-approved (tools/open_review_scene.py review: copy to C:/x/review-<job>/<stem>_review_vNNN, NEW Max 2026 process; Blender when the max-live lock is held or Max is missing; never the original, lock only read)",,tools/open_review_scene.py,1,11874,4,133,1,12007
+oks-npm,24,stage,review-scene,mapped,"agr open-review FILE --open-approved (tools/open_review_scene.py review: copy to <review-scratch>/review-<job>/<stem>_review_vNNN, NEW Max 2026 process; Blender when the max-live lock is held or Max is missing; never the original, lock only read)",,tools/open_review_scene.py,1,11874,4,133,1,12007
 oks-npm,25,stage,checker,mapped,agr checker (tools/qa/sintez_checker.py),,tools/qa/sintez_checker.py | tools/blender/sintez_checker.py,1,11874,4,168,1,12042
 oks-npm-lite,1,entry,passport,frozen,,,,0,3424,2,4157,3,7581
 oks-npm-lite,2,entry,intake,frozen,,,,1,3424,2,2175,2,5599
@@ -158,7 +158,7 @@ ground-vpm,22,stage,package-triangulate,optional,agr package triangulate --in ZI
 ground-vpm,23,stage,validate,mapped,agr validate (tools/qa/validate_package.py),,tools/qa/validate_package.py,0,13749,5,18248,3,31997
 ground-vpm,24,stage,checker,mapped,agr checker (tools/qa/sintez_checker.py),,tools/qa/sintez_checker.py | tools/blender/sintez_checker.py,1,13749,5,168,1,13917
 library-publish,1,entry,passport,mapped,,,,0,6117,4,2106,2,8223
-library-publish,2,entry,intake,mapped,,,,1,6117,4,6506,4,12623
+library-publish,2,entry,intake,mapped,,,,1,6117,4,246,1,6363
 library-publish,3,entry,check-level,mapped,,,,0,6117,4,682,2,6799
 library-publish,4,entry,dcc,mapped,,,,0,6117,4,135,1,6252
 library-publish,5,entry,auto-open,mapped,,,,1,6117,4,74,1,6191

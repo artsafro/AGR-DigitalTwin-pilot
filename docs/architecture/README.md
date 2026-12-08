@@ -611,3 +611,13 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | trainer/etalons | [trainer/ETALONS.md](../trainer/ETALONS.md) |  |
 | trainer/etalons-json | [trainer/etalons.json](../trainer/etalons.json) |  |
 | trainer/ledger-json | [trainer/ledger.json](../trainer/ledger.json) |  |
+| research/icm-inventory-2329/areas | [areas.csv](../research/icm-inventory-2329/areas.csv) |  |
+| research/icm-inventory-2329/decision-stops | [decision-stops.csv](../research/icm-inventory-2329/decision-stops.csv) |  |
+| research/icm-inventory-2329/inventory | [inventory.csv](../research/icm-inventory-2329/inventory.csv) |  |
+| research/icm-inventory-2329/method | [method.md](../research/icm-inventory-2329/method.md) |  |
+| research/icm-inventory-2329/operations | [operations.md](../research/icm-inventory-2329/operations.md) |  |
+| research/icm-inventory-2329/read-ledger | [read-ledger.csv](../research/icm-inventory-2329/read-ledger.csv) |  |
+| research/icm-inventory-2329/readme | [README.md](../research/icm-inventory-2329/README.md) |  |
+| research/icm-inventory-2329/references | [references.csv](../research/icm-inventory-2329/references.csv) |  |
+| research/icm-inventory-2329/scenario-baseline | [scenario-baseline.csv](../research/icm-inventory-2329/scenario-baseline.csv) |  |
+| research/icm-inventory-2329/scenario-stages | [scenario-stages.csv](../research/icm-inventory-2329/scenario-stages.csv) |  |
