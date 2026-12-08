@@ -105,7 +105,7 @@ def test_partial_chain_does_not_start(args, monkeypatch, capsys):
 
 
 @pytest.mark.parametrize("command,pointer", [
-    ("unwrap-atlas", "dt derive atlas"), ("delivery-export", "dt derive npm"),
+    ("unwrap-atlas", "dt derive atlas"),
     ("open-in-max", "routes/npm-oks.md"), ("contact-renders", "routes/npm-oks.md"),
     ("unknown", "agr --help"), ("", "agr --help"), ("NaN", "agr --help"),
 ])

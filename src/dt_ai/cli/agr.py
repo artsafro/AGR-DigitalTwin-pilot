@@ -35,7 +35,6 @@ SCRIPTS = {"openings": "tools/source/openings.py", "validate": "tools/qa/validat
 
 STUBS = {
     "unwrap-atlas": "dt derive atlas --help; tools/materials/npm_atlas_udim.py (job-specific UV work)",
-    "delivery-export": "dt derive npm --help; routes/npm-oks.md (export/readback)",
     "open-in-max": "routes/npm-oks.md step 7; existing Max bridge (confirm ownership first)",
     "contact-renders": "routes/npm-oks.md step 7; existing job review/contact renders, no universal command",
 }
@@ -61,6 +60,7 @@ def _dispatch(args: list[str]) -> int:
         print("  brick-seams        tools.materials.brick_seams (shared stdlib core, JSON candidate)")
         print("  finish-trial       local exterior-face tile trial on a new Blender copy (#2300)")
         print("  package triangulate --in ZIP --out NEW_ZIP (optional V003 copy-only step)")
+        print("  delivery-export   VPM OKS pre-export checks and JSON receipt (export requires 3ds Max)")
         print("  vpm-to-npm         dt derive atlas + dt derive npm (stop on failure)")
         print("  maf-npm-to-vpm     --plan: inspect the MAF skeleton (no conversion)")
         print("  body               stage-1 body core tools/methods/body/body_lattice.py in Blender (#1736)")
@@ -89,6 +89,10 @@ def _dispatch(args: list[str]) -> int:
     if args[:2] == ["package", "triangulate"]:
         from dt_ai.geometry import package_triangulate
         return package_triangulate.main(args[2:])
+    if args[:1] == ["delivery-export"]:
+        from dt_ai.cli.delivery_export import main as delivery_export_main
+
+        return delivery_export_main(args[1:])
     if args and args[0] in STUBS:
         print(f"ERROR: {args[0]} is not implemented; use {STUBS[args[0]]}", file=sys.stderr)
         return 2

@@ -63,6 +63,26 @@ def ok(result):
     return sc["result"]
 
 
+def test_delivery_export_mcp_matches_cli(tmp_path, capsys):
+    from dt_ai.cli import agr
+
+    scene, out = tmp_path / "working.max", tmp_path / "delivery"
+    scene.write_bytes(b"synthetic Max refusal witness")
+    assert agr.main(["delivery-export", str(scene), "--out", str(out)]) == 2
+    expected = json.loads(capsys.readouterr().out)
+
+    def unexpected_transport(*_):
+        pytest.fail("delivery-export must not send anything to live Max")
+
+    name = "agr_delivery_export"
+    listed, (reply,) = run_calls([(name, {"scene": str(scene), "out": str(out)})],
+                                 transport=unexpected_transport)
+    assert name in listed
+    assert reply.structuredContent["status"] == "fail"
+    assert reply.structuredContent["result"] == expected
+    assert not out.exists()
+
+
 # ---- synthetic Max: fake pymxs + fake installed runtime, executed by an in-process "pipe" ----------------
 FAKE_RUNTIME = '''
 VERSION = "0.5.0"
