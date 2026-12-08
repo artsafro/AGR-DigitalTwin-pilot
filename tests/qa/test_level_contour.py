@@ -1,0 +1,278 @@
+"""new-case: source-derived OKS setback and roof measurements (#2264)."""
+from __future__ import annotations
+
+import hashlib
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+
+def box(x0, x1, y0, y1, z0, z1):
+    low = [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0)]
+    high = [(x, y, z1) for x, y, _ in low]
+    faces = [low, high] + [[low[i-1], low[i], high[i], high[i-1]] for i in range(4)]
+    return np.asarray([[a, b, c] for a, b, c, _ in faces] + [[a, c, d] for a, _, c, d in faces], float)
+
+
+LOW = box(0, 10, 0, 10, 0, 10)
+TOP = box(2, 8, 2, 8, 10, 12)
+SOURCE = np.concatenate((LOW, TOP))
+
+
+@pytest.mark.parametrize('dx', [0, 3, None])
+def test_setback(dx):
+    from tools.qa.level_contour import measure
+
+    model = LOW if dx is None else np.concatenate((LOW, TOP + [dx, 0, 0]))
+    facts = measure(SOURCE, model)
+    assert facts['status'] == ('pass' if dx == 0 else 'fail')
+    assert any(r['z_m'] < 10 and r['status'] == 'pass' for r in facts['levels'])
+    upper = [r for r in facts['levels'] if r['z_m'] > 10]
+    assert upper and all(r['status'] == ('pass' if dx == 0 else 'fail') for r in upper)
+    if dx is None:
+        assert upper[-1]['missing_loops'] == 1 and upper[-1]['iou'] == 0
+    if dx == 3:
+        assert upper[-1]['hausdorff_m'] == pytest.approx(3)
+
+
+def test_roof_zones():
+    from tools.qa.level_contour import measure
+
+    top_raised = box(2, 8, 2, 8, 10, 13)
+    facts = measure(SOURCE, np.concatenate((LOW, top_raised)))
+    assert facts['status'] == 'fail'
+    assert {r['source_top_m']: r['abs_dz_m'] for r in facts['roof_zones']} == {10: 0, 12: 1}
+    assert facts['max_abs_dz_m'] == 1
+
+
+PODIUM = box(0, 40, 0, 40, 0, 12)
+TOWER = box(10, 30, 10, 30, 12, 30)
+ROOF_SOURCE = np.concatenate((PODIUM, TOWER))
+
+
+def upper_zone(facts):
+    return next(row for row in facts['roof_zones'] if row['source_top_m'] == 30)
+
+
+@pytest.mark.parametrize('kind,dz', [('penthouse', 4), ('raised_strip', 3)])
+def test_roof_detects_local_raise(kind, dz):
+    from tools.qa.level_contour import measure
+
+    model = (np.concatenate((ROOF_SOURCE, box(24, 30, 24, 30, 30, 34))) if kind == 'penthouse' else
+             np.concatenate((PODIUM, box(18, 30, 10, 30, 12, 30), box(10, 18, 10, 30, 12, 33))))
+    for points in (None, [(20, 20)]):
+        facts = measure(ROOF_SOURCE, model, roof_points=points)
+        assert facts['roof_status'] == facts['status'] == 'fail'
+        assert upper_zone(facts)['abs_dz_m'] == pytest.approx(dz)
+        assert upper_zone(facts)['model_top_m'] == 30 + dz
+
+
+def test_roof_detects_local_depression():
+    from tools.qa.level_contour import measure
+
+    model = np.concatenate((PODIUM, box(10, 30, 10, 24, 12, 30),
+                            box(10, 24, 24, 30, 12, 30), box(24, 30, 24, 30, 12, 28)))
+    facts = measure(ROOF_SOURCE, model, section_levels=[6, 20])
+    assert all(row['status'] == 'pass' for row in facts['levels'])
+    assert facts['roof_status'] == 'fail'
+    zone = upper_zone(facts)
+    assert zone['abs_dz_m'] == pytest.approx(2, abs=1e-6)
+    assert zone['model_top_m'] == 30
+    assert zone['model_min_top_m'] == pytest.approx(28, abs=1e-6)
+
+
+@pytest.mark.parametrize('outside_top', [30, 34])
+def test_roof_rejects_extra_upper_geometry(outside_top):
+    from tools.qa.level_contour import measure
+
+    model = np.concatenate((ROOF_SOURCE, box(33, 33.05, 33, 33.05, 29, outside_top)))
+    facts = measure(ROOF_SOURCE, model, section_levels=[6, 20], roof_points=[(20, 20)])
+    assert all(row['status'] == 'pass' for row in facts['levels'])
+    assert upper_zone(facts)['status'] == 'pass'
+    assert facts['status'] == facts['roof_status'] == 'fail'
+    assert 'outside_top_plan' in facts['roof_envelope']['reasons']
+    assert ('above_source_top' in facts['roof_envelope']['reasons']) == (outside_top == 34)
+
+
+def test_roof_requires_coverage():
+    from tools.qa.level_contour import measure
+
+    # Only the roof and outer walls remain; a 1 m² gap has no lower face either.
+    cap = np.concatenate([box(x0, x1, y0, y1, 12, 30)[[1, 7]]
+                          for x0, x1, y0, y1 in [(10, 30, 10, 26), (10, 30, 27, 30),
+                                                  (10, 26, 26, 27), (27, 30, 26, 27)]])
+    model = np.concatenate((TOWER[list(range(2, 6)) + list(range(8, 12))], cap))
+    zone = upper_zone(measure(ROOF_SOURCE, model, section_levels=[20]))
+    assert zone['status'] == 'fail'
+    assert zone['missing_area_m2'] == pytest.approx(1)
+    assert zone['abs_dz_m'] is None
+
+
+def test_roof_sloped_extrema():
+    from tools.qa.level_contour import measure
+
+    cap = box(24, 29, 24, 29, 30, 31)
+    cap[:, :, 2] += np.where(cap[:, :, 2] == 31, (cap[:, :, 0] - 24) / 5, 0)
+    zone = upper_zone(measure(ROOF_SOURCE, np.concatenate((ROOF_SOURCE, cap))))
+    assert zone['abs_dz_m'] == pytest.approx(2)
+    assert zone['model_top_m'] == pytest.approx(32)
+
+
+def test_roof_clip_can_overlap_one_arm_and_touch_another():
+    from tools.qa.level_contour import measure
+
+    left = box(0, 2, 0, 6, 0, 8)
+    base = box(2, 4, 0, 2, 0, 8)
+    right = box(4, 6, 0, 6, 0, 8)
+    source = np.concatenate((left, base, right))
+    # Clipping this triangle against the U-shaped roof yields both a polygon
+    # at the left arm and an isolated line touching the uncovered right arm.
+    bridge = np.array([[(1, 3, 8), (4, 3, 8), (4, 5, 8)]])
+    result = measure(source, np.concatenate((left, base, bridge)), section_levels=[4])
+    assert result['roof_status'] == 'fail'
+    assert result['roof_zones'][0]['missing_area_m2'] == pytest.approx(12)
+
+
+def test_roof_strict_boundary_and_reset():
+    from tools.qa.level_contour import Limits, measure
+
+    # Rotate away from the world axes and permute/reverse the input faces.
+    transform = np.array([[0.8, -0.6, 0], [0.6, 0.8, 0], [0, 0, 1]])
+    source = ROOF_SOURCE @ transform
+    limits = Limits(max_roof_dz_m=0.25)
+    for x in (11, 16, 21, 26):
+        for y in (11, 16, 21, 26):
+            island = box(x, x + 0.15, y, y + 0.15, 30, 30.25) @ transform
+            model = np.concatenate((source, island))[::-1, ::-1]
+            facts = measure(source, model, limits=limits, section_levels=[6, 20])
+            assert upper_zone(facts)['status'] == 'fail'
+            assert upper_zone(facts)['abs_dz_m'] == pytest.approx(0.25)
+    assert measure(source, source, limits=limits)['status'] == 'pass'
+
+
+def test_roof_area_overlays_reject_collapsed_linework_as_coverage():
+    from tools.qa.level_contour import measure
+
+    # Union of these two snapped upper triangles produces mixed-dimensional
+    # output in GEOS. Their collapsed edges cannot enter later area overlays.
+    xy = np.array([[(3, 9), (6, 4), (10, 11)], [(11, 4), (6, 3), (3, 6)]]) / 10000
+    thin = np.concatenate((xy, np.array([[[7]] * 3, [[6]] * 3])), axis=2)
+    source = np.concatenate((box(2, 6, -2, 2, 0, 4), thin))
+    facts = measure(source, source, section_levels=[2])
+    assert facts['status'] == 'pass'
+    assert len(facts['roof_zones']) == 1
+    assert facts['roof_zones'][0]['source_top_m'] == 4
+
+
+@pytest.mark.parametrize('bad', [np.empty((0, 3, 3)), SOURCE[:, :2],
+                                 np.full_like(SOURCE, np.nan), np.full_like(SOURCE, np.inf)])
+def test_invalid_geometry(bad):
+    from tools.qa.level_contour import measure
+
+    with pytest.raises(ValueError):
+        measure(SOURCE, bad)
+
+
+def test_threshold_boundary():
+    from tools.qa.level_contour import Limits, measure
+
+    result = measure(SOURCE, SOURCE + [1, 0, 0], limits=Limits(min_iou=0, max_hausdorff_m=1))
+    assert result['status'] == 'fail'
+    assert all(row['status'] == 'fail' for row in result['levels'])
+
+
+def test_order_repeat_reset():
+    from tools.qa.level_contour import measure
+
+    ref = measure(SOURCE, SOURCE)
+    for seed in range(6):
+        permuted = SOURCE[np.random.default_rng(seed).permutation(len(SOURCE)), ::-1]
+        assert measure(SOURCE, LOW)['status'] == 'fail'
+        assert measure(permuted, SOURCE)['levels'] == ref['levels']
+        assert measure(SOURCE, permuted)['status'] == 'pass'
+
+
+def test_cli_no_clobber(tmp_path):
+    source, model = tmp_path / 'source.npy', tmp_path / 'model.npy'
+    np.save(source, SOURCE)
+    np.save(model, SOURCE)
+    before = source.read_bytes()
+    script = Path(__file__).resolve().parents[2] / 'tools/qa/level_contour.py'
+    alias = tmp_path / 'alias.npy'
+    alias.hardlink_to(source)
+    run = subprocess.run([sys.executable, str(script), str(source), str(model), '--out', str(alias)],
+                         capture_output=True, text=True, check=False)
+    assert run.returncode and 'exists' in run.stderr
+    assert source.read_bytes() == alias.read_bytes() == before
+
+
+def test_cli_typical_only_and_stale_plan(tmp_path):
+    source, model, plan, report = [tmp_path / n for n in ('s.npy', 'm.npy', 'plan.json', 'r.json')]
+    np.save(source, SOURCE)
+    np.save(model, LOW)
+    plan.write_text(json.dumps({'source_readback_sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
+                                'section_levels': [5], 'typical_scope': [0, 10]}), encoding='utf-8')
+    script = Path(__file__).resolve().parents[2] / 'tools/qa/level_contour.py'
+    command = [sys.executable, str(script), str(source), str(model), '--plan', str(plan), '--out', str(report)]
+    assert subprocess.run(command, capture_output=True, check=False).returncode == 0
+    facts = json.loads(report.read_text(encoding='utf-8'))
+    assert facts['scope'] == 'typical_only' and facts['roof_status'] == 'out_of_scope'
+    report.unlink()
+    np.save(source, SOURCE + [1, 0, 0])
+    result = subprocess.run(command, capture_output=True, text=True, check=False)
+    assert result.returncode == 2 and 'bind the source' in result.stderr and not report.exists()
+
+
+@pytest.mark.parametrize('points', [[(5, 5), (5, 5)], [(5, 5), (1,)],
+                                   [(5, 5), (float('nan'), 2)], [(5, 5), (2, float('inf'))]])
+def test_invalid_roof_plan(points):
+    from tools.qa.level_contour import measure
+
+    with pytest.raises(ValueError, match='roof probes'):
+        measure(SOURCE, SOURCE, roof_points=points)
+
+
+def test_cli_duplicate_inputs(tmp_path):
+    from tools.qa.level_contour import main
+
+    source, alias, report = [tmp_path / n for n in ('s.npy', 'alias.npy', 'r.json')]
+    np.save(source, SOURCE)
+    before = source.read_bytes()
+    alias.hardlink_to(source)
+    with pytest.raises(SystemExit) as exc:
+        main([str(source), str(alias), '--out', str(report)])
+    assert exc.value.code == 2 and not report.exists()
+    assert source.read_bytes() == alias.read_bytes() == before
+
+
+@pytest.mark.parametrize('race', ['changed_input', 'competing_writer'])
+def test_cli_rejects_publication_race(tmp_path, monkeypatch, race):
+    from tools.qa import level_contour
+
+    source, model, report = [tmp_path / n for n in ('s.npy', 'm.npy', 'r.json')]
+    np.save(source, SOURCE)
+    np.save(model, SOURCE)
+    before = source.read_bytes()
+    real_measure = level_contour.measure
+
+    def observed_measure(*args, **kwargs):
+        facts = real_measure(*args, **kwargs)
+        if race == 'changed_input':
+            np.save(model, LOW)
+        else:
+            report.hardlink_to(source)
+        return facts
+
+    monkeypatch.setattr(level_contour, 'measure', observed_measure)
+    with pytest.raises(SystemExit) as exc:
+        level_contour.main([str(source), str(model), '--out', str(report)])
+    assert exc.value.code == 2 and source.read_bytes() == before
+    if race == 'changed_input':
+        assert not report.exists()
+        np.testing.assert_array_equal(np.load(model), LOW)
+    else:
+        assert report.samefile(source) and report.read_bytes() == before

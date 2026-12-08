@@ -52,7 +52,7 @@ handoff, the help command identifies the build or evidence owner; it does not au
 | 8 | Flora selection and build | Check the catalogue per the [Flora sheet](../docs/domain/areas/flora.md); if no accepted bush matches, `uv run python tools/flora/build_flora_star.py --help` builds from approved maps. | [D099] [D102] [D406]: match species/colour and height/crown ±20%; NPM star with separate opacity, VPM shell by default with diffuse alpha. | Schedule match, dimensions, map approval and silhouette readback. |
 | 9 | Place on Ground | `uv run agr place --help` takes prepared paired NPM/VPM inputs. Single-profile placement uses `dt_ai.placement.engine` through the job adapter; Ground OBJ → placement inputs is not wired. | [D329] [D293] [D095] [D100] [D302]: same SPOZU points for both profiles, sink 10 cm; record Flora seed and off-Ground drops. | Instance IDs, positions and heights, profile parity, requested/placed/dropped counts and reasons. |
 | 10 | NPM atlas and budgets | For a pair, derive from placed VPM or prepare both profiles in parallel. Ground shares geometry and coordinates; the OKS derive alias does not convert Ground. `uv run agr npm-light --help` covers MAF only; `uv run python tools/qa/master_topology.py --help` measures the working master. | [D293] [D167] [D301] [D404]: profile atlases and measured budgets; lighten job copies only. ProOptimizer is **off by default**. Artem chooses the NPM budget split. | Surface parity, atlas/UDIM and opacity readback, component/profile triangle totals and budget options if needed. |
-| 11 | Export, readback and package | Assembled-site export is job/DCC work, not a generic command here. `uv run dt qa xview --help`; `uv run agr package-npm --help`; `uv run agr package-vpm --help`. See the [package sheet](../docs/domain/areas/package.md). | [D293] [D366] [D152]: triangulated delivery FBX, separate working FBX outside ZIP. | Versioned FBX and ZIP hashes; fresh exported-file topology, UV/maps, materials, names, units and transforms. |
+| 11 | Export, readback and package | Assembled-site export is job/DCC work, not a generic command here. `uv run dt qa xview --help`; `uv run agr package-npm --help`; `uv run agr package-vpm --help`. See the [package sheet](../docs/domain/areas/package.md) and [site NPM UV layout](#site-npm-uv-layout). | [D293] [D366] [D152]: triangulated delivery FBX, separate working FBX outside ZIP. | Versioned FBX and ZIP hashes; fresh exported-file topology, UV/maps, materials, names, units and transforms. |
 | 12 | Validate, review and checker | `uv run agr validate --help` (VPM `--ground-area-m2` from documented S_ter − S_pz); `uv run agr open-review --help` for an authorised copy; `uv run agr checker --help` for installed SINTEZ. | [D352] [D365] [D300]: preliminary SINTEZ → Artem's visual decision → final SINTEZ on the accepted export hashes. | Validator findings including V008 UDIM sequence, manual checks, visual verdict, raw final checker results/version and absolute hand-off path to Artem. |
 
 For site acceptance, accompany the Max 2026 QUAD review copy with a flat ID-colour copy [D420].
@@ -63,3 +63,18 @@ ID-colour and site assembly scripts. They are evidence, not commands on this tra
 Help success is not a site run. `passed=true` requires all mandatory machine and manual gates on the same inputs
 and exports. Keep technical QA, Artem's acceptance and publication separate; `review`, `not_run` and missing
 evidence are not passes.
+
+## Site NPM UV layout
+
+For [D473], pass the declared packing regions to `uv run agr package-npm FBX_DIR --site-layout-source REGIONS.json`.
+The source is `{"schema":1,"images":{"exact-embedded-image.png":{"size_px":512,"regions":{"finish-A":[4,4,124,124]}}}}`.
+Use top-left pixel coordinates `[left, top, right, bottom]` from the atlas builder, not regions inferred from the
+delivered UVs. List each embedded atlas map separately (including a separate Flora opacity map); do not list D450
+tiled maps. Unused atlas regions are allowed and reported. The package step writes `<Ground FBX>.uv-layout.json`
+beside the FBX, binding the bytes independently verified by the ZIP writer. The ZIP still contains only FBX files.
+Packaging without a layout source is not V006 approval.
+
+Run `uv run agr validate ZIP --profile npm --scene --site-layout FBX_DIR/GROUND.fbx.uv-layout.json`, in addition
+to the project's normal validation operands. Without `--site-layout` the validator looks next to the ZIP (or
+the FBX for a single-file validation). Missing, malformed or stale sidecars fail V006; an OKS `npm_atlas.json`
+does not substitute for the Ground sidecar. Existing reports are not updated by writing a new sidecar.

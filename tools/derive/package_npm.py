@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from adapters.max.agr_tools import package_core
 from adapters.max.agr_tools.export_meta import (address_meta_path, export_binding, export_records, load_meta,
                                                 split_by_profile, wrong_profile_problems)
+from twinqa.site_npm_uv import bind_layout, sidecar_name
 
 
 def main(argv=None):
@@ -27,6 +28,8 @@ def main(argv=None):
     ap.add_argument('package_dir')
     ap.add_argument('--meta', help='explicit export metadata (required when several exporter sidecars exist)')
     ap.add_argument('--allow-incomplete', action='store_true', help='diagnostic archive, exit 1 if composition incomplete')
+    ap.add_argument('--site-layout-source', type=Path, help='declared per-image site atlas regions (schema 1); '
+                    'publish <Ground FBX>.uv-layout.json beside the Ground FBX')
     a = ap.parse_args(argv)
     pkg = Path(a.package_dir).resolve(strict=True)
     meta_path = address_meta_path(pkg, a.meta)
@@ -54,13 +57,24 @@ def main(argv=None):
     # Diagnostic mode preserves its measured mismatches, but still binds the snapshot
     # actually checked above: a later change must not be published even diagnostically.
     expected = {r['name']: r['zip_sha256'] for r in binding['members'] if r['zip_sha256'] is not None}
-    result, size = package_core._write_zip(str(pkg), archive, str(target), expected_sha256=expected)
+    layout_receipt, layout_args = None, {}
+    if a.site_layout_source is not None:
+        ground = target.stem + '_Ground.fbx'
+        matched = [r for r in binding['members'] if r['name'] == ground and r['status'] == 'match']
+        if len(matched) != 1:
+            raise ValueError(f'{ground}: --site-layout-source requires a Ground FBX matching its export SHA-256')
+        layout = bind_layout(a.site_layout_source.read_bytes(), expected[ground])
+        layout_args['npm_layout'] = (ground, layout)
+        layout_receipt = {'fbx': ground, 'fbx_sha256': expected[ground], 'path': str(pkg / sidecar_name(ground))}
+    result, size = package_core._write_zip(str(pkg), archive, str(target), expected_sha256=expected, **layout_args)
     if result is None:
         raise ValueError(f'NPM archive exceeds {archive["limit"]} bytes')
     report = {'zip': str(target), 'zip_bytes': size, 'files': [r['name'] for r in archive['members']],
               'problems': problems, 'export_binding': binding, 'skipped': plan['skipped'], 'passed': False,
               'status': 'incomplete' if problems else 'packaged_not_validated'}
     report.update(package_core.delivery_receipt(target))
+    if layout_receipt is not None:
+        report['site_uv_layout'] = layout_receipt
     package_core.write_delivery_report(target, report)
     print(json.dumps(report, ensure_ascii=False))
     return 1 if problems else 0
