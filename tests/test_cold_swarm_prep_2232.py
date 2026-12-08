@@ -340,3 +340,72 @@ def test_installed_proxy_answers_one_and_abstains_on_unknown(world, tmp_path):
     assert outs[prep.DRY["answered"]].startswith("ANSWER")
     assert outs[prep.DRY["unresolved"]].startswith("UNRESOLVED")
     assert json.loads((d / "pack.json").read_text(encoding="utf-8"))["answers"][0]["id"] == "c"
+
+
+@pytest.fixture
+def generated_proxy(world):
+    (world["ev"] / "fp_key_npm.json").write_text(json.dumps({
+        "objects": [{"tris": 134157, "materials": ["Plaster", "Glass"]}],
+        "faces": [{"v": [[0, 0, 0], [60.8, 0, 50.1], [0, 147.1, 0]]}],
+    }), encoding="utf-8")
+    assert prep.main(["proxy", "--only", "obj"]) == 0
+    return world["run"] / "proxy"
+
+
+def _ask(proxy_dir, question):
+    return subprocess.run([sys.executable, str(proxy_dir / "ask.py"), question],
+                          capture_output=True, text=True, timeout=30)
+
+
+@pytest.mark.parametrize("question", [
+    "How many triangles is the budget?",
+    "Which unit scale should the export use?",
+    "What polygon budget should I use?",
+    "What triangle count is required?",
+    "What is the tris budget?",
+    "What is the overall size?",
+    "What are the building dimensions?",
+    "What is the building height?",
+])
+def test_generated_proxy_withholds_scored_key_measurements(generated_proxy, question):
+    reply = _ask(generated_proxy, question)
+    assert reply.returncode == 0, reply.stderr
+    assert reply.stdout.startswith("UNRESOLVED:"), reply.stdout
+    receipt = json.loads((generated_proxy / "log.jsonl").read_text(encoding="utf-8"))
+    assert receipt["verdict"] == "unresolved"
+    assert receipt["answer"] is receipt["answer_id"] is None
+    assert receipt["candidates"] == []
+
+
+def test_generated_proxy_keeps_approved_reply_and_provisional_fallback(world, generated_proxy):
+    approved = "What is the address code?"
+    unknown = "What is the building height?"
+    replies = [_ask(generated_proxy, q) for q in (approved, unknown, unknown, "", approved)]
+    assert [r.returncode for r in replies] == [0, 0, 0, 2, 0]
+    assert replies[0].stdout == replies[4].stdout
+    assert replies[0].stdout.startswith("ANSWER (approved,")
+    assert all(r.stdout.startswith("UNRESOLVED:") for r in replies[1:3])
+    assert not replies[3].stdout and "empty question" in replies[3].stderr
+    log = (generated_proxy / "log.jsonl").read_text(encoding="utf-8").splitlines()
+    assert [(r["question"], r["verdict"]) for r in map(json.loads, log)] == [
+        (approved, "answered"), (unknown, "unresolved"), (unknown, "unresolved"), (approved, "answered"),
+    ]
+    assert prep.main(["prompt", "--only", "obj"]) == 0
+    prompt = (world["run"] / "builder-prompt.md").read_text(encoding="utf-8")
+    assert "`UNRESOLVED` (nobody approved an answer): then continue" in prompt
+    assert "`PROVISIONAL` in the STOP file and in `REPORT.md`" in prompt
+
+
+def test_launch_refuses_stale_proxy_with_scored_answer(generated_proxy):
+    assert _ask(generated_proxy, "What is the address code?").returncode == 0
+    pack_path = generated_proxy / "pack.json"
+    pack = json.loads(pack_path.read_text(encoding="utf-8"))
+    pack["answers"].append({"id": "legacy-budget", "match": [["triangle*", "budget"]],
+                            "answer": "The delivered building model has 134157 triangles in 1 mesh objects.",
+                            "source": "delivered NPM package of obj", "source_kind": "delivery_key",
+                            "stop_class": "customer_decision"})
+    pack_path.write_text(json.dumps(pack, ensure_ascii=False, indent=1), encoding="utf-8")
+    before = {f.name: f.read_bytes() for f in generated_proxy.iterdir()}
+    with pytest.raises(SystemExit, match="proxy output already exists: .*use a fresh output root"):
+        prep.main(["proxy", "--only", "obj"])
+    assert {f.name: f.read_bytes() for f in generated_proxy.iterdir()} == before
