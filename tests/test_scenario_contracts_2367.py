@@ -57,6 +57,12 @@ def test_index_routes_every_stage():
         assert re.search(r"`uv run agr |Shared command unavailable: `agr ", stage)
 
 
+def test_index_distinguishes_source_inspection_from_parts_approval():
+    index = (ROOT / contracts.INDEX).read_text(encoding="utf-8")
+    assert re.search(r"Step 0[^\n]*Revit FBX[^\n]*before Gate 1[^\n]*/scene-prepare/CONTEXT\.md", index)
+    assert re.search(r"Gate 1[^\n]*PartsList[^\n]*after the accepted split[^\n]*/inspect/CONTEXT\.md", index)
+
+
 @pytest.mark.parametrize("mutation", ["edit", "missing", "orphan", "source-change", "repeat"])
 def test_drift(repo, mutation):
     root, source, data = repo
