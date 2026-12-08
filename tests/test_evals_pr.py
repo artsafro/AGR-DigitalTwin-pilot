@@ -86,8 +86,8 @@ def test_a_placeholder_field_fails_and_a_missing_body_is_not_measured(tmp_path):
 
 
 def test_numeric_literals_on_the_recorded_pull_requests():
-    bad = pr_numeric_literals({"pr": [NUM / "agr-pr76.view.json"], "diff": [NUM / "agr-pr76.diff"]})
-    good = pr_numeric_literals({"pr": [NUM / "pilot-pr30.view.json"], "diff": [NUM / "pilot-pr30.diff"]})
+    bad = pr_numeric_literals({"pr": [TRACE / "agr-pr76.view.json"], "diff": [NUM / "agr-pr76.diff"]})
+    good = pr_numeric_literals({"pr": [TRACE / "pilot-pr30.view.json"], "diff": [NUM / "pilot-pr30.diff"]})
     assert bad["passed"] is False and bad["measured"] > 0
     assert any(item["file"] == "src/twinqa/geometry/checks.py" and item["literal"] == "0.5"
                and "STRAY_EMBED_MAX_M" in item["text"] for item in bad["details"])
@@ -263,8 +263,8 @@ def test_numeric_literals_full_docstring_context_remains_measured(tmp_path, cite
 
 def test_review_rounds_on_the_recorded_pull_requests():
     synthetic = pr_review_rounds({"pr": [ROUNDS / "four-rounds.synthetic.view.json"]})
-    pilot = pr_review_rounds({"pr": [ROUNDS / "pilot-pr30.view.json"]})
-    agr = pr_review_rounds({"pr": [ROUNDS / "agr-pr76.view.json"]})
+    pilot = pr_review_rounds({"pr": [TRACE / "pilot-pr30.view.json"]})
+    agr = pr_review_rounds({"pr": [TRACE / "agr-pr76.view.json"]})
     assert (synthetic["measured"], synthetic["passed"]) == (4, False)
     assert CEILING == 3 and {item["round"] for item in synthetic["details"]} == {1, 2, 3, 4}
     assert all(item["round"] != 9 for item in synthetic["details"])
@@ -362,20 +362,21 @@ def test_shared_reference_missing_does_not_fall_back_to_main(tmp_path):
     path = "owner/fixtures/pr.view.json"
     shared_rule_task(evals, {"root": "evals", "path": path})
     view_file(tmp_path / "main" / path, trace_body())
-    for i, payload in enumerate((None, "{}", json.dumps({"body": trace_body()}))):
+    for i, payload in enumerate((None, "{}")):
         if payload is not None:
             write(evals / path, payload)
         result, report = fresh_references(tmp_path, evals, "--task", "probe", name=f"run-{i}")
         row, = report["checks"]
-        if i < 2:
-            assert (result.returncode, row["passed"]) == (2, None)
-            if i == 0:
-                assert "no evidence:" in row["error"]
-            else:
-                assert row["evidence"] == [str(evals / path)]
+        assert (result.returncode, row["passed"]) == (2, None)
+        if i == 0:
+            assert "no evidence:" in row["error"]
         else:
-            assert (result.returncode, row["passed"]) == (0, True)
             assert row["evidence"] == [str(evals / path)]
+    view_file(evals / path, trace_body())
+    result, report = fresh_references(tmp_path, evals, "--task", "probe", name="run-2")
+    row, = report["checks"]
+    assert (result.returncode, row["passed"]) == (0, True)
+    assert row["evidence"] == [str(evals / path)]
     # Reusing a run folder must not overwrite the prior successful receipt.
     result, repeated = fresh_references(tmp_path, evals, "--task", "probe", name="run-2")
     assert result.returncode == 2 and repeated == report
