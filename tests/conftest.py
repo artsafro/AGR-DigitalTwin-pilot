@@ -70,8 +70,9 @@ def _writer_evidence(sandbox, root):
     image = gate / "first-fragment.png"
     Image.new("RGB", (1, 1)).save(image)
     (sandbox / "schemas").mkdir()
-    schema = "schemas/Gate1Confirmation.schema.json"
-    (sandbox / schema).write_bytes((root / schema).read_bytes())
+    for name in ("Gate1Confirmation", "PartsList"):
+        schema = f"schemas/{name}.schema.json"
+        (sandbox / schema).write_bytes((root / schema).read_bytes())
     parts_sha, sheet_sha = (hashlib.sha256(p).hexdigest() for p in (parts, image.read_bytes()))
     ref = "https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2276#issuecomment-100"
     record = dict(schema="agr-gate1-confirmation/1", parts_list_sha256=parts_sha, sheet_sha256=sheet_sha,

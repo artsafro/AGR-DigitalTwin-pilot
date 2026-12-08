@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import re
 import sys
@@ -30,7 +31,7 @@ OKS_CELLS = frozenset({"oks-npm", "oks-vpm"})
 UNCOVERED_CELLS = frozenset({"oks-npm-lite", "ground-npm", "ground-vpm", "maf", "flora", "ucx"})
 REPLAY_IDS = {
     "trainer": frozenset({"kpp1-v004", "g22-k2-stage1", "63a-stage1", "kpp1-ucx-v004", "moskovsky-ground-v002"}),
-    "research": frozenset({"b01-fixture"}),
+    "research": frozenset({"b01-fixture", "body-methods"}),
 }
 
 
@@ -51,8 +52,16 @@ def _nonfinite(value):
     raise ValueError(f"non-finite JSON number {value}")
 
 
+def _finite_float(value):
+    number = float(value)
+    if not math.isfinite(number):
+        _nonfinite(value)
+    return number
+
+
 def _json(data):
-    return json.loads(data.decode("utf-8"), object_pairs_hook=_unique, parse_constant=_nonfinite)
+    return json.loads(data.decode("utf-8"), object_pairs_hook=_unique, parse_constant=_nonfinite,
+                      parse_float=_finite_float)
 
 
 def _snapshot(job: Path, relative: str):
@@ -116,10 +125,18 @@ def _validate_record(record: dict) -> None:
         raise ValueError("нет часового пояса подтверждения")
 
 
+def _parts_model(data: bytes) -> PartsList:
+    raw = _json(data)
+    schema = _json((ROOT / "schemas/PartsList.schema.json").read_bytes())
+    if not Draft202012Validator(schema, format_checker=FormatChecker()).is_valid(raw):
+        raise ValueError("перечень партов не соответствует схеме PartsList")
+    return PartsList.model_validate(raw)  # cross-field semantics, not raw schema validation
+
+
 def _check_project(job: Path, record: dict, snapshots: tuple) -> str:
     _validate_record(record)
     parts, _, request = snapshots
-    if PartsList.model_validate(_json(parts[1])).synthetic:
+    if _parts_model(parts[1]).synthetic:
         raise ValueError("синтетический перечень не может подтвердить производственный job")
     if (record["stage"] != "gate1" or record["decision"] != "accept" or record["status"] != "project"
             or record["who"] != "artsafro" or record["parts_list_sha256"] != hashlib.sha256(parts[1]).hexdigest()):
@@ -287,7 +304,7 @@ def reserve_body_preview(job_id: str | None, plan: str | Path, output: str | Pat
         if tuple(Path(p).absolute() for p in (plan, output)) != expected:
             raise ValueError("доступен только фиксированный каталог первого фрагмента")
         job = expected[0].parents[1]
-        model = PartsList.model_validate(_json(_snapshot(job, "parts.json")[1]))
+        model = _parts_model(_snapshot(job, "parts.json")[1])
         if model.synthetic:
             raise ValueError("нет перечня партов этого job")
         _snapshot(job, "gate1/preview-plan.json")

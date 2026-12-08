@@ -42,6 +42,19 @@ def require(condition, message):
 
 
 def max_stage(job):
+    if job['action'] == 'build':
+        from dt_ai.parts.gate1_host import require_host_write
+
+        stage = Path(job['stage'])
+        targets = []
+        for row in job['species']:
+            name = row['objects']['NPM']
+            require(isinstance(name, str) and name and not any(c in name for c in '/\\:'),
+                    'invalid library object file name')
+            targets.append(stage / 'fbx' / (name + '_light.fbx'))
+        require_host_write(job['copy'], outputs=(job['result'], stage / 'flora-npm-light-v001.max', *targets))
+    else:
+        require(job['action'] == 'extract', 'unknown Max Flora light action')
     from pymxs import runtime as rt
     def xyz(p):
         return [float(p.x),float(p.y),float(p.z)]
@@ -86,7 +99,7 @@ def max_stage(job):
             clone.name = row['objects']['NPM']+'_light'; clone.pos = rt.point3(0,0,0)
             require(int(rt.getNumFaces(clone)) == len(keep), 'subset triangle mismatch')
             rt.select(clone)
-            path = str(Path(job['stage'])/'fbx'/(str(clone.name)+'.fbx')).replace('\\','/')
+            path = str(Path(job['stage'])/'fbx'/(row['objects']['NPM']+'_light.fbx')).replace('\\','/')
             require(rt.exportFile(path,rt.Name('noPrompt'),selectedOnly=True,using=rt.FBXEXP), 'FBX export failed')
             ids = sorted({int(rt.getFaceMatID(clone,i)) for i in range(1,int(rt.getNumFaces(clone))+1)})
             require(ids == [mid], 'Max face material IDs changed')
@@ -128,6 +141,7 @@ def execute(work, sources):
     from dt_ai.core.blender_runner import blender_command   # the one Blender command line (#1378, #1530)
     from PIL import Image
     from dt_ai.materials.flora_light import POINTS, METHOD, guard_output, select_faces, measure, validate_records, validate_binding
+    from dt_ai.parts.gate1 import require_bound_write
     cat = load(ROOT/'library/flora/catalogue.json')
     rows = [s for s in cat['species'] if s['material_id'] in POINTS]
     protected = [SOURCE, *map(Path,sources)]
@@ -138,6 +152,7 @@ def execute(work, sources):
     if not work.is_relative_to(ROOT/'tmp'):
         raise ValueError('work must be private staging under this worktree/tmp')
     guard_output(work,protected)
+    require_bound_write(*protected, outputs=(work, OUTPUT))
     work.mkdir(parents=True,exist_ok=False)
     stage = work/'stage'
     if stage.exists():
@@ -192,6 +207,7 @@ def execute(work, sources):
          'placement_basis':'#347 fallback: #296 placement report not merged', 'selection_resolution':512,'verification_resolution':1024,
          'source_sha256':sha(copy),'max_build':load(work/'build.json')})
     guard_output(OUTPUT,protected)
+    require_bound_write(*protected, outputs=(OUTPUT,))
     # mkdir is exclusive. Copy no final files until every variant and input hash passes.
     OUTPUT.mkdir(parents=True,exist_ok=False)
     shutil.copytree(stage,OUTPUT,dirs_exist_ok=True)

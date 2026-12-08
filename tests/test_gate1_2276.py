@@ -70,6 +70,104 @@ def test_max_batch_export_does_not_load_scene_without_confirmation(tmp_path, mon
     assert not calls and not out.exists()
 
 
+@pytest.mark.parametrize("writer", ["flora-light", "body-cleanup", "body-blender"])
+def test_native_writer_admission_missing_granted_and_revoked(tmp_path, monkeypatch,
+                                                             admitted_writer_inprocess_dcc, writer):
+    import runpy
+    from types import SimpleNamespace
+
+    from dt_ai.parts.gate1 import Gate1Refused
+    from tools.flora.build_flora_npm_light import max_stage
+
+    class HostReached(BaseException):
+        pass
+
+    class Host:
+        def __getattr__(self, name):
+            raise HostReached
+
+    monkeypatch.setitem(sys.modules, "pymxs", SimpleNamespace(runtime=Host()))
+    monkeypatch.setitem(sys.modules, "bpy", SimpleNamespace(ops=Host(), app=SimpleNamespace(version_string="fake")))
+    monkeypatch.setitem(sys.modules, "bmesh", ModuleType("bmesh"))
+    monkeypatch.setitem(sys.modules, "mathutils", SimpleNamespace(Vector=object()))
+    monkeypatch.setitem(sys.modules, "mathutils.geometry", SimpleNamespace(tessellate_polygon=object()))
+    source = tmp_path / "source.json"
+    source.write_bytes(b'{"vertices":[],"faces":[]}')
+    result = tmp_path / "report.json"
+
+    def native():
+        if writer == "flora-light":
+            max_stage(dict(action="build", copy=str(source), stage=str(tmp_path / "stage"),
+                           species=[{"objects": {"NPM": "Species"}}], result=str(result)))
+        elif writer == "body-cleanup":
+            runpy.run_path(str(ROOT / "tools/methods/body/max_cleanup_pymxs.py"), init_globals={
+                "CONFIG": dict(src=str(source), out=str(tmp_path / "out.fbx"), report=str(result))})
+        else:
+            script = ROOT / "tools/methods/body/body_blender.py"
+            monkeypatch.setattr(sys, "argv", [str(script), "--", "export-mesh", str(source),
+                                              str(tmp_path / "out.fbx"), "Example_Main"])
+            runpy.run_path(str(script), run_name="__main__")
+
+    job = os.environ["AGR_JOB"]
+    with monkeypatch.context() as patch:
+        patch.delenv("AGR_JOB")
+        with pytest.raises((Gate1Refused, SystemExit), match="Gate 1"):
+            native()
+    assert set(tmp_path.iterdir()) == {source}
+    with pytest.raises(HostReached):
+        native()
+    parts = admitted_writer_inprocess_dcc / "jobs" / job / "parts.json"
+    parts.write_bytes(parts.read_bytes() + b"\n")
+    with pytest.raises((Gate1Refused, SystemExit), match="Gate 1"):
+        native()
+    assert set(tmp_path.iterdir()) == {source}
+
+
+@pytest.mark.parametrize("writer", ["flora-library", "flora-rebind", "body-benchmark"])
+def test_additional_native_writer_routes_refuse_before_staging(tmp_path, monkeypatch, writer):
+    import runpy
+    from types import SimpleNamespace
+
+    from dt_ai.parts.gate1 import Gate1Refused
+
+    class Host:
+        def __getattr__(self, key):
+            pytest.fail(f"reached Max runtime: {key}")
+
+    monkeypatch.setitem(sys.modules, "pymxs", SimpleNamespace(runtime=Host()))
+    monkeypatch.delenv("AGR_JOB", raising=False)
+    source = tmp_path / "source.max"
+    source.write_bytes(b"synthetic source")
+    target = tmp_path / "out"
+    report = tmp_path / "report.json"
+    if writer == "flora-library":
+        from tools.flora.build_flora_library_max import assemble
+
+        def run():
+            assemble(dict(catalogue=str(source), audit=str(source), scenes={}, copy_sha256={},
+                          out_dir=str(target), report=str(report)))
+    elif writer == "flora-rebind":
+        from tools.flora.rebind_flora_library_maps import run_in_max
+
+        request = tmp_path / "request.json"
+        request.write_text(json.dumps(dict(output=str(target), report=str(report),
+                                           protected=[str(source)], bindings=[])), encoding="utf-8")
+
+        def run():
+            run_in_max(str(request))
+    else:
+        launch = runpy.run_path(str(ROOT / "tools/methods/body/run_benchmarks.py"))["_max"]
+        monkeypatch.setattr(subprocess, "run", lambda *a, **kw: pytest.fail("launched DCC"))
+
+        def run():
+            launch(source, target, report)
+
+    before = {p: p.read_bytes() for p in tmp_path.iterdir()}
+    with pytest.raises((Gate1Refused, SystemExit), match="Gate 1"):
+        run()
+    assert {p: p.read_bytes() for p in tmp_path.iterdir()} == before
+
+
 def test_package_cli_unbound(tmp_path):
     output = tmp_path / "out.zip"
     result = subprocess.run([sys.executable, "-X", "utf8", "-m", "dt_ai.cli.agr", "package", "triangulate",
@@ -82,7 +180,7 @@ def test_package_cli_unbound(tmp_path):
 
 @pytest.mark.parametrize("route", ["volume", "placement", "ucx-resolve", "ucx-passage", "npm-prepare", "ground-bind",
                                   "body-shell", "exterior", "course-grid", "maf-site", "maf-bench", "profile-export",
-                                  "forma-maf", "split-candidate"])
+                                  "forma-maf", "split-candidate", "kpp1-vpm", "kpp1-npm", "tec26-vpm"])
 def test_native_stage_routes_refuse_before_open_or_staging(tmp_path, monkeypatch, route, capfd):
     import runpy
 
@@ -126,6 +224,9 @@ def test_native_stage_routes_refuse_before_open_or_staging(tmp_path, monkeypatch
         "profile-export": ("tools/export_profile_snapshot.py", [plan]),
         "forma-maf": ("tools/blender/forma_maf_native.py", [source, plan, out, out.with_suffix('.json'), out.with_suffix('.npz')]),
         "split-candidate": ("tools/blender/split_welded_parts_candidate.py", [source, out, "35"]),
+        "kpp1-vpm": ("jobs/KPP1/scripts/export_vpm.py", [source, out]),
+        "kpp1-npm": ("jobs/KPP1/scripts/export_npm.py", [source, tmp_path / "atlas", out]),
+        "tec26-vpm": ("jobs/TEC26-OKS/scripts/export_vpm.py", [source, out]),
     }
     script, args = scripts[route]
     monkeypatch.setattr(sys, "argv", [script, "--", *map(str, args)])
@@ -348,7 +449,7 @@ def test_output_cannot_clobber_evidence_through_hardlink(tmp_path, gate_job):
 
 @pytest.mark.parametrize("kind,slug,permitted", [
     ("trainer", "kpp1-v004", True), ("trainer", "63b-stage1", False),
-    ("research", "b01-fixture", True), ("research", "any-job", False),
+    ("research", "b01-fixture", True), ("research", "body-methods", True), ("research", "any-job", False),
 ])
 def test_only_listed_isolated_replays_can_write(tmp_path, monkeypatch, capsys, kind, slug, permitted):
     from dt_ai.parts import gate1
@@ -378,6 +479,55 @@ def test_only_listed_isolated_replays_can_write(tmp_path, monkeypatch, capsys, k
     (root / ".git/config").write_text('[remote "origin"]\n url = not-isolated\n', encoding="utf-8")
     with pytest.raises(gate1.Gate1Refused, match="Gate 1"):
         gate1.require_write(job_id, outputs=(out,))
+
+
+@pytest.mark.parametrize("revoke_on_launch", [False, True])
+def test_body_methods_research_launcher_checks_native_script_again(tmp_path, monkeypatch, capsys, revoke_on_launch):
+    import runpy
+    from types import SimpleNamespace
+
+    from dt_ai.parts import gate1, gate1_host
+
+    root = tmp_path / "wt"
+    (root / ".git").mkdir(parents=True)
+    (root / ".git/config").write_text("[core]\n bare = false\n", encoding="utf-8")
+    job = root / "jobs/research-body-methods/gate1"
+    job.mkdir(parents=True)
+    receipt = job / "not-applicable.json"
+    receipt.write_text('{"schema":"agr-gate1-not-applicable/1","kind":"research","id":"body-methods"}',
+                       encoding="utf-8")
+    source = tmp_path / "inputs/copy.fbx"
+    source.parent.mkdir()
+    source.write_bytes(b"synthetic copy")
+    target = tmp_path / "built/body.fbx"
+    target.parent.mkdir()
+    report = target.with_suffix(".json")
+    monkeypatch.setattr(gate1, "ROOT", root)
+    monkeypatch.setenv("AGR_JOB", "research-body-methods")
+    monkeypatch.setattr(gate1_host, "require_host_write", gate1.require_bound_write)
+    launch = runpy.run_path(str(ROOT / "tools/methods/body/run_benchmarks.py"))["_max"]
+
+    class HostReached(BaseException):
+        pass
+
+    class Host:
+        def __getattr__(self, name):
+            raise HostReached
+
+    monkeypatch.setitem(sys.modules, "pymxs", SimpleNamespace(runtime=Host()))
+
+    def run_generated(command, *, env, **kwargs):
+        assert env["AGR_JOB"] == "research-body-methods"
+        if revoke_on_launch:
+            receipt.unlink()
+        runpy.run_path(command[command.index("--file") + 1])
+
+    monkeypatch.setattr(subprocess, "run", run_generated)
+    expected = gate1.Gate1Refused if revoke_on_launch else HostReached
+    with pytest.raises(expected):
+        launch(source, target, report)
+    assert capsys.readouterr().err.count("not_applicable: research") == (1 if revoke_on_launch else 2)
+    assert not target.exists() and not report.exists() and source.read_bytes() == b"synthetic copy"
 
 
 def test_real_stage_sheet_and_proposal_round_trip(tmp_path, monkeypatch):
@@ -421,7 +571,9 @@ def test_real_stage_sheet_and_proposal_round_trip(tmp_path, monkeypatch):
     assert not gate1.gate1_confirmed(tmp_path)
     ref = "https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2276#issuecomment-100"
     (sandbox / "schemas").mkdir()
-    shutil.copyfile(ROOT / "schemas/Gate1Confirmation.schema.json", sandbox / "schemas/Gate1Confirmation.schema.json")
+    for name in ("Gate1Confirmation", "PartsList"):
+        schema = f"schemas/{name}.schema.json"
+        shutil.copyfile(ROOT / schema, sandbox / schema)
     monkeypatch.setattr(gate1, "ROOT", sandbox)
     monkeypatch.delenv("HERMES_KANBAN_TASK", raising=False)
     monkeypatch.delenv("HERMES_PROFILE", raising=False)
@@ -537,8 +689,9 @@ def gate_job(tmp_path, monkeypatch):
     request = job / "gate1/request.json"
     request.write_text('{"scenario":"oks-vpm","stage":"body","goal":"model"}', encoding="utf-8")
     (tmp_path / "schemas").mkdir()
-    schema = "schemas/Gate1Confirmation.schema.json"
-    (tmp_path / schema).write_bytes((gate1.ROOT / schema).read_bytes())
+    for name in ("Gate1Confirmation", "PartsList"):
+        schema = f"schemas/{name}.schema.json"
+        (tmp_path / schema).write_bytes((gate1.ROOT / schema).read_bytes())
     digest = hashlib.sha256(parts.read_bytes()).hexdigest()
     request_digest = hashlib.sha256(request.read_bytes()).hexdigest()
     ref = "https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2276#issuecomment-100"
@@ -562,6 +715,66 @@ def gate_job(tmp_path, monkeypatch):
     monkeypatch.setattr(gate1, "ROOT", tmp_path)
     monkeypatch.setenv("AGR_JOB", job.name)
     return gate1, job, parts, record_path, record
+
+
+@pytest.mark.parametrize("case", ["string-bool", "string-number", "missing-synthetic", "missing-triangles",
+                                 "non-finite", "numeric-overflow", "extra-field", "empty"])
+def test_raw_parts_schema_cannot_authorize_writer_preview_or_promotion(gate_job, monkeypatch, case):
+    from PIL import Image
+
+    gate1, job, parts, approval, record = gate_job
+    plan, preview = gate1.body_preview_paths(job.name)
+    plan.write_text("{}", encoding="utf-8")
+    (job / "gate1/request.json").write_text('{"scenario":"ground-vpm","stage":"body","goal":"model"}',
+                                          encoding="utf-8")
+    fragment = job / "gate1/first-fragment.png"
+    Image.new("RGB", (1, 1)).save(fragment)
+    record["sheet_sha256"] = hashlib.sha256(fragment.read_bytes()).hexdigest()
+    valid = parts.read_bytes()
+    approval.write_text(json.dumps(record), encoding="utf-8")
+    assert gate1.gate1_confirmed(job)
+    raw = json.loads(valid)
+    budget = raw["triangle_budget"]
+    key = next(iter(budget))
+    if case == "string-bool":
+        raw["synthetic"] = "false"
+    elif case == "string-number":
+        budget[key] = str(budget[key])
+    elif case == "missing-synthetic":
+        del raw["synthetic"]
+    elif case == "missing-triangles":
+        del budget[key]
+    elif case == "extra-field":
+        raw["unexpected"] = True
+    elif case == "empty":
+        raw.clear()
+    elif case == "non-finite":
+        budget[key] = float("nan")
+    elif case == "numeric-overflow":
+        budget[key] = "overflow-marker"
+    invalid = json.dumps(raw).replace('"overflow-marker"', '1e400').encode("utf-8")
+    parts.write_bytes(invalid)
+    assert not gate1.gate1_confirmed(job)  # original approval is stale
+    regenerated = dict(record, parts_list_sha256=hashlib.sha256(invalid).hexdigest())
+    approval.write_text(json.dumps(regenerated), encoding="utf-8")
+    assert not gate1.gate1_confirmed(job)  # even with the exact malformed bytes approved
+    with pytest.raises(gate1.Gate1Refused, match=STOP):
+        gate1.require_write(job.name, outputs=(job / "delivery.fbx",))
+    with pytest.raises(gate1.Gate1Refused, match=STOP):
+        gate1.reserve_body_preview(job.name, plan, preview)
+    assert not preview.exists() and not (job / "delivery.fbx").exists()
+    local = json.dumps(dict(regenerated, status="local", project_ref=None)).encode("utf-8")
+    approval.write_bytes(local)
+    monkeypatch.delenv("HERMES_KANBAN_TASK", raising=False)
+    monkeypatch.delenv("HERMES_PROFILE", raising=False)
+    monkeypatch.setenv("AGR_GATE1_WRITER", "human-client")
+    with pytest.raises(gate1.Gate1Refused, match=STOP):
+        gate1.promote_confirmation(job.name, record["project_ref"])
+    assert approval.read_bytes() == local and parts.read_bytes() == invalid
+    parts.write_bytes(valid)
+    approval.write_text(json.dumps(dict(record, status="local", project_ref=None)), encoding="utf-8")
+    gate1.promote_confirmation(job.name, record["project_ref"])
+    assert gate1.gate1_confirmed(job)
 
 
 @pytest.mark.parametrize("scenario", ["ground-npm", "ground-vpm", "ucx", "maf", "flora", "unknown"])

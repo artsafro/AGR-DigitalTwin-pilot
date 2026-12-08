@@ -388,6 +388,7 @@ def test_guard_cli_refuses_output_output_alias_and_hard_linked_target(tmp_path):
 
 def _exec_max(cfg):
     """Run max_cleanup_pymxs.py with a stub pymxs that fails on first use: the guard must stop before it."""
+    import runpy
     import types
 
     class Boom:
@@ -398,8 +399,7 @@ def _exec_max(cfg):
     mod.runtime = Boom()
     sys.modules["pymxs"] = mod
     try:
-        code = (TOOLS / "body" / "max_cleanup_pymxs.py").read_text(encoding="utf-8")
-        exec(compile(code, "max_cleanup_pymxs.py", "exec"), {"CONFIG": cfg, "__name__": "__max__"})
+        runpy.run_path(str(TOOLS / "body" / "max_cleanup_pymxs.py"), init_globals={"CONFIG": cfg})
     finally:
         del sys.modules["pymxs"]
 
@@ -415,7 +415,7 @@ def test_max_cleanup_refuses_aliases_before_touching_max(tmp_path, pair):
     assert src.read_bytes() == b"fbx" and not (tmp_path / "o.fbx.variant.json").exists()
 
 
-def test_max_cleanup_distinct_paths_pass_the_guard_and_reach_max(tmp_path):
+def test_max_cleanup_distinct_paths_pass_the_guard_and_reach_max(tmp_path, admitted_writer_inprocess_dcc):
     src = tmp_path / "copy.fbx"
     src.write_bytes(b"fbx")
     cfg = {"src": str(src), "out": str(tmp_path / "o.fbx"), "report": str(tmp_path / "o.fbx.variant.json")}
