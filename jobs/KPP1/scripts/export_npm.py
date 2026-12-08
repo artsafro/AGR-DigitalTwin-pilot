@@ -36,7 +36,6 @@ require_host_write(*export_inputs, outputs=export_outputs)
 atlas = json.load(open(os.path.join(atlas_dir, "npm_atlas.json"), encoding="utf-8"))
 texture_spec = json.load(open(os.path.join(HERE, "vpm_textures.json"), encoding="utf-8"))
 by_udim = validate_atlas(atlas, texture_spec)
-os.makedirs(out, exist_ok=True)
 bpy.ops.wm.open_mainfile(filepath=master)
 sc = bpy.context.scene
 
@@ -51,6 +50,7 @@ main = next(o for o in sc.objects if o.name.endswith("_Main"))
 glass = next(o for o in sc.objects if o.name.endswith("_MainGlass"))
 A = main.name[3:-5]
 require_host_write(*export_inputs, outputs=(*export_outputs, Path(out) / f"{prefix}_{A}_01.fbx"))
+os.makedirs(out, exist_ok=True)
 names = main["finish_names"].split(",")
 alpha_ids = {i for i, n in enumerate(names) if "Alpha" in n}
 

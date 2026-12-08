@@ -43,7 +43,6 @@ require_host_write(master, outputs=export_outputs)
 from adapters.max.agr_tools import build_manifest as _bm  # noqa: E402  stdlib owner
 MASTER_SHA = _bm.sha256_file(master)
 STORE = _bm.derivation_store(pkg)
-os.makedirs(pkg, exist_ok=True)
 bpy.ops.wm.open_mainfile(filepath=master)
 sc = bpy.context.scene
 
@@ -62,6 +61,7 @@ ucx = sorted((o for o in sc.objects if o.name.startswith("UCX_")), key=lambda o:
 address = main.name[3:-5]
 require_host_write(master, outputs=(*export_outputs, Path(pkg) / f"SM_{address}.fbx",
                                     parent / "derivation" / f"SM_{address}.fbx.derivation.json"))
+os.makedirs(pkg, exist_ok=True)
 deliver = [main, glass] + ucx
 
 pts = [o.matrix_world @ v.co for o in (main, glass) for v in o.data.vertices]

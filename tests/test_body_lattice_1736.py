@@ -367,6 +367,8 @@ def native_gate_checkout(tmp_path):
         shutil.copytree(ROOT / d, checkout / d, ignore=shutil.ignore_patterns("__pycache__"))
     for name in ("pyproject.toml", "uv.lock"):
         shutil.copyfile(ROOT / name, checkout / name)
+    (checkout / "schemas").mkdir()
+    shutil.copyfile(ROOT / "schemas/PartsList.schema.json", checkout / "schemas/PartsList.schema.json")
     for name in ("inputs", "built"):
         (tmp_path / name).mkdir()
     return checkout, {**os.environ, "PYTHONPATH": str(checkout / "src"),

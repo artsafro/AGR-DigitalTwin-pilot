@@ -243,6 +243,23 @@ def test_output_folder_overlap_rejected(sc, tmp_path):
     sc.check_output(tmp_path / "showcase" / "v001", [fbx])
 
 
+def test_showcase_keeps_plan_only_available_but_gates_scene_write(sc, tmp_path, monkeypatch, capsys):
+    source = tmp_path / "inputs" / "a.fbx"
+    source.parent.mkdir()
+    source.write_bytes(b"synthetic FBX")
+    config = source.parent / "config.json"
+    config.write_text("{}", encoding="utf-8")
+    target = tmp_path / "out"
+    monkeypatch.delenv("AGR_JOB", raising=False)
+    monkeypatch.setattr(sc, "plan", lambda *args: {"slots": [{p: {"fbx": str(source)} for p in ("npm", "vpm")}]})
+    monkeypatch.setattr(sc, "_run_job", lambda *args: pytest.fail("Max invoked"))
+    args = ["--set", str(config), "--config", str(config), "--out", str(target)]
+    assert sc.main([*args, "--plan-only"]) == 0
+    assert sc.main(args) != 0
+    assert "Gate 1 не подтверждён" in capsys.readouterr().err
+    assert not target.exists() and source.read_bytes() == b"synthetic FBX"
+
+
 def test_cli_fresh_process_refuses_existing_or_input_folder(tmp_path):
     script = ROOT / "tools" / "review" / "maf_showcase.py"
     existing = tmp_path / "exists"

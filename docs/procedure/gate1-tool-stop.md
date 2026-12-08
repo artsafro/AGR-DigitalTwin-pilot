@@ -1,6 +1,6 @@
 # Gate 1 tool admission (#2276)
 
-See [D475](../decisions.md). This is admission at AGR writer entry points, not OS isolation, authentication or delivery certification. Do not deploy the partial integration until the dependencies and writer coverage below are resolved.
+See [D475](../decisions.md). This is admission at AGR writer entry points, not OS isolation, authentication or delivery certification. Use the supported workflows in the route maps; archived individual job/experiment scripts outside those workflows are evidence, not authorized substitutes for the guarded writers.
 
 ## Job and evidence
 
@@ -44,3 +44,5 @@ The #2284 stage-sheet writer is on the shared base. The integration test runs it
 The native boundary also covers the site and parametric bench MAF exporters, the profile snapshot's `export` mode, the Forma MAF writer, and the welded-parts candidate FBX. The profile snapshot's `inspect` mode and the exterior surface `--check` do not save scenes and remain available.
 
 Flora light build checks admission before staging and again before publication; the Max `build` action also checks its actual MAX, FBX and report destinations before scene access. Its separate `extract` action and Blender readback report observations, not a saved scene. Flora library assembly and map rebinding check admission before their first edit. Body methods check admission before creating build directories, staging the Max cleanup job or entering either native writer; `--measure-only` leaves the mesh unchanged and can still remeasure existing artifacts.
+
+The direct KPP1 NPM and VPM and TEC26 VPM exporters guard their scene copy, delivery and derived-output paths; invoking them directly does not skip `AGR_JOB`. The reusable roof and window library native writers, MAF colour apply and MAF showcase writer also check the job; the showcase `--plan-only` remains available without a grant.
