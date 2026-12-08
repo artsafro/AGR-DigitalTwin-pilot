@@ -16,6 +16,8 @@ _SHOW = re.compile(r'^\s*(?:[-*>#]+\s*)*(?:review (?:copy|scene|build)\b|here(?:
                    r'открыл[аи]? (?:тебе )?сцену\b|сцена открыта\b|открыта сцена\b|'
                    r'вот (?:готов\w+ |нов\w+ )?(?:сцен\w+|сборк\w+|fbx)\b|'
                    r'.*?(?<!не )\b(?:открыт[ао]?|открыл[аи]?)\s+в\s+(?:новом окне|ревью|максе|3ds max)\b)', re.I)
+_DELIVERY = re.compile(r'^\s*(?:[-*>#]+\s*)*(?:(?:ready )?for (?:your )?review|'
+                       r'для (?:ревью|проверки)|на ревью)\s*\**\s*:', re.I)
 _REQUEST = re.compile(r'^\s*(?:пожалуйста,?\s+)?(?:открой (?:мне )?сцену\b|(?:please )?open (?:the )?scene\b)', re.I)
 _WARNING = re.compile(r'^\s*(?:not checked yet, do not accept|ещ[её] не проверено, не принимай)[.!]?\s*$', re.I)
 _CHECK = re.compile(r'^\s*(?:check(?: the exported body fbx)?|проверь)\s+', re.I)
@@ -27,7 +29,7 @@ _ACCEPT = re.compile(r'^\s*(?:accept geometry\s*:|принимаю\s*[:,]?)\s*(?
 _FINDINGS = re.compile(r'^\s*Geometry findings:\s*(?P<parts>[^\n]+)$', re.I | re.M)
 _APPROVE = re.compile(r'^\s*(?:Approve geometry edit|Разрешаю изменить геометрию) '
                       r'(?P<version>v\d+[a-z]?):\s*(?P<parts>[^.\n]+)\.?\s*$', re.I)
-_EDIT = re.compile(r'^\s*(?:Geometry edited|Изменил геометрию)(?: (?P<version>v\d+[a-z]?))?:\s*(?P<parts>[^\n]+)$',
+_EDIT = re.compile(r'^[ \t]*(?:Geometry edited|Изменил геометрию)(?: (?P<version>v\d+[a-z]?))?:[ \t]*(?P<parts>[^\r\n]*)',
                    re.I | re.M)
 _ACCEPTED_EDITS = re.compile(r'^\s*\**(?:Попутно )?(?:поправил|изменил) принятые объекты[^\n]*\n'
                              r'(?P<items>(?:[-*][ \t]+[^\n]+\n?(?:[ \t]+[^\n]+\n?)*)+)', re.I | re.M)
@@ -64,10 +66,22 @@ def _paths(text):
     return found
 
 
+def _part_list(text):
+    """Separate exact IDs from malformed entries without losing either."""
+    parts, invalid = set(), []
+    for item in text.rstrip(' \t').removesuffix('.').split(','):
+        name = item.strip(' \t`*')
+        if _PART.fullmatch(name):
+            parts.add(name.upper())
+        else:
+            invalid.append(item.strip())
+    return parts, invalid
+
+
 def _parts(text):
-    """An explicit, delimited list, not substrings or incidental names elsewhere in a turn."""
-    names = [item.strip(' \t`*') for item in text.rstrip('.').split(',')]
-    return {name.upper() for name in names} if all(_PART.fullmatch(name) for name in names) else set()
+    # Partial input must not establish acceptance, findings or permission.
+    parts, invalid = _part_list(text)
+    return set() if invalid else parts
 
 
 def _accepted(text):
@@ -106,7 +120,7 @@ def _presented(text):
     for line in text.splitlines():
         paths = _paths(line)
         claim = bool(_SHOW.match(line))
-        if claim or (paths and _PATH.fullmatch(line.strip().strip('-* ').rstrip('.,;'))):
+        if claim or (paths and (_DELIVERY.match(line) or _PATH.fullmatch(line.strip().strip('-* ').rstrip('.,;')))):
             artifacts.update(paths)
         if claim:
             claims.append(line)
@@ -211,8 +225,13 @@ class _Replay:
 
     def assistant(self, record, text):
         versions = self.show(record, text)
-        edits = [(part, _version(match['version'] or '')) for match in _EDIT.finditer(text)
-                 for part in sorted(_parts(match['parts']))]
+        edits = []
+        for match in _EDIT.finditer(text):
+            version = _version(match['version'] or '')
+            parts, invalid = _part_list(match['parts'])
+            for item in invalid:
+                self.violation(record, 'invalid_geometry_edit', version=version, item=item)
+            edits.extend((part, version) for part in sorted(parts))
         for match in _ACCEPTED_EDITS.finditer(text):
             version = next(iter(versions)) if len(versions) == 1 else None
             edits.extend((m[1], version) for m in _ITEM.finditer(match['items']))

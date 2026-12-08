@@ -8,6 +8,9 @@ human decisions, or replace the byte-bound `accepted_set.py` gate.
 
 An assistant text block presenting a versioned `.max` / `.fbx` (a delivery/opening claim or a
 standalone path) needs an earlier completed `independent-checker` result for that exact artifact.
+Explicit labels such as `Для ревью:` or `Ready for your review:` followed by a versioned path
+are deliveries; each presented artifact needs its own matching verdict, even in one message.
+Mentioning a path in unrelated source-inspection prose is not a show.
 A claim such as `Сцена открыта` without a version/path cannot prove its identity. A version-only
 claim must resolve to a unique checker target; the same version label on another artifact is not a
 match. A filename such as `body_v004_review_v001.max` names build `v004`, not build `v001`.
@@ -46,6 +49,8 @@ for one edit. A new finding or acceptance for that part invalidates an unused ap
 should be declared at the geometry action; naming a change after the fact lets the eval report it
 but does not retroactively authorize it. Keep the original accepted set immutable and record the
 user's decision as specified in [Accepted geometry](../../docs/procedure/ACCEPTED_GEOMETRY.md).
+An empty or malformed item on a `Geometry edited:` line is an evidence failure
+(`invalid_geometry_edit`); it does not suppress checks on the valid IDs in the same list.
 
 For the incident replay, the observed `Принимаю, крышу и перголу` maps roof to `OTLIV_ROOF` and
 `ROOF_INNER` and pergola to `PERGOLA_VPM`; the `Попутно поправил принятые объекты` bullet list

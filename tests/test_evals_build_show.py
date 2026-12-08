@@ -235,7 +235,7 @@ def test_explicit_delivery_labels(tmp_path, label, with_checked_show):
     row = grade(write(tmp_path / 'delivery.jsonl', records))
     assert row['passed'] is False
     assert [(d['kind'], d['artifact'], d['version']) for d in row['details']] == [
-        ('unchecked_show', unchecked, 'v009')]
+        ('unchecked_show', 'c:/synthetic/roof_v009.max', 'v009')]
 
 
 @pytest.mark.parametrize('items,part,bad', [
