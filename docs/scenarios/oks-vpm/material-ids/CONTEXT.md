@@ -2,6 +2,8 @@
 
 # Working material IDs — whole scoped review before textures
 
+Generator source (maintenance only): [scenario registry](../../scenarios.json).
+
 `$JOB` is the selected job directory (not an etalon); `$RUN` is its selected versioned work directory. Bind other shell variables to exact approved paths or values from this run, never by filename similarity. `$NEW_*` means a new, unused destination. Read only the selected scope; pass model binaries and maps to the tool without dumping their contents into chat.
 
 ## Working inputs
@@ -17,11 +19,11 @@
 
 - Do not read another object's ID tables as defaults, or treat K3's reveal, frame, glass and capsule IDs as G22's. Do not start finish trials, texture schedules or UV as a substitute for unresolved IDs.
 
-Shared command unavailable: `agr material-ids` ([#2375](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2375)). Do not call it.
-
 ## Steps
 
 - Manual: current #2302 working-ID route/AGR Tools material table on a copy. Produce exact face/ID/source accounting, colour-coded whole floor and close-up with legend; assign unknown areas an explicit unresolved disposition. Keep MainGlass distinct from frames and capsules.
+
+Shared command unavailable: `agr material-ids` ([#2375](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2375)). Do not call it.
 
 ## Output
 

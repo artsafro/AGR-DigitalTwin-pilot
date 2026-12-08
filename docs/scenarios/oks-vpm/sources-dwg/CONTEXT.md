@@ -2,6 +2,8 @@
 
 # Conditional source intake — DWG/DXF drawing evidence
 
+Generator source (maintenance only): [scenario registry](../../scenarios.json).
+
 `$JOB` is the selected job directory (not an etalon); `$RUN` is its selected versioned work directory. Bind other shell variables to exact approved paths or values from this run, never by filename similarity. `$NEW_*` means a new, unused destination. Read only the selected scope; pass model binaries and maps to the tool without dumping their contents into chat.
 
 ## Working inputs
@@ -17,12 +19,12 @@
 
 - Do not read or merge unrelated sheets, infer extrusion depth from facade outlines or substitute the NPM etalon.
 
-Shared command unavailable: `agr source-intake` ([#2371](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2371)). Do not call it.
-
 ## Steps
 
 - Manual/tool route: AutoCAD through `tools/methods/body/dwg_to_dxf.py`, or an already hash-bound derivative in the Blender-only lane.
 - `uv run python tools/methods/body/dxf_intake.py "$SOURCE_DWG" "$DERIVATIVE_DXF" "$DWG_PROVENANCE" "$NEW_INTAKE_JSON"` in the Blender-only lane, then use the selected-sheet `tools/methods/body/plan_from_dxf.py` and `tools/methods/body/facade_openings_from_dxf.py` census/measurement route only as applicable.
+
+Shared command unavailable: `agr source-intake` ([#2371](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2371)). Do not call it.
 
 ## Output
 

@@ -2,6 +2,8 @@
 
 # Texture schedule — approved ID to source map, scale and phase
 
+Generator source (maintenance only): [scenario registry](../../scenarios.json).
+
 `$JOB` is the selected job directory (not an etalon); `$RUN` is its selected versioned work directory. Bind other shell variables to exact approved paths or values from this run, never by filename similarity. `$NEW_*` means a new, unused destination. Read only the selected scope; pass model binaries and maps to the tool without dumping their contents into chat.
 
 ## Working inputs
@@ -17,11 +19,11 @@
 
 - Do not import G22/K3 or #1326 dimensions, ID numbers or trial tiles as a rule; do not read atlas conversion recipes or start UV before this schedule.
 
-Shared command unavailable: `agr texture-schedule` ([#2376](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2376)). Do not call it.
-
 ## Steps
 
 - Manual: existing #2302 schedule route on the accepted ID set. Record the source and status of each map, missing inputs, physical tile sizes, joints and phase for the selected facade; distinguish a local trial from an approved scale.
+
+Shared command unavailable: `agr texture-schedule` ([#2376](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2376)). Do not call it.
 
 ## Output
 

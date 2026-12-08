@@ -2,6 +2,8 @@
 
 # Master QA — both topology and xView before triangulation
 
+Generator source (maintenance only): [scenario registry](../../scenarios.json).
+
 `$JOB` is the selected job directory (not an etalon); `$RUN` is its selected versioned work directory. Bind other shell variables to exact approved paths or values from this run, never by filename similarity. `$NEW_*` means a new, unused destination. Read only the selected scope; pass model binaries and maps to the tool without dumping their contents into chat.
 
 ## Working inputs
@@ -17,11 +19,11 @@
 
 - Do not read a triangulated FBX, stale polygon inventory, etalon, or later package report as proof of current master topology.
 
-Shared command unavailable: `agr master-qa` ([#2379](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2379)). Do not call it.
-
 ## Steps
 
 - `uv run python tools/qa/master_topology.py "$MASTER" --out "$NEW_TOPOLOGY_JSON"` on Blender/work FBX plus `uv run dt qa xview "$MASTER" --profile VPM-OKS --out "$NEW_XVIEW_JSON"`; use the equivalent native `runtime.master_topology` and native xView on the Max master.
+
+Shared command unavailable: `agr master-qa` ([#2379](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2379)). Do not call it.
 
 ## Output
 

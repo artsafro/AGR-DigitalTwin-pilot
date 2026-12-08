@@ -2,6 +2,8 @@
 
 # Mesh quality — OBSERVE on the wall/master
 
+Generator source (maintenance only): [scenario registry](../../scenarios.json).
+
 `$JOB` is the selected job directory (not an etalon); `$RUN` is its selected versioned work directory. Bind other shell variables to exact approved paths or values from this run, never by filename similarity. `$NEW_*` means a new, unused destination. Read only the selected scope; pass model binaries and maps to the tool without dumping their contents into chat.
 
 ## Working inputs
@@ -17,11 +19,11 @@
 
 - Do not read sibling test scenes or treat the diagnostic score as an acceptance gate or a repair command.
 
-Shared command unavailable: `agr mesh-quality` ([#2373](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2373)). Do not call it.
-
 ## Steps
 
 - `uv run python tools/qa/mesh_quality_observe.py stage "$MASTER" --out "$NEW_MESH_QUALITY_JSON"` (observe only).
+
+Shared command unavailable: `agr mesh-quality` ([#2373](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2373)). Do not call it.
 
 ## Output
 

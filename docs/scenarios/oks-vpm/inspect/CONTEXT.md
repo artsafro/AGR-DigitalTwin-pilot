@@ -2,6 +2,8 @@
 
 # Gate 1 — PartsList and modelling plan after the accepted split
 
+Generator source (maintenance only): [scenario registry](../../scenarios.json).
+
 `$JOB` is the selected job directory (not an etalon); `$RUN` is its selected versioned work directory. Bind other shell variables to exact approved paths or values from this run, never by filename similarity. `$NEW_*` means a new, unused destination. Read only the selected scope; pass model binaries and maps to the tool without dumping their contents into chat.
 
 ## Working inputs
@@ -19,13 +21,13 @@
 
 - Do not treat lab/synthetic PartsLists, a local reply, a code review, a prior object or a Step 0 acceptance as project Gate 1.
 
-Shared command unavailable: `agr gate1-check` ([#2372](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2372)). Do not call it.
-
 ## Steps
 
 - `uv run agr inspect --manifest "$MANIFEST_JSON"` and prepare the scoped PartsList with budgets and source coverage.
 - `uv run agr stage-sheet "$JOB" 3 --out "$NEW_SHEET"`; require returned stage 3, verify the fresh panel and request the exact Gate 1 decision through the project channel. Use the existing authenticated adapter to record a reply, not an agent-supplied identity.
 - Manual: verify project authority and record the current parts gate in the job checklist; the local `stage-decision` output alone does not give project authority.
+
+Shared command unavailable: `agr gate1-check` ([#2372](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2372)). Do not call it.
 
 ## Output
 

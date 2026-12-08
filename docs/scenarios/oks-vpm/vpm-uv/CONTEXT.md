@@ -2,6 +2,8 @@
 
 # VPM UV — seams, scale and continuity on the working master
 
+Generator source (maintenance only): [scenario registry](../../scenarios.json).
+
 `$JOB` is the selected job directory (not an etalon); `$RUN` is its selected versioned work directory. Bind other shell variables to exact approved paths or values from this run, never by filename similarity. `$NEW_*` means a new, unused destination. Read only the selected scope; pass model binaries and maps to the tool without dumping their contents into chat.
 
 ## Working inputs
@@ -17,11 +19,11 @@
 
 - Do not read NPM atlas/UV recipes or replace the accepted materials/geometry; do not infer layout from a local finish trial.
 
-Shared command unavailable: `agr vpm-uv` ([#2377](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2377)). Do not call it.
-
 ## Steps
 
 - Manual: use the scoped Max UV workflow or the permitted Blender path with `tools/blender/vpm_uv.py` as the existing module, not a standalone CLI. Keep a fresh working copy and measure actual UV at openings, corners and floor joints.
+
+Shared command unavailable: `agr vpm-uv` ([#2377](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2377)). Do not call it.
 
 ## Output
 

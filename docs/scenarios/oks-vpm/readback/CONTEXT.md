@@ -2,6 +2,8 @@
 
 # Export readback — reopen the actual exported FBX
 
+Generator source (maintenance only): [scenario registry](../../scenarios.json).
+
 `$JOB` is the selected job directory (not an etalon); `$RUN` is its selected versioned work directory. Bind other shell variables to exact approved paths or values from this run, never by filename similarity. `$NEW_*` means a new, unused destination. Read only the selected scope; pass model binaries and maps to the tool without dumping their contents into chat.
 
 ## Working inputs
@@ -17,12 +19,12 @@
 
 - Do not open a live scene, read back the working master instead of the exported FBX, infer release approval or substitute a different export with the same name.
 
-Shared command unavailable: `agr export-readback` ([#2380](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2380)). Do not call it.
-
 ## Steps
 
 - Manual/tool route: `"$BLENDER" --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/blender/fbx_readback.py -- "$DELIVERY_FBX" "$NEW_READBACK_JSON"`; bind artifact paths and SHA-256.
 - `uv run dt qa xview "$DELIVERY_FBX" --profile VPM-OKS --out "$NEW_XVIEW_JSON"`.
+
+Shared command unavailable: `agr export-readback` ([#2380](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2380)). Do not call it.
 
 ## Output
 

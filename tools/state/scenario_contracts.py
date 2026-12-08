@@ -111,18 +111,21 @@ def _bullets(values):
 
 def _render(stage):
     blocks = [f"# {stage['title']}",
+              "Generator source (maintenance only): [scenario registry](../../scenarios.json).",
               "`$JOB` is the selected job directory (not an etalon); `$RUN` is its selected versioned work directory. "
               "Bind other shell variables to exact approved paths or values from this run, never by filename similarity. "
               "`$NEW_*` means a new, unused destination. Read only the selected scope; pass model binaries and maps "
               "to the tool without dumping their contents into chat."]
-    blocks += [f"## {title}\n\n{_bullets(stage[key])}" for title, key in
-               [("Working inputs", "working"), ("Permanent rules (read only named section if given)", "rules"),
-                ("Do not read", "avoid"), ("Steps", "steps"), ("Output", "outputs")]]
+    steps = _bullets(stage["steps"])
     if stage["gap"]:
         command, issue = stage["gap"].rsplit(" (#", 1)
         number = issue[:-1]
         url = f"https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/{number}"
-        blocks[4] += f"\n\nShared command unavailable: `{command}` ([#{number}]({url})). Do not call it."
+        steps += f"\n\nShared command unavailable: `{command}` ([#{number}]({url})). Do not call it."
+    blocks += [f"## Working inputs\n\n{_bullets(stage['working'])}",
+               f"## Permanent rules (read only named section if given)\n\n{_bullets(stage['rules'])}",
+               f"## Do not read\n\n{_bullets(stage['avoid'])}", f"## Steps\n\n{steps}",
+               f"## Output\n\n{_bullets(stage['outputs'])}"]
     blocks.append("## Check (one verdict)\n\n" + stage["check"] + "\n\n"
                   "Return `pass` only when every required check above is satisfied for these exact bytes. "
                   "Otherwise return `fail: <reason>` (including missing, stale, partial or unmeasured evidence) and stop; "
@@ -132,6 +135,7 @@ def _render(stage):
 
 def _project(stages):
     index = [BANNER, "# ICM stage index — OKS VPM typical floor\n",
+             "Generator source (maintenance only): [scenario registry](scenarios.json).\n",
              "Read-only pilot (#2367); no replacement for the current production trail or its gates. "
              "Given a task or the run's last verified gate, open just the matching contract. For a resume, "
              "read the job's current `job.yaml` or the exact versioned run receipt as the other file. "

@@ -2,6 +2,8 @@
 
 # ICM stage index — OKS VPM typical floor
 
+Generator source (maintenance only): [scenario registry](scenarios.json).
+
 Read-only pilot (#2367); no replacement for the current production trail or its gates. Given a task or the run's last verified gate, open just the matching contract. For a resume, read the job's current `job.yaml` or the exact versioned run receipt as the other file. Stop at the earliest unresolved prerequisite; never infer completion from a file name, old etalon, or a pending review. Entries marked optional/conditional are not a request to run them.
 
 - [Step 0 — Revit FBX source inspection, scoped census and split before Gate 1](oks-vpm/scene-prepare/CONTEXT.md)

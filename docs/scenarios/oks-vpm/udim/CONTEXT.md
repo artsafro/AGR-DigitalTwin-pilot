@@ -2,6 +2,8 @@
 
 # UDIM and PNG sets — VPM layout, external maps and texel evidence
 
+Generator source (maintenance only): [scenario registry](../../scenarios.json).
+
 `$JOB` is the selected job directory (not an etalon); `$RUN` is its selected versioned work directory. Bind other shell variables to exact approved paths or values from this run, never by filename similarity. `$NEW_*` means a new, unused destination. Read only the selected scope; pass model binaries and maps to the tool without dumping their contents into chat.
 
 ## Working inputs
@@ -17,11 +19,11 @@
 
 - No NPM atlas bake or embedded maps, no map allocation by raw MatID, no package on a partial texture set.
 
-Shared command unavailable: `agr vpm-udim` ([#2378](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2378)). Do not call it.
-
 ## Steps
 
 - Manual: AGR Tools 5–6, the existing VPM Max route on a copy. Lay out tiles per mesh and build the map sets; read back the written scene/tiles and keep V009 evidence (on a scoped export when required by the validator).
+
+Shared command unavailable: `agr vpm-udim` ([#2378](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2378)). Do not call it.
 
 ## Output
 

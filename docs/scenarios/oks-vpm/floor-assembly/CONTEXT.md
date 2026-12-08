@@ -2,6 +2,8 @@
 
 # Floor assembly — accepted windows, decor and capsules; roof only if scoped
 
+Generator source (maintenance only): [scenario registry](../../scenarios.json).
+
 `$JOB` is the selected job directory (not an etalon); `$RUN` is its selected versioned work directory. Bind other shell variables to exact approved paths or values from this run, never by filename similarity. `$NEW_*` means a new, unused destination. Read only the selected scope; pass model binaries and maps to the tool without dumping their contents into chat.
 
 ## Working inputs
@@ -18,11 +20,11 @@
 
 - Do not read unrelated etalon build scripts as a fallback, hide deferred samples or assume a partial assembly report authorizes repetition. No UV work here.
 
-Shared command unavailable: `agr floor-assembly` ([#2374](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2374)). Do not call it.
-
 ## Steps
 
 - Manual: existing AGR Tools stages 2–4 on the authorized Max copy, or the documented scoped Blender deviation; confirm a capsule source and measure its seat behind glass. Use the detached-strip path on approved IDs only (scenario card). Prepare same-view and section evidence for the complete requested assembly.
+
+Shared command unavailable: `agr floor-assembly` ([#2374](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2374)). Do not call it.
 
 ## Output
 

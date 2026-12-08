@@ -2,6 +2,8 @@
 
 # Export — versioned working FBX and VPM delivery FBX, not release
 
+Generator source (maintenance only): [scenario registry](../../scenarios.json).
+
 `$JOB` is the selected job directory (not an etalon); `$RUN` is its selected versioned work directory. Bind other shell variables to exact approved paths or values from this run, never by filename similarity. `$NEW_*` means a new, unused destination. Read only the selected scope; pass model binaries and maps to the tool without dumping their contents into chat.
 
 ## Working inputs
@@ -17,11 +19,11 @@
 
 - Do not copy `export_meta.json` from another build, use the NPM exporter as VPM, overwrite the approved master or run packaging/release.
 
-Shared command unavailable: `agr delivery-export` ([#2370](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2370)). Do not call it.
-
 ## Steps
 
 - Manual: use the job's existing versioned VPM export route (Max preferred, Blender only where the job route permits). Preserve the non-triangulated work FBX; require both checks on the frozen master before taking the triangulated delivery snapshot. If no authorised host/route is available, stop.
+
+Shared command unavailable: `agr delivery-export` ([#2370](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2370)). Do not call it.
 
 ## Output
 
