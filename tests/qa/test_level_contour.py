@@ -199,6 +199,39 @@ def test_cli_pitched_off_grid_mixed_cap(tmp_path, cap_top, flat_area):
     assert facts['max_abs_dz_m'] == pytest.approx(0, abs=3e-6)
 
 
+_REVIEW_SHIFT_XY = (-46363.556349963656, -23637.798469262827)
+
+
+@pytest.mark.parametrize(('shift_xy', 'alternate', 'eave_dz'), [
+    (_REVIEW_SHIFT_XY, True, 0),
+    (_REVIEW_SHIFT_XY, False, 0),
+    ((0, 0), True, 0),
+    ((250.2133, -613.1141), True, 0),
+    (_REVIEW_SHIFT_XY, True, 0.25),
+], ids=['review', 'same-tessellation', 'local', 'small-shift', 'raised-eave'])
+def test_cli_georeferenced_mixed_roof(tmp_path, shift_xy, alternate, eave_dz):
+    cap_top = 14.182572589036837
+    cap = box(10, 15, 10, 15, 10, cap_top)
+
+    def mesh(eave=0, alternate=False):
+        return _off_grid(np.concatenate((gable(eave, alternate=alternate), cap)),
+                         0.2095710962952948, [*shift_xy, 100.37])
+
+    exit_code, facts = _run_roof_cli(tmp_path, mesh(), mesh(eave_dz, alternate))
+    zones = facts['roof_zones']
+    assert facts['level_selection'] == 'source_mesh'
+    assert [row['status'] for row in facts['levels']] == ['pass'] * 5
+    assert facts['roof_envelope']['status'] == 'pass'
+    flat = [row for row in zones if row['source_top_m'] == pytest.approx(cap_top + 100.37, abs=3e-6)]
+    assert 0 < len(flat) < len(zones)
+    assert sum(row['footprint_area_m2'] for row in zones) == pytest.approx(1600, abs=1e-5)
+    assert all(row['missing_area_m2'] == 0 for row in zones)
+    assert min(row['model_min_top_m'] for row in zones) >= 110.37 - 3e-6, zones
+    assert facts['max_abs_dz_m'] == pytest.approx(eave_dz, abs=3e-6)
+    assert exit_code == int(bool(eave_dz)), zones
+    assert facts['status'] == facts['roof_status'] == ('fail' if eave_dz else 'pass')
+
+
 def test_pitched_off_grid_identical():
     from tools.qa.level_contour import measure
 
