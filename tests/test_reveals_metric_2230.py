@@ -96,6 +96,46 @@ def test_etalon_scores_one():
     assert r["score"] == 1.0 and r["parts"]["openings"] == NX * NZ
 
 
+def _with_split_facade():
+    fp = build()
+    # The first cell's bottom, top and right wall strips have distinct finishes.
+    for index, label in ((0, "BASE"), (1, "LINTEL"), (3, "PIER")):
+        fp["faces"][index]["label"] = label
+    return fp
+
+
+def test_etalon_ignores_out_of_band_facade_label():
+    ref = _with_split_facade()
+    # A small foreground patch covers just the left outside ray. It has the reveal
+    # label, but at 0.85 m in front of the closure it is not a facade sample.
+    ref["faces"].append(_wall_rect(0.39, 0.45, 1.62, 1.68, y=-0.65, label="REVEAL"))
+
+    openings = rm.detect_openings(ref)
+    assert len(openings) == NX * NZ
+    target = next(o for o in openings if o["rect"] == list(WIN))
+    assert target["reveal_label"] == "REVEAL" and target["facade_label"] == "PIER"
+
+    result = rm.score(ref, ref)
+    scored = next(o for o in result["openings"] if o["id"] == target["id"])
+    assert scored["own_id_required"] and scored["id_fail"] is None
+    assert scored["facade_label"] == "PIER"
+    assert result["parts"]["id_ok"] == NX * NZ and result["parts"]["invented"] == 0
+
+
+@pytest.mark.parametrize(("recess", "collision"), [
+    (0.02, False), (0.03, True), (0.04, True), (0.79, True), (0.81, False),
+])
+def test_candidate_facade_label_at_recess_band_edges(recess, collision):
+    ref, cand = _with_split_facade(), _with_split_facade()
+    # Replace just the left wall strip, seen by the first outside ray. Its label
+    # wins the vote exactly when the strip qualifies as a facade sample.
+    cand["faces"][2] = _wall_rect(0, WIN[0], WIN[2], WIN[3], y=DEPTH - recess, label="REVEAL")
+    scored = next(o for o in rm.score(ref, cand)["openings"] if o["rect"] == list(WIN))
+    assert scored["own_id_required"] and scored["closure"] == "ok" and not scored["missing_sides"]
+    assert scored["id_fail"] == ("reveal label REVEAL = facade label" if collision else None)
+    assert scored["pass"] is not collision
+
+
 def test_red_through_hole():
     r = rm.score(build(), build(through={(1, 1)}))
     bad = [o for o in r["openings"] if not o["pass"]]
@@ -190,18 +230,27 @@ def test_red_score_probes_closure_with_detection_reach(monkeypatch):
     assert len(seen) >= len(ops) and all(x == 0.5 for x in seen[:len(ops)])
 
 
-@pytest.mark.parametrize("bad", ["empty", "nan", "inf", "no_openings"])
+@pytest.mark.parametrize("bad", ["empty", "nan", "inf", "no_openings", "truncated", "unlabelled", "unsupported"])
 def test_fail_closed_inputs(bad):
     fp = build()
+    message = None
     if bad == "empty":
         fp["faces"] = []
     elif bad == "nan":
         fp["faces"][0]["v"][0][0] = math.nan
     elif bad == "inf":
         fp["faces"][0]["v"][0][2] = math.inf
-    else:
+    elif bad == "no_openings":
         fp = build(skip={(i, k) for i in range(NX) for k in range(NZ)})
-    with pytest.raises(rm.MetricError):
+    elif bad == "truncated":
+        message = f"face {len(fp['faces'])} has fewer than 3 vertices"
+        fp["faces"].append({"label": "STALE", "v": [[0, 0, 0], [1, 0, 0]]})
+    elif bad == "unlabelled":
+        message = f"face {len(fp['faces']) - 1} has no material label"
+        del fp["faces"][-1]["label"]
+    else:
+        fp = [fp]
+    with pytest.raises(rm.MetricError, match=message):
         rm.score(fp, build())
 
 
@@ -214,13 +263,27 @@ def test_cli_fresh_process_and_output_guard(tmp_path):
                        capture_output=True, text=True)
     assert p.returncode == 0, p.stderr
     res = json.loads(out.read_text(encoding="utf-8"))
-    assert res["parts"]["through"] == 1
+    through = [o for o in res["openings"] if o["closure"] == "through"]
+    assert res["parts"]["through"] == len(through) == 1 and not through[0]["pass"]
     # output path aliasing an input: nonzero, input untouched
     before = cand.read_bytes()
     p = subprocess.run([sys.executable, str(SCRIPT), "score", str(ref), str(cand), str(tmp_path / "." / "cand.json")],
                        capture_output=True, text=True)
     assert p.returncode != 0 and cand.read_bytes() == before
+    alias = tmp_path / "alias.json"
+    alias.hardlink_to(cand)
+    p = subprocess.run([sys.executable, str(SCRIPT), "score", str(ref), str(cand), str(alias)],
+                       capture_output=True, text=True)
+    assert p.returncode != 0 and alias.samefile(cand) and cand.read_bytes() == before
     # existing output is not overwritten
+    receipt = out.read_bytes()
     p = subprocess.run([sys.executable, str(SCRIPT), "score", str(ref), str(cand), str(out)],
                        capture_output=True, text=True)
-    assert p.returncode != 0
+    assert p.returncode != 0 and out.read_bytes() == receipt
+    # A pre-existing partial belongs to another attempt and must not be clobbered.
+    out = tmp_path / "fresh.json"
+    partial = tmp_path / "fresh.json.partial"
+    partial.write_bytes(b"other attempt")
+    p = subprocess.run([sys.executable, str(SCRIPT), "score", str(ref), str(cand), str(out)],
+                       capture_output=True, text=True)
+    assert p.returncode != 0 and not out.exists() and partial.read_bytes() == b"other attempt"

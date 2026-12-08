@@ -54,6 +54,7 @@ this research ran no DCC or delivery validation.
 
 **Project practice, not regulation.** Sourced from user Artem grilling notes (`C:/Users/artsafro/hermes_kanban/docs/grill/maf-2026-10-15.md`) with grilling round provenance recorded in issue [#181](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/181) and decision provenance in [#180](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/180) for [D094], [D095], and [D096]. Atlas and smoothing links to #181 cite user practice, not decision IDs. The 2026-10-21 grilling rounds (lego decomposition, no substitution, naming, budget split, no MAF collision, material IDs, review showcase) are quoted inline below and logged as [D164], [D165], [D166], [D167] and [D168].
 
+- **New form.** Start new geometry in Forma [D459] after checking the catalogue. See the [MAF modelling route](../../../routes/maf.md) for the headless handoff, complex Blender fallback and silhouette/bend observation. The Forma triangle exception is for the working geometry, not an exception to export or acceptance checks.
 - **Library and audit plan.** Today the MAF library is used only as one Max scene with visual selection across clusters of reused models. The planned automated audit will run in headless Max on copies, leaving the original untouched, splitting models into per-MAF .max files alongside a catalogue with previews.
 - **Specification and matching.** Overall dimensions tolerance allows deviations of [<= 10 cm](../../decisions.md) [D094] per axis = the same MAF; up to ±10 % = a VARIANT shown to Artem, more = model a new one [D403]. Standard models match manufacturer information, picture showing colour and material layout, and physical construction. Individually made elements are reconstructed from an attached reference or drawing legend scheme, each receiving a separate verify line for user review.
 - **NPM light versions.** The same mid-poly model serves NPM and VPM; a light NPM version (fewer segments, simpler round details) is made only when the site budget needs it, never as a substitution [D164]. The Ground/Flora/MAF budget split is Artem's decision [D167]: the agent brings a table with 2-3 options and their savings and never deletes Flora or MAF itself. This is planned for later across every library asset, not already implemented.
@@ -69,6 +70,13 @@ this research ran no DCC or delivery validation.
 - **Library colours vs project spec.** The colour zones of the 13 Vatutino positions are the accepted library baseline; in a real project library MAF colours are reconciled against that project's specification and, where they differ, the library entry is updated toward the spec - no per-project colour forks [D230].
 - **No collision.** MAF carry no UCX: collisions are built only for Ground and the building. Artem: «Для МАФ коллизии не делаются.» (matches MAF-22). Fences and canopies of MAF get no UCX at any thickness, the ≤ 5 cm reading of reg p.36 §13.2 notwithstanding [D298].
 - **Review showcase.** User review is one showcase scene per type/site: NPM/VPM pairs side by side, with a text object to the right of each MAF stating what it is by the specification.
+
+### Moskovsky NPM GroundEl (job-specific)
+
+At MAF authoring, close the affected one-sided fence panels as solids, make one body per affected thin slab of
+touching boards, and add segments to the affected 8–9-segment round profiles; leave the V004 threshold at 40° [D464].
+This is not a change to package cleanup, opacity rules, or the global MAF route. See the
+[bounded follow-up plan](../../research/autoresearch-v004-groundel.md#approved-maf-stage-follow-up-d464-plan-only).
 
 ## Source-image evidence
 

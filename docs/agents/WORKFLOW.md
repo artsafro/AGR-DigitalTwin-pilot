@@ -86,9 +86,8 @@ lists; they do not define a production step.
 
 ## Before requesting review (author)
 
-Before requesting review of a PR, the author provides verifiable receipts in the PR body under
-`## Author receipts`. The reviewer checks evidence, not confidence; the author must supply the
-following three items:
+The author prepares [PR receipts](#author-receipts-in-pr) and runs the
+[exact-head handoff check](#handoff-evidence-check-584) before requesting review.
 
 1. **Pattern / new-case marker.** Each NEW module must refer to a pattern in `docs/domain/patterns/INDEX.md` or be honestly marked `new-case` in the module docstring AND in the PR body.
    In the PR, include `Pattern: <pattern id | new-case | n/a if no new module>`. The change must stay
@@ -97,24 +96,17 @@ following three items:
    ```bash
    uv run dt evals --suite regression --output <worktree>/tmp/evals
    ```
-   Replace `<worktree>` with your own absolute worktree path so outputs remain isolated inside your
-   worktree. In the PR body, report the report path (`<worktree>/tmp/evals/report.json`) and the passed,
-   failed, and not measured counts with their reasons.
-   Before `review_requested`, verify the exact PR receipt line against that report:
+   Use your own absolute worktree path. Verify the exact PR receipt line against that report:
    ```bash
    uv run dt evals --check-receipt "Regression evals: <worktree>/tmp/evals/report.json; P passed / F failed / N not measured (<reasons>)" --output <worktree>/tmp/evals
    ```
-   Replace P/F/N with the report counts. The read-only check exits 0 only for a nonempty regression
-   report with matching path, counts and rows; otherwise it exits 1 with a one-line reason.
-   Comma-separated counts (the receipt template below) are also accepted. Exit 0 verifies the
-   receipt, not an eval pass: an all-not-measured report remains unmeasured, and failures still block merge.
+   Use the report counts. Missing/empty/mismatched evidence exits 1. Exit 0 verifies the receipt, not
+   an eval pass; comma-separated counts also work.
    - An all-not-measured run (`0 passed, 0 failed, N not measured` with `exit 2`, such as when there is
      `no Claude transcript` on Hermes-driven branches) is a valid receipt, not a pass or waived check.
    - Preserve `--references` after grader changes (run `--references` as well after a change to a grader).
-   - The pass criterion for measured checks is 100 %: a failed eval blocks merge, and a check that is
-     not measured is named with its reason (no transcript, a torn line, an unclassified question), never
-     counted as a pass. Unmeasured checks never pass. The tasks and what fails each: `evals/README.md`,
-     "Regression tasks".
+   - Measured checks require 100 %; a failed eval blocks merge. Name each unmeasured reason, never
+     count it as pass. See `evals/README.md`, "Regression tasks".
 3. **Counterexample probes.** Before requesting review of a change to a stated guarantee ("never
    dropped", "counted once", "within tolerance"), add a generated or brute-force probe beyond the
    issue's examples.
@@ -138,20 +130,17 @@ Require `## Author receipts` in the PR body with the following lines:
 - `Probe: <invariant -> probe -> N/N with command/seed/bounds/evidence path | n/a: <reason>>`
 - `Local CI: CI-RECEIPT v1 pasted in the PR body; python tools/ci_receipt.py --verify <file> --sha <full HEAD sha> exits 0`
 
-Aggregate suite success does not attest native DCC test coverage. The receipt records only the
-aggregate skip count. Retain the optional `--pytest-log` alongside it to see pytest's skip reasons
-and locations, e.g. a missing Blender prerequisite. These can be grouped source locations, not exact test IDs.
-The absence of a skip entry is not positive evidence. To attest coverage, retain the same-revision
-per-test outcome with the exact node ID (e.g. a focused verbose pytest log) and native readback evidence
-from that run showing that the DCC check actually ran. A synthetic fixture does not substitute for that readback.
+Aggregate suite counts do not attest native DCC coverage. Retain optional `--pytest-log` for skip reasons
+and locations (which can be grouped). To attest native coverage, retain same-revision outcomes by exact
+test node ID and actual native readback from that run; neither a missing skip nor a synthetic fixture proves it.
 
 ### Handoff evidence check (#584)
 
 The author runs the tests: a PR body never hands them to the reviewer, and evidence that is
 missing, "not run" or "not measured" is not a pass. Each card runs the AFFECTED tests (the changed
-modules' tests, the tests that import them, the new regressions) before every review request; the full
-suite runs ONCE in the merge batch (`merge_batch.py` / `merge_after_review.py`) before main, and a red
-batch suite sends the PR back to rework [D297]. Before `review_requested` the PR body has each
+modules' tests, the tests that import them, the new regressions) before every review request and runs each
+required benchmark once. The full suite runs ONCE in the merge batch (`merge_batch.py` / `merge_after_review.py`)
+before main; a red batch suite sends the PR back to rework [D297]. Before `review_requested` the PR body has each
 line below exactly once (`.github/pull_request_template.md`, "Evidence"), and this read-only check exits 0:
 ```bash
 uv run dt evals --check-handoff <pr-body.md> --sha <full HEAD sha> --output <worktree>/tmp/evals

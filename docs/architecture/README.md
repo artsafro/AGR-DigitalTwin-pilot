@@ -100,6 +100,8 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | agents/decision-trees | [agents/decision-trees.json](../agents/decision-trees.json) | [agents/decision-trees/ground-npm.md](../agents/decision-trees/ground-npm.md), [agents/decision-trees/ground-vpm.md](../agents/decision-trees/ground-vpm.md), [agents/decision-trees/library-publish.md](../agents/decision-trees/library-publish.md), [agents/decision-trees/maf-npm-to-vpm.md](../agents/decision-trees/maf-npm-to-vpm.md), [agents/decision-trees/npm-to-vpm.md](../agents/decision-trees/npm-to-vpm.md), [agents/decision-trees/oks-npm.md](../agents/decision-trees/oks-npm.md), [agents/decision-trees/oks-npm-lite.md](../agents/decision-trees/oks-npm-lite.md), [agents/decision-trees/oks-vpm.md](../agents/decision-trees/oks-vpm.md), [agents/decision-trees/sintez-fix.md](../agents/decision-trees/sintez-fix.md), [agents/decision-trees/vpm-to-npm.md](../agents/decision-trees/vpm-to-npm.md) |
 | agents/domain | [agents/domain.md](../agents/domain.md) |  |
 | agents/examples/swarm/writers-json | [agents/examples/swarm/writers.json](../agents/examples/swarm/writers.json) |  |
+| agents/finish-trial-adapter | [agents/finish-trial-adapter.md](../agents/finish-trial-adapter.md) |  |
+| agents/friction-log | [agents/friction-log.md](../agents/friction-log.md) |  |
 | agents/harness-inventory | [agents/harness-inventory.md](../agents/harness-inventory.md) |  |
 | agents/issue-tracker | [agents/issue-tracker.md](../agents/issue-tracker.md) |  |
 | agents/job-scripts-baseline-txt | [agents/job_scripts_baseline.txt](../agents/job_scripts_baseline.txt) |  |
@@ -111,8 +113,9 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | agents/skeleton-harvest/2026-11-23 | [agents/skeleton-harvest/2026-11-23.md](../agents/skeleton-harvest/2026-11-23.md) |  |
 | agents/skeleton-harvest/2026-11-30 | [agents/skeleton-harvest/2026-11-30.md](../agents/skeleton-harvest/2026-11-30.md) |  |
 | agents/skeleton-template-json | [agents/skeleton.template.json](../agents/skeleton.template.json) |  |
-| agents/skeletons | [agents/SKELETONS.md](../agents/SKELETONS.md) | [agents/SKELETONS-stages.md](../agents/SKELETONS-stages.md) |
+| agents/skeletons | [agents/SKELETONS.md](../agents/SKELETONS.md) | [agents/SKELETONS-stages.md](../agents/SKELETONS-stages.md), [agents/first-run-oks.md](../agents/first-run-oks.md) |
 | agents/skeletons-json | [agents/skeletons.json](../agents/skeletons.json) |  |
+| agents/stage-sheet-adapter | [agents/stage-sheet-adapter.md](../agents/stage-sheet-adapter.md) |  |
 | agents/task-intake | [agents/task-intake.md](../agents/task-intake.md) |  |
 | agents/triage-labels | [agents/triage-labels.md](../agents/triage-labels.md) |  |
 | agents/workflow | [agents/WORKFLOW.md](../agents/WORKFLOW.md) |  |
@@ -403,6 +406,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | procedure/node-r7-flora-star-planes | [procedure/node-r7-flora-star-planes.md](../procedure/node-r7-flora-star-planes.md) |  |
 | procedure/node-recipes | [procedure/NODE_RECIPES.md](../procedure/NODE_RECIPES.md) |  |
 | procedure/oks-modelling-plan | [procedure/oks-modelling-plan.md](../procedure/oks-modelling-plan.md) |  |
+| procedure/production-preflight | [procedure/production-preflight.md](../procedure/production-preflight.md) |  |
 | procedure/review-textures | [procedure/REVIEW_TEXTURES.md](../procedure/REVIEW_TEXTURES.md) |  |
 | procedure/task-to-model | [procedure/TASK_TO_MODEL.md](../procedure/TASK_TO_MODEL.md) |  |
 | procedure/task-to-model-dry-run | [procedure/task-to-model-dry-run.md](../procedure/task-to-model-dry-run.md) |  |
@@ -431,6 +435,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/autoresearch-ucx-benchmark-r243 | [research/autoresearch-ucx-benchmark-r243.md](../research/autoresearch-ucx-benchmark-r243.md) |  |
 | research/autoresearch-ucx-benchmark-r245 | [research/autoresearch-ucx-benchmark-r245.md](../research/autoresearch-ucx-benchmark-r245.md) |  |
 | research/autoresearch-ucx-benchmark-r247 | [research/autoresearch-ucx-benchmark-r247.md](../research/autoresearch-ucx-benchmark-r247.md) |  |
+| research/autoresearch-v004-groundel | [research/autoresearch-v004-groundel.md](../research/autoresearch-v004-groundel.md) |  |
 | research/autoresearch-v006-island-gap-r253 | [research/autoresearch-v006-island-gap-r253.md](../research/autoresearch-v006-island-gap-r253.md) |  |
 | research/autoresearch-v006-island-gap-r253/run-py | [research/autoresearch-v006-island-gap-r253/run.py](../research/autoresearch-v006-island-gap-r253/run.py) |  |
 | research/autoresearch-view-face-arrow | [research/autoresearch-view-face-arrow.md](../research/autoresearch-view-face-arrow.md) |  |
@@ -507,6 +512,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/job-retro-tec26-oks-pr574 | [research/job-retro-tec26-oks-pr574.md](../research/job-retro-tec26-oks-pr574.md) |  |
 | research/job-retro-vyatskaya-tow02-pr392 | [research/job-retro-vyatskaya-tow02-pr392.md](../research/job-retro-vyatskaya-tow02-pr392.md) |  |
 | research/job-retro-vyatskaya-tow02-pr515 | [research/job-retro-vyatskaya-tow02-pr515.md](../research/job-retro-vyatskaya-tow02-pr515.md) |  |
+| research/k3-finish-trial-2300 | [research/k3-finish-trial-2300.md](../research/k3-finish-trial-2300.md) |  |
 | research/kpi-card-kind-attribution-boundary | [research/kpi-card-kind-attribution-boundary.md](../research/kpi-card-kind-attribution-boundary.md) |  |
 | research/kpp1-cold-skeleton-1608 | [research/kpp1-cold-skeleton-1608.md](../research/kpp1-cold-skeleton-1608.md) |  |
 | research/link-info-inherit-fbx-2026-11 | [research/link-info-inherit-fbx-2026-11.md](../research/link-info-inherit-fbx-2026-11.md) |  |
