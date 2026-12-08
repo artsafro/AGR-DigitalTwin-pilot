@@ -391,12 +391,12 @@ DEPRECATED = (" Deprecated (tool_schema_version 1 tool, kept for compatibility):
 
 
 def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, Spec]:
-    from dt_ai.intake import floor_assembly
+    decor = _load("floor_assembly", "tools/methods/body/decor_command.py")
 
     specs = [
-        Spec(floor_assembly.MCP_TOOL, "OKS VPM floor assembly: scoped DEC-06 measurement or copy-only decor "
+        Spec("agr_floor_assembly", "OKS VPM floor assembly: scoped DEC-06 measurement or copy-only decor "
              "application; repeat, capsules and roof report the AGR Tools operator stop [D231].",
-             floor_assembly.MCP_INPUT, floor_assembly.MCP_OUTPUT, floor_assembly.run,
+             decor.FLOOR_INPUT, decor.FLOOR_OUTPUT, decor.run_floor_assembly,
              lambda a: 'blender-batch' if a.get('operation') in ('decor-measure', 'decor-apply') else 'offline',
              read_only=False, timeout=_arg_timeout(900)),
         Spec("agr_xview_check", "AGR Tools runtime.xview in the pinned open 3ds Max (read-only: the selection "

@@ -105,9 +105,8 @@ def _dispatch(args: list[str]) -> int:
 
         return main(args[1:])
     if args[:1] == ["floor-assembly"]:
-        from dt_ai.intake.floor_assembly import main
-
-        return main(args[1:])
+        script = Path(__file__).resolve().parents[3] / SCRIPTS["decor"]
+        return subprocess.run([sys.executable, str(script), *args], check=False).returncode
     if args and args[0] in SCRIPTS:
         script = Path(__file__).resolve().parents[3] / SCRIPTS[args[0]]
         return subprocess.run([sys.executable, str(script), *args[1:]], check=False).returncode

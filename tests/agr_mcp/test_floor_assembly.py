@@ -222,9 +222,9 @@ def test_native_apply_pending(tmp_path, front, native):
 
 
 def test_midrun_change(tmp_path, monkeypatch):
-    from dt_ai.intake import floor_assembly
+    from importlib import import_module
 
-    decor_command = floor_assembly._backend()
+    decor_command = import_module('tools.methods.body.decor_command')
 
     args = inputs(tmp_path)
 
@@ -234,7 +234,7 @@ def test_midrun_change(tmp_path, monkeypatch):
         source.write_bytes(b'replaced by another process')
 
     monkeypatch.setattr(decor_command, 'measure_scene', changed)
-    result = floor_assembly.run({k: str(v) for k, v in args.items()})
+    result = decor_command.run_floor_assembly({k: str(v) for k, v in args.items()})
     assert result['status'] == 'fail'
     assert 'changed during the run' in result['reason']
 
