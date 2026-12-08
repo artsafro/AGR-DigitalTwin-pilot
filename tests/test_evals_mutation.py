@@ -3,6 +3,7 @@ import importlib.util
 import json
 from pathlib import Path
 import random
+import shutil
 import subprocess
 import sys
 
@@ -167,3 +168,31 @@ def test_json_command(tmp_path):
     assert report["controls"] == 34
     assert report["runtime"] > 0
     assert len(report["tool_sha256"]) == len(report["corpus_sha256"]) == 64
+    assert report["reference_mismatches"] == 0
+
+
+@pytest.mark.parametrize(("rule", "error"), [
+    pytest.param({"glob": "pr-agent-trace/fixtures/pilot-pr30.view.jso?"},
+                 "pr-review-rounds/task.json: references[1].evidence.pr: root 'evals' needs a literal path",
+                 id="invalid-glob"),
+    pytest.param({"path": "pr-agent-trace/fixtures/missing.view.json"},
+                 "no evidence:", id="missing-file"),
+])
+def test_json_command_rejects_bad_shared_reference(tmp_path, monkeypatch, rule, error):
+    # Run the real CLI against an isolated copy so the tracked task stays intact.
+    shutil.copytree(ROOT / "evals", tmp_path / "evals")
+    script = tmp_path / "tools/evals_mutation.py"
+    script.parent.mkdir()
+    shutil.copyfile(ROOT / "tools/evals_mutation.py", script)
+    monkeypatch.setenv("PYTHONPATH", str(ROOT / "src"))
+    task = tmp_path / "evals/pr-review-rounds/task.json"
+    spec = json.loads(task.read_text(encoding="utf-8"))
+    ref = next(ref for ref in spec["references"] if ref["name"] == "pilot-pr30")
+    ref["evidence"]["pr"] = {"root": "evals", **rule}
+    task.write_text(json.dumps(spec), encoding="utf-8")
+
+    completed = subprocess.run([sys.executable, str(script), "--json"],
+                               cwd=tmp_path, capture_output=True, text=True, encoding="utf-8")
+    assert completed.returncode != 0, completed.stdout[-500:]
+    assert error in completed.stderr
+    assert completed.stdout == ""
