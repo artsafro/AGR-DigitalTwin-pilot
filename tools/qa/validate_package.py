@@ -56,6 +56,7 @@ from twinqa.report import Finding, Stage, ValidationReport, code_commit, recheck
 from twinqa.scene import check_ground_area, check_ground_materials, readback, scene_findings  # noqa: E402
 from twinqa.maf_checks import dimensions_not_run as maf_dimensions_not_run  # noqa: E402
 from twinqa.npm_uv import NAME as NPM_UV_NAME, load_layout, npm_uv_findings  # noqa: E402
+from twinqa.site_npm_uv import sidecar_name, site_padding  # noqa: E402
 from twinqa.uv import sequential_tiles  # noqa: E402
 
 
@@ -459,10 +460,12 @@ def fbx_role(name: str) -> str:
 def add_scene(st: dict[str, Stage], kind: str, profile: dict, fbx: dict[str, bytes], notes: list[str],
               ground_area_m2: float | None = None, footprint_holes=None, diffuse_px: dict | None = None,
               ground_materials: list[str] | None = None, export_meta=None, npm_atlas: dict | None = None,
-              require_ucx_geojson: bool = False, *, target: Path | None = None, npm_master: Path | dict | None = None):
+              require_ucx_geojson: bool = False, *, target: Path | None = None, npm_master: Path | dict | None = None,
+              site_layout: Path | None = None):
     """Blender readback of each FBX; replaces the scene not_run placeholders it covers.
     npm_atlas {FBX name: npm_atlas.json dict} feeds the NPM V006 "UV atlas padding" readback (#1580); an NPM
-    OKS/Ground FBX without one keeps that finding not_run. `npm_master` is the explicit --master input;
+    OKS FBX without one keeps that finding not_run. Ground requires its own FBX-bound `site_layout` (#2295).
+    `npm_master` is the explicit --master input;
     `target` excludes using the delivery itself as a work source for V006.
     ground_area_m2 (site minus OKS footprint) selects the VPM Ground triangle band (reg p.29)
     and is the expected top-down area for the Ground footprint-coverage finding.
@@ -505,7 +508,12 @@ def add_scene(st: dict[str, Stage], kind: str, profile: dict, fbx: dict[str, byt
                 # one unreadable FBX must not hide the others (team audit T04: a _Light import error ended the loop)
                 notes.append(f"scene readback skipped for {name}: {exc}")
                 rb = None
-            atlas = (npm_atlas or {}).get(name) if "V006" in pending and role != "light" else None
+            if "V006" in pending and role == "ground":
+                sidecar = site_layout or (target.parent if target is not None else Path.cwd()) / sidecar_name(Path(name).name)
+                st["V006"].findings.append(site_padding(rb, name, data, sidecar))
+                if name in (npm_atlas or {}):
+                    notes.append(f"{name}: --npm-atlas is OKS evidence, not Ground site UV layout")
+            atlas = (npm_atlas or {}).get(name) if "V006" in pending and role == "oks" else None
             if atlas is not None:
                 padding = _npm_padding(rb, atlas, name, role, oks_count, npm_master, target, notes)
                 if padding:
@@ -538,7 +546,7 @@ def add_scene(st: dict[str, Stage], kind: str, profile: dict, fbx: dict[str, byt
                 v004.extend(maf_dimensions_not_run(rb["meshes"], name, v004))
             if kind == "npm":
                 _no_texture_findings(found, fbx_role(name), name, rb)
-                if role != "light" and atlas is None:
+                if role == "oks" and atlas is None:
                     # #1580: the 8 px padding of the V006 stub is read from the exported UVs, never dropped
                     found.setdefault("V006", []).append(
                         finding("not_run", NPM_UV_NAME, f"{name}: npm_atlas.json not given "
@@ -773,7 +781,7 @@ def validate(target: Path, kind: str | None, profiles, scene: bool = False,
              ground_area_m2: float | None = None, footprint_holes=None,
              master: Path | dict | None = None, ground_materials: list[str] | None = None, export_meta=None,
              manifest: Path | None = None, npm_atlas: dict | list | None = None,
-             require_ucx_geojson: bool = False) -> ValidationReport:
+             require_ucx_geojson: bool = False, *, site_layout: Path | None = None) -> ValidationReport:
     """npm_atlas {FBX name | None: npm_atlas.json path} or [(name | None, path)] (#1580): None = the single FBX
     target / the only OKS FBX of the ZIP; a name that is not an FBX of the target, a name given twice, or an unusable
     layout raises ValueError."""
@@ -841,6 +849,11 @@ def validate(target: Path, kind: str | None, profiles, scene: bool = False,
     profile = profiles.profile(kind)
     st = build_stages(profiles, kind)
     atlases = _resolve_npm_atlas(npm_atlas, target, files, kind, scene, notes)
+    if site_layout is not None:
+        names = files if suffix == ".zip" else [target.name] if suffix == ".fbx" else []
+        ground = [name for name in names if name.lower().endswith(".fbx") and fbx_role(name) == "ground"]
+        if not (kind == "npm" and scene and len(ground) == 1):
+            raise ValueError(f"--site-layout needs --scene on exactly one NPM Ground FBX; found {sorted(ground)}")
 
     if suffix == ".zip":
         archive = profile["archive"]
@@ -862,13 +875,14 @@ def validate(target: Path, kind: str | None, profiles, scene: bool = False,
         compared = add_build_manifest(st, target, data, files, master, manifest, notes, kind)
         if scene:
             add_scene(st, kind, profile, fbx, notes, ground_area_m2, footprint_holes, diffuse_px,
-                      ground_materials, export_meta, atlases, require_ucx_geojson, target=target, npm_master=master)
+                      ground_materials, export_meta, atlases, require_ucx_geojson, target=target, npm_master=master,
+                      site_layout=site_layout)
     elif suffix == ".fbx":
         check_fbx_headers(st["V002"], {target.name: data})
         if scene:
             add_scene(st, kind, profile, {target.name: data}, notes, ground_area_m2, footprint_holes,
                       ground_materials=ground_materials, export_meta=export_meta, npm_atlas=atlases,
-                      target=target, npm_master=master)
+                      target=target, npm_master=master, site_layout=site_layout)
         else:
             notes.append("single FBX: header only; add --scene for the Blender readback")
     elif suffix == ".geojson":
@@ -1092,6 +1106,8 @@ def main(argv=None) -> int:
                          "with one OKS FBX): with --scene, V006 reads the exported UVs against its regions and the "
                          "8 px padding (#1580) and verifies the atlas binding when one OKS master and member can "
                          "be paired (#1947); without an atlas that finding stays not_run")
+    ap.add_argument("--site-layout", type=Path, help="FBX-bound Ground UV layout for NPM --scene (#2295); "
+                    "default: <Ground member>.uv-layout.json next to the target ZIP or FBX")
     args = ap.parse_args(argv)
     if args.ground_materials is not None:
         args.ground_materials = [item for group in args.ground_materials for item in group]
@@ -1099,7 +1115,8 @@ def main(argv=None) -> int:
         if (args.target is not None or args.output is None or args.profile or args.scene
                 or args.ground_area_m2 is not None or args.footprint_holes is not None or args.master is not None
                 or args.ground_materials is not None or args.export_meta is not None
-                or args.build_manifest is not None or args.npm_atlas is not None or args.npm_require_ucx_geojson):
+                or args.build_manifest is not None or args.npm_atlas is not None or args.npm_require_ucx_geojson
+                or args.site_layout is not None):
             ap.error("--recheck takes only --recheck-target, --output, --standards and --json")
         return run_recheck(args.recheck, args.output, args.standards or DEFAULT_STANDARDS, args.json,
                            args.recheck_target)
@@ -1142,7 +1159,7 @@ def main(argv=None) -> int:
         result = validate(args.target, args.profile, profiles, args.scene, args.ground_area_m2,
                           args.footprint_holes, args.master, ground_materials=args.ground_materials,
                           export_meta=export_meta, manifest=args.build_manifest, npm_atlas=npm_atlas,
-                          require_ucx_geojson=args.npm_require_ucx_geojson)
+                          require_ucx_geojson=args.npm_require_ucx_geojson, site_layout=args.site_layout)
     except ValueError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 2
