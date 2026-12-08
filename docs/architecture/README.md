@@ -515,6 +515,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/k3-finish-trial-2300 | [research/k3-finish-trial-2300.md](../research/k3-finish-trial-2300.md) |  |
 | research/kpi-card-kind-attribution-boundary | [research/kpi-card-kind-attribution-boundary.md](../research/kpi-card-kind-attribution-boundary.md) |  |
 | research/kpp1-cold-skeleton-1608 | [research/kpp1-cold-skeleton-1608.md](../research/kpp1-cold-skeleton-1608.md) |  |
+| research/level-contour-calibration-2264 | [research/level-contour-calibration-2264.md](../research/level-contour-calibration-2264.md) |  |
 | research/link-info-inherit-fbx-2026-11 | [research/link-info-inherit-fbx-2026-11.md](../research/link-info-inherit-fbx-2026-11.md) |  |
 | research/maf-npm-to-vpm-1745 | [research/maf-npm-to-vpm-1745.md](../research/maf-npm-to-vpm-1745.md) |  |
 | research/max-ultra-mcp-vs-agr-mcp-plan | [research/max-ultra-mcp-vs-agr-mcp-plan.md](../research/max-ultra-mcp-vs-agr-mcp-plan.md) |  |
