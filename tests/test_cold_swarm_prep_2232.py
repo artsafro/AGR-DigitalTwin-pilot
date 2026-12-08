@@ -66,6 +66,39 @@ def test_prompt_is_clean_and_a_leaking_prompt_fails(world, monkeypatch):
             prep.leakcheck("obj")
 
 
+def test_launch_defaults_keep_legacy_paths_and_prompt(monkeypatch):
+    scratch = Path("C:/x")
+    obj = "olimp"
+    monkeypatch.setattr(prep, "sha256", lambda _: "0" * 64)
+
+    def capture_prompt(name):
+        assert prep.paths(name)["run"] == scratch / "cold-swarm" / obj
+        assert prep.paths(name)["work"] == scratch / "ev_2232" / obj
+        assert f"- `{scratch.as_posix()}/` except `" in prep.prompt_text(name)
+
+    monkeypatch.setitem(prep.STEPS, "prompt", capture_prompt)
+    assert prep.main(["prompt", "--only", obj]) == 0
+
+
+def test_launch_overrides_route_builder_and_evaluator_paths(world, tmp_path, monkeypatch):
+    runs, work, restricted = (tmp_path / name for name in ("new-runs", "new-work", "restricted"))
+    run = runs / "obj"
+    args = ["--only", "obj", "--run-root", str(runs), "--work-root", str(work), "--scratch-root", str(restricted)]
+    assert prep.main(["freeze", *args]) == 0
+
+    def write_prompt(name):
+        assert prep.paths(name)["work"] == work / name
+        return prep.prompt(name)
+
+    monkeypatch.setitem(prep.STEPS, "prompt", write_prompt)
+    assert prep.main(["prompt", *args]) == 0
+    assert (run / "sources/model.fbx").read_bytes() == b"revit fbx"
+    text = (run / "builder-prompt.md").read_text(encoding="utf-8")
+    assert f"- `{restricted.as_posix()}/` except `{run.as_posix()}/`" in text
+    assert work.as_posix() not in text
+    assert not (world["run"] / "builder-prompt.md").exists()
+
+
 def _trainer():
     sys.path.insert(0, str(ROOT / "tools/trainer"))
     import trainer  # noqa: PLC0415

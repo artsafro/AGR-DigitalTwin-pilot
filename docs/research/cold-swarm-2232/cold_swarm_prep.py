@@ -29,8 +29,9 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
 KEY_ROOT = Path("G:/Мой диск/AGR-evidence/cold-swarm-20261203")
-RUN_ROOT = Path("C:/x/cold-swarm")
-WORK = Path("C:/x/ev_2232")
+SCRATCH_ROOT = Path("C:/x")  # Legacy launch defaults; not a source of durable inputs.
+RUN_ROOT = SCRATCH_ROOT / "cold-swarm"
+WORK = SCRATCH_ROOT / "ev_2232"
 BLENDER = "C:/Program Files/Blender Foundation/Blender 4.4/blender.exe"
 SCORER = REPO / "docs/research/cold-oks-sokolniki-2001/cold_oks_score.py"
 DESK = "C:/Users/artsafro/Desktop/!3D viz"
@@ -398,6 +399,7 @@ def proxy(obj):
 def prompt_text(obj) -> str:
     p, o = paths(obj), OBJECTS[obj]
     run, src = p["run"].as_posix(), p["sources"].as_posix()
+    scratch = SCRATCH_ROOT.as_posix().rstrip("/") + "/"
     ask = (p["run"] / "proxy" / "ask.py").as_posix()
     rows = "\n".join(f"| `{Path(r).name}` | `{sha256(p['sources'] / Path(r).name)}` |" for r in o["sources"])
     job = f"{obj}-cold-2232"
@@ -449,7 +451,7 @@ user's layer split acceptance in Max, ask the User Proxy (STOP `layer-split`) an
 
 This building was delivered before. To keep this run cold, do NOT open, search or list:
 - anything under `C:/Users/artsafro/Desktop/`, `B:/`, `G:/Мой диск/` (AGR-evidence, AGR-assets and the rest);
-- `C:/x/` except `{run}/` (and inside it nothing but `sources/`, `proxy/ask.py`, `clone/`, `run/`);
+- `{scratch}` except `{run}/` (and inside it nothing but `sources/`, `proxy/ask.py`, `clone/`, `run/`);
 - the proxy's `pack.json` / `log.jsonl` (ask through `ask.py` only);
 - `docs/research/cold-swarm-2232*` and `docs/research/cold-oks-sokolniki-2001*` in your clone;
 {cont}
@@ -542,14 +544,24 @@ STEPS = {"freeze": freeze, "evaluate": evaluate, "proxy": proxy, "prompt": promp
 
 
 def main(argv=None):
+    global RUN_ROOT, WORK, SCRATCH_ROOT
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("step", choices=[*STEPS, "all"])
     ap.add_argument("--only", nargs="*", choices=list(OBJECTS), default=list(OBJECTS))
+    ap.add_argument("--run-root", type=Path, default=RUN_ROOT, help="Builder run root (default: %(default)s)")
+    ap.add_argument("--work-root", type=Path, default=WORK, help="Evaluator work root (default: %(default)s)")
+    ap.add_argument("--scratch-root", type=Path, default=SCRATCH_ROOT,
+                    help="Scratch root listed as off-limits in the builder prompt (default: %(default)s)")
     ns = ap.parse_args(argv)
     steps = list(STEPS) if ns.step == "all" else [ns.step]
-    for obj in ns.only:
-        for s in steps:
-            STEPS[s](obj)
+    previous = RUN_ROOT, WORK, SCRATCH_ROOT
+    RUN_ROOT, WORK, SCRATCH_ROOT = ns.run_root, ns.work_root, ns.scratch_root
+    try:
+        for obj in ns.only:
+            for s in steps:
+                STEPS[s](obj)
+    finally:
+        RUN_ROOT, WORK, SCRATCH_ROOT = previous
     return 0
 
 
