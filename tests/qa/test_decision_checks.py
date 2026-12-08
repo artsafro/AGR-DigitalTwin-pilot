@@ -6,6 +6,7 @@ object and glass material names (#1029, DER-18/19, reg 2.8-2.8.2).
 All readbacks, meshes and packages below are SYNTHETIC fixtures, not data of a real object.
 """
 import copy
+import json
 import zipfile
 from io import BytesIO
 
@@ -119,6 +120,82 @@ def _solid_diffuse(side):
     return buf.getvalue()
 
 
+@pytest.mark.parametrize("inventory, faces, link, bounds, polygon_status, counts", [
+    pytest.param(((1, 1001, 4096),), (("Ground_1", 1001),), None,
+                 ("pass", 655.36, "pass", 655.36), "pass", (1, 0), id="slot-1"),
+    pytest.param(((1, 1001, 4096), (2, 1001, 2048)), (("Ground_2", 1001),), None,
+                 ("fail", 327.68, "pass", 327.68), "fail", (1, 0), id="slot-2"),
+    pytest.param(((1, 1001, 4096),), (("Ground_2", 1001),), None,
+                 ("not_run", None, "not_run", None), "not_run", (0, 1), id="missing-slot"),
+    pytest.param(((1, 1001, 4096), (2, 1001, 2048)), (("M_Library_Plant_1", 1001),), None,
+                 ("not_run", None, "not_run", None), "not_run", (0, 1), id="suffix-only"),
+    pytest.param(((1, 1001, 4096), (2, 1001, 2048)), (("M_Library_Plant_1", 1001),), 2,
+                 ("fail", 327.68, "pass", 327.68), "fail", (1, 0), id="explicit-link"),
+    pytest.param(((1, 1001, 4096), (2, 1001, 2048)), (("Ground_1", 1001),), 2,
+                 ("not_run", None, "not_run", None), "not_run", (0, 1), id="conflicting-link"),
+    pytest.param(((1, 1001, 4096), (2, 1001, 2048)), (("M_Foreign_Ground_1", 1001),), None,
+                 ("not_run", None, "not_run", None), "not_run", (0, 1), id="wrong-address"),
+    pytest.param(((1, 1001, 4096),), (("Ground_1", 1001), ("Ground_2", 1001)), None,
+                 ("not_run", 655.36, "not_run", 655.36), "not_run", (1, 1), id="partial-coverage"),
+    pytest.param(((1, 1001, 4096), (2, 1001, 2048)), (("Ground_2", 1001), ("Ground_3", 1001)), None,
+                 ("fail", 327.68, "not_run", 327.68), "fail", (1, 1), id="partial-with-violation"),
+    pytest.param(((1, 1001, 4096), (1, 1002, 4096), (2, 1001, 2048)), (("Ground_2", 1002),), None,
+                 ("not_run", None, "not_run", None), "not_run", (0, 1), id="wrong-udim"),
+    pytest.param(((1, 1001, 4096),), (("Ground_1", 1002),), None,
+                 ("not_run", None, "not_run", None), "not_run", (0, 1), id="missing-tile"),
+    pytest.param(((1, 1001, 256),), (("Ground_1", 1001), ("GroundGlass_2", 1001)), None,
+                 ("pass", None, "pass", None), "pass", (0, 0), id="bound-placeholder-and-glass"),
+    pytest.param(((1, 1001, 256),), (("Ground_2", 1001),), None,
+                 ("not_run", None, "not_run", None), "not_run", (0, 1), id="no-borrowed-exemption"),
+])
+def test_ground_zip_v009_binds_polygon_diffuse(tmp_path, monkeypatch, capsys, inventory, faces, link,
+                                              bounds, polygon_status, counts):
+    stem = f"{STEM}_Ground"
+    files = {f"{stem}.fbx": good_files()[f"{STEM}.fbx"]}
+    for slot, tile, side in inventory:
+        for kind, data in (("Diffuse", _solid_diffuse(side)), ("ERM", png((0, 170, 0))),
+                           ("Normal", png((128, 128, 255)))):
+            files[f"T_Test_K_1_Ground_{kind}_{slot}.{tile}.png"] = data
+    meshes = []
+    for i, (name, tile) in enumerate(faces):
+        material = name if name.startswith("M_") else f"M_Test_K_1_{name}"
+        mesh_name = stem if i == 0 else f"{stem}.{i:03}"
+        if name.startswith("GroundGlass"):
+            mesh_name = f"{STEM}_GroundGlass"
+        m = textured(name=mesh_name, tile=tile, material=material, uv_side=0.16)
+        m["udim_tiles"] = list(range(1001, tile + 1))
+        meshes.append(m)
+    facts = rb(*meshes)
+    if link is not None:
+        facts["materials"] = [{"name": material, "maps": [{"socket": "Base Color", "image": "linked"}]}]
+        facts["images"] = [{"name": "linked", "packed": False,
+                            "filepath": f"//T_Test_K_1_Ground_Diffuse_{link}.<UDIM>.png"}]
+    monkeypatch.setattr(vp, "readback", lambda path: dict(facts, source=str(path)))
+
+    vp.main([str(_zip(tmp_path, files, stem)), "--profile", "vpm", "--scene", "--json"])
+    stages = {s["id"]: s for s in json.loads(capsys.readouterr().out)["stages"]}
+    assert [(f["name"], f["status"]) for f in stages["V007"]["findings"]] == [("VPM maps", "pass")]
+    density = {f["name"]: f for f in stages["V009"]["findings"]}
+    poly = density["texel density per polygon"]
+    assert poly["status"] == polygon_status, poly
+    assert (poly["data"]["measured_polygons"], poly["data"].get("unmeasured_polygons", 0)) == counts
+    if polygon_status == "fail":
+        assert "min 327.68" in poly["observed"]
+    for name, status, value in zip(("texel density", "texel density upper"), bounds[::2], bounds[1::2]):
+        row = density[name]
+        assert row["status"] == status, row
+        assert row.get("measured") == (None if value is None else pytest.approx(value))
+    coverage = density.get("texel density coverage")
+    if counts[1]:
+        name, tile = faces[-1]
+        assert coverage["status"] == "not_run"
+        assert name in coverage["observed"] and str(tile) in coverage["observed"]
+    else:
+        assert coverage is None
+    uv = next(f for f in stages["V008"]["findings"] if f["name"] == "UV outside UDIM tile")
+    assert uv["status"] == ("fail" if faces[-1][1] not in {t for _, t, _ in inventory} else "pass")
+
+
 def _texture_archive_witness(tmp_path, monkeypatch, files, tile):
     monkeypatch.setattr(vp, 'readback', lambda *args, **kwargs: rb(textured(tile=tile, uv_side=0.375)))
     archive = _zip(tmp_path, files)
@@ -174,8 +251,8 @@ def test_package_foreign_diffuse_never_shadows_local_diffuse(tmp_path, monkeypat
 
 # --- V001 PNG count 3..2100 (TEX-04, reg p.26 §1.2) ------------------------------------------------------------
 
-def _zip(tmp_path, files):
-    package = tmp_path / f"{STEM}.zip"
+def _zip(tmp_path, files, stem=STEM):
+    package = tmp_path / f"{stem}.zip"
     with zipfile.ZipFile(package, "w") as z:
         for name, data in files.items():
             z.writestr(name, data)
