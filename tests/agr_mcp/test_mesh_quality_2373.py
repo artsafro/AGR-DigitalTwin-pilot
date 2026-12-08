@@ -61,6 +61,7 @@ def child(monkeypatch, dump=None, case="fresh"):
     # evidence checks, scoring, measurement, publication and both adapters.
     def run(command, **kwargs):
         assert command[-3] == "--" and Path(command[-4]).name == "mesh_quality_dump.py"
+        assert kwargs["stdin"] == subprocess.DEVNULL  # never hand the MCP protocol stream to Blender
         if case == "dcc":
             raise FileNotFoundError("Blender unavailable")
         output = Path(command[-1])
