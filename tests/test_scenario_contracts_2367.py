@@ -1,14 +1,173 @@
 """new-case: generated OKS VPM contract projection and drift checks."""
 
+from copy import deepcopy
+import importlib.util
+import json
+import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "tools/state/scenario_contracts.py"
+SPEC = importlib.util.spec_from_file_location("scenario_contracts", SCRIPT)
+assert SPEC is not None and SPEC.loader is not None
+contracts = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(contracts)
+
+
+@pytest.fixture
+def repo(tmp_path):
+    source = tmp_path / contracts.REGISTRY
+    source.parent.mkdir(parents=True)
+    stage = {"id": "scene-prepare", "title": "Step 0", "working": ["job.yaml"],
+             "rules": ["docs/rule.md::Required"], "avoid": ["Old samples"],
+             "steps": ["`uv run agr scene prepare SOURCE --out COPY`"], "outputs": ["copy.json"],
+             "check": "Require a fresh, scoped result.", "gap": None}
+    data = {"version": 1, "cells": [{"id": "oks-vpm", "stage_contracts": [stage]}]}
+    source.write_text(json.dumps(data), encoding="utf-8")
+    (tmp_path / "docs/rule.md").write_text("# Required\nSame bytes only.\n# Other\nNot selected.\n", encoding="utf-8")
+    return tmp_path, source, data
 
 
 def test_checked_in_projection():
     result = subprocess.run([sys.executable, str(SCRIPT), "--check"], cwd=ROOT,
                             capture_output=True, text=True, check=False)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_index_routes_every_stage():
+    index = (ROOT / contracts.INDEX).read_text(encoding="utf-8")
+    entries = re.findall(r"^\- \[([^\]]+)\]\(([^)]+)\)$", index, re.M)
+    assert [Path(link).parent.name for _, link in entries] == [
+        "scene-prepare", "sources-dwg", "inspect", "body", "mesh-quality", "window-samples",
+        "floor-assembly", "material-ids", "texture-schedule", "vpm-uv", "udim", "ucx-oks",
+        "master-qa", "delivery-export", "readback",
+    ]
+    for title, link in entries:
+        stage = (ROOT / contracts.INDEX.parent / link).read_text(encoding="utf-8")
+        assert f"# {title}\n" in stage
+        assert stage.count("## Check (one verdict)\n") == 1
+        for required in ["Working inputs", "Permanent rules", "Do not read", "Steps", "Output"]:
+            assert f"## {required}" in stage
+        assert "`fail: <reason>`" in stage and "stop" in stage
+        assert re.search(r"`uv run agr |Shared command unavailable: `agr ", stage)
+
+
+@pytest.mark.parametrize("mutation", ["edit", "missing", "orphan", "source-change", "repeat"])
+def test_drift(repo, mutation):
+    root, source, data = repo
+    assert contracts.project(root, check=False) == 1
+    target = root / contracts.TREE / "scene-prepare/CONTEXT.md"
+    if mutation == "repeat":
+        first = target.stat().st_mtime_ns, target.read_bytes()
+        contracts.project(root, check=False)
+        assert (target.stat().st_mtime_ns, target.read_bytes()) == first
+        return
+    if mutation == "edit":
+        target.write_bytes(target.read_bytes() + b"manual change\n")
+    if mutation == "missing":
+        target.unlink()
+    if mutation == "orphan":
+        target = target.parent.parent / "retired/CONTEXT.md"
+        target.parent.mkdir()
+        target.write_bytes(b"preserve me")
+    if mutation == "source-change":
+        data["cells"][0]["stage_contracts"][0]["check"] = "Require a new verdict."
+        source.write_text(json.dumps(data), encoding="utf-8")
+    witness = target.read_bytes() if target.is_file() else None
+    with pytest.raises(ValueError, match="stale or missing|unexpected contracts"):
+        contracts.project(root, check=True)
+    assert (target.read_bytes() if target.is_file() else None) == witness
+    if mutation == "orphan":
+        with pytest.raises(ValueError, match="not deleted"):
+            contracts.project(root, check=False)
+        assert target.read_bytes() == witness
+    else:
+        contracts.project(root, check=False)
+        assert contracts.project(root, check=True) == 1
+
+
+@pytest.mark.parametrize("mutation, message", [
+    ("empty", "empty"), ("partial", "invalid stage fields"), ("unknown", "invalid stage fields"),
+    ("stage-duplicate", "duplicate stage"), ("key-duplicate", "duplicate registry key"),
+    ("NaN", "nonfinite"), ("Infinity", "nonfinite"), ("traversal", "invalid stage id"),
+    ("duplicate-rule", "duplicated rules"), ("unknown-section", "ambiguous rule heading"),
+    ("no-command", "no command or tracked command gap"), ("unknown-version", "unsupported"),
+])
+def test_invalid_registry(repo, mutation, message):
+    root, source, data = repo
+    stages = data["cells"][0]["stage_contracts"]
+    stage = stages[0]
+    if mutation == "empty":
+        stages.clear()
+    if mutation == "partial":
+        stage.pop("check")
+    if mutation == "unknown":
+        stage["checks"] = ["pass"]
+    if mutation == "stage-duplicate":
+        stages.append(deepcopy(stage))
+    if mutation == "traversal":
+        stage["id"] = "../index"
+    if mutation == "duplicate-rule":
+        stage["rules"] *= 2
+    if mutation == "unknown-section":
+        stage["rules"] = ["docs/rule.md::Unknown"]
+    if mutation == "no-command":
+        stage["steps"] = ["manual"]
+    if mutation == "unknown-version":
+        data["version"] = 2
+    raw = json.dumps(data)
+    if mutation == "key-duplicate":
+        raw = raw.replace('"version": 1', '"version": 1, "version": 1')
+    if mutation in {"NaN", "Infinity"}:
+        raw = raw.replace('"version": 1', f'"version": {mutation}')
+    source.write_text(raw, encoding="utf-8")
+    with pytest.raises(ValueError, match=message):
+        contracts.project(root, check=False)
+    assert not (root / contracts.INDEX).exists()
+    assert not (root / contracts.TREE).exists()
+
+
+def test_output_alias(repo):
+    root, source, _ = repo
+    original = source.read_bytes()
+    os.link(source, root / contracts.INDEX)
+    with pytest.raises(ValueError, match="unaliased generated file"):
+        contracts.project(root, check=False)
+    assert not (root / contracts.TREE).exists()
+    assert source.read_bytes() == (root / contracts.INDEX).read_bytes() == original
+    assert os.path.samefile(source, root / contracts.INDEX)
+
+
+def test_foreign_temp_name_is_not_used(repo):
+    root, _, _ = repo
+    foreign = (root / contracts.INDEX).with_suffix(".partial")
+    foreign.write_bytes(b"foreign")
+    contracts.project(root, check=False)
+    assert foreign.read_bytes() == b"foreign"
+    assert set(root.rglob("*.partial")) == {foreign}
+
+
+def test_changed_source_is_not_published_as_current(repo, monkeypatch):
+    root, source, _ = repo
+    real_replace = contracts._replace
+
+    def publish_then_mutate(*args):
+        real_replace(*args)
+        source.write_text("{}", encoding="utf-8")
+
+    monkeypatch.setattr(contracts, "_replace", publish_then_mutate)
+    with pytest.raises(ValueError, match="changed during generation"):
+        contracts.project(root, check=False)
+    assert not (root / contracts.INDEX).exists()
+    with pytest.raises(ValueError, match="unsupported scenario registry version"):
+        contracts.project(root, check=True)
+
+
+@pytest.mark.parametrize("working, expected", [(1999, True), (2000, False), (2001, False)])
+def test_budget_boundary(working, expected):
+    assert contracts.within_budget(500, 5500, working) is expected

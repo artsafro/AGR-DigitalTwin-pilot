@@ -9,6 +9,7 @@ One door [D324-D327]: `docs/agents/SKELETONS.md` -> your cell's block
 New to `oks-npm`? [First run: OKS NPM](docs/agents/first-run-oks.md) shows the same door with an example.
 Passport first [D397]: `jobs/<ID>/passport.json` (`schemas/ProjectPassport.schema.json`).
 Trails: OKS `routes/npm-oks.md`, site `routes/site.md`.
+For the read-only OKS VPM typical-floor ICM pilot, use [stage index](docs/scenarios/INDEX.md) → one stage contract; production gates and the existing trail are unchanged.
 For Revit-source tasks read `routes/revit-intake.md` (read-only intake first, [D237]).
 Read `docs/domain/areas/<area>.md` and the card when the step links them; `agr --help` before any script.
 
