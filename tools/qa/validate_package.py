@@ -43,6 +43,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from adapters.max.agr_tools import build_manifest  # noqa: E402  (#1423 delivery set consistency)
 from adapters.max.agr_tools.package_core import ADDRESS, NPM_FBX  # noqa: E402  (#1919 shared package grammar)
+from adapters.max.agr_tools.package_core import npm_site_layout_path  # noqa: E402
 
 from twinqa.bundle import BundleError, read_bundle, size_status  # noqa: E402
 from twinqa.fbx_header import check_fbx_header  # noqa: E402
@@ -57,6 +58,7 @@ from twinqa.scene import check_ground_area, check_ground_materials, readback, sc
 from twinqa.maf_checks import dimensions_not_run as maf_dimensions_not_run  # noqa: E402
 from twinqa.npm_uv import NAME as NPM_UV_NAME, load_layout, npm_uv_findings  # noqa: E402
 from twinqa.site_npm_uv import sidecar_name, site_padding  # noqa: E402
+from twinqa.site_npm_uv import EXPECTED as SITE_UV_EXPECTED, NAME as SITE_UV_NAME  # noqa: E402
 from twinqa.uv import sequential_tiles  # noqa: E402
 
 
@@ -474,6 +476,9 @@ def add_scene(st: dict[str, Stage], kind: str, profile: dict, fbx: dict[str, byt
     diffuse_px {(slot, udim): side px} from the archive Diffuse PNGs feeds the VPM V009 texel density."""
     import tempfile
     oks_count = sum(fbx_role(name) == "oks" for name in fbx) if npm_atlas else 0
+    zip_layout = (Path(npm_site_layout_path(target))
+                  if kind == "npm" and target is not None and target.suffix.lower() == ".zip" else None)
+    ambiguous_layout = zip_layout is not None and sum(fbx_role(name) == "ground" for name in fbx) > 1
     # Archive-wide placeholders become independent per-file coverage, never a
     # claim that one readable FBX represents all siblings. Empty inventories keep
     # the original placeholders.
@@ -509,8 +514,16 @@ def add_scene(st: dict[str, Stage], kind: str, profile: dict, fbx: dict[str, byt
                 notes.append(f"scene readback skipped for {name}: {exc}")
                 rb = None
             if "V006" in pending and role == "ground":
-                sidecar = site_layout or (target.parent if target is not None else Path.cwd()) / sidecar_name(Path(name).name)
-                st["V006"].findings.append(site_padding(rb, name, data, sidecar))
+                if ambiguous_layout:
+                    st["V006"].findings.append(finding(
+                        "fail", SITE_UV_NAME, f"{name}: one ZIP site layout needs exactly one Ground FBX",
+                        SITE_UV_EXPECTED, [9], name, data={"code": "site_layout_ambiguous"}))
+                else:
+                    sidecar = site_layout or zip_layout
+                    if sidecar is None:
+                        parent = target.parent if target is not None else Path.cwd()
+                        sidecar = parent / sidecar_name(Path(name).name)
+                    st["V006"].findings.append(site_padding(rb, name, data, sidecar))
                 if name in (npm_atlas or {}):
                     notes.append(f"{name}: --npm-atlas is OKS evidence, not Ground site UV layout")
             atlas = (npm_atlas or {}).get(name) if "V006" in pending and role == "oks" else None
@@ -1107,7 +1120,7 @@ def main(argv=None) -> int:
                          "8 px padding (#1580) and verifies the atlas binding when one OKS master and member can "
                          "be paired (#1947); without an atlas that finding stays not_run")
     ap.add_argument("--site-layout", type=Path, help="FBX-bound Ground UV layout for NPM --scene (#2295); "
-                    "default: <Ground member>.uv-layout.json next to the target ZIP or FBX")
+                    "default: <archive>.zip.uv-layout.json for ZIPs, <Ground FBX>.uv-layout.json for standalone FBX")
     args = ap.parse_args(argv)
     if args.ground_materials is not None:
         args.ground_materials = [item for group in args.ground_materials for item in group]

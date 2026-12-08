@@ -194,8 +194,8 @@ def fresh_package(tmp_path, monkeypatch, capsys):
 
     scene = rb() | _rb([_face(30, 30)])
     site_mesh, = scene['meshes']
-    site_mesh['face_geometry']['vertices'] = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]]
-    scene['meshes'] = [mesh(materials=[ATLAS]) | site_mesh]
+    site_mesh['face_geometry']['vertices'] = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0]]
+    scene['meshes'] = [mesh(tris=2, degrees={'4': 1}, materials=[ATLAS]) | site_mesh]
 
     def readback(path):
         return (scene if path.read_bytes() == DATA else rb(mesh())) | {'source': str(path)}

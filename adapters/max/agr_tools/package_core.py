@@ -802,12 +802,17 @@ def open_package_zip(target):
     return zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED, allowZip64=True)
 
 
+def npm_site_layout_path(target):
+    """External UV layout owned by this NPM ZIP, not by the source folder."""
+    return os.fspath(target) + '.uv-layout.json'
+
+
 def _write_zip(folder, archive, target, expected_sha256=None, *, npm_layout=None):
     """New ZIP via an exclusive `.partial` beside the target, then a no-clobber link; no temp file is left.
     Member names are checked first: an unsafe one is refused before the `.partial` exists.
     Optional expected_sha256 binds exact member names to export-check snapshots; all
     supplied hashes must match before staging, and staged bytes are rechecked before publication.
-    Optional npm_layout is (canonical Ground member, bound layout); published beside its FBX, outside the ZIP."""
+    Optional npm_layout is (canonical Ground member, bound layout); published beside the ZIP, not inside it."""
     check_members(archive)
     expected_sha256 = {} if expected_sha256 is None else dict(expected_sha256)
     names = {m['name'] for m in archive['members']}
@@ -829,7 +834,7 @@ def _write_zip(folder, archive, target, expected_sha256=None, *, npm_layout=None
         if (archive['role'] != 'npm' or member not in names or member != archive['name'][:-4] + '_Ground.fbx'
                 or member not in expected_sha256 or layout.get('fbx_sha256') != expected_sha256[member]):
             raise ValueError(f'{member}: site UV layout must bind the NPM ZIP Ground member hash')
-        site_sidecars.append((os.path.join(folder, member + '.uv-layout.json'),
+        site_sidecars.append((npm_site_layout_path(target),
                               json.dumps(layout, ensure_ascii=False, indent=2, sort_keys=True) + '\n'))
         for path, _ in site_sidecars:
             for candidate in (path, path + '.partial'):
