@@ -70,11 +70,14 @@ For [D473], pass the declared packing regions to `uv run agr package-npm FBX_DIR
 The source is `{"schema":1,"images":{"exact-embedded-image.png":{"size_px":512,"regions":{"finish-A":[4,4,124,124]}}}}`.
 Use top-left pixel coordinates `[left, top, right, bottom]` from the atlas builder, not regions inferred from the
 delivered UVs. List each embedded atlas map separately (including a separate Flora opacity map); do not list D450
-tiled maps. Unused atlas regions are allowed and reported. The package step writes `<Ground FBX>.uv-layout.json`
-beside the FBX, binding the bytes independently verified by the ZIP writer. The ZIP still contains only FBX files.
+tiled maps. Unused atlas regions are allowed and reported. The package step writes `<archive>.zip.uv-layout.json`
+beside `<archive>.zip`, binding the Ground member bytes independently verified by the ZIP writer. The ZIP still
+contains only FBX files.
 Packaging without a layout source is not V006 approval.
 
-Run `uv run agr validate ZIP --profile npm --scene --site-layout FBX_DIR/GROUND.fbx.uv-layout.json`, in addition
-to the project's normal validation operands. Without `--site-layout` the validator looks next to the ZIP (or
-the FBX for a single-file validation). Missing, malformed or stale sidecars fail V006; an OKS `npm_atlas.json`
-does not substitute for the Ground sidecar. Existing reports are not updated by writing a new sidecar.
+Run `uv run agr validate ZIP --profile npm --scene`, in addition to the project's normal validation operands.
+The ZIP lookup reads only the exact `<archive>.zip.uv-layout.json` next to that ZIP and requires a single Ground
+member. Standalone FBX validation still reads `<Ground FBX>.uv-layout.json` next to that FBX. Use
+`--site-layout PATH` to override the default, including for a sidecar from an older package. A missing, malformed
+or stale selected sidecar fails V006 without falling back; an OKS `npm_atlas.json` cannot substitute for it.
+Existing reports are not updated by writing a new sidecar.
