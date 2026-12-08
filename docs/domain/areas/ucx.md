@@ -39,6 +39,9 @@ exposed UCX farther from the model is not a tolerance failure. Reverse distance 
 overhang remain diagnostics, not pass/fail gates. This does not waive R01/R02 target coverage
 or preservation of arches, courtyards and functional voids.
 
+K3's +11.1 m typical-floor collision v004 is accepted [D478] (three pieces, 416 triangles).
+The decision does not extend to V016 or the rest of the building.
+
 For a typical OKS floor band [D477] refines [D440]: propose one closed convex hull first, and split only
 to preserve functional voids or to keep the hull within the floor envelope's zone limit, using as few
 pieces as possible. This is not a default-method change for arbitrary `Main` buildings. On the FBX
