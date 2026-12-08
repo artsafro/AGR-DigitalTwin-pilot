@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 import zipfile
@@ -139,6 +140,66 @@ def test_launch_refuses_existing_output_and_keeps_sentinels(world, tmp_path, mon
     assert calls == []
     assert set(tmp_path.rglob("*")) == before
     assert {keep: keep.read_bytes() for keep in sentinels} == sentinels
+
+
+def _capture_key_extraction(monkeypatch):
+    calls = []
+
+    class AtXview(Exception):
+        """Stop at the first consumer without invoking any DCC."""
+
+    monkeypatch.setattr(prep, "_blender", lambda *args: calls.append("blender"))
+
+    def xview(path, _out):
+        calls.append((path, path.read_bytes()))
+        raise AtXview
+
+    monkeypatch.setattr(prep, "_xview", xview)
+    return calls, AtXview
+
+
+@pytest.mark.parametrize("step", ["evaluate", "all"])
+def test_launch_refuses_foreign_fbx_extraction_target(world, tmp_path, monkeypatch, step):
+    work = tmp_path / "custom-work"
+    target = work / "obj/0123_Test_Obj_01.fbx"
+    target.parent.mkdir(parents=True)
+    sentinel = b"\x00\x01\xff"  # Same size as the ZIP member, different bytes.
+    target.write_bytes(sentinel)
+    assert not (target.parent / "stale-key").exists()
+    if step == "all":  # Preflight must use the origin ZIP, not wait for freeze to write the key.
+        world["key"].unlink()
+    calls, _ = _capture_key_extraction(monkeypatch)
+    before = {f: f.read_bytes() for f in tmp_path.rglob("*") if f.is_file()}
+    with pytest.raises(SystemExit, match=r"extraction target already exists: .*0123_Test_Obj_01\.fbx"):
+        prep.main([step, "--only", "obj", "--work-root", str(work)])
+    assert calls == []
+    assert {f: f.read_bytes() for f in tmp_path.rglob("*") if f.is_file()} == before
+    assert target.read_bytes() == sentinel
+
+
+@pytest.mark.parametrize("prefix", ["", "package/"])
+def test_launch_extracts_fresh_fbx_and_reuses_verified_repeat(world, tmp_path, monkeypatch, prefix):
+    work = tmp_path / "custom-work"
+    member = prefix + "0123_Test_Obj_01.fbx"
+    if prefix:
+        with zipfile.ZipFile(world["key_src"], "w") as z:
+            z.writestr(member, b"fbx")
+        prep.freeze("obj")
+    target = work / "obj" / member
+    calls, at_xview = _capture_key_extraction(monkeypatch)
+    args = ["evaluate", "--only", "obj", "--work-root", str(work)]
+    assert not target.exists()
+    with pytest.raises(at_xview):
+        prep.main(args)
+    assert calls == ["blender", (target, b"fbx")]
+    os.utime(target, (1_700_000_000, 1_700_000_000))
+    before = target.stat()
+    calls.clear()
+    with pytest.raises(at_xview):
+        prep.main(args)
+    after = target.stat()
+    assert calls == ["blender", (target, b"fbx")]
+    assert (after.st_ino, after.st_mtime_ns) == (before.st_ino, before.st_mtime_ns)
 
 
 def test_launch_refuses_builder_subtree_alias_to_evaluator(world, tmp_path, monkeypatch):

@@ -7,8 +7,8 @@ Evaluator only: nothing is built. Keys live outside every clone (KEY_ROOT on Goo
 RUN_ROOT/<obj>/{sources, builder-prompt.md, proxy}. The User Proxy is tools/trainer/user_proxy.py (#2066/#2072):
 its pack is built by tools/trainer/trainer.proxy_pack from an accepted-key record written by this script from the
 key's own fingerprint, and is refused when an answer names the key path, file name or hash.
-Builder and evaluator output trees must be disjoint. Existing stale-key and proxy directories are reused
-read-only only when their generated payload still matches; otherwise supply a fresh output root.
+Builder and evaluator output trees must be disjoint. Existing extracted FBX, stale-key and proxy outputs are
+reused read-only only when their generated payload still matches; otherwise supply a fresh output root.
 
     uv run python docs/research/cold-swarm-2232/cold_swarm_prep.py all [--only OBJ ...]
     uv run python docs/research/cold-swarm-2232/cold_swarm_prep.py freeze|evaluate|proxy|prompt|leakcheck [--only OBJ]
@@ -23,6 +23,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import ntpath
 import os
 import shutil
 import stat
@@ -30,7 +31,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 REPO = Path(__file__).resolve().parents[3]
 KEY_ROOT = Path("G:/Мой диск/AGR-evidence/cold-swarm-20261203")
@@ -257,19 +258,63 @@ def _validate(zip_path: Path, out: Path):
     return r.returncode
 
 
+def _key_fbx_target(obj, archive, work):
+    # Match the scorer's first FBX selection; use the same target for preflight and extraction.
+    member = next((n for n in archive.namelist() if n.lower().endswith(".fbx")), None)
+    if member is None:
+        raise SystemExit(f"{obj}: key has no FBX member")
+    parts = member.split("/")
+    is_reserved = getattr(ntpath, "isreserved", lambda part: PureWindowsPath(part).is_reserved())
+    if (any(not part or part in (".", "..") or part.endswith((" ", "."))
+            or is_reserved(part)
+            or any(c in '\\:<>"|?*' or ord(c) < 32 for c in part) for part in parts)
+            or parts[0].lower() in {"npm_shift20.fbx", "stale-key"}):
+        raise SystemExit(f"{obj}: unsupported FBX extraction path: {member}")
+    target = work.joinpath(*parts)
+    for parent in (work, *(work.joinpath(*parts[:i]) for i in range(1, len(parts)))):
+        try:
+            info = parent.lstat()
+        except FileNotFoundError:
+            break
+        if not _plain(info, stat.S_ISDIR):
+            raise SystemExit(f"{obj}: extraction parent is not a plain directory: {parent}")
+    return member, target
+
+
+def _reuse_key_fbx(obj, archive, member, target):
+    try:
+        info = target.lstat()
+    except FileNotFoundError:
+        return False
+    if _plain(info, stat.S_ISREG) and info.st_size == archive.getinfo(member).file_size:
+        with archive.open(member) as expected, target.open("rb") as actual:
+            for block in iter(lambda: expected.read(1 << 20), b""):
+                if actual.read(len(block)) != block:
+                    break
+            else:
+                if not actual.read(1):
+                    return True
+    raise SystemExit(f"{obj}: extraction target already exists: {target}; use a fresh output root")
+
+
 def evaluate(obj):
     p, c = paths(obj), scorer()
     kc = c.keycheck(p["key_dir"])
     if not kc["ok"]:
         raise SystemExit(f"{obj}: key does not verify: {kc['problems']}")
     ev, w = p["ev"], p["work"]
-    w.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(p["key"]) as z:
+        member, target = _key_fbx_target(obj, z, w)
+        if not _reuse_key_fbx(obj, z, member, target):
+            target.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                with z.open(member) as src, target.open("xb") as dst:
+                    shutil.copyfileobj(src, dst)
+            except FileExistsError:
+                raise SystemExit(f"{obj}: extraction target already exists: {target}; use a fresh output root") from None
     fp, xv, vk = ev / "fp_key_npm.json", ev / "xv_key_npm.json", ev / "validate_key.json"
     _blender("fingerprint", str(p["key"]), str(fp))
-    with zipfile.ZipFile(p["key"]) as z:  # the scorer fingerprints the FIRST .fbx member; xView the same one
-        member = next(n for n in z.namelist() if n.lower().endswith(".fbx"))
-        z.extract(member, w)
-    _xview(w / member, xv)
+    _xview(target, xv)
     vcode = _validate(p["key"], vk)
     st5 = {"fingerprint": str(fp), "key_file": p["key"].name, "xview": str(xv)}
     key_set = {"stages": {"5": st5, "6": {"validate": str(vk)}}}
@@ -609,6 +654,11 @@ def _preflight(objects, steps):
         for step, output in (("evaluate", p["work"] / "stale-key"), ("proxy", p["run"] / "proxy")):
             if step in steps:
                 _reuse_output(obj, step, p, output)
+        if "evaluate" in steps:
+            # The all pipeline freezes the origin ZIP before running evaluate.
+            with zipfile.ZipFile(p["key_src"] if "freeze" in steps else p["key"]) as z:
+                member, target = _key_fbx_target(obj, z, p["work"])
+                _reuse_key_fbx(obj, z, member, target)
 
 
 def main(argv=None):
