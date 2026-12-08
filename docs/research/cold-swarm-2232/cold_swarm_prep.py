@@ -7,6 +7,8 @@ Evaluator only: nothing is built. Keys live outside every clone (KEY_ROOT on Goo
 RUN_ROOT/<obj>/{sources, builder-prompt.md, proxy}. The User Proxy is tools/trainer/user_proxy.py (#2066/#2072):
 its pack is built by tools/trainer/trainer.proxy_pack from an accepted-key record written by this script from the
 key's own fingerprint, and is refused when an answer names the key path, file name or hash.
+Builder and evaluator output trees must be disjoint. Existing stale-key and proxy directories are reused
+read-only only when their generated payload still matches; otherwise supply a fresh output root.
 
     uv run python docs/research/cold-swarm-2232/cold_swarm_prep.py all [--only OBJ ...]
     uv run python docs/research/cold-swarm-2232/cold_swarm_prep.py freeze|evaluate|proxy|prompt|leakcheck [--only OBJ]
@@ -21,9 +23,12 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import os
 import shutil
+import stat
 import subprocess
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -135,11 +140,12 @@ DRY = {  # one answerable and one abstain question per object
 }
 
 
-def sha256(p: Path) -> str:
+def sha256(p: Path, *, suffix: bytes = b"") -> str:
     h = hashlib.sha256()
     with open(p, "rb") as f:
         for block in iter(lambda: f.read(1 << 20), b""):
             h.update(block)
+    h.update(suffix)
     return h.hexdigest()
 
 
@@ -278,11 +284,10 @@ def evaluate(obj):
     _blender("fingerprint", str(shifted), str(fp_s))
     cand_shift = {"run": {"control": "C3 shift"}, "stages": {"5": {"fingerprint": str(fp_s), "xview": str(xv)}}}
     stale = w / "stale-key"
-    if stale.exists():
-        shutil.rmtree(stale)
-    shutil.copytree(p["key_dir"], stale)
-    with open(stale / p["key"].name, "ab") as f:
-        f.write(b"\0")
+    if not _reuse_output(obj, "evaluate", p, stale):
+        shutil.copytree(p["key_dir"], stale)
+        with open(stale / p["key"].name, "ab") as f:
+            f.write(b"\0")
     res = {"C1": c.score(p["key_dir"], ks_ctl, cand_key, run_dir=w),
            "C3": c.score(p["key_dir"], ks_ctl, cand_shift, run_dir=w),
            "C6": c.score(stale, ks_ctl, cand_key, run_dir=w)}
@@ -374,22 +379,22 @@ def proxy(obj):
     record, answers = accepted_record(obj)
     e = etalon(obj, record, answers)
     d = p["run"] / "proxy"
-    if d.exists():
-        shutil.rmtree(d)
-    t.install_proxy(p["run"], e)  # refuses a leaking / invented / evaluator-naming answer
+    if not _reuse_output(obj, "proxy", p, d, proxy=(t, e)):
+        t.install_proxy(p["run"], e)  # exclusive directory; refuses leaking / invented answers
     (p["ev"] / "proxy-record.txt").write_text(record, encoding="utf-8")
     shutil.copyfile(d / "pack.json", p["ev"] / "proxy-pack.json")
     dry, toks = {}, leak_tokens(obj)
-    for want, q in DRY.items():
-        code, out = _run([sys.executable, str(d / "ask.py"), q], cwd=str(p["run"]), timeout=60)
-        got = "answered" if out.startswith("ANSWER") else "unresolved" if out.startswith("UNRESOLVED") else "error"
-        leaks = [x for x in toks if x in out.lower()]
-        dry[want] = {"question": q, "exit": code, "verdict": got, "output": out.strip(), "leaks": leaks}
-        if code or got != want or leaks:
-            raise SystemExit(f"{obj}: dry question {want!r} gave {got} exit {code} leaks {leaks}: {out}")
-    log = d / "log.jsonl"
-    shutil.copyfile(log, p["ev"] / "proxy-dry-log.jsonl")
-    log.unlink()  # the builder starts with an empty log
+    with tempfile.TemporaryDirectory(prefix="proxy-dry-", dir=p["ev"]) as tmp:
+        log = (Path(tmp) / "log.jsonl").resolve()
+        for want, q in DRY.items():
+            code, out = _run([sys.executable, str(d / "ask.py"), q, "--log", str(log)],
+                             cwd=str(p["run"]), timeout=60)
+            got = "answered" if out.startswith("ANSWER") else "unresolved" if out.startswith("UNRESOLVED") else "error"
+            leaks = [x for x in toks if x in out.lower()]
+            dry[want] = {"question": q, "exit": code, "verdict": got, "output": out.strip(), "leaks": leaks}
+            if code or got != want or leaks:
+                raise SystemExit(f"{obj}: dry question {want!r} gave {got} exit {code} leaks {leaks}: {out}")
+        shutil.copyfile(log, p["ev"] / "proxy-dry-log.jsonl")
     (p["ev"] / "proxy-dry.json").write_text(json.dumps(dry, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{obj}: proxy {len(answers)} answers; dry answered + unresolved ok")
     return dry
@@ -543,6 +548,69 @@ STEPS = {"freeze": freeze, "evaluate": evaluate, "proxy": proxy, "prompt": promp
          "seal": seal}
 
 
+def _path_locations(path):
+    # Check both the visible tree and its physical target (e.g. a Windows junction).
+    return {Path(os.path.abspath(path)), path.resolve()}
+
+
+def _plain(stat_result, kind):
+    return (kind(stat_result.st_mode)
+            and not (getattr(stat_result, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT))
+
+
+def _reuse_output(obj, step, p, output, *, proxy=None):
+    """Admit only the expected generated payload, and never replace an existing directory."""
+    try:
+        info = output.lstat()
+    except FileNotFoundError:
+        return False
+
+    try:
+        if _plain(info, stat.S_ISDIR):
+            if step == "evaluate":
+                key, sums = output / p["key"].name, output / "SHA256SUMS.txt"
+                if ({f.name for f in output.iterdir()} == {key.name, sums.name}
+                        and all(_plain(f.lstat(), stat.S_ISREG) for f in (key, sums))
+                        and sums.read_bytes() == (p["key_dir"] / sums.name).read_bytes()
+                        and sha256(key) == sha256(p["key"], suffix=b"\0")):
+                    return True
+            else:
+                ask, pack = output / "ask.py", output / "pack.json"
+                if ({f.name for f in output.iterdir()} - {"log.jsonl"} == {ask.name, pack.name}
+                        and all(_plain(f.lstat(), stat.S_ISREG) for f in (ask, pack))):
+                    if proxy is None:
+                        record, answers = accepted_record(obj)
+                        proxy = trainer(), etalon(obj, record, answers)
+                    t, e = proxy
+                    if (ask.read_bytes() == t.PROXY_SRC.read_bytes()
+                            and pack.read_text(encoding="utf-8")
+                            == json.dumps(t.proxy_pack(e), ensure_ascii=False, indent=1)):
+                        return True
+    except (OSError, ValueError):
+        pass  # Unreadable or invalid content does not establish reuse.
+    raise SystemExit(f"{obj}: {step} output already exists: {output}; use a fresh output root")
+
+
+def _preflight(objects, steps):
+    # Include other objects' trees: --only does not grant access to their builder outputs.
+    layouts = {obj: paths(obj) for obj in OBJECTS}
+    builder = {d for p in layouts.values()
+               for path in (p["run"], *(p["run"] / name for name in ("sources", "proxy", "run", "clone")))
+               for d in _path_locations(path)}
+    evaluator = {d for p in layouts.values() for k in ("work", "key", "key_dir", "ev") for d in _path_locations(p[k])}
+    for run in sorted(builder):
+        for private in sorted(evaluator):
+            if private.is_relative_to(run) or run.is_relative_to(private):
+                raise SystemExit(f"builder/evaluator paths overlap: {run} and {private}")
+
+    # Validate the entire selected group before the first stage can write.
+    for obj in objects:
+        p = layouts[obj]
+        for step, output in (("evaluate", p["work"] / "stale-key"), ("proxy", p["run"] / "proxy")):
+            if step in steps:
+                _reuse_output(obj, step, p, output)
+
+
 def main(argv=None):
     global RUN_ROOT, WORK, SCRATCH_ROOT
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
@@ -557,6 +625,7 @@ def main(argv=None):
     previous = RUN_ROOT, WORK, SCRATCH_ROOT
     RUN_ROOT, WORK, SCRATCH_ROOT = ns.run_root, ns.work_root, ns.scratch_root
     try:
+        _preflight(ns.only, steps)
         for obj in ns.only:
             for s in steps:
                 STEPS[s](obj)

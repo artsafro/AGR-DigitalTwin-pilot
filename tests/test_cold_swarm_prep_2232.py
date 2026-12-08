@@ -99,6 +99,96 @@ def test_launch_overrides_route_builder_and_evaluator_paths(world, tmp_path, mon
     assert not (world["run"] / "builder-prompt.md").exists()
 
 
+@pytest.mark.parametrize("builder, evaluator", [
+    ("new-runs", "new-runs/obj/run/evaluator-work"),
+    ("new-work/obj/builder-runs", "new-work"),
+    ("new-runs", "new-runs"),
+    ("new-runs", "new-runs/obj/run/../evaluator-work"),
+])
+def test_launch_refuses_overlapping_outputs_before_any_step(world, tmp_path, monkeypatch, builder, evaluator):
+    calls = []
+    for step in prep.STEPS:
+        monkeypatch.setitem(prep.STEPS, step, calls.append)
+    before = set(tmp_path.rglob("*"))
+    with pytest.raises(SystemExit, match="builder/evaluator paths overlap"):
+        prep.main(["all", "--only", "obj", "--run-root", str(tmp_path / builder),
+                   "--work-root", str(tmp_path / evaluator)])
+    assert calls == []
+    assert set(tmp_path.rglob("*")) == before
+
+
+@pytest.mark.parametrize("step, existing, expected", [
+    ("evaluate", ("work/obj/stale-key",), "stale-key"),
+    ("proxy", ("runs/obj/proxy",), "proxy"),
+    ("all", ("work/obj/stale-key", "runs/obj/proxy"), "stale-key"),
+])
+def test_launch_refuses_existing_output_and_keeps_sentinels(world, tmp_path, monkeypatch, step, existing, expected):
+    runs, work = tmp_path / "override/runs", tmp_path / "override/work"
+    sentinels = {}
+    for i, path in enumerate(existing):
+        keep = tmp_path / "override" / path / "keep.txt"
+        keep.parent.mkdir(parents=True)
+        sentinels[keep] = bytes((0, i, 255))
+        keep.write_bytes(sentinels[keep])
+    calls = []
+    for name in prep.STEPS:
+        monkeypatch.setitem(prep.STEPS, name, calls.append)
+    before = set(tmp_path.rglob("*"))
+    with pytest.raises(SystemExit, match=rf"output already exists: .*{expected}"):
+        prep.main([step, "--only", "obj", "--run-root", str(runs), "--work-root", str(work)])
+    assert calls == []
+    assert set(tmp_path.rglob("*")) == before
+    assert {keep: keep.read_bytes() for keep in sentinels} == sentinels
+
+
+def test_launch_refuses_builder_subtree_alias_to_evaluator(world, tmp_path, monkeypatch):
+    private = tmp_path / "private-work"
+    private.mkdir()
+    alias = world["run"] / "run"
+    if sys.platform == "win32":
+        import _winapi
+
+        _winapi.CreateJunction(str(private), str(alias))
+    else:
+        alias.symlink_to(private, target_is_directory=True)
+    calls = []
+    monkeypatch.setitem(prep.STEPS, "evaluate", calls.append)
+    with pytest.raises(SystemExit, match="builder/evaluator paths overlap"):
+        prep.main(["evaluate", "--only", "obj", "--work-root", str(private)])
+    assert calls == []
+    assert list(private.iterdir()) == []
+
+
+def test_launch_accepts_verified_stale_control_without_replacing_it(world, monkeypatch):
+    stale = world["work"] / "stale-key"
+    stale.mkdir(parents=True)
+    key, sums = stale / world["key"].name, stale / "SHA256SUMS.txt"
+    key.write_bytes(world["key"].read_bytes() + b"\0")
+    sums.write_bytes((world["key_dir"] / sums.name).read_bytes())
+    calls = []
+    monkeypatch.setitem(prep.STEPS, "evaluate", calls.append)
+    assert prep.main(["evaluate", "--only", "obj"]) == 0
+    assert calls == ["obj"]
+    assert key.read_bytes() == world["key"].read_bytes() + b"\0"
+
+
+def test_launch_reuses_verified_proxy_without_touching_builder_log(world, monkeypatch):
+    answer = "Object code for the package name: X."
+    answers = [{"id": "obj-code", "match": [["address", "code"]], "answer": answer,
+                "source": "delivered package", "source_kind": "delivery_key", "stop_class": "missing_source_data"}]
+    monkeypatch.setattr(prep, "accepted_record", lambda _: (answer + "\n", answers))
+    args = ["proxy", "--only", "obj"]
+    assert prep.main(args) == 0
+    proxy = world["run"] / "proxy"
+    log = proxy / "log.jsonl"
+    log.write_bytes(b"builder history\r\n")
+    before = {f.name: (f.read_bytes(), f.stat().st_ino) for f in proxy.iterdir()}
+    assert prep.main(args) == 0
+    assert {f.name: (f.read_bytes(), f.stat().st_ino) for f in proxy.iterdir()} == before
+    dry = json.loads((world["ev"] / "proxy-dry.json").read_text(encoding="utf-8"))
+    assert [dry[q]["verdict"] for q in prep.DRY] == ["answered", "unresolved"]
+
+
 def _trainer():
     sys.path.insert(0, str(ROOT / "tools/trainer"))
     import trainer  # noqa: PLC0415
