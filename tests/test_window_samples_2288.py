@@ -46,6 +46,102 @@ def test_catalogue_match_requires_a_real_passing_asset():
     assert rejected['candidates'][0]['reasons'] == ['physical D322 readback']
 
 
+@pytest.mark.skipif(os.name != 'nt', reason='atomic version publication requires Windows')
+@pytest.mark.parametrize('root_kind', ['missing', 'directory', 'nonfile', 'empty-catalogue', 'env', 'flag'])
+def test_catalogue_check_agrees_in_cli_receipt_and_sheet(tmp_path, monkeypatch, capsys, root_kind):
+    from PIL import Image, ImageDraw
+    from tools.windows.generate import core
+
+    app = samples()
+    root = tmp_path/'installed'
+    monkeypatch.setattr(app, 'DEFAULT_CATALOGUE', root)
+    monkeypatch.delenv('AGR_WINDOW_CATALOGUE_ROOT', raising=False)
+    inventory = root/'catalogue.json'
+    checked = root_kind in ('empty-catalogue', 'env', 'flag')
+    matching = root_kind in ('env', 'flag')
+    flags = []
+    if root_kind != 'missing':
+        root.mkdir()
+    if root_kind == 'nonfile':
+        inventory.mkdir()
+
+    def placed(r, x):
+        return dict(r, origin_xyz=[x, 0, 0], tangent_xy=[1, 0], inward_xy=[0, 1],
+                    opening_width_m=r['width_m'], opening_bottom_m=-.03, opening_top_m=r['height_m'],
+                    front_setback_m=.252, reveal_m=.247)
+
+    rows = [placed(row('no match'), 0)]
+    assets = []
+    if matching:
+        asset_id = 'KPP1-W01'
+        lib = core.load_library(str(app.ROOT/'library/windows'))
+        asset = lib['by_id'][asset_id]
+        family, profile = core.family_of(asset, lib['standard'])
+        rows.append(placed(dict(asset, source_name='match', family=family, frame_profile_m=profile), 5))
+        native_asset = root/'candidate.blend'
+        native_asset.write_bytes(b'fixture asset')
+        assets.append(dict(id=asset_id, status='ready', confirmation='confirmed',
+                           variants={'vpm': dict(path=native_asset.name, sha256=app.sha(native_asset))}))
+        monkeypatch.setattr(app, 'DEFAULT_CATALOGUE', tmp_path/'unused-default')
+        if root_kind == 'env':
+            monkeypatch.setenv('AGR_WINDOW_CATALOGUE_ROOT', str(root))
+        else:
+            monkeypatch.setenv('AGR_WINDOW_CATALOGUE_ROOT', str(tmp_path/'unused-env'))
+            flags = ['--catalogue-root', str(root)]
+    if checked:
+        app.write(inventory, dict(library='windows', assets=assets))
+
+    body, source, report = [tmp_path/f for f in ('body.blend', 'source.blend', 'openings.json')]
+    body.write_bytes(b'fixture body')
+    source.write_bytes(b'fixture source')
+    app.write(report, dict(schema='agr-window-sample-input/1', body_sha256=app.sha(body),
+                           source_sha256=app.sha(source), openings=rows))
+
+    def native(stage, packet, blender, name):
+        if packet['action'] == 'audit':
+            return dict(status='pass', fields=[])
+        records = []
+        for s in packet['samples']:
+            r, choice = s['row'], s['choice']
+            assert ('asset' in s['geometry']) == (choice['route'] == 'library')
+            for phase in ('source', 'sample'):
+                Image.new('RGB', (4, 4)).save(stage/f"{r['id']}-{phase}.png")
+            records.append(dict(id=r['id'], row=r, choice=choice, member_names=r['instances'],
+                                gaps_mm=dict.fromkeys(('left', 'right', 'top', 'bottom'), 0),
+                                native={'frame_depth_mm': 100}, reveal_back_to_frame_mm=0,
+                                source_section={}, sample_section={}))
+        return dict(samples=records)
+
+    headers = []
+    draw_text = ImageDraw.ImageDraw.text
+
+    def capture_header(draw, xy, text, *args, **kwargs):
+        if xy == (18, 51):
+            headers.append(text.split('   ·   ')[-1])
+        return draw_text(draw, xy, text, *args, **kwargs)
+
+    monkeypatch.setattr(app, '_native', native)
+    monkeypatch.setattr(ImageDraw.ImageDraw, 'text', capture_header)
+    version = tmp_path/'v001'
+    assert app.main(['DEMO', '--body', str(body), '--source', str(source), '--openings', str(report),
+                     '--out', str(version), *flags]) == 0
+    output = json.loads(capsys.readouterr().out)
+    receipt = app.read(version/'decision.json')
+    label = ('подходящего каталожного типа нет' if checked else 'каталог не подключён')
+    expected = [('windowgen', None, f'сгенерирован · {label}')]
+    if matching:
+        expected.append(('library', asset_id, asset_id))
+    assert headers == [label for _, _, label in expected]
+    for sample, (route, asset, label), image in zip(receipt['samples'], expected, output['images'], strict=True):
+        choice = sample['choice']
+        assert (choice['route'], choice['asset'], choice['catalogue_checked']) == (route, asset, checked)
+        assert output['choices'][sample['id']] == dict(route=route, asset=asset, catalogue_checked=checked,
+                                                        label=label)
+        assert app.sha(Path(image)) == receipt['artifacts'][Path(image).name]
+        with Image.open(image) as png:
+            png.verify()
+
+
 def test_fresh_process_repeat_refuses_without_decision():
     result = subprocess.run([sys.executable, '-m', 'dt_ai.cli.agr', 'window-samples', 'repeat', 'job'],
                             capture_output=True, text=True)
