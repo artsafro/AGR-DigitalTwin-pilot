@@ -260,6 +260,51 @@ def test_parse_answer_takes_last_json_object():
     assert J.parse("no json") is None
 
 
+def _judge_job(tmp_path):
+    imgs = []
+    for name in ("a.png", "b.png"):
+        (tmp_path / name).write_bytes(b"png")
+        imgs.append(str(tmp_path / name))
+    return {"id": "j1", "pair": "p", "judge": "claude", "question": "equivalence", "order": "AB", "imgs": imgs}
+
+
+def _fake_claude(monkeypatch, stdout):
+    import subprocess
+    seen = {}
+
+    def fake_run(cmd, **kw):
+        seen["cmd"] = cmd
+        return subprocess.CompletedProcess(cmd, 0, stdout, "")
+    monkeypatch.setattr(J.shutil, "which", lambda name: name)
+    monkeypatch.setattr(J.subprocess, "run", fake_run)
+    return seen
+
+
+def test_claude_judge_records_usage_and_models(tmp_path, monkeypatch):
+    """Harness audit 2026-12-07 F6: every Claude judge record had tokens: null and no model id."""
+    envelope = {"type": "result", "subtype": "success", "is_error": False,
+                "result": 'Looked at both views. {"form": "Same"}',
+                "usage": {"input_tokens": 1200, "cache_read_input_tokens": 300, "output_tokens": 40},
+                "modelUsage": {"claude-opus-5-5": {"inputTokens": 1200, "outputTokens": 40}}}
+    seen = _fake_claude(monkeypatch, json.dumps(envelope))
+    (tmp_path / "calls").mkdir()
+    rec = J.run_call(_judge_job(tmp_path), tmp_path / "calls", tmp_path / "scratch")
+    cmd = seen["cmd"]
+    assert cmd[cmd.index("--output-format") + 1] == "json"
+    assert rec["answer"] == "Same" and rec["usage"] == envelope["usage"] and rec["models"] == ["claude-opus-5-5"]
+    saved = json.loads((tmp_path / "calls" / "j1.json").read_text(encoding="utf-8"))
+    assert saved["usage"] == envelope["usage"] and saved["models"] == ["claude-opus-5-5"]
+
+
+@pytest.mark.parametrize("stdout, answer", [('plain text {"form": "Different"}', "Different"),
+                                            ('{"form": "Same"}', "Same")])      # a bare answer is not an envelope
+def test_claude_judge_without_an_envelope_keeps_the_answer(tmp_path, monkeypatch, stdout, answer):
+    _fake_claude(monkeypatch, stdout)
+    (tmp_path / "calls").mkdir()
+    rec = J.run_call(_judge_job(tmp_path), tmp_path / "calls", tmp_path / "scratch")
+    assert rec["answer"] == answer and rec["usage"] is None and rec["models"] is None
+
+
 # --- report -------------------------------------------------------------------------------------------------------
 
 from tools.qa.form_check import report as P  # noqa: E402
