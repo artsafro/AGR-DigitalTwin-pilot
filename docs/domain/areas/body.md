@@ -80,8 +80,10 @@ For full BODY, `roof_zones` compares the highest model surface throughout expose
 (minimum connected zone area 0.5 m²). Flat zones use a constant datum; sloped facets use the source
 plane at the same XY (#2290). When the source includes slopes, clip flat and sloped zones at their
 plane crossings and use the same projected triangles for coverage and height cuts. Numerical
-noding uses a 1 nm XY grid to avoid stepping oblique boundaries at different subdivisions;
-round-off slivers do not supply heights or count as uncovered roof. The flat-only path keeps
+noding uses a 1 nm XY grid with one source-derived origin for both meshes, to avoid stepping
+oblique boundaries at different subdivisions or losing precision at georeferenced coordinates.
+The report restores world XY; no registration or Z datum changes. Round-off slivers do not
+supply heights or count as uncovered roof. The flat-only path keeps
 the 0.1 mm grid. Report maximum and minimum absolute model top, maximum absolute Z deviation
 from the local datum, and uncovered area. For sloped facets,
 `source_top_m` is the maximum source Z on the facet's visible footprint; `abs_dz_m` is not a

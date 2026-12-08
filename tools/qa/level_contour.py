@@ -419,6 +419,38 @@ class RoofEnvelope:
                     reasons=reasons, status='fail' if reasons else 'pass')
 
 
+def _roof_zones(ref, cand, limit):
+    source_roof = RoofEnvelope(ref)
+    slopes = source_roof.sloped_indices()
+    origin = np.zeros(2)
+    if len(slopes):
+        # Keep the fine overlay grid near the source. Applying the same origin
+        # to both meshes preserves registration and avoids cancellation in the
+        # clipped coverage and height cuts at world-coordinate magnitudes.
+        origin = ref.xy_low.min(axis=0)
+
+        def local(mesh):
+            triangles = mesh.tris.copy()
+            triangles[:, :, :2] -= origin
+            return Mesh(triangles)
+
+        ref, cand = local(ref), local(cand)
+        source_roof = RoofEnvelope(ref)
+        slopes = source_roof.sloped_indices()
+    model_roof = RoofEnvelope(cand)
+    grid_size = ROOF_XY_ROUNDOFF_M if len(slopes) else GRID_M
+    oblique = source_roof.tris[slopes] if len(slopes) else None
+    zones = [model_roof.zone(z, part, limit, grid_size=grid_size)
+             for z, part in _zones(ref, grid_size=grid_size, oblique=oblique)]
+    for datum, part in source_roof.sloped_zones(slopes):
+        source_top = float(_clipped_heights(datum[None], [part]).max())
+        zones.append(model_roof.zone(source_top, part, limit, datum=datum, grid_size=grid_size))
+    if len(slopes):
+        for zone in zones:
+            zone['xy_m'] = (np.asarray(zone['xy_m'], dtype=float) + origin).tolist()
+    return zones
+
+
 def _upper_envelope(ref, cand, limit):
     a, b = float(ref.high.max()), float(cand.high.max())
     plane = a - EVENT_M
@@ -513,16 +545,7 @@ def measure(source, model, *, limits=Limits(), gap_m=0.0, typical_scope=None,
     zones, envelope = [], None
     roof_status = 'out_of_scope'
     if typical_scope is None:
-        model_roof = RoofEnvelope(cand)
-        source_roof = RoofEnvelope(ref)
-        slopes = source_roof.sloped_indices()
-        grid_size = ROOF_XY_ROUNDOFF_M if len(slopes) else GRID_M
-        oblique = source_roof.tris[slopes] if len(slopes) else None
-        zones = [model_roof.zone(z, part, limits.max_roof_dz_m, grid_size=grid_size)
-                 for z, part in _zones(ref, grid_size=grid_size, oblique=oblique)]
-        for datum, part in source_roof.sloped_zones(slopes):
-            source_top = float(_clipped_heights(datum[None], [part]).max())
-            zones.append(model_roof.zone(source_top, part, limits.max_roof_dz_m, datum=datum, grid_size=grid_size))
+        zones = _roof_zones(ref, cand, limits.max_roof_dz_m)
         envelope = _upper_envelope(ref, cand, limits.max_roof_dz_m)
         roof_status = 'pass' if zones and all(
             r['status'] == 'pass' for r in [*zones, *probes, envelope]) else 'fail'

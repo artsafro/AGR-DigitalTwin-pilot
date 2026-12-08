@@ -224,7 +224,12 @@ def test_cli_georeferenced_mixed_roof(tmp_path, shift_xy, alternate, eave_dz):
     assert facts['roof_envelope']['status'] == 'pass'
     flat = [row for row in zones if row['source_top_m'] == pytest.approx(cap_top + 100.37, abs=3e-6)]
     assert 0 < len(flat) < len(zones)
+    assert sum(row['footprint_area_m2'] for row in flat) == pytest.approx((cap_top - 13) * 5 / 0.3)
     assert sum(row['footprint_area_m2'] for row in zones) == pytest.approx(1600, abs=1e-5)
+    # The internal numerical origin must not change the public world XY witness.
+    xy = np.array([row['xy_m'] for row in zones])
+    local_xy = _off_grid(np.column_stack((xy - shift_xy, np.zeros(len(xy)))), -0.2095710962952948, 0)
+    assert ((local_xy[:, :2] > 0) & (local_xy[:, :2] < 40)).all()
     assert all(row['missing_area_m2'] == 0 for row in zones)
     assert min(row['model_min_top_m'] for row in zones) >= 110.37 - 3e-6, zones
     assert facts['max_abs_dz_m'] == pytest.approx(eave_dz, abs=3e-6)
@@ -248,14 +253,17 @@ def test_pitched_off_grid_generated_crossings():
     from tools.qa.level_contour import measure
 
     rng = np.random.default_rng(2290)
-    shift = [250.2133, -613.1141, 100.37]
-    for theta, height in zip(rng.uniform(0.02, 1.52, 12), rng.uniform(13.25, 14.4, 12)):
+    for theta, height, xy in zip(rng.uniform(0.02, 1.52, 24), rng.uniform(13.25, 14.4, 24),
+                                 rng.uniform(-5e5, 5e5, (24, 2))):
+        shift = [*xy, 100.37]
         source = _off_grid(gable(), theta, shift)
         cap = box(10, 15, 10, 15, 10, height)
         mixed = _off_grid(np.concatenate((gable(), cap)), theta, shift)
+        equivalent = _off_grid(np.concatenate((gable(alternate=True), cap)), theta, shift)
         changed = _off_grid(np.concatenate((gable(0.25, alternate=True), cap)), theta, shift)
         for ref, cand, dz in ((source, _off_grid(gable(alternate=True), theta, shift), 0),
-                              (mixed, mixed[::-1, ::-1], 0), (mixed, changed, 0.25)):
+                              (mixed, mixed[::-1, ::-1], 0), (mixed, equivalent, 0),
+                              (mixed, changed, 0.25)):
             facts = measure(ref, cand, section_levels=[105.37])
             zones = facts['roof_zones']
             assert facts['roof_status'] == ('fail' if dz else 'pass'), (theta, height, zones)
@@ -296,16 +304,23 @@ def test_pitched_with_flat_cap(eave_dz):
     assert facts['roof_status'] == ('fail' if eave_dz else 'pass')
 
 
-def test_pitched_requires_coverage():
+@pytest.mark.parametrize('georeferenced_mixed', [False, True], ids=['plain', 'georeferenced-mixed'])
+def test_pitched_requires_coverage(georeferenced_mixed):
     from tools.qa.level_contour import measure
 
     source = gable()
     # Drop the floor and the left roof slope while retaining the closed wall section at Z=5.
     model = np.delete(source, [6, 7, 12, 13], axis=0)
-    facts = measure(source, model, section_levels=[5])
+    probe_z, missing_area = 5, 800
+    if georeferenced_mixed:
+        cap = box(10, 15, 10, 15, 10, 14.182572589036837)
+        source, model = [_off_grid(np.concatenate((mesh, cap)), 0.2095710962952948,
+                                   [*_REVIEW_SHIFT_XY, 100.37]) for mesh in (source, model)]
+        probe_z, missing_area = 105.37, 775  # The cap supplies its full 25 m².
+    facts = measure(source, model, section_levels=[probe_z])
     assert facts['levels'][0]['status'] == 'pass'
     assert facts['roof_status'] == 'fail'
-    assert sum(r['missing_area_m2'] for r in facts['roof_zones']) == pytest.approx(800)
+    assert sum(r['missing_area_m2'] for r in facts['roof_zones']) == pytest.approx(missing_area)
     assert all('missing_roof_coverage' in r['reasons'] for r in facts['roof_zones'] if r['missing_area_m2'])
 
 
