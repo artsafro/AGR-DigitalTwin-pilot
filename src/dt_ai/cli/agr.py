@@ -130,8 +130,8 @@ def _dispatch(args: list[str]) -> int:
         from dt_ai.intake import stage_sheet
         return stage_sheet.main(args[0], args[1:])
     if args[:1] == ["mesh-quality"]:
-        from dt_ai.ops import mesh_quality
-        return mesh_quality.main(args[1:])
+        from dt_ai.ops import load_mesh_quality_stage
+        return load_mesh_quality_stage().agr_main(args[1:])
     if args and args[0] == "scene":
         # #1867 step 0 [D390]: propose the source split into layers; core dt_ai.intake.scene_prepare
         from dt_ai.intake import scene_prepare

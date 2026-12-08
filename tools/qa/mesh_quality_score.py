@@ -17,6 +17,7 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 
@@ -114,7 +115,7 @@ def run(source, out, zones=None, params=None, blender=None, exclude_zones=None, 
             tmp = Path(td)
             args = [src, tmp / 'dump.json'] + (['--rejoin-rectangles'] if rejoin_rectangles else [])
             dump = run_blender(script, args, executable=blender,
-                               output_json=tmp / 'dump.json', log_path=tmp / 'blender.log')
+                               output_json=tmp / 'dump.json', log_path=tmp / 'blender.log', stdin=subprocess.DEVNULL)
         _validate_native_dump(dump)
         provenance['blender'] = dump.get('blender')
         provenance['coverage'] = 'evaluated scene meshes before export triangulation'
