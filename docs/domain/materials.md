@@ -48,6 +48,8 @@ fn getUDIMFromUV u v =
 - Do not auto-transfer old model material slots to new surfaces without checking correspondence. local: archive/2026-11:jobs/MASHI-LP/MASTER_DIRECTIVE.md (lesson).
 - K3 typical-floor visual review: [D479] accepts the v005 brick (ID1) and aperture reveals (ID3).
   [D481] accepts v006 groups A/C as brick and B as the location of ID2 ACP, not the panel geometry;
-  D stays unassigned. [D482] replaces the separate inset for these panels with a single body mesh;
-  its slopes, ends and the visible remainder of B use ID2. Its job IDs are review labels, not export slots or UDIM tiles. See the
+  D was unassigned at v006. [D482] replaces the separate inset for these panels with a single body mesh;
+  its slopes, ends and the visible remainder of B use ID2. [D483] accepts 55 v011 wall returns as ID1
+  and 50 upper risers as ID2; 21 remain unset. Apply those assignments on a copy, not the frozen v010.
+  The job IDs are review labels, not export slots or UDIM tiles. See the
   [K3 state](../../jobs/4bk-k3/STATE.md#typical-floor-111-m--working-id-review-2302) for the exact acceptance scope.
