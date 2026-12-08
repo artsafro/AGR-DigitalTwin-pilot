@@ -122,7 +122,22 @@ def _write(path, value):
 
 
 @pytest.fixture
-def bounded_sheet(tmp_path):
+def approve_synthetic_scope(monkeypatch):
+    from dt_ai.intake import stage_sheet_selection
+
+    def approve(config):
+        selection = config['selection']
+        fields = ('source_sha256', 'boundary_sha256', 'reference', 'section_ru', 'xy_m', 'xy_margin_m', 'transform')
+        scope = {key: selection[key] for key in fields}
+        scope['xy_m'] = list(scope['xy_m'])
+        scope['floor_z_m'] = list(config['floor_z_m'])
+        monkeypatch.setattr(stage_sheet_selection, '_APPROVED_SCOPES', (('test-approval', scope),))
+
+    return approve
+
+
+@pytest.fixture
+def bounded_sheet(tmp_path, approve_synthetic_scope):
     source, index, selected = make_inputs(tmp_path)
     assert measure(source, index, selected, '20').returncode == 0
     digest = hashlib.sha256(source.read_bytes()).hexdigest()
@@ -137,6 +152,7 @@ def bounded_sheet(tmp_path):
                                  source_sha256=digest, reference='https://example.org/accepted-synthetic-section',
                                  section_ru='Секция один', xy_m=[0, 0, 2, 3], xy_margin_m=0,
                                  transform='Identity in FBX world XYZ metres'))
+    approve_synthetic_scope(config)
     _write(tmp_path / 'stage-sheet.json', config)
     return config, index, selected
 
@@ -192,7 +208,7 @@ def test_bounded_stage_sheet_matches_full_review(tmp_path, bounded_sheet, monkey
     ('touch', 'пограничные записи'), ('binding', 'Model ID 20 не совпадает'),
     ('stale-geometry', 'Model ID 30 не совпадает'), ('aliased-batch', 'Повтор входного файла'),
 ])
-def test_bounded_stage_sheet_refuses_bad_evidence(tmp_path, bounded_sheet, case, reason):
+def test_bounded_stage_sheet_refuses_bad_evidence(tmp_path, bounded_sheet, approve_synthetic_scope, case, reason):
     from dt_ai.intake import stage_sheet as sheets
 
     config, index, selected = bounded_sheet
@@ -228,6 +244,7 @@ def test_bounded_stage_sheet_refuses_bad_evidence(tmp_path, bounded_sheet, case,
         doc['format'] = 'revit-fbx-dump/1'
     elif case == 'touch':
         config['floor_z_m'] = [1.5, 2]
+        approve_synthetic_scope(config)  # Valid scope, but this measurement only touches the band.
     elif case == 'binding':
         doc['objects'][0]['geometry_id'] = '999'
     elif case == 'stale-geometry':
@@ -296,7 +313,7 @@ def test_bounded_stage_sheet_revalidates_scope_approval(tmp_path, bounded_sheet,
     from dt_ai.intake import stage_sheet as sheets
 
     result = sheets.stage_sheet(tmp_path, '0', out=tmp_path / 'approved')
-    monkeypatch.setattr(sheets.selection_input, '_APPROVED_SCOPES', (), raising=False)
+    monkeypatch.setattr(sheets.selection_input, '_APPROVED_SCOPES', ())
     with pytest.raises(sheets.StageSheetError, match='устарел'):
         sheets.validate_sheet(tmp_path, '0', result['sha256'], receipt=result['receipt'])
 
@@ -332,6 +349,7 @@ def test_g22_stage_sheet_requires_approved_scope(tmp_path):
     assert coverage['counts'] == dict(total=64167, measured=297, unmeasured=63870,
                                       inside=33, outside=231, borderline=33)
     assert not coverage['full_dump']
+    assert coverage['scope_approval'] == 'G22-body2-D474-2339'
     assert 'корпус 2' in coverage['section_ru']
     wrong_step = tmp_path / 'step3'
     refused = cli('3', wrong_step)
@@ -348,7 +366,7 @@ def test_g22_stage_sheet_requires_approved_scope(tmp_path):
     assert not wrong_scope.exists()
 
 
-def test_bounded_stage_sheet_reports_measured_exclusions(tmp_path, bounded_sheet):
+def test_bounded_stage_sheet_reports_measured_exclusions(tmp_path, bounded_sheet, approve_synthetic_scope):
     from dt_ai.intake import stage_sheet as sheets
 
     config, index, selected = bounded_sheet
@@ -359,6 +377,7 @@ def test_bounded_stage_sheet_reports_measured_exclusions(tmp_path, bounded_sheet
     for status, upper in zip(options, (2, 7.5), strict=True):
         config['floor_z_m'] = [1, upper]
         config['selection']['xy_m'] = [0, 0, 9, 9]
+        approve_synthetic_scope(config)
         _write(tmp_path / 'stage-sheet.json', config)
         receipt = sheets.stage_sheet(tmp_path, '0', out=tmp_path / status)
         assert receipt['objects'] == 1 and receipt['coverage']['counts'][status] == 1

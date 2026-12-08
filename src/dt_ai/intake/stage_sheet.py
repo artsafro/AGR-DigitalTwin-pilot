@@ -533,10 +533,19 @@ def validate_sheet(job, stage, sheet, *, receipt=None) -> dict[str, Any]:
         with Image.open(image_path) as image:
             if image.info.get("review_binding") != sha256(_json(payload)).hexdigest():
                 raise ValueError("receipt binding")
+        config, _, hashes = _inputs(job)
         if (payload["schema"] != "agr-stage-sheet/1" or payload["job"] != str(job)
                 or payload["stage"] != str(stage) or payload["status"] != "proposed"
-                or _inputs(job)[2] != payload["inputs"]):
+                or hashes != payload["inputs"]):
             raise ValueError("input digest or stage")
+        if config.selection is not None:
+            scope = selection_input.approved_scope(config.selection, config.floor_z_m, hashes)
+            coverage = payload["coverage"]
+            if (payload["stage"] != "0" or payload["scope_z_m"] != scope["floor_z_m"]
+                    or not isinstance(coverage, dict) or coverage.get("kind") != "selected_geometry"
+                    or coverage.get("full_dump") is not False or coverage.get("index_sha256") != hashes["source_index"]
+                    or any(coverage.get(key) != value for key, value in scope.items())):
+                raise ValueError("bounded scope receipt")
         if payload["stage"] == "3":
             proof = payload["proposal_check"]
             if (sp._sha(receipt.parent / "modelling_plan.png") != proof["picture_sha256"] or

@@ -18,6 +18,21 @@ MEASUREMENT_CAP = 64 * 1024**2
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=260)]
 Digest = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{64}$")]
 
+# Reviewed diagnostic approvals belong to the producer, not the executor's job file.
+# #2339 operator-confirmed diagnostic scope: #1619 accepted SM_Body_Main XY, D474 Z.
+# https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2339#issuecomment-7532441231
+_APPROVED_SCOPES = (
+    ("G22-body2-D474-2339", dict(
+        source_sha256="d8ff8746394747c5a23030273a5308e63075a6d5f7dbfea1fd2b273f8957d037",
+        boundary_sha256="ca907b63c92bf569f4c2c2241bf63c820e7e23c06a0b17113c880234e4a2b49f",
+        reference="https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2339",
+        section_ru="корпус 2",
+        xy_m=[475.4787, 994.3082, 551.7827, 1059.698], xy_margin_m=0.1, floor_z_m=[5.3, 8.3],
+        transform="Blender 4.4 FBX import of accepted SM_Body_Main world metres; XY identity to Revit file "
+                  "XYZ metres (Z-up, 0.3048 m/file unit), no alignment fit; Z per D474",
+    )),
+)
+
 
 class Selection(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
@@ -96,11 +111,24 @@ def _project(vertices, name):
     return dict(name=name, hull=[list(point) for point in ring], z=[round(min(zs), 4), round(max(zs), 4)])
 
 
-def load(selection, floor, paths, hashes):
-    """Verify source and exact receipts; project only confirmed interior Model IDs."""
-    xy = selection.expanded_xy()
+def approved_scope(selection, floor, hashes):
+    """Bind the job's scope assertions to an independent, reviewed approval."""
     if selection.source_sha256 != hashes["source"] or selection.boundary_sha256 != hashes["coverage_boundary"]:
         raise ValueError("SHA-256 исходника или подтверждения рамки не совпадает.")
+    scope = dict(source_sha256=hashes["source"], boundary_sha256=hashes["coverage_boundary"],
+                 section_ru=selection.section_ru, reference=selection.reference, transform=selection.transform,
+                 floor_z_m=floor, xy_m=selection.xy_m, xy_margin_m=selection.xy_margin_m)
+    for approval, reviewed in _APPROVED_SCOPES:
+        if scope == reviewed:
+            return dict(scope, scope_approval=approval, expanded_xy_m=selection.expanded_xy())
+    raise ValueError("Неподтверждённый охват: секция, рамка XY/Z, преобразование и SHA-256 "
+                     "должны совпадать с зарегистрированным подтверждением.")
+
+
+def load(selection, floor, paths, hashes):
+    """Verify source and exact receipts; project only confirmed interior Model IDs."""
+    scope = approved_scope(selection, floor, hashes)
+    xy = scope["expanded_xy_m"]
     reader, meter = _reader()
 
     def read(role, cap):
@@ -173,11 +201,8 @@ def load(selection, floor, paths, hashes):
         checked[key]["sheet_name"] = label
         objects.append(_project(vertices, label))
     counts = Counter(row["membership"] for row in checked.values())
-    receipt = dict(kind="selected_geometry", full_dump=False, source_sha256=hashes["source"],
-                   index_sha256=hashes["source_index"], boundary_sha256=hashes["coverage_boundary"],
-                   section_ru=selection.section_ru, reference=selection.reference, transform=selection.transform,
-                   frame=frame, floor_z_m=floor, xy_m=list(selection.xy_m), xy_margin_m=selection.xy_margin_m,
-                   expanded_xy_m=xy, counts=dict(total=total, measured=len(checked), unmeasured=total-len(checked),
+    receipt = dict(scope, kind="selected_geometry", full_dump=False, index_sha256=hashes["source_index"],
+                   frame=frame, counts=dict(total=total, measured=len(checked), unmeasured=total-len(checked),
                        **{key: counts[key] for key in ("inside", "outside", "borderline")}),
                    models=checked, unmeasured_reason="not_selected: index.objects minus coverage.models")
     return objects, receipt

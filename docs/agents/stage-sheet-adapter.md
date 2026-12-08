@@ -47,10 +47,10 @@ is to render question geometry headless; use `--plan-only` only for consciously 
 
 ### Bounded Step 0 from a source index (#2339)
 
-Use **`agr stage-sheet JOB 0 --out NEW_DIR`**. The opt-in below is a diagnostic inventory, not a
-split or a floor schedule. No Blender process or full dump is used, even when question groups are
-present. Example (`source_sha256` and `boundary_sha256` must be replaced with the respective exact
-lowercase SHA-256 values):
+Use **`agr stage-sheet JOB 0 --out NEW_DIR`** for a job with `selection`. For an ordinary job without
+`selection`, use `agr stage-sheet JOB 3` as above. Bounded mode is a diagnostic inventory, not a split
+or a floor schedule. No Blender process or full dump is used, even when question groups are present.
+Example for the registered G22 body 2 diagnostic scope (paths and batch list depend on the local job):
 
 ```json
 {
@@ -61,21 +61,23 @@ lowercase SHA-256 values):
     "index": "index.json",
     "measurements": ["measure-01.json"],
     "boundary_source": "accepted-boundary.fbx",
-    "boundary_sha256": "BOUNDARY_SHA256",
-    "source_sha256": "SOURCE_SHA256",
-    "reference": "https://example.org/confirmed-section-and-levels",
+    "boundary_sha256": "ca907b63c92bf569f4c2c2241bf63c820e7e23c06a0b17113c880234e4a2b49f",
+    "source_sha256": "d8ff8746394747c5a23030273a5308e63075a6d5f7dbfea1fd2b273f8957d037",
+    "reference": "https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2339",
     "section_ru": "корпус 2",
     "xy_m": [475.4787, 994.3082, 551.7827, 1059.698],
     "xy_margin_m": 0.1,
-    "transform": "Native source Z-up XYZ metres, no alignment fit"
+    "transform": "Blender 4.4 FBX import of accepted SM_Body_Main world metres; XY identity to Revit file XYZ metres (Z-up, 0.3048 m/file unit), no alignment fit; Z per D474"
   }
 }
 ```
 
-- The operator supplies the authorized boundary evidence, its transform into source XYZ metres,
-  and the reference confirming **both** XY and Z. The adapter must verify the reference and the
-  intended section before running; hashes bind bytes, not the authority or the correctness of a
-  supplied transform. Do not infer a confirmed slice from FBX names or from the measurements alone.
+- The producer checks the section, XY, margin, Z, transform, reference and both actual file hashes
+  against a reviewed approval independent of the job. A URL or matching hashes in the job are not
+  an approval on their own. The initial record is `G22-body2-D474-2339` (accepted #1619 boundary,
+  D474 band, [diagnostic scope confirmation](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2339#issuecomment-7532441231)); additional sections require a reviewed record in
+  `stage_sheet_selection.py`. The adapter must stop on an unconfirmed scope, not infer it from names,
+  accept another executor-supplied record, or fall back to importing the FBX.
 - Use a complete `fbx_source_mesh_index/1` and 1–16 successful `fbx_selected_geometry/1` batches
   against its exact bytes (1–31 distinct Model IDs per batch, no ID repeated across batches).
   See [selected source geometry](../../routes/revit-intake.md#selected-source-geometry-2317).
@@ -89,11 +91,12 @@ lowercase SHA-256 values):
   is an error, not a successful empty sheet. The optional `questions` use exact rendered names
   (`[FBX Model ID]` suffix when visible source names repeat) and only plan-view panels.
 - The same `agr-stage-sheet/1` receipt has `coverage.kind: selected_geometry`, `full_dump: false`,
-  frame and boundary provenance, `counts` and a per-measured-ID `models` map with source name,
+  `scope_approval`, frame and boundary provenance, `counts` and a per-measured-ID `models` map with source name,
   bbox and membership. Unmeasured IDs are exactly the bound index's `objects` IDs minus the map's
   keys. Those records have **unknown** membership, not `outside`. Measured exclusions are in
   `dropped`. The Russian PNG carries the limits and counts. Do not claim complete floor inventory,
-  composition approval, or Gate 1. `validate_sheet` is still required before showing the image;
+  composition approval, or Gate 1. Call `validate_sheet` before display; it rechecks the current
+  approval. Regenerate older bounded receipts without `scope_approval`.
   `stage-decision` writes only a separate local `diagnostic-<sheet-sha>-decision.json`, not the
   split reply or Gate 1.
 
