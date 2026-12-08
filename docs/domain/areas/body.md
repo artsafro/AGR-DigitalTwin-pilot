@@ -76,7 +76,8 @@ plinth choice and the `Modelling split [D336]:` job-report line are listed in
 per object: inset elements pass or fail on their own; no check may require
 welding them into the body. K3 +11.1 m only: [D482] requires the 20 sloped ACP panels to share
 lattice vertices with the body, without retaining the hidden flat backing. This decision does not
-change how window openings or other parts join the body.
+change how window openings or other parts join the body. Require zero new open edges at these
+junctions; count the existing module cuts and rear reveal edges separately, without adding a closed volume.
 
 ## Clean body grid research [D337] [D338]
 

@@ -78,6 +78,8 @@ Root: `C:\Users\artsafro\Desktop\!3D viz\!А101\63_4BK_vlad\`.
   any texture schedule or UV work.
 - [D482] replaces the v007 separate inset for the 20 source Family1/2 ACP panels with a single
   lattice-built body. It is a method decision, not acceptance of v007 geometry or of a new mesh.
+  The v008 decision requires zero new open edges at the panel junctions and preserves the 780 existing ones:
+  324 at each floor cut and 132 behind the reveals. Do not add inner walls or close the floor module.
 - The body has 33 accepted open apertures. Five window samples were shown; W-e1d68591 is deferred and series
   placement is not accepted. The separate 36/102 strip assembly is accepted only for continuation; its finish is
   open and the remaining 66 strips are deferred. ID10 render capsules stay deferred until windows are seated;
