@@ -77,15 +77,17 @@ source cap. For a reviewed source plan, `--plan PLAN.json` takes `source_readbac
 and optionally `roof_points` (XY); `typical_scope` (two Z bounds) means roof **out of scope**, not pass [D462].
 The v006 upper roof target [D467] is a Sokolniki calibration-only exception; it does not replace Revit heights generally or authorize the +13.22 m contour.
 For full BODY, `roof_zones` compares the highest model surface throughout exposed source roof zones
-(minimum connected zone area 0.5 m²). Flat zones use a constant datum. Sloped facets are clipped to
-their visible portion, then compared to the source plane at the same XY (#2290). Clip projected
-triangles to the footprint on the 0.1 mm XY grid; report maximum and minimum absolute model top,
-maximum absolute Z deviation from the local datum, and uncovered area. For sloped facets,
+(minimum connected zone area 0.5 m²). Flat zones use a constant datum; sloped facets use the source
+plane at the same XY (#2290). When the source includes slopes, clip flat and sloped zones at their
+plane crossings and use the same projected triangles for coverage and height cuts. Numerical
+noding uses a 1 nm XY grid to avoid stepping oblique boundaries at different subdivisions;
+round-off slivers do not supply heights or count as uncovered roof. The flat-only path keeps
+the 0.1 mm grid. Report maximum and minimum absolute model top, maximum absolute Z deviation
+from the local datum, and uncovered area. For sloped facets,
 `source_top_m` is the maximum source Z on the facet's visible footprint; `abs_dz_m` is not a
 difference of the two maxima. Sub-grid projected widths are not sloped surface evidence.
 The minimum is bracketed by testing complete projected coverage above successive heights; sloped
-deviation uses the same test after subtracting the local source plane, with a per-face numerical
-allowance for the Z change over one XY grid cell before the lower-bound search. A numerical
+deviation uses the same test after subtracting the local source plane. A numerical
 Z margin of 0.1 µm keeps the strict height limit fail-closed. `roof_points` add diagnostic `roof_probes`;
 they cannot replace coverage. `roof_envelope` also flags excess height beyond the strict Z limit or
 projected upper geometry outside the source plan (source top minus 0.02 m, 0.1 mm XY margin).

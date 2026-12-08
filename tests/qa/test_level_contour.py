@@ -211,6 +211,26 @@ def test_pitched_off_grid_identical():
         assert all(r['missing_area_m2'] == 0 for r in facts['roof_zones'])
 
 
+def test_pitched_off_grid_generated_crossings():
+    from tools.qa.level_contour import measure
+
+    rng = np.random.default_rng(2290)
+    shift = [250.2133, -613.1141, 100.37]
+    for theta, height in zip(rng.uniform(0.02, 1.52, 12), rng.uniform(13.25, 14.4, 12)):
+        source = _off_grid(gable(), theta, shift)
+        cap = box(10, 15, 10, 15, 10, height)
+        mixed = _off_grid(np.concatenate((gable(), cap)), theta, shift)
+        changed = _off_grid(np.concatenate((gable(0.25, alternate=True), cap)), theta, shift)
+        for ref, cand, dz in ((source, _off_grid(gable(alternate=True), theta, shift), 0),
+                              (mixed, mixed[::-1, ::-1], 0), (mixed, changed, 0.25)):
+            facts = measure(ref, cand, section_levels=[105.37])
+            zones = facts['roof_zones']
+            assert facts['roof_status'] == ('fail' if dz else 'pass'), (theta, height, zones)
+            assert sum(row['footprint_area_m2'] for row in zones) == pytest.approx(1600, abs=1e-5)
+            assert all(row['missing_area_m2'] == 0 for row in zones)
+            assert facts['max_abs_dz_m'] == pytest.approx(dz, abs=3e-6)
+
+
 @pytest.mark.parametrize('seed', range(4))
 def test_pitched_order_repeat_reset(seed):
     from tools.qa.level_contour import measure

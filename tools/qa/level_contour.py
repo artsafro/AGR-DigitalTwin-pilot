@@ -23,6 +23,8 @@ GRID_M = 0.0001
 EVENT_M = 0.02
 MIN_OUTLINE_AREA_M2 = 0.01
 ROOF_Z_RESOLUTION_M = 1e-7
+# Keep noding round-off at a different scale from the production XY grid.
+ROOF_XY_ROUNDOFF_M = 1e-9
 
 
 @dataclass(frozen=True)
@@ -197,7 +199,7 @@ def _area_only(geom):
     return geom if geom.geom_type in ('Polygon', 'MultiPolygon') else geom.buffer(0)
 
 
-def _zones(mesh):
+def _zones(mesh, *, grid_size=GRID_M, oblique=None):
     flat = (mesh.high - mesh.low < GRID_M) & (mesh.plan_area > GRID_M**2)
     groups, group_ids = np.unique(np.rint(mesh.high[flat] / GRID_M), return_inverse=True)
     triangles = mesh.tris[flat]
@@ -205,32 +207,35 @@ def _zones(mesh):
     zones = []
     order = np.argsort(group_ids, kind='stable')
     stops = np.cumsum(np.bincount(group_ids, minlength=len(groups)))
-    tile = (mesh.plan_area > 0) & ~flat
-    oblique, oblique_high = mesh.tris[tile], mesh.high[tile]
-    oblique_lo, oblique_hi = mesh.xy_low[tile], mesh.xy_high[tile]
+    if oblique is None:
+        oblique = mesh.tris[(mesh.plan_area > 0) & ~flat]
+    oblique_high = oblique[:, :, 2].max(axis=1)
+    oblique_lo, oblique_hi = oblique[:, :, :2].min(axis=1), oblique[:, :, :2].max(axis=1)
     for start, end in reversed(list(zip(np.r_[0, stops[:-1]], stops))):
         group = triangles[order[start:end]]
-        surface = _area_only(_surface(group[:, :, :2]))
-        visible = _area_only(sh.difference(surface, covered, grid_size=GRID_M))
-        covered = _area_only(sh.union(covered, surface, grid_size=GRID_M))
+        surface = (_area_only(_surface(group[:, :, :2])) if grid_size == GRID_M else
+                   _projection_above(group, -np.inf, grid_size=grid_size))
+        visible = _area_only(sh.difference(surface, covered, grid_size=grid_size))
+        covered = _area_only(sh.union(covered, surface, grid_size=grid_size))
         if visible.area < 0.5:
             continue
         # Oblique faces above this flat group can conceal part of the zone.
         # Use its actual readback height, not the rounded bucket coordinate.
         top = float(group[:, :, 2].max())
         x0, y0, x1, y1 = visible.bounds
-        above = ((oblique_high > top + GRID_M) & (oblique_lo <= [x1, y1]).all(axis=1)
+        cut = top + (GRID_M if grid_size == GRID_M else 0)
+        above = ((oblique_high > cut) & (oblique_lo <= [x1, y1]).all(axis=1)
                  & (oblique_hi >= [x0, y0]).all(axis=1))
         if above.any():
-            visible = _area_only(sh.difference(visible, _projection_above(oblique[above], top + GRID_M),
-                                               grid_size=GRID_M))
+            higher = _projection_above(oblique[above], cut, grid_size=grid_size)
+            visible = _area_only(sh.difference(visible, higher, grid_size=grid_size))
         for part in sorted(_polygons(visible), key=lambda p: p.bounds):
             if part.area >= 0.5:
                 zones.append((top, part))
     return zones
 
 
-def _projection_above(triangles, z):
+def _projection_above(triangles, z, *, grid_size=GRID_M):
     """Union of the XY projections of triangle pieces at or above Z."""
     triangles = triangles[np.any(triangles[:, :, 2] >= z, axis=1)]
     order = triangles[:, :, 2].argsort(axis=1)
@@ -251,7 +256,7 @@ def _projection_above(triangles, z):
         parts.append(sh.polygons(np.stack((crossing(a[one], c[one]), crossing(b[one], c[one]),
                                           c[one, :2]), axis=1)))
     polys = np.concatenate(parts)
-    return _area_only(sh.union_all(polys[sh.area(polys) > 0], grid_size=GRID_M))
+    return _area_only(sh.union_all(polys[sh.area(polys) > 0], grid_size=grid_size))
 
 
 def _height_gradient(triangles):
@@ -268,16 +273,6 @@ def _relative_triangles(triangles, datum):
     return relative
 
 
-def _grid_triangles(triangles):
-    """Use one snapped domain for both coverage and height clipping, without snapping Z."""
-    snapped = triangles.copy()
-    xy = snapped[:, :, :2]
-    xy[:] = np.floor(xy / GRID_M + 0.5) * GRID_M
-    shift = xy - triangles[:, :, :2]
-    snapped[:, :, 2] += (shift * _height_gradient(triangles)[:, None, :]).sum(axis=2)
-    return snapped
-
-
 def _clipped_heights(triangles, clipped):
     # Each height is affine: its extrema occur at clipped polygon vertices.
     xy, owners = sh.get_coordinates(clipped, return_index=True)
@@ -292,11 +287,23 @@ def _clipped_heights(triangles, clipped):
     return np.clip(z, heights.min(axis=1)[owners], heights.max(axis=1)[owners])
 
 
-def _min_top(footprint, triangles, low, high):
+def _uncovered(footprint, cover, grid_size):
+    missing = sh.difference(footprint, cover, grid_size=grid_size).area
+    # Noding can leave round-off slivers where equivalent edges have different
+    # subdivisions. Ignore only numerical XY residuals, not a strip at the
+    # production grid width. Use the same rule at every Z cut.
+    if (missing and grid_size == ROOF_XY_ROUNDOFF_M
+            and footprint.difference(cover.buffer(2 * ROOF_XY_ROUNDOFF_M)).area == 0):
+        return 0.0
+    return float(missing)
+
+
+def _min_top(footprint, triangles, low, high, grid_size):
     # The top is >= h everywhere iff the union of triangle pieces at or
     # above h covers the entire footprint. Retain the lower search endpoint.
     def covers(h):
-        return sh.difference(footprint, _projection_above(triangles, h), grid_size=GRID_M).area == 0
+        cover = _projection_above(triangles, h, grid_size=grid_size)
+        return _uncovered(footprint, cover, grid_size) == 0
 
     if high - low > ROOF_Z_RESOLUTION_M and covers(high):
         return high
@@ -320,63 +327,70 @@ class RoofEnvelope:
         self.plans = sh.polygons(self.tris[:, :, :2])
         self.index = sh.STRtree(self.plans)
         self._plan_area = mesh.plan_area[projected]
+        self._flat = (mesh.high - mesh.low)[projected] < GRID_M
 
     def _overlaps(self, footprint):
         return np.sort(self.index.query(footprint, predicate='intersects'))
 
     def _grid_usable(self, indices):
         # Rotated vertical faces can have nonzero area from floating-point
-        # cancellation. XY snapping must not turn them into top surfaces.
+        # cancellation. Require at least a production grid cell of width.
         xy = self.tris[indices, :, :2]
         edges = xy - np.roll(xy, 1, axis=1)
         longest = np.linalg.norm(edges, axis=2).max(axis=1)
-        return indices[2 * self._plan_area[indices] >= GRID_M * longest]
+        return indices[self._flat[indices] | (2 * self._plan_area[indices] >= GRID_M * longest)]
 
-    def sloped_zones(self):
+    def sloped_indices(self):
+        return self._grid_usable(np.flatnonzero(~self._flat))
+
+    def sloped_zones(self, indices):
         """Visible source facets, excluding lower roof faces even within the same XY footprint."""
-        spans = np.ptp(self.tris[:, :, 2], axis=1)
         visible = []
-        for i in self._grid_usable(np.flatnonzero(spans >= GRID_M)):
+        for i in indices:
             datum = self.tris[i]
-            footprint = sh.Polygon(_grid_triangles(self.tris[i:i+1])[0, :, :2])
-            if footprint.area == 0:
-                continue
+            footprint = self.plans[i]
             overlapping = self._grid_usable(self._overlaps(footprint))
-            higher = _grid_triangles(_relative_triangles(self.tris[overlapping[overlapping != i]], datum))
-            covered = _projection_above(higher, ROOF_Z_RESOLUTION_M)
-            exposed = _area_only(sh.difference(footprint, covered, grid_size=GRID_M))
+            relative = _relative_triangles(self.tris[overlapping[overlapping != i]], datum)
+            # Skip coplanar neighbours, then clip real plane crossings at equality.
+            higher = relative[relative[:, :, 2].max(axis=1) > ROOF_Z_RESOLUTION_M]
+            covered = _projection_above(higher, 0, grid_size=ROOF_XY_ROUNDOFF_M)
+            exposed = _area_only(sh.difference(footprint, covered, grid_size=ROOF_XY_ROUNDOFF_M))
             visible.extend((datum, part) for part in _polygons(exposed))
         # Apply the existing 0.5 m² minimum to connected exposed roof area,
         # not individual triangles: changing tessellation must not erase a roof.
         components = [p for p in _polygons(_area_only(sh.union_all(
-            [part for _, part in visible], grid_size=GRID_M))) if p.area >= 0.5]
+            [part for _, part in visible], grid_size=ROOF_XY_ROUNDOFF_M))) if p.area >= 0.5]
         index = sh.STRtree(components)
         return [(datum, part) for datum, part in visible
                 if len(index.query(part.representative_point(), predicate='within'))]
 
-    def zone(self, target, footprint, limit, *, datum=None):
+    def zone(self, target, footprint, limit, *, datum=None, grid_size=GRID_M):
         indices = self._overlaps(footprint)
-        if datum is not None:
+        if grid_size == ROOF_XY_ROUNDOFF_M:
             indices = self._grid_usable(indices)
         triangles, plans = self.tris[indices], self.plans[indices]
-        if datum is not None:
-            # Snap both footprints before intersecting; otherwise clipping an
-            # identical oblique raw edge against a snapped edge can leave slivers.
-            triangles = _grid_triangles(triangles)
-            plans = sh.polygons(triangles[:, :, :2])
-            usable = sh.area(plans) > 0
-            triangles, plans = triangles[usable], plans[usable]
-        clipped = sh.intersection(plans, footprint, grid_size=GRID_M)
+        clipped = sh.intersection(plans, footprint, grid_size=grid_size)
         # A triangle may overlap one arm of a concave zone and only touch
         # another. Discard isolated lines/points before polygon-only overlay
         # and before computing extrema for the occupied area.
         mixed = sh.get_type_id(clipped) == sh.GeometryType.GEOMETRYCOLLECTION
         clipped[mixed] = sh.buffer(clipped[mixed], 0)
+        precise = grid_size == ROOF_XY_ROUNDOFF_M
+        if precise:
+            # Noding can attach a round-off spur to a genuine area component.
+            # Remove narrow spurs, not just separate sliver polygons, before
+            # taking affine extrema. Mitred corners preserve ordinary edges.
+            core = sh.buffer(clipped, -2 * grid_size, join_style='mitre')
+            clipped = sh.intersection(clipped, sh.buffer(core, 2 * grid_size, join_style='mitre'))
+            clipped = np.array([_area_only(part) for part in clipped], dtype=object)
         interior = sh.area(clipped) > 0
         triangles = triangles[interior]
         clipped = clipped[interior]
-        cover = _area_only(sh.union_all(clipped, grid_size=GRID_M))
-        missing = float(sh.difference(footprint, cover, grid_size=GRID_M).area)
+        # Use the same projected triangles (and precision) at every height,
+        # including the unrestricted cut. Union before clipping to the zone.
+        cover = _projection_above(triangles, -np.inf, grid_size=grid_size) if precise else (
+            _area_only(sh.union_all(clipped, grid_size=grid_size)))
+        missing = _uncovered(footprint, cover, grid_size)
         low = high = dz = None
         reasons = []
         delta_high = None
@@ -385,21 +399,15 @@ class RoofEnvelope:
             high = float(z.max())
             delta_high = high - target
             if missing == 0:
-                low = _min_top(footprint, triangles, float(z.min()), high)
+                low = _min_top(footprint, triangles, float(z.min()), high, grid_size)
                 dz = max(abs(delta_high), abs(low - target))
             if datum is not None:
                 residual = _relative_triangles(triangles, datum)
                 delta = _clipped_heights(residual, clipped)
                 delta_high = float(delta.max())
                 if missing == 0:
-                    # A sub-grid uncovered wedge can round away. Lower each
-                    # plane by its own Z change over one XY grid cell before
-                    # bracketing; steep hidden faces must not pad the top.
-                    padding = GRID_M * np.abs(_height_gradient(residual)).sum(axis=1)
-                    residual[:, :, 2] -= padding[:, None]
-                    lower_bound = float(delta.min())
-                    delta_low = _min_top(footprint, residual, lower_bound - float(padding.max()), delta_high)
-                    dz = max(abs(delta_high), abs(max(lower_bound, delta_low)))
+                    delta_low = _min_top(footprint, residual, float(delta.min()), delta_high, grid_size)
+                    dz = max(abs(delta_high), abs(delta_low))
         if missing > 0 or dz is None:
             reasons.append('missing_roof_coverage')
         if ((dz is not None and limit - dz <= ROOF_Z_RESOLUTION_M)
@@ -506,10 +514,15 @@ def measure(source, model, *, limits=Limits(), gap_m=0.0, typical_scope=None,
     roof_status = 'out_of_scope'
     if typical_scope is None:
         model_roof = RoofEnvelope(cand)
-        zones = [model_roof.zone(z, part, limits.max_roof_dz_m) for z, part in _zones(ref)]
-        for datum, part in RoofEnvelope(ref).sloped_zones():
+        source_roof = RoofEnvelope(ref)
+        slopes = source_roof.sloped_indices()
+        grid_size = ROOF_XY_ROUNDOFF_M if len(slopes) else GRID_M
+        oblique = source_roof.tris[slopes] if len(slopes) else None
+        zones = [model_roof.zone(z, part, limits.max_roof_dz_m, grid_size=grid_size)
+                 for z, part in _zones(ref, grid_size=grid_size, oblique=oblique)]
+        for datum, part in source_roof.sloped_zones(slopes):
             source_top = float(_clipped_heights(datum[None], [part]).max())
-            zones.append(model_roof.zone(source_top, part, limits.max_roof_dz_m, datum=datum))
+            zones.append(model_roof.zone(source_top, part, limits.max_roof_dz_m, datum=datum, grid_size=grid_size))
         envelope = _upper_envelope(ref, cand, limits.max_roof_dz_m)
         roof_status = 'pass' if zones and all(
             r['status'] == 'pass' for r in [*zones, *probes, envelope]) else 'fail'
