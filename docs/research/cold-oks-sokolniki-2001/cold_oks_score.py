@@ -570,8 +570,11 @@ def closure_check(cfp: dict) -> dict:
     return {"check": "closure", "status": r["status"],
             "value": {"openings": r["openings"], "closed": r["closed"], "through": len(r["through_holes"]),
                       "unclassified": len(r["unclassified_loops"]),
+                      "unsupported": len(r["unsupported_components"]),
+                      "first_unsupported": r["unsupported_components"][:20],
                       "first": [[h["centre"], h["width_m"], h["height_m"]] for h in r["through_holes"][:20]]},
-            "limit": f"0 see-through openings within {r['limits']['max_depth_m']} m, 0 unclassified loops"}
+            "limit": f"0 see-through openings within {r['limits']['max_depth_m']} m, "
+                     "0 unclassified loops, 0 unsupported components"}
 
 
 def contour_check(kfp: dict, cfp: dict) -> dict:

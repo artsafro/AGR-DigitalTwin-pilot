@@ -6,8 +6,10 @@ Three fail-closed gates of `routes/npm-oks.md`:
   Openings are the facade boundary loops of the mesh (welded at 1 mm; T-junction edges split before cancellation; a chain through
   one vertex twice split) whose neighbouring faces lie outside the loop (a hole, not an island), plus any explicit
   ``--openings`` list. A non-planar loop is split at its dominant plane (a door notch in an open bottom edge
-  becomes an opening). Unresolved open chains and non-planar loops fail as unclassified. Rays along the facade
-  normal probe the aperture at interior scanline cell centres (at most 50 mm pitch in each scanline band/span),
+  becomes an opening). Open chains and unresolved non-planar or sloped apertures fail as unclassified.
+  Closed or non-manifold components are unsupported: absence of a boundary loop cannot rule out a tunnel.
+  Rays along the facade normal probe the aperture at interior scanline cell centres (at most 50 mm pitch
+  in each scanline band/span),
   plus the centre of each explicitly listed opening. A face hit within ``--max-depth`` metres on either side
   closes that point. The report lists failing openings and gap witnesses; this sampled check is not proof of
   closure below its resolution.
@@ -127,11 +129,12 @@ def _split_pinches(chain: list, owners: list) -> list[tuple[list, list]]:
     return [(ks, os_) for ks, os_ in out if len(ks) >= 3]
 
 
-def _conform_boundary(bnd: list, pos: dict) -> list:
+def _conform_boundary(bnd: list, pos: dict, connect) -> list:
     """Node coincident lines at existing endpoints, then cancel opposed subedges one for one.
 
     A partly covered edge retains its uncovered subsegment and its original owner. Dropping only
-    the shorter edge would leave an open chain at the T-junction instead of a residual hole.
+    the shorter edge would leave an open chain at the T-junction instead of a residual hole. Cancelled
+    subedges connect their owners, just like exact shared edges.
     """
     lines = {}
     remaining = {}
@@ -166,16 +169,31 @@ def _conform_boundary(bnd: list, pos: dict) -> list:
             for start, end in zip(chain, chain[1:]):
                 opposite = remaining.get((end, start))
                 if opposite:
-                    opposite.pop()
+                    connect(fi, opposite.pop())
                 else:
                     remaining.setdefault((start, end), []).append(fi)
     return [(a, b, fi) for (a, b), owners in remaining.items() for fi in owners]
 
 
-def boundary_loops(faces: list[list[tuple]]) -> list[dict]:
-    """Boundary chains with points, owners per edge and a closed flag; no open chain is silently discarded.
-    A chain through a vertex twice (two openings touching at a corner) is split into simple loops."""
-    use, pos, owner = {}, {}, {}
+def _boundary_topology(faces: list[list[tuple]]) -> tuple[list[dict], list[dict]]:
+    """Walk residual boundary chains and identify components with insufficient boundary evidence."""
+    use, pos = {}, {}
+    parent, size = list(range(len(faces))), [1] * len(faces)
+
+    def root(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    def connect(a, b):
+        a, b = root(a), root(b)
+        if a != b:
+            if size[a] < size[b]:
+                a, b = b, a
+            parent[b] = a
+            size[a] += size[b]
+
     for fi, poly in enumerate(faces):
         ks = [_key(v) for v in poly]
         for v, k in zip(poly, ks):
@@ -183,12 +201,37 @@ def boundary_loops(faces: list[list[tuple]]) -> list[dict]:
         for a, b in zip(ks, ks[1:] + ks[:1]):
             if a == b:
                 continue
-            e = (min(a, b), max(a, b))
-            use[e] = use.get(e, 0) + 1
-            owner[(a, b)] = fi
+            use.setdefault((min(a, b), max(a, b)), []).append((a, b, fi))
+    bnd, non_manifold = [], []
+    for owners in use.values():
+        if len(owners) == 1:
+            bnd.append(owners[0])
+        else:
+            first = owners[0][2]
+            for _, _, fi in owners[1:]:
+                connect(first, fi)
+            if len(owners) > 2:
+                non_manifold.append(first)
+    bnd = _conform_boundary(bnd, pos, connect)
+    open_roots = {root(fi) for _, _, fi in bnd}
+    non_manifold_roots = {root(fi) for fi in non_manifold}
+    unsupported = {}
+    for fi, poly in enumerate(faces):
+        ri = root(fi)
+        if ri in non_manifold_roots:
+            reason = "non-manifold component: more than two face edges share a welded edge"
+        elif ri not in open_roots:
+            reason = "closed component: boundary-loop closure cannot assess tunnels"
+        else:
+            continue
+        rec = unsupported.setdefault(ri, {"reason": reason, "first_face": fi, "face_count": size[ri],
+                                          "bounds": [list(poly[0]), list(poly[0])]})
+        lo, hi = rec["bounds"]
+        for k in range(3):
+            lo[k] = min(lo[k], *(v[k] for v in poly))
+            hi[k] = max(hi[k], *(v[k] for v in poly))
     nxt, incoming = {}, {}
-    bnd = [(a, b, fi) for (a, b), fi in owner.items() if use[(min(a, b), max(a, b))] == 1]
-    for eid, (a, b, fi) in enumerate(_conform_boundary(bnd, pos)):
+    for eid, (a, b, fi) in enumerate(bnd):
         nxt.setdefault(a, []).append((eid, b, fi))
         incoming[b] = incoming.get(b, 0) + 1
     loops, seen = [], set()
@@ -213,7 +256,12 @@ def boundary_loops(faces: list[list[tuple]]) -> list[dict]:
                     loops.append({"points": [pos[k] for k in ks], "faces": os_, "closed": True})
             else:
                 loops.append({"points": [pos[k] for k in chain + [cur]], "faces": owners, "closed": False})
-    return loops
+    return loops, list(unsupported.values())
+
+
+def boundary_loops(faces: list[list[tuple]]) -> list[dict]:
+    """Boundary chains with points, owners per edge and a closed flag."""
+    return _boundary_topology(faces)[0]
 
 
 def _basis(n):
@@ -309,7 +357,7 @@ def _decompose(pts: list[tuple], owners: list) -> list[tuple[list, list]] | None
 
 def _classify(pts, owners, faces, out, depth=0, probe_step=None):
     """Route one boundary loop into out['openings' | 'slits' | 'unclassified'] or drop it (island, zero-area
-    seam, planar non-facade loop such as a roof or base outline)."""
+    seam, horizontal roof or base outline)."""
     n, area = _newell(pts)
     if area < 1e-9:
         return
@@ -324,12 +372,15 @@ def _classify(pts, owners, faces, out, depth=0, probe_step=None):
         for pp, oo in parts:
             _classify(pp, oo, faces, out, depth + 1, probe_step)
         return
-    if abs(n[2]) >= VERTICAL_NZ:
-        return  # planar horizontal / sloped loop: not a facade opening
+    if math.hypot(n[0], n[1]) <= 1e-12:
+        return  # preserve the horizontal roof/base rim exemption, not a blanket exemption for slopes
+    sloped = abs(n[2]) >= VERTICAL_NZ - 1e-12  # keep the cutoff conservative under roundoff
     # orient the loop normal like the facade faces around it (outward); reveal-only loops keep Newell's
     if sum(_dot(_newell(faces[fi])[0], n) for fi in owners if fi is not None) < -1e-6:
         n = (-n[0], -n[1], -n[2])
     t, z = _basis(n)
+    if sloped:
+        z = _cross(n, t)  # use the plane itself, not a foreshortened elevation of a steeply tilted loop
     p2 = [(_dot(p, t), _dot(p, z)) for p in pts]
     signed = 0.5 * sum(p2[i][0] * p2[(i + 1) % len(p2)][1] - p2[(i + 1) % len(p2)][0] * p2[i][1]
                        for i in range(len(p2)))
@@ -348,6 +399,11 @@ def _classify(pts, owners, faces, out, depth=0, probe_step=None):
             inside += 1
     if inside * 2 > owned:
         return  # island: the faces bounding this loop lie inside it
+    if sloped:
+        out["unclassified"].append({"centre": [round(x, 4) for x in c], "points": len(pts),
+                                    "area_m2": round(area, 4), "reason": "sloped aperture boundary loop",
+                                    "vertices": pts, "source": "boundary_loop"})
+        return
     ts, zs = [q[0] for q in p2], [q[1] for q in p2]
     plane_d = _dot(n, c)
     # 2D (t, z) back onto the loop plane: P = t*T + z*Z + s*n with dot(P, n) = plane_d (T is normal to n)
@@ -364,12 +420,13 @@ def _classify(pts, owners, faces, out, depth=0, probe_step=None):
 
 
 def facade_loops(faces: list[list[tuple]], *, probe_step=None) -> dict:
-    """{'openings', 'slits', 'unclassified'} from the mesh boundary loops. A loop whose own faces lie inside
-    it is an island (a loose patch), not an opening; a loop smaller than MIN_OPENING_M2 is a seam slit; a
-    non-planar loop is split at its dominant plane (a door notch in an open bottom edge becomes an opening)
-    and a part that still is not planar is 'unclassified' (the closure gate fails on it)."""
-    out = {"openings": [], "slits": [], "unclassified": []}
-    for loop in boundary_loops(faces):
+    """Classify mesh boundary loops and list unsupported components. A loop whose own faces lie inside
+    it is an island (a loose patch), not an opening. A near-vertical aperture smaller than MIN_OPENING_M2
+    is a seam slit. A non-planar loop is split at its dominant plane (a door notch in an open bottom edge
+    becomes an opening); unresolved non-planar and sloped apertures are unclassified."""
+    loops, unsupported = _boundary_topology(faces)
+    out = {"openings": [], "slits": [], "unclassified": [], "unsupported_components": unsupported}
+    for loop in loops:
         pts = loop["points"]
         if not loop["closed"]:
             centre = [round(sum(p[k] for p in pts) / len(pts), 4) for k in range(3)]
@@ -443,12 +500,13 @@ def probe(grid: _Grid, centre, normal, depth: float):
 
 
 def closure_gate(fp: dict, openings: list[dict] | None = None, max_depth: float = MAX_DEPTH_M) -> dict:
-    """Fail when any opening (facade boundary loop or listed opening) is see-through within MAX_DEPTH."""
+    """Fail on see-through openings or when boundary-loop closure coverage is unsupported."""
     if not (isinstance(max_depth, (int, float)) and math.isfinite(max_depth) and max_depth > 0):
         raise GateInputError(f"max_depth must be a finite number > 0, got {max_depth!r}")
     faces = _faces(fp)
     loops = facade_loops(faces, probe_step=PROBE_STEP_M)
     found, slits, unclassified = loops["openings"], loops["slits"], loops["unclassified"]
+    unsupported = loops["unsupported_components"]
     listed = []
     if openings is not None:
         if not isinstance(openings, list) or not openings:
@@ -476,9 +534,10 @@ def closure_gate(fp: dict, openings: list[dict] | None = None, max_depth: float 
             through.append(dict(o, see_through_at=open_at))
         else:
             closed += 1
-    return {"gate": "closure", "status": "fail" if through or unclassified else "pass",
+    return {"gate": "closure", "status": "fail" if through or unclassified or unsupported else "pass",
             "openings": len(found) + len(listed), "from_boundary_loops": len(found), "listed": len(listed),
             "closed": closed, "through_holes": through, "unclassified_loops": unclassified,
+            "unsupported_components": unsupported,
             "slits_not_gated": len(slits),
             "limits": {"max_depth_m": max_depth, "min_opening_m2": MIN_OPENING_M2, "weld_m": WELD_M,
                        "plane_tol_m": PLANE_TOL_M, "probe_step_m": PROBE_STEP_M}}
@@ -794,6 +853,7 @@ def _measure_delivery(args, staged_zip, fbx, digest, work, records, reasons):
         facts["openings_closed"] = answer(
             None if closed and listed_error else closed, openings=closure["openings"], closed=closure["closed"],
             through_holes=len(holes), unclassified=len(closure["unclassified_loops"]),
+            unsupported_components=closure["unsupported_components"],
             slits_not_gated=closure["slits_not_gated"], limits=closure["limits"],
             example=next((h["see_through_at"][0] for h in holes if h["see_through_at"]), None),
             listed_openings_error=listed_error)
