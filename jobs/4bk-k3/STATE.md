@@ -71,7 +71,11 @@ Root: `C:\Users\artsafro\Desktop\!3D viz\!А101\63_4BK_vlad\`.
 ### Typical floor +11.1 m — working ID review (#2302)
 
 - [D479] binds v005 (`5be7671c4b48b1d4da519d5fb86432b598fb952de343c20612e187ae3ca1c60a`): 55 brick faces
-  (ID1) and 132 opening reveals (ID3) accepted. The other 884 body faces are not accepted.
+  (ID1) and 132 opening reveals (ID3) accepted.
+- [D481] binds v006 (`425656cdf41b837de873ab00aa672854cf652434896050aac438ab5f01aaeb9e`): A (460) and C (187)
+  are ID1 Bricks1; B (66) marks the location of ID2 ACP RAL 4009, not accepted sloped panels. D (171) remains
+  without an ID until the joints are checked. Source Family1/2 panel fit requires a new visual decision before
+  any texture schedule or UV work.
 - The body has 33 accepted open apertures. Five window samples were shown; W-e1d68591 is deferred and series
   placement is not accepted. The separate 36/102 strip assembly is accepted only for continuation; its finish is
   open and the remaining 66 strips are deferred. ID10 render capsules stay deferred until windows are seated;
