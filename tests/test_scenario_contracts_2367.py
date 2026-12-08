@@ -224,7 +224,7 @@ def test_budget_boundary(working, expected):
 
 
 def test_k3_mixed_inputs_are_not_a_complete_measurement():
-    _, stages = contracts._load(ROOT)
+    _, _, stages = contracts._load(ROOT)
     stage = next(stage for stage in stages if stage["id"] == "inspect")
     work, missing = contracts.select_working(ROOT, stage, {
         "JOB": "jobs/4bk-k3", "PARTS_LIST": "jobs/4bk-k3/parts/k3_parts_v001.json",

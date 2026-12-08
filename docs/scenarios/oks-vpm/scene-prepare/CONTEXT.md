@@ -6,6 +6,10 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 
 `$JOB` is the selected job directory (not an etalon); `$RUN` is its selected versioned work directory. Bind other shell variables to exact approved paths or values from this run, never by filename similarity. `$NEW_*` means a new, unused destination. Read only the selected scope; pass model binaries and maps to the tool without dumping their contents into chat.
 
+## Fresh FBX prerequisite
+
+For a fresh FBX, ask the user to confirm one delivery product (NPM or VPM) before selecting a scenario or tool. If the answer is missing, ambiguous, conflicting or unsupported, stop before selecting a scenario or tool: `fail: product not confirmed`. A filename, preset, passport label or agent inference is not a user reply. Once confirmed, record the chosen product, user reply reference, run ID and exact FBX path and SHA-256 in `$JOB/job.yaml` under `gates.inputs.note`, preserving existing evidence and gate status. Only an explicit VPM confirmation for this FBX admits OKS VPM Step 0. A confirmed NPM request stays outside OKS VPM; use the NPM route instead. A different FBX or run requires fresh confirmation; do not carry over the prior reply.
+
 ## Working inputs
 
 - `$JOB/passport.json`, `$JOB/sources.json`, `$JOB/job.yaml`: bind source authority, profile, scope and source SHA-256.
@@ -40,6 +44,6 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 
 ## Check (one verdict)
 
-Check the source digest, exact in-scope inventory and fresh sheet/display bindings as specified by `docs/agents/stage-sheet-adapter.md`; require operator acceptance of the corrected split and record it in `$JOB/job.yaml`. A proposal or an index is not acceptance; if the scoped source is unavailable, stop before requesting a decision.
+Require recorded user-confirmed VPM as specified in the prerequisite above. Also check the source digest, exact in-scope inventory and fresh sheet/display bindings as specified by `docs/agents/stage-sheet-adapter.md`; require operator acceptance of the corrected split and record it in `$JOB/job.yaml`. A proposal or an index is not acceptance; if the scoped source is unavailable, stop before requesting a split decision.
 
 Return `pass` only when every required check above is satisfied for these exact bytes. Otherwise return `fail: <reason>` (including missing, stale, partial or unmeasured evidence) and stop; do not enter the next dependent stage.

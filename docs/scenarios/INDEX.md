@@ -4,6 +4,12 @@
 
 Generator source (maintenance only): [scenario registry](scenarios.json).
 
+## Fresh FBX prerequisite
+
+For a fresh FBX, ask the user to confirm one delivery product (NPM or VPM) before selecting a scenario or tool. If the answer is missing, ambiguous, conflicting or unsupported, stop before selecting a scenario or tool: `fail: product not confirmed`. A filename, preset, passport label or agent inference is not a user reply. Once confirmed, record the chosen product, user reply reference, run ID and exact FBX path and SHA-256 in `$JOB/job.yaml` under `gates.inputs.note`, preserving existing evidence and gate status. Only an explicit VPM confirmation for this FBX admits OKS VPM Step 0. A confirmed NPM request stays outside OKS VPM; use the NPM route instead. A different FBX or run requires fresh confirmation; do not carry over the prior reply.
+
+## Find the stage
+
 Read-only pilot (#2367); no replacement for the current production trail or its gates. Given a task or the run's last verified gate, open just the matching contract. For a resume, read the job's current `job.yaml` or the exact versioned run receipt as the other file. For a status question, audit the requested gate, but report any earlier blocker: if the question is whether the PartsList is confirmed or modelling may begin, open Gate 1 even when source intake blocks a pass. For execution, stop at the earliest unresolved prerequisite; never infer completion from a file name, old etalon, or a pending review. Entries marked optional/conditional are not a request to run them.
 
 - [Step 0 — Revit FBX source inspection, scoped census and split before Gate 1](oks-vpm/scene-prepare/CONTEXT.md)
