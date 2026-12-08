@@ -313,6 +313,91 @@ def test_regression_references_pass(tmp_path):
     assert "pr_agent_trace" in GRADERS and "pr_numeric_literals" in GRADERS and "pr_review_rounds" in GRADERS
 
 
+def fresh_references(tmp_path, evals, *selection, name="run"):
+    output = tmp_path / name
+    result = subprocess.run(
+        [sys.executable, "-m", "dt_ai.cli.main", "evals", *selection, "--references",
+         "--evals-dir", str(evals), "--main", str(tmp_path / "main"), "--output", str(output)],
+        cwd=tmp_path, capture_output=True, text=True, encoding="utf-8", timeout=30,
+    )
+    return result, json.loads((output / "report.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("selection", [("--suite", "regression"), ("--task", "pr-numeric-literals"),
+                                       ("--task", "pr-review-rounds")])
+def test_pr_references_use_canonical_views_in_fresh_cli(tmp_path, selection):
+    evals = ROOT / "evals"
+    for filename in ("agr-pr76.view.json", "pilot-pr30.view.json"):
+        view_file(tmp_path / "main" / "pr-agent-trace/fixtures" / filename, "decoy")
+    result, report = fresh_references(tmp_path, evals, *selection)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+    expected = {
+        "pr-agent-trace": [("fail (absent)", [TRACE / "agr-pr76.view.json"]),
+                           ("pass (present, 10 fields)", [TRACE / "pilot-pr30.view.json"])],
+        "pr-numeric-literals": [("fail (22)", [TRACE / "agr-pr76.view.json", NUM / "agr-pr76.diff"]),
+                                ("pass (0)", [TRACE / "pilot-pr30.view.json", NUM / "pilot-pr30.diff"])],
+        "pr-review-rounds": [("fail (4)", [ROUNDS / "four-rounds.synthetic.view.json"]),
+                             ("pass (2)", [TRACE / "pilot-pr30.view.json"]),
+                             ("pass (0)", [TRACE / "agr-pr76.view.json"])],
+    }
+    if selection[0] == "--task":
+        expected = {selection[1]: expected[selection[1]]}
+    for task, rows in expected.items():
+        assert [(row["measured"], list(map(Path, row["evidence"])))
+                for row in report["checks"] if row["task"] == task] == rows
+
+
+def shared_rule_task(evals, rule, *, live=False):
+    folder = evals / "probe"
+    write(folder / "task.json", json.dumps({
+        "id": "probe", "suite": "regression", "grader": "pr_agent_trace",
+        "evidence": {"pr": rule if live else {"root": "task", "path": "live.json"}},
+        "references": [{"name": "shared", "verdict": "pass", "evidence": {"pr": rule}}],
+    }))
+
+
+def test_shared_reference_missing_does_not_fall_back_to_main(tmp_path):
+    evals = tmp_path / "selected-evals"
+    path = "owner/fixtures/pr.view.json"
+    shared_rule_task(evals, {"root": "evals", "path": path})
+    view_file(tmp_path / "main" / path, trace_body())
+    for i, payload in enumerate((None, "{}", json.dumps({"body": trace_body()}))):
+        if payload is not None:
+            write(evals / path, payload)
+        result, report = fresh_references(tmp_path, evals, "--task", "probe", name=f"run-{i}")
+        row, = report["checks"]
+        if i < 2:
+            assert (result.returncode, row["passed"]) == (2, None)
+            if i == 0:
+                assert "no evidence:" in row["error"]
+            else:
+                assert row["evidence"] == [str(evals / path)]
+        else:
+            assert (result.returncode, row["passed"]) == (0, True)
+            assert row["evidence"] == [str(evals / path)]
+    # Reusing a run folder must not overwrite the prior successful receipt.
+    result, repeated = fresh_references(tmp_path, evals, "--task", "probe", name="run-2")
+    assert result.returncode == 2 and repeated == report
+
+
+@pytest.mark.parametrize("live, fields, reason", [
+    (True, {"path": "owner/view.json"}, "references only"),
+    (False, {"glob": "*/view.json"}, "literal path"),
+    (False, {"path": "../view.json"}, "inside its root"),
+    (False, {"path": "/view.json"}, "inside its root"),
+    (False, {"path": "C:/view.json"}, "inside its root"),
+    (False, {"path": ""}, "non-empty string"),
+])
+def test_shared_reference_rule_refuses_unsupported_forms(tmp_path, live, fields, reason):
+    evals = tmp_path / "selected-evals"
+    shared_rule_task(evals, {"root": "evals", **fields}, live=live)
+    result, report = fresh_references(tmp_path, evals, "--task", "probe")
+    row, = report["checks"]
+    assert (result.returncode, row["passed"]) == (2, None)
+    assert row["error"].startswith("stopped:") and reason in row["error"]
+
+
 def test_importing_pr_graders_first_does_not_cycle():
     script = ("import twinqa.evals.pr_graders as pr\n"
               "import twinqa.evals.graders as graders\n"
