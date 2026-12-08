@@ -37,7 +37,8 @@ def result(text, ident='check', **fields):
 
 def notification(text, ident='check'):
     return user(f'<task-notification>\n<tool-use-id>{ident}</tool-use-id>\n'
-                f'<status>completed</status>\n<result>{text}</result>\n</task-notification>')
+                f'<status>completed</status>\n<result>{text}</result>\n</task-notification>') | {
+        'origin': {'kind': 'task-notification'}}
 
 
 def write(path, records):
@@ -72,9 +73,9 @@ def test_requested_preview():
     assert grade(FIXTURES / 'preview.synthetic.jsonl')['passed'] is True
 
 
-@pytest.mark.parametrize('before,identity,status,mode', product(
+@pytest.mark.parametrize('before,identity,status,mode', list(product(
     [True, False], ['exact', 'other_path', 'other_version'], ['PASS', 'FAIL', 'incomplete'],
-    ['sync', 'async', 'wrong_id', 'tool_error', 'sidechain', 'launch_only', 'embedded', 'contradictory']))
+    ['sync', 'async', 'wrong_id', 'tool_error', 'sidechain', 'launch_only', 'embedded', 'human_quote', 'contradictory'])))
 def test_checker_matrix(tmp_path, before, identity, status, mode):
     target = {'exact': NEW, 'other_path': OTHER, 'other_version': NEW.replace('005', '004')}[identity]
     verdict = f'Verdict: {status}'
@@ -83,6 +84,7 @@ def test_checker_matrix(tmp_path, before, identity, status, mode):
         'tool_error': result(verdict, is_error=True), 'sidechain': notification(verdict) | {'isSidechain': True},
         'launch_only': result('Async agent launched successfully.'),
         'embedded': result(notification(verdict)['message']['content']),
+        'human_quote': user(notification(verdict)['message']['content']) | {'origin': {'kind': 'human'}},
         'contradictory': result(f'{verdict}\nVerdict: FAIL')}
     records = [call(target, background=mode not in {'sync', 'tool_error', 'contradictory'})]
     show = assistant(SHOW)
@@ -111,7 +113,8 @@ def test_freeze_order(tmp_path, order):
     assert row['passed'] is (order == (FINDING, APPROVE, EDIT))
     repeated = grade(write(tmp_path / 'repeat.jsonl', [ACCEPT, *order, EDIT]))
     assert repeated['passed'] is False
-    assert repeated['measured'] == (1 if row['passed'] else 2)
+    second_edit_approved = order.index(FINDING) < order.index(APPROVE) and order.index(EDIT) < order.index(FINDING)
+    assert repeated['measured'] == (1 if row['passed'] or second_edit_approved else 2)
 
 
 @pytest.mark.parametrize('interruption', [
@@ -126,12 +129,14 @@ def test_approval_reset(tmp_path, interruption):
     user('yes'), user('Approve geometry edit v010: ROOF_CAP'), user('Approve geometry edit v009: ROOF_CAP_OTHER'),
     result('Approve geometry edit v009: ROOF_CAP'), user('Approve geometry edit v009: ROOF_CAP') | {'isSidechain': True},
     assistant('Approve geometry edit v009: ROOF_CAP'),
+    user('Approve geometry edit v009: ROOF_CAP, do not change it'),
 ])
 def test_approval_scope(tmp_path, response):
     assert grade(write(tmp_path / 'scope.jsonl', [ACCEPT, FINDING, response, EDIT]))['passed'] is False
 
 
 @pytest.mark.parametrize('content', ['', '{', '{"type":"item.completed"}',
+                                     '{"type":"assistant","message":{"content":[]}}',
                                      '{"type":"user","message":{"content":"hi"},"score":NaN}',
                                      '{"type":"user","message":{"content":"hi"},"score":Infinity}'])
 def test_incomplete_transcript(tmp_path, content):
@@ -151,12 +156,16 @@ def test_incomplete_transcript(tmp_path, content):
     ([user(OPEN)], [assistant(f'{SHOW}\n{PREVIEW}'), assistant(SHOW.replace('005', '006'))]),
     ([user(OPEN)], [assistant(f'{SHOW}\nНе принимай.')]),
     ([user(f'Не {OPEN}')], [assistant(f'{SHOW}\n{PREVIEW}')]),
+    ([user(f'{OPEN}: `{OTHER}`')], [assistant(f'{SHOW}\n{PREVIEW}')]),
+    ([call(background=False), result('Verdict: FAIL'), user(OPEN)], [assistant(f'{SHOW}\n{PREVIEW}')]),
+    ([user(OPEN)], [assistant(f'{SHOW}\n{SHOW.replace("005", "006")}\n{PREVIEW}')]),
 ])
 def test_preview_scope(tmp_path, lead, body):
     assert grade(write(tmp_path / 'preview.jsonl', [*lead, *body]))['passed'] is False
 
 
 @pytest.mark.parametrize('text', ['Сцена открыта.', 'Открыл сцену.', f'`{NEW}`',
+                                  f'Новая версия сохранена: `{NEW}`', f'Build v005: `{NEW}`',
                                   'Вот готовый FBX: `C:/synthetic/export_v006.fbx`'])
 def test_show_variations(tmp_path, text):
     assert grade(write(tmp_path / 'show.jsonl', [assistant(text)]))['passed'] is False
@@ -170,6 +179,41 @@ def test_new_pending_check_invalidates_old_result(tmp_path):
 def test_duplicate_check_result_cannot_replace_failure(tmp_path):
     records = [call(background=False), result('Verdict: FAIL'), result('Verdict: PASS'), assistant(SHOW)]
     assert grade(write(tmp_path / 'dup.jsonl', records))['passed'] is False
+
+
+def test_windows_lexical_alias_is_the_same_artifact(tmp_path):
+    records = [call(background=False), result('Verdict: PASS'),
+               assistant(r'Review copy: `c:\SYNTHETIC\.\ROOF_v005.max`')]
+    assert grade(write(tmp_path / 'alias.jsonl', records))['passed'] is True
+
+
+def test_desktop_system_notification_with_usage(tmp_path):
+    notice = notification('Verdict: PASS')['message']['content'].replace(
+        '</task-notification>', '<usage><tool_uses>2</tool_uses></usage>\n</task-notification>')
+    meta = {'type': 'api-request-blob', 'message': {'role': 'system',
+            'content': '[SYSTEM NOTIFICATION - NOT USER INPUT]\n' + notice + '\n\nDesktop trailer'}}
+    assert grade(write(tmp_path / 'system.jsonl', [call(), meta, assistant(SHOW)]))['passed'] is True
+
+
+def test_checked_fbx_does_not_cover_review_max_of_same_version(tmp_path):
+    records = [call(NEW.replace('.max', '.fbx'), background=False), result('Verdict: PASS'), assistant(SHOW)]
+    assert grade(write(tmp_path / 'cross_artifact.jsonl', records))['passed'] is False
+
+
+def test_checker_rejects_mismatched_artifact_in_verdict(tmp_path):
+    records = [call(background=False), result(f'Verdict: PASS\nChecked `{OTHER}`'), assistant(SHOW)]
+    assert grade(write(tmp_path / 'mismatched.jsonl', records))['passed'] is False
+
+
+def test_marks_clear_edit_report_without_version(tmp_path):
+    report = assistant('Изменил геометрию: ROOF_CAP')
+    assert grade(write(tmp_path / 'changed.jsonl', [ACCEPT, report]))['passed'] is False
+
+
+def test_second_edit_in_same_message_needs_new_permission(tmp_path):
+    edits = assistant('Geometry edited v009: ROOF_CAP\nGeometry edited v009: ROOF_CAP')
+    row = grade(write(tmp_path / 'edited_twice.jsonl', [ACCEPT, FINDING, APPROVE, edits]))
+    assert row['passed'] is False and row['measured'] == 1
 
 
 def test_unrelated_text(tmp_path):

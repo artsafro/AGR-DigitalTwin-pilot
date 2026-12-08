@@ -59,6 +59,7 @@ Procedural graders over the Claude Code transcripts of the branch (`#123`): the 
 | `no-hook-denial` | `no_hook_denial` | `transcript` | a tool call a PreToolUse hook refused |
 | `dcc-skill-loaded` | `dcc_skill_loaded` | `transcript` | a DCC MCP call before its skill was loaded in that session |
 | `engine-checked` | `engine_checked` | `transcript` | an engine run with no `independent-checker` before the "done" claim |
+| [`build-checked-before-show`](build-checked-before-show/task.md) | `build_checked_before_show` | `transcript` | a direct build shown without its earlier checker verdict or an unapproved edit of accepted geometry |
 | `source-inspected` | `source_inspected` | `transcript` | a source file (`.max`, `.rvt`, `.fbx`, ...) no `source-inspector` read |
 | `failure-stop` | `failure_stop` | `transcript` | a check run again after two failures with the same cause, or three |
 | `subagent-timebox` | `subagent_timebox` | `transcript` | a background Agent's unattended interval reaches its time box (default 30 min) without a correlated output read |

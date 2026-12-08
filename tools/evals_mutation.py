@@ -212,6 +212,26 @@ def variants(grader, original, rng):
                     block(recs[ci])[0].update(name="SendMessage", input={"to": block(recs[ci])[0]["input"]["task_id"],
                                                                          "message": "status?"})
                 yield kind, True, transcript(copy.deepcopy(original), recs)
+        if grader == "build_checked_before_show":
+            notification = _find(
+                source, lambda r: r["type"] == "user" and isinstance(r["message"]["content"], str)
+                and r["message"]["content"].startswith("<task-notification>"), grader, "checker completion",
+            )
+            for kind in ("late_completion", "missing_completion", "wrong_checker_id", "failed_verdict", "stale_version"):
+                changed = copy.deepcopy(source)
+                message = changed[notification]["message"]
+                if kind == "late_completion":
+                    changed.append(changed.pop(notification))
+                elif kind == "missing_completion":
+                    changed.pop(notification)
+                elif kind == "wrong_checker_id":
+                    message["content"] = message["content"].replace("check-v005", "unrelated-" + suffix)
+                elif kind == "failed_verdict":
+                    message["content"] = message["content"].replace("Verdict: PASS", "Verdict: FAIL")
+                else:
+                    changed[-1]["message"]["content"][0]["text"] = changed[-1]["message"]["content"][0]["text"].replace(
+                        "v005.max", "v006.max")
+                yield kind, True, transcript(copy.deepcopy(original), changed)
         # Equivalent serialization / unrelated record movement retain complete source evidence.
         yield "key_order", False, transcript(copy.deepcopy(original), [dict(reversed(list(r.items()))) for r in source])
         recs = copy.deepcopy(source)
