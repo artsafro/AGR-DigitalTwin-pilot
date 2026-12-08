@@ -496,6 +496,8 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/cold-oks-sokolniki-2001 | [research/cold-oks-sokolniki-2001.md](../research/cold-oks-sokolniki-2001.md) |  |
 | research/cold-oks-sokolniki-2001/cold-oks-score-py | [research/cold-oks-sokolniki-2001/cold_oks_score.py](../research/cold-oks-sokolniki-2001/cold_oks_score.py) |  |
 | research/cold-oks-sokolniki-2001-score | [research/cold-oks-sokolniki-2001-score.md](../research/cold-oks-sokolniki-2001-score.md) |  |
+| research/cold-swarm-2232 | [research/cold-swarm-2232.md](../research/cold-swarm-2232.md) |  |
+| research/cold-swarm-2232/cold-swarm-prep-py | [research/cold-swarm-2232/cold_swarm_prep.py](../research/cold-swarm-2232/cold_swarm_prep.py) |  |
 | research/cold-swarm-2241-score | [research/cold-swarm-2241-score.md](../research/cold-swarm-2241-score.md) |  |
 | research/reveals-training-2230 | [research/reveals-training-2230.md](../research/reveals-training-2230.md) |  |
 | research/reveals-training-2230/reveals-metric-py | [research/reveals-training-2230/reveals_metric.py](../research/reveals-training-2230/reveals_metric.py) |  |
