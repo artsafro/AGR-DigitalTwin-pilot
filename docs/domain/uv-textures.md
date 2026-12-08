@@ -64,8 +64,9 @@ Start at 1001/1002/1003, retain frozen geometry and stop at the visual sheet; th
 [D487] accepts the v014 trial with the K3-only exception of brick tile 1004 for 36 guarded-wrap faces:
 circularly shift all three Bricks1 maps 2048 px in U and preserve repeat phase and scale. Do not retain the
 demonstration shift at edge 1699 / face 1359. [D488] accepts the v015 ACP stations, including both close
-vertical pairs, without a fold or floor-line seam. Bake only into ID2 on a copy and show the result before
-any further action. The exact stations and the separate baked-appearance gate are in the
+vertical pairs, without a fold or floor-line seam. [D489] accepts the appearance of the 124 baked 10 mm joints
+in v016, not the ACP colour or export. Show the ID3 Diffuse on a copy and stop for a separate decision before
+the assembly/export-readiness sheet. The exact stations and visual gates are in the
 [K3 state](../../jobs/4bk-k3/STATE.md#typical-floor-111-m--working-id-review-2302).
 
 ## Project UV rules (user decisions)
