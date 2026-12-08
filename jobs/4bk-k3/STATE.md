@@ -76,6 +76,8 @@ Root: `C:\Users\artsafro\Desktop\!3D viz\!А101\63_4BK_vlad\`.
   are ID1 Bricks1; B (66) marks the location of ID2 ACP RAL 4009, not accepted sloped panels. D (171) remains
   without an ID until the joints are checked. Source Family1/2 panel fit requires a new visual decision before
   any texture schedule or UV work.
+- [D482] replaces the v007 separate inset for the 20 source Family1/2 ACP panels with a single
+  lattice-built body. It is a method decision, not acceptance of v007 geometry or of a new mesh.
 - The body has 33 accepted open apertures. Five window samples were shown; W-e1d68591 is deferred and series
   placement is not accepted. The separate 36/102 strip assembly is accepted only for continuation; its finish is
   open and the remaining 66 strips are deferred. ID10 render capsules stay deferred until windows are seated;

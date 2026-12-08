@@ -447,6 +447,9 @@ frozen fixtures (`tests/fixtures/` and `evals/*/fixtures/`) carry no id, for Mar
 
 | D481 | 2026-12-08 | Accept the K3 +11.1 m v006 working-finish locations: A (460 facade faces) and C (187 niche-side faces) are ID1 Bricks1; B (66 flat wall faces) marks ID2 ACP RAL 4009, not accepted panel geometry. D (171 joint faces) stays unassigned. Show the source Family1/2 sloped panels inset without welding on a copy before the texture schedule or UV. D478 collision, D479 assignments and the ID10 deferral remain unchanged. | `docs/domain/materials.md` | Artem, Telegram «принимаю, только наклонные панели АКП плоские почему-то, или они врезкой будут?», pilot #2302, v006 sheet SHA-256 `425656cdf41b837de873ab00aa672854cf652434896050aac438ab5f01aaeb9e` |
 
+| D482 | 2026-12-08 | Rebuild the affected K3 +11.1 m floor lattice cells so the 20 source Family1/2 sloped ACP panels belong to the body mesh, with shared seam vertices and no hidden backing wall. Keep the source positions and slopes, use ID2 on the slopes, ends and remaining visible B surfaces, and show the new build for separate visual acceptance. This supersedes D481's separate inset and the K3 2026-11-12 Part joints rule for these panels only. It does not accept a mesh; D478, D479, the other v006 finish decisions and the deferred items are unchanged. | `docs/domain/materials.md`, `docs/domain/areas/body.md` | Artem, Telegram «Посмотрел, тут лучше единым мешем сделать», [pilot #2302][k3-single-mesh-source], v007 sheet SHA-256 `78d25ceadcafbb2b0ce5e5fbabcab4427238e8a1be9d42fae207505b53f63719` |
+
+[k3-single-mesh-source]: https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2302#issuecomment-7517982270
 [proposal-check-source]: https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2280
 [oks-delivery-facts-source]: https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2259#issuecomment-7397655941
 [ucx-d134-r09-source]: https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2204
