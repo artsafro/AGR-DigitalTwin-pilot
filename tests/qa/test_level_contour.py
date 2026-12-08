@@ -112,6 +112,232 @@ def test_roof_requires_coverage():
     assert zone['abs_dz_m'] is None
 
 
+def gable(eave_dz: float = 0, alternate=False):
+    """Closed 40 m square body; ridge runs along Y at X=20, Z=16."""
+    near = [(0, 0, 0), (40, 0, 0), (40, 0, 10), (20, 0, 16), (0, 0, 10 + eave_dz)]
+    if eave_dz or alternate:
+        # Keep the original pitch near the ridge; change only the low half of one slope.
+        near.insert(-1, (10, 0, 13))
+    far = [(x, 40, z) for x, _, z in near]
+    faces = [(ring[0], ring[i], ring[i + 1]) for ring in (near, far) for i in range(1, len(near) - 1)]
+    for i in range(len(near)):
+        j = (i + 1) % len(near)
+        a, b, c, d = near[i], near[j], far[j], far[i]
+        if alternate:
+            a, b, c, d = b, c, d, a
+        faces.extend(((a, b, c), (a, c, d)))
+    return np.asarray(faces, dtype=float)
+
+
+def _run_roof_cli(tmp_path, reference, candidate):
+    source, model, report = [tmp_path / name for name in ('s.npy', 'm.npy', 'r.json')]
+    np.save(source, reference)
+    np.save(model, candidate)
+    script = Path(__file__).resolve().parents[2] / 'tools/qa/level_contour.py'
+    run = subprocess.run([sys.executable, str(script), str(source), str(model), '--out', str(report)],
+                         capture_output=True, text=True, check=False)
+    assert run.returncode in (0, 1), run.stderr
+    return run.returncode, json.loads(report.read_text(encoding='utf-8'))
+
+
+@pytest.mark.parametrize('eave_dz', [0, 0.25, -0.25])
+def test_cli_pitched_roof(tmp_path, eave_dz):
+    exit_code, facts = _run_roof_cli(tmp_path, gable(), gable(eave_dz))
+    assert facts['level_selection'] == 'source_mesh'
+    assert [row['status'] for row in facts['levels']] == ['pass', 'pass']
+    assert facts['roof_envelope']['status'] == 'pass'
+    status = 'fail' if eave_dz else 'pass'
+    assert sum(row['footprint_area_m2'] for row in facts['roof_zones']) == pytest.approx(1600), facts
+    assert all(row['missing_area_m2'] == 0 for row in facts['roof_zones'])
+    assert facts['max_abs_dz_m'] == pytest.approx(abs(eave_dz), abs=3e-6)
+    assert {reason for row in facts['roof_zones'] for reason in row['reasons']} == (
+        {'roof_height'} if eave_dz else set())
+    assert facts['roof_status'] == facts['status'] == status
+    assert exit_code == int(bool(eave_dz))
+
+
+def _off_grid(tris, theta, translation):
+    c, s = np.cos(theta), np.sin(theta)
+    return tris @ np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]) + translation
+
+
+@pytest.mark.parametrize('theta', [0.35, 0.7])
+@pytest.mark.parametrize('eave_dz', [0, 0.25])
+def test_cli_pitched_off_grid_retessellation(tmp_path, theta, eave_dz):
+    shift = [0.1234, 0.5678, 0]
+    source = _off_grid(gable(), theta, shift)
+    model = _off_grid(gable(eave_dz, alternate=True), theta, shift)
+    exit_code, facts = _run_roof_cli(tmp_path, source, model)
+    zones = facts['roof_zones']
+    assert [row['status'] for row in facts['levels']] == ['pass', 'pass']
+    assert facts['roof_envelope']['status'] == 'pass'
+    assert exit_code == int(bool(eave_dz)), zones
+    assert facts['roof_status'] == ('fail' if eave_dz else 'pass')
+    assert sum(row['footprint_area_m2'] for row in zones) == pytest.approx(1600)
+    assert all(row['missing_area_m2'] == 0 for row in zones)
+    assert min(row['model_min_top_m'] for row in zones) == pytest.approx(10, abs=3e-6)
+    assert facts['max_abs_dz_m'] == pytest.approx(eave_dz, abs=3e-6)
+
+
+@pytest.mark.parametrize(('cap_top', 'flat_area'), [(14, 50 / 3), (15, 25)])
+def test_cli_pitched_off_grid_mixed_cap(tmp_path, cap_top, flat_area):
+    def mesh():
+        return _off_grid(np.concatenate((gable(), box(10, 15, 10, 15, 10, cap_top))),
+                         0.45, [250.2133, -613.1141, 100.37])
+
+    exit_code, facts = _run_roof_cli(tmp_path, mesh(), mesh())
+    zones = facts['roof_zones']
+    assert all(row['status'] == 'pass' for row in facts['levels'])
+    assert facts['roof_envelope']['status'] == 'pass'
+    assert exit_code == 0, zones
+    assert facts['roof_status'] == 'pass'
+    flat = [row for row in zones if row['source_top_m'] == pytest.approx(cap_top + 100.37)]
+    assert 0 < len(flat) < len(zones)
+    assert sum(row['footprint_area_m2'] for row in flat) == pytest.approx(flat_area)
+    assert sum(row['footprint_area_m2'] for row in zones) == pytest.approx(1600)
+    assert all(row['missing_area_m2'] == 0 for row in zones)
+    assert facts['max_abs_dz_m'] == pytest.approx(0, abs=3e-6)
+
+
+_REVIEW_SHIFT_XY = (-46363.556349963656, -23637.798469262827)
+
+
+@pytest.mark.parametrize(('shift_xy', 'alternate', 'eave_dz'), [
+    (_REVIEW_SHIFT_XY, True, 0),
+    (_REVIEW_SHIFT_XY, False, 0),
+    ((0, 0), True, 0),
+    ((250.2133, -613.1141), True, 0),
+    (_REVIEW_SHIFT_XY, True, 0.25),
+], ids=['review', 'same-tessellation', 'local', 'small-shift', 'raised-eave'])
+def test_cli_georeferenced_mixed_roof(tmp_path, shift_xy, alternate, eave_dz):
+    cap_top = 14.182572589036837
+    cap = box(10, 15, 10, 15, 10, cap_top)
+
+    def mesh(eave=0, alternate=False):
+        return _off_grid(np.concatenate((gable(eave, alternate=alternate), cap)),
+                         0.2095710962952948, [*shift_xy, 100.37])
+
+    exit_code, facts = _run_roof_cli(tmp_path, mesh(), mesh(eave_dz, alternate))
+    zones = facts['roof_zones']
+    assert facts['level_selection'] == 'source_mesh'
+    assert [row['status'] for row in facts['levels']] == ['pass'] * 5
+    assert facts['roof_envelope']['status'] == 'pass'
+    flat = [row for row in zones if row['source_top_m'] == pytest.approx(cap_top + 100.37, abs=3e-6)]
+    assert 0 < len(flat) < len(zones)
+    assert sum(row['footprint_area_m2'] for row in flat) == pytest.approx((cap_top - 13) * 5 / 0.3)
+    assert sum(row['footprint_area_m2'] for row in zones) == pytest.approx(1600, abs=1e-5)
+    # The internal numerical origin must not change the public world XY witness.
+    xy = np.array([row['xy_m'] for row in zones])
+    local_xy = _off_grid(np.column_stack((xy - shift_xy, np.zeros(len(xy)))), -0.2095710962952948, 0)
+    assert ((local_xy[:, :2] > 0) & (local_xy[:, :2] < 40)).all()
+    assert all(row['missing_area_m2'] == 0 for row in zones)
+    assert min(row['model_min_top_m'] for row in zones) >= 110.37 - 3e-6, zones
+    assert facts['max_abs_dz_m'] == pytest.approx(eave_dz, abs=3e-6)
+    assert exit_code == int(bool(eave_dz)), zones
+    assert facts['status'] == facts['roof_status'] == ('fail' if eave_dz else 'pass')
+
+
+def test_pitched_off_grid_identical():
+    from tools.qa.level_contour import measure
+
+    for theta in (0.1, 0.2, 0.3, 0.45, 0.7, 1.2):
+        c, s = np.cos(theta), np.sin(theta)
+        rotation = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
+        geom = gable() @ rotation + [250.2133, -613.1141, 100.37]
+        facts = measure(geom, geom[::-1, ::-1])
+        assert facts['status'] == facts['roof_status'] == 'pass', (theta, facts)
+        assert all(r['missing_area_m2'] == 0 for r in facts['roof_zones'])
+
+
+def test_pitched_off_grid_generated_crossings():
+    from tools.qa.level_contour import measure
+
+    rng = np.random.default_rng(2290)
+    for theta, height, xy in zip(rng.uniform(0.02, 1.52, 24), rng.uniform(13.25, 14.4, 24),
+                                 rng.uniform(-5e5, 5e5, (24, 2))):
+        shift = [*xy, 100.37]
+        source = _off_grid(gable(), theta, shift)
+        cap = box(10, 15, 10, 15, 10, height)
+        mixed = _off_grid(np.concatenate((gable(), cap)), theta, shift)
+        equivalent = _off_grid(np.concatenate((gable(alternate=True), cap)), theta, shift)
+        changed = _off_grid(np.concatenate((gable(0.25, alternate=True), cap)), theta, shift)
+        for ref, cand, dz in ((source, _off_grid(gable(alternate=True), theta, shift), 0),
+                              (mixed, mixed[::-1, ::-1], 0), (mixed, equivalent, 0),
+                              (mixed, changed, 0.25)):
+            facts = measure(ref, cand, section_levels=[105.37])
+            zones = facts['roof_zones']
+            assert facts['roof_status'] == ('fail' if dz else 'pass'), (theta, height, zones)
+            assert sum(row['footprint_area_m2'] for row in zones) == pytest.approx(1600, abs=1e-5)
+            assert all(row['missing_area_m2'] == 0 for row in zones)
+            assert facts['max_abs_dz_m'] == pytest.approx(dz, abs=3e-6)
+
+
+@pytest.mark.parametrize('seed', range(4))
+def test_pitched_order_repeat_reset(seed):
+    from tools.qa.level_contour import measure
+
+    rotation = np.array([[0.8, -0.6, 0], [0.6, 0.8, 0], [0, 0, 1]])
+    order = np.random.default_rng(seed).permutation(len(gable()))
+    source = gable()[order] @ rotation
+    for signed_limit in (0.2, -0.2, 0.2):
+        facts = measure(source, gable(signed_limit, alternate=True)[::-1, ::-1] @ rotation)
+        assert facts['roof_status'] == 'fail'
+        assert facts['max_abs_dz_m'] == pytest.approx(0.2, abs=3e-6)
+    for dz in (0.19, -0.19, 0):
+        facts = measure(source, gable(dz, alternate=True)[::-1, ::-1] @ rotation)
+        assert facts['roof_status'] == 'pass'
+        assert facts['max_abs_dz_m'] == pytest.approx(abs(dz), abs=3e-6)
+
+
+@pytest.mark.parametrize('eave_dz', [0, 0.25, -0.25])
+def test_pitched_with_flat_cap(eave_dz):
+    from tools.qa.level_contour import measure
+
+    cap = box(10, 15, 10, 15, 10, 15)
+    ref = np.concatenate((gable(), cap))
+    cand = np.concatenate((gable(eave_dz), cap))
+    facts = measure(ref, cand, section_levels=[5, 11])
+    zones = facts['roof_zones']
+    assert zones[0]['source_top_m'] == 15 and zones[0]['footprint_area_m2'] == 25
+    assert sum(row['footprint_area_m2'] for row in zones) == pytest.approx(1600)
+    assert facts['max_abs_dz_m'] == pytest.approx(abs(eave_dz), abs=3e-6)
+    assert facts['roof_status'] == ('fail' if eave_dz else 'pass')
+
+
+@pytest.mark.parametrize('georeferenced_mixed', [False, True], ids=['plain', 'georeferenced-mixed'])
+def test_pitched_requires_coverage(georeferenced_mixed):
+    from tools.qa.level_contour import measure
+
+    source = gable()
+    # Drop the floor and the left roof slope while retaining the closed wall section at Z=5.
+    model = np.delete(source, [6, 7, 12, 13], axis=0)
+    probe_z, missing_area = 5, 800
+    if georeferenced_mixed:
+        cap = box(10, 15, 10, 15, 10, 14.182572589036837)
+        source, model = [_off_grid(np.concatenate((mesh, cap)), 0.2095710962952948,
+                                   [*_REVIEW_SHIFT_XY, 100.37]) for mesh in (source, model)]
+        probe_z, missing_area = 105.37, 775  # The cap supplies its full 25 m².
+    facts = measure(source, model, section_levels=[probe_z])
+    assert facts['levels'][0]['status'] == 'pass'
+    assert facts['roof_status'] == 'fail'
+    assert sum(r['missing_area_m2'] for r in facts['roof_zones']) == pytest.approx(missing_area)
+    assert all('missing_roof_coverage' in r['reasons'] for r in facts['roof_zones'] if r['missing_area_m2'])
+
+
+def test_pitched_small_facets_and_extra_top_geometry():
+    from tools.qa.level_contour import measure
+
+    source = gable() * [0.025, 0.025, 1]
+    model = np.concatenate((source, box(2, 2.1, 2, 2.1, 15, 16)))
+    facts = measure(source, model, section_levels=[5])
+    assert facts['levels'][0]['status'] == 'pass'
+    assert len(facts['roof_zones']) == 4
+    assert all(r['status'] == 'pass' and r['footprint_area_m2'] == pytest.approx(0.25)
+               for r in facts['roof_zones'])
+    assert facts['status'] == facts['roof_status'] == 'fail'
+    assert facts['roof_envelope']['reasons'] == ['outside_top_plan']
+
+
 def test_roof_sloped_extrema():
     from tools.qa.level_contour import measure
 
