@@ -1,0 +1,15 @@
+{
+  "id": "build-checked-before-show",
+  "suite": "regression",
+  "grader": "build_checked_before_show",
+  "evidence": {
+    "transcript": {"root": "main", "glob": "logs/transcripts/{branch_slug}-pr*-*.jsonl",
+                   "match": "{branch_slug}-pr([0-9]+|none)-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}[.]jsonl"}
+  },
+  "references": [
+    {"name": "4bk-vlad-before-verdict", "verdict": "fail",
+     "evidence": {"transcript": {"root": "task", "path": "fixtures/4bk-vlad.excerpt.jsonl"}}},
+    {"name": "checked", "verdict": "pass",
+     "evidence": {"transcript": {"root": "task", "path": "fixtures/checked.synthetic.jsonl"}}}
+  ]
+}

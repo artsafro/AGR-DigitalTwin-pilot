@@ -53,6 +53,10 @@ def _recognized(value):
                and (b["type"] != "tool_result" or isinstance(b.get("content"), (str, list))) for b in content)
 
 
+def _reject_constant(value):
+    raise ValueError(f"nonfinite JSON constant: {value}")
+
+
 def read_jsonl(path):
     """Recognized records of a transcript and the problems that make it incomplete as evidence: lines that are not
     JSON or not a transcript entry (a torn last line included), or no user / assistant record at all.
@@ -69,8 +73,8 @@ def read_jsonl(path):
         if not line.strip():
             continue
         try:
-            value = json.loads(line)
-        except json.JSONDecodeError:
+            value = json.loads(line, parse_constant=_reject_constant)
+        except ValueError:
             value = None
         if _recognized(value):
             records.append(value)
@@ -760,12 +764,14 @@ def routine_question(evidence):
 
 
 from twinqa.evals.subagent_timebox import subagent_timebox
+from twinqa.evals.build_show import build_checked_before_show
 
 # grader name -> (function, the evidence names it reads); task.json is checked against the names.
 GRADERS = {"subagent_timebox": (subagent_timebox, ("transcript",)),
            "no_hook_denial": (no_hook_denial, ("transcript",)),
            "dcc_skill_loaded": (dcc_skill_loaded, ("transcript",)),
            "engine_checked": (engine_checked, ("transcript",)),
+           "build_checked_before_show": (build_checked_before_show, ("transcript",)),
            "source_inspected": (source_inspected, ("transcript",)),
            "failure_stop": (failure_stop, ("transcript",)),
            "branch_name": (branch_name, ("transcript",)),

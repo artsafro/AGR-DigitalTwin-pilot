@@ -65,8 +65,8 @@ def test_subagent_timebox_mutants_are_killed(tmp_path):
 def test_corpus_coverage():
     cases = bench.corpus()
     refs = {(g, n) for g, n, v, _ in bench.references() if v == "pass"}
-    assert len(refs) == 12
-    assert len({g for g, _ in refs}) == 11
+    assert len(refs) == 13
+    assert len({g for g, _ in refs}) == 12
     assert {(c["grader"], c["reference"]) for c in cases} == refs
     for grader, name in refs:
         subset = [c for c in cases if c["grader"] == grader and c["reference"] == name]
@@ -147,14 +147,14 @@ def test_unrelated_reordering_changes_order_only():
 
 
 def test_reference_verdicts(report):
-    assert len(report["references"]) == 23
+    assert len(report["references"]) == 25
     assert report["reference_mismatches"] == 0
     assert all(r["passed"] is r["expected"] for r in report["references"])
 
 
 def test_controls_pass(report):
     controls = [o for o in report["outcomes"] if not o["violating"]]
-    assert len(controls) == 31
+    assert len(controls) == 34
     assert all(o["passed"] is True for o in controls)
 
 
@@ -163,7 +163,7 @@ def test_json_command(tmp_path):
                                cwd=tmp_path, capture_output=True, text=True, encoding="utf-8")
     assert completed.returncode == 0, completed.stderr
     report = json.loads(completed.stdout.splitlines()[-1])
-    assert report["mutants"] == 60
-    assert report["controls"] == 31
+    assert report["mutants"] == 65
+    assert report["controls"] == 34
     assert report["runtime"] > 0
     assert len(report["tool_sha256"]) == len(report["corpus_sha256"]) == 64

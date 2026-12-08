@@ -308,6 +308,8 @@ Rules:
   job build (direct / Lego) intended to be shown or reported to the user. The checker runs before the
   build is shown or reported. Each new build version needs its own check; a check of an earlier version
   does not cover a later one. The checks include the `inv_xview` overlap gate (`dt qa xview`, #527).
+  On an explicit user request to open the scene while the check is pending, show only a preview and
+  state `Not checked yet, do not accept.` See [the transcript regression](../../evals/build-checked-before-show/task.md).
 - A subagent's result is data, not a decision. The main agent verifies applicability and follows
   [Questions-only](#questions-only): reuse a quoted decision by [Escalation](#escalation-131), and ask only
   unresolved result-changing questions while preserving mandatory confirmations.
