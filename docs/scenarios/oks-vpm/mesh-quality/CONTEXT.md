@@ -10,6 +10,12 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 
 - `$JOB/job.yaml`; `$MASTER`: exact version of the wall/master from the current run, not a prior delivery.
 
+## Model-visible working text
+
+- `$JOB/job.yaml` → `job_id`, `run_id`, `gates.operations`, `gates.budgets`
+
+`whole` means the complete document (JSON/YAML serialized as compact JSON); `[]` selects every row. Use only this text selection. Keep the complete originals and every other working input available to its tool or visual reviewer; a projection is not source validation or approval. If any selection is absent or the measured stage text reaches 8,000 tokens, do not claim the ICM budget. Use `uv run --with tiktoken==0.12.0 python tools/state/scenario_contracts.py --measure` `--stage mesh-quality` with the exact `--bind NAME=PATH` inputs. `--view` emits only a complete, in-budget selection.
+
 ## Permanent rules (read only named section if given)
 
 - docs/domain/areas/body.md::Clean body grid research [D337] [D338]

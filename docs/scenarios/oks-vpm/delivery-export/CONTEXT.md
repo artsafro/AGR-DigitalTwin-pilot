@@ -10,6 +10,17 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 
 - `$JOB/job.yaml`, `$MASTER`, `$TOPOLOGY_JSON`, `$XVIEW_JSON`, `$UDIM_REPORT`: exact current passed master and its bound receipts; use authorised export naming/positioning from `$JOB/TASK.md` and `$JOB/sources.json`.
 
+## Model-visible working text
+
+- `$JOB/job.yaml` → `job_id`, `run_id`, `gates.operations`, `gates.budgets`
+- `$JOB/TASK.md` → `task-headings`
+- `$JOB/sources.json` → `job`, `files[].path`, `files[].sha256`, `files[].kind`
+- `$TOPOLOGY_JSON` → `whole`
+- `$XVIEW_JSON` → `whole`
+- `$UDIM_REPORT` → `whole`
+
+`whole` means the complete document (JSON/YAML serialized as compact JSON); `[]` selects every row. Use only this text selection. Keep the complete originals and every other working input available to its tool or visual reviewer; a projection is not source validation or approval. If any selection is absent or the measured stage text reaches 8,000 tokens, do not claim the ICM budget. Use `uv run --with tiktoken==0.12.0 python tools/state/scenario_contracts.py --measure` `--stage delivery-export` with the exact `--bind NAME=PATH` inputs. `--view` emits only a complete, in-budget selection. For `task-headings`, bind every exact stage-scope heading from the job's approved task via repeatable `--task-heading`; retain the whole task as the authority, not an extract or first-N lines.
+
 ## Permanent rules (read only named section if given)
 
 - docs/domain/npm-vpm.md::VPM (Appendix 2)

@@ -8,8 +8,16 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 
 ## Working inputs
 
-- `$JOB/job.yaml`, `$JOB/PartsList.json`, `$JOB/gate1/sheet.png`, `$JOB/gate1/confirmation.json`; exact Step 0 folder `$SPLIT` holding `census.json`, `scene_layers.blend` and `split_PROPOSED.fbx`.
-- `$FLOOR` is the approved world-metre band; `$JOB/ContourSchedule.json` only for the hash-authorized G22 D474 route, never as a generic fallback.
+- `$JOB/job.yaml`, `$PARTS_LIST` (current job-evidence path), `$JOB/gate1/sheet.png`, `$JOB/gate1/confirmation.json`; exact Step 0 folder `$SPLIT` holding `census.json`, `scene_layers.blend` and `split_PROPOSED.fbx`.
+- `$FLOOR` is the approved world-metre band; `$JOB/ContourSchedule.json` is a tool input only for the hash-authorized G22 D474 route, never a generic fallback.
+
+## Model-visible working text
+
+- `$JOB/job.yaml` → `job_id`, `run_id`, `gates.inputs`, `gates.parts`, `gates.operations`
+- `$PARTS_LIST` → `object_id`, `status`, `synthetic`, `triangle_budget`, `gate1`, `questions`, `parts[].id`, `parts[].part_class`, `parts[].operation`, `parts[].triangle_budget`
+- `$JOB/gate1/confirmation.json` → `whole`
+
+`whole` means the complete document (JSON/YAML serialized as compact JSON); `[]` selects every row. Use only this text selection. Keep the complete originals and every other working input available to its tool or visual reviewer; a projection is not source validation or approval. If any selection is absent or the measured stage text reaches 8,000 tokens, do not claim the ICM budget. Use `uv run --with tiktoken==0.12.0 python tools/state/scenario_contracts.py --measure` `--stage body` with the exact `--bind NAME=PATH` inputs. `--view` emits only a complete, in-budget selection.
 
 ## Permanent rules (read only named section if given)
 

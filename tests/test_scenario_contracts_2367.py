@@ -23,7 +23,8 @@ SPEC.loader.exec_module(contracts)
 def repo(tmp_path):
     source = tmp_path / contracts.REGISTRY
     source.parent.mkdir(parents=True)
-    stage = {"id": "scene-prepare", "title": "Step 0", "working": ["job.yaml"],
+    stage = {"id": "scene-prepare", "title": "Step 0", "working": ["`$JOB/job.yaml`"],
+             "context": {"$JOB/job.yaml": ["whole"]},
              "rules": ["docs/rule.md::Required"], "avoid": ["Old samples"],
              "steps": ["`uv run agr scene prepare SOURCE --out COPY`"], "outputs": ["copy.json"],
              "check": "Require a fresh, scoped result.", "gap": None}
@@ -205,3 +206,51 @@ def test_k3_mixed_inputs_are_not_a_complete_measurement():
 ])
 def test_measurement_states(missing, total, status):
     assert contracts.measurement_status(0, 0, total, missing) == status
+
+
+@pytest.mark.parametrize("suffix,raw,message", [
+    (".json", b"{}", "empty or unsupported"),
+    (".json", b'{"other":1}', "missing context field id"),
+    (".json", b'{"id":1,"other":1e999}', "Out of range"),
+    (".json", b'{"id":1,"other":NaN}', "nonfinite"),
+    (".yaml", b"id: old\nid: new\n", "Duplicate key"),
+    (".fbx", b"not a receipt", "unsupported working text format"),
+])
+def test_invalid_receipt_next_to_valid_input(tmp_path, suffix, raw, message):
+    stage = {"context": {"$VALID": ["id"], "$OTHER": ["id"]}}
+    good = tmp_path / "good.json"
+    good.write_bytes(b'{"id":1}')
+    bad = tmp_path / f"bad{suffix}"
+    bad.write_bytes(raw)
+    with pytest.raises(ValueError, match=message):
+        contracts.select_working(tmp_path, stage, {"VALID": good, "OTHER": bad})
+    assert good.read_bytes() == b'{"id":1}'
+    assert bad.read_bytes() == raw
+
+
+def test_working_alias_is_not_second_input(tmp_path):
+    stage = {"context": {"$A": ["whole"], "$B": ["whole"]}}
+    raw = b'{"x":1}'
+    source, alias = tmp_path / "one.json", tmp_path / "two.json"
+    source.write_bytes(raw)
+    os.link(source, alias)
+    with pytest.raises(ValueError, match="aliased"):
+        contracts.select_working(tmp_path, stage, {"A": source, "B": alias})
+    assert source.read_bytes() == alias.read_bytes() == raw
+
+
+def test_task_headings_fail_closed_and_reset(tmp_path):
+    ref = "$JOB/TASK.md"
+    stage = {"context": {ref: ["task-headings"]}}
+    task = tmp_path / "TASK.md"
+    raw = "# Run\n## Required scope\nPart A.\n### Detail\nPart B.\n## Different scope\nPart C.\n"
+    task.write_text(raw, encoding="utf-8")
+    bindings = {"JOB": tmp_path}
+    assert contracts.select_working(tmp_path, stage, bindings) == ({}, [ref])
+    for heading in ["required scope", "Detail (old)"]:
+        with pytest.raises(ValueError, match="missing or ambiguous"):
+            contracts.select_working(tmp_path, stage, bindings, task_headings=[heading])
+    first = contracts.select_working(tmp_path, stage, bindings, task_headings=["Required scope"])
+    assert first == ({ref: "## Required scope\nPart A.\n### Detail\nPart B.\n"}, [])
+    assert contracts.select_working(tmp_path, stage, bindings, task_headings=["Required scope"]) == first
+    assert task.read_text(encoding="utf-8") == raw

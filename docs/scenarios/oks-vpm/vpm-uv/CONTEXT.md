@@ -10,6 +10,14 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 
 - `$JOB/job.yaml`, `$ID_SCENE`, `$ID_TABLE`, `$TEXTURE_SCHEDULE`: exact accepted ID scene/table and complete authorised schedule for this run.
 
+## Model-visible working text
+
+- `$JOB/job.yaml` → `job_id`, `run_id`, `gates.operations`
+- `$ID_TABLE` → `whole`
+- `$TEXTURE_SCHEDULE` → `whole`
+
+`whole` means the complete document (JSON/YAML serialized as compact JSON); `[]` selects every row. Use only this text selection. Keep the complete originals and every other working input available to its tool or visual reviewer; a projection is not source validation or approval. If any selection is absent or the measured stage text reaches 8,000 tokens, do not claim the ICM budget. Use `uv run --with tiktoken==0.12.0 python tools/state/scenario_contracts.py --measure` `--stage vpm-uv` with the exact `--bind NAME=PATH` inputs. `--view` emits only a complete, in-budget selection.
+
 ## Permanent rules (read only named section if given)
 
 - docs/domain/uv-textures.md::VPM UV / UDIM

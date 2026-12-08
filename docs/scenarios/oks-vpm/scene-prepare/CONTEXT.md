@@ -11,6 +11,15 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 - `$JOB/passport.json`, `$JOB/sources.json`, `$JOB/job.yaml`: bind source authority, profile, scope and source SHA-256.
 - `$SOURCE_FBX`: exact read-only Revit FBX copy named in the source manifest; `$JOB/stage-sheet.json`: selected scope, exact mesh names and pinned source for the sheet.
 
+## Model-visible working text
+
+- `$JOB/job.yaml` → `job_id`, `run_id`, `gates.inputs`
+- `$JOB/passport.json` → `project_id`, `normalization`, `source`
+- `$JOB/sources.json` → `job`, `files[].path`, `files[].sha256`, `files[].kind`
+- `$JOB/stage-sheet.json` → `whole`
+
+`whole` means the complete document (JSON/YAML serialized as compact JSON); `[]` selects every row. Use only this text selection. Keep the complete originals and every other working input available to its tool or visual reviewer; a projection is not source validation or approval. If any selection is absent or the measured stage text reaches 8,000 tokens, do not claim the ICM budget. Use `uv run --with tiktoken==0.12.0 python tools/state/scenario_contracts.py --measure` `--stage scene-prepare` with the exact `--bind NAME=PATH` inputs. `--view` emits only a complete, in-budget selection.
+
 ## Permanent rules (read only named section if given)
 
 - library/scene_layers/revit_layers_v001.json
