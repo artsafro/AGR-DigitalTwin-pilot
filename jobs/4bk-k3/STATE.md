@@ -86,7 +86,10 @@ Root: `C:\Users\artsafro\Desktop\!3D viz\!А101\63_4BK_vlad\`.
   `K3-typical-single-body-v010.blend` SHA-256 `ae36d78c4691a3210f618dce06157ec17adca3be59f4296cc21a89f3d4c1be9c`
   in `SHA256SUMS.txt`; sheet SHA-256 `9f4eba1565a3713706f1fd867964e52118d2923d6f1d1be14708f49e4e9a69b6`.
   No geometry edits without Artem's authorization. v010 has 65 n-gons and is not approved for export.
-  The next stop is the D-face finish sheet, then the schedule for accepted zones, then UV; each has its own gate.
+- [D483] accepts v011 (`2ec8ee3543e4bfa9b5e7ddd773b67e87dd85b1b00cff78f567f837dabbf63dc7`):
+  55 wall-side returns become ID1 (not the ID3 reveals) and 50 upper ACP-plane risers become ID2. Leave the
+  other 21 faces unset (6 lower and 15 upper). Apply IDs on a derivative only; the v010 freeze remains.
+  The next stop is the texture schedule for accepted IDs and the 21 remaining faces, before any UV work.
 - The body has 33 accepted open apertures. Five window samples were shown; W-e1d68591 is deferred and series
   placement is not accepted. The separate 36/102 strip assembly is accepted only for continuation; its finish is
   open and the remaining 66 strips are deferred. ID10 render capsules stay deferred until windows are seated;
