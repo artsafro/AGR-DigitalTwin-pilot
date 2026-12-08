@@ -112,13 +112,16 @@ def test_roof_requires_coverage():
     assert zone['abs_dz_m'] is None
 
 
-def gable(eave_dz=0, alternate=False):
+def gable(eave_dz: float = 0, alternate=False):
     """Closed 40 m square body; ridge runs along Y at X=20, Z=16."""
     near = [(0, 0, 0), (40, 0, 0), (40, 0, 10), (20, 0, 16), (0, 0, 10 + eave_dz)]
+    if eave_dz or alternate:
+        # Keep the original pitch near the ridge; change only the low half of one slope.
+        near.insert(-1, (10, 0, 13))
     far = [(x, 40, z) for x, _, z in near]
-    faces = [[ring[0], ring[i], ring[i + 1]] for ring in (near, far) for i in (1, 2, 3)]
-    for i in range(5):
-        j = (i + 1) % 5
+    faces = [(ring[0], ring[i], ring[i + 1]) for ring in (near, far) for i in range(1, len(near) - 1)]
+    for i in range(len(near)):
+        j = (i + 1) % len(near)
         a, b, c, d = near[i], near[j], far[j], far[i]
         if alternate:
             a, b, c, d = b, c, d, a
