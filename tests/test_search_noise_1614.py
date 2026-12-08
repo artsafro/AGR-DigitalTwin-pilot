@@ -586,7 +586,7 @@ def test_real_repo_measure_dropped_against_the_cut():
 
 
 @pytest.mark.parametrize(("metric", "at_limit"), [
-    ("visible_non_test", 2349),
+    ("visible_non_test", 2355),
     ("jobs_visible", 646),
     ("docs_visible", 575),
 ])
