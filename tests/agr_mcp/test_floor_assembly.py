@@ -242,7 +242,7 @@ def test_midrun_change(tmp_path, monkeypatch):
 def test_contract_routes_floor_assembly():
     contracts = json.loads((ROOT / 'docs/scenarios/scenarios.json').read_bytes())
     cell = next(c for c in contracts['cells'] if c['id'] == 'oks-vpm')
-    stage = next(s for s in cell['stages'] if s['id'] == 'floor-assembly')
+    stage = next(s for s in cell['stage_contracts'] if s['id'] == 'floor-assembly')
     assert stage['gap'] is None
     generated = (ROOT / 'docs/scenarios/oks-vpm/floor-assembly/CONTEXT.md').read_text(encoding='utf-8')
     assert 'agr floor-assembly' in generated and 'agr_floor_assembly' in generated and 'D231' in generated

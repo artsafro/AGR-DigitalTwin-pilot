@@ -175,6 +175,7 @@ def test_tools_list_is_the_phase0_eight_without_code_argument():
     assert sorted(listed) == sorted(tools.LISTED + HOOK) and set(tools.PHASE0) < set(listed)
     editing = {n for n, _row, _what, kind in tools.EDITS_080 if kind != "read"}  # 0.8 preview -> apply (#908)
     editing.add("agr_op_apply")  # v2: applies a held 0.8 preview
+    editing.add("agr_floor_assembly")  # DEC-06 writes new measurement or review artifacts only
     editing |= {"agr_handoff_export", "agr_handoff_import"}  # 1.1: preview -> apply by preview_id (verify stays read)
     for spec in tools.catalog().values():
         assert "code" not in json.dumps(spec.input), spec.name
@@ -1692,6 +1693,7 @@ def test_fresh_stdio_process_lists_tools(unsafe, tmp_path):
     assert sorted(names) == sorted(tools.LISTED + HOOK + (("agr_exec_unsafe",) if unsafe else ()))
     assert t["serverInfo"]["name"] == "agr-mcp"
     editing = {n for n, _row, _what, kind in tools.EDITS_080 if kind != "read"} | {"agr_op_apply"} | set(HOOK_EDITING)         | {"agr_handoff_export", "agr_handoff_import"}  # 1.1 handoff tools that apply; agr_handoff_verify is read
+    editing.add("agr_floor_assembly")
     assert all(x["readOnlyHint"] for x in t["tools"] if x["name"] != "agr_exec_unsafe" and x["name"] not in editing)
     assert not any(x["readOnlyHint"] for x in t["tools"] if x["name"] in editing)
 
