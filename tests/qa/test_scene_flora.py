@@ -536,11 +536,21 @@ def plane(name, tile, material, diffuse=None, opacity=None):
                 node = nodes.new('ShaderNodeTexImage')
                 node.image = bpy.data.images.load(str(root / name), check_existing=True)
                 mat.node_tree.links.new(node.outputs['Color'], nodes['Principled BSDF'].inputs[socket])
+    return obj
 
-if variant.startswith('vpm'):
-    plane('SM_Test_Flora', 1002, 'M_Test_Ground_2',
-          'T_Test_Ground_Diffuse_2.1002.png' if variant == 'vpm-linked' else None)
-    plane('SM_Test_Ground', 1001, 'M_Test_Ground_2')
+if variant == 'vpm-merged':
+    main = plane('SM_Test_Ground', 1002, 'M_Test_Ground_2')
+    second = plane('Second', 1001, 'M_Test_Ground_1')
+    second.location.x = 3
+    main.select_set(True)
+    bpy.context.view_layer.objects.active = main
+    bpy.ops.object.join()
+elif variant.startswith('vpm'):
+    if variant == 'vpm-linked':
+        plane('SM_Test_Ground', 1002, 'M_Test_Flora_2', 'T_Test_Ground_Diffuse_2.1002.png')
+    else:
+        plane('SM_Test_Flora', 1002, 'M_Test_Ground_2')
+    plane('SM_Test_Ground_OtherTile', 1001, 'M_Test_Ground_2')
     plane('SM_Test_Ground_Other', 1002, 'M_Test_Ground_1')
 else:
     plane('SM_Test_Flora', 1001, 'M_Test_Flora_1', 'T_Test_Flora_d_1.png',
@@ -622,10 +632,12 @@ def test_d406_vpm_generated_zip(tmp_path, variant, mode, status):
     (tmp_path / flora_png).write_bytes(pngs[flora_png])
     _d406_fbx(path, variant)
     data = readback(path)
-    plant_mesh, = [m for m in data["meshes"] if m["name"] == "SM_Test_Flora"]
-    assert plant_mesh["face_geometry"]["polygon_material"] == ["M_Test_Ground_2"]
+    mesh_name, mat_name = (("SM_Test_Ground", "M_Test_Flora_2") if variant == "vpm-linked"
+                           else ("SM_Test_Flora", "M_Test_Ground_2"))
+    plant_mesh, = [m for m in data["meshes"] if m["name"] == mesh_name]
+    assert plant_mesh["face_geometry"]["polygon_material"] == [mat_name]
     assert plant_mesh["udim_tiles"] == [1002]
-    material, = [m for m in data["materials"] if m["name"] == "M_Test_Ground_2"]
+    material, = [m for m in data["materials"] if m["name"] == mat_name]
     if variant == "vpm-linked":
         link, = [m for m in material["maps"] if m["socket"] == "Base Color"]
         image, = [i for i in data["images"] if i["name"] == link["image"]]
@@ -640,10 +652,31 @@ def test_d406_vpm_generated_zip(tmp_path, variant, mode, status):
     stages = _validate_d406(target, "vpm")
     flora, = [f for s in stages if s["id"] == "V005" for f in s["findings"] if f["name"].startswith("Flora diffuse alpha:")]
     assert (flora["status"], flora["data"]["material"], flora["data"]["udim"], flora["data"]["png"]) == (
-        status, "M_Test_Ground_2", 1002, flora_png)
+        status, mat_name, 1002, flora_png)
     assert flora["data"]["binding"] == ("fbx_diffuse_link" if variant == "vpm-linked" else "ground_material_slot")
     assert not any(f["status"] == "fail" and f["name"].startswith("Flora diffuse alpha:")
                    for s in stages for f in s["findings"] if f is not flora)
+
+
+@pytest.mark.blender
+@pytest.mark.skipif(BLENDER is None, reason="Blender not installed")
+def test_d406_vpm_merged_ground_role_unmeasured(tmp_path):
+    path = tmp_path / "SM_Test_Ground.fbx"
+    _d406_fbx(path, "vpm-merged")
+    data = readback(path)
+    merged, = data["meshes"]
+    assert merged["name"] == "SM_Test_Ground"
+    assert set(merged["face_geometry"]["polygon_material"]) == {"M_Test_Ground_1", "M_Test_Ground_2"}
+    assert merged["udim_tiles"] == [1001, 1002]
+    target = path.with_suffix(".zip")
+    with zipfile.ZipFile(target, "w") as archive:
+        archive.write(path, path.name)
+        archive.writestr("T_Test_Ground_Diffuse_1.1001.png", _png("rgb"))
+        archive.writestr("T_Test_Ground_Diffuse_2.1002.png", _png("rgba"))
+    stages = _validate_d406(target, "vpm")
+    flora = [f for s in stages if s["id"] == "V005" for f in s["findings"] if f["name"].startswith("Flora ")]
+    assert [(f["name"], f["status"]) for f in flora] == [("Flora role coverage", "not_run")]
+    assert merged["name"] in flora[0]["observed"]
 
 
 @pytest.mark.parametrize("measurement", [None, "false", float("nan"), float("inf")])
