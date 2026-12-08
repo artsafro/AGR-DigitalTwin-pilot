@@ -158,7 +158,7 @@ flowchart TD
   N11B0 --> N12
   N11 -->|"closure gate fails"| N11B1("AGENT (fact)")
   class N11B1 agent
-  N11B1 --> N12
+  N11B1 --> N11
   N12 -->|"comparison completed"| N12B0("AGENT (fact)")
   class N12B0 agent
   N12B0 --> N13
@@ -303,8 +303,8 @@ flowchart TD
 |  |  |  | job Sokolniki: windows, doors, curtain walls -> flat insets; frames, mullions and glazing drawn in the atlas | AGENT | [D417, D418]: «the NPM windows and doors are NOT geometry - frames, mullions / transoms, sashes, door leaves and their glazing pattern are drawn in the facade atlas texture» (job-local: `jobs/sokolniki-uvk1000`) | mesh-quality |
 | 11 | `mesh-quality` | Does a bad mesh-quality score return the work? | any score -> record only, continue; one sheet line | AGENT | `docs/agents/SKELETONS-stages.md`: «`returns_work` is always `false`» | closure-gate |
 |  |  |  | a threshold or return mode is wanted -> only after Artem's word on the week's numbers | ARTEM (sheet: weekly digest line of verifier_summary.py) | `docs/agents/SKELETONS-stages.md`: «Both change only after Artem's word on the week's numbers.» | closure-gate |
-| 12 | `closure-gate` | Is every opening cut in the body closed before NPM derivation? | closure report: 0 through-holes, 0 unclassified chains/loops and 0 unsupported components -> go on to step 5 | AGENT | `routes/npm-oks.md`: «Closure report with 0 through-holes, 0 unclassified chains/loops and 0 unsupported components on the 3i output» | level-contour |
-|  |  |  | closure gate fails -> back to 3i: resolve the reported findings and rerun closure | AGENT | `routes/npm-oks.md`: «a fail goes back to 3i, never on to 5» | level-contour |
+| 12 | `closure-gate` | Is every opening cut in the body closed before NPM derivation? | closure report: 0 through-holes, 0 unclassified chains/loops and 0 unsupported components -> continue to the level-contour gate before step 5 | AGENT | `routes/npm-oks.md`: «Closure report with 0 through-holes, 0 unclassified chains/loops and 0 unsupported components on the 3i output» | level-contour |
+|  |  |  | closure gate fails -> back to 3i: resolve the reported findings and rerun closure | AGENT | `routes/npm-oks.md`: «a fail goes back to 3i, never on to 5» | closure-gate |
 | 13 | `level-contour` | What do the source-matched sections and roof probes show? | comparison completed -> record per-level facts for review, independently of closure | AGENT | `routes/npm-oks.md`: «Compare every reported setback/roof/typical level, not the mean silhouette.» | brick-seams |
 |  |  |  | missing or invalid coverage -> investigate and keep the measured scope explicit | AGENT | `docs/domain/areas/body.md`: «Unusable geometry or missing coverage must not substitute for a pass» | brick-seams |
 | 14 | `brick-seams` | Do the approved sources call for brick seams? | yes, with module/phase/width -> agr brick-seams candidate plan | AGENT | `routes/npm-oks.md`: «only if approved source calls for brick seams» | derive-npm |
