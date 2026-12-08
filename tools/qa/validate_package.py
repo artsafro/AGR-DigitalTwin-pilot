@@ -329,8 +329,9 @@ def check_fbx_headers(stage: Stage, fbx: dict[str, bytes]):
                                   "1 unit = 1 m, scale 1:1", stage.source_pdf_pages, SCENE_NOTE))
 
 
-def validate_vpm_zip(stem: str, files: dict[str, bytes], profile: dict, st: dict[str, Stage]) -> dict:
-    """Archive-level VPM checks; returns {(slot, udim): Diffuse side px} for the V009 scene density."""
+def validate_vpm_zip(stem: str, files: dict[str, bytes], profile: dict, st: dict[str, Stage], *,
+                     ground_diffuse: dict | None = None) -> dict:
+    """Return V009 Diffuse sides; optionally collect V005 Ground facts from the same archive parse."""
     ground = stem.endswith("_Ground")
     address = stem[3:-len("_Ground")] if ground else stem[3:]
     fbx = {n: d for n, d in files.items() if n.lower().endswith(".fbx")}
@@ -374,7 +375,11 @@ def validate_vpm_zip(stem: str, files: dict[str, bytes], profile: dict, st: dict
     if light in fbx:
         v12.findings.extend(light_findings(light, fbx[light], stem, npages))
     prefix = f"T_{address}_Ground" if ground else f"T_{address}"
-    findings, sets = vpm_texture_findings(pngs, profile, prefix)
+    ambiguous = set() if ground and ground_diffuse is not None else None
+    findings, sets = vpm_texture_findings(pngs, profile, prefix, ambiguous_diffuse=ambiguous)
+    if ambiguous is not None and ground_diffuse is not None:
+        ground_diffuse.update({key: maps["Diffuse"] for key, maps in sets.items() if "Diffuse" in maps})
+        ground_diffuse.update(dict.fromkeys(ambiguous))
     st["V007"].findings.extend(findings)
 
     v8 = st["V008"]
@@ -461,7 +466,7 @@ def add_scene(st: dict[str, Stage], kind: str, profile: dict, fbx: dict[str, byt
               ground_area_m2: float | None = None, footprint_holes=None, diffuse_px: dict | None = None,
               ground_materials: list[str] | None = None, export_meta=None, npm_atlas: dict | None = None,
               require_ucx_geojson: bool = False, *, target: Path | None = None, npm_master: Path | dict | None = None,
-              site_layout: Path | None = None):
+              site_layout: Path | None = None, vpm_ground_diffuse: dict | None = None):
     """Blender readback of each FBX; replaces the scene not_run placeholders it covers.
     npm_atlas {FBX name: npm_atlas.json dict} feeds the NPM V006 "UV atlas padding" readback (#1580); an NPM
     OKS FBX without one keeps that finding not_run. Ground requires its own FBX-bound `site_layout` (#2295).
@@ -539,7 +544,9 @@ def add_scene(st: dict[str, Stage], kind: str, profile: dict, fbx: dict[str, byt
             found = scene_findings(rb, kind, fbx_role(name), profile, ground_area_m2=ground_area_m2,
                                    footprint_holes=footprint_holes, diffuse_px=diffuse_px,
                                    ground_materials=ground_materials,
-                                   export_meta=height_meta)
+                                   export_meta=height_meta,
+                                   vpm_diffuse=(vpm_ground_diffuse if target is not None and role == "ground"
+                                                and name == f"{target.stem}.fbx" else None))
             if rb.get("readback_ok") and isinstance(rb.get("meshes"), list):
                 # #1716: no MAF schedule reaches this path, so a recognized GroundEl mesh gets an explicit not_run
                 v004 = found.setdefault("V004", [])
@@ -863,8 +870,10 @@ def validate(target: Path, kind: str | None, profiles, scene: bool = False,
                                            st["V001"].source_pdf_pages, conflicts=[]))
         fbx = {n: d for n, d in files.items() if n.lower().endswith(".fbx")}
         diffuse_px = None
+        vpm_ground_diffuse = None
         if kind == "vpm":
-            diffuse_px = validate_vpm_zip(target.stem, files, profile, st)
+            vpm_ground_diffuse = {} if scene and target.stem.endswith("_Ground") else None
+            diffuse_px = validate_vpm_zip(target.stem, files, profile, st, ground_diffuse=vpm_ground_diffuse)
         else:
             validate_npm_zip(target.stem, files, profile, st, require_ucx_geojson)
         if require_ucx_geojson:
@@ -876,7 +885,7 @@ def validate(target: Path, kind: str | None, profiles, scene: bool = False,
         if scene:
             add_scene(st, kind, profile, fbx, notes, ground_area_m2, footprint_holes, diffuse_px,
                       ground_materials, export_meta, atlases, require_ucx_geojson, target=target, npm_master=master,
-                      site_layout=site_layout)
+                      site_layout=site_layout, vpm_ground_diffuse=vpm_ground_diffuse)
     elif suffix == ".fbx":
         check_fbx_headers(st["V002"], {target.name: data})
         if scene:
