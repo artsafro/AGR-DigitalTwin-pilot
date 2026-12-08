@@ -50,6 +50,7 @@ fn getUDIMFromUV u v =
   [D481] accepts v006 groups A/C as brick and B as the location of ID2 ACP, not the panel geometry;
   D was unassigned at v006. [D482] replaces the separate inset for these panels with a single body mesh;
   its slopes, ends and the visible remainder of B use ID2. [D483] accepts 55 v011 wall returns as ID1
-  and 50 upper risers as ID2; 21 remain unset. Apply those assignments on a copy, not the frozen v010.
+  and 50 upper risers as ID2. [D484] accepts v012: the remaining 12 vertical returns use ID1 and nine upper
+  50 mm strips use ID2; the schedule is accepted before the joint and UDIM review. Apply on a copy, not frozen v010.
   The job IDs are review labels, not export slots or UDIM tiles. See the
   [K3 state](../../jobs/4bk-k3/STATE.md#typical-floor-111-m--working-id-review-2302) for the exact acceptance scope.

@@ -89,7 +89,18 @@ Root: `C:\Users\artsafro\Desktop\!3D viz\!А101\63_4BK_vlad\`.
 - [D483] accepts v011 (`2ec8ee3543e4bfa9b5e7ddd773b67e87dd85b1b00cff78f567f837dabbf63dc7`):
   55 wall-side returns become ID1 (not the ID3 reveals) and 50 upper ACP-plane risers become ID2. Leave the
   other 21 faces unset (6 lower and 15 upper). Apply IDs on a derivative only; the v010 freeze remains.
-  The next stop is the texture schedule for accepted IDs and the 21 remaining faces, before any UV work.
+- [D484] accepts v012 (`9d598e08dc4a60937ecbb84722fe031bd6440113b12a41c132f34ca900ad06b4`):
+  Bricks1 at 38 courses per 3150 mm (~1029 px/m), ACP RAL 4009 with dark 10 mm joints, and separate
+  reveals RAL 020 30 20. The final 21 assignments are 12 vertical returns to ID1 and nine upper
+  50 mm strips to ID2. The v013 derivative has ID1/2/3 counts 802/790/132; zero unset faces and zero
+  UV layers. Blender 5.1.2 reopened it: 1756 vertices, 3553 edges and 1724 faces, bit-identical
+  vertex positions and identical indexed topology, loops and transform against frozen v010.
+- **Current visual stop:** `G:/Мой диск/AGR-evidence/2302-k3-post-body/v013-joints-udim/`,
+  `2302-k3-joints-udim-v013-ru.png` SHA-256 `36722e0187c915d0129f5e40ab85857d4a4f699d12f51ead2c21524c7daa31c1`;
+  derivative `K3-typical-finishes-v013.blend` SHA-256 `443477f2e2183bf06542579166f52cfd6b4703afcbc09b747a0ccec266905de8`.
+  The sheet proposes opening and corner datums, brick bond phase across +11.10/+14.25 m cuts and
+  candidate UDIMs 1001/1002/1003 for ID1/2/3, respectively. It is not evidence of UV layout or packing.
+  Do not write UVs, modify geometry, or export until the applicable visual/scope gates are met.
 - The body has 33 accepted open apertures. Five window samples were shown; W-e1d68591 is deferred and series
   placement is not accepted. The separate 36/102 strip assembly is accepted only for continuation; its finish is
   open and the remaining 66 strips are deferred. ID10 render capsules stay deferred until windows are seated;
