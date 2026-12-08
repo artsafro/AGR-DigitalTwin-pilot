@@ -263,6 +263,91 @@ def test_bounded_stage_sheet_rechecks_inputs(tmp_path, bounded_sheet, monkeypatc
     assert not (tmp_path / 'raced').exists()
 
 
+@pytest.mark.parametrize(('field', 'value'), [
+    ('section_ru', 'Секция два'), ('xy_m', [-1, -1, 9, 9]), ('floor_z_m', [0, 9]),
+    ('xy_margin_m', 1), ('transform', 'Unverified identity'),
+    ('reference', 'https://example.org/not-a-scope-confirmation'),
+    ('boundary_sha256', None), ('source_sha256', None),
+])
+def test_bounded_stage_sheet_refuses_scope_override(tmp_path, bounded_sheet, field, value):
+    from dt_ai.intake import stage_sheet as sheets
+
+    config, index, selected = bounded_sheet
+    target = config if field == 'floor_z_m' else config['selection']
+    if field == 'boundary_sha256':
+        boundary = tmp_path / target['boundary_source']
+        boundary.write_text('Unrelated decision', encoding='utf-8')
+        value = hashlib.sha256(boundary.read_bytes()).hexdigest()
+    elif field == 'source_sha256':
+        index.unlink()
+        selected.unlink()
+        source, index, selected = make_inputs(tmp_path, data=specimen(7700))
+        assert measure(source, index, selected, '20').returncode == 0
+        value = hashlib.sha256(source.read_bytes()).hexdigest()
+    target[field] = value
+    _write(tmp_path / 'stage-sheet.json', config)
+    out = tmp_path / 'overridden-scope'
+    with pytest.raises(ValueError, match='Неподтверждённый охват'):
+        sheets.stage_sheet(tmp_path, '0', out=out)
+    assert not out.exists()
+
+
+def test_bounded_stage_sheet_revalidates_scope_approval(tmp_path, bounded_sheet, monkeypatch):
+    from dt_ai.intake import stage_sheet as sheets
+
+    result = sheets.stage_sheet(tmp_path, '0', out=tmp_path / 'approved')
+    monkeypatch.setattr(sheets.selection_input, '_APPROVED_SCOPES', (), raising=False)
+    with pytest.raises(sheets.StageSheetError, match='устарел'):
+        sheets.validate_sheet(tmp_path, '0', result['sha256'], receipt=result['receipt'])
+
+
+def test_g22_stage_sheet_requires_approved_scope(tmp_path):
+    from dt_ai.intake.stage_sheet import validate_sheet
+
+    evidence = os.environ.get('AGR_TEST_G22_STAGE_SHEET_JOB', '')
+    if not evidence:
+        pytest.skip('G22 same-SHA evidence is external; set AGR_TEST_G22_STAGE_SHEET_JOB')
+    archived = Path(evidence)
+    config = json.loads((archived / 'stage-sheet.json').read_bytes())
+    selection = config['selection']
+    for key in ('index', 'boundary_source'):
+        selection[key] = str(archived / selection[key])
+    selection['measurements'] = [str(archived / item) for item in selection['measurements']]
+    config['source'] = str(archived / config['source'])
+    job_file = tmp_path / 'stage-sheet.json'
+    out = tmp_path / 'sheet'
+
+    def cli(step, output):
+        return subprocess.run([sys.executable, '-m', 'dt_ai.cli.agr', 'stage-sheet', str(tmp_path), step,
+                               '--out', str(output), '--blender', str(tmp_path / 'ABSENT.exe')],
+                              capture_output=True, encoding='utf-8', timeout=120,
+                              env={**os.environ, 'PYTHONUTF8': '1'})
+
+    _write(job_file, config)
+    good = cli('0', out)
+    assert good.returncode == 0, good.stderr
+    result = json.loads(good.stdout)
+    assert result['stage'] == '0' and result['status'] == 'proposed'
+    coverage = validate_sheet(tmp_path, '0', result['sha256'], receipt=result['receipt'])['coverage']
+    assert coverage['counts'] == dict(total=64167, measured=297, unmeasured=63870,
+                                      inside=33, outside=231, borderline=33)
+    assert not coverage['full_dump']
+    assert 'корпус 2' in coverage['section_ru']
+    wrong_step = tmp_path / 'step3'
+    refused = cli('3', wrong_step)
+    assert refused.returncode != 0 and 'явного Шага 0' in refused.stderr
+    assert not wrong_step.exists() and not (tmp_path / 'gate1').exists()
+
+    selection.update(section_ru='корпус 9', xy_m=[0, 0, 2000, 2000], transform='Unverified identity',
+                     reference='https://example.org/not-a-scope-confirmation')
+    config['floor_z_m'] = [0, 100]
+    _write(job_file, config)
+    wrong_scope = tmp_path / 'wrong-scope'
+    refused = cli('0', wrong_scope)
+    assert refused.returncode != 0 and 'Неподтверждённый охват' in refused.stderr
+    assert not wrong_scope.exists()
+
+
 def test_bounded_stage_sheet_reports_measured_exclusions(tmp_path, bounded_sheet):
     from dt_ai.intake import stage_sheet as sheets
 
