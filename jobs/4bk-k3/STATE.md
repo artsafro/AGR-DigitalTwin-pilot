@@ -74,14 +74,19 @@ Root: `C:\Users\artsafro\Desktop\!3D viz\!А101\63_4BK_vlad\`.
   (ID1) and 132 opening reveals (ID3) accepted.
 - [D481] binds v006 (`425656cdf41b837de873ab00aa672854cf652434896050aac438ab5f01aaeb9e`): A (460) and C (187)
   are ID1 Bricks1; B (66) marks the location of ID2 ACP RAL 4009, not accepted sloped panels. D (171) remains
-  without an ID until the joints are checked. Source Family1/2 panel fit requires a new visual decision before
-  any texture schedule or UV work.
-- [D482] replaces the v007 separate inset for the 20 source Family1/2 ACP panels with a single
-  lattice-built body. It is a method decision, not acceptance of v007 geometry or of a new mesh.
-  The v008 decision requires zero new open edges outside the original contours. The v009 decision permits
-  splitting the original segments at panel junctions, with vertices on the original segments and no contour movement.
-  Count the 780 original segments (324 at each floor cut and 132 behind the reveals) separately from the resulting
-  edge count; report maximum split-vertex offset. Do not add inner walls or close the floor module.
+  without an ID until the joints are checked and the finish proposal is accepted.
+- [D482] replaces the v007 separate inset for the 20 source Family1/2 ACP panels with a single lattice-built
+  body. v008 requires zero new open edges outside the original contours; v009 permits splits on the original
+  lines without contour movement. Do not add inner walls or close the floor module.
+- Artem accepted the **v010 geometry** on 2026-12-08: one mesh, 780 original segments covered by 854 edges
+  (361 lower + 361 upper + 132 reveal backs), zero new open edges, duplicate edges, coplanar overlaps or
+  hidden backing faces. Panels-to-source ≤ 0.069 mm; body-to-accepted UCX ≤ 571 mm. The native readback
+  offset of 0.000526 mm is float storage error; the construction follows the original segments.
+- **Geometry freeze:** `G:/Мой диск/AGR-evidence/2302-k3-post-body/v010-single-body/`,
+  `K3-typical-single-body-v010.blend` SHA-256 `ae36d78c4691a3210f618dce06157ec17adca3be59f4296cc21a89f3d4c1be9c`
+  in `SHA256SUMS.txt`; sheet SHA-256 `9f4eba1565a3713706f1fd867964e52118d2923d6f1d1be14708f49e4e9a69b6`.
+  No geometry edits without Artem's authorization. v010 has 65 n-gons and is not approved for export.
+  The next stop is the D-face finish sheet, then the schedule for accepted zones, then UV; each has its own gate.
 - The body has 33 accepted open apertures. Five window samples were shown; W-e1d68591 is deferred and series
   placement is not accepted. The separate 36/102 strip assembly is accepted only for continuation; its finish is
   open and the remaining 66 strips are deferred. ID10 render capsules stay deferred until windows are seated;
