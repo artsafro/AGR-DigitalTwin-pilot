@@ -553,15 +553,18 @@ def make_sheet(census, out_png, renders=None, title=""):
     sheet = Image.new("RGB", (W, H), (255, 255, 255))
     d = ImageDraw.Draw(sheet)
     d.text((30, 20), title or "Шаг 0: раскладка исходника по слоям — ПРЕДЛОЖЕНИЕ для приёмки", fill=(0, 0, 0), font=_font(34, True))
-    d.text((30, 66), f"{Path(str(census.get('source'))).name}  sha256 {str(census.get('source_sha256'))[:12]}…  объектов "
-                     f"{len(census['objects'])}, решить человеку: {len(census['unclassified'])}, без геометрии: "
-                     f"{len(census['dropped'])}  [D390]", fill=(60, 60, 60), font=_font(22))
+    source = f"{Path(str(census.get('source'))).name}  sha256 {str(census.get('source_sha256'))[:12]}…"
+    summary = (f"показано измеренных объектов: {len(census['objects'])}" if "coverage" in census else
+               f"объектов {len(census['objects'])}, решить человеку: {len(census['unclassified'])}, "
+               f"без геометрии: {len(census['dropped'])}  [D390]")
+    d.text((30, 66), f"{source}  {summary}", fill=(60, 60, 60), font=_font(22))
     main = renders.get("overview")
     img = Image.open(main).convert("RGB") if main and Path(main).is_file() else _plan_image(census, (1500, 940))
     img.thumbnail((1500, 940))
     sheet.paste(img, (30, 110))
     y = 120
-    d.text((1560, y - 10), "Слои (цвет | слой Max | объектов | семейств)", fill=(0, 0, 0), font=_font(24, True))
+    legend = "Измеренные объекты (план по габаритам)" if "coverage" in census else "Слои (цвет | слой Max | объектов | семейств)"
+    d.text((1560, y - 10), legend, fill=(0, 0, 0), font=_font(24, True))
     y += 30
     for la in census["layers"]:
         d.rectangle([1560, y + 4, 1600, y + 34], fill=tuple(la["color"]), outline=(0, 0, 0))

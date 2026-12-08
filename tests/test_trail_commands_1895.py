@@ -149,3 +149,11 @@ def test_site_stages_point_to_live_owners():
 def test_unknown_command_fails_help():
     assert _help(("agr", "no-such-command-1895")).returncode != 0
     assert _help(("dt", "no-such-command-1895")).returncode != 0
+
+
+def test_oks_vpm_stage_sheet_routes_by_input():
+    card = live_text("docs/scenarios/oks-vpm.md")
+    section = card.split("## Show the current stage [D468]", 1)[1].split("\n## ", 1)[0]
+    assert re.search(r"`selection`[^.]*`agr stage-sheet JOB 0`", section)
+    assert re.search(r"without `selection`[^.]*`agr stage-sheet JOB 3`", section)
+    assert "not a split or Gate 1 approval" in section

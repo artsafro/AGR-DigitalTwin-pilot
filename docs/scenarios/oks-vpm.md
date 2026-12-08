@@ -64,7 +64,11 @@ visual acceptance and final SINTEZ. This route permission is not Gate 1 approval
 
 ## Show the current stage [D468]
 
-For «покажи предложение», call `agr stage-sheet JOB 3`. The scenario selects the current artefact:
+For «покажи предложение», if the job has `selection`, call `agr stage-sheet JOB 0`. It shows only the
+confirmed diagnostic slice from the source index and selected measurements, not a split or Gate 1 approval.
+Stop on an unconfirmed scope; do not fall back to a full import or to Step 3.
+
+For an ordinary job without `selection`, call `agr stage-sheet JOB 3`. The scenario selects the current artefact:
 without a human-accepted split it returns **Step 0, not accepted**, with the split proposal or an explicitly
 scoped inventory proposal. With an accepted split it generates the Step 3 modelling plan and checks
 it via #2280. `agr stage-sheet JOB readback` selects the existing saved-scene review renderer.
