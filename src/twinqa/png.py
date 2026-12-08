@@ -10,11 +10,12 @@ from dataclasses import dataclass
 from io import BytesIO
 from typing import TYPE_CHECKING
 
+from twinqa.bundle import size_status
+
 if TYPE_CHECKING:
     import numpy as np
 
-from twinqa.bundle import size_status
-from twinqa.report import Finding
+    from twinqa.report import Finding
 
 NPM_PLACEHOLDER_PX = 128  # Metallic/Roughness placeholders, as SINTEZ AGR Checker (conflict #5)
 
@@ -106,7 +107,9 @@ def normal_convention(rgb: "np.ndarray") -> tuple[str, float]:
     return "undecided", corr
 
 
-def _f(status, name, observed, expected, pages, evidence, conflicts=()):
+def _f(status, name, observed, expected, pages, evidence, conflicts=()) -> "Finding":
+    from twinqa.report import Finding
+
     return Finding(name, status, observed, expected, list(pages), evidence, list(conflicts))
 
 

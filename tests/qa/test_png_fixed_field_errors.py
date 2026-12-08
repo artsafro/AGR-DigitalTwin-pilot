@@ -2,8 +2,11 @@
 import hashlib
 import json
 import struct
+import subprocess
+import sys
 import zipfile
 import zlib
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -19,6 +22,14 @@ FROZEN = bytes.fromhex(
 )
 TRUNCATED = list(range(16, 33)) + list(range(41, 57))
 ROUTES = ["direct", "npm", "Diffuse", "ERM", "Normal"]
+
+
+def test_png_metadata_import_without_site_packages():
+    root = Path(__file__).resolve().parents[2]
+    code = ("import sys; sys.path.insert(0, 'src'); from twinqa.png import png_facts; "
+            f"assert png_facts('probe.png', bytes.fromhex('{FROZEN.hex()}')).has_alpha is False")
+    proc = subprocess.run([sys.executable, "-S", "-c", code], cwd=root, capture_output=True, timeout=30)
+    assert proc.returncode == 0, proc.stderr.decode(errors="replace")
 
 
 def chunk(kind, body=b""):
