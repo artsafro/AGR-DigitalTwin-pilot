@@ -505,8 +505,15 @@ def create(job, body, openings, out, *, source=None, window_types=None, catalogu
     for path in ('standard.json','window_types.json','confirmations.json'):
         hashes[str(libdir/path)] = sha(libdir/path)
     configured=catalogue_root or os.environ.get('AGR_WINDOW_CATALOGUE_ROOT')
-    root = (Path(configured).resolve(strict=True) if configured else
-            DEFAULT_CATALOGUE.resolve(strict=True) if (DEFAULT_CATALOGUE/'catalogue.json').is_file() else None)
+    selected = Path(configured) if configured else DEFAULT_CATALOGUE
+    inventory = selected/'catalogue.json'
+    if inventory.is_file():
+        root = selected.resolve(strict=True)
+    elif configured:
+        # An explicitly requested installation must still fail rather than silently falling back.
+        raise ValueError(f'каталог не подключён: {inventory}')
+    else:
+        root = None
     candidates, library_hashes = installed_catalogue(root,lib)
     hashes.update(library_hashes)
     for i,g in enumerate(groups,1):
@@ -530,6 +537,8 @@ def create(job, body, openings, out, *, source=None, window_types=None, catalogu
                 audits[asset['id']] = audit
                 return audit['status'] == 'pass'
             picked = choose(g,candidates,physical)
+            # The bundled inventory supplies diagnostics, not an installed native catalogue.
+            picked['catalogue_checked'] = root is not None
             asset = next((a for a in candidates if a['id']==picked['asset']),None)
             geo = dict(asset=asset, fields=audits[asset['id']]['fields']) if asset else generator(g,lib['standard'])
             samples.append(dict(row=g, geometry=geo, choice=picked, physical=audits))
@@ -650,9 +659,16 @@ def main(argv=None):
     try:
         if mode=='repeat':
             raise ValueError('decision required; repetition is not implemented in this review command')
-        result = (revise if mode=='revise' else create)(**opts)
+        result: dict = (revise if mode=='revise' else create)(**opts)
+        from tools.windows.samples_sheet import choice_label
         display: dict = {k:result[k] for k in ('schema','status','out','image','repetition','sheet_sha256')}
         display['images']=[str(Path(result['out'])/f) for f in result['images']]
+        display['choices'] = {}
+        for sample in result['samples']:
+            choice = sample['choice']
+            display['choices'][sample['id']] = dict(
+                route=choice['route'], asset=choice.get('asset'),
+                catalogue_checked=choice.get('catalogue_checked'), label=choice_label(choice))
         if 'revision' in result:
             display['revision_status']=result['revision']['result']['status']
         if result.get('resumed'):

@@ -39,6 +39,18 @@ def _section(draw,x,y,lines,window,scale,marked):
     draw.text((x+21+.1*scale,z-12),'100 мм',font=font(15),fill='#294452')
 
 
+def choice_label(choice):
+    """Explain the recorded route without guessing catalogue availability for old receipts."""
+    if asset := choice.get('asset'):
+        return asset
+    checked = choice.get('catalogue_checked')
+    if checked is True:
+        return 'сгенерирован · подходящего каталожного типа нет'
+    if checked is False:
+        return 'сгенерирован · каталог не подключён'
+    return 'сгенерирован · нет сведений о проверке каталога'
+
+
 def sheets(stage, samples, *, revision=False):
     if not samples:
         raise ValueError('no sample pairs for sheet')
@@ -51,7 +63,7 @@ def sheets(stage, samples, *, revision=False):
         ink='#1b3440'
         draw.text((18,10),'Нижнее примыкание · ревизия одного образца' if revision else
                   'Окна · образец для согласования',font=big,fill=ink)
-        mode=s['choice'].get('asset') or 'сгенерирован · подходящего каталожного типа нет'
+        mode=choice_label(s['choice'])
         draw.text((18,51),f"{tid}   {row['width_m']*1000:.0f} × {row['height_m']*1000:.0f} мм   ·   "
                   f"{len(s['member_names'])} проёмов   ·   {mode}",font=normal,fill=ink)
         for x,kind,label in [(18,'source','Исходник'),(630,'revised' if revision else 'sample','Образец в проёме')]:
