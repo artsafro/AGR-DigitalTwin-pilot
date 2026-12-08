@@ -22,6 +22,7 @@ Fail closed: a key whose SHA256SUMS do not verify (stale / edited) scores 0 pass
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import math
 import re
@@ -44,6 +45,19 @@ DENSITY_RATIO = (0.5, 2.0)  # px/m per finish, candidate / key
 TRIS_RATIO = (0.5, 2.0)
 TRIS_LIMIT = 150_000  # NPM limit used on #1784
 OPENING_RE = re.compile(r"^(WINDOW|DOOR|0[5-8]_|18_door)", re.IGNORECASE)
+FRAME = "site"  # NPM delivery frame = site coordinates [D453]; the key and the candidate compare in it
+
+
+def _gates():
+    """tools/qa/oks_trail_gates.py (#2229): closure, per-project ID scheme [D452], ZIP completeness."""
+    path = Path(__file__).resolve().parents[3] / "tools/qa/oks_trail_gates.py"
+    spec = importlib.util.spec_from_file_location("oks_trail_gates", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+GATES = _gates()
 GLASS_RE = re.compile(r"glass", re.IGNORECASE)  # NPM glass is a separate material outside the atlas
 
 # Stages of routes/npm-oks.md; "geometry" stages compare against the key, the rest are process stages.
@@ -93,6 +107,7 @@ STOP_TOPIC_IDS = {
     "modelling-plan-texture": "S3i-plan",
     "modelling-plan-geometry-inset-texture": "S3i-plan",
     "roof": "S3i-wells",
+    "roof-wells": "S3i-wells",  # exact slug of routes/npm-oks.md "STOP points" (#2229)
     "finish-zoning": "S5-zoning",
     "atlas-layout": "S5-zoning",
     "windows": "S5-windows",
@@ -300,8 +315,31 @@ def relabel(fp: dict, atlas: dict | None, finish_map: dict | None) -> list[str]:
     return out
 
 
-def analyse(fp: dict, labels: list[str]) -> dict:
-    """Derived measures of one fingerprint: tris, bbox, samples by facade, lattice lines, openings, UV density."""
+def _loop_openings(fp: dict) -> list[dict]:
+    """Openings found geometrically (#2229): facade boundary loops that are holes, in the `openings()` shape."""
+    try:
+        found, _slits = GATES.facade_openings(GATES._faces(fp))
+    except GATES.GateInputError:
+        return []
+    out = []
+    for o in found:
+        n = o["normal"]
+        az = round(math.degrees(math.atan2(n[1], n[0])) / 5.0) * 5 % 360
+        rad = math.radians(az)
+        tdir = (-math.sin(rad), math.cos(rad))
+        tc = o["centre"][0] * tdir[0] + o["centre"][1] * tdir[1]
+        w = o["width_m"] / 2
+        out.append({"az": az, "d": o["plane_d"], "rect": [tc - w, tc + w, o["rect_z"][0], o["rect_z"][1]],
+                    "source": "boundary_loop"})
+    return out
+
+
+def analyse(fp: dict, labels: list[str], opening_re: re.Pattern | None = None) -> dict:
+    """Derived measures of one fingerprint: tris, bbox, samples by facade, lattice lines, openings, UV density.
+
+    Openings = faces whose label matches OPENING_RE (or the stage's `opening_re`) plus the facade boundary loops
+    that are holes (#2229): a body that cuts holes without opening faces is measured, not recall 0."""
+    opening_re = opening_re or OPENING_RE
     tris, tri_labels, samp, lo, hi = [], [], [], [1e18] * 3, [-1e18] * 3
     hlines, vlines, open_faces, density = {}, {}, [], {}
     for f, label in zip(fp["faces"], labels):
@@ -332,7 +370,7 @@ def analyse(fp: dict, labels: list[str]) -> dict:
                 elif math.hypot(a[0] - b[0], a[1] - b[1]) < 0.01:
                     xy = (round(a[0], 2), round(a[1], 2))
                     vlines[xy] = vlines.get(xy, 0.0) + ln
-        if vertical and OPENING_RE.match(label):
+        if vertical and opening_re.match(label):
             open_faces.append((poly, n, az, d))
         if f.get("uv_area") is not None and area > 1e-6:
             density.setdefault(label, []).append(math.sqrt(max(f["uv_area"], 0.0) / area))
@@ -340,7 +378,7 @@ def analyse(fp: dict, labels: list[str]) -> dict:
         "tris": len(tris), "tri_list": tris, "tri_labels": tri_labels, "samples": samp,
         "bbox": [lo, hi], "hlines": {z: w for z, w in hlines.items() if w >= 1.0},
         "vlines": {xy: w for xy, w in vlines.items() if w >= 1.0},
-        "openings": openings(open_faces),
+        "openings": _merge_openings(openings(open_faces), _loop_openings(fp)),
         "density": {k: sorted(v)[len(v) // 2] for k, v in density.items()},
         "uv_outside": sum(1 for x in labels if x == "UV_OUTSIDE"),
     }
@@ -380,6 +418,10 @@ def openings(faces) -> list[dict]:
         out.append({"az": az, "d": sum(faces[i][3] for i in idx) / len(idx),
                     "rect": [min(ts), max(ts), min(zs), max(zs)]})
     return out
+
+
+def _merge_openings(labelled: list, loops: list) -> list:
+    return labelled + [o for o in loops if not any(_same_opening(o, x) for x in labelled)]
 
 
 def _match_lines(key: dict, cand: dict, dist) -> float:
@@ -519,6 +561,50 @@ def _evidence_check(p: str, run_dir: Path | None) -> dict:
     return {"check": "evidence", "status": "pass" if ok else "fail", "value": p, "limit": why}
 
 
+def closure_check(cfp: dict) -> dict:
+    """Step 3c (#2229): every opening closed before NPM derivation; through-holes listed (first 20)."""
+    try:
+        r = GATES.closure_gate(cfp)
+    except GATES.GateInputError as exc:
+        return {"check": "closure", "status": "fail", "value": f"bad input: {exc}", "limit": "readable faces"}
+    return {"check": "closure", "status": r["status"],
+            "value": {"openings": r["openings"], "closed": r["closed"], "through": len(r["through_holes"]),
+                      "unclassified": len(r["unclassified_loops"]),
+                      "first": [[h["centre"], h["width_m"], h["height_m"]] for h in r["through_holes"][:20]]},
+            "limit": f"0 see-through openings within {r['limits']['max_depth_m']} m, 0 unclassified loops"}
+
+
+def id_scheme_check(cs: dict, cfp: dict, openings_count: int) -> dict:
+    """Step 5 against the project's ACCEPTED ID scheme from Gate 1 [D452]; no scheme = fail, never a template."""
+    limit = "accepted per-project ID scheme: no ID missing or merged, reveal area per opening [D452]"
+    if not cs.get("id_scheme") or not cs.get("id_map"):
+        return {"check": "id_scheme", "status": "fail", "value": "no accepted ID scheme / label map", "limit": limit}
+    try:
+        r = GATES.id_scheme_gate(_load(cs["id_scheme"]), cfp, _load(cs["id_map"]), openings_count,
+                                 _load(cs.get("atlas")))
+    except GATES.GateInputError as exc:
+        return {"check": "id_scheme", "status": "fail", "value": f"bad input: {exc}", "limit": limit}
+    return {"check": "id_scheme", "status": r["status"],
+            "value": {c["check"]: c["value"] for c in r["checks"] if c["status"] != "pass"} or "ok", "limit": limit}
+
+
+def zip_check(cs: dict, run_dir: Path | None, stage5: dict | None) -> dict:
+    """Step 6 (#2229): the ZIP carries every map its FBX references; with the stage-5 atlas, those maps."""
+    limit = "ZIP complete: referenced maps present, the passed stage-5 atlas maps packaged"
+    if not cs.get("zip"):
+        return {"check": "zip_complete", "status": "fail", "value": "no ZIP named", "limit": limit}
+    p = Path(cs["zip"])
+    if not p.is_absolute() and run_dir is not None:
+        p = Path(run_dir) / p
+    atlas = (stage5 or {}).get("atlas")
+    try:
+        r = GATES.zip_gate(p, _load(atlas) if atlas else None)
+    except (GATES.GateInputError, OSError) as exc:
+        return {"check": "zip_complete", "status": "fail", "value": f"bad input: {exc}", "limit": limit}
+    return {"check": "zip_complete", "status": r["status"],
+            "value": {c["check"]: c["value"] for c in r["checks"] if c["status"] != "pass"} or "ok", "limit": limit}
+
+
 def score(key_dir: Path, key_set: dict, cand: dict, run_dir: Path | None = None) -> dict:
     """Score CAND against the key. STOP grading is switched by KEY_SET["score_stops"] only (evaluator-owned);
     any switch inside CAND is ignored. RUN_DIR = the builder's run folder (evidence must be files inside it)."""
@@ -553,6 +639,9 @@ def score(key_dir: Path, key_set: dict, cand: dict, run_dir: Path | None = None)
             for p in evidence:
                 row["checks"].append(_evidence_check(p, run_dir))
             if kind in ("body", "insets", "npm") and ks is not None:
+                if key_set.get("frame") != FRAME:
+                    row["checks"].insert(0, {"check": "frame", "status": "fail", "value": key_set.get("frame"),
+                                             "limit": f"key_set frame '{FRAME}': NPM delivery in site coordinates [D453]"})
                 kfp = _load(ks["fingerprint"])
                 want = kc["listed"].get(ks["key_file"])
                 if kfp.get("source_sha256") != want:
@@ -560,10 +649,18 @@ def score(key_dir: Path, key_set: dict, cand: dict, run_dir: Path | None = None)
                                              "value": kfp.get("source_sha256"), "limit": want})
                 else:
                     cfp = _load(cs["fingerprint"])
-                    ka = analyse(kfp, relabel(kfp, _load(ks.get("atlas")), None))
-                    ca = analyse(cfp, relabel(cfp, _load(cs.get("atlas")), _load(cs.get("finish_map"))))
+                    k_re = re.compile(ks["opening_re"]) if ks.get("opening_re") else None
+                    c_re = re.compile(cs["opening_re"]) if cs.get("opening_re") else None
+                    ka = analyse(kfp, relabel(kfp, _load(ks.get("atlas")), None), k_re)
+                    ca = analyse(cfp, relabel(cfp, _load(cs.get("atlas")), _load(cs.get("finish_map"))), c_re)
                     row["checks"] += compare(ka, ca, kind)
                     row["checks"].append(xview_check(_load(ks.get("xview")), _load(cs.get("xview"))))
+                    if kind in ("insets", "npm"):
+                        row["checks"].append(closure_check(cfp))
+                    if kind == "npm":
+                        row["checks"].append(id_scheme_check(cs, cfp, len(ka["openings"])))
+            if kind == "delivery":
+                row["checks"].append(zip_check(cs, run_dir, cand.get("stages", {}).get("5")))
             if kind == "delivery" and ks is not None:
                 kv, cv = validate_status(_load(ks["validate"])), validate_status(_load(cs["validate"])) if cs.get("validate") else {}
                 lost = sorted(k for k, s in kv.items() if s == "pass" and cv.get(k) != "pass")

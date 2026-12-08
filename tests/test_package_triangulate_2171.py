@@ -262,10 +262,17 @@ def test_skeleton_step_reaches_cli(tmp_path):
     from tools.architecture.skeleton_guard import load_skeletons
     skeleton = load_skeletons(ROOT)
     sid = 'package-triangulate'
+    # Read-only gates may sit between triangulation and V003: they inspect the
+    # final ZIP and write only a new report, so triangulation stays the last
+    # step that changes the package. zip-complete (#2229) checks atlas maps.
+    read_only_gates = {'zip-complete'}
     for spec in skeleton['cells'].values():
         stages = spec['stages']
         if {'package-vpm','package-npm'}.intersection(stages):
-            assert stages[stages.index('validate')-1] == sid
+            before = stages[:stages.index('validate')]
+            while before and before[-1] in read_only_gates:
+                before.pop()
+            assert before[-1] == sid
     stage = skeleton['stages'][sid]
     assert stage['optional'] is True
     command = shlex.split(stage['calls'].split(' --in', 1)[0])

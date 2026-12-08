@@ -1,0 +1,11 @@
+{
+  "scenario": "ground-npm",
+  "config": {
+    "sources": "jobs/moskovsky-sosh1200/sources.json",
+    "budget_split": {"ground": 50000, "groundel": 60000, "flora": 70000},
+    "verifier_mode": "observe"
+  },
+  "hooks": [
+    {"script": "hooks/prepare_map.py", "stage": "package-npm", "point": "before"}
+  ]
+}

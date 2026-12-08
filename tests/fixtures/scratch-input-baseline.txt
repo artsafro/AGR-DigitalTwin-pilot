@@ -37,6 +37,9 @@ docs/research/autoresearch-body-mesh-quality-harness/r0.json
 docs/research/autoresearch-body-mesh-r3-localize-harness/localize.py
 docs/research/autoresearch-ground-core-localize-r37.json
 docs/research/autoresearch-ground-core-localize-r37.py
+# R249 receipt (PR #2228, red main 9fa735bb): lists evidence PNG paths under the rule-57
+# fallback evidence dir (no Git LFS); output paths of a receipt, not a scratch input.
+docs/research/autoresearch-delivery-package-r249/receipt.json
 docs/research/autoresearch-ground-quality-harness/dump.py
 docs/research/autoresearch-ground-quality-harness/score.py
 docs/research/autoresearch-ground-short-edges-r35.json

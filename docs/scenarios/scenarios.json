@@ -7,7 +7,7 @@
     "vpm": ["vpm", "впм", "high-poly", "хайполи"]
   },
   "objects": {
-    "oks": ["oks", "окс", "укс", "uks", "здани", "корпус", "фасад"],
+    "oks": ["oks", "окс", "укс", "uks", "здани", "корпус", "фасад", "секци", "базик", "окна"],
     "ground": ["ground", "граунд", "благоустр", "земл", "спозу", "spozu"],
     "maf": ["maf", "маф", "groundel"],
     "flora": ["flora", "флор", "озелен", "деревь", "кустарн"],
@@ -29,7 +29,8 @@
       "id": "oks-vpm",
       "title": "OKS building, VPM",
       "status": "ready",
-      "card": "docs/scenarios/oks-vpm.md"
+      "card": "docs/scenarios/oks-vpm.md",
+      "job_reads": ["TASK.md", "STATE.md", "PASSPORT.md", "sources.json"]
     },
     {
       "id": "ground-npm",

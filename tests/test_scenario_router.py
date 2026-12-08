@@ -5,6 +5,7 @@ import os
 import re
 import subprocess
 import sys
+from itertools import permutations
 from pathlib import Path
 
 import pytest
@@ -44,6 +45,39 @@ def test_route(prompt, cells, ask):
     result = router.route(prompt, TABLE)
     assert result["cells"] == cells
     assert result["ask"] == ask
+
+
+@pytest.mark.parametrize("prompt", ["типовая секция, базик, окна", "вот FBX, начни типовую секцию"])
+def test_oks_without_product_asks(prompt):
+    result = router.route(prompt, TABLE)
+    assert result == {"profiles": [], "objects": ["oks"], "cells": [], "ask": router.PROFILE_ASK}
+    assert "НПМ, НПМ упрощённый или ВПМ?" in result["ask"]
+
+
+@pytest.mark.parametrize("word", ["секция", "типовую секцию", "базик", "окна"])
+@pytest.mark.parametrize("form", [str.lower, str.upper, "начни: {}".format], ids=["lower", "upper", "prefixed"])
+def test_oks_signal_variants(word, form):
+    result = router.route(form(word), TABLE)
+    assert result["objects"] == ["oks"]
+    assert result["cells"] == [] and result["ask"] == router.PROFILE_ASK
+
+
+@pytest.mark.parametrize("prompt, profile, kind, label", [
+    ("НПМ ОКС UCX", "npm", "oks", "НПМ ОКС"),
+    *((" ".join(words), "npm-lite", "ground", "НПМ (упрощённая) Ground")
+      for words in sorted(set(permutations(("UCX", "UCX", "НПМ упрощённый", "Ground"))))),
+])
+def test_ucx_without_vpm_asks(prompt, profile, kind, label):
+    result = router.route(prompt, TABLE)
+    assert result["profiles"] == [profile]
+    assert result["objects"] == [kind, "ucx"]
+    assert result["ask"] and all(term in result["ask"] for term in ("UCX", "ВПМ", label, "ТЗ заказчика?"))
+    assert result["cells"] == []
+
+
+def test_ucx_with_explicit_vpm_keeps_both_profiles():
+    result = router.route("UCX НПМ ВПМ ОКС", TABLE)
+    assert result["cells"] == ["oks-npm", "oks-vpm"] and result["ask"] is None
 
 
 @pytest.mark.parametrize("relative", [
@@ -242,6 +276,24 @@ def test_cell_announced_once_per_session_and_question_repeats(tmp_path):
     assert router.check(payload | {"session_id": "s2"}) != {}
     ask = payload | {"prompt": "моделирую НПМ"}
     assert router.check(ask) and router.check(ask)
+    conflict = payload | {"prompt": "НПМ ОКС UCX"}
+    for _ in range(2):
+        context = router.check(conflict).get("hookSpecificOutput", {}).get("additionalContext", "")
+        assert "ТЗ заказчика?" in context and "Scenario cell" not in context
+
+
+@pytest.mark.parametrize("length", [1199, 1200, 1201])
+def test_task_length_boundary(length):
+    result = router.check({"prompt": "окна " + "x" * (length - 5)})
+    if length <= 1200:
+        assert router.PROFILE_ASK in result.get("hookSpecificOutput", {}).get("additionalContext", "")
+    else:
+        assert result == {}
+
+
+@pytest.mark.parametrize("prompt", ["", "секц", "окнохранилище", "NaN inf", r'"C:\VPM\ОКС\sample.fbx"'])
+def test_non_task_is_silent(prompt):
+    assert router.check({"prompt": prompt}) == {}
 
 
 def test_slash_command_is_ignored():
@@ -271,3 +323,22 @@ def test_prompt_dispatcher_carries_the_scenario(tmp_path):
     assert result.returncode == 0, result.stderr
     context = json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
     assert "ground-npm" in context and "docs/scenarios/ground-npm.md" in context
+
+
+@pytest.mark.parametrize("attachment", [r'"C:\VPM\source models\model.fbx"', r"C:\VPM\source\model.FBX"])
+def test_dispatcher_routes_long_task_with_fbx_attachment(tmp_path, attachment):
+    env = {k: v for k, v in os.environ.items()
+           if not k.startswith("CLAUDE_CODE_") and k not in {"PYTHONUTF8", "PYTHONIOENCODING"}}
+    env |= {"AGR_USAGE_LOG": str(tmp_path / "u.jsonl"), "CLAUDE_PROJECT_DIR": str(ROOT)}
+    # Put the routing words at the end: cutting the raw prompt at the limit loses the task.
+    tail = "вот FBX, начни типовую секцию"
+    task = ("Уточни детали перед работой. " * 50)[:1200 - len(tail) - 1]
+    prompt = f"{attachment}\n{task} {tail}"
+    assert len(prompt) > 1200
+    payload = {"session_id": "s1", "hook_event_name": "UserPromptSubmit", "prompt": prompt}
+    result = subprocess.run([sys.executable, "-X", "utf8=0", str(PROMPT_HOOKS)],
+                            input=json.dumps(payload, ensure_ascii=False).encode("utf-8"), capture_output=True,
+                            env=env, cwd=ROOT, check=True)
+    output = json.loads(result.stdout or b"{}")
+    assert output == {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext":
+                      f"Scenario unclear (matched oks). {router.PROFILE_ASK} Then use docs/scenarios/scenarios.json."}}
