@@ -1,0 +1,163 @@
+"""new-case: public OBSERVE parity and fail-closed evidence at the CLI/MCP boundary (#2373)."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+import anyio
+from mcp.shared.memory import create_connected_server_and_client_session as connect
+import pytest
+
+from agr_mcp.server import build_server
+from dt_ai.cli import agr
+from dt_ai.core import blender_runner
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+@pytest.fixture
+def request_args(tmp_path, monkeypatch):
+    for env, rel in {"AGR_MCP_LOCK_DIR": "locks", "AGR_MCP_AUDIT": "audit.jsonl",
+                     "AGR_JOURNAL_DIR": "journal", "AGR_MCP_DATA_DIR": "data"}.items():
+        monkeypatch.setenv(env, str(tmp_path / rel))
+    source = tmp_path / "wall.obj"
+    source.write_bytes(b"# pinned master\n")
+    return dict(scope="oks-vpm", master=str(source), master_sha256=digest(source),
+                out=str(tmp_path / "quality.json"))
+
+
+def digest(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def argv(args):
+    result = ["mesh-quality", args["master"]]
+    for key, value in args.items():
+        if key != "master":
+            result.extend(["--" + key.replace("_", "-"), str(value)])
+    return result
+
+
+def mcp_call(args):
+    async def call():
+        async with connect(build_server()) as client:
+            tool = next((item for item in (await client.list_tools()).tools if item.name == "agr_mesh_quality"), None)
+            assert tool is not None, "agr_mesh_quality must be discoverable"
+            assert tool.annotations.readOnlyHint and not tool.annotations.destructiveHint
+            return await client.call_tool(tool.name, args)
+    return anyio.run(call)
+
+
+def dump_for(corners):
+    return {"objects": [{"name": "Wall", "verts": [[0, 0, 0], [2, 0, 0], [2, 0, 1], [1, 0, 2], [0, 0, 1]],
+                         "faces": [[0, 1, 2, 4] if corners == 4 else list(range(corners))], "materials": ["M"]}],
+            "dropped": [], "blender": "test boundary"}
+
+
+def child(monkeypatch, dump=None, case="fresh"):
+    # Stub only the operating-system child. Exercise the real Blender runner's
+    # evidence checks, scoring, measurement, publication and both adapters.
+    def run(command, **kwargs):
+        assert command[-3] == "--" and Path(command[-4]).name == "mesh_quality_dump.py"
+        if case == "dcc":
+            raise FileNotFoundError("Blender unavailable")
+        output = Path(command[-1])
+        if case != "no-dump":
+            output.write_text(json.dumps(dump), encoding="utf-8")
+        if case == "old-dump":
+            os.utime(output, (1, 1))
+        if case == "changed":
+            Path(command[-2]).write_bytes(b"changed during measurement")
+        return subprocess.CompletedProcess(command, 0, "native chatter", "")
+    monkeypatch.setattr(blender_runner.subprocess, "run", run)
+
+
+@pytest.mark.parametrize("corners", [3, 4, 5])
+def test_observe_public(request_args, monkeypatch, capsys, corners):
+    child(monkeypatch, dump_for(corners))
+    assert agr.main(argv(request_args)) == 0
+    cli = json.loads(capsys.readouterr().out)
+    assert cli["status"] == "measured" and cli["scope"] == "oks-vpm"
+    assert cli["approval"] == "not_evaluated"
+    assert cli["report"]["status"] == ("fail" if corners > 4 else "measured")
+    assert cli["report"]["returns_work"] is False
+    assert cli["report"]["cells"]["measured_faces"] == 1
+    output = Path(request_args["out"])
+    original = output.read_bytes()
+    assert cli["report"] == json.loads(original)
+    repeated = mcp_call(request_args)
+    assert repeated.isError and output.read_bytes() == original
+    response = mcp_call({**request_args, "out": str(output.with_name("mcp.json"))})
+    assert not response.isError, response
+    assert response.structuredContent["status"] == "ok"
+    assert response.structuredContent["result"] == cli
+    assert digest(request_args["master"]) == request_args["master_sha256"]
+
+
+@pytest.mark.parametrize("case", ["missing", "stale-pin", "json-dump", "unsupported", "dcc", "no-dump", "old-dump",
+                                  "partial", "empty", "nan", "inf", "zero-cell", "scope", "alias", "hardlink",
+                                  "existing", "temp", "changed"])
+def test_observe_failure(request_args, monkeypatch, capsys, case):
+    args = request_args.copy()
+    master = Path(args["master"])
+    output = Path(args["out"])
+    dump = dump_for(4)
+    if case == "missing":
+        args["master"] = str(master.with_name("missing.obj"))
+    if case == "stale-pin":
+        args["master_sha256"] = "0" * 64
+    if case in ("json-dump", "unsupported"):
+        args["master"] = str(master.with_suffix(".json" if case == "json-dump" else ".txt"))
+        Path(args["master"]).write_text(json.dumps(dump), encoding="utf-8")
+        args["master_sha256"] = digest(args["master"])
+    if case == "partial":
+        dump["objects"].append({**dump["objects"][0], "name": "Truncated", "materials": []})
+    if case == "empty":
+        dump["objects"].clear()
+    if case in ("nan", "inf"):
+        dump["objects"][0]["verts"][0][0] = float(case)
+    if case == "zero-cell":
+        args["cell_m"] = 0
+    if case == "scope":
+        args["scope"] = "oks-npm"
+    if case == "alias":
+        args["out"] = str(master.parent / ".." / master.parent.name / master.name)
+    if case == "hardlink":
+        os.link(master, output)
+    if case == "existing":
+        output.write_bytes(b"approved report")
+    if case == "temp":
+        output.with_suffix(".json.partial").write_bytes(b"owned by another run")
+    child(monkeypatch, dump, case)
+    before = {p: p.read_bytes() for p in master.parent.iterdir()}
+    assert agr.main(argv(args)) != 0
+    cli = json.loads(capsys.readouterr().out)
+    assert cli["status"] == "error" and cli["error"]
+    # Run the mutation witness independently at each entry point.
+    if case == "changed":
+        assert master.read_bytes() == b"changed during measurement"
+        master.write_bytes(before[master])
+    response = mcp_call(args)
+    assert response.isError and response.structuredContent["status"] == "error"
+    if case == "changed":
+        before[master] = b"changed during measurement"
+    assert {p: p.read_bytes() for p in master.parent.iterdir() if p.is_file() and p.name != "audit.jsonl"} == before
+
+
+def test_fresh_cli_missing_dcc(request_args, monkeypatch):
+    monkeypatch.setenv("TWINQA_BLENDER", str(Path(request_args["master"]).with_name("missing.exe")))
+    proc = subprocess.run([sys.executable, "-m", "dt_ai.cli.agr", *argv(request_args)], cwd=ROOT,
+                          capture_output=True, text=True, check=False)
+    assert proc.returncode != 0
+    doc = json.loads(proc.stdout)
+    assert doc["status"] == "error" and "missing.exe" in doc["error"]
+    assert not Path(request_args["out"]).exists()
+
+
+def test_mesh_quality_route():
+    context = (ROOT / "docs/scenarios/oks-vpm/mesh-quality/CONTEXT.md").read_text(encoding="utf-8")
+    assert 'uv run agr mesh-quality "$MASTER" --scope oks-vpm --master-sha256 "$MASTER_SHA256"' in context
+    assert "Shared command unavailable" not in context
+    assert "agr_mesh_quality" in context
