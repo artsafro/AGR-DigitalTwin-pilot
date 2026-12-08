@@ -444,7 +444,7 @@ frozen fixtures (`tests/fixtures/` and `evals/*/fixtures/`) carry no id, for Mar
 | D475 | 2026-12-04 | Standard AGR scene and delivery writers require a job-bound Gate 1 project record with the exact PartsList and shown sheet SHA-256, Artem's verbatim affirmative reply, original channel and a reviewable message reference. Workers may record local replies only; the orchestrator or human-operated client may promote the record. Review checks the reply at its source. This is not authentication; no signature, key or separate account. Read/intake/draft and one isolated first preview remain allowed. The OKS proposal checker applies where covered; isolated research and accepted-etalon replays are not production grants. | `docs/procedure/gate1-tool-stop.md`, `schemas/Gate1Confirmation.schema.json` | Artem 2026-12-04 «Принимаю»; «С подписью не оч идея, сложно и не хочу мучаться» supersedes the earlier signature proposal (orchestrator relay, t_eec5c0fa); [#2276][gate1-tool-stop-source] |
 
 
-[gate1-tool-stop-source]: https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2276#issuecomment-7411096411
+[gate1-tool-stop-source]: https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2276#issuecomment-7423578942
 [proposal-check-source]: https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2280
 [oks-delivery-facts-source]: https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2259#issuecomment-7397655941
 [ucx-d134-r09-source]: https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2204

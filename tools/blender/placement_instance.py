@@ -129,6 +129,10 @@ def _ground_height(ground, x, y, top):
 
 
 def cmd_instance(spec_path, plan_path, blend_path, readback_path):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+    from dt_ai.parts.gate1_host import require_host_write
+
+    require_host_write(spec_path, plan_path, outputs=(blend_path, readback_path))
     spec = json.loads(Path(spec_path).read_text(encoding="utf-8"))
     plan = json.loads(Path(plan_path).read_text(encoding="utf-8"))
     out = Path(blend_path)

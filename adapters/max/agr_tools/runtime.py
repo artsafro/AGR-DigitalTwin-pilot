@@ -501,6 +501,8 @@ def _dispatch_edit(table, read, glue_map, issue, tool, mode, preview, nodes, opt
     fn = getattr(glue, fn_name, None)
     if fn is None:
         return edit.not_implemented(tool, mode, issue)
+    if mode == 'apply':
+        _require_stage_gate1(preview)
     ctx = types.SimpleNamespace(agr=types.SimpleNamespace(**globals()), edit=edit,
                                 core=_load_core(core_file, 'agr_tools_' + stem + '_core'),
                                 emax=_load_core('edit_max.py', 'agr_tools_edit_max'), options=dict(options or {}))
@@ -895,6 +897,7 @@ def _cleanup_facts(n):
 
 def cleanup_apply(nodes, preview):
     """Apply only a current, unaltered preview to fresh deep export-copy nodes (options come from the preview)."""
+    _require_gate1(live_scene=True)
     rt = _rt()
     nodes = _targets(nodes)
     if not isinstance(preview, dict):
@@ -1210,6 +1213,7 @@ def _apply_uv(nodes, preview, current, label):
 
 def nudge_apply(nodes, preview):
     """Apply a current nudge preview to new export copies only."""
+    _require_gate1(live_scene=True)
     nodes = _targets(nodes)
     current = nudge_preview(nodes)
     if preview['report'] != current['report'] or preview['plans'] != current['plans']:
@@ -1675,6 +1679,7 @@ def _applied_atlas_report(copies, current):
 
 def atlas_apply(nodes, preview):
     """Remap UVs on new export copies and bind the matching atlas. Sources stay unchanged."""
+    _require_gate1(live_scene=True)
     rt = _rt()
     nodes = _targets(nodes)
     current = atlas_preview(nodes)
@@ -1872,6 +1877,7 @@ def ucx_apply(nodes, preview):
     The export name and every UCX name are reserved, and each piece audit must
     pass, before any node is created. A failed audit creates nothing.
     """
+    _require_gate1(live_scene=True)
     rt = _rt()
     nodes = _targets(nodes)
     if not isinstance(preview, dict):
@@ -2165,6 +2171,52 @@ def _repo_root():
     raise ValueError('unmapped key AGR_TOOLS_REPO')
 
 
+def _require_stage_gate1(preview):
+    from pathlib import Path
+
+    plan = preview['plan']
+    inputs, outputs = [], []
+    for data in (plan, plan.get('options') or {}):
+        inputs.extend(data[k] for k in ('job_dir', 'bundle', 'fbx', 'passport') if isinstance(data.get(k), str))
+        outputs.extend(data[k] for k in ('target', 'out', 'folder', 'agent_dir', 'materials_next_to_scene')
+                       if isinstance(data.get(k), str))
+    outputs.extend(p for p in plan.get('done', ()) if isinstance(p, str) and Path(p).is_absolute())
+    # A plan can describe one destination in both options and its done summary.
+    _require_gate1(*inputs, outputs=tuple(dict.fromkeys(outputs)), live_scene=True)
+
+
+def _require_gate1(*inputs, outputs=(), live_scene=False):
+    """Native Max writes use the same checkout-owned validator as the CLI."""
+    import os
+    import subprocess
+    from pathlib import Path
+
+    stop = 'Gate 1 не подтверждён: предъяви перечень партов и первый фрагмент'
+    if not os.environ.get('AGR_JOB'):
+        raise ValueError(stop + ' (AGR_JOB)')
+    if live_scene:
+        doc = _scene_doc()
+        if doc != 'untitled':
+            inputs = (*inputs, doc)
+    try:
+        root = _repo_root().resolve(strict=True)
+        python = os.environ.get('AGR_PYTHON') or str(root / '.venv' / 'Scripts' / 'python.exe')
+        env = {**os.environ, 'PYTHONPATH': str(root / 'src')}
+        env.pop('PYTHONHOME', None)
+        args = [python, '-X', 'utf8', '-m', 'dt_ai.parts.gate1']
+        if outputs:
+            args.extend(['--outputs', json.dumps([str(Path(p).absolute()) for p in outputs])])
+        args.extend(str(Path(p).absolute()) for p in inputs if p)
+        result = subprocess.run(args, cwd=root, env=env, stdin=subprocess.DEVNULL,
+                                capture_output=True, encoding='utf-8', errors='replace', timeout=30)
+    except (ValueError, OSError, subprocess.SubprocessError) as exc:
+        raise ValueError(stop + f' ({exc})') from exc
+    if result.returncode:
+        raise ValueError(stop + ': ' + result.stderr.strip())
+    if result.stderr:
+        print(result.stderr.strip())
+
+
 def _subprocess_export(payload):
     """Run export helpers in the project interpreter when Max lacks numpy.
 
@@ -2331,8 +2383,11 @@ def export_commit(nodes, preview, target=None, names=None):
     """Write one FBX and the JSON report beside it. A stale preview writes nothing. names: as export_preview."""
     nodes = _targets(nodes)
     target = _export_target(nodes, target)
-    scene = _export_scene(nodes, names)
     source = _max_source()
+    from pathlib import Path
+
+    _require_gate1(source, outputs=(target, Path(target).with_suffix('.report.json')))
+    scene = _export_scene(nodes, names)
     texel_fn = _export_texel_fn(nodes)
     core = _load_core('export_core.py', 'agr_tools_export')
 

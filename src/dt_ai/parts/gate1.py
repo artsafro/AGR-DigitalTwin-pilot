@@ -226,6 +226,8 @@ def require_write(job_id: str | None, *paths: str | Path, outputs: tuple[str | P
     jobs = ROOT / "jobs"
     job = jobs / job_id
 
+    input_paths = {Path(p).resolve() for p in paths}
+    output_paths: set[Path] = set()
     for i, path in enumerate((*paths, *outputs)):
         supplied = Path(path).absolute()
         canonical = supplied.resolve()
@@ -239,6 +241,10 @@ def require_write(job_id: str | None, *paths: str | Path, outputs: tuple[str | P
             raise Gate1Refused(f"{STOP} (protected job evidence: {canonical})")
         if i >= len(paths) and canonical.is_file() and canonical.stat().st_nlink != 1:
             raise Gate1Refused(f"{STOP} (output already exists as a hardlink: {canonical})")
+        if i >= len(paths):
+            if canonical in input_paths or canonical in output_paths:
+                raise Gate1Refused(f"{STOP} (output aliases input or another output: {canonical})")
+            output_paths.add(canonical)
     replay = _isolated_replay(job, paths, outputs) if allow_replay else None
     if replay:
         print(f"Gate 1 [{job_id}] not_applicable: {replay} (isolated output)", file=sys.stderr)

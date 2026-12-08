@@ -194,6 +194,7 @@ def _ground_area_inputs(tmp_path):
 
 
 @pytest.mark.parametrize('value', [6.4882, 0.0001, None, *(1.0 + 10 ** -n for n in range(5))])
+@pytest.mark.usefixtures('admitted_writer_fixture')
 def test_ground_parcel_area_reaches_zip_and_v011(tmp_path, value):
     from twinqa.geojson import geojson_findings
     from twinqa.profiles import load_profiles
@@ -242,6 +243,7 @@ def test_ground_parcel_area_reaches_zip_and_v011(tmp_path, value):
                            ('overprecision', 1.23456), ('below-resolution', 0.00001), ('bool', True),
                            ('string', '1.0'), ('null', None)]),
 ])
+@pytest.mark.usefixtures('admitted_writer_fixture')
 def test_ground_parcel_area_invalid_refuses_before_writes(tmp_path, patch):
     args, obj, data = _ground_area_inputs(tmp_path)
     data['parcel_area'] = patch
@@ -256,6 +258,7 @@ def test_ground_parcel_area_invalid_refuses_before_writes(tmp_path, patch):
 
 
 @pytest.mark.parametrize('number', ['1.23450000000000001', '12345678901234.0001', '1e-400', '1e400'])
+@pytest.mark.usefixtures('admitted_writer_fixture')
 def test_ground_parcel_area_never_changes_decimal_input(tmp_path, number):
     args, obj, data = _ground_area_inputs(tmp_path)
     data['parcel_area'] = {'value': 'NUMBER', 'unit': 'ha', 'source': 'synthetic'}
@@ -267,6 +270,7 @@ def test_ground_parcel_area_never_changes_decimal_input(tmp_path, number):
 
 
 @pytest.mark.parametrize('with_object', [False, True])
+@pytest.mark.usefixtures('admitted_writer_fixture')
 def test_ground_parcel_area_no_geojson_is_deferral(tmp_path, with_object):
     args, obj, data = _ground_area_inputs(tmp_path)
     if with_object:
@@ -285,6 +289,7 @@ def test_ground_parcel_area_no_geojson_is_deferral(tmp_path, with_object):
 
 
 @pytest.mark.parametrize('location', ['duplicate-value', 'zip', 'geojson', 'report-partial'])
+@pytest.mark.usefixtures('admitted_writer_fixture')
 def test_ground_parcel_area_rejects_duplicate_or_aliased_input(tmp_path, location):
     args, obj, data = _ground_area_inputs(tmp_path)
     data['parcel_area'] = {'value': 6.4882, 'unit': 'ha', 'source': 'synthetic'}
@@ -303,6 +308,7 @@ def test_ground_parcel_area_rejects_duplicate_or_aliased_input(tmp_path, locatio
     assert {p: _sha(p) for p in tmp_path.rglob('*') if p.is_file()} == before
 
 
+@pytest.mark.usefixtures('admitted_writer_fixture')
 def test_ground_cli_replaces_neither_input_tables_nor_their_contents(tmp_path):
     folder = ground_package(tmp_path / 'source')
     tex = tmp_path / 'textures'
@@ -1227,8 +1233,9 @@ def test_validator_errors_are_named_not_a_pass(tmp_path):
 
 
 # ---- through the dispatcher (runtime.edits_080, glue package_max) -------------------------------------------
-def test_dispatcher_runs_the_package_glue(tmp_path, monkeypatch):
+def test_dispatcher_runs_the_package_glue(tmp_path, monkeypatch, admit_fake_max):
     rt = _load(PKG / 'runtime.py', 'agr_runtime_pkg')
+    admit_fake_max(rt)
     monkeypatch.setenv('AGR_PYTHON', PY)
     d = acceptance_folder(tmp_path)
     z = _npm_zip(tmp_path, '0123_X.zip', [('0123_X_01.fbx', FBX), ('0123_X_Ground.fbx', FBX)])

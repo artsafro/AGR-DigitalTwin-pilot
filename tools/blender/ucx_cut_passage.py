@@ -171,6 +171,10 @@ def main():
     parser.add_argument('spec', type=Path)
     parser.add_argument('output', type=Path)
     args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [])
+    sys.path.insert(0, str(ROOT / 'src'))
+    from dt_ai.parts.gate1_host import require_host_write
+
+    require_host_write(args.source, args.spec, outputs=(args.output, args.output.with_suffix('.passage.json')))
     src, spec_path, out = (p.resolve() for p in (args.source, args.spec, args.output))
     report = out.with_suffix('.passage.json')
     if src.suffix.lower() != '.blend' or out.suffix.lower() != '.blend':

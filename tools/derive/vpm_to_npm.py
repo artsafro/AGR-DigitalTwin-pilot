@@ -23,12 +23,16 @@ def write_json(path, obj):
 
 
 def run(job, out, exe=None):
+    from dt_ai.parts.gate1 import require_bound_write
+
+    require_bound_write(job, outputs=(out,))
     exe = blender_executable(exe)
     sk = json.loads((Path(job) / "skeleton.json").read_text(encoding="utf-8"))
     if sk.get("scenario") != "vpm-to-npm":
         raise VpmNpmError("skeleton scenario must be vpm-to-npm")
     cfg = sk["config"]
     vpm = Path(cfg["vpm"]).resolve(strict=True)
+    require_bound_write(job, vpm, outputs=(out,))
     out = Path(out).resolve()
     glass = cfg["glass"]
     if not isinstance(glass, list) or not glass or any(not isinstance(n, str) or not n for n in glass):

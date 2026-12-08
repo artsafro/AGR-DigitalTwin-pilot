@@ -102,6 +102,18 @@ def admitted_writer_inprocess_dcc(admitted_writer_fixture, monkeypatch):
 
 
 @pytest.fixture
+def admit_fake_max(admitted_writer_fixture, monkeypatch):
+    """Use real job admission at the fake Max subprocess seam."""
+    from dt_ai.parts import gate1
+
+    def bind(runtime):
+        monkeypatch.setattr(runtime, "_require_gate1", lambda *p, outputs=(), live_scene=False:
+                            gate1.require_bound_write(*p, outputs=outputs))
+
+    return bind
+
+
+@pytest.fixture
 def measure_process_time():
     """Return a perf-lane timer: one warm-up run, then the median CPU time of `repeats` runs.
 

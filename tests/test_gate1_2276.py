@@ -80,6 +80,112 @@ def test_package_cli_unbound(tmp_path):
     assert not output.exists()
 
 
+@pytest.mark.parametrize("route", ["volume", "placement", "ucx-resolve", "ucx-passage", "npm-prepare", "ground-bind",
+                                  "body-shell", "exterior", "course-grid"])
+def test_native_stage_routes_refuse_before_open_or_staging(tmp_path, monkeypatch, route, capfd):
+    import runpy
+
+    source = tmp_path / "source.json"
+    source.write_bytes(b"{}")
+    out = tmp_path / "out"
+    fake = ModuleType("bpy")  # Any attempted scene access fails; no DCC executable is contacted.
+    monkeypatch.setitem(sys.modules, "bpy", fake)
+    monkeypatch.setitem(sys.modules, "bmesh", ModuleType("bmesh"))
+    mathutils = ModuleType("mathutils")
+    vars(mathutils).update(Matrix=object(), Vector=object())
+    monkeypatch.setitem(sys.modules, "mathutils", mathutils)
+    monkeypatch.delenv("AGR_JOB", raising=False)
+    plan = tmp_path / "plan.json"
+    if route == "course-grid":
+        plan.write_text(json.dumps({"schema": "course-grid-native-finalize/1",
+                                    "source_scene": {"path": str(source)}}), encoding="utf-8")
+    before = {p: p.read_bytes() for p in tmp_path.iterdir()}
+    scripts = {
+        "volume": ("tools/methods/body/volume_body_blender.py", [source, out]),
+        "placement": ("tools/blender/placement_instance.py", ["instance", source, source, out, out / "report.json"]),
+        "ucx-resolve": ("tools/blender/ucx_resolve.py", [source, out.with_suffix(".fbx")]),
+        "ucx-passage": ("tools/blender/ucx_cut_passage.py", [tmp_path / "source.blend", source, out.with_suffix(".blend")]),
+        "npm-prepare": ("tools/blender/vpm_to_npm_bl.py", [tmp_path / "source.fbx", source, out]),
+        "ground-bind": ("tools/materials/bind_ground_textures_blender.py", ["bind", tmp_path / "source.fbx", source, out.with_suffix(".fbx")]),
+        "body-shell": ("tools/body_shell_blender.py", [tmp_path]),
+        "exterior": ("tools/exterior_adapter_blender.py", [tmp_path]),
+        "course-grid": ("tools/blender/course_grid_finalize.py", ["--plan", plan, "--output", out]),
+    }
+    script, args = scripts[route]
+    monkeypatch.setattr(sys, "argv", [script, "--", *map(str, args)])
+    with pytest.raises(SystemExit, match="Gate 1"):
+        runpy.run_path(str(ROOT / script), run_name="__main__")
+    assert STOP in capfd.readouterr().err
+    assert {p: p.read_bytes() for p in tmp_path.iterdir()} == before
+
+
+def test_max_export_commit_checks_gate_before_scene_inventory(tmp_path, monkeypatch):
+    import runpy
+
+    runtime = runpy.run_path(str(ROOT / "adapters/max/agr_tools/runtime.py"))
+    commit = runtime["export_commit"]
+    monkeypatch.delenv("AGR_JOB", raising=False)
+    monkeypatch.setitem(commit.__globals__, "_targets", lambda nodes: nodes)
+    monkeypatch.setitem(commit.__globals__, "_max_source", lambda: tmp_path / "source.max")
+    monkeypatch.setitem(commit.__globals__, "_export_scene", lambda *args: pytest.fail("scene inventory reached"))
+    with pytest.raises(ValueError, match=STOP):
+        commit([], {}, target=tmp_path / "out.fbx")
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("route", ["model.triangulate", "export.zip", "handoff.export"])
+def test_max_panel_apply_stops_before_stage_glue(monkeypatch, route):
+    import runpy
+    from types import SimpleNamespace
+
+    runtime = runpy.run_path(str(ROOT / "adapters/max/agr_tools/runtime.py"))
+    dispatch = runtime["_dispatch_edit"]
+    scope = dispatch.__globals__
+    edit = SimpleNamespace(MODES=("preview", "apply"), check_preview=lambda *args: None)
+    monkeypatch.delenv("AGR_JOB", raising=False)
+    monkeypatch.setitem(scope, "_edit_core", lambda: edit)
+    table = next(runtime[f"EDITS_{v}"] for v in ("080", "090", "100") if route in runtime[f"EDITS_{v}"])
+    fake_glue = SimpleNamespace(**{table[route][1]: lambda *args: pytest.fail("stage glue reached")})
+    monkeypatch.setitem(scope, "_load_core", lambda *args: fake_glue)
+    with pytest.raises(ValueError, match=STOP):
+        dispatch(table, (), {}, "#2276", route, "apply", {"plan": {}}, [], None)
+
+
+@pytest.mark.parametrize("alias", ["input", "other-output"])
+def test_output_alias_is_refused_even_with_confirmation(tmp_path, gate_job, alias):
+    from dt_ai.parts import gate1
+
+    _, job, _, record_path, record = gate_job
+    record_path.write_text(json.dumps(record), encoding="utf-8")
+    assert gate1.gate1_confirmed(job)
+    source = tmp_path / "source.fbx"
+    source.write_bytes(b"original")
+    out = tmp_path / "out.fbx"
+    outputs = (source.parent / "." / source.name,) if alias == "input" else (out, tmp_path / "unused" / ".." / out.name)
+    with pytest.raises(gate1.Gate1Refused, match=STOP):
+        gate1.require_write(job.name, source, outputs=outputs)
+    assert source.read_bytes() == b"original"
+    assert not out.exists()
+
+
+def test_native_max_bridge_calls_checkout_owner_after_revocation(tmp_path, monkeypatch, admitted_writer_fixture):
+    import runpy
+
+    sandbox = admitted_writer_fixture
+    shutil.copytree(ROOT / "src/dt_ai", sandbox / "src/dt_ai", ignore=shutil.ignore_patterns("__pycache__"))
+    monkeypatch.setenv("AGR_TOOLS_REPO", str(sandbox))
+    monkeypatch.setenv("AGR_PYTHON", sys.executable)
+    runtime = runpy.run_path(str(ROOT / "adapters/max/agr_tools/runtime.py"))
+    admit = runtime["_require_gate1"]
+    target = tmp_path / "test.fbx"
+    admit(outputs=(target,))
+    with (sandbox / "jobs/test-writer/parts.json").open("ab") as stream:
+        stream.write(b"\n")
+    with pytest.raises(ValueError, match=STOP):
+        admit(outputs=(target,))
+    assert not target.exists()
+
+
 def test_open_review_preflight_writes_nothing_without_gate(tmp_path, monkeypatch):
     from tools import open_review_scene
 
