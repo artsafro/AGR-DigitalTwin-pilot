@@ -45,4 +45,7 @@ fn getUDIMFromUV u v =
   `UDIM-MultiSub_Universal(max22-26).ms:1` and `:5` (`1001+floor(U)+10*floor(V)`). local: docs/research/team-scripts-audit.md (project decision [D030]).
 - finish_id = Blender slot index + 1 = 3ds Max material ID; keep a material_ids.json to verify reorderings after import. local: archive/2026-11:jobs/MASHI-LP/MASTER_DIRECTIVE.md; local: archive/2026-11:jobs/GROUND-PROJECTION/RESULT.md (lesson).
 - Glass: separate material, transparency from shader, never reuse frame color for glass; export glass as separate mesh in final FBX. local: jobs/REVIT-OPENINGS/outputs/diffuse-v001/README.md (project decision).
-- Do not auto-transfer old model material slots to new surfaces without checking correspondence. local: archive/2026-11:jobs/MASHI-LP/AUDIT_AND_PLAN.md (lesson).
+- Do not auto-transfer old model material slots to new surfaces without checking correspondence. local: archive/2026-11:jobs/MASHI-LP/MASTER_DIRECTIVE.md (lesson).
+- K3 typical-floor visual review [D479]: the v005 approval covers only the shown brick (ID1) and aperture reveals
+  (ID3), not the other 884 body faces. Its job IDs are review labels, not export slots or UDIM tiles. See the
+  [K3 state](../../jobs/4bk-k3/STATE.md#typical-floor-111-m--working-id-review-2302) for the exact acceptance scope.

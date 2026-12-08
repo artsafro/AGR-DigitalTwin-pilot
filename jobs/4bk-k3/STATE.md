@@ -67,3 +67,12 @@ Root: `C:\Users\artsafro\Desktop\!3D viz\!А101\63_4BK_vlad\`.
 - Independent desk check: read `k3-samples-final/W-4b9b0130-review.png` from the published #2288 review
   evidence. It is a generated **1670 × 1900 mm** sample for eight openings, `awaiting_decision`, not an AR
   detail and not approval to repeat. No scene or accepted asset was opened or changed.
+
+### Typical floor +11.1 m — working ID review (#2302)
+
+- [D479] binds v005 (`5be7671c4b48b1d4da519d5fb86432b598fb952de343c20612e187ae3ca1c60a`): 55 brick faces
+  (ID1) and 132 opening reveals (ID3) accepted. The other 884 body faces are not accepted.
+- The body has 33 accepted open apertures. Five window samples were shown; W-e1d68591 is deferred and series
+  placement is not accepted. The separate 36/102 strip assembly is accepted only for continuation; its finish is
+  open and the remaining 66 strips are deferred. ID10 render capsules stay deferred until windows are seated;
+  no verified capsule source was located. UCX v004 remains separately accepted under [D478].
