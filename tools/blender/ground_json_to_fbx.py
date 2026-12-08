@@ -75,6 +75,8 @@ def clean():
 
 def build(src, out, address, crs=None, source_id=None, *, profile=None, methods_only=False):
     import os
+    if os.path.normcase(os.path.realpath(out)) == os.path.normcase(os.path.realpath(src)):
+        raise SystemExit(f"output {out} is the input mesh JSON")
     root = str(Path(__file__).resolve().parents[2])
     sys.path.insert(0, root)
     sys.path.insert(0, str(Path(root) / "src"))
@@ -95,8 +97,6 @@ def build(src, out, address, crs=None, source_id=None, *, profile=None, methods_
     # record <out>.derivation.json (beside the FBX, like .placement.json) is refused before any write if it exists.
     bm._source_id(address + '.ground.mesh' if source_id is None else source_id)
     src_sha = bm.sha256_file(src)
-    if os.path.normcase(os.path.realpath(out)) == os.path.normcase(os.path.realpath(src)):
-        raise SystemExit(f"output {out} is the input mesh JSON")
     record = os.path.abspath(out) + bm.DERIVATION_SUFFIX
     if os.path.lexists(record) or os.path.lexists(record + ".partial"):
         raise SystemExit(f"derivation record {record} already exists; build into a new version")

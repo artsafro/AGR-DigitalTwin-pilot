@@ -1,7 +1,9 @@
 import hashlib
 import json
 import os
+import shutil
 import statistics
+import sys
 import time
 from pathlib import Path
 
@@ -55,13 +57,9 @@ def job(root):
     return BuildJob.model_validate(read_json((root / "jobs/SYNTH-001/project.json").read_bytes()))
 
 
-@pytest.fixture
-def admitted_writer_fixture(tmp_path_factory, monkeypatch, root):
-    """Provide real Gate 1 evidence in a disposable fixture checkout."""
+def _writer_evidence(sandbox, root):
     from PIL import Image
-    from dt_ai.parts import gate1
 
-    sandbox = tmp_path_factory.mktemp("gate1-evidence")
     job = sandbox / "jobs" / "test-writer"
     gate = job / "gate1"
     gate.mkdir(parents=True)
@@ -80,6 +78,16 @@ def admitted_writer_fixture(tmp_path_factory, monkeypatch, root):
                   stage="gate1", decision="accept", deferred_groups=[], text="Принимаю", who="artsafro",
                   when="2026-12-04T10:00:00+01:00", source="board", status="project", project_ref=ref)
     (gate / "confirmation.json").write_text(json.dumps(record), encoding="utf-8")
+    return job
+
+
+@pytest.fixture
+def admitted_writer_fixture(tmp_path_factory, monkeypatch, root):
+    """Provide real Gate 1 evidence in a disposable fixture checkout."""
+    from dt_ai.parts import gate1
+
+    sandbox = tmp_path_factory.mktemp("gate1-evidence")
+    job = _writer_evidence(sandbox, root)
     monkeypatch.setattr(gate1, "ROOT", sandbox)
     monkeypatch.setenv("AGR_JOB", job.name)
     # Child Python entry points consume the same real evidence in the disposable checkout.
@@ -90,6 +98,26 @@ def admitted_writer_fixture(tmp_path_factory, monkeypatch, root):
     monkeypatch.setenv("PYTHONPATH", os.pathsep.join(filter(None, [str(sandbox), str(root / "src"), os.environ.get("PYTHONPATH")])))
     assert gate1.gate1_confirmed(job)
     return sandbox
+
+
+@pytest.fixture(scope="module")
+def admitted_writer_native(tmp_path_factory):
+    """Real headless DCC admission in a copied checkout, not in repository jobs/."""
+    root = Path(__file__).resolve().parents[1]
+    sandbox = tmp_path_factory.mktemp("gate1-native")
+    job = _writer_evidence(sandbox, root)
+    for directory in ("src/dt_ai", "src/twinqa", "adapters/max/agr_tools"):
+        shutil.copytree(root / directory, sandbox / directory, ignore=shutil.ignore_patterns("__pycache__"))
+
+    def copy(relative):
+        target = sandbox / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(root / relative, target)
+        return target
+
+    for file in ("pyproject.toml", "uv.lock"):
+        copy(file)
+    return copy, {"AGR_JOB": job.name, "UV_PROJECT_ENVIRONMENT": str(Path(sys.executable).parents[1])}
 
 
 @pytest.fixture

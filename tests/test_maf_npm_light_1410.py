@@ -358,15 +358,21 @@ img.save()
 
 
 @pytest.mark.skipif(not BLENDER or not Path(BLENDER).is_file(), reason="Blender not installed")
-def test_real_blender_one_command_builds_light_npm_on_atlas(tmp_path, monkeypatch):
+def test_real_blender_one_command_builds_light_npm_on_atlas(tmp_path, monkeypatch, admitted_writer_native):
+    copy, binding = admitted_writer_native
+    monkeypatch.setattr(light, "BUILDER", copy("tools/blender/maf_site_set_build.py"))
+    copy("tools/library/maf_site_set.py")
+    copy("tools/materials/maf_uv_remap.py")
+    for key, value in binding.items():
+        monkeypatch.setenv(key, value)
     path = _spec(tmp_path)
     src = tmp_path / "in"
     subprocess.run([BLENDER, "--background", "--factory-startup", "--python-exit-code", "1", "--python-expr", _SYNTH,
                     "--", str(src / "a.fbx"), str(src / "atlas.png")], check=True, capture_output=True, timeout=300)
     monkeypatch.setenv("TWINQA_BLENDER", BLENDER)
     code, rep = light.run(path, tmp_path / "out")
-    row = rep["rows"][0]
     assert code == 0, rep
+    row = rep["rows"][0]
     assert row["light"] == "decimated" and row["tris_npm"] < row["tris_full"] and row["uv_faces_outside"] == 0
     assert row["silhouette_iou"]["min"] >= 0.95 and max(row["dims_dev_m"]) <= mss.DIMENSION_TOL_M
     assert (tmp_path / "out" / "npm" / "SYN_01.fbx").is_file()
