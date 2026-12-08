@@ -108,7 +108,27 @@ def _closeup(census, rows, names):
     return strip
 
 
-def compose(base, stage, judge, options, questions, census, paths, run, *, blender, plan_only, inventory_only):
+def floor_comparison(census, config):
+    from dt_ai.parts.floor_evidence import floor_plan_panels
+
+    source = census["source_floor"]
+    prefixes = config.wall_name_prefixes
+    if not prefixes or len(set(prefixes)) != len(prefixes) or any(not p.strip() for p in prefixes):
+        raise StageSheetError("Нужны непустые уникальные префиксы имён исходных стен.")
+    if missing := [p for p in prefixes if not any(name.startswith(p) for name in source)]:
+        raise StageSheetError(f"На этаже нет исходных стен с префиксами: {missing}")
+    walls = [name for name in source if name.startswith(tuple(prefixes))]
+    facts, images = floor_plan_panels(source, wall_names=walls, crop=config.crop_xy_m,
+                                      shown_names=config.shown_names, size=(760, 460))
+    close = facts["closeup"]["counts"]
+    captions = [f"Все стены этажа: {len(walls)}. Рамка — место крупного плана.",
+                f"Исходник в рамке: {close['source']}",
+                f"Отбор: {close['shown']}. Скрыто: {close['hidden']}"]
+    return facts, images, captions
+
+
+def compose(base, stage, judge, options, questions, census, paths, run, *, blender, plan_only, inventory_only,
+            floor=None):
     font = ImageFont.truetype(str(paths["font"]), 32)
     heading = ImageFont.truetype(str(paths["font"]), 44)
     header = ["Текущий этап — НЕ ПРИНЯТО", "Что оценить"]
@@ -142,6 +162,9 @@ def compose(base, stage, judge, options, questions, census, paths, run, *, blend
     header_h = 54 * len(header) + 24
     height = header_h + image.height + 30 + sum(44 * len(lines) + p.height + 36
                      + (c.height + 48 if c else 0) for p, _, _, lines, c in blocks)
+    floor_caption = []
+    if floor is not None:
+        height += floor[1]["overview"].height + 116
     if width * height > 80_000_000:
         raise StageSheetError("Лист слишком велик; покажите вопросы отдельными группами.")
     output = Image.new("RGB", (width, height), "white")
@@ -150,6 +173,22 @@ def compose(base, stage, judge, options, questions, census, paths, run, *, blend
         draw.text((30, 14 + i * 54), text, font=heading if i < 2 else font, fill="#182132")
     output.paste(image, (30, header_h))
     pos = header_h + image.height + 30
+    if floor is not None:
+        facts, images, captions = floor
+        legend = "Проекции исходных мешей в одной рамке (не проверка видимости граней)."
+        draw.text((30, pos), legend, font=font, fill="#182132")
+        pos += 44
+        boxes = {}
+        for i, (key, caption) in enumerate(zip(("overview", "source", "shown"), captions, strict=True)):
+            tile = images[key]
+            x = 30 + i * 780
+            for j, line in enumerate(_wrap(caption, font, tile.width)):
+                draw.text((x, pos + j * 34), line, font=font, fill="#182132")
+            output.paste(tile, (x, pos + 68))
+            boxes[key] = [x, pos + 68, x + tile.width, pos + 68 + tile.height]
+        facts["panel_boxes"] = boxes
+        pos += images["overview"].height + 72
+        floor_caption = [legend, *captions]
     receipts = []
     for panel, coverage, q, lines, close in blocks:
         for line in lines:
@@ -169,7 +208,7 @@ def compose(base, stage, judge, options, questions, census, paths, run, *, blend
                              highlighted_names=sorted(coverage["highlighted"]),
                              context_names=sorted(coverage["context"]), panel_box=panel_box, closeup_box=close_box,
                              mode="geometry" if native is not None else "plan", fallback=render_error is not None))
-    return output, receipts, "\n".join(header + [line for _, _, _, lines, _ in blocks for line in lines])
+    return output, receipts, "\n".join(header + floor_caption + [line for _, _, _, lines, _ in blocks for line in lines])
 
 
 def readback(paths, frame, run, blender):
