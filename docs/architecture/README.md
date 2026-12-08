@@ -120,6 +120,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | agents/stage-sheet-adapter | [agents/stage-sheet-adapter.md](../agents/stage-sheet-adapter.md) |  |
 | agents/task-intake | [agents/task-intake.md](../agents/task-intake.md) |  |
 | agents/triage-labels | [agents/triage-labels.md](../agents/triage-labels.md) |  |
+| agents/window-samples-adapter | [agents/window-samples-adapter.md](../agents/window-samples-adapter.md) |  |
 | agents/workflow | [agents/WORKFLOW.md](../agents/WORKFLOW.md) |  |
 | agents/working-principles | [agents/working-principles.md](../agents/working-principles.md) |  |
 | agr-tools/assets | [agr-tools/assets.md](../agr-tools/assets.md) |  |
