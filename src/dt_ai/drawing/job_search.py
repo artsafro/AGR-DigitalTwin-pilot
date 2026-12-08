@@ -58,34 +58,41 @@ def _norm(path):
 
 
 def _protected(repo, job, registry):
-    """Paths a drawing root of `job` must not contain: asset stores and every other job's registered roots."""
-    protected = [(_norm(DEFAULT_ASSET_STORE), "the shared asset store")]
+    """Separate shared asset stores from boundaries owned by another job."""
+    stores = [_norm(DEFAULT_ASSET_STORE)]
+    foreign_roots = []
     registries = [(repo / "jobs" / job, registry, job)]
     for other in sorted((repo / "jobs").iterdir()):
         if other.name == job or not other.is_dir():
             continue
-        protected.append((_norm(other), f"job folder of {other.name}"))
+        foreign_roots.append((_norm(other), f"job folder of {other.name}"))
         if (other / "sources.json").exists():
             registries.append((other, _load(other / "sources.json"), other.name))
     for base, record, owner in registries:
         store = record.get("asset_store")
         if store is not None:
-            protected.append((_norm(_registered_path(base, store)), "the shared asset store"))
+            stores.append(_norm(_registered_path(base, store)))
         if owner == job:
             continue
         for raw in record.get("drawing_roots", []):
-            protected.append((_norm(_registered_path(base, raw)), f"a drawing root of job {owner}"))
+            foreign_roots.append((_norm(_registered_path(base, raw)), f"a drawing root of job {owner}"))
         for row in record.get("files", []):
-            protected.append((_norm(_registered_path(base, row["path"])).parent, f"a source root of job {owner}"))
-    return protected
+            foreign_roots.append((_norm(_registered_path(base, row["path"])).parent, f"a source root of job {owner}"))
+    return stores, foreign_roots
 
 
 def _check_root(root, repo, protected):
     if root == Path(root.anchor) or repo.is_relative_to(root):
         raise ValueError(f"Drawing root is too broad: {root}")
-    for path, label in protected:
+    stores, foreign_roots = protected
+    # An explicitly registered per-job folder may be inside a shared asset store.
+    if any(store.is_relative_to(root) for store in stores):
+        raise ValueError(f"Drawing root is too broad: {root} includes the shared asset store")
+    for path, label in foreign_roots:
         if path.is_relative_to(root):
             raise ValueError(f"Drawing root is too broad: {root} includes {label}")
+        if root.is_relative_to(path):
+            raise ValueError(f"Drawing root is outside the current job: {root} is inside {label}")
 
 
 def _receipt(path, job, subject, detail):

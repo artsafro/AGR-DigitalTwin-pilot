@@ -265,3 +265,52 @@ def test_2307_cli_refused_root_exits_2(scoped, monkeypatch, capsys):
     assert job_search.main(["control", "--subject", "W-control", "--detail", "sill", "--dimension-mm", "960"]) == 2
     out = capsys.readouterr()
     assert out.out == "" and "Drawing root is too broad" in out.err and walked == []
+
+
+@pytest.mark.parametrize("inventory_only", [False, True])
+@pytest.mark.parametrize("depth", [1, 3])
+@pytest.mark.parametrize("boundary", ["job folder", "drawing root", "source root"])
+def test_2312_nested_foreign_root_is_refused_before_any_walk(scoped, monkeypatch, boundary, depth, inventory_only):
+    from dt_ai.drawing import job_search
+
+    repo, dirs, _, run = scoped
+    protected = {"job folder": repo / "jobs" / "other", "drawing root": dirs["other_inbox"],
+                 "source root": dirs["shared"] / "other"}[boundary]
+    nested = protected.joinpath(*(f"level-{n}" for n in range(depth)))
+    nested.mkdir(parents=True)
+
+    def forbidden_walk(*args, **kwargs):
+        pytest.fail("Drawing roots must all be checked before any walk")
+
+    monkeypatch.setattr(job_search.os, "walk", forbidden_walk)
+    with pytest.raises(ValueError, match=rf"Drawing root.*{boundary}.*other"):
+        run([dirs["control_inbox"], nested, nested], inventory_only=inventory_only)
+
+
+def test_2312_nested_foreign_root_cli_exits_2(scoped):
+    from dt_ai.drawing import job_search
+
+    repo, _, _, _ = scoped
+    nested = repo / "jobs" / "other" / "inbox"
+    nested.mkdir()
+    dump(repo / "jobs" / "control" / "sources.json", {
+        "manifest": "external-inputs/1", "registry": "job-sources/1", "job": "control",
+        "drawing_roots": [str(nested)], "files": []})
+    # The entry point derives its repository from __file__; bind it to the synthetic checkout.
+    script = repo / "src" / "dt_ai" / "drawing" / "job_search.py"
+    script.parent.mkdir(parents=True)
+    script.write_bytes(Path(job_search.__file__).read_bytes())
+    done = subprocess.run([sys.executable, str(script), "control", "--subject", "W-control",
+                           "--detail", "sill", "--dimension-mm", "960", "--inventory-only"],
+                          cwd=repo, capture_output=True, text=True, timeout=20)
+    assert done.returncode == 2
+    assert done.stdout == "" and "job folder of other" in done.stderr
+
+
+def test_2312_own_roots_remain_allowed(scoped):
+    repo, dirs, walked, run = scoped
+    roots = [repo / "jobs" / "control", dirs["control_inbox"]]
+    report = run(roots)
+    assert walked == roots
+    assert report["status"] == "drawing_required"
+    assert report["inventory"] == report["unavailable_roots"] == []
