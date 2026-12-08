@@ -21,7 +21,7 @@ BUDGET = 8000
 FIELDS = {"id", "title", "working", "context", "rules", "avoid", "steps", "outputs", "check", "gap"}
 WORK_REF = re.compile(r"\$([A-Z][A-Z_0-9]*)((?:/[-.a-zA-Z_0-9]+)*)\Z")
 KEY = r"[A-Za-z_][A-Za-z_0-9-]*"
-SELECTOR = re.compile(rf"{KEY}(?:\.{KEY})*(?:\[\]\.{KEY})?\Z")
+SELECTOR = re.compile(rf"(?:{KEY}\?|{KEY}(?:\.{KEY})*(?:\[\]\.{KEY})?)\Z")
 
 
 def _unique(pairs):
@@ -144,9 +144,12 @@ def _render(stage):
         steps += f"\n\nShared command unavailable: `{command}` ([#{number}]({url})). Do not call it."
     selectors = [f"`{path}` → " + ", ".join(f"`{key}`" for key in fields)
                  for path, fields in stage["context"].items()]
+    optional = ("`?` records a schema-optional key as unrecorded when absent, never as approval. "
+                if any(key.endswith("?") for fields in stage["context"].values() for key in fields) else "")
     blocks += [f"## Working inputs\n\n{_bullets(stage['working'])}",
                "## Model-visible working text\n\n" + _bullets(selectors) + "\n\n"
                "`whole` means the complete document (JSON/YAML serialized as compact JSON); `[]` selects every row. "
+               f"{optional}"
                "Use only this text selection. Keep the complete originals and every other working input available "
                "to its tool or visual reviewer; a projection is not source validation or approval. "
                "If any selection is absent or the measured stage text reaches 8,000 tokens, do not claim the ICM budget. "
@@ -272,14 +275,15 @@ def _compact_json(data):
 
 def _selection(path, fields, ref, task_headings):
     # Bound reads without dropping data. A large/invalid document is not a small document.
+    suffix = path.suffix.lower()
+    limit = 1024 * 1024 if suffix == ".json" and fields != ["whole"] else 128 * 1024
     with path.open("rb") as stream:
-        raw = stream.read(128 * 1024 + 1)
-    if len(raw) > 128 * 1024:
+        raw = stream.read(limit + 1)
+    if len(raw) > limit:
         raise ValueError(f"{ref}: not a bounded text input")
     text = raw.decode("utf-8").replace("\r\n", "\n")
     if not text.strip():
         raise ValueError(f"{ref}: empty working context")
-    suffix = path.suffix.lower()
     if suffix == ".json":
         data = json.loads(text, object_pairs_hook=_unique, parse_constant=_nonfinite)
     elif suffix in {".yaml", ".yml"}:
@@ -309,17 +313,23 @@ def _selection(path, fields, ref, task_headings):
         return full
     selected = {}
     groups = {}
+    unrecorded = []
     for name in fields:
-        parent, marker, child = name.partition("[].")
+        key = name.removesuffix("?")
+        parent, marker, child = key.partition("[].")
         if marker:
             groups.setdefault(parent, []).append(child)
+        elif name.endswith("?") and key not in data:
+            unrecorded.append(key)
         else:
-            selected[name] = _field(data, name, ref)
+            selected[key] = _field(data, key, ref)
     for parent, children in groups.items():
         records = _field(data, parent, ref)
         if not isinstance(records, list):
             raise ValueError(f"{ref}: expected array at {parent}")
         selected[parent] = [{child: _field(row, child, ref) for child in children} for row in records]
+    if unrecorded:
+        selected["unrecorded_fields"] = unrecorded
     return _compact_json(selected)
 
 

@@ -240,6 +240,22 @@ def test_working_alias_is_not_second_input(tmp_path):
     assert source.read_bytes() == alias.read_bytes() == raw
 
 
+def test_projected_receipt_defaults_and_large_tool_evidence(tmp_path):
+    ref = "$PARTS_LIST"
+    stage = {"context": {ref: ["object_id", "status?", "gate1?", "parts[].id"]}}
+    path = tmp_path / "PartsList.json"
+    raw = json.dumps({"object_id": "case", "parts": [{"id": "walls", "sources": ["ref" * 50000]}]})
+    path.write_text(raw, encoding="utf-8")
+    selected, missing = contracts.select_working(tmp_path, stage, {"PARTS_LIST": path})
+    assert not missing
+    assert json.loads(selected[ref]) == {
+        "object_id": "case", "parts": [{"id": "walls"}], "unrecorded_fields": ["status", "gate1"],
+    }
+    assert path.read_text(encoding="utf-8") == raw
+    with pytest.raises(ValueError, match="not a bounded text input"):
+        contracts.select_working(tmp_path, {"context": {ref: ["whole"]}}, {"PARTS_LIST": path})
+
+
 def test_task_headings_fail_closed_and_reset(tmp_path):
     ref = "$JOB/TASK.md"
     stage = {"context": {ref: ["task-headings"]}}

@@ -16,12 +16,12 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 - `$JOB/job.yaml` → `job_id`, `run_id`, `gates.inputs`, `gates.parts`
 - `$JOB/passport.json` → `project_id`, `normalization`, `source`
 - `$JOB/sources.json` → `job`, `files[].path`, `files[].sha256`, `files[].kind`
-- `$PARTS_LIST` → `object_id`, `status`, `synthetic`, `triangle_budget`, `gate1`, `questions`, `parts[].id`, `parts[].part_class`, `parts[].operation`, `parts[].triangle_budget`
+- `$PARTS_LIST` → `object_id`, `status?`, `synthetic`, `triangle_budget`, `gate1?`, `questions?`, `parts[].id`, `parts[].part_class`, `parts[].operation`, `parts[].triangle_budget`
 - `$MANIFEST_JSON` → `whole`
 - `$JOB/stage-sheet.json` → `whole`
 - `$JOB/gate1/confirmation.json` → `whole`
 
-`whole` means the complete document (JSON/YAML serialized as compact JSON); `[]` selects every row. Use only this text selection. Keep the complete originals and every other working input available to its tool or visual reviewer; a projection is not source validation or approval. If any selection is absent or the measured stage text reaches 8,000 tokens, do not claim the ICM budget. Use `uv run --with tiktoken==0.12.0 python tools/state/scenario_contracts.py --measure` `--stage inspect` with the exact `--bind NAME=PATH` inputs. `--view` emits only a complete, in-budget selection.
+`whole` means the complete document (JSON/YAML serialized as compact JSON); `[]` selects every row. `?` records a schema-optional key as unrecorded when absent, never as approval. Use only this text selection. Keep the complete originals and every other working input available to its tool or visual reviewer; a projection is not source validation or approval. If any selection is absent or the measured stage text reaches 8,000 tokens, do not claim the ICM budget. Use `uv run --with tiktoken==0.12.0 python tools/state/scenario_contracts.py --measure` `--stage inspect` with the exact `--bind NAME=PATH` inputs. `--view` emits only a complete, in-budget selection.
 
 ## Permanent rules (read only named section if given)
 
