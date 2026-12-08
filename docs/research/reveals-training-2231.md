@@ -30,7 +30,7 @@ metric change. Etalon depth (most common, m) from `sc2/*_self.json`:
 | Round | Failure class picked | ONE change | DEV runs | Result | Kept |
 |---|---|---|---|---|---|
 | 1 | wrong depth / missing sides on geometry-mode panes (G22 k2 864 of 891, AC09 1 of 1; baseline cards) | window mode per project [D456]: core `inset_glass_trim(glass_recess_m=)` + driver `glass_recess=` (glass set back, 4 inner returns welded to the ring; 0 = plane, unchanged) + trail Gate 1 proposes the mode (`routes/npm-oks.md` step 2, stop `S2-parts`) | 3 fresh runs per building @ `3896253e` (t_1b07085f, t_a90d2388, t_7a300609, t_92f34dd5) | G22 k2 0.000 -> 0.029 (depth fixed: wrong_depth 0, flush 0, closed_ok 891/891; sides_ok 27); AC09 0.000 -> 0.000 (depth ok 3/3, sides missing); **63A 1.000 -> 0.703 (regression: 276 narrow windows lose reveal sides; the runs dropped the job stage-2 hooks for the generic `inset-glass-trim` named by the new Gate 1 line)**; PSU275 0.000 -> 0.000 | **no** - 63A regressed |
-| 2 | regression of round 1 (63A reveal sides covered by the generic trim ring) | round 1 + trail: a job with an accepted stage-2 window recipe (`jobs/<ID>/**/hooks/`) replays it; only a job without one uses the generic `inset-glass-trim glass_recess=` (`routes/npm-oks.md` step 2) | 3 fresh runs per building @ `122d6ae3` (t_6cdb2a03, t_052d293d, t_5f6281d0); PSU275 not re-run (pinned at 0 by the etalon frame, see below) | 63A 1.000 -> 1.000 (3/3 replay `jobs/POLY63-A/stage2-1619/hooks`); **G22 k2 0.000 -> 1.000** (891/891 x3, replay of `jobs/garibaldi22/body-training-1619/hooks` stage 2); AC09 0.000 -> 0.000 (no recipe in `jobs/TEC26-OKS`, generic path, sides missing); PSU275 0.000 (round 1 / re-baseline) | **yes** - DEV median 0.000 -> 0.500, no building below its baseline |
+| 2 | regression of round 1 (63A reveal sides covered by the generic trim ring) | round 1 + trail: a job with an accepted stage-2 window recipe (`jobs/<ID>/**/hooks/`) replays it; only a job without one uses the generic `inset-glass-trim glass_recess=` (`routes/npm-oks.md` step 2) | 3 fresh runs per building @ `122d6ae3` (t_6cdb2a03, t_052d293d, t_5f6281d0); PSU275 not re-run | 63A 1.000 -> 1.000 (3/3 replay `jobs/POLY63-A/stage2-1619/hooks`); **G22 k2 0.000 -> 1.000** (891/891 x3, replay of `jobs/garibaldi22/body-training-1619/hooks` stage 2); AC09 0.000 -> 0.000 (no recipe in `jobs/TEC26-OKS`, generic path, sides missing); PSU275 0.000 (round 1 / re-baseline; not measured in round 2) | Selected for HOLDOUT, not promoted: descriptive DEV median 0.000 -> 0.500 with prior PSU275 carried forward; no regression on the three re-run buildings. |
 | 3 | OBSERVE only: the remaining DEV failures (AC09 sides, PSU275 through) | none - no trail/core-actionable class left under the frozen metric (see "Round 3 observe") | - | - | stop the loop, run HOLDOUT on round 2 |
 
 Caveat on G22 k2 1.000 (t_052d293d): the accepted v002 was most likely built by the same stage-2 recipe the runs
@@ -55,12 +55,12 @@ AC09 (`round2/ac09/diag_sides.py`, `diag_faces.py`; side probes and faces in the
   shaped by one interior-side etalon opening; the issue forbids special-casing and the metric is frozen. Reported to
   the metric owner (#2230): AC09 scores the interior side only.
 
-PSU275: 0 / 80 `through` in 9 runs under every translation; only a ~90 deg rotation moves openings to closed. The
-etalon fingerprint frame is the metric owner's open item (#2230); a rotation search would be a metric change.
+PSU275: 0 / 80 passing under translation-only alignment, all labelled `through`. A roughly 90-degree rotation
+with centre alignment changes some classifications but not the score (see below); this is not a verified frame fit.
 
-Decision (round 3): the loop stops after round 2 (2 of 6 rounds; the DEV >= 0.95 stop is not reached). The two DEV
-buildings below 0.95 fail for etalon-frame / detection reasons outside the trail; the 4 remaining rounds would only
-fit them. HOLDOUT (63C, Vyatskaya, ELV) runs once on the round-2 head against a baseline on the merge base.
+Decision (round 3): the earlier run stopped after round 2 (2 of 6 rounds; DEV >= 0.95 not reached). The open
+reference-frame and detection questions prevent attributing the two remaining DEV zeros to the trail with
+confidence. HOLDOUT was run once on the round-2 head against a baseline on the merge base.
 
 Core change RED: `c9df85b3` (collection error: `GLASS_RECESS_MAX_M` / `glass_recess` missing), fix on the next
 commit; `tests/methods/test_windows_glass_recess_2231.py` (incl. a 200-opening seeded probe).
@@ -85,7 +85,52 @@ re-baseline with the same prompt runs on origin/main so the comparison stays lik
 | AC09 | 0.000 | 0.000 | 0.000 (0.0 x3) |
 | **DEV median** | **0.000** | 0.014 | **0.500** |
 
-PSU275 frame (round 1 and the scoped re-baseline): translation-only `--align auto|min|centre` gives 0 / 80 (all
-through) in all 9 runs; only a 90 deg rotation + centre alignment moves openings to closed / wrong depth. The etalon
-fingerprint sits in an origin-centred frame rotated about 90 deg against S3, so PSU275 cannot leave 0 until the
-metric owner (#2230) resolves that frame. The metric is unchanged here (a rotation search is a metric change).
+PSU275 frame (baseline, round 1 and scoped re-baseline): translation-only alignment gave 0 / 80 passing (all labelled
+`through`); a diagnostic rotation of about 90 degrees plus centre alignment changes some closure classifications,
+but the score still equals zero and extents differ. The frame mismatch is a hypothesis for the metric owner (#2230),
+not proof that every opening is closed in the candidate. Round 2's 0.500 is a descriptive median using PSU275's
+prior 0.000, not a fully measured non-regression across the frozen DEV set.
+
+## HOLDOUT: no confirmation
+
+One cohort on the frozen 3-building split: three fresh-context sessions per arm, `ec68ea88` (base) vs `86947d6c`
+(final). Scoring used the frozen reveals metric with `--align auto`. No accepted source or reference was modified.
+
+| Building | Base runs | Final runs | Base → final median | Interpretation |
+|---|---|---|---|---|
+| 63C | 0.0000 / 0.2132 / 1.0000 | 0.2132 / 0.2132 / 0.2132 | 0.2132 → 0.2132 | Final runs used the generic path, 184/836 passed each; base r3 found the shared recipe outside the job hooks and passed 836/836. |
+| Vyatskaya TOW02 | 0.0000 / 0.0000 / 0.0000 | 0.0000 / 0.0000 / 0.0000 | 0.0000 → 0.0000 | Candidate is one tower; the reference bbox covers four. The frozen scorer labels all 672 reference openings `through` even when a candidate's local closure gate passes. The tie does not establish geometric equivalence. |
+| ELV | 0.0000 / 0.0000 / 0.0000 | 0.0000 / 0.0000 / 0.0000 | 0.0000 → 0.0000 | 0/8 passed in each run; 7 reference detections excluded from scoring. See the separate checks below. |
+| **HOLDOUT median** | | | **0.0000 → 0.0000** | No building median improved. |
+
+Cards: `t_3062124d`, `t_738b1f9d`, `t_c1338aae`. All 18 saved FBXs were scored; the child blind audits found no
+forbidden reads. No further models were generated for this aggregation.
+
+### ELV: three separate findings from existing artifacts
+
+1. **Registration/extent.** Auto translates by a bbox max corner. The reference is centred and spans about
+   88.74 × 55.47 × 17.22 m. Every candidate is smaller (X by 0.86–1.18 m, Y by 1.39–1.91 m, Z by 0.80–3.32 m).
+   Translation alone cannot match both bounds. All 48 diagnostic rotation/anchor combinations were still zero;
+   don't attribute all misses to registration or infer a different object solely from a naming-stem difference.
+2. **Reference exclusions.** The seven dropped records match the reference self-score exactly in all six reports.
+   They are `closure_in_facade_plane` on the reference, not seven holes introduced by the candidate. The other
+   eight reference openings pass 8/8 in the self-score and 0/8 in every candidate score.
+3. **Candidate coverage and closure.** Final r1 has a model-local receipt of 30 listed / 30 closed with zero through
+   witnesses; the frozen reference scorer reports 7/8 `through` at the reference probes for the same FBX. The
+   candidate plan itself omits source features: e.g. upper arc/niche glazing and two records spanning the +4.70 m
+   split. Its 31 drop records include one gate replacement, so 31 is not a count of missing facade openings.
+   The local pass covers that plan's list, not source completeness; the frozen result is not a one-to-one
+   diagnosis of real open holes. No verified correspondence between the eight reference openings and the
+   candidate-local list was established.
+
+## Disposition and evidence
+
+Do not promote the combined round-2 change into the default trail/core based on this experiment: the partial DEV
+lift is recipe replay, the DEV run coverage is incomplete, and the holdout did not confirm a gain. Two A/B rounds
+were run, followed by an observe-only diagnosis, not six rounds and not DEV convergence. Preserve the experiment
+for analysis; request a report-only disposition or a new preregistered cycle with verified per-building pairing.
+
+Evidence folder: `G:/Мой диск/AGR-evidence/train-reveals/`. `report-2231-ru.md` has the Russian round and building
+log; `comparison-2231.png` shows the same view/scale per row for 63A, G22 k2 and 63C using saved FBX fingerprints
+(illustration, not a geometric verdict); `measurements-2231.json` records measured scores, the ELV checks and the
+render inputs. Integrity: `SHA256SUMS.txt` beside these files.
