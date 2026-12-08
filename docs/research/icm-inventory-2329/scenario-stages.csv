@@ -1,0 +1,170 @@
+cell,sequence,kind,node,route_status,command,gap,owners,artem_branches,before_tokens,before_reads_after_agents,stage_tokens,stage_reads,combined_tokens
+sintez-fix,1,entry,passport,mapped,,,,0,7290,4,2108,2,9398
+sintez-fix,2,entry,intake,mapped,,,,1,7290,4,126,1,7416
+sintez-fix,3,entry,check-level,mapped,,,,0,7290,4,684,2,7974
+sintez-fix,4,entry,dcc,mapped,,,,0,7290,4,137,1,7427
+sintez-fix,5,entry,auto-open,mapped,,,,1,7290,4,76,1,7366
+sintez-fix,6,pre,request,mapped,,,,1,7290,4,9241,2,16531
+sintez-fix,7,stage,checker,mapped,agr checker (tools/qa/sintez_checker.py),,tools/qa/sintez_checker.py | tools/blender/sintez_checker.py,0,7290,4,9216,2,16506
+sintez-fix,8,stage,sintez-classify,mapped,"agr checker summary rules; manual routing by profile, code and actual message",,tools/qa/sintez_checker.py | adapters/max/agr_tools/qa9_core.py,1,7290,4,9279,2,16569
+sintez-fix,9,stage,sintez-recipe,gap,,one job hook or a manual operation via the current owner; no generic auto-fix,,0,7290,4,9243,2,16533
+sintez-fix,10,stage,sintez-uv-drift,mapped,twinqa.scene.readback -> twinqa.sintez_uv.indexed_uv_drift,,src/twinqa/scene.py | src/twinqa/sintez_uv.py,1,7290,4,13967,3,21257
+sintez-fix,11,stage,sintez-recheck,mapped,agr checker,,tools/qa/sintez_checker.py,0,7290,4,9225,2,16515
+sintez-fix,12,stage,sintez-sheet,gap,,assemble the operator sheet from the two checker reports and the drift receipt,,1,7290,4,9219,2,16509
+vpm-to-npm,1,entry,passport,mapped,,,,0,6686,4,2108,2,8794
+vpm-to-npm,2,entry,intake,mapped,,,,1,6686,4,126,1,6812
+vpm-to-npm,3,entry,check-level,mapped,,,,0,6686,4,684,2,7370
+vpm-to-npm,4,entry,dcc,mapped,,,,0,6686,4,137,1,6823
+vpm-to-npm,5,entry,auto-open,mapped,,,,1,6686,4,77,1,6763
+vpm-to-npm,6,stage,tris-count,mapped,uv run python tools/derive/vpm_to_npm.py --job jobs/<ID> --out NEW_DIR (vpm_npm_core.count_tris),,tools/derive/vpm_npm_core.py | tools/derive/vpm_to_npm.py,0,6686,4,9307,2,15993
+vpm-to-npm,7,stage,remove-interiors,mapped,"tools/derive/vpm_to_npm.py (vpm_npm_core.remove_interiors; config interiors = {udims, objects}, explicit)",,tools/derive/vpm_npm_core.py,1,6686,4,123,1,6809
+vpm-to-npm,8,stage,atlas,mapped,"agr vpm-to-npm (dt derive atlas --copied-udims --glass-white, then dt derive npm)",,tools/derive/npm_atlas.py | tools/derive/export_npm.py,0,6686,4,4829,2,11515
+vpm-to-npm,9,stage,glass-merge,mapped,"master-copy hook, then export_npm.map_white_glass via agr vpm-to-npm",,tools/derive/vpm_npm_core.py | tools/derive/export_npm.py,0,6686,4,83,1,6769
+vpm-to-npm,10,stage,budget-ladder,mapped,tools/derive/vpm_to_npm.py (vpm_npm_core.budget_ladder; reports ran / skipped / missing steps),,tools/derive/vpm_npm_core.py,1,6686,4,9336,2,16022
+vpm-to-npm,11,stage,master-qa,mapped,uv run python tools/qa/master_topology.py MASTER.blend --out NEW.json [D312],,tools/qa/master_topology.py | tools/blender/qa_master.py | adapters/max/agr_tools/master_topology_core.py,0,6686,4,155,1,6841
+vpm-to-npm,12,stage,readback,mapped,tools/blender/fbx_readback.py; dt qa xview [D152]; stage-2 review views: blender -b SCENE.blend --python tools/blender/stage2_review.py -- NEW_DIR FRAME_ID [ISO_ORTHO_SCALE],,tools/blender/fbx_readback.py | tools/blender/stage2_review.py,0,6686,4,11084,3,17770
+vpm-to-npm,13,stage,verifier,mapped,"blender tools/blender/verifier_views.py -- --vpm VPM --npm NPM --out NEW_DIR (6 views), then tools/qa/verifier.py --job jobs/<ID> (observe; vlm_checklist.py variant A + material rubric -> verifier.json); sheet line: tools/qa/verifier_summary.py --sheet-line [#1739]",,tools/qa/verifier.py | tools/qa/verifier_summary.py | tools/blender/verifier_views.py,1,6686,4,9282,2,15968
+vpm-to-npm,14,stage,package-npm,mapped,agr package-npm (dt derive package-npm -> package_core._write_zip),,adapters/max/agr_tools/package_core.py,0,6686,4,14896,3,21582
+vpm-to-npm,15,stage,package-triangulate,optional,agr package triangulate --in ZIP --out NEW_DIR/SAME_NAME.zip (V003; changed Model names on stdout),,src/dt_ai/geometry/package_triangulate.py | adapters/max/agr_tools/package_core.py,0,6686,4,9360,2,16046
+vpm-to-npm,16,stage,validate,mapped,agr validate (tools/qa/validate_package.py),,tools/qa/validate_package.py,0,6686,4,20002,4,26688
+vpm-to-npm,17,stage,checker,mapped,agr checker (tools/qa/sintez_checker.py),,tools/qa/sintez_checker.py | tools/blender/sintez_checker.py,1,6686,4,174,1,6860
+vpm-to-npm,18,stage,review-scene,mapped,"agr open-review FILE --open-approved (tools/open_review_scene.py review: copy to <review-scratch>/review-<job>/<stem>_review_vNNN, NEW Max 2026 process; Blender when the max-live lock is held or Max is missing; never the original, lock only read)",,tools/open_review_scene.py,1,6686,4,135,1,6821
+maf-npm-to-vpm,1,entry,passport,mapped,,,,0,8071,4,2109,2,10180
+maf-npm-to-vpm,2,entry,intake,mapped,,,,1,8071,4,127,1,8198
+maf-npm-to-vpm,3,entry,check-level,mapped,,,,0,8071,4,685,2,8756
+maf-npm-to-vpm,4,entry,dcc,mapped,,,,0,8071,4,138,1,8209
+maf-npm-to-vpm,5,entry,auto-open,mapped,,,,1,8071,4,79,1,8150
+maf-npm-to-vpm,6,pre,maf-rules,mapped,,,,0,8071,4,111,1,8182
+maf-npm-to-vpm,7,stage,maf-segments,gap,,Manual source-bound edit on a copy; preserve UV seams and interfaces; measure silhouette deviation and instance-weighted triangle delta,,1,8071,4,126,1,8197
+maf-npm-to-vpm,8,stage,maf-texture-class,gap,,Manual per-finish evidence: true solid -> 256 stub; non-uniform or cut-out -> full-size candidate; missing or ambiguous finish blocks,,1,8071,4,13454,3,21525
+maf-npm-to-vpm,9,stage,maf-atlas-strategy,gap,,"Compare one shared 4K tile, grouped 4K tiles, then per-MAF tiles; compare physical texel fit, seams, repeat and file count. Solids may share 256 tiles by identical triplet. No production choice implied",,1,8071,4,152,1,8223
+maf-npm-to-vpm,10,stage,maf-pack,mapped,atlas_maf.plan_atlas / pack_uniform_tiles for pixel-space trial; vpm_uv for applicable charts and udimtile_core for tile addressing,,tools/materials/atlas_maf.py | tools/blender/vpm_uv.py | adapters/max/agr_tools/udimtile_core.py,0,8071,4,9267,2,17338
+maf-npm-to-vpm,11,stage,maf-stubs,gap,,"Manual RGB triplets by tile: flat DirectX normal, agreed ERM; keep Diffuse alpha where required; confirm placeholder eligibility",,1,8071,4,135,1,8206
+maf-npm-to-vpm,12,stage,master-qa,mapped,uv run python tools/qa/master_topology.py MASTER.blend --out NEW.json [D312],,tools/qa/master_topology.py | tools/blender/qa_master.py | adapters/max/agr_tools/master_topology_core.py,0,8071,4,156,1,8227
+maf-npm-to-vpm,13,stage,readback,mapped,tools/blender/fbx_readback.py; dt qa xview [D152]; stage-2 review views: blender -b SCENE.blend --python tools/blender/stage2_review.py -- NEW_DIR FRAME_ID [ISO_ORTHO_SCALE],,tools/blender/fbx_readback.py | tools/blender/stage2_review.py,0,8071,4,11085,3,19156
+maf-npm-to-vpm,14,stage,checker,mapped,agr checker (tools/qa/sintez_checker.py),,tools/qa/sintez_checker.py | tools/blender/sintez_checker.py,1,8071,4,173,1,8244
+maf-npm-to-vpm,15,stage,maf-sheet,gap,,"Before/after matched views, source hashes, triangle delta, pixel and physical texel numbers, checker verdict and missing scope",,1,8071,4,88,1,8159
+npm-to-vpm,1,entry,passport,mapped,,,,0,6287,4,2107,2,8394
+npm-to-vpm,2,entry,intake,mapped,,,,1,6287,4,125,1,6412
+npm-to-vpm,3,entry,check-level,mapped,,,,0,6287,4,683,2,6970
+npm-to-vpm,4,entry,dcc,mapped,,,,0,6287,4,136,1,6423
+npm-to-vpm,5,entry,auto-open,mapped,,,,1,6287,4,77,1,6364
+npm-to-vpm,6,stage,npm-ids,mapped,agr npm-ids SOURCE NEW_OUT --profile facade (skip only when npm_table.json exists),,tools/derive/npm_ids.py | tools/library/npm_ids.py | tools/library/maf_atlas_cells.py | tools/blender/npm_ids.py,1,6287,4,9401,2,15688
+npm-to-vpm,7,stage,npm-udim-fit,mapped,"npm2vpm_core.udim_fit_gate(mesh, atlas_wh) before any conversion write; non-fit stops for explicit policy",,adapters/max/agr_tools/npm2vpm_core.py,1,6287,4,18889,4,25176
+npm-to-vpm,8,stage,npm-to-vpm,mapped,AGR Tools npm.to_vpm / npm2vpm_core.plan(mode=regions; mode=table when npm_table.json exists),,adapters/max/agr_tools/npm2vpm_core.py,0,6287,4,9341,2,15628
+npm-to-vpm,9,stage,readback,mapped,tools/blender/fbx_readback.py; dt qa xview [D152]; stage-2 review views: blender -b SCENE.blend --python tools/blender/stage2_review.py -- NEW_DIR FRAME_ID [ISO_ORTHO_SCALE],,tools/blender/fbx_readback.py | tools/blender/stage2_review.py,0,6287,4,11083,3,17370
+npm-to-vpm,10,stage,checker,mapped,agr checker (tools/qa/sintez_checker.py),,tools/qa/sintez_checker.py | tools/blender/sintez_checker.py,1,6287,4,9258,2,15545
+npm-to-vpm,11,stage,package-vpm,mapped,agr package-vpm (dt derive package -> package_core._write_zip),,adapters/max/agr_tools/package_core.py,0,6287,4,18230,3,24517
+npm-to-vpm,12,stage,package-triangulate,optional,agr package triangulate --in ZIP --out NEW_DIR/SAME_NAME.zip (V003; changed Model names on stdout),,src/dt_ai/geometry/package_triangulate.py | adapters/max/agr_tools/package_core.py,0,6287,4,9359,2,15646
+npm-to-vpm,13,stage,validate,mapped,agr validate (tools/qa/validate_package.py),,tools/qa/validate_package.py,0,6287,4,20001,4,26288
+oks-vpm,1,entry,passport,mapped,,,,0,9741,4,2106,2,11847
+oks-vpm,2,entry,intake,mapped,,,,1,9741,4,124,1,9865
+oks-vpm,3,entry,check-level,mapped,,,,0,9741,4,682,2,10423
+oks-vpm,4,entry,dcc,mapped,,,,0,9741,4,135,1,9876
+oks-vpm,5,entry,auto-open,mapped,,,,1,9741,4,76,1,9817
+oks-vpm,6,pre,scene-prepare,mapped,,,,2,9741,4,204,1,9945
+oks-vpm,7,pre,vpm-budget,mapped,,,,0,9741,4,89,1,9830
+oks-vpm,8,stage,sources-dwg,mapped,"uv run python tools/methods/body/plan_from_dxf.py (after dwg_to_dxf.py in the AutoCAD lane; Blender-only lane without Autodesk: uv run python tools/methods/body/dxf_intake.py SOURCE.dwg DERIVATIVE.dxf PROVENANCE.json NEW_INTAKE.json first, hash-bound dwg-to-dxf/1 receipt only, converters fail closed [#1857])",,tools/methods/body/dwg_to_dxf.py | tools/methods/body/dxf_intake.py | tools/methods/body/plan_from_dxf.py | tools/methods/body/facade_openings_from_dxf.py,0,9741,4,10684,3,20425
+oks-vpm,9,stage,inspect,mapped,agr inspect --manifest JOB.json (dt inspect),,src/dt_ai/cli/main.py | src/dt_ai/cli/agr.py,2,9741,4,5963,2,15704
+oks-vpm,10,stage,body,mapped,"stage 1 body: uv run agr body PLAN NEW_OUT (shared core tools/methods/body/body_lattice.py in Blender, plan schemas/BodyPlan.schema.json, BM-00 lattice only [#1736]); AGR Tools stages 2-4 in Max [D250]; agr railing SPLINE --type TYPE --out NEW.blend for an approved railing inset (geometry by default; NPM opacity only at budget-ladder)",,tools/methods/body/body_lattice.py | tools/methods/body/body_lattice_blender.py | tools/methods/body/plan_adapter_dwg.py | adapters/max/agr_tools/body_core.py | adapters/max/agr_tools/windowgen_core.py | adapters/max/agr_tools/capsule_core.py | adapters/max/agr_tools/roof_core.py | adapters/max/agr_tools/railing_core.py | tools/blender/railing.py,1,9741,4,12348,3,22089
+oks-vpm,11,stage,mesh-quality,mapped,uv run python tools/qa/mesh_quality_observe.py stage MASTER --out NEW/mesh_quality.json (#1616 score + per-facade-cell defect signal #1724; never returns work),,tools/qa/mesh_quality_observe.py | tools/qa/mesh_quality_score.py | tools/qa/mesh_quality_core.py,1,9741,4,9276,2,19017
+oks-vpm,12,stage,udim,mapped,AGR Tools stages 5-6 (udimtile_core),,adapters/max/agr_tools/udimtile_core.py,0,9741,4,4831,2,14572
+oks-vpm,13,stage,vpm-uv,mapped,tools/blender/vpm_uv.py [D320],,tools/blender/vpm_uv.py,0,9741,4,4825,2,14566
+oks-vpm,14,stage,ucx-oks,mapped,"agr ucx MODEL OUT Main [D330]: build ucx_build, fresh FBX readback, ucx10_core gap check + V010 (gap fix = AGR Tools ucx.gap in Max on an export copy)",,src/dt_ai/geometry/ucx_build.py | tools/blender/ucx_build.py | adapters/max/agr_tools/ucx10_core.py,0,9741,4,6290,2,16031
+oks-vpm,15,stage,master-qa,mapped,uv run python tools/qa/master_topology.py MASTER.blend --out NEW.json [D312],,tools/qa/master_topology.py | tools/blender/qa_master.py | adapters/max/agr_tools/master_topology_core.py,0,9741,4,153,1,9894
+oks-vpm,16,stage,readback,mapped,tools/blender/fbx_readback.py; dt qa xview [D152]; stage-2 review views: blender -b SCENE.blend --python tools/blender/stage2_review.py -- NEW_DIR FRAME_ID [ISO_ORTHO_SCALE],,tools/blender/fbx_readback.py | tools/blender/stage2_review.py,0,9741,4,12229,4,21970
+oks-vpm,17,stage,verifier,mapped,"blender tools/blender/verifier_views.py -- --vpm VPM --npm NPM --out NEW_DIR (6 views), then tools/qa/verifier.py --job jobs/<ID> (observe; vlm_checklist.py variant A + material rubric -> verifier.json); sheet line: tools/qa/verifier_summary.py --sheet-line [#1739]",,tools/qa/verifier.py | tools/qa/verifier_summary.py | tools/blender/verifier_views.py,1,9741,4,9278,2,19019
+oks-vpm,18,stage,geojson,mapped,AGR Tools export.geojson_write (preview/apply); agr validate FILE.geojson --profile vpm (V011),,adapters/max/agr_tools/package_max.py | adapters/max/agr_tools/package_core.py | src/twinqa/geojson.py,1,9741,4,146,1,9887
+oks-vpm,19,stage,package-vpm,mapped,agr package-vpm (dt derive package -> package_core._write_zip),,adapters/max/agr_tools/package_core.py,0,9741,4,18228,3,27969
+oks-vpm,20,stage,light-fbx,mapped,agr validate ZIP --profile vpm (V012 Light FBX findings; no Blender needed),,tools/qa/validate_package.py,0,9741,4,74,1,9815
+oks-vpm,21,stage,package-triangulate,optional,agr package triangulate --in ZIP --out NEW_DIR/SAME_NAME.zip (V003; changed Model names on stdout),,src/dt_ai/geometry/package_triangulate.py | adapters/max/agr_tools/package_core.py,0,9741,4,9358,2,19099
+oks-vpm,22,stage,validate,mapped,agr validate (tools/qa/validate_package.py),,tools/qa/validate_package.py,0,9741,4,20004,4,29745
+oks-vpm,23,stage,review-scene,mapped,"agr open-review FILE --open-approved (tools/open_review_scene.py review: copy to <review-scratch>/review-<job>/<stem>_review_vNNN, NEW Max 2026 process; Blender when the max-live lock is held or Max is missing; never the original, lock only read)",,tools/open_review_scene.py,1,9741,4,133,1,9874
+oks-vpm,24,stage,checker,mapped,agr checker (tools/qa/sintez_checker.py),,tools/qa/sintez_checker.py | tools/blender/sintez_checker.py,1,9741,4,168,1,9909
+ground-npm,1,entry,passport,mapped,,,,0,9962,5,2106,2,12068
+ground-npm,2,entry,intake,mapped,,,,1,9962,5,124,1,10086
+ground-npm,3,entry,check-level,mapped,,,,0,9962,5,682,2,10644
+ground-npm,4,entry,dcc,mapped,,,,0,9962,5,135,1,10097
+ground-npm,5,entry,auto-open,mapped,,,,1,9962,5,77,1,10039
+ground-npm,6,pre,site-gate1,mapped,,,,1,9962,5,5417,2,15379
+ground-npm,7,stage,sources-ground,mapped,uv run python tools/source/inspect_ground_dxf.py,,tools/source/inspect_ground_dxf.py,1,9962,5,6539,2,16501
+ground-npm,8,stage,surfaces,mapped,"agr ground site SPEC.json NEW_OUT (params.surfaces=shared: one face per XY, topmost cover, one vertex set per boundary; DXF hatches or typed SPOZU adapter JSON)",,src/dt_ai/geometry/ground_cake.py | src/dt_ai/geometry/ground_site.py | tools/ground/build_ground_site.py,0,9962,5,6474,2,16436
+ground-npm,9,stage,quads,gap,dt ground v015 (Vatutino replay only),new-site cuts/pairing have no command; `dt ground v015` replays Vatutino only,src/dt_ai/geometry/ground_quads.py | tools/ground/build_ground_v015.py,1,9962,5,6545,2,16507
+ground-npm,10,stage,library,mapped,tools/materials/atlas_maf.py; dt_ai.materials.flora,,tools/materials/atlas_maf.py | src/dt_ai/materials/flora.py,2,9962,5,5573,2,15535
+ground-npm,11,stage,maf-light,mapped,"agr npm-light SPEC.json --out NEW_DIR (dt derive maf-npm-light, tools/library/maf_npm_light.py, #1410): NPM-light version + atlas UV, silhouette gate",,tools/library/maf_npm_light.py,0,9962,5,8846,2,18808
+ground-npm,12,stage,flora-star,mapped,uv run python tools/flora/build_flora_star.py --spec SPEC.json --out NEW_DIR (approved map pair); place with engine.place for NPM-only calculation; agr place via src/dt_ai/placement/site.py wraps it for paired NPM + VPM only,,tools/flora/build_flora_star.py,0,9962,5,6463,2,16425
+ground-npm,13,stage,placement,mapped,uv run python -m dt_ai.placement.engine,,src/dt_ai/placement/engine.py,0,9962,5,156,1,10118
+ground-npm,14,stage,optimise,gap,,"no ProOptimizer step (Artem 2026-11-21, #1737); Flora/MAF budget split choices stay with Artem [D167]; OKS tris budget goes by the vpm-to-npm budget-ladder",,1,9962,5,131,1,10093
+ground-npm,15,stage,master-qa,mapped,uv run python tools/qa/master_topology.py MASTER.blend --out NEW.json [D312],,tools/qa/master_topology.py | tools/blender/qa_master.py | adapters/max/agr_tools/master_topology_core.py,0,9962,5,153,1,10115
+ground-npm,16,stage,readback,mapped,tools/blender/fbx_readback.py; dt qa xview [D152]; stage-2 review views: blender -b SCENE.blend --python tools/blender/stage2_review.py -- NEW_DIR FRAME_ID [ISO_ORTHO_SCALE],,tools/blender/fbx_readback.py | tools/blender/stage2_review.py,0,9962,5,11082,3,21044
+ground-npm,17,stage,verifier,mapped,"blender tools/blender/verifier_views.py -- --vpm VPM --npm NPM --out NEW_DIR (6 views), then tools/qa/verifier.py --job jobs/<ID> (observe; vlm_checklist.py variant A + material rubric -> verifier.json); sheet line: tools/qa/verifier_summary.py --sheet-line [#1739]",,tools/qa/verifier.py | tools/qa/verifier_summary.py | tools/blender/verifier_views.py,1,9962,5,9280,2,19242
+ground-npm,18,stage,package-npm,mapped,agr package-npm (dt derive package-npm -> package_core._write_zip),,adapters/max/agr_tools/package_core.py,0,9962,5,14894,3,24856
+ground-npm,19,stage,package-triangulate,optional,agr package triangulate --in ZIP --out NEW_DIR/SAME_NAME.zip (V003; changed Model names on stdout),,src/dt_ai/geometry/package_triangulate.py | adapters/max/agr_tools/package_core.py,0,9962,5,9358,2,19320
+ground-npm,20,stage,validate,mapped,agr validate (tools/qa/validate_package.py),,tools/qa/validate_package.py,0,9962,5,20000,4,29962
+ground-npm,21,stage,checker,mapped,agr checker (tools/qa/sintez_checker.py),,tools/qa/sintez_checker.py | tools/blender/sintez_checker.py,1,9962,5,168,1,10130
+oks-npm,1,entry,passport,mapped,,,,0,11874,4,2106,2,13980
+oks-npm,2,entry,intake,mapped,,,,1,11874,4,124,1,11998
+oks-npm,3,entry,check-level,mapped,,,,0,11874,4,682,2,12556
+oks-npm,4,entry,dcc,mapped,,,,0,11874,4,135,1,12009
+oks-npm,5,entry,auto-open,mapped,,,,1,11874,4,76,1,11950
+oks-npm,6,pre,scene-prepare,mapped,,,,2,11874,4,254,1,12128
+oks-npm,7,pre,master-branch,mapped,,,,0,11874,4,141,1,12015
+oks-npm,8,pre,modelling-plan,mapped,,,,1,11874,4,205,1,12079
+oks-npm,9,stage,inspect,mapped,agr inspect --manifest JOB.json (dt inspect),,src/dt_ai/cli/main.py | src/dt_ai/cli/agr.py,2,11874,4,204,1,12078
+oks-npm,10,stage,body,mapped,"stage 1 body: uv run agr body PLAN NEW_OUT (shared core tools/methods/body/body_lattice.py in Blender, plan schemas/BodyPlan.schema.json, BM-00 lattice only [#1736]); AGR Tools stages 2-4 in Max [D250]; agr railing SPLINE --type TYPE --out NEW.blend for an approved railing inset (geometry by default; NPM opacity only at budget-ladder)",,tools/methods/body/body_lattice.py | tools/methods/body/body_lattice_blender.py | tools/methods/body/plan_adapter_dwg.py | adapters/max/agr_tools/body_core.py | adapters/max/agr_tools/windowgen_core.py | adapters/max/agr_tools/capsule_core.py | adapters/max/agr_tools/roof_core.py | adapters/max/agr_tools/railing_core.py | tools/blender/railing.py,1,11874,4,6589,2,18463
+oks-npm,11,stage,mesh-quality,mapped,uv run python tools/qa/mesh_quality_observe.py stage MASTER --out NEW/mesh_quality.json (#1616 score + per-facade-cell defect signal #1724; never returns work),,tools/qa/mesh_quality_observe.py | tools/qa/mesh_quality_score.py | tools/qa/mesh_quality_core.py,1,11874,4,9278,2,21152
+oks-npm,12,stage,closure-gate,mapped,uv run python tools/qa/oks_trail_gates.py closure FACES.json --out NEW.json,,tools/qa/oks_trail_gates.py,0,11874,4,143,1,12017
+oks-npm,13,stage,brick-seams,mapped,"agr brick-seams --config CONFIG.json --out NEW.json (tools/materials/brick_seams.py: course/panel seam candidate plan only; no bitmap bake, native mutation or delivery acceptance)",,tools/materials/brick_seams.py,0,11874,4,4816,2,16690
+oks-npm,14,stage,derive-npm,mapped,"agr vpm-to-npm (dt derive atlas, then dt derive npm)",,tools/derive/npm_atlas.py | tools/derive/export_npm.py,0,11874,4,5114,2,16988
+oks-npm,15,stage,id-scheme,mapped,uv run python tools/qa/oks_trail_gates.py id-scheme SCHEME.json FACES.json --map MAP.json --openings-count N --out NEW.json,,tools/qa/oks_trail_gates.py,1,11874,4,4847,2,16721
+oks-npm,16,stage,master-qa,mapped,uv run python tools/qa/master_topology.py MASTER.blend --out NEW.json [D312],,tools/qa/master_topology.py | tools/blender/qa_master.py | adapters/max/agr_tools/master_topology_core.py,0,11874,4,153,1,12027
+oks-npm,17,stage,readback,mapped,tools/blender/fbx_readback.py; dt qa xview [D152]; stage-2 review views: blender -b SCENE.blend --python tools/blender/stage2_review.py -- NEW_DIR FRAME_ID [ISO_ORTHO_SCALE],,tools/blender/fbx_readback.py | tools/blender/stage2_review.py,0,11874,4,11082,3,22956
+oks-npm,18,stage,verifier,mapped,"blender tools/blender/verifier_views.py -- --vpm VPM --npm NPM --out NEW_DIR (6 views), then tools/qa/verifier.py --job jobs/<ID> (observe; vlm_checklist.py variant A + material rubric -> verifier.json); sheet line: tools/qa/verifier_summary.py --sheet-line [#1739]",,tools/qa/verifier.py | tools/qa/verifier_summary.py | tools/blender/verifier_views.py,1,11874,4,9280,2,21154
+oks-npm,19,stage,build-manifest,mapped,agr build-manifest record EXPORTED --master MASTER --out NEW.json,,tools/derive/build_manifest.py,0,11874,4,110,1,11984
+oks-npm,20,stage,package-npm,mapped,agr package-npm (dt derive package-npm -> package_core._write_zip),,adapters/max/agr_tools/package_core.py,0,11874,4,9135,2,21009
+oks-npm,21,stage,package-triangulate,optional,agr package triangulate --in ZIP --out NEW_DIR/SAME_NAME.zip (V003; changed Model names on stdout),,src/dt_ai/geometry/package_triangulate.py | adapters/max/agr_tools/package_core.py,0,11874,4,9358,2,21232
+oks-npm,22,stage,zip-complete,mapped,uv run python tools/qa/oks_trail_gates.py zip PACKAGE.zip --atlas npm_atlas.json --out NEW.json,,tools/qa/oks_trail_gates.py,0,11874,4,118,1,11992
+oks-npm,23,stage,validate,mapped,agr validate (tools/qa/validate_package.py),,tools/qa/validate_package.py,0,11874,4,14245,3,26119
+oks-npm,24,stage,review-scene,mapped,"agr open-review FILE --open-approved (tools/open_review_scene.py review: copy to <review-scratch>/review-<job>/<stem>_review_vNNN, NEW Max 2026 process; Blender when the max-live lock is held or Max is missing; never the original, lock only read)",,tools/open_review_scene.py,1,11874,4,133,1,12007
+oks-npm,25,stage,checker,mapped,agr checker (tools/qa/sintez_checker.py),,tools/qa/sintez_checker.py | tools/blender/sintez_checker.py,1,11874,4,168,1,12042
+oks-npm-lite,1,entry,passport,frozen,,,,0,3424,2,4157,3,7581
+oks-npm-lite,2,entry,intake,frozen,,,,1,3424,2,2175,2,5599
+oks-npm-lite,3,entry,check-level,frozen,,,,0,3424,2,683,2,4107
+oks-npm-lite,4,entry,dcc,frozen,,,,0,3424,2,136,1,3560
+oks-npm-lite,5,entry,auto-open,frozen,,,,1,3424,2,76,1,3500
+oks-npm-lite,6,stage,lite-route,frozen,,cell oks-npm-lite has no card and no simplification rule; reuse oks-npm stages after the user defines it,,1,3424,2,3523,2,6947
+ground-vpm,1,entry,passport,mapped,,,,0,13749,5,2106,2,15855
+ground-vpm,2,entry,intake,mapped,,,,1,13749,5,124,1,13873
+ground-vpm,3,entry,check-level,mapped,,,,0,13749,5,682,2,14431
+ground-vpm,4,entry,dcc,mapped,,,,0,13749,5,135,1,13884
+ground-vpm,5,entry,auto-open,mapped,,,,1,13749,5,77,1,13826
+ground-vpm,6,pre,site-gate1,mapped,,,,1,13749,5,65,1,13814
+ground-vpm,7,stage,sources-ground,mapped,uv run python tools/source/inspect_ground_dxf.py,,tools/source/inspect_ground_dxf.py,1,13749,5,6539,2,20288
+ground-vpm,8,stage,zero,gap,,`agr zero` (tools/ground/project_zero.py) only verifies a supplied zero against the export; the boundary and the zero value come from PZU/vertical planning or are asked [D279],,1,13749,5,126,1,13875
+ground-vpm,9,stage,surfaces,mapped,"agr ground site SPEC.json NEW_OUT (params.surfaces=shared: one face per XY, topmost cover, one vertex set per boundary; DXF hatches or typed SPOZU adapter JSON)",,src/dt_ai/geometry/ground_cake.py | src/dt_ai/geometry/ground_site.py | tools/ground/build_ground_site.py,0,13749,5,6474,2,20223
+ground-vpm,10,stage,quads,gap,dt ground v015 (Vatutino replay only),new-site cuts/pairing have no command; `dt ground v015` replays Vatutino only,src/dt_ai/geometry/ground_quads.py | tools/ground/build_ground_v015.py,1,13749,5,6547,2,20296
+ground-vpm,11,stage,ground-textures,mapped,"agr ground site SPEC.json NEW_OUT (cover ID 1..10 -> UDIM 1001-1010, materials from the spec; flat stage first [D293])",,src/dt_ai/geometry/ground_site.py,0,13749,5,6487,2,20236
+ground-vpm,12,stage,relief,mapped,agr ground site SPEC.json NEW_OUT (projection on the relief marks after the flat stage [D293]; SM_<site>_Ground.obj),,src/dt_ai/geometry/ground_cake.py | src/dt_ai/geometry/ground_site.py,1,13749,5,106,1,13855
+ground-vpm,13,stage,skirt,mapped,"agr ground site (ground_cake.add_skirt along every outer edge, D251) + ground_site.skirt_check_export on the written OBJ (geometry only)",,src/dt_ai/geometry/ground_cake.py | src/dt_ai/geometry/ground_site.py,0,13749,5,75,1,13824
+ground-vpm,14,stage,ucx-ground,mapped,"agr ucx MODEL OUT Ground [D330]: build ucx_build, fresh FBX readback, ucx10_core gap check + V010",,src/dt_ai/geometry/ucx_build.py | tools/blender/ucx_build.py | adapters/max/agr_tools/ucx10_core.py,0,13749,5,6265,2,20014
+ground-vpm,15,stage,library,mapped,tools/materials/atlas_maf.py; dt_ai.materials.flora,,tools/materials/atlas_maf.py | src/dt_ai/materials/flora.py,2,13749,5,1839,2,15588
+ground-vpm,16,stage,placement,mapped,uv run python -m dt_ai.placement.engine,,src/dt_ai/placement/engine.py,0,13749,5,162,1,13911
+ground-vpm,17,stage,derive-npm,mapped,"agr vpm-to-npm (dt derive atlas, then dt derive npm)",,tools/derive/npm_atlas.py | tools/derive/export_npm.py,1,13749,5,5030,2,18779
+ground-vpm,18,stage,master-qa,mapped,uv run python tools/qa/master_topology.py MASTER.blend --out NEW.json [D312],,tools/qa/master_topology.py | tools/blender/qa_master.py | adapters/max/agr_tools/master_topology_core.py,0,13749,5,153,1,13902
+ground-vpm,19,stage,readback,mapped,tools/blender/fbx_readback.py; dt qa xview [D152]; stage-2 review views: blender -b SCENE.blend --python tools/blender/stage2_review.py -- NEW_DIR FRAME_ID [ISO_ORTHO_SCALE],,tools/blender/fbx_readback.py | tools/blender/stage2_review.py,0,13749,5,11082,3,24831
+ground-vpm,20,stage,verifier,mapped,"blender tools/blender/verifier_views.py -- --vpm VPM --npm NPM --out NEW_DIR (6 views), then tools/qa/verifier.py --job jobs/<ID> (observe; vlm_checklist.py variant A + material rubric -> verifier.json); sheet line: tools/qa/verifier_summary.py --sheet-line [#1739]",,tools/qa/verifier.py | tools/qa/verifier_summary.py | tools/blender/verifier_views.py,1,13749,5,9280,2,23029
+ground-vpm,21,stage,package-vpm,mapped,agr package-vpm (dt derive package -> package_core._write_zip),,adapters/max/agr_tools/package_core.py,0,13749,5,18229,3,31978
+ground-vpm,22,stage,package-triangulate,optional,agr package triangulate --in ZIP --out NEW_DIR/SAME_NAME.zip (V003; changed Model names on stdout),,src/dt_ai/geometry/package_triangulate.py | adapters/max/agr_tools/package_core.py,0,13749,5,9358,2,23107
+ground-vpm,23,stage,validate,mapped,agr validate (tools/qa/validate_package.py),,tools/qa/validate_package.py,0,13749,5,18248,3,31997
+ground-vpm,24,stage,checker,mapped,agr checker (tools/qa/sintez_checker.py),,tools/qa/sintez_checker.py | tools/blender/sintez_checker.py,1,13749,5,168,1,13917
+library-publish,1,entry,passport,mapped,,,,0,6117,4,2106,2,8223
+library-publish,2,entry,intake,mapped,,,,1,6117,4,246,1,6363
+library-publish,3,entry,check-level,mapped,,,,0,6117,4,682,2,6799
+library-publish,4,entry,dcc,mapped,,,,0,6117,4,135,1,6252
+library-publish,5,entry,auto-open,mapped,,,,1,6117,4,74,1,6191
+library-publish,6,stage,intake,mapped,"agr library publish BATCH (stage 1: publish.intake_batch; batch copy only, every file an object file or a reported drop)",,tools/library/publish.py,0,6117,4,6506,4,12623
+library-publish,7,stage,identify,mapped,publish.identify_object on library/assets/maf_unified.json (A101 + legacy) via assets_library article/maker keys and intake_identify.dims_check,,tools/library/publish.py | adapters/max/agr_tools/assets_library.py | tools/assets/intake_identify.py,1,6117,4,164,1,6281
+library-publish,8,stage,name,mapped,"publish.library_name: Manufacturer_NameLatin_Article (assets_library.propose_maf_name, translit, ё=е); else AGR_<kind>_<Name>_<NNN>",,tools/library/publish.py | adapters/max/agr_tools/assets_library.py,0,6117,4,109,1,6226
+library-publish,9,stage,qa,mapped,publish.qa_object on tools/blender/fbx_readback.py reports (blender_runner) + twinqa.maf_checks.maf_findings; pivot/seating per kind,,tools/library/publish.py | tools/blender/fbx_readback.py | src/twinqa/maf_checks.py,0,6117,4,2128,2,8245
+library-publish,10,stage,register,mapped,"publish.register_version: AGR-assets/<kind>/<name>/vNNN/ (new version, never overwritten) + draft record in library/published/catalogue.json, visible to agents at once [D421]; publish.rebuild_index rebuilds library/assets/maf_unified.json at the end of every publish|accept|reject",,tools/library/publish.py,0,6117,4,106,1,6223
+library-publish,11,stage,sheet,mapped,publish.write_sheet per batch; agr library accept NAMES --words | agr library reject NAME --words,,tools/library/publish.py,1,6117,4,65,1,6182

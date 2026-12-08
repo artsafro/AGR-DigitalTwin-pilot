@@ -1,0 +1,348 @@
+cell,sequence,node,phase,selector_or_command,o200k_tokens,sha256_utf8_normalized
+sintez-fix,,*,before,AGENTS.md,1081,0c0df05d3f429a38aa188d8e57bc6e6fd708d996a7f53b2895c4218ab689af30
+sintez-fix,,*,before,docs/agents/SKELETONS.md,2250,8c7734f2b54b462fcbf6c845f093e979af96381de7470debf6d0875d7da025ed
+sintez-fix,,*,before,python tools/architecture/skeleton_guard.py --show sintez-fix,211,da1b06ea2f313b6ae78af998aaf20dacd525c309ccd4bb3992399058e32a5b62
+sintez-fix,,*,before,docs/agents/task-intake.md,2050,f206a4761391a3e809b04fcfd64b474293afb298b7bd34763ad2685ae4443cfc
+sintez-fix,,*,before,docs/research/sintez-fix-1744.md,1698,3d7e060ed69b56ae1131855437366c4f26c1b5e90b1d497c5b90ad32beffa6a0
+sintez-fix,1,passport,stage,python tools/architecture/decision_trees.py --show sintez-fix --stage passport,71,866f78fc971888ce6e3cb9a685b9217abdf5b56a4236ef2df9567218d583a72f
+sintez-fix,1,passport,stage,schemas/ProjectPassport.schema.json,2037,912742a6798f646e10ddfc45208e907b58b1a9ef474da60031dbc87b9c60423a
+sintez-fix,2,intake,stage,python tools/architecture/decision_trees.py --show sintez-fix --stage intake,126,f34a0a1396e4c35d5f04a591dc655589a792379db247ccbfefaa9e9b82ef3677
+sintez-fix,3,check-level,stage,python tools/architecture/decision_trees.py --show sintez-fix --stage check-level,79,2f505e382cd441f544922171a02033d1501f317a6e5de3aa034216f73a17f2ac
+sintez-fix,3,check-level,stage,docs/procedure/TASK_TO_MODEL.md#check-levels,605,4b24da20c6ed6ca9b75b270a6fc907a879e855b4459640b8b3524cd304378746
+sintez-fix,4,dcc,stage,python tools/architecture/decision_trees.py --show sintez-fix --stage dcc,137,2036393cc2513421f1c91306a1807ac65a0721b834773ecf1c75a1af0438fd8a
+sintez-fix,5,auto-open,stage,python tools/architecture/decision_trees.py --show sintez-fix --stage auto-open,76,355e94d986b1c2ca740436fd9e57dc888b097c2f6d783e398a1810fa50a00219
+sintez-fix,6,request,stage,python tools/architecture/decision_trees.py --show sintez-fix --stage request,97,09bad12df7d92f7be2cb57cbc1490c3a3e3b3b4786f7ad57a0ee172277ca6d4f
+sintez-fix,6,request,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+sintez-fix,7,checker,stage,python tools/architecture/decision_trees.py --show sintez-fix --stage checker,72,c5ff4e514f15ceb34fbec3999eda9eb92fb8e5ba4a8f92fc5c8f62c0a947bc32
+sintez-fix,7,checker,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+sintez-fix,8,sintez-classify,stage,python tools/architecture/decision_trees.py --show sintez-fix --stage sintez-classify,135,e1c6af2fffeb321e92824b837fd6371f8e1990ab9a268014ff323af22fbbde54
+sintez-fix,8,sintez-classify,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+sintez-fix,9,sintez-recipe,stage,python tools/architecture/decision_trees.py --show sintez-fix --stage sintez-recipe,99,ac63b97d714677f44864bff90e28d7b1cc9bccfbb82017ea8affdf0c9589244f
+sintez-fix,9,sintez-recipe,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+sintez-fix,10,sintez-uv-drift,stage,python tools/architecture/decision_trees.py --show sintez-fix --stage sintez-uv-drift,120,de1870e4ffbc47ddf3638e171087ebfae43f2f298be51014f61668b2dd4cec83
+sintez-fix,10,sintez-uv-drift,stage,docs/domain/areas/uv-atlas.md,4703,47f550d1fc2c9823f5d08cbad26c0494be65bb2a844255626251adfe0c3097f1
+sintez-fix,10,sintez-uv-drift,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+sintez-fix,11,sintez-recheck,stage,python tools/architecture/decision_trees.py --show sintez-fix --stage sintez-recheck,81,d3a06db0e4bd4bbe4d759ae80ac814fdefe7507893297f51b9253144e8ca7c2f
+sintez-fix,11,sintez-recheck,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+sintez-fix,12,sintez-sheet,stage,python tools/architecture/decision_trees.py --show sintez-fix --stage sintez-sheet,75,47f898bc82f38165ebf857f51a8256ca0e91009534ecbeba6c2374fe7a1d7c81
+sintez-fix,12,sintez-sheet,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+vpm-to-npm,,*,before,AGENTS.md,1081,0c0df05d3f429a38aa188d8e57bc6e6fd708d996a7f53b2895c4218ab689af30
+vpm-to-npm,,*,before,docs/agents/SKELETONS.md,2250,8c7734f2b54b462fcbf6c845f093e979af96381de7470debf6d0875d7da025ed
+vpm-to-npm,,*,before,python tools/architecture/skeleton_guard.py --show vpm-to-npm,569,22406c19dbfb69301921cec6d80c9620aaad3b06e8e8b9fcb2186eb1e3c3eac9
+vpm-to-npm,,*,before,docs/agents/task-intake.md,2050,f206a4761391a3e809b04fcfd64b474293afb298b7bd34763ad2685ae4443cfc
+vpm-to-npm,,*,before,docs/scenarios/vpm-to-npm.md,736,760d79f4785412a2b3d8e91b6c6bb80be12e9bed6e3b33cd691bbf86e33f7f3e
+vpm-to-npm,1,passport,stage,python tools/architecture/decision_trees.py --show vpm-to-npm --stage passport,71,70caeee95632c87020ec5f1f2f3b6d1869fd57f222fba5769a7b9fb26bdba852
+vpm-to-npm,1,passport,stage,schemas/ProjectPassport.schema.json,2037,912742a6798f646e10ddfc45208e907b58b1a9ef474da60031dbc87b9c60423a
+vpm-to-npm,2,intake,stage,python tools/architecture/decision_trees.py --show vpm-to-npm --stage intake,126,f1de85182430ddf3a572d4996c92b2e7bc40b9bba60d700976486d94b4207f91
+vpm-to-npm,3,check-level,stage,python tools/architecture/decision_trees.py --show vpm-to-npm --stage check-level,79,5de96a07fd6a64f7f229cdb270a07755f86540b6eb540fec93ea65b502467bae
+vpm-to-npm,3,check-level,stage,docs/procedure/TASK_TO_MODEL.md#check-levels,605,4b24da20c6ed6ca9b75b270a6fc907a879e855b4459640b8b3524cd304378746
+vpm-to-npm,4,dcc,stage,python tools/architecture/decision_trees.py --show vpm-to-npm --stage dcc,137,524064eca543566c83c49be50d9465b2f788d2037369b185affa53a0aec0e2e4
+vpm-to-npm,5,auto-open,stage,python tools/architecture/decision_trees.py --show vpm-to-npm --stage auto-open,77,a9c4463721529377ba8aea1fc758844751ecf92e84c7e5f186bfda514433abfb
+vpm-to-npm,6,tris-count,stage,python tools/architecture/decision_trees.py --show vpm-to-npm --stage tris-count,163,0331cb9266ab0737ab7eecd630db44b76b4ce6055b5c6e3a2e35b973ce1a7b16
+vpm-to-npm,6,tris-count,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+vpm-to-npm,7,remove-interiors,stage,python tools/architecture/decision_trees.py --show vpm-to-npm --stage remove-interiors,123,2b5c0839ef7a4316d7709c5cacc7cd05fe32cfda8911621ebddd203c6a25bbf7
+vpm-to-npm,8,atlas,stage,python tools/architecture/decision_trees.py --show vpm-to-npm --stage atlas,126,59653a5d5745e99b5de430bfe30a0c6ba6478796ee255118200e11e731541e12
+vpm-to-npm,8,atlas,stage,docs/domain/areas/uv-atlas.md,4703,47f550d1fc2c9823f5d08cbad26c0494be65bb2a844255626251adfe0c3097f1
+vpm-to-npm,9,glass-merge,stage,python tools/architecture/decision_trees.py --show vpm-to-npm --stage glass-merge,83,b4e40279479a777cc0b4d86abdf46fae1222b6adbd6278289a29ea1cd67ef64d
+vpm-to-npm,10,budget-ladder,stage,python tools/architecture/decision_trees.py --show vpm-to-npm --stage budget-ladder,192,9c83a8e0ead9a029295975418d0a348e7ca0449d1ca9cabe25fbb85bd48b2bf3
+vpm-to-npm,10,budget-ladder,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+vpm-to-npm,11,master-qa,stage,python tools/architecture/decision_trees.py --show vpm-to-npm --stage master-qa,155,aea0b3965619236927d395cd63c4686e5e31b02df7550c118faacec2d2d7ba41
+vpm-to-npm,12,readback,stage,python tools/architecture/decision_trees.py --show vpm-to-npm --stage readback,186,fb42dfe4974aaa9a97ee9a0a165c465aee0c3d84c9d180334e04786f7c2b6fc3
+vpm-to-npm,12,readback,stage,docs/agents/agents-reference.md,1754,81d2425a5851ae49fa981a220cea30ec059b5241613aaec0a149061d0b683bb6
+vpm-to-npm,12,readback,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+vpm-to-npm,13,verifier,stage,python tools/architecture/decision_trees.py --show vpm-to-npm --stage verifier,138,cc8630e76707a7f0efaf158e9932780f2c92059d32741b955ee8606791c1e18a
+vpm-to-npm,13,verifier,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+vpm-to-npm,14,package-npm,stage,python tools/architecture/decision_trees.py --show vpm-to-npm --stage package-npm,186,1a74b3a374704add9e0aa347280db4ec93517a33a42b430c6338fccef558f4e2
+vpm-to-npm,14,package-npm,stage,docs/domain/areas/package.md,8951,60de706934ea6a8feffccf4326ba2541c42eb2710720fb1ad160a397c468f6e2
+vpm-to-npm,14,package-npm,stage,routes/npm-oks.md,5759,9ef50fd576f8e9cd7ba8de49f73e0a7ebbb344ae5263d211f59eea972f656551
+vpm-to-npm,15,package-triangulate,stage,python tools/architecture/decision_trees.py --show vpm-to-npm --stage package-triangulate,216,d9299ca0dbf6730518d842b365074e315ac6b84340822410746b47f83bbd67bf
+vpm-to-npm,15,package-triangulate,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+vpm-to-npm,16,validate,stage,python tools/architecture/decision_trees.py --show vpm-to-npm --stage validate,127,f4d87b61a9244f8b41ce235c6cfeccded5e31a347abaab24ffc14c9c6ce14af1
+vpm-to-npm,16,validate,stage,docs/domain/validation.md,12362,a891ca8141eeeb4bf8c3143d327f03cfa9ed33440bd27def86cf1c7e01f0aef6
+vpm-to-npm,16,validate,stage,routes/npm-oks.md,5759,9ef50fd576f8e9cd7ba8de49f73e0a7ebbb344ae5263d211f59eea972f656551
+vpm-to-npm,16,validate,stage,docs/agents/agents-reference.md,1754,81d2425a5851ae49fa981a220cea30ec059b5241613aaec0a149061d0b683bb6
+vpm-to-npm,17,checker,stage,python tools/architecture/decision_trees.py --show vpm-to-npm --stage checker,174,1ac9fa1846e784f2c54a6e91ab07c5b15dbbeee7e2e0449117c2f534b67e8bc4
+vpm-to-npm,18,review-scene,stage,python tools/architecture/decision_trees.py --show vpm-to-npm --stage review-scene,135,67f6da11945185c05549747be6482edc0a858d1920a7d3654907b5a56a7ad6a1
+maf-npm-to-vpm,,*,before,AGENTS.md,1081,0c0df05d3f429a38aa188d8e57bc6e6fd708d996a7f53b2895c4218ab689af30
+maf-npm-to-vpm,,*,before,docs/agents/SKELETONS.md,2250,8c7734f2b54b462fcbf6c845f093e979af96381de7470debf6d0875d7da025ed
+maf-npm-to-vpm,,*,before,python tools/architecture/skeleton_guard.py --show maf-npm-to-vpm,421,928166269266b3839d163904c1b5885190398d873ea6b5771a0782582614fcf2
+maf-npm-to-vpm,,*,before,docs/agents/task-intake.md,2050,f206a4761391a3e809b04fcfd64b474293afb298b7bd34763ad2685ae4443cfc
+maf-npm-to-vpm,,*,before,docs/research/maf-npm-to-vpm-1745.md,2269,322894963897c016c2f7c09242594b5a2a6b664b8c0da1c3316ca1cf2f52fbc4
+maf-npm-to-vpm,1,passport,stage,python tools/architecture/decision_trees.py --show maf-npm-to-vpm --stage passport,72,8f521ac697d3396b9f95240dd881cb9ed47987aae9e4e004fa01cdc6def823be
+maf-npm-to-vpm,1,passport,stage,schemas/ProjectPassport.schema.json,2037,912742a6798f646e10ddfc45208e907b58b1a9ef474da60031dbc87b9c60423a
+maf-npm-to-vpm,2,intake,stage,python tools/architecture/decision_trees.py --show maf-npm-to-vpm --stage intake,127,cae9c94c23b449d47c5d734aaf8b24bd1484887c7c00d77f0f2dfb774a4bd960
+maf-npm-to-vpm,3,check-level,stage,python tools/architecture/decision_trees.py --show maf-npm-to-vpm --stage check-level,80,86e7ae7bc29224d2cc6b3e3b545e7eaa34155beb0ddda0eb921e60f79c866718
+maf-npm-to-vpm,3,check-level,stage,docs/procedure/TASK_TO_MODEL.md#check-levels,605,4b24da20c6ed6ca9b75b270a6fc907a879e855b4459640b8b3524cd304378746
+maf-npm-to-vpm,4,dcc,stage,python tools/architecture/decision_trees.py --show maf-npm-to-vpm --stage dcc,138,2d394655e1da49127bd81e938e58fb68fb0ffd1dd47d688986824d738d1cf186
+maf-npm-to-vpm,5,auto-open,stage,python tools/architecture/decision_trees.py --show maf-npm-to-vpm --stage auto-open,79,07c0462ca010628938b1f21349411503f4607df792606b1ea437897d15881243
+maf-npm-to-vpm,6,maf-rules,stage,python tools/architecture/decision_trees.py --show maf-npm-to-vpm --stage maf-rules,111,0aa56e79a42838de0da57c2d805e9e02fe4ab28017934e2e8b0f24867c32fccf
+maf-npm-to-vpm,7,maf-segments,stage,python tools/architecture/decision_trees.py --show maf-npm-to-vpm --stage maf-segments,126,a940cb8f47d6473c395aa404d54d3a246c569e6172ab4123388cc625fb01b179
+maf-npm-to-vpm,8,maf-texture-class,stage,python tools/architecture/decision_trees.py --show maf-npm-to-vpm --stage maf-texture-class,135,e19bd18b4e77c181f0e3adadb7326c3ff03b7188a2ec86d3fc5086a53d952196
+maf-npm-to-vpm,8,maf-texture-class,stage,docs/domain/areas/groundel-maf.md,8724,bf64d37b6d297741f01c426c49053340740623dd1f715c1a06d46f1f8adacf06
+maf-npm-to-vpm,8,maf-texture-class,stage,docs/domain/uv-textures.md,4595,85a812a94274f3bdcba8f36757cd35f5edbbd82136084f7e9a71e9e73fadc2c0
+maf-npm-to-vpm,9,maf-atlas-strategy,stage,python tools/architecture/decision_trees.py --show maf-npm-to-vpm --stage maf-atlas-strategy,152,71f23cf457fe703e1edc3fa56ad91dc75d8fcd22728f900c29b9302fe2db9c6a
+maf-npm-to-vpm,10,maf-pack,stage,python tools/architecture/decision_trees.py --show maf-npm-to-vpm --stage maf-pack,123,2af5d9f573278f00f259e4c9f99fea6ab4fdaac96b9d98601e2a40aa42518444
+maf-npm-to-vpm,10,maf-pack,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+maf-npm-to-vpm,11,maf-stubs,stage,python tools/architecture/decision_trees.py --show maf-npm-to-vpm --stage maf-stubs,135,e51ff5c02d07ab81d8fbaf279f479f3971e34dd0b726b55bab52fb156eec1422
+maf-npm-to-vpm,12,master-qa,stage,python tools/architecture/decision_trees.py --show maf-npm-to-vpm --stage master-qa,156,3b4742d6ad4da2e4288f7e1a363172a599229ae18ceda6ece0157594c9330516
+maf-npm-to-vpm,13,readback,stage,python tools/architecture/decision_trees.py --show maf-npm-to-vpm --stage readback,187,c47ba6cfd7f0d7641cd41e199ec3601bcb6fb6d0a2c676f2681bb98074bba402
+maf-npm-to-vpm,13,readback,stage,docs/agents/agents-reference.md,1754,81d2425a5851ae49fa981a220cea30ec059b5241613aaec0a149061d0b683bb6
+maf-npm-to-vpm,13,readback,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+maf-npm-to-vpm,14,checker,stage,python tools/architecture/decision_trees.py --show maf-npm-to-vpm --stage checker,173,f4fa327ddda5e528561e8a98a7bd05c846d55396d612e816a3e3c6bca507176d
+maf-npm-to-vpm,15,maf-sheet,stage,python tools/architecture/decision_trees.py --show maf-npm-to-vpm --stage maf-sheet,88,fdacd4323327c5ff1378f1c9f13de64973ae457f5214f8dd28694e69cc758b45
+npm-to-vpm,,*,before,AGENTS.md,1081,0c0df05d3f429a38aa188d8e57bc6e6fd708d996a7f53b2895c4218ab689af30
+npm-to-vpm,,*,before,docs/agents/SKELETONS.md,2250,8c7734f2b54b462fcbf6c845f093e979af96381de7470debf6d0875d7da025ed
+npm-to-vpm,,*,before,python tools/architecture/skeleton_guard.py --show npm-to-vpm,317,f28dce39d1a40e76d1666c7dd7078b868b24555af4702b3aed6b3b62ff2773f3
+npm-to-vpm,,*,before,docs/agents/task-intake.md,2050,f206a4761391a3e809b04fcfd64b474293afb298b7bd34763ad2685ae4443cfc
+npm-to-vpm,,*,before,docs/scenarios/npm-to-vpm.md,589,e2edc1f088e2e063fbda22d14150ed77606471fc68186c745dc4001200689ea9
+npm-to-vpm,1,passport,stage,python tools/architecture/decision_trees.py --show npm-to-vpm --stage passport,70,9b57bd8c368b283e1d090fe8c31ac62c04749dada264ff6f46bf32bedf79d54e
+npm-to-vpm,1,passport,stage,schemas/ProjectPassport.schema.json,2037,912742a6798f646e10ddfc45208e907b58b1a9ef474da60031dbc87b9c60423a
+npm-to-vpm,2,intake,stage,python tools/architecture/decision_trees.py --show npm-to-vpm --stage intake,125,8191716351fb7c9d85b0835df09ff9874fc22e025845dbec85feeaa69fc3a83f
+npm-to-vpm,3,check-level,stage,python tools/architecture/decision_trees.py --show npm-to-vpm --stage check-level,78,58ad072ddf3389a58b611dab715cdbae85872bbe6faea833ffecaaa0ac1bfbfd
+npm-to-vpm,3,check-level,stage,docs/procedure/TASK_TO_MODEL.md#check-levels,605,4b24da20c6ed6ca9b75b270a6fc907a879e855b4459640b8b3524cd304378746
+npm-to-vpm,4,dcc,stage,python tools/architecture/decision_trees.py --show npm-to-vpm --stage dcc,136,36e87bf037ece49baea775ddb6240eb42a09dd107f75c4cd172c08f036fccd62
+npm-to-vpm,5,auto-open,stage,python tools/architecture/decision_trees.py --show npm-to-vpm --stage auto-open,77,88586f72b8bafaaba8a13be07af98c0acc776d8ac8ed5e3c52fef0b5ef3c8263
+npm-to-vpm,6,npm-ids,stage,python tools/architecture/decision_trees.py --show npm-to-vpm --stage npm-ids,257,72250bb6db312c9d952066bca6d1f9011dc629e6329142f9e8da22e3a358da55
+npm-to-vpm,6,npm-ids,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+npm-to-vpm,7,npm-udim-fit,stage,python tools/architecture/decision_trees.py --show npm-to-vpm --stage npm-udim-fit,141,42a0eb77b87fbec0137c5da17dda6832e4b22aafb04da1c88736f37b2243f40f
+npm-to-vpm,7,npm-udim-fit,stage,docs/domain/areas/uv-atlas.md,4703,47f550d1fc2c9823f5d08cbad26c0494be65bb2a844255626251adfe0c3097f1
+npm-to-vpm,7,npm-udim-fit,stage,docs/domain/areas/derivation.md,4901,34e55a8809a699acfd729cea36da33eade60ef134f8afe0c8f64656411ef3e8e
+npm-to-vpm,7,npm-udim-fit,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+npm-to-vpm,8,npm-to-vpm,stage,python tools/architecture/decision_trees.py --show npm-to-vpm --stage npm-to-vpm,197,3a84db1aae33d4a4a14175e2611303061ada8a27663d14dd932005e55b2c10c4
+npm-to-vpm,8,npm-to-vpm,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+npm-to-vpm,9,readback,stage,python tools/architecture/decision_trees.py --show npm-to-vpm --stage readback,185,7768c82d4373a2056b72408fc36aeacf9ae034374d186583bbe0dfaf0eca3cc1
+npm-to-vpm,9,readback,stage,docs/agents/agents-reference.md,1754,81d2425a5851ae49fa981a220cea30ec059b5241613aaec0a149061d0b683bb6
+npm-to-vpm,9,readback,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+npm-to-vpm,10,checker,stage,python tools/architecture/decision_trees.py --show npm-to-vpm --stage checker,114,cf07f5511a8c7d5b82aa036e518f40b5888c0af3a3e251c4989d7e01089f202f
+npm-to-vpm,10,checker,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+npm-to-vpm,11,package-vpm,stage,python tools/architecture/decision_trees.py --show npm-to-vpm --stage package-vpm,135,9dabf74e8d8c6f8d9f610f64c567576003fae4f44e8fae167ddaa672d0e2c70e
+npm-to-vpm,11,package-vpm,stage,docs/domain/areas/package.md,8951,60de706934ea6a8feffccf4326ba2541c42eb2710720fb1ad160a397c468f6e2
+npm-to-vpm,11,package-vpm,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+npm-to-vpm,12,package-triangulate,stage,python tools/architecture/decision_trees.py --show npm-to-vpm --stage package-triangulate,215,cba0bfa49db11b229d3f7135b612499cb227d26f837514608be20441bffbe986
+npm-to-vpm,12,package-triangulate,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+npm-to-vpm,13,validate,stage,python tools/architecture/decision_trees.py --show npm-to-vpm --stage validate,126,377da64fdef07018d9a19c0d025acd06bb2691e586efe6c39161f357bec16853
+npm-to-vpm,13,validate,stage,docs/domain/validation.md,12362,a891ca8141eeeb4bf8c3143d327f03cfa9ed33440bd27def86cf1c7e01f0aef6
+npm-to-vpm,13,validate,stage,routes/npm-oks.md,5759,9ef50fd576f8e9cd7ba8de49f73e0a7ebbb344ae5263d211f59eea972f656551
+npm-to-vpm,13,validate,stage,docs/agents/agents-reference.md,1754,81d2425a5851ae49fa981a220cea30ec059b5241613aaec0a149061d0b683bb6
+oks-vpm,,*,before,AGENTS.md,1081,0c0df05d3f429a38aa188d8e57bc6e6fd708d996a7f53b2895c4218ab689af30
+oks-vpm,,*,before,docs/agents/SKELETONS.md,2250,8c7734f2b54b462fcbf6c845f093e979af96381de7470debf6d0875d7da025ed
+oks-vpm,,*,before,python tools/architecture/skeleton_guard.py --show oks-vpm,779,2f0a6e756d6d99c0f11d3c3a7d8644654da925c984edf469115922797890313c
+oks-vpm,,*,before,docs/agents/task-intake.md,2050,f206a4761391a3e809b04fcfd64b474293afb298b7bd34763ad2685ae4443cfc
+oks-vpm,,*,before,docs/scenarios/oks-vpm.md,3581,b5463762df62700726b95d36a3e15ce33d2ac1158995b58e07697479a4b16fea
+oks-vpm,1,passport,stage,python tools/architecture/decision_trees.py --show oks-vpm --stage passport,69,b3f801bbf32685a82990bc421709f740834bb5c613a0d5df78cd146c1ce7fda6
+oks-vpm,1,passport,stage,schemas/ProjectPassport.schema.json,2037,912742a6798f646e10ddfc45208e907b58b1a9ef474da60031dbc87b9c60423a
+oks-vpm,2,intake,stage,python tools/architecture/decision_trees.py --show oks-vpm --stage intake,124,c8fceac5916367ae1201ed68b21a491583c3fb94304f528debbfee027e94c228
+oks-vpm,3,check-level,stage,python tools/architecture/decision_trees.py --show oks-vpm --stage check-level,77,856716595d9a55b7ccb0b0b35b245e056527e458b5124019857f57efe5930f9d
+oks-vpm,3,check-level,stage,docs/procedure/TASK_TO_MODEL.md#check-levels,605,4b24da20c6ed6ca9b75b270a6fc907a879e855b4459640b8b3524cd304378746
+oks-vpm,4,dcc,stage,python tools/architecture/decision_trees.py --show oks-vpm --stage dcc,135,8769055aa034a4ebf1753e7a6f3713ebd1ad04757af6157a00ebcee58d39f910
+oks-vpm,5,auto-open,stage,python tools/architecture/decision_trees.py --show oks-vpm --stage auto-open,76,cb43694f653dfd14c25979b063b6af13e2e106fb07a4ab5e1d8eee3bc6ea2ece
+oks-vpm,6,scene-prepare,stage,python tools/architecture/decision_trees.py --show oks-vpm --stage scene-prepare,204,e189d5bdbfcadd3d48c323eda1ea04d986ee5af3a3c0ba820d871b9025327a71
+oks-vpm,7,vpm-budget,stage,python tools/architecture/decision_trees.py --show oks-vpm --stage vpm-budget,89,68b75afda1ef076f6a1a2f166ffadf828c5e12f14abe3821ad8e7853662e594f
+oks-vpm,8,sources-dwg,stage,python tools/architecture/decision_trees.py --show oks-vpm --stage sources-dwg,176,0a6eb0060ea35e4971adecf79049196271d7a718ba698e25a8f712cae66eface
+oks-vpm,8,sources-dwg,stage,docs/domain/sources.md,1364,f7c098fd18b761f25b91ab41dc0a522e6da2afdc056dd21937b06e7faabce9e1
+oks-vpm,8,sources-dwg,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+oks-vpm,9,inspect,stage,python tools/architecture/decision_trees.py --show oks-vpm --stage inspect,204,6afd43c99676ada07089c27bbf71bd4128418b8ef80aa81cd71202e56d82cd64
+oks-vpm,9,inspect,stage,routes/npm-oks.md,5759,9ef50fd576f8e9cd7ba8de49f73e0a7ebbb344ae5263d211f59eea972f656551
+oks-vpm,10,body,stage,python tools/architecture/decision_trees.py --show oks-vpm --stage body,706,bbf69bdff6764d60e14bde963733eb55b46b9a560a2f4bd5be94347231e2f35a
+oks-vpm,10,body,stage,docs/domain/areas/body.md,5883,56bdc5bf005b2d903770692664872a039bda4ed5630ce353c1d9d8968dcafa8e
+oks-vpm,10,body,stage,routes/npm-oks.md,5759,9ef50fd576f8e9cd7ba8de49f73e0a7ebbb344ae5263d211f59eea972f656551
+oks-vpm,11,mesh-quality,stage,python tools/architecture/decision_trees.py --show oks-vpm --stage mesh-quality,132,3fd64f202c12c89b95b4a99e590e0be2472c31ef58f145630fa567dbdca9892c
+oks-vpm,11,mesh-quality,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+oks-vpm,12,udim,stage,python tools/architecture/decision_trees.py --show oks-vpm --stage udim,128,b4442d7e8e43967d0e562a84f21004973d936ce3a0cdea94829de24c97b14028
+oks-vpm,12,udim,stage,docs/domain/areas/uv-atlas.md,4703,47f550d1fc2c9823f5d08cbad26c0494be65bb2a844255626251adfe0c3097f1
+oks-vpm,13,vpm-uv,stage,python tools/architecture/decision_trees.py --show oks-vpm --stage vpm-uv,122,de4d3c2c2fff532058d0e3e6a2438ecee3ff89262732eb29abf7abcf698906b2
+oks-vpm,13,vpm-uv,stage,docs/domain/areas/uv-atlas.md,4703,47f550d1fc2c9823f5d08cbad26c0494be65bb2a844255626251adfe0c3097f1
+oks-vpm,14,ucx-oks,stage,python tools/architecture/decision_trees.py --show oks-vpm --stage ucx-oks,194,2fedad4df0df3ad7d417239804a9f9ff4de2f70636bcf6463d3117995201cbae
+oks-vpm,14,ucx-oks,stage,docs/domain/areas/ucx.md,6096,ed0cff7502feee6b60af66aadc730b9a15d1a6a4baf244033046a469344250d5
+oks-vpm,15,master-qa,stage,python tools/architecture/decision_trees.py --show oks-vpm --stage master-qa,153,4e71bfd271f856149d60591c81ac8b3ae66b9a0b815a3ad2092182c89407633a
+oks-vpm,16,readback,stage,python tools/architecture/decision_trees.py --show oks-vpm --stage readback,184,3c39ace467032c9e37373d431475af79fec9e43f8baa5cba91c62b0d7574afaf
+oks-vpm,16,readback,stage,docs/agents/stage-sheet-adapter.md,1147,ac2d33c7d540f2d257575d17c3e56ef55e07f8fd9f535793e690aab6c7655c98
+oks-vpm,16,readback,stage,docs/agents/agents-reference.md,1754,81d2425a5851ae49fa981a220cea30ec059b5241613aaec0a149061d0b683bb6
+oks-vpm,16,readback,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+oks-vpm,17,verifier,stage,python tools/architecture/decision_trees.py --show oks-vpm --stage verifier,134,6a0c9611c79d568251116e71407e15bf4f1518a72080e700e05989c614dca0e8
+oks-vpm,17,verifier,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+oks-vpm,18,geojson,stage,python tools/architecture/decision_trees.py --show oks-vpm --stage geojson,146,881e468a3ce0ecf28438b7551a61e8a64af2f9aa236f3d5b21b6ab7bd18c8536
+oks-vpm,19,package-vpm,stage,python tools/architecture/decision_trees.py --show oks-vpm --stage package-vpm,133,5868c2faf46d2c9480d69cc2ca01155c951a167065fceff5df6484eedffe65f2
+oks-vpm,19,package-vpm,stage,docs/domain/areas/package.md,8951,60de706934ea6a8feffccf4326ba2541c42eb2710720fb1ad160a397c468f6e2
+oks-vpm,19,package-vpm,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+oks-vpm,20,light-fbx,stage,python tools/architecture/decision_trees.py --show oks-vpm --stage light-fbx,74,38025d16bf412bc1ad61d89ed0dcaa5ddce5784b6b9adbbd66f53ffd951a2a2c
+oks-vpm,21,package-triangulate,stage,python tools/architecture/decision_trees.py --show oks-vpm --stage package-triangulate,214,0677e5f6e2d147e68ba64976b4236f0710aec2698acc68445c1b9b0968d62de3
+oks-vpm,21,package-triangulate,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+oks-vpm,22,validate,stage,python tools/architecture/decision_trees.py --show oks-vpm --stage validate,129,a805c395811b27afea6a5eb64389aa207dfecfc8fff2b93666baa9379852e9c3
+oks-vpm,22,validate,stage,docs/domain/validation.md,12362,a891ca8141eeeb4bf8c3143d327f03cfa9ed33440bd27def86cf1c7e01f0aef6
+oks-vpm,22,validate,stage,routes/npm-oks.md,5759,9ef50fd576f8e9cd7ba8de49f73e0a7ebbb344ae5263d211f59eea972f656551
+oks-vpm,22,validate,stage,docs/agents/agents-reference.md,1754,81d2425a5851ae49fa981a220cea30ec059b5241613aaec0a149061d0b683bb6
+oks-vpm,23,review-scene,stage,python tools/architecture/decision_trees.py --show oks-vpm --stage review-scene,133,a4e992ea714cd4f45f44ca7b376f8003ed4c4f387b0980dbd65f801a7f30e75a
+oks-vpm,24,checker,stage,python tools/architecture/decision_trees.py --show oks-vpm --stage checker,168,3fe756df092b80e71f7948d9cd1dd70ffa8ce466e51fd043cca8b3210157ad7e
+ground-npm,,*,before,AGENTS.md,1081,0c0df05d3f429a38aa188d8e57bc6e6fd708d996a7f53b2895c4218ab689af30
+ground-npm,,*,before,docs/agents/SKELETONS.md,2250,8c7734f2b54b462fcbf6c845f093e979af96381de7470debf6d0875d7da025ed
+ground-npm,,*,before,python tools/architecture/skeleton_guard.py --show ground-npm,609,4795395d4c3081878b264c8f84ce3ceb056afa8aff6fd01edade1425dc095ec6
+ground-npm,,*,before,docs/agents/task-intake.md,2050,f206a4761391a3e809b04fcfd64b474293afb298b7bd34763ad2685ae4443cfc
+ground-npm,,*,before,routes/site.md,2434,56135aa94c8142f5b073dda7883837224e25e255f40340ad5a8de1e126ca3cb5
+ground-npm,,*,before,docs/scenarios/ground-npm.md,1538,f46252ef23535caef358884a7eec416fd18697682c6cdc71e49dca0546d1cde5
+ground-npm,1,passport,stage,python tools/architecture/decision_trees.py --show ground-npm --stage passport,69,d443b1be1ba7d5fef92fc61df72cb9561de11bedc7cd29ba3cf46f707b20b52b
+ground-npm,1,passport,stage,schemas/ProjectPassport.schema.json,2037,912742a6798f646e10ddfc45208e907b58b1a9ef474da60031dbc87b9c60423a
+ground-npm,2,intake,stage,python tools/architecture/decision_trees.py --show ground-npm --stage intake,124,6969892554c9fcbd12666202bdb6765d8407b406e3cf006c7af97876e32563f7
+ground-npm,3,check-level,stage,python tools/architecture/decision_trees.py --show ground-npm --stage check-level,77,a7cf9b137140aab6c011168b608ba0460137ac7db46483ae74e961310635c2ee
+ground-npm,3,check-level,stage,docs/procedure/TASK_TO_MODEL.md#check-levels,605,4b24da20c6ed6ca9b75b270a6fc907a879e855b4459640b8b3524cd304378746
+ground-npm,4,dcc,stage,python tools/architecture/decision_trees.py --show ground-npm --stage dcc,135,abb6765ca94993a042d11e53c6ae11845893769c6137e017f6b7e872c5eba689
+ground-npm,5,auto-open,stage,python tools/architecture/decision_trees.py --show ground-npm --stage auto-open,77,0885ad2d2ee8d9449e912416bd4b2502106987ed0375dce9a4018885040ef3df
+ground-npm,6,site-gate1,stage,python tools/architecture/decision_trees.py --show ground-npm --stage site-gate1,150,4c8b5c143e5029b32dcf70624c591020b249f748f564052a7eaaaa1d123014d9
+ground-npm,6,site-gate1,stage,docs/scenarios/ground-vpm.md,5267,32ca1c3f40c50cf94b865178a9a679c0d17e0b0da61f204f03027fe457e9ce23
+ground-npm,7,sources-ground,stage,python tools/architecture/decision_trees.py --show ground-npm --stage sources-ground,131,fb4de444d0faa139b4660a7882d2b2c1b78ec166d1a024a211c4f3f55e8c01f2
+ground-npm,7,sources-ground,stage,docs/domain/areas/ground-surface.md,6408,655245c78f830a22a40ee587197c0c5284cf045a93d81a7dc1b41ee5dd963575
+ground-npm,8,surfaces,stage,python tools/architecture/decision_trees.py --show ground-npm --stage surfaces,66,2c789a78e45a588c93d4973b99ef10396770c30194a317cc10475be1e5c2c72b
+ground-npm,8,surfaces,stage,docs/domain/areas/ground-surface.md,6408,655245c78f830a22a40ee587197c0c5284cf045a93d81a7dc1b41ee5dd963575
+ground-npm,9,quads,stage,python tools/architecture/decision_trees.py --show ground-npm --stage quads,137,b9cff390b67086a4f4a11ef5f7d6bfe4d3bdc80460cb427a3fe768d95f5f01e7
+ground-npm,9,quads,stage,docs/domain/areas/ground-surface.md,6408,655245c78f830a22a40ee587197c0c5284cf045a93d81a7dc1b41ee5dd963575
+ground-npm,10,library,stage,python tools/architecture/decision_trees.py --show ground-npm --stage library,306,46c92f2f674f3940612fec7c7d389c3eb8176ae3e3a4c5d8b8449208a10436ae
+ground-npm,10,library,stage,docs/scenarios/ground-vpm.md,5267,32ca1c3f40c50cf94b865178a9a679c0d17e0b0da61f204f03027fe457e9ce23
+ground-npm,11,maf-light,stage,python tools/architecture/decision_trees.py --show ground-npm --stage maf-light,122,acaa678066920b371e9bbfc8d1e06e6376f949102c14e8b86196df9a86cb20a0
+ground-npm,11,maf-light,stage,docs/domain/areas/groundel-maf.md,8724,bf64d37b6d297741f01c426c49053340740623dd1f715c1a06d46f1f8adacf06
+ground-npm,12,flora-star,stage,python tools/architecture/decision_trees.py --show ground-npm --stage flora-star,154,b0e784b6c53b006119d87e5c3b42f5152a75890a17fc774ee49061bb2bbec484
+ground-npm,12,flora-star,stage,docs/domain/areas/flora.md,6309,c66f382291c63ced72b1f929991a7121e194bd36e98bad3ef521620c16adeb7c
+ground-npm,13,placement,stage,python tools/architecture/decision_trees.py --show ground-npm --stage placement,156,7db3d8ccb9acbd5ee5e956cd4bb837fac598faf946276739f2351a842754a5d9
+ground-npm,14,optimise,stage,python tools/architecture/decision_trees.py --show ground-npm --stage optimise,131,1b09f1ad879eae2433e040ed1309e8d6d16a183f45ed6fb6d46b8529cfc85c07
+ground-npm,15,master-qa,stage,python tools/architecture/decision_trees.py --show ground-npm --stage master-qa,153,b5f5edaab79a38de6e4cdf8efc737e364b22307df00e542a0d095393a382805c
+ground-npm,16,readback,stage,python tools/architecture/decision_trees.py --show ground-npm --stage readback,184,279dde1b64d2da340304d9432211e45ff30e38de948af2713412bc54b90034e0
+ground-npm,16,readback,stage,docs/agents/agents-reference.md,1754,81d2425a5851ae49fa981a220cea30ec059b5241613aaec0a149061d0b683bb6
+ground-npm,16,readback,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+ground-npm,17,verifier,stage,python tools/architecture/decision_trees.py --show ground-npm --stage verifier,136,3391b4bf8929c785b2e87215a980b0bbe4721ba2de12c9ea8b080cd479e4f9d5
+ground-npm,17,verifier,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+ground-npm,18,package-npm,stage,python tools/architecture/decision_trees.py --show ground-npm --stage package-npm,184,03dfacb69e124cfcaf901e7ae6630ccd28747fe12afed9efa20faaf81716e71e
+ground-npm,18,package-npm,stage,docs/domain/areas/package.md,8951,60de706934ea6a8feffccf4326ba2541c42eb2710720fb1ad160a397c468f6e2
+ground-npm,18,package-npm,stage,routes/npm-oks.md,5759,9ef50fd576f8e9cd7ba8de49f73e0a7ebbb344ae5263d211f59eea972f656551
+ground-npm,19,package-triangulate,stage,python tools/architecture/decision_trees.py --show ground-npm --stage package-triangulate,214,3e7b6719614fa5e9afb35efb57bcfc3d7bad1aa1dfbb3a681f32bd6e233cfa5e
+ground-npm,19,package-triangulate,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+ground-npm,20,validate,stage,python tools/architecture/decision_trees.py --show ground-npm --stage validate,125,e8aac28a7651f6fd0c9f189c44969e633dbb03f66f498c5e8ddc24c1a07d7f88
+ground-npm,20,validate,stage,docs/domain/validation.md,12362,a891ca8141eeeb4bf8c3143d327f03cfa9ed33440bd27def86cf1c7e01f0aef6
+ground-npm,20,validate,stage,routes/npm-oks.md,5759,9ef50fd576f8e9cd7ba8de49f73e0a7ebbb344ae5263d211f59eea972f656551
+ground-npm,20,validate,stage,docs/agents/agents-reference.md,1754,81d2425a5851ae49fa981a220cea30ec059b5241613aaec0a149061d0b683bb6
+ground-npm,21,checker,stage,python tools/architecture/decision_trees.py --show ground-npm --stage checker,168,e8eed63b0f9b0d7927c7627229b9b6a31e253f6690e8945c527d01605276f064
+oks-npm,,*,before,AGENTS.md,1081,0c0df05d3f429a38aa188d8e57bc6e6fd708d996a7f53b2895c4218ab689af30
+oks-npm,,*,before,docs/agents/SKELETONS.md,2250,8c7734f2b54b462fcbf6c845f093e979af96381de7470debf6d0875d7da025ed
+oks-npm,,*,before,python tools/architecture/skeleton_guard.py --show oks-npm,734,57985ea2b71480ee8ff3a80e17b83d5295b2f8001b04529d16031ace110a6efc
+oks-npm,,*,before,docs/agents/task-intake.md,2050,f206a4761391a3e809b04fcfd64b474293afb298b7bd34763ad2685ae4443cfc
+oks-npm,,*,before,routes/npm-oks.md,5759,9ef50fd576f8e9cd7ba8de49f73e0a7ebbb344ae5263d211f59eea972f656551
+oks-npm,1,passport,stage,python tools/architecture/decision_trees.py --show oks-npm --stage passport,69,16cd9a1db0d34e7167ba128d98501fe7a8e1591b123ab55893cee2dafa4f4210
+oks-npm,1,passport,stage,schemas/ProjectPassport.schema.json,2037,912742a6798f646e10ddfc45208e907b58b1a9ef474da60031dbc87b9c60423a
+oks-npm,2,intake,stage,python tools/architecture/decision_trees.py --show oks-npm --stage intake,124,92cd61e261e9177494808ed120e0dfb6422b4e46966ca441bd4a89c4d58658c8
+oks-npm,3,check-level,stage,python tools/architecture/decision_trees.py --show oks-npm --stage check-level,77,d3d37ae179fd62bc071882f87cb9424fbafbf2d68b869a28d3f65e1ae29f407b
+oks-npm,3,check-level,stage,docs/procedure/TASK_TO_MODEL.md#check-levels,605,4b24da20c6ed6ca9b75b270a6fc907a879e855b4459640b8b3524cd304378746
+oks-npm,4,dcc,stage,python tools/architecture/decision_trees.py --show oks-npm --stage dcc,135,11ff4010536e344b78ac1b3989839bf62152362aa708337edb4e7a991616f673
+oks-npm,5,auto-open,stage,python tools/architecture/decision_trees.py --show oks-npm --stage auto-open,76,84eb9515f76a5673486e6090ea39a660234cdaf37e0507c98bf14b6aa80b27e3
+oks-npm,6,scene-prepare,stage,python tools/architecture/decision_trees.py --show oks-npm --stage scene-prepare,254,bc24a759d21f0b25be7330dc31ec30b6fda161b511dd0e7a8d0dfd2004b3ae86
+oks-npm,7,master-branch,stage,python tools/architecture/decision_trees.py --show oks-npm --stage master-branch,141,8a0ee0f1958bd0787b23d27f6000068da66a11726ff3dcc41f60378f499786af
+oks-npm,8,modelling-plan,stage,python tools/architecture/decision_trees.py --show oks-npm --stage modelling-plan,205,643166a1c088e4de95e639028eca55da93b2347522372c9fed80e94dcf03de0a
+oks-npm,9,inspect,stage,python tools/architecture/decision_trees.py --show oks-npm --stage inspect,204,cf8614b93808127f23235cadbb46f4022c466f6c6136aee59eeaf0c6efc68118
+oks-npm,10,body,stage,python tools/architecture/decision_trees.py --show oks-npm --stage body,706,084505e154ed11559255f89b2e91f1c15bc8333102a5a71ce07ba099b733449a
+oks-npm,10,body,stage,docs/domain/areas/body.md,5883,56bdc5bf005b2d903770692664872a039bda4ed5630ce353c1d9d8968dcafa8e
+oks-npm,11,mesh-quality,stage,python tools/architecture/decision_trees.py --show oks-npm --stage mesh-quality,134,439f9daecde2e641486107621f6b7b3ceed49b6de05e434d07eb7d02e7a3ae0c
+oks-npm,11,mesh-quality,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+oks-npm,12,closure-gate,stage,python tools/architecture/decision_trees.py --show oks-npm --stage closure-gate,143,792872eb80e46c3ab7b41110b8a610e4c24c5ce2047431df7a36291fa0a0f489
+oks-npm,13,brick-seams,stage,python tools/architecture/decision_trees.py --show oks-npm --stage brick-seams,113,f0bafa98a44032f87984cc90e5872ddae4077e4e7b1fc2f2401f27abc6c63b45
+oks-npm,13,brick-seams,stage,docs/domain/areas/uv-atlas.md,4703,47f550d1fc2c9823f5d08cbad26c0494be65bb2a844255626251adfe0c3097f1
+oks-npm,14,derive-npm,stage,python tools/architecture/decision_trees.py --show oks-npm --stage derive-npm,213,fdaae91449723f21707d658616db529c6a5500bb178ef86ffbc268d7aa6dddfe
+oks-npm,14,derive-npm,stage,docs/domain/areas/derivation.md,4901,34e55a8809a699acfd729cea36da33eade60ef134f8afe0c8f64656411ef3e8e
+oks-npm,15,id-scheme,stage,python tools/architecture/decision_trees.py --show oks-npm --stage id-scheme,144,51b3ca5ef1c2b802eed80216c374e23ecd64ff92f8bc19995527fed5bc5b453a
+oks-npm,15,id-scheme,stage,docs/domain/areas/uv-atlas.md,4703,47f550d1fc2c9823f5d08cbad26c0494be65bb2a844255626251adfe0c3097f1
+oks-npm,16,master-qa,stage,python tools/architecture/decision_trees.py --show oks-npm --stage master-qa,153,530a5520afa1d79e471d17247a6a1cc7b0d2915d605f7dc0c5ae08ba3022cc18
+oks-npm,17,readback,stage,python tools/architecture/decision_trees.py --show oks-npm --stage readback,184,af23b670b037e20225c03e5155771d128e0fe7d004f7e58564d5e81aa776b82b
+oks-npm,17,readback,stage,docs/agents/agents-reference.md,1754,81d2425a5851ae49fa981a220cea30ec059b5241613aaec0a149061d0b683bb6
+oks-npm,17,readback,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+oks-npm,18,verifier,stage,python tools/architecture/decision_trees.py --show oks-npm --stage verifier,136,21d2ecd2e8401a3dd644e1df997bd2eda204dd934accab08ac1b9f29d55109e8
+oks-npm,18,verifier,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+oks-npm,19,build-manifest,stage,python tools/architecture/decision_trees.py --show oks-npm --stage build-manifest,110,75e271620aa1a4e851e46762b7ab98d9b6bd9750bea6abfb92333766474ab957
+oks-npm,20,package-npm,stage,python tools/architecture/decision_trees.py --show oks-npm --stage package-npm,184,90f4b64c1cd2da266eb159ee67f8be248a1fba8ce95b484c23e13794ffc9190a
+oks-npm,20,package-npm,stage,docs/domain/areas/package.md,8951,60de706934ea6a8feffccf4326ba2541c42eb2710720fb1ad160a397c468f6e2
+oks-npm,21,package-triangulate,stage,python tools/architecture/decision_trees.py --show oks-npm --stage package-triangulate,214,cb11b2a803aa6a1a166f6a5bf8ed53476ae34e5391c586eb191fb4ea87be3598
+oks-npm,21,package-triangulate,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+oks-npm,22,zip-complete,stage,python tools/architecture/decision_trees.py --show oks-npm --stage zip-complete,118,0d1938ed0948ed013a34b83695ce0c08a0be75efa5b5137593403abf1edb7984
+oks-npm,23,validate,stage,python tools/architecture/decision_trees.py --show oks-npm --stage validate,129,243a602a1f299ead5a0da3a6e18ef09aed8cb1829a886451cc311ed06cdc0606
+oks-npm,23,validate,stage,docs/domain/validation.md,12362,a891ca8141eeeb4bf8c3143d327f03cfa9ed33440bd27def86cf1c7e01f0aef6
+oks-npm,23,validate,stage,docs/agents/agents-reference.md,1754,81d2425a5851ae49fa981a220cea30ec059b5241613aaec0a149061d0b683bb6
+oks-npm,24,review-scene,stage,python tools/architecture/decision_trees.py --show oks-npm --stage review-scene,133,b9ffb46e144c7c15ccd7a029d7f729d6e509114444ef052d16762a227f5a9698
+oks-npm,25,checker,stage,python tools/architecture/decision_trees.py --show oks-npm --stage checker,168,9e38fcad1728693f1c813ed9ff90f984607bc2a409978ae6111817acfdddca16
+oks-npm-lite,,*,before,AGENTS.md,1081,0c0df05d3f429a38aa188d8e57bc6e6fd708d996a7f53b2895c4218ab689af30
+oks-npm-lite,,*,before,docs/agents/SKELETONS.md,2250,8c7734f2b54b462fcbf6c845f093e979af96381de7470debf6d0875d7da025ed
+oks-npm-lite,,*,before,python tools/architecture/skeleton_guard.py --show oks-npm-lite,93,99812d3432dc5cc1409bd25e7a6d432bda718613523946c9870b1851fda2dc0a
+oks-npm-lite,1,passport,stage,python tools/architecture/decision_trees.py --show oks-npm-lite --stage passport,70,8782dbac3f6138b397fbbd9d81bc70163fd8cfb7f5ed9c6b87bd5b11be0b8a60
+oks-npm-lite,1,passport,stage,docs/agents/task-intake.md,2050,f206a4761391a3e809b04fcfd64b474293afb298b7bd34763ad2685ae4443cfc
+oks-npm-lite,1,passport,stage,schemas/ProjectPassport.schema.json,2037,912742a6798f646e10ddfc45208e907b58b1a9ef474da60031dbc87b9c60423a
+oks-npm-lite,2,intake,stage,python tools/architecture/decision_trees.py --show oks-npm-lite --stage intake,125,bba94ecf83412c7818d9ac56deeaccc3f1b03c5886c68485059f0d6276c6a58e
+oks-npm-lite,2,intake,stage,docs/agents/task-intake.md,2050,f206a4761391a3e809b04fcfd64b474293afb298b7bd34763ad2685ae4443cfc
+oks-npm-lite,3,check-level,stage,python tools/architecture/decision_trees.py --show oks-npm-lite --stage check-level,78,e4b84a425f7129d65a6f56946771cd28adcd50a68c43403f96a5ab8a6e2811d7
+oks-npm-lite,3,check-level,stage,docs/procedure/TASK_TO_MODEL.md#check-levels,605,4b24da20c6ed6ca9b75b270a6fc907a879e855b4459640b8b3524cd304378746
+oks-npm-lite,4,dcc,stage,python tools/architecture/decision_trees.py --show oks-npm-lite --stage dcc,136,e1a62d1e2fb6b58b1d8238f9886dae0d09c7d928f8160fdbc460dbc403fd8fd0
+oks-npm-lite,5,auto-open,stage,python tools/architecture/decision_trees.py --show oks-npm-lite --stage auto-open,76,c6b91aee0b3f6919ba5cd80890b8c58175c9364c92ae2ebf10fb77c1463e60f8
+oks-npm-lite,6,lite-route,stage,python tools/architecture/decision_trees.py --show oks-npm-lite --stage lite-route,79,21f64ff564bd5e6140da74fe618bd94d65c59883329e4d2f00d724e6dbe10e6b
+oks-npm-lite,6,lite-route,stage,docs/domain/npm-vpm.md,3444,eaba63610b2e131680382376274aca3b213eec008ed8a9b9e2974f336d3256d1
+ground-vpm,,*,before,AGENTS.md,1081,0c0df05d3f429a38aa188d8e57bc6e6fd708d996a7f53b2895c4218ab689af30
+ground-vpm,,*,before,docs/agents/SKELETONS.md,2250,8c7734f2b54b462fcbf6c845f093e979af96381de7470debf6d0875d7da025ed
+ground-vpm,,*,before,python tools/architecture/skeleton_guard.py --show ground-vpm,667,87154ce207d56897871d83bda3968d3976efb181567f85c8d3646d1f00a3c11c
+ground-vpm,,*,before,docs/agents/task-intake.md,2050,f206a4761391a3e809b04fcfd64b474293afb298b7bd34763ad2685ae4443cfc
+ground-vpm,,*,before,routes/site.md,2434,56135aa94c8142f5b073dda7883837224e25e255f40340ad5a8de1e126ca3cb5
+ground-vpm,,*,before,docs/scenarios/ground-vpm.md,5267,32ca1c3f40c50cf94b865178a9a679c0d17e0b0da61f204f03027fe457e9ce23
+ground-vpm,1,passport,stage,python tools/architecture/decision_trees.py --show ground-vpm --stage passport,69,b8827394a0b096bcceb0d961d0a704378b5d1f5f2b884c8dee4dbf5d144de8f0
+ground-vpm,1,passport,stage,schemas/ProjectPassport.schema.json,2037,912742a6798f646e10ddfc45208e907b58b1a9ef474da60031dbc87b9c60423a
+ground-vpm,2,intake,stage,python tools/architecture/decision_trees.py --show ground-vpm --stage intake,124,0bb9ccc93a8b07f2e036415509ab3eb082c97a2a8378e9f4e6be78a9b08a5141
+ground-vpm,3,check-level,stage,python tools/architecture/decision_trees.py --show ground-vpm --stage check-level,77,056a076c0439c185a69183e3100604c96e11cd60a6f8e6be4a45c2c6be6d8f7d
+ground-vpm,3,check-level,stage,docs/procedure/TASK_TO_MODEL.md#check-levels,605,4b24da20c6ed6ca9b75b270a6fc907a879e855b4459640b8b3524cd304378746
+ground-vpm,4,dcc,stage,python tools/architecture/decision_trees.py --show ground-vpm --stage dcc,135,cb47a25fbda8528f9887ea81466266e7cfdca4ba85ff29a66c2cd90c45cd4d71
+ground-vpm,5,auto-open,stage,python tools/architecture/decision_trees.py --show ground-vpm --stage auto-open,77,540b36f21ca606557de3b9c98fed66753fe75f770768df4f783b8291b5e3dfc7
+ground-vpm,6,site-gate1,stage,python tools/architecture/decision_trees.py --show ground-vpm --stage site-gate1,65,ee0a45a0ffedd870f38a5d2ad67da411496a7134c62e50e8c4b22c7e9906b882
+ground-vpm,7,sources-ground,stage,python tools/architecture/decision_trees.py --show ground-vpm --stage sources-ground,131,f8d01a5db3e93e212e092701e7bca81c8e3e6e5a8878db9097efdc154a93954b
+ground-vpm,7,sources-ground,stage,docs/domain/areas/ground-surface.md,6408,655245c78f830a22a40ee587197c0c5284cf045a93d81a7dc1b41ee5dd963575
+ground-vpm,8,zero,stage,python tools/architecture/decision_trees.py --show ground-vpm --stage zero,126,494d358a7decbd235d11132d671ac177468e7d55d470db4322c264ea3f947030
+ground-vpm,9,surfaces,stage,python tools/architecture/decision_trees.py --show ground-vpm --stage surfaces,66,84c040b28c64db04c9c5e7f732f65933e40bbd58771c2a847ac0df2507237ca7
+ground-vpm,9,surfaces,stage,docs/domain/areas/ground-surface.md,6408,655245c78f830a22a40ee587197c0c5284cf045a93d81a7dc1b41ee5dd963575
+ground-vpm,10,quads,stage,python tools/architecture/decision_trees.py --show ground-vpm --stage quads,139,7930afe1ab580c395e0b017dc6665a6216b1e58b18352dbb7041c13a1fa36076
+ground-vpm,10,quads,stage,docs/domain/areas/ground-surface.md,6408,655245c78f830a22a40ee587197c0c5284cf045a93d81a7dc1b41ee5dd963575
+ground-vpm,11,ground-textures,stage,python tools/architecture/decision_trees.py --show ground-vpm --stage ground-textures,79,f87de1a7ad1f603c638ce005641d5115ff750ccafd7ee2ab5452ceb424ccb5b4
+ground-vpm,11,ground-textures,stage,docs/domain/areas/ground-surface.md,6408,655245c78f830a22a40ee587197c0c5284cf045a93d81a7dc1b41ee5dd963575
+ground-vpm,12,relief,stage,python tools/architecture/decision_trees.py --show ground-vpm --stage relief,106,893ca15887e6ac2896bd338c25c1fc5f4c1ebd9ebe9df86423187ed0a1a7c731
+ground-vpm,13,skirt,stage,python tools/architecture/decision_trees.py --show ground-vpm --stage skirt,75,1996376c94dd49920abd30438327caa942a7f7434e5415784919c0bc9de080fd
+ground-vpm,14,ucx-ground,stage,python tools/architecture/decision_trees.py --show ground-vpm --stage ucx-ground,169,cdb985ba89f999c01308b2c7caa1b6424a03afa3d5881faef46caeaa828571f2
+ground-vpm,14,ucx-ground,stage,docs/domain/areas/ucx.md,6096,ed0cff7502feee6b60af66aadc730b9a15d1a6a4baf244033046a469344250d5
+ground-vpm,15,library,stage,python tools/architecture/decision_trees.py --show ground-vpm --stage library,301,53fbea6e97b9638d0474613afc310682b48432f8790370c72e564fba77d8985c
+ground-vpm,15,library,stage,docs/scenarios/ground-npm.md,1538,f46252ef23535caef358884a7eec416fd18697682c6cdc71e49dca0546d1cde5
+ground-vpm,16,placement,stage,python tools/architecture/decision_trees.py --show ground-vpm --stage placement,162,624ed9d082d56c4787e450e8f5915a2e414f4fe43c362edd09ee6af1c0fd57ba
+ground-vpm,17,derive-npm,stage,python tools/architecture/decision_trees.py --show ground-vpm --stage derive-npm,129,ae500a0b2e8f17abf88d46bdf9e4fe7f6541536cb850bc43e9e9c2053fde0121
+ground-vpm,17,derive-npm,stage,docs/domain/areas/derivation.md,4901,34e55a8809a699acfd729cea36da33eade60ef134f8afe0c8f64656411ef3e8e
+ground-vpm,18,master-qa,stage,python tools/architecture/decision_trees.py --show ground-vpm --stage master-qa,153,e47e6bc46c9413f656e58cf03202832c77c8540e57151c24fbeb46db790a54ea
+ground-vpm,19,readback,stage,python tools/architecture/decision_trees.py --show ground-vpm --stage readback,184,435b44f823ea89dfdcf167268933bee18aa571f44d8b3f619df40bf6980cb43b
+ground-vpm,19,readback,stage,docs/agents/agents-reference.md,1754,81d2425a5851ae49fa981a220cea30ec059b5241613aaec0a149061d0b683bb6
+ground-vpm,19,readback,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+ground-vpm,20,verifier,stage,python tools/architecture/decision_trees.py --show ground-vpm --stage verifier,136,50565f0e307482739d15973e21fbc75d65a345f05d70b3d1fcb1816ca9f8d27d
+ground-vpm,20,verifier,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+ground-vpm,21,package-vpm,stage,python tools/architecture/decision_trees.py --show ground-vpm --stage package-vpm,134,02b9cef595845ba22a7c54ff6a7493c51cc09a190495791adb83e852e519a92f
+ground-vpm,21,package-vpm,stage,docs/domain/areas/package.md,8951,60de706934ea6a8feffccf4326ba2541c42eb2710720fb1ad160a397c468f6e2
+ground-vpm,21,package-vpm,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+ground-vpm,22,package-triangulate,stage,python tools/architecture/decision_trees.py --show ground-vpm --stage package-triangulate,214,1e093d704f89e7dc3a3d9f5643b01a0dc4914b5a99d3adcbd743ea3371a3fc14
+ground-vpm,22,package-triangulate,stage,docs/agents/SKELETONS-stages.md,9144,33f5bc38cc57d644625a3013e63436c6205b4a3207cc68accf88db6ce0bfa7f9
+ground-vpm,23,validate,stage,python tools/architecture/decision_trees.py --show ground-vpm --stage validate,127,6a42338c468bfc01c5120f93ef652a3fc38fa2da297ae4420983c317e0d17998
+ground-vpm,23,validate,stage,docs/domain/validation.md,12362,a891ca8141eeeb4bf8c3143d327f03cfa9ed33440bd27def86cf1c7e01f0aef6
+ground-vpm,23,validate,stage,routes/npm-oks.md,5759,9ef50fd576f8e9cd7ba8de49f73e0a7ebbb344ae5263d211f59eea972f656551
+ground-vpm,24,checker,stage,python tools/architecture/decision_trees.py --show ground-vpm --stage checker,168,579cd4454176eb7f10e058049930a395d3fc7ed9742514f76749d502e89b0d76
+library-publish,,*,before,AGENTS.md,1081,0c0df05d3f429a38aa188d8e57bc6e6fd708d996a7f53b2895c4218ab689af30
+library-publish,,*,before,docs/agents/SKELETONS.md,2250,8c7734f2b54b462fcbf6c845f093e979af96381de7470debf6d0875d7da025ed
+library-publish,,*,before,python tools/architecture/skeleton_guard.py --show library-publish,322,72fab224cbf50636ffbce2d8a75122edeb28c02cf20e192ce54e76a73d511029
+library-publish,,*,before,docs/agents/task-intake.md,2050,f206a4761391a3e809b04fcfd64b474293afb298b7bd34763ad2685ae4443cfc
+library-publish,,*,before,docs/scenarios/library-publish.md,414,cab827a4d4a198e050005a1e437606794fca33ee9b61af3ff01566c2f98f9f60
+library-publish,1,passport,stage,python tools/architecture/decision_trees.py --show library-publish --stage passport,69,489784b1ee96c7033a1f06e9d03dc31f333125ab86458c29cebefc7cdb54e175
+library-publish,1,passport,stage,schemas/ProjectPassport.schema.json,2037,912742a6798f646e10ddfc45208e907b58b1a9ef474da60031dbc87b9c60423a
+library-publish,2,intake,stage,python tools/architecture/decision_trees.py --show library-publish --stage intake,246,217d57859454e7cbfe39a9c5cc109fd2d79a8fba8c153550a50e39688715ebdd
+library-publish,3,check-level,stage,python tools/architecture/decision_trees.py --show library-publish --stage check-level,77,a4fc949f05f01be87c95b05a444ddf105fb2f5d81df729417c47e658208404da
+library-publish,3,check-level,stage,docs/procedure/TASK_TO_MODEL.md#check-levels,605,4b24da20c6ed6ca9b75b270a6fc907a879e855b4459640b8b3524cd304378746
+library-publish,4,dcc,stage,python tools/architecture/decision_trees.py --show library-publish --stage dcc,135,df948c7817003e76f0abef05281276a045751f751c753be560459daf7cfb14d0
+library-publish,5,auto-open,stage,python tools/architecture/decision_trees.py --show library-publish --stage auto-open,74,ac67128056b1224af227a1cf848ba94328c093aefe1c336c1d5c0f9241f07c92
+library-publish,6,intake,stage,python tools/architecture/decision_trees.py --show library-publish --stage intake,246,217d57859454e7cbfe39a9c5cc109fd2d79a8fba8c153550a50e39688715ebdd
+library-publish,6,intake,stage,docs/library/PUBLISH.md,2044,f07e6d97f006583c55ba95a8b7fd93037f8430c28c1ba71392deed437b7e911b
+library-publish,6,intake,stage,docs/library/TEMPLATE.md,1830,6af8c54a1b68ecc89e17b64ecc9ccb31b2419f9002c210b7befc63964b13bb9a
+library-publish,6,intake,stage,library/assets/INTAKE.md,2386,3519b253d0fb85ba21afedb88470542f4c642904db352be4ab49933f781b5f9f
+library-publish,7,identify,stage,python tools/architecture/decision_trees.py --show library-publish --stage identify,164,cdd05c2024cec4e6564030907baf432a8a6bd3766a5d35844f4551e3a2d841e5
+library-publish,8,name,stage,python tools/architecture/decision_trees.py --show library-publish --stage name,109,d0684cca76428f02ac38dd0960f0ecb122ec6860ddb799889773d24eca36aaaa
+library-publish,9,qa,stage,python tools/architecture/decision_trees.py --show library-publish --stage qa,84,3fd5c521e28d3db165950dc79f32b61b0e8dc284f56568be8cf6f7943496babd
+library-publish,9,qa,stage,docs/library/PUBLISH.md,2044,f07e6d97f006583c55ba95a8b7fd93037f8430c28c1ba71392deed437b7e911b
+library-publish,10,register,stage,python tools/architecture/decision_trees.py --show library-publish --stage register,106,407faf906a819552de61f8b8e7cb587e7865986fae1c24d4bad50099a765c255
+library-publish,11,sheet,stage,python tools/architecture/decision_trees.py --show library-publish --stage sheet,65,36a524a255f79cd53d0f5cf66328f32cfe8b8f7f8f0a137dbfb5d72c20467f5e

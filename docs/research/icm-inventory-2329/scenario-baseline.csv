@@ -1,0 +1,11 @@
+cell,status,registry_card,skeleton_trail,nodes,before_tokens,before_reads_after_agents,min_stage_tokens,max_stage_tokens,max_stage_node,max_stage_reads,nodes_over_8000_stage_tokens,artem_branches
+sintez-fix,ready,docs/research/sintez-fix-1744.md,docs/research/sintez-fix-1744.md,12,7290,4,76,13967,sintez-uv-drift,3,7,6
+vpm-to-npm,ready,docs/scenarios/vpm-to-npm.md,docs/scenarios/vpm-to-npm.md,18,6686,4,77,20002,validate,4,7,7
+maf-npm-to-vpm,ready,docs/research/maf-npm-to-vpm-1745.md,docs/research/maf-npm-to-vpm-1745.md,15,8071,4,79,13454,maf-texture-class,3,3,8
+npm-to-vpm,ready,docs/scenarios/npm-to-vpm.md,docs/scenarios/npm-to-vpm.md,13,6287,4,77,20001,validate,4,8,5
+oks-vpm,ready,docs/scenarios/oks-vpm.md,docs/scenarios/oks-vpm.md,24,9741,4,74,20004,validate,4,8,12
+ground-npm,ready,docs/scenarios/ground-npm.md,routes/site.md,21,9962,5,77,20000,validate,4,6,10
+oks-npm,ready,routes/npm-oks.md,routes/npm-oks.md,25,11874,4,76,14245,validate,3,6,13
+oks-npm-lite,todo,,routes/npm-oks.md,6,3424,2,76,4157,passport,3,0,3
+ground-vpm,ready,docs/scenarios/ground-vpm.md,routes/site.md,24,13749,5,65,18248,validate,3,5,12
+library-publish,ready,docs/scenarios/library-publish.md,docs/scenarios/library-publish.md,11,6117,4,65,6506,intake,4,0,4
