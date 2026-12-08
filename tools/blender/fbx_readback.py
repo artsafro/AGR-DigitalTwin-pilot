@@ -200,7 +200,9 @@ def mesh_facts(obj):
 
 
 def image_facts():
-    png_facts = _load_module("twinqa_png_header", "src/twinqa/png_header.py").png_facts
+    sys.path.insert(0, str(ROOT / "src"))
+    from twinqa.png import png_facts
+
     images = []
     for image in bpy.data.images:
         if image.type != "IMAGE":

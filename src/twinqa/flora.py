@@ -25,8 +25,7 @@ import re
 from collections import defaultdict
 from typing import TypeGuard
 
-from twinqa.png import VPM_NAME
-from twinqa.png_header import DEPTHS
+from twinqa.png import DEPTHS, VPM_NAME
 from twinqa.report import Finding
 from twinqa.uv import confined_udim
 
