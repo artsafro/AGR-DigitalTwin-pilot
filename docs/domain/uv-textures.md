@@ -58,6 +58,10 @@ Keys: `reg p.N` = `Rasporyajenies19012026trebovaniya(2).pdf` page N. `local:` re
 - Maps using alpha: prefer higher density in range. reg p.32 §6.2.
 - More than 100 UDIM maps on Main -> extra material slots (up to 7), SlotNumber from 1 sequential; do not split Main by slots below 100. reg p.30 §4.3-4.4.
 
+K3 typical-floor copy only [D486]: after the accepted v012 schedule, trial the approved v013 opening supports,
+Bricks1 phase through corners and floor cuts, and architect-marked ACP joints without a floor-level joint.
+Start at 1001/1002/1003, retain frozen geometry and stop at the visual sheet; this is not export approval.
+
 ## Project UV rules (user decisions)
 - Group faces by finish/texture ID first, then lay out UVs; stack identical/similar islands of one finish in a shared region; keep physical scale, proportions, pattern direction and joint phase; no stretching of "similar" sizes. local: docs/agr/UV_RULES.md#Раскладка (project decision).
 - NPM: one atlas with regions per texture type (3 tile types -> 3 regions reused). VPM target: one UDIM per texture ID (4 IDs -> 4 UDIMs, not 19 from unique packing). local: docs/agr/UV_RULES.md; local: docs/agr/case_studies/OBR22_ACCEPTED_WORKFLOW.md (project decision; lesson: unique packing bloated VPM to 19 UDIMs).

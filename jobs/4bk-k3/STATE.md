@@ -95,12 +95,18 @@ Root: `C:\Users\artsafro\Desktop\!3D viz\!А101\63_4BK_vlad\`.
   50 mm strips to ID2. The v013 derivative has ID1/2/3 counts 802/790/132; zero unset faces and zero
   UV layers. Blender 5.1.2 reopened it: 1756 vertices, 3553 edges and 1724 faces, bit-identical
   vertex positions and identical indexed topology, loops and transform against frozen v010.
-- **Current visual stop:** `G:/Мой диск/AGR-evidence/2302-k3-post-body/v013-joints-udim/`,
-  `2302-k3-joints-udim-v013-ru.png` SHA-256 `36722e0187c915d0129f5e40ab85857d4a4f699d12f51ead2c21524c7daa31c1`;
-  derivative `K3-typical-finishes-v013.blend` SHA-256 `443477f2e2183bf06542579166f52cfd6b4703afcbc09b747a0ccec266905de8`.
-  The sheet proposes opening and corner datums, brick bond phase across +11.10/+14.25 m cuts and
-  candidate UDIMs 1001/1002/1003 for ID1/2/3, respectively. It is not evidence of UV layout or packing.
-  Do not write UVs, modify geometry, or export until the applicable visual/scope gates are met.
+- [D486] accepts the v013 scheme for a **UV trial only**. The v014 derivative was reopened in Blender 5.1.2:
+  1756 vertices, 3553 edges, 1724 faces; indexed topology, vertex bytes, transform and IDs unchanged.
+  One UV layer, consecutive 1001/1002/1003 and measured density 1023.09–1033.27 / 799.92–800.07 /
+  1023.99–1024.00 px/m, respectively; no mirrored or degenerate UV triangles and no edge outside D160.
+- **Current visual stop:** `G:/Мой диск/AGR-evidence/2302-k3-post-body/v014-uv-trial/`,
+  `2302-k3-uv-trial-v014-ru.png` SHA-256 `e3849bcd75d5fae244056fa8ef3ba195b237d58e2f28b6254b1869617e66a242`;
+  `K3-typical-UV-TRIAL-v014.blend` SHA-256 `3c22ccae171befb7a965947b059b2abb6ad5ec1379fff12ec0d5ddb0881331e6`.
+  The brick floor-cut pairs pass bond phase (166/166); the guarded 1001 trial temporarily recentres 36 faces,
+  producing 74 shared-edge phase misses. A half-width shifted Bricks1 crop in 1004 fits those 36 in the
+  calculation only; no extra tile or maps were written. ACP 10 mm joints remain unbaked until their stations
+  are tied to the typical floor; no automatic floor joint. ID2/3 swatch overlap is not production packing.
+  No export, mesh edit, or extension of the trial without the next visual decision.
 - The body has 33 accepted open apertures. Five window samples were shown; W-e1d68591 is deferred and series
   placement is not accepted. The separate 36/102 strip assembly is accepted only for continuation; its finish is
   open and the remaining 66 strips are deferred. ID10 render capsules stay deferred until windows are seated;
