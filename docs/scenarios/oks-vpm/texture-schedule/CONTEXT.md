@@ -22,7 +22,9 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 
 ## Permanent rules (read only named section if given)
 
-- docs/domain/areas/textures.md
+- docs/domain/uv-textures.md::VPM textures (App.2)
+- docs/domain/uv-textures.md::Project UV rules (user decisions)
+- docs/domain/materials.md::VPM
 - docs/domain/areas/uv-atlas.md::Source-image evidence
 
 ## Do not read

@@ -171,7 +171,9 @@ def _project(stages):
              "Read-only pilot (#2367); no replacement for the current production trail or its gates. "
              "Given a task or the run's last verified gate, open just the matching contract. For a resume, "
              "read the job's current `job.yaml` or the exact versioned run receipt as the other file. "
-             "Stop at the earliest unresolved prerequisite; never infer completion from a file name, old etalon, "
+             "For a status question, audit the requested gate, but report any earlier blocker: if the question is "
+             "whether the PartsList is confirmed or modelling may begin, open Gate 1 even when source intake blocks a pass. "
+             "For execution, stop at the earliest unresolved prerequisite; never infer completion from a file name, old etalon, "
              "or a pending review. Entries marked optional/conditional are not a request to run them.\n"]
     files = {}
     for stage in stages:
