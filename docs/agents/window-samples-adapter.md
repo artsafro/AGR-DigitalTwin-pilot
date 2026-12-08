@@ -14,10 +14,16 @@ uv run agr window-samples revise NEW --sample W-e1d68591 --remark "достро�
 ```
 
 `--body` also accepts the accepted version directory containing `body.blend`.
-Set `--catalogue-root` (or `AGR_WINDOW_CATALOGUE_ROOT`) to a hash-manifested library
-version. The default is `G:/Мой диск/AGR-evidence/k3-e2e/windows/2288-library-v004`
-when installed. If it is absent, candidate diagnostics are returned but no native
-asset is claimed. `--blender` overrides `TWINQA_BLENDER` / the pinned executable.
+Set `--catalogue-root` (which takes precedence over `AGR_WINDOW_CATALOGUE_ROOT`)
+to a hash-manifested library version. With neither override, the default is
+`G:/Мой диск/AGR-evidence/k3-e2e/windows/2288-library-v004`. If the default has
+no `catalogue.json` file, the proposal can still be generated using bundled
+candidate diagnostics, but no native catalogue asset is claimed. If an explicit
+root (flag or environment) has no `catalogue.json` file, a new proposal fails
+closed (exit 2, `ERROR: каталог не подключён: <path>/catalogue.json` on stderr),
+with no stdout JSON, new version or PNG. It does not fall back to the default.
+An invalid inventory is also an error, not an empty catalogue.
+`--blender` overrides `TWINQA_BLENDER` / the pinned executable.
 The function interface is `tools.windows.samples.create(job, body, openings, out,
 source=..., window_types=..., catalogue_root=..., blender=...)` and
 `revise(job, sample, remark, out, from_version=..., blender=...)`.
@@ -36,7 +42,7 @@ uv run agr window-samples revise K3 --from-version K3-SAMPLES-V001 --sample W-e1
 
 OpenCode and DSH invoke the same version of this command. Read one JSON object
 from stdout after exit 0: `schema`, `status`, `out`, `image` and `images` (absolute
-PNG paths), `sheet_sha256`, and `repetition: false`. `image` is the first entry;
+PNG paths), `sheet_sha256`, `choices`, and `repetition: false`. `image` is the first entry;
 display **every** `images` entry directly in chat, not just its path. Before display,
 match the PNG bytes to the `artifacts` digests in `out/decision.json`; the
 first PNG also has `sheet_sha256`. Receipt and source/placement inputs are distinct
@@ -84,8 +90,22 @@ ranked by max size delta plus max field delta in millimetres (a 1000 mm penalty
 for incompatible layouts). Eligibility is a separate gate: size, sash/field
 layout, F100/F73/F58 family, source profile, ready and confirmed native VPM, then
 physical frame and glass geometry. All candidate reasons survive in `decision.json`
-and the Blender readback; the sheet names the chosen asset or explicitly says
-there was no suitable library type. The generator route calls the shared
+and the Blender readback. For each sample, `decision.json` stores the selection
+in `samples[].choice`. The CLI's `choices[<sample id>]` exposes `route`, `asset`,
+`catalogue_checked` and `label`; `label` is the same selection caption printed
+on the PNG sheet.
+
+| Outcome | `route` | `asset` | `catalogue_checked` | CLI `label` / PNG caption |
+|---|---|---|---|---|
+| A matching library asset passed the gates | `library` | `<asset ID>` | `true` | `<asset ID>` |
+| The catalogue was checked but no asset qualified (including a valid inventory with an empty `assets` list) | `windowgen` | `null` | `true` | `сгенерирован · подходящего каталожного типа нет` |
+| The default catalogue was unavailable and was not checked | `windowgen` | `null` | `false` | `сгенерирован · каталог не подключён` |
+
+For an older generated sample without `catalogue_checked`, the CLI reports
+`null` for that field and uses `сгенерирован · нет сведений о проверке каталога`
+as the label. Missing evidence is not a negative match result.
+
+The generator route calls the shared
 `windowgen_core.build_type` used by `agr window-generate`, with measured source
 profile and per-sash offsets. Physical asset probes check the saved outline,
 clear-light edge midpoints, pane count, mid-depth and 15–20 mm per-edge glass cover;
