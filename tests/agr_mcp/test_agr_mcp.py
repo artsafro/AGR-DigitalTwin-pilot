@@ -80,6 +80,10 @@ def test_delivery_export_mcp_matches_cli(tmp_path, capsys):
     assert name in listed
     assert reply.structuredContent["status"] == "fail"
     assert reply.structuredContent["result"] == expected
+    # Catalogue introspection has no request; dispatch needs the Blender lease
+    # even for a lexical suffix that could resolve to a .blend through an alias.
+    assert tools.catalog()[name].host({}) == "blender-batch"
+    assert audit_lines(tmp_path)[-1]["host"] == "blender-batch"
     assert not out.exists()
 
 

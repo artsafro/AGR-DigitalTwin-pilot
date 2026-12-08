@@ -429,7 +429,7 @@ def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, S
              {"type": "object", "required": ["scene", "out"], "additionalProperties": False,
               "properties": {"scene": STR, "out": STR}},
              {"type": "object", "required": ["input", "output", "checks", "status", "code", "exit_code", "reason"]},
-             h_delivery_export, lambda a: "offline" if Path(a["scene"]).suffix.lower() == ".max" else "blender-batch",
+             h_delivery_export, _const("blender-batch"),
              timeout=lambda _a: 1800.0, schema=2),
         Spec("agr_mesh_names", "twinqa.naming.mesh_name_findings: V012 mesh/UCX names of one FBX (offline).",
              {"type": "object", "required": ["names", "kind", "role", "fbx_stem", "limit", "src"],
