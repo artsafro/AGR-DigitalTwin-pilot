@@ -196,11 +196,15 @@ def validate_stage_report(doc):
     return doc
 
 
-def stage(source, out, cell_m=3.0, params=None, blender=None):
-    src, out = Path(source).resolve(), Path(out).resolve()
+def stage(source, out, cell_m=3.0, params=None, blender=None, *, expected_sha256=None):
+    from dt_ai.ops.xview_gate import publish
+
+    src, out = Path(source).resolve(), Path(out)
+    out = out.parent.resolve() / out.name
+    reserved = Path(str(out) + '.partial')
     if src == out or (out.exists() and src.exists() and src.samefile(out)):
         raise ValueError('report aliases input')
-    if out.exists() or Path(str(out) + '.partial').exists():
+    if os.path.lexists(out) or os.path.lexists(reserved):
         raise ValueError(f'report {out} exists; use a new versioned path')
     if not out.parent.is_dir():
         raise ValueError(f'output folder {out.parent} does not exist')
@@ -208,23 +212,20 @@ def stage(source, out, cell_m=3.0, params=None, blender=None):
     got = {}
     with tempfile.TemporaryDirectory(prefix='mq-stage-', dir=out.parent) as td:
         rep = mqs.run(src, Path(td) / 'score.json', params=params, blender=blender,
-                      on_dump=lambda objs: got.__setitem__('cells', cell_defects(objs, params, cell_m)))
+                      on_dump=lambda objs: got.__setitem__('cells', cell_defects(objs, params, cell_m)),
+                      expected_sha256=expected_sha256)
     cells = got['cells']
     cells.pop('cells_all')
     doc = {'schema': STAGE_SCHEMA, 'stage': 'mesh-quality', 'mode': 'observe', 'returns_work': False,
            'input': rep['input'], 'score': rep['score'], 'status': rep['status'], 'components': rep['components'],
            'dropped': rep['dropped'], 'cells': cells, 'signal': signal_line(rep['score'], rep['status'], cells)}
     validate_stage_report(doc)
-    if out.exists() or Path(str(out) + '.partial').exists():         # state may have changed during the measure
+    data = json.dumps(doc, ensure_ascii=False, allow_nan=False, indent=1).encode('utf-8')
+    if mqs.sha(src) != doc['input']['sha256']:
+        raise ValueError('master input changed before report publication')
+    if os.path.lexists(out) or os.path.lexists(reserved):
         raise ValueError(f'report {out} appeared during the measure; not overwritten')
-    tmp = Path(str(out) + '.partial')
-    try:
-        with open(tmp, 'x', encoding='utf-8') as fh:
-            fh.write(json.dumps(doc, ensure_ascii=False, allow_nan=False, indent=1))
-        os.replace(tmp, out)
-    finally:
-        if tmp.exists():
-            tmp.unlink()
+    publish(data, out)
     return doc
 
 

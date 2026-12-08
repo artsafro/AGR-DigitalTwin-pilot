@@ -391,7 +391,18 @@ DEPRECATED = (" Deprecated (tool_schema_version 1 tool, kept for compatibility):
 
 
 def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, Spec]:
+    from dt_ai.ops import mesh_quality
+
     specs = [
+        Spec("agr_mesh_quality", "Fresh OKS VPM mesh-quality OBSERVE measurement of the pinned master. "
+             "Writes only a new JSON report; findings are diagnostic, not an approval or a gate.",
+             {"type": "object", "required": ["scope", "master", "master_sha256", "out"],
+              "additionalProperties": False,
+              "properties": {"scope": {"const": mesh_quality.SCOPE}, "master": STR, "out": STR,
+                             "master_sha256": {"type": "string", "pattern": mesh_quality.SHA256_PATTERN},
+                             "cell_m": {"type": "number", "exclusiveMinimum": 0}}},
+             {"type": "object", "required": ["status", "scope", "approval", "report"]},
+             lambda args: mesh_quality.measure(**args), _const("blender-batch"), schema=2),
         Spec("agr_xview_check", "AGR Tools runtime.xview in the pinned open 3ds Max (read-only: the selection "
              "before the call is restored; geometry and files untouched).",
              MAX_IN, MAX_OUT, _max_tool("agr_xview_check", max_transport), _const("max-live"),
@@ -504,4 +515,4 @@ def v2_names(plan=None) -> tuple[str, ...]:
 
 PHASE2 = tuple(n for p, a, *_ in PHASE2_TOOLS for n in (p, a))
 PHASE2_PREVIEWS = tuple(p for p, *_ in PHASE2_TOOLS)
-LISTED = PHASE0 + v2_names() + PHASE2  # tools/list without AGR_MCP_UNSAFE (plus whatever ops_d108 registers)
+LISTED = PHASE0 + v2_names() + PHASE2 + ("agr_mesh_quality",)  # plus whatever ops_d108 registers

@@ -71,6 +71,7 @@ def _dispatch(args: list[str]) -> int:
         print("  body-sheet         compare the newly built wall band with source and wait for review (#2286)")
         print("  stage-sheet        current review picture and questions (OKS VPM)")
         print("  stage-decision     record a reply bound to the current review picture")
+        print("  mesh-quality       measure a hash-pinned OKS VPM master (OBSERVE only)")
         print("  ucx                UCX Main/Ground: ucx_build -> readback -> ucx10_core gap + V010 [D330]")
         for name, pointer in STUBS.items():
             print(f"  {name:18} unavailable: {pointer}")
@@ -128,6 +129,9 @@ def _dispatch(args: list[str]) -> int:
     if args[:1] in (["stage-sheet"], ["stage-decision"]):
         from dt_ai.intake import stage_sheet
         return stage_sheet.main(args[0], args[1:])
+    if args[:1] == ["mesh-quality"]:
+        from dt_ai.ops import mesh_quality
+        return mesh_quality.main(args[1:])
     if args and args[0] == "scene":
         # #1867 step 0 [D390]: propose the source split into layers; core dt_ai.intake.scene_prepare
         from dt_ai.intake import scene_prepare

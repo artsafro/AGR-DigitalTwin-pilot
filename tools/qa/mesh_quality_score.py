@@ -63,8 +63,27 @@ def parse_param(text):
         return key, value
 
 
+def _validate_native_dump(dump):
+    if not isinstance(dump, dict) or not isinstance(dump.get('objects'), list):
+        raise ValueError('native dump has no objects list')
+    if not isinstance(dump.get('blender'), str) or not dump['blender'].strip():
+        raise ValueError('native dump has no Blender provenance')
+    if not isinstance(dump.get('dropped'), list) or any(
+            not isinstance(row, dict) or not all(isinstance(row.get(k), str) and row[k].strip()
+                                                 for k in ('name', 'reason')) for row in dump['dropped']):
+        raise ValueError('native dump has incomplete dropped-object accounting')
+    for obj in dump['objects']:
+        name = obj.get('name') if isinstance(obj, dict) else None
+        if not isinstance(name, str) or not name or not all(
+                isinstance(obj.get(key), list) for key in ('verts', 'faces', 'materials')):
+            raise ValueError(f'native dump object {name!r} has incomplete geometry')
+        materials = obj['materials']
+        if len(obj['faces']) != len(materials) or not all(isinstance(m, str) for m in materials):
+            raise ValueError(f'native dump object {name!r} has incomplete material accounting')
+
+
 def run(source, out, zones=None, params=None, blender=None, exclude_zones=None, *, rejoin_rectangles=False,
-        on_dump=None):
+        on_dump=None, expected_sha256=None):
     """Read once, verify source freshness, publish exclusively; never reuse a report.
 
     ``on_dump(objects)`` (#1739) sees the same geometry the score is computed from, before publication;
@@ -82,6 +101,8 @@ def run(source, out, zones=None, params=None, blender=None, exclude_zones=None, 
     if rejoin_rectangles and src.suffix.lower() == '.json':
         raise ValueError('rectangle rejoin requires a native mesh input, not a recorded JSON dump')
     before = sha(src)
+    if expected_sha256 is not None and before != expected_sha256:
+        raise ValueError('stale master: SHA-256 does not match the selected version')
     provenance = {'path': str(src), 'sha256': before, 'kind': src.suffix[1:].lower()}
     if src.suffix.lower() == '.json':
         dump = json.loads(src.read_text(encoding='utf-8'), object_pairs_hook=unique_keys)
@@ -94,6 +115,7 @@ def run(source, out, zones=None, params=None, blender=None, exclude_zones=None, 
             args = [src, tmp / 'dump.json'] + (['--rejoin-rectangles'] if rejoin_rectangles else [])
             dump = run_blender(script, args, executable=blender,
                                output_json=tmp / 'dump.json', log_path=tmp / 'blender.log')
+        _validate_native_dump(dump)
         provenance['blender'] = dump.get('blender')
         provenance['coverage'] = 'evaluated scene meshes before export triangulation'
         if rejoin_rectangles:
@@ -101,9 +123,9 @@ def run(source, out, zones=None, params=None, blender=None, exclude_zones=None, 
             provenance['normalization'] = dump['normalization']
     if not isinstance(dump, dict) or not isinstance(dump.get('objects'), list):
         raise ValueError('dump has no objects list')
-    report = load_core().score(dump['objects'], params=params, zones=zones, exclude_zones=exclude_zones)
     if on_dump is not None:
         on_dump(dump['objects'])
+    report = load_core().score(dump['objects'], params=params, zones=zones, exclude_zones=exclude_zones)
     if sha(src) != before:
         raise ValueError('master input changed during measure')
     report['input'] = provenance

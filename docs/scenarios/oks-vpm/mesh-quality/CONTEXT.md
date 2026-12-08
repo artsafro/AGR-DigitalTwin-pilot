@@ -8,7 +8,7 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 
 ## Working inputs
 
-- `$JOB/job.yaml`; `$MASTER`: exact version of the wall/master from the current run, not a prior delivery.
+- `$JOB/job.yaml`; `$MASTER`: exact native wall/master from the current run, not a prior delivery. Bind `$MASTER_SHA256` to the SHA-256 of that selected version, not of a substitute or old report.
 
 ## Model-visible working text
 
@@ -27,9 +27,8 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 
 ## Steps
 
-- `uv run python tools/qa/mesh_quality_observe.py stage "$MASTER" --out "$NEW_MESH_QUALITY_JSON"` (observe only).
-
-Shared command unavailable: `agr mesh-quality` ([#2373](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2373)). Do not call it.
+- `uv run agr mesh-quality "$MASTER" --scope oks-vpm --master-sha256 "$MASTER_SHA256" --out "$NEW_MESH_QUALITY_JSON"` (observe only; new report in the versioned work directory).
+- MCP equivalent: `agr_mesh_quality` with `scope=oks-vpm`, `master`, `master_sha256` and `out` bound to the same values; use one entry point per destination.
 
 ## Output
 
@@ -37,6 +36,6 @@ Shared command unavailable: `agr mesh-quality` ([#2373](https://github.com/artsa
 
 ## Check (one verdict)
 
-Inspect the fresh report for an actual measurement on the selected master; retain warnings with their observed values. Failure stops this measurement from being used as evidence, not the production route on a mesh-score warning.
+Require `status=measured` and a fresh OBSERVE report matching the selected master SHA-256. Missing Blender, unreadable, stale or partial evidence is a technical failure. Retain warnings and the diagnostic score status (even `report.status=fail`); findings do not request rework or block the model. `approval=not_evaluated` does not close any pending approval.
 
 Return `pass` only when every required check above is satisfied for these exact bytes. Otherwise return `fail: <reason>` (including missing, stale, partial or unmeasured evidence) and stop; do not enter the next dependent stage.
