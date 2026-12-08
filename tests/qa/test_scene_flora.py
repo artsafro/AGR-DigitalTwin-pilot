@@ -5,8 +5,11 @@ import json
 import os
 import random
 import shutil
+import struct
 import subprocess
 import sys
+import zipfile
+import zlib
 from itertools import product
 from pathlib import Path
 
@@ -251,11 +254,11 @@ def test_maps_unavailable_packed_identity(identity):
     }
 
 
-def test_maps_missing_opacity_is_review_pointing_to_open_conflict_18():
+def test_maps_missing_opacity_fails_under_d406():
     found = scene_findings(rb(plant("SM_Test_Flora", 5, 3), materials=[mat(Base_Color="T_Test_Flora_d_1")]),
                            "npm", "ground", PROFILES.npm)
     f = next(f for f in found["V005"] if f.name == "Flora maps: M_Test_Flora_1")
-    assert (f.status, f.conflicts, "no separate opacity map" in f.observed) == ("review", [18], True)
+    assert (f.status, "no separate opacity map" in f.observed) == ("fail", True)
 
 
 @pytest.mark.parametrize("material", [
@@ -489,3 +492,132 @@ def test_archive_2162(tmp_path, site, variant):
         assert "diffuse alpha channel wired to Alpha" in flora["observed"]
     else:
         assert (flora["status"], flora["observed"].split(": ", 1)[-1]) == ("pass", "diffuse + opacity")
+
+
+def _png(mode, depth=8):
+    """Generate independently known channel layouts, including true RGBA16 (not Pillow's 8-bit RGBA)."""
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    rgba = mode == "rgba"
+    pixel = b"\x12\x34" * (3 + rgba) if depth == 16 else b"\x56" * (3 + rgba)
+    trns = chunk(b"tRNS", struct.pack(">3H", 86, 86, 86)) if mode == "trns" else b""
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 8, 8, depth, 6 if rgba else 2, 0, 0, 0))
+            + trns + chunk(b"IDAT", zlib.compress((b"\0" + pixel * 8) * 8)) + chunk(b"IEND", b""))
+
+
+MAKE_D406 = """
+import bpy, sys
+from pathlib import Path
+out, variant = sys.argv[-2:]
+root = Path(out).parent
+bpy.ops.wm.read_factory_settings(use_empty=True)
+
+def plane(name, tile, material, diffuse=None, opacity=None):
+    bpy.ops.mesh.primitive_plane_add(size=2)
+    obj = bpy.context.object
+    obj.name = name
+    mat = bpy.data.materials.get(material) or bpy.data.materials.new(material)
+    obj.data.materials.append(mat)
+    for loop in obj.data.uv_layers.active.data:
+        loop.uv = (0.2 + loop.uv.x * 0.6 + tile - 1001, 0.2 + loop.uv.y * 0.6)
+    if diffuse:
+        mat.use_nodes = True
+        nodes = mat.node_tree.nodes
+        for socket, name in [('Base Color', diffuse), ('Alpha', opacity)]:
+            if name:
+                node = nodes.new('ShaderNodeTexImage')
+                node.image = bpy.data.images.load(str(root / name), check_existing=True)
+                mat.node_tree.links.new(node.outputs['Color'], nodes['Principled BSDF'].inputs[socket])
+
+if variant.startswith('vpm'):
+    plane('SM_Test_Flora', 1002, 'M_Test_Ground_2',
+          'T_Test_Ground_Diffuse_2.1002.png' if variant == 'vpm-linked' else None)
+    plane('SM_Test_Ground', 1001, 'M_Test_Ground_2')
+    plane('SM_Test_Ground_Other', 1002, 'M_Test_Ground_1')
+else:
+    plane('SM_Test_Flora', 1001, 'M_Test_Flora_1', 'T_Test_Flora_d_1.png',
+          None if variant == 'missing' else 'T_Test_Flora_o_1.png')
+bpy.ops.export_scene.fbx(filepath=out, path_mode='COPY', embed_textures=not variant.startswith('vpm'))
+"""
+
+
+def _d406_fbx(path, variant):
+    subprocess.run([BLENDER, "--background", "--factory-startup", "--python-exit-code", "1",
+                    "--python-expr", MAKE_D406, "--", str(path), variant], check=True,
+                   capture_output=True, timeout=90)
+
+
+def _validate_d406(path, profile, *, scene=True):
+    args = [sys.executable, "-m", "dt_ai.cli.agr", "validate", str(path), "--profile", profile, "--json"]
+    proc = subprocess.run(args + (["--scene"] if scene else []), capture_output=True, timeout=90)
+    assert proc.returncode in (0, 1), proc.stderr.decode(errors="replace")
+    report = json.loads(proc.stdout)
+    assert report["target_sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
+    assert proc.returncode == report["exit_code"]
+    return report["stages"]
+
+
+@pytest.mark.blender
+@pytest.mark.skipif(BLENDER is None, reason="Blender not installed")
+@pytest.mark.parametrize("variant,mode,depth,status", [
+    ("control", "rgb", 8, "pass"), ("missing", "rgb", 8, "fail"),
+    ("rgba16", "rgba", 16, "fail"), ("rgba8", "rgba", 8, "fail"), ("trns", "trns", 8, "fail"),
+], ids=["control", "missing", "rgba16", "rgba8", "trns"])
+def test_d406_npm_generated_fbx(tmp_path, variant, mode, depth, status):
+    diffuse = tmp_path / "T_Test_Flora_d_1.png"
+    diffuse.write_bytes(_png(mode, depth))
+    # Same dimensions, distinct bytes and a real Alpha-socket link.
+    opacity = tmp_path / "T_Test_Flora_o_1.png"
+    opacity.write_bytes(_png("rgb", 16))
+    path = tmp_path / "SM_Test_Ground.fbx"
+    _d406_fbx(path, variant)
+    data = readback(path)
+    material, = [m for m in data["materials"] if m["name"] == "M_Test_Flora_1"]
+    diffuse_link, = [m for m in material["maps"] if m["socket"] == "Base Color"]
+    images = {img["name"]: img["packed_sha256"] for img in data["images"]}
+    digest = hashlib.sha256(diffuse.read_bytes()).hexdigest()
+    assert images[diffuse_link["image"]] == digest
+    alpha_hashes = {images[m["image"]] for m in material["maps"] if m["socket"] == "Alpha"}
+    if variant in {"control", "rgba16"}:
+        assert alpha_hashes == {hashlib.sha256(opacity.read_bytes()).hexdigest()}
+    elif variant == "missing":
+        assert not alpha_hashes
+    standalone = _validate_d406(diffuse, "npm", scene=False)
+    assert any(f["name"] == "no alpha" and f["status"] == "fail" for s in standalone for f in s["findings"]) == (mode != "rgb")
+    target = tmp_path / "1234_Test.zip"
+    with zipfile.ZipFile(target, "w") as archive:
+        archive.write(path, path.name)
+    stages = _validate_d406(target, "npm")
+    flora, = [f for s in stages if s["id"] == "V005" for f in s["findings"] if f["name"].startswith("Flora maps:")]
+    assert flora["status"] == status, flora
+    assert flora["data"]["diffuse"][0]["packed_sha256"] == digest
+    assert flora["data"]["diffuse"][0]["has_alpha"] is (mode != "rgb")
+
+
+@pytest.mark.blender
+@pytest.mark.skipif(BLENDER is None, reason="Blender not installed")
+@pytest.mark.parametrize("variant", ["vpm", "vpm-linked"])
+@pytest.mark.parametrize("mode,status", [("rgb", "fail"), ("rgba", "pass")])
+def test_d406_vpm_generated_zip(tmp_path, variant, mode, status):
+    path = tmp_path / "SM_Test_Ground.fbx"
+    flora_png = "T_Test_Ground_Diffuse_2.1002.png"
+    pngs = {flora_png: _png(mode), "T_Test_Ground_Diffuse_2.1001.png": _png("rgba"),
+            "T_Test_Ground_Diffuse_1.1002.png": _png("rgb" if mode == "rgba" else "rgba")}
+    (tmp_path / flora_png).write_bytes(pngs[flora_png])
+    _d406_fbx(path, variant)
+    data = readback(path)
+    plant_mesh, = [m for m in data["meshes"] if m["name"] == "SM_Test_Flora"]
+    assert plant_mesh["face_geometry"]["polygon_material"] == ["M_Test_Ground_2"]
+    assert plant_mesh["udim_tiles"] == [1002]
+    target = path.with_suffix(".zip")
+    with zipfile.ZipFile(target, "w") as archive:
+        archive.write(path, path.name)
+        for name, payload in pngs.items():
+            archive.writestr(name, payload)
+    stages = _validate_d406(target, "vpm")
+    flora, = [f for s in stages if s["id"] == "V005" for f in s["findings"] if f["name"].startswith("Flora diffuse alpha:")]
+    assert (flora["status"], flora["data"]["material"], flora["data"]["udim"], flora["data"]["png"]) == (
+        status, "M_Test_Ground_2", 1002, flora_png)
+    assert not any(f["status"] == "fail" and f["name"].startswith("Flora diffuse alpha:")
+                   for s in stages for f in s["findings"] if f is not flora)
