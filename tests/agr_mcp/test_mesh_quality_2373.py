@@ -98,7 +98,7 @@ def test_observe_public(request_args, monkeypatch, capsys, corners):
 
 @pytest.mark.parametrize("case", ["missing", "stale-pin", "json-dump", "unsupported", "dcc", "no-dump", "old-dump",
                                   "partial", "empty", "nan", "inf", "zero-cell", "scope", "alias", "hardlink",
-                                  "existing", "temp", "changed"])
+                                  "existing", "temp", "changed", "duplicate"])
 def test_observe_failure(request_args, monkeypatch, capsys, case):
     args = request_args.copy()
     master = Path(args["master"])
@@ -114,6 +114,8 @@ def test_observe_failure(request_args, monkeypatch, capsys, case):
         args["master_sha256"] = digest(args["master"])
     if case == "partial":
         dump["objects"].append({**dump["objects"][0], "name": "Truncated", "materials": []})
+    if case == "duplicate":
+        dump["objects"].append(dump["objects"][0].copy())
     if case == "empty":
         dump["objects"].clear()
     if case in ("nan", "inf"):
@@ -144,6 +146,23 @@ def test_observe_failure(request_args, monkeypatch, capsys, case):
     if case == "changed":
         before[master] = b"changed during measurement"
     assert {p: p.read_bytes() for p in master.parent.iterdir() if p.is_file() and p.name != "audit.jsonl"} == before
+
+
+def test_late_report_collision(request_args, monkeypatch, capsys):
+    child(monkeypatch, dump_for(4))
+    output = Path(request_args["out"])
+    native_link = os.link
+
+    def competing_link(src, dest, *args, **kwargs):
+        if dest == output:
+            output.write_bytes(b"concurrent owner")
+        return native_link(src, dest, *args, **kwargs)
+
+    monkeypatch.setattr(os, "link", competing_link)
+    assert agr.main(argv(request_args)) != 0
+    assert json.loads(capsys.readouterr().out)["status"] == "error"
+    assert output.read_bytes() == b"concurrent owner"
+    assert not list(output.parent.glob("*.partial"))
 
 
 def test_fresh_cli_missing_dcc(request_args, monkeypatch):
