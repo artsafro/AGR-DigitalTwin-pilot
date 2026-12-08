@@ -61,6 +61,9 @@ Keys: `reg p.N` = `Rasporyajenies19012026trebovaniya(2).pdf` page N. `local:` re
 K3 typical-floor copy only [D486]: after the accepted v012 schedule, trial the approved v013 opening supports,
 Bricks1 phase through corners and floor cuts, and architect-marked ACP joints without a floor-level joint.
 Start at 1001/1002/1003, retain frozen geometry and stop at the visual sheet; this is not export approval.
+[D487] accepts the v014 trial with the K3-only exception of brick tile 1004 for 36 guarded-wrap faces:
+circularly shift all three Bricks1 maps 2048 px in U and preserve repeat phase and scale. Do not retain the
+demonstration shift at edge 1699 / face 1359. ACP seam stations have a separate visual stop before baking.
 
 ## Project UV rules (user decisions)
 - Group faces by finish/texture ID first, then lay out UVs; stack identical/similar islands of one finish in a shared region; keep physical scale, proportions, pattern direction and joint phase; no stretching of "similar" sizes. local: docs/agr/UV_RULES.md#Раскладка (project decision).

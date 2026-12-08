@@ -99,14 +99,25 @@ Root: `C:\Users\artsafro\Desktop\!3D viz\!А101\63_4BK_vlad\`.
   1756 vertices, 3553 edges, 1724 faces; indexed topology, vertex bytes, transform and IDs unchanged.
   One UV layer, consecutive 1001/1002/1003 and measured density 1023.09–1033.27 / 799.92–800.07 /
   1023.99–1024.00 px/m, respectively; no mirrored or degenerate UV triangles and no edge outside D160.
-- **Current visual stop:** `G:/Мой диск/AGR-evidence/2302-k3-post-body/v014-uv-trial/`,
+- **Trial reviewed under [D487]:** `G:/Мой диск/AGR-evidence/2302-k3-post-body/v014-uv-trial/`,
   `2302-k3-uv-trial-v014-ru.png` SHA-256 `e3849bcd75d5fae244056fa8ef3ba195b237d58e2f28b6254b1869617e66a242`;
   `K3-typical-UV-TRIAL-v014.blend` SHA-256 `3c22ccae171befb7a965947b059b2abb6ad5ec1379fff12ec0d5ddb0881331e6`.
   The brick floor-cut pairs pass bond phase (166/166); the guarded 1001 trial temporarily recentres 36 faces,
   producing 74 shared-edge phase misses. A half-width shifted Bricks1 crop in 1004 fits those 36 in the
   calculation only; no extra tile or maps were written. ACP 10 mm joints remain unbaked until their stations
   are tied to the typical floor; no automatic floor joint. ID2/3 swatch overlap is not production packing.
-  No export, mesh edit, or extension of the trial without the next visual decision.
+  Artem accepted the trial and the 1004 option, not the temporary shift in fragment G.
+- **Current visual stop:** `G:/Мой диск/AGR-evidence/2302-k3-post-body/v015-acp-joints/`,
+  `2302-k3-acp-joints-v015-ru.png` SHA-256 `f073b510d5e0e547260875b1ee1206e987f22af5e837a0bc87fbabecfa41e4a3`;
+  `K3-typical-UV-TRIAL-v015.blend` SHA-256 `f65c01546ce69b91238de793e7a9d5a384778c802b759cb59a139923bc99ad79`.
+  Blender 5.1.2 confirmed unchanged native geometry, IDs and UVs outside the 36 brick faces moved to 1004.
+  The three 4096² Bricks1 copies passed exact decoded pixel comparison after the circular 2048 px U shift.
+  1001–1004 contain 766/790/132/36 faces. All 1192 shared brick edges and 166 matched floor-cut pairs pass the
+  1 px phase check; all 74 prior misses are resolved (edge 1699: 0.00046 px). D160 density still passes.
+  The sheet proposes 78 horizontal and 46 vertical ACP-side segments for 10 mm dark joints, with ten
+  folds held and no joint at the floor line. `joint-edges.csv` lists every candidate and held fold with
+  edge index, endpoints and face owners. Architect red marks inform the proposal; exact registration of
+  their stations on +11.10 m is not established. No ACP map baked, no export; stop for the joint decision.
 - The body has 33 accepted open apertures. Five window samples were shown; W-e1d68591 is deferred and series
   placement is not accepted. The separate 36/102 strip assembly is accepted only for continuation; its finish is
   open and the remaining 66 strips are deferred. ID10 render capsules stay deferred until windows are seated;
