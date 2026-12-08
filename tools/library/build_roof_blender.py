@@ -169,14 +169,10 @@ def main():
         raise ValueError('output must be a new external directory, never an input/ancestor/repository')
     if any(p.samefile(q) for i, p in enumerate(sources) for q in sources[:i]):
         raise ValueError('duplicated/aliased source input')
-    plan_path = repo/'library/roof_equipment/extraction.json'
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
-    from dt_ai.parts.gate1_host import require_host_write
-
-    require_host_write(plan_path, *sources, outputs=(root,))
     sys.path.insert(0, str(repo/'tools/library'))
     from check_library import load_json
     from roof_parts import validate_set
+    plan_path = repo/'library/roof_equipment/extraction.json'
     plan_hash = sha(plan_path)
     document = validate_set(load_json(plan_path))
     fingerprints = {p: sha(p) for p in sources}

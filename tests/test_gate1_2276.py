@@ -164,7 +164,7 @@ def test_additional_native_writer_routes_refuse_before_staging(tmp_path, monkeyp
         read_text = Path.read_text
 
         def read(path, *args, **kwargs):
-            if path == Path(r"C:\x\889-maf-colour-zones\apply-job.json"):
+            if path.name == "apply-job.json":
                 return request_text
             return read_text(path, *args, **kwargs)
 
@@ -197,8 +197,7 @@ def test_package_cli_unbound(tmp_path):
 
 @pytest.mark.parametrize("route", ["volume", "placement", "ucx-resolve", "ucx-passage", "npm-prepare", "ground-bind",
                                   "body-shell", "exterior", "course-grid", "maf-site", "maf-bench", "profile-export",
-                                  "forma-maf", "split-candidate", "kpp1-vpm", "kpp1-npm", "tec26-vpm",
-                                  "roof-library", "window-library"])
+                                  "forma-maf", "split-candidate", "kpp1-vpm", "kpp1-npm", "tec26-vpm"])
 def test_native_stage_routes_refuse_before_open_or_staging(tmp_path, monkeypatch, route, capfd):
     import runpy
 
@@ -207,7 +206,7 @@ def test_native_stage_routes_refuse_before_open_or_staging(tmp_path, monkeypatch
     out = tmp_path / "out"
     fake = ModuleType("bpy")  # Any attempted scene access fails; no DCC executable is contacted.
     from types import SimpleNamespace
-    vars(fake)["app"] = SimpleNamespace(background=True, version=(5, 1, 2))
+    vars(fake)["app"] = SimpleNamespace(background=True)
     monkeypatch.setitem(sys.modules, "bpy", fake)
     monkeypatch.setitem(sys.modules, "bmesh", ModuleType("bmesh"))
     mathutils = ModuleType("mathutils")
@@ -245,8 +244,6 @@ def test_native_stage_routes_refuse_before_open_or_staging(tmp_path, monkeypatch
         "kpp1-vpm": ("jobs/KPP1/scripts/export_vpm.py", [source, out]),
         "kpp1-npm": ("jobs/KPP1/scripts/export_npm.py", [source, tmp_path / "atlas", out]),
         "tec26-vpm": ("jobs/TEC26-OKS/scripts/export_vpm.py", [source, out]),
-        "roof-library": ("tools/library/build_roof_blender.py", [ROOT, out, source]),
-        "window-library": ("tools/library/build_windows_blender.py", [ROOT, out]),
     }
     script, args = scripts[route]
     monkeypatch.setattr(sys, "argv", [script, "--", *map(str, args)])

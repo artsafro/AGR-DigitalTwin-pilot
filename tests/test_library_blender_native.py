@@ -164,22 +164,14 @@ bpy.ops.wm.save_as_mainfile(filepath={str(reset)!r})
     assert token in combined and 'unmapped material' in combined and 'size/pivot mismatch' in combined
 
 
-def test_real_windows_migration_and_fresh_cli(tmp_path, admitted_writer_native):
+def test_real_windows_migration_and_fresh_cli(tmp_path):
     import os
     import sys
     if not BLENDER.is_file():
         pytest.skip('Blender unavailable')
     out = Path(os.environ.get('AGR_LIBRARY_MIGRATION_ROOT', str(tmp_path/'windows-v001')))
-    copy, env = admitted_writer_native
-    migrate = copy('tools/library/migrate_windows.py')
-    for rel in ('tools/library/build_windows_blender.py', 'tools/library/window_sashes.py',
-                'library/windows/window_types.json', 'library/windows/standard.json', 'library/windows/confirmations.json',
-                'library/windows/sources/win-typical-max-sashes-v001.json',
-                'library/windows/sources/elv-tc-vpm-census-v001.json'):
-        copy(rel)
-    command = [sys.executable, str(migrate), '--output', str(out)]
-    result = subprocess.run(command, env={**os.environ, **env}, capture_output=True, text=True,
-                            encoding='utf-8', errors='replace', timeout=600)
+    result = subprocess.run([sys.executable, str(ROOT/'tools/library/migrate_windows.py'), '--output', str(out)],
+                            capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=600)
     assert result.returncode == 0, result.stdout[-4000:] + result.stderr[-2000:]
     result = subprocess.run([sys.executable, str(ROOT/'tools/library/check_library.py'), str(out/'catalogue.json'),
                              '--root', str(out)], capture_output=True, text=True, timeout=600)
@@ -189,5 +181,6 @@ def test_real_windows_migration_and_fresh_cli(tmp_path, admitted_writer_native):
     assert receipt['cleanliness'] == 'pass' and receipt['variants_checked'] == 118
     assert receipt['ready'] == 59 and len(receipt['quarantine']) == 8
     before = (out/'catalogue.json').read_bytes()
-    again = subprocess.run(command, env={**os.environ, **env}, capture_output=True, text=True)
+    again = subprocess.run([sys.executable, str(ROOT/'tools/library/migrate_windows.py'), '--output', str(out)],
+                            capture_output=True, text=True)
     assert again.returncode != 0 and before == (out/'catalogue.json').read_bytes()

@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pytest
 
 
-def test_changed_source_cannot_publish_catalogue(monkeypatch, tmp_path, admitted_writer_inprocess_dcc):
+def test_changed_source_cannot_publish_catalogue(monkeypatch, tmp_path):
     real_repo = Path(__file__).resolve().parents[2]
     repo = tmp_path/'repo'
     scripts = repo/'tools/library'

@@ -151,10 +151,6 @@ def main():
     repo, root = map(lambda p: Path(p).resolve(), sys.argv[sys.argv.index('--')+1:])
     if root.exists() or root.is_relative_to(repo) or repo.is_relative_to(root):
         raise ValueError('output must be a new external version directory')
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
-    from dt_ai.parts.gate1_host import require_host_write
-
-    require_host_write(repo / 'library/windows', outputs=(root,))
     sys.path.insert(0, str(repo/'tools/library'))
     from migrate_windows import prepare, load_module
     plan = prepare(repo)
