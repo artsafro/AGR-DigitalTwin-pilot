@@ -21,6 +21,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from twinqa.evals.graders import GRADERS, EvidenceError  # noqa: E402
+from twinqa.evals.runner import EvalInputError, TaskError, load_tasks, resolve  # noqa: E402
 
 SEED = 117
 
@@ -72,13 +73,16 @@ def _find(records, predicate, grader, target):
 
 
 def references():
-    for path in sorted((ROOT / "evals").glob("*/task.json")):
-        spec = json.loads(path.read_text(encoding="utf-8"))
-        if spec["suite"] != "regression":
-            continue
+    tasks = load_tasks(ROOT / "evals", suite="regression")
+    for folder, _, problem in tasks:
+        if problem is not None:
+            raise TaskError(f"{folder.name}/task.json: {problem}")
+    for folder, spec, _ in tasks:
         for ref in spec["references"]:
-            bundle = {key: (path.parent / rule["path"]).read_text(encoding="utf-8")
-                      for key, rule in ref["evidence"].items()}
+            bundle = {}
+            for key, rule in ref["evidence"].items():
+                (fixture,) = resolve(rule, folder, main=ROOT, branch=None)
+                bundle[key] = fixture.read_text(encoding="utf-8")
             yield spec["grader"], ref["name"], ref["verdict"], bundle
 
 
@@ -367,7 +371,10 @@ def main():
     parser.add_argument("--guard", action="store_true")
     parser.add_argument("--lock", type=Path, default=ROOT / ".autoresearch-local/frozen.json")
     args = parser.parse_args()
-    report = evaluate()
+    try:
+        report = evaluate()
+    except (EvalInputError, TaskError, EvidenceError) as exc:
+        parser.exit(2, f"{parser.prog}: {exc}\n")
     if args.guard:
         try:
             lock = json.loads(args.lock.read_text(encoding="utf-8"))
