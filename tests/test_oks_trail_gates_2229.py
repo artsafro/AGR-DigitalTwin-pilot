@@ -488,6 +488,61 @@ def test_sloped_wall_outline_is_not_an_opening():
     assert result["status"] == "pass" and result["unclassified_loops"] == []
 
 
+def _open_tunnels(split=False):
+    faces = _closed_tunnel(split)
+    # Only exterior top/bottom caps have constant z at 0 or 6 and span the wall depth.
+    return [faces[:i] + faces[i + 1:] for i, face in enumerate(faces)
+            if len({y for _, y, _ in face["v"]}) == 2
+            and {z for _, _, z in face["v"]} in ({0}, {6})]
+
+
+def _assert_open_tunnel_component(result):
+    assert result["status"] == "fail"
+    [body] = result["unsupported_components"]
+    assert "handle" in body["reason"]
+    assert body["bounds"] == [[0, 0, 0], [10, 0.3, 6]]
+
+
+@pytest.mark.parametrize("triangles", [False, True])
+@pytest.mark.parametrize("split", [False, True])
+def test_open_tunnel_is_not_hidden(split, triangles):
+    variants = _open_tunnels(split)
+    assert len(variants) == (2 if split else 6)
+    shell = _wall() + _reveals() + [_pane(0.25)]
+    for faces in variants:
+        if triangles:
+            faces = [dict(f, v=[f["v"][k] for k in idx]) for f in faces for idx in ((0, 1, 2), (0, 2, 3))]
+        faces += [dict(f, v=[[x + 20, y, z] for x, y, z in f["v"]]) for f in shell]
+        result = g.closure_gate(_fp(faces))
+        _assert_open_tunnel_component(result)
+        assert result["closed"] == 1
+        assert result["through_holes"] == result["unclassified_loops"] == []
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_open_tunnel_and_sloped_aperture_are_both_reported(reverse):
+    tunnel = _open_tunnels()[0]
+    sloped = _sloped(_grid_wall([(2, 4, 2, 4)]), 0.5, reverse)
+    faces = tunnel + [dict(f, v=[[x + 20, y, z] for x, y, z in f["v"]]) for f in sloped]
+    result = g.closure_gate(_fp(faces[::-1] if reverse else faces))
+    _assert_open_tunnel_component(result)
+    [aperture] = result["unclassified_loops"]
+    assert "sloped" in aperture["reason"] and aperture["centre"][0] == 23
+
+
+def test_multiple_horizontal_rims_are_not_tunnels():
+    result = g.closure_gate(_fp(_open_bottom_box([])[:-1]))
+    assert result["status"] == "pass" and result["openings"] == 0
+    assert result["unsupported_components"] == result["unclassified_loops"] == []
+
+
+def test_scorer_explains_open_tunnel_refusal():
+    verdict = cos.closure_check(_fp(_open_tunnels()[0]))
+    assert verdict["status"] == "fail"
+    assert verdict["value"]["through"] == 0 and verdict["value"]["unsupported"] == 1
+    assert "handle" in verdict["value"]["first_unsupported"][0]["reason"]
+
+
 def test_duplicate_face_cannot_hide_boundary():
     faces = _wall(hole=False)
     result = g.closure_gate(_fp(faces + [faces[4]]))
@@ -503,7 +558,8 @@ def _closure_cli(source, out):
 
 def test_closure_cli_repeats_negative_and_resets(tmp_path):
     source = tmp_path / "faces.json"
-    for i, faces in enumerate([_closed_tunnel(), _wall(hole=False), _closed_tunnel()]):
+    tunnel = _open_tunnels()[0]
+    for i, faces in enumerate([tunnel, _open_bottom_box([]), tunnel]):
         source.write_text(json.dumps(_fp(faces)), encoding="utf-8")
         out = tmp_path / f"result-{i}.json"
         run = _closure_cli(source, out)
@@ -512,7 +568,7 @@ def test_closure_cli_repeats_negative_and_resets(tmp_path):
         if i == 1:
             assert result["status"] == "pass" and result["unsupported_components"] == []
         else:
-            _assert_tunnel_refusal(result)
+            _assert_open_tunnel_component(result)
     first = tmp_path / "result-0.json"
     before = first.read_bytes()
     assert _closure_cli(source, first).returncode == 2
