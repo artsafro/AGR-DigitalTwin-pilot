@@ -16,6 +16,7 @@ from PIL import Image, ImageDraw
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from dt_ai.core.blender_runner import BlenderRunError, run_blender, temporary_workspace
 from tools.methods.body.decor_sections import THRESHOLD_MM, TOL_M, measure, summarize
+from tools.methods.body.decor_sections import section_disposition as section_disposition
 
 NATIVE = Path(__file__).with_name('decor_blender.py')
 REPORT = 'agr-decor-sections/1'

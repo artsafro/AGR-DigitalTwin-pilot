@@ -60,6 +60,7 @@ def _dispatch(args: list[str]) -> int:
         print("  ground site|zero   dt ground site SPEC NEW_OUT (any site, D293 order) | dt ground zero (#1406)")
         print("  brick-seams        tools.materials.brick_seams (shared stdlib core, JSON candidate)")
         print("  finish-trial       local exterior-face tile trial on a new Blender copy (#2300)")
+        print("  floor-assembly     scoped DEC-06 and explicit operator stops for stages 2–4 (#2374)")
         print("  package triangulate --in ZIP --out NEW_ZIP (optional V003 copy-only step)")
         print("  vpm-to-npm         dt derive atlas + dt derive npm (stop on failure)")
         print("  maf-npm-to-vpm     --plan: inspect the MAF skeleton (no conversion)")
@@ -101,6 +102,10 @@ def _dispatch(args: list[str]) -> int:
         return subprocess.run([sys.executable, str(script), *args[1:]], check=False).returncode
     if args[:1] == ["finish-trial"]:
         from dt_ai.intake.finish_trial import main
+
+        return main(args[1:])
+    if args[:1] == ["floor-assembly"]:
+        from dt_ai.intake.floor_assembly import main
 
         return main(args[1:])
     if args and args[0] in SCRIPTS:

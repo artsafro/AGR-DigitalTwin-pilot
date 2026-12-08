@@ -77,7 +77,8 @@ def inputs(tmp_path):
 
 @pytest.mark.parametrize('front', ['cli', 'mcp'])
 @pytest.mark.parametrize('fault', ['empty', 'unsupported', 'missing', 'stale', 'duplicate', 'alias', 'inside',
-                                   'occupied', 'nan', 'inf', 'apply_first', 'stale_report', 'stale_approval'])
+                                   'occupied', 'nan', 'inf', 'apply_first', 'stale_report', 'stale_approval',
+                                   'truncated_report'])
 def test_refuses_before_write(tmp_path, front, fault):
     args = inputs(tmp_path)
     source, plan, scope, out = (args[key] for key in ('source', 'plan', 'scope', 'out'))
@@ -110,9 +111,15 @@ def test_refuses_before_write(tmp_path, front, fault):
         body.write_bytes(b'accepted sentinel')
         report = tmp_path / 'sections.json'
         if fault != 'apply_first':
+            rows = [dict(id='strip', reason='detached', sections=[dict(
+                reason='measured', projection_mm=80, air_gap_mm=27,
+                support=dict(normal_xy=[0, 1], plane_m=0))])]
+            if fault == 'truncated_report':
+                write(scope, dict(json.loads(scope.read_bytes()), strips=['strip', 'other']))
+                rows.append(dict(id='other', reason='detached'))
             write(report, dict(schema='agr-decor-sections/1', source_sha256=sha(source),
                                plan_sha256=sha(plan), scope_sha256=sha(scope), context_ids=['wall'],
-                               strips=[dict(id='strip', reason='detached', sections=[dict(projection_mm=80)])]))
+                               strips=rows))
             extra.append(report)
         decision = write(tmp_path / 'decision.json', dict(reference='fixture', body_sha256=sha(body),
                          report_sha256=sha(report) if report.exists() else '0' * 64,
@@ -127,6 +134,10 @@ def test_refuses_before_write(tmp_path, front, fault):
     before = {p: sha(p) for p in [source, scope, plan, *extra]}
     result = invoke(tmp_path, front, args)
     assert result['status'] in ('fail', 'error')
+    expected = {'stale_report': 'Stale DEC-06 report', 'stale_approval': 'not bound to this report and accepted body',
+                'truncated_report': 'sections'}
+    if fault in expected:
+        assert expected[fault] in result['reason']
     assert {p: sha(p) for p in before} == before
     assert out.exists() is (fault == 'occupied')
 
@@ -165,7 +176,8 @@ bpy.ops.wm.save_as_mainfile(filepath=out)
 ''', encoding='utf-8')
 
     def make(mixed=False):
-        run_blender(script, [args['source'], body, 'yes' if mixed else 'no'], outputs=[args['source'], body])
+        run_blender(script, [args['source'], body, 'yes' if mixed else 'no'], outputs=[args['source'], body],
+                    log_path=tmp_path / 'fixture.log')
         write(args['scope'], dict(json.loads(args['scope'].read_bytes()), source_sha256=sha(args['source']),
                                   strips=['strip', 'edge'] if mixed else ['strip']))
         return args, body
@@ -184,6 +196,7 @@ def test_native_measure(tmp_path, front, native, mixed):
     rows = {r['id']: r['reason'] for r in json.loads(report.read_bytes())['strips']}
     assert rows == (dict(strip='detached', edge='threshold_review') if mixed else dict(strip='detached'))
     digest = sha(report)
+    assert result['artifact']['sha256'] == digest
     assert invoke(tmp_path, front, args)['status'] == 'fail'
     assert sha(report) == digest
     assert {p: sha(p) for p in before} == before
@@ -201,6 +214,7 @@ def test_native_apply_pending(tmp_path, front, native):
     result = invoke(tmp_path, front, args)
     assert result['status'] == 'fail' and result['code'] == 'awaiting_visual_review', result
     receipt = json.loads((args['out'] / 'receipt.json').read_bytes())
+    assert result['artifact']['sha256'] == sha(args['out'] / 'receipt.json')
     assert receipt['approved_ids'] == ['strip'] and receipt['deferred_ids'] == ['edge']
     assert receipt['full_facade_accepted'] is False
     assert all(sha(args['out'] / name) == digest for name, digest in receipt['files'].items())
@@ -208,8 +222,9 @@ def test_native_apply_pending(tmp_path, front, native):
 
 
 def test_midrun_change(tmp_path, monkeypatch):
-    from dt_ai.intake.floor_assembly import run
-    from tools.methods.body import decor_command
+    from dt_ai.intake import floor_assembly
+
+    decor_command = floor_assembly._backend()
 
     args = inputs(tmp_path)
 
@@ -219,7 +234,7 @@ def test_midrun_change(tmp_path, monkeypatch):
         source.write_bytes(b'replaced by another process')
 
     monkeypatch.setattr(decor_command, 'measure_scene', changed)
-    result = run({k: str(v) for k, v in args.items()})
+    result = floor_assembly.run({k: str(v) for k, v in args.items()})
     assert result['status'] == 'fail'
     assert 'changed during the run' in result['reason']
 

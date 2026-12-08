@@ -105,7 +105,7 @@ def _section(z, strip, walls, blockers, center, axes, refined=False):
                 section_mm=(points * 1000).tolist())
 
 
-def _reason(sections):
+def section_disposition(sections):
     for reason in ('side_face', 'stepped_support', 'missing_strip_section', 'missing_support',
                    'intervening_object', 'behind_plane', 'competing_reference'):
         if any(s['reason'] == reason for s in sections):
@@ -154,7 +154,7 @@ def measure(strips, cladding, blockers, ring):
         levels = sorted(levels | {float(lo[2]), float(hi[2])})
         sections = [_section((a + b) / 2, mesh, walls, other, center, axes)
                     for a, b in zip(levels, levels[1:]) if b - a > TOL_M]
-        reason = _reason(sections)
+        reason = section_disposition(sections)
         rows.append(dict(id=name, height_mm=round(float(hi[2] - lo[2]) * 1000, 2),
                          xy_m=center.tolist(), seed_ring_edge=seed, sections=sections, reason=reason))
     return rows

@@ -391,7 +391,13 @@ DEPRECATED = (" Deprecated (tool_schema_version 1 tool, kept for compatibility):
 
 
 def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, Spec]:
+    from dt_ai.intake import floor_assembly
+
     specs = [
+        Spec(floor_assembly.MCP_TOOL, "OKS VPM floor assembly: scoped DEC-06 measurement or copy-only decor "
+             "application; repeat, capsules and roof report the AGR Tools operator stop [D231].",
+             floor_assembly.MCP_INPUT, floor_assembly.MCP_OUTPUT, floor_assembly.run,
+             lambda a: 'blender-batch' if a['operation'].startswith('decor-') else 'offline', read_only=False),
         Spec("agr_xview_check", "AGR Tools runtime.xview in the pinned open 3ds Max (read-only: the selection "
              "before the call is restored; geometry and files untouched).",
              MAX_IN, MAX_OUT, _max_tool("agr_xview_check", max_transport), _const("max-live"),
@@ -504,4 +510,4 @@ def v2_names(plan=None) -> tuple[str, ...]:
 
 PHASE2 = tuple(n for p, a, *_ in PHASE2_TOOLS for n in (p, a))
 PHASE2_PREVIEWS = tuple(p for p, *_ in PHASE2_TOOLS)
-LISTED = PHASE0 + v2_names() + PHASE2  # tools/list without AGR_MCP_UNSAFE (plus whatever ops_d108 registers)
+LISTED = PHASE0 + v2_names() + PHASE2 + ("agr_floor_assembly",)  # plus whatever ops_d108 registers
