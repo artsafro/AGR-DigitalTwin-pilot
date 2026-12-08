@@ -35,6 +35,10 @@ gen = _load("maf_gen_bench", "tools/library/maf_gen_bench.py")
 mss = _load("maf_site_set", "tools/library/maf_site_set.py")
 
 args = sys.argv[sys.argv.index("--") + 1:]
+sys.path.insert(0, str(ROOT / "src"))
+from dt_ai.parts.gate1_host import require_host_write
+
+require_host_write(*args[:4], outputs=(args[4],))
 cfg = json.loads(Path(args[0]).read_text(encoding="utf-8"))
 shapes = json.loads(Path(args[1]).read_text(encoding="utf-8"))
 atlas = json.loads(Path(args[2]).read_text(encoding="utf-8"))
@@ -121,6 +125,13 @@ def write(set_id, mesh_data, fbx_out):
 
 
 rows = [r for r in cfg["rows"] if not only or str(r["row"]) in only]
+rep = out_dir / "build-report.json"
+n = 1
+while rep.exists():
+    n += 1
+    rep = out_dir / f"build-report-{n}.json"
+destinations = tuple(out_dir / role / (row["set_id"] + ".fbx") for row in rows for role in ("npm", "vpm"))
+require_host_write(*args[:4], outputs=(*destinations, rep))
 for row in rows:
     for role in ("npm", "vpm"):
         f = out_dir / role / (row["set_id"] + ".fbx")
@@ -140,10 +151,6 @@ for row in rows:
         entry[role] = write(row["set_id"], mesh_data, out_dir / role / (row["set_id"] + ".fbx"))
     report["rows"].append(entry)
     print("built", row["set_id"], facts["dims_m"], entry["npm"]["tris"])
-rep = out_dir / "build-report.json"
-n = 1
-while rep.exists():
-    n += 1
-    rep = out_dir / f"build-report-{n}.json"
-rep.write_text(json.dumps(report, indent=1), encoding="utf-8")
+with rep.open("x", encoding="utf-8") as stream:
+    json.dump(report, stream, indent=1)
 print("report", rep)

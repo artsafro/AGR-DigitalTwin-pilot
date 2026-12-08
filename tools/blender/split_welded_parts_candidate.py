@@ -12,6 +12,7 @@ import math
 import os
 import re
 import sys
+from pathlib import Path
 
 import bmesh
 import bpy
@@ -26,6 +27,10 @@ def main():
         raise SystemExit('output exists; use a new round directory: ' + out_dir)
     if os.path.abspath(out_dir).lower().startswith(os.path.abspath(os.path.dirname(src)).lower() + os.sep):
         raise SystemExit('output inside the source directory')
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
+    from dt_ai.parts.gate1_host import require_host_write
+
+    require_host_write(src, outputs=(out_dir,))
     os.makedirs(out_dir)
     bpy.ops.wm.open_mainfile(filepath=src, load_ui=False)
     cos_t = math.cos(math.radians(angle))

@@ -19,6 +19,12 @@ def main(config):
     operation = config.get('operation', 'inspect')
     if operation not in ('inspect', 'export'):
         raise ValueError('operation must be inspect or export')
+    if operation == 'export':
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
+        from dt_ai.parts.gate1_host import require_host_write
+
+        require_host_write(source, atlas, outputs=tuple(output / name for name in
+                           ('export-manifest.json', 'working-copy.blend', 'technical.fbx', atlas.name)))
     output.mkdir(parents=True, exist_ok=True)
     result_path = output / ('source-snapshot.json' if operation == 'inspect' else 'export-manifest.json')
     if result_path.exists():

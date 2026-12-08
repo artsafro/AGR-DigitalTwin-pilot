@@ -81,7 +81,8 @@ def test_package_cli_unbound(tmp_path):
 
 
 @pytest.mark.parametrize("route", ["volume", "placement", "ucx-resolve", "ucx-passage", "npm-prepare", "ground-bind",
-                                  "body-shell", "exterior", "course-grid"])
+                                  "body-shell", "exterior", "course-grid", "maf-site", "maf-bench", "profile-export",
+                                  "forma-maf", "split-candidate"])
 def test_native_stage_routes_refuse_before_open_or_staging(tmp_path, monkeypatch, route, capfd):
     import runpy
 
@@ -89,16 +90,26 @@ def test_native_stage_routes_refuse_before_open_or_staging(tmp_path, monkeypatch
     source.write_bytes(b"{}")
     out = tmp_path / "out"
     fake = ModuleType("bpy")  # Any attempted scene access fails; no DCC executable is contacted.
+    from types import SimpleNamespace
+    vars(fake)["app"] = SimpleNamespace(background=True)
     monkeypatch.setitem(sys.modules, "bpy", fake)
     monkeypatch.setitem(sys.modules, "bmesh", ModuleType("bmesh"))
     mathutils = ModuleType("mathutils")
     vars(mathutils).update(Matrix=object(), Vector=object())
     monkeypatch.setitem(sys.modules, "mathutils", mathutils)
+    kdtree = ModuleType("mathutils.kdtree")
+    vars(kdtree)["KDTree"] = object()
+    monkeypatch.setitem(sys.modules, "mathutils.kdtree", kdtree)
     monkeypatch.delenv("AGR_JOB", raising=False)
     plan = tmp_path / "plan.json"
     if route == "course-grid":
         plan.write_text(json.dumps({"schema": "course-grid-native-finalize/1",
                                     "source_scene": {"path": str(source)}}), encoding="utf-8")
+    if route == "profile-export":
+        plan.write_text(json.dumps(dict(source_blend=str(source), output_dir=str(out), atlas=str(source),
+                                       operation="export")), encoding="utf-8")
+    if route == "split-candidate":
+        out = tmp_path.with_name(tmp_path.name + "-out")
     before = {p: p.read_bytes() for p in tmp_path.iterdir()}
     scripts = {
         "volume": ("tools/methods/body/volume_body_blender.py", [source, out]),
@@ -110,6 +121,11 @@ def test_native_stage_routes_refuse_before_open_or_staging(tmp_path, monkeypatch
         "body-shell": ("tools/body_shell_blender.py", [tmp_path]),
         "exterior": ("tools/exterior_adapter_blender.py", [tmp_path]),
         "course-grid": ("tools/blender/course_grid_finalize.py", ["--plan", plan, "--output", out]),
+        "maf-site": ("tools/blender/maf_site_set_build.py", [source, source, source, out]),
+        "maf-bench": ("tools/blender/maf_gen_bench_build.py", [source, source, source, source, out]),
+        "profile-export": ("tools/export_profile_snapshot.py", [plan]),
+        "forma-maf": ("tools/blender/forma_maf_native.py", [source, plan, out, out.with_suffix('.json'), out.with_suffix('.npz')]),
+        "split-candidate": ("tools/blender/split_welded_parts_candidate.py", [source, out, "35"]),
     }
     script, args = scripts[route]
     monkeypatch.setattr(sys, "argv", [script, "--", *map(str, args)])
@@ -117,6 +133,7 @@ def test_native_stage_routes_refuse_before_open_or_staging(tmp_path, monkeypatch
         runpy.run_path(str(ROOT / script), run_name="__main__")
     assert STOP in capfd.readouterr().err
     assert {p: p.read_bytes() for p in tmp_path.iterdir()} == before
+    assert not out.exists()
 
 
 def test_max_export_commit_checks_gate_before_scene_inventory(tmp_path, monkeypatch):

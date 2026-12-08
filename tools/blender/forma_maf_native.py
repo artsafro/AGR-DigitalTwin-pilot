@@ -214,6 +214,10 @@ def main():
     if len({p.resolve() for p in (glb, cfg, fbx, report, geometry)}) != 5 or any(
             p.exists() or p.is_symlink() for p in (fbx, report, geometry)):
         raise ValueError('native inputs and fresh outputs must be distinct')
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
+    from dt_ai.parts.gate1_host import require_host_write
+
+    require_host_write(glb, cfg, outputs=(fbx, report, geometry))
     settings = json.loads(cfg.read_text(encoding='utf-8'))
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.unit_settings.system = 'METRIC'

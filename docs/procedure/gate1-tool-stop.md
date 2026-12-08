@@ -40,3 +40,5 @@ Covered here: MCP apply/unsafe dispatch (nonmutating preview remains available);
 The accepted KPP1 UCX trainer case exercises an isolated archived checkout, copied source, real Blender build and exported FBX readback. This deterministic writer replay does not claim a new model-agent run or acceptance of the replayed delivery. Stored MCP previews bind to their launch job and recheck the held document and reported targets before applying.
 
 The #2284 stage-sheet writer is on the shared base. The integration test runs its real local decision writer and the proposal checker, promotes the exact record through the operator path, and rejects a subsequently changed sheet. The Max panel enforcement is verified at the native adapter boundary without contacting the user's live instance. Arbitrary scripts outside AGR and an OS sandbox are outside the boundary.
+
+The native boundary also covers the site and parametric bench MAF exporters, the profile snapshot's `export` mode, the Forma MAF writer, and the welded-parts candidate FBX. The profile snapshot's `inspect` mode and the exterior surface `--check` do not save scenes and remain available.

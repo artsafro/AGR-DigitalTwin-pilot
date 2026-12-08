@@ -146,11 +146,11 @@ def bind(fbx, spec_path, out_fbx):
 
     fbx, spec_path, out_fbx = map(Path, (fbx, spec_path, out_fbx))
     outputs = [out_fbx, prov.sidecar(out_fbx, prov.EXPORT), prov.sidecar(out_fbx, prov.PLACEMENT)]
+    prov.refuse_outputs([fbx, spec_path], outputs)
     sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
     from dt_ai.parts.gate1_host import require_host_write
 
     require_host_write(fbx, spec_path, outputs=tuple(outputs))
-    prov.refuse_outputs([fbx, spec_path], outputs)
     plan_bytes = spec_path.read_bytes()
     spec = json.loads(plan_bytes, object_pairs_hook=prov.export_meta.unique_object)
     if not isinstance(spec, dict) or not isinstance(spec.get('bindings'), list) or not spec['bindings']:
