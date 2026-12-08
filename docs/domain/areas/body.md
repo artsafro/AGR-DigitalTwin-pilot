@@ -76,14 +76,20 @@ patches as event candidates and probes contour changes on both sides, band inter
 source cap. For a reviewed source plan, `--plan PLAN.json` takes `source_readback_sha256`, `section_levels`
 and optionally `roof_points` (XY); `typical_scope` (two Z bounds) means roof **out of scope**, not pass [D462].
 The v006 upper roof target [D467] is a Sokolniki calibration-only exception; it does not replace Revit heights generally or authorize the +13.22 m contour.
-For full BODY, `roof_zones` compares the highest model surface throughout each exposed flat source zone
-(minimum zone area 0.5 m²). Clip projected triangles to the footprint on the 0.1 mm XY grid; report
-the maximum and minimum model top, max absolute Z deviation from the zone datum, and uncovered area.
-The minimum is bracketed by testing complete projected coverage above successive heights. A numerical
+For full BODY, `roof_zones` compares the highest model surface throughout exposed source roof zones
+(minimum connected zone area 0.5 m²). Flat zones use a constant datum. Sloped facets are clipped to
+their visible portion, then compared to the source plane at the same XY (#2290). Clip projected
+triangles to the footprint on the 0.1 mm XY grid; report maximum and minimum absolute model top,
+maximum absolute Z deviation from the local datum, and uncovered area. For sloped facets,
+`source_top_m` is the maximum source Z on the facet's visible footprint; `abs_dz_m` is not a
+difference of the two maxima. Sub-grid projected widths are not sloped surface evidence.
+The minimum is bracketed by testing complete projected coverage above successive heights; sloped
+deviation uses the same test after subtracting the local source plane, with a per-face numerical
+allowance for the Z change over one XY grid cell before the lower-bound search. A numerical
 Z margin of 0.1 µm keeps the strict height limit fail-closed. `roof_points` add diagnostic `roof_probes`;
 they cannot replace coverage. `roof_envelope` also flags excess height beyond the strict Z limit or
 projected upper geometry outside the source plan (source top minus 0.02 m, 0.1 mm XY margin).
-This is not a surface continuity certificate or general pitched-source-roof validation (#2290).
+This is an upper-envelope comparison, not a surface continuity or topology certificate.
 Coplanar faces at cut height contribute area. Loop counts refer to outer components, not interior voids.
 `--gap-m` is an explicit plan-opening approximation (default zero); it does not certify closed openings.
 Unusable geometry or missing coverage must not substitute for a pass; investigate the flagged Z and keep

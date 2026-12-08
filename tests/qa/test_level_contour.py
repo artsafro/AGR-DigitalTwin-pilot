@@ -152,6 +152,18 @@ def test_cli_pitched_roof(tmp_path, eave_dz):
     assert run.returncode == int(bool(eave_dz))
 
 
+def test_pitched_off_grid_identical():
+    from tools.qa.level_contour import measure
+
+    for theta in (0.1, 0.2, 0.3, 0.45, 0.7, 1.2):
+        c, s = np.cos(theta), np.sin(theta)
+        rotation = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
+        geom = gable() @ rotation + [250.2133, -613.1141, 100.37]
+        facts = measure(geom, geom[::-1, ::-1])
+        assert facts['status'] == facts['roof_status'] == 'pass', (theta, facts)
+        assert all(r['missing_area_m2'] == 0 for r in facts['roof_zones'])
+
+
 @pytest.mark.parametrize('seed', range(4))
 def test_pitched_order_repeat_reset(seed):
     from tools.qa.level_contour import measure
@@ -182,6 +194,33 @@ def test_pitched_with_flat_cap(eave_dz):
     assert sum(row['footprint_area_m2'] for row in zones) == pytest.approx(1600)
     assert facts['max_abs_dz_m'] == pytest.approx(abs(eave_dz), abs=3e-6)
     assert facts['roof_status'] == ('fail' if eave_dz else 'pass')
+
+
+def test_pitched_requires_coverage():
+    from tools.qa.level_contour import measure
+
+    source = gable()
+    # Drop the floor and the left roof slope while retaining the closed wall section at Z=5.
+    model = np.delete(source, [6, 7, 12, 13], axis=0)
+    facts = measure(source, model, section_levels=[5])
+    assert facts['levels'][0]['status'] == 'pass'
+    assert facts['roof_status'] == 'fail'
+    assert sum(r['missing_area_m2'] for r in facts['roof_zones']) == pytest.approx(800)
+    assert all('missing_roof_coverage' in r['reasons'] for r in facts['roof_zones'] if r['missing_area_m2'])
+
+
+def test_pitched_small_facets_and_extra_top_geometry():
+    from tools.qa.level_contour import measure
+
+    source = gable() * [0.025, 0.025, 1]
+    model = np.concatenate((source, box(2, 2.1, 2, 2.1, 15, 16)))
+    facts = measure(source, model, section_levels=[5])
+    assert facts['levels'][0]['status'] == 'pass'
+    assert len(facts['roof_zones']) == 4
+    assert all(r['status'] == 'pass' and r['footprint_area_m2'] == pytest.approx(0.25)
+               for r in facts['roof_zones'])
+    assert facts['status'] == facts['roof_status'] == 'fail'
+    assert facts['roof_envelope']['reasons'] == ['outside_top_plan']
 
 
 def test_roof_sloped_extrema():
