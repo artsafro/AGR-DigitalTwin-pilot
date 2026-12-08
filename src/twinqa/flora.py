@@ -12,6 +12,7 @@ Pattern: none — delivery validator findings for Flora (REVIEW_CHECKLIST Q1: ne
   the bound diffuse PNG fail [D020, D406]. Absence of measurements is not a pass.
 - V005 "Flora diffuse alpha" (VPM): check the archive diffuse for each measured Flora face's
   material and UDIM; missing alpha fails [D406]. This is not silhouette or cutoff validation.
+  Generic merged Ground without per-face Flora identification has unmeasured role coverage.
 - V003 "Flora triangle share" (NPM): Flora triangles vs the project share, default 70 000, and the
   Ground total vs the regulation 180 000 (reg p.7 §3.6, split [D097]). The share is a planning
   target: above it -> review, never fail; the Ground total keeps its own V003 "triangle count" fail.
@@ -263,10 +264,17 @@ def _vpm_slot(name, tile, stem, maps, images):
 
 def vpm_map_findings(rb, meshes, src, archive_diffuse):
     expected = "each bound Flora diffuse PNG carries alpha [D406] (reg p.36 §12.1–12.2)"
-    stem = src.removeprefix("SM_").removesuffix(".fbx")
+    ground_name = src.rsplit(".", 1)[0]
+    stem = ground_name.removeprefix("SM_")
     materials, images = _by_name(rb.get("materials")), _by_name(rb.get("images"))
-    out = []
+    out, unclassified = [], []
     for mesh in sorted(meshes, key=lambda m: m["name"]):
+        if _base(mesh["name"]) == ground_name and not is_flora(mesh["name"]):
+            geom = mesh.get("face_geometry") or {}
+            face_materials = geom.get("polygon_material") or []
+            if (not face_materials or len(face_materials) != len(geom.get("polygons") or [])
+                    or not all(is_flora(name) for name in face_materials)):
+                unclassified.append(mesh["name"])
         pairs = set(_flora_face_tiles(mesh))
         for name, tile in sorted(pairs, key=lambda pair: (pair[0] or "", pair[1] or 0)):
             label = f"{mesh['name']} / {name or '<unassigned>'}" + (f" / UDIM {tile}" if tile else "")
@@ -299,6 +307,12 @@ def vpm_map_findings(rb, meshes, src, archive_diffuse):
             row = _f(status, f"Flora diffuse alpha: {label}", f"{src}: {label}: {observed}", expected, [30, 34, 36], src)
             row.data = data
             out.append(row)
+    if unclassified:
+        row = _f("not_run", "Flora role coverage", f"{src}: {', '.join(unclassified)}: Flora role unmeasured "
+                 "on faces without a Flora identifier; standard Ground names do not identify vegetation",
+                 "Flora role evidence independent of material slot number and PNG alpha", [26, 34], src)
+        row.data = {"meshes": unclassified}
+        out.append(row)
     return out
 
 
