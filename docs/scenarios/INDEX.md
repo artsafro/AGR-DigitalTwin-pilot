@@ -4,9 +4,9 @@
 
 Read-only pilot (#2367); no replacement for the current production trail or its gates. Given a task or the run's last verified gate, open just the matching contract. For a resume, read the job's current `job.yaml` or the exact versioned run receipt as the other file. Stop at the earliest unresolved prerequisite; never infer completion from a file name, old etalon, or a pending review. Entries marked optional/conditional are not a request to run them.
 
-- [Step 0 — Revit source and scene split](oks-vpm/scene-prepare/CONTEXT.md)
+- [Step 0 — Revit FBX source inspection, scoped census and split before Gate 1](oks-vpm/scene-prepare/CONTEXT.md)
 - [Conditional source intake — DWG/DXF drawing evidence](oks-vpm/sources-dwg/CONTEXT.md)
-- [Inspect and Gate 1 — PartsList and approved modelling plan](oks-vpm/inspect/CONTEXT.md)
+- [Gate 1 — PartsList and modelling plan after the accepted split](oks-vpm/inspect/CONTEXT.md)
 - [Body — one measured, approved wall band](oks-vpm/body/CONTEXT.md)
 - [Mesh quality — OBSERVE on the wall/master](oks-vpm/mesh-quality/CONTEXT.md)
 - [Window first piece — one sample per type, no repetition](oks-vpm/window-samples/CONTEXT.md)

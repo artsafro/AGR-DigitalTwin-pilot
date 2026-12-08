@@ -34,7 +34,7 @@
       "stage_contracts": [
         {
           "id": "scene-prepare",
-          "title": "Step 0 — Revit source and scene split",
+          "title": "Step 0 — Revit FBX source inspection, scoped census and split before Gate 1",
           "working": ["`$JOB/passport.json`, `$JOB/sources.json`, `$JOB/job.yaml`: bind source authority, profile, scope and source SHA-256.", "`$SOURCE_FBX`: exact read-only Revit FBX copy named in the source manifest; `$JOB/stage-sheet.json`: selected scope, exact mesh names and pinned source for the sheet."],
           "rules": ["library/scene_layers/revit_layers_v001.json", "docs/agents/stage-sheet-adapter.md::Calls"],
           "avoid": ["Do not use the merged G22 NPM etalon or old split as input; do not treat a partial index or failed bounded measurement as a full census. Do not retry an unbounded full-scene import after a failed bounded route."],
@@ -56,7 +56,7 @@
         },
         {
           "id": "inspect",
-          "title": "Inspect and Gate 1 — PartsList and approved modelling plan",
+          "title": "Gate 1 — PartsList and modelling plan after the accepted split",
           "working": ["`$JOB/passport.json`, `$JOB/sources.json`, `$JOB/job.yaml`, `$MANIFEST_JSON`: pinned job and inspection manifest.", "`$JOB/stage-sheet.json`, `$JOB/PartsList.json`, `$JOB/gate1/sheet.png`, `$JOB/gate1/confirmation.json`: exact proposal inputs, displayed sheet and project confirmation; accepted split from Step 0."],
           "rules": ["docs/procedure/TASK_TO_MODEL.md::Gate 1 handoff", "docs/agents/stage-sheet-adapter.md::Calls", "docs/procedure/oks-modelling-plan.md"],
           "avoid": ["Do not treat lab/synthetic PartsLists, a local reply, a code review, a prior object or a Step 0 acceptance as project Gate 1."],
