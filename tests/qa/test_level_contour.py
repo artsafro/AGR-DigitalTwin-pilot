@@ -129,16 +129,20 @@ def gable(eave_dz: float = 0, alternate=False):
     return np.asarray(faces, dtype=float)
 
 
-@pytest.mark.parametrize('eave_dz', [0, 0.25, -0.25])
-def test_cli_pitched_roof(tmp_path, eave_dz):
+def _run_roof_cli(tmp_path, reference, candidate):
     source, model, report = [tmp_path / name for name in ('s.npy', 'm.npy', 'r.json')]
-    np.save(source, gable())
-    np.save(model, gable(eave_dz))
+    np.save(source, reference)
+    np.save(model, candidate)
     script = Path(__file__).resolve().parents[2] / 'tools/qa/level_contour.py'
     run = subprocess.run([sys.executable, str(script), str(source), str(model), '--out', str(report)],
                          capture_output=True, text=True, check=False)
     assert run.returncode in (0, 1), run.stderr
-    facts = json.loads(report.read_text(encoding='utf-8'))
+    return run.returncode, json.loads(report.read_text(encoding='utf-8'))
+
+
+@pytest.mark.parametrize('eave_dz', [0, 0.25, -0.25])
+def test_cli_pitched_roof(tmp_path, eave_dz):
+    exit_code, facts = _run_roof_cli(tmp_path, gable(), gable(eave_dz))
     assert facts['level_selection'] == 'source_mesh'
     assert [row['status'] for row in facts['levels']] == ['pass', 'pass']
     assert facts['roof_envelope']['status'] == 'pass'
@@ -149,7 +153,50 @@ def test_cli_pitched_roof(tmp_path, eave_dz):
     assert {reason for row in facts['roof_zones'] for reason in row['reasons']} == (
         {'roof_height'} if eave_dz else set())
     assert facts['roof_status'] == facts['status'] == status
-    assert run.returncode == int(bool(eave_dz))
+    assert exit_code == int(bool(eave_dz))
+
+
+def _off_grid(tris, theta, translation):
+    c, s = np.cos(theta), np.sin(theta)
+    return tris @ np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]) + translation
+
+
+@pytest.mark.parametrize('theta', [0.35, 0.7])
+@pytest.mark.parametrize('eave_dz', [0, 0.25])
+def test_cli_pitched_off_grid_retessellation(tmp_path, theta, eave_dz):
+    shift = [0.1234, 0.5678, 0]
+    source = _off_grid(gable(), theta, shift)
+    model = _off_grid(gable(eave_dz, alternate=True), theta, shift)
+    exit_code, facts = _run_roof_cli(tmp_path, source, model)
+    zones = facts['roof_zones']
+    assert [row['status'] for row in facts['levels']] == ['pass', 'pass']
+    assert facts['roof_envelope']['status'] == 'pass'
+    assert exit_code == int(bool(eave_dz)), zones
+    assert facts['roof_status'] == ('fail' if eave_dz else 'pass')
+    assert sum(row['footprint_area_m2'] for row in zones) == pytest.approx(1600)
+    assert all(row['missing_area_m2'] == 0 for row in zones)
+    assert min(row['model_min_top_m'] for row in zones) == pytest.approx(10, abs=3e-6)
+    assert facts['max_abs_dz_m'] == pytest.approx(eave_dz, abs=3e-6)
+
+
+@pytest.mark.parametrize(('cap_top', 'flat_area'), [(14, 50 / 3), (15, 25)])
+def test_cli_pitched_off_grid_mixed_cap(tmp_path, cap_top, flat_area):
+    def mesh():
+        return _off_grid(np.concatenate((gable(), box(10, 15, 10, 15, 10, cap_top))),
+                         0.45, [250.2133, -613.1141, 100.37])
+
+    exit_code, facts = _run_roof_cli(tmp_path, mesh(), mesh())
+    zones = facts['roof_zones']
+    assert all(row['status'] == 'pass' for row in facts['levels'])
+    assert facts['roof_envelope']['status'] == 'pass'
+    assert exit_code == 0, zones
+    assert facts['roof_status'] == 'pass'
+    flat = [row for row in zones if row['source_top_m'] == pytest.approx(cap_top + 100.37)]
+    assert 0 < len(flat) < len(zones)
+    assert sum(row['footprint_area_m2'] for row in flat) == pytest.approx(flat_area)
+    assert sum(row['footprint_area_m2'] for row in zones) == pytest.approx(1600)
+    assert all(row['missing_area_m2'] == 0 for row in zones)
+    assert facts['max_abs_dz_m'] == pytest.approx(0, abs=3e-6)
 
 
 def test_pitched_off_grid_identical():
