@@ -81,10 +81,14 @@ def test_launch_defaults_keep_legacy_paths_and_prompt(monkeypatch):
     assert prep.main(["prompt", "--only", obj]) == 0
 
 
-def test_launch_overrides_route_builder_and_evaluator_paths(world, tmp_path, monkeypatch):
+@pytest.mark.parametrize("relative", [False, True])
+def test_launch_overrides_route_builder_and_evaluator_paths(world, tmp_path, monkeypatch, relative):
     runs, work, restricted = (tmp_path / name for name in ("new-runs", "new-work", "restricted"))
     run = runs / "obj"
-    args = ["--only", "obj", "--run-root", str(runs), "--work-root", str(work), "--scratch-root", str(restricted)]
+    monkeypatch.chdir(tmp_path)
+    args = ["--only", "obj"]
+    for flag, root in [("--run-root", runs), ("--work-root", work), ("--scratch-root", restricted)]:
+        args += [flag, root.name if relative else str(root)]
     assert prep.main(["freeze", *args]) == 0
 
     def write_prompt(name):
@@ -106,14 +110,17 @@ def test_launch_overrides_route_builder_and_evaluator_paths(world, tmp_path, mon
     ("new-runs", "new-runs"),
     ("new-runs", "new-runs/obj/run/../evaluator-work"),
 ])
-def test_launch_refuses_overlapping_outputs_before_any_step(world, tmp_path, monkeypatch, builder, evaluator):
+@pytest.mark.parametrize("relative", [False, True])
+def test_launch_refuses_overlapping_outputs_before_any_step(world, tmp_path, monkeypatch, builder, evaluator, relative):
+    monkeypatch.chdir(tmp_path)
+    base = Path() if relative else tmp_path
     calls = []
     for step in prep.STEPS:
         monkeypatch.setitem(prep.STEPS, step, calls.append)
     before = set(tmp_path.rglob("*"))
     with pytest.raises(SystemExit, match="builder/evaluator paths overlap"):
-        prep.main(["all", "--only", "obj", "--run-root", str(tmp_path / builder),
-                   "--work-root", str(tmp_path / evaluator)])
+        prep.main(["all", "--only", "obj", "--run-root", str(base / builder),
+                   "--work-root", str(base / evaluator)])
     assert calls == []
     assert set(tmp_path.rglob("*")) == before
 
@@ -123,7 +130,9 @@ def test_launch_refuses_overlapping_outputs_before_any_step(world, tmp_path, mon
     ("proxy", ("runs/obj/proxy",), "proxy"),
     ("all", ("work/obj/stale-key", "runs/obj/proxy"), "stale-key"),
 ])
-def test_launch_refuses_existing_output_and_keeps_sentinels(world, tmp_path, monkeypatch, step, existing, expected):
+@pytest.mark.parametrize("relative", [False, True])
+def test_launch_refuses_existing_output_and_keeps_sentinels(world, tmp_path, monkeypatch, step, existing, expected, relative):
+    monkeypatch.chdir(tmp_path)
     runs, work = tmp_path / "override/runs", tmp_path / "override/work"
     sentinels = {}
     for i, path in enumerate(existing):
@@ -135,6 +144,8 @@ def test_launch_refuses_existing_output_and_keeps_sentinels(world, tmp_path, mon
     for name in prep.STEPS:
         monkeypatch.setitem(prep.STEPS, name, calls.append)
     before = set(tmp_path.rglob("*"))
+    if relative:
+        runs, work = runs.relative_to(tmp_path), work.relative_to(tmp_path)
     with pytest.raises(SystemExit, match=rf"output already exists: .*{expected}"):
         prep.main([step, "--only", "obj", "--run-root", str(runs), "--work-root", str(work)])
     assert calls == []
@@ -233,21 +244,74 @@ def test_launch_accepts_verified_stale_control_without_replacing_it(world, monke
     assert key.read_bytes() == world["key"].read_bytes() + b"\0"
 
 
-def test_launch_reuses_verified_proxy_without_touching_builder_log(world, monkeypatch):
+@pytest.mark.parametrize("root", [None, "absolute", "relative-runs", "../runs with spaces"])
+def test_launch_reuses_verified_proxy_without_touching_builder_log(world, tmp_path, monkeypatch, root):
     answer = "Object code for the package name: X."
     answers = [{"id": "obj-code", "match": [["address", "code"]], "answer": answer,
                 "source": "delivered package", "source_kind": "delivery_key", "stop_class": "missing_source_data"}]
     monkeypatch.setattr(prep, "accepted_record", lambda _: (answer + "\n", answers))
+    caller = tmp_path / "caller"
+    caller.mkdir()
+    monkeypatch.chdir(caller)
     args = ["proxy", "--only", "obj"]
+    run = world["run"]
+    if root is not None:
+        if root == "absolute":
+            root = str(tmp_path / "absolute-runs")
+        args += ["--run-root", root]
+        run = (caller / root).resolve() / "obj"
     assert prep.main(args) == 0
-    proxy = world["run"] / "proxy"
+    proxy = run / "proxy"
+    assert not (proxy / "log.jsonl").exists()
     log = proxy / "log.jsonl"
     log.write_bytes(b"builder history\r\n")
     before = {f.name: (f.read_bytes(), f.stat().st_ino) for f in proxy.iterdir()}
     assert prep.main(args) == 0
     assert {f.name: (f.read_bytes(), f.stat().st_ino) for f in proxy.iterdir()} == before
     dry = json.loads((world["ev"] / "proxy-dry.json").read_text(encoding="utf-8"))
-    assert [dry[q]["verdict"] for q in prep.DRY] == ["answered", "unresolved"]
+    assert [(dry[q]["verdict"], dry[q]["exit"]) for q in prep.DRY] == [("answered", 0), ("unresolved", 0)]
+    assert answer in dry["answered"]["output"]
+    assert len((world["ev"] / "proxy-dry-log.jsonl").read_text(encoding="utf-8").splitlines()) == 2
+    assert prep.paths("obj") == world
+
+
+@pytest.mark.parametrize("relative", [False, True])
+def test_launch_xview_uses_caller_work_root(world, tmp_path, monkeypatch, relative):
+    monkeypatch.chdir(tmp_path)
+    work = tmp_path / "relative-work"
+    target = work / "obj/0123_Test_Obj_01.fbx"
+    report = world["ev"] / "xv_key_npm.json"
+    monkeypatch.setattr(prep, "_blender", lambda *args: None)
+
+    class AtXview(Exception):
+        """Stop at the subprocess boundary without starting DCC."""
+
+    def run(cmd, *, cwd, timeout):
+        assert cwd == prep.REPO != tmp_path
+        assert cmd[:5] == ["uv", "run", "dt", "qa", "xview"]
+        assert cwd / cmd[5] == target
+        assert cmd[6] == "--out"
+        assert cwd / cmd[7] == report
+        assert target.read_bytes() == b"fbx"
+        raise AtXview
+
+    monkeypatch.setattr(prep, "_run", run)
+    with pytest.raises(AtXview):
+        prep.main(["evaluate", "--only", "obj", "--work-root", work.name if relative else str(work)])
+    assert prep.paths("obj") == world
+
+
+@pytest.mark.parametrize("args", [[], ["proxy", "--run-root"], ["proxy", "--only", "unsupported"]])
+def test_launch_refuses_invalid_cli(world, tmp_path, monkeypatch, args):
+    calls = []
+    for step in prep.STEPS:
+        monkeypatch.setitem(prep.STEPS, step, calls.append)
+    before = set(tmp_path.rglob("*"))
+    with pytest.raises(SystemExit) as err:
+        prep.main(args)
+    assert err.value.code == 2
+    assert calls == []
+    assert set(tmp_path.rglob("*")) == before
 
 
 def _trainer():
