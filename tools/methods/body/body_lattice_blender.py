@@ -8,6 +8,7 @@ blender -b --factory-startup --python-exit-code 1 --python tools/methods/body/bo
 it. --tex: DIR/<material>.png is bound to that material when present. Objects: SM_Body_Module (module.blend only) and
 SM_Body_Main at location z = plan z0; materials only those used; FBX = all objects, face smoothing.
 """
+import hashlib
 import json
 import os
 import sys
@@ -48,6 +49,7 @@ def main(argv):
     if os.path.splitdrive(plan_path)[0].lower() == os.path.splitdrive(out)[0].lower() \
             and os.path.commonpath([plan_path, out]) == out:
         raise SystemExit("refused: PLAN is inside OUT_DIR")
+    plan_sha = hashlib.sha256(Path(plan_path).read_bytes()).hexdigest()
     plan = core.load_plan(plan_path)
     module = core.build_module(plan, max_side=max_side)
     body = core.replicate(module, plan)
@@ -79,6 +81,11 @@ def main(argv):
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, "body.blend"), copy=True)
     bpy.ops.export_scene.fbx(filepath=os.path.join(out, "body.fbx"), use_selection=False, mesh_smooth_type="FACE",
                              path_mode="COPY", embed_textures=False)
+    if hashlib.sha256(Path(plan_path).read_bytes()).hexdigest() != plan_sha:
+        raise ValueError("BodyPlan changed during the build")
+    report["plan_sha256"] = plan_sha
+    with (Path(out) / "body.blend").open("rb") as stream:
+        report["body_blend_sha256"] = hashlib.file_digest(stream, "sha256").hexdigest()
     with open(os.path.join(out, "build.json"), "x", encoding="utf-8") as fh:
         json.dump(report, fh, indent=1)
     print("BUILT", json.dumps(report))
