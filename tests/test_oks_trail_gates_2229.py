@@ -415,14 +415,15 @@ def test_probe_generated_non_convex_openings():
 def _closed_tunnel(split=False):
     depth = 0.3
     xs, zs = [0, 2, 4, 10], [0, 2, 4, 6]
-    front = _grid_wall([(2, 4, 2, 4)])
+    front = _panes([(x0, x1, z0, z1) for i, (x0, x1) in enumerate(zip(xs, xs[1:]))
+                    for j, (z0, z1) in enumerate(zip(zs, zs[1:])) if (i, j) != (1, 1)], y=0)
     back = [dict(f, v=[[x, depth, z] for x, _, z in reversed(f["v"])]) for f in front]
     outer = ([(0, z) for z in zs] + [(x, 6) for x in xs[1:]]
              + [(10, z) for z in zs[-2::-1]] + [(x, 0) for x in xs[-2:0:-1]])
     if split:
         outer = [(0, 0), (0, 6), (10, 6), (10, 0)]  # caps are long edges against gridded wall
     inner = [(2, 2), (4, 2), (4, 4), (2, 4)]
-    caps = [{"label": "WALL", "v": [[bx, 0, bz], [ax, 0, az], [ax, depth, az], [bx, depth, bz]]}
+    caps = [{"label": "WALL", "v": [[ax, 0, az], [bx, 0, bz], [bx, depth, bz], [ax, depth, az]]}
             for ring in (outer, inner) for (ax, az), (bx, bz) in zip(ring, ring[1:] + ring[:1])]
     return front + back + caps
 
