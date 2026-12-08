@@ -15,7 +15,7 @@ from twinqa.evals.graders import GRADERS, EvidenceError
 
 SUITES = ("regression", "capability")
 VERDICTS = ("pass", "fail")
-ROOTS = ("main", "task")
+ROOTS = ("main", "task", "evals")
 RULE_KEYS = {"root", "path", "glob", "match", "gh"}
 
 
@@ -47,16 +47,22 @@ def branch_slug(branch):
     return re.sub(r"[^A-Za-z0-9._-]", "-", branch)        # the file-name rule of save_transcript.destination
 
 
-def _check_rule(rule, where):
-    """An evidence rule: {"root": main|task, "path"|"glob": relative pattern, "match": optional file-name regex}."""
+def _check_rule(rule, where, *, reference=False):
+    """Validate a relative evidence rule; only references may share evidence across tasks."""
     if not isinstance(rule, dict):
         raise TaskError(f"{where}: a rule must be an object, got {type(rule).__name__}")
     if set(rule) - RULE_KEYS:
         raise TaskError(f"{where}: unknown keys {sorted(set(rule) - RULE_KEYS)}")
     if ("path" in rule) == ("glob" in rule):
         raise TaskError(f"{where}: needs exactly one of path / glob")
-    if rule.get("root", "main") not in ROOTS:
+    root = rule.get("root", "main")
+    if root not in ROOTS:
         raise TaskError(f"{where}: root must be one of {ROOTS}")
+    if root == "evals":
+        if not reference:
+            raise TaskError(f"{where}: root 'evals' is for references only")
+        if "glob" in rule:
+            raise TaskError(f"{where}: root 'evals' needs a literal path")
     pattern = rule.get("path", rule.get("glob"))
     if not isinstance(pattern, str) or not pattern:
         raise TaskError(f"{where}: path / glob must be a non-empty string")
@@ -77,13 +83,13 @@ def _check_rule(rule, where):
             raise TaskError(f"{where}: gh must be a non-empty command starting with 'gh pr '")
 
 
-def _check_evidence(evidence, names, where):
+def _check_evidence(evidence, names, where, *, reference=False):
     if not isinstance(evidence, dict):
         raise TaskError(f"{where} must be an object of rules")
     if set(evidence) != set(names):
         raise TaskError(f"{where} must name exactly {sorted(names)} (the grader's evidence), got {sorted(evidence)}")
     for name, rule in evidence.items():
-        _check_rule(rule, f"{where}.{name}")
+        _check_rule(rule, f"{where}.{name}", reference=reference)
 
 
 def validate(folder, spec):
@@ -104,7 +110,7 @@ def validate(folder, spec):
     for i, ref in enumerate(refs):
         if not isinstance(ref, dict) or not isinstance(ref.get("name"), str) or ref.get("verdict") not in VERDICTS:
             raise TaskError(f"references[{i}] needs a name and a verdict in {VERDICTS}")
-        _check_evidence(ref.get("evidence"), names, f"references[{i}].evidence")
+        _check_evidence(ref.get("evidence"), names, f"references[{i}].evidence", reference=True)
 
 
 def load_tasks(evals_dir, suite=None, task=None):
@@ -153,7 +159,7 @@ def _fill(text, branch, regex=False):
 def resolve(rule, folder, main, branch):
     """One evidence rule -> the existing files it names (sorted), all inside the rule's root.
     Raises EvidenceError when none exists."""
-    root = {"main": main, "task": folder}[rule.get("root", "main")]
+    root = {"main": main, "task": folder, "evals": folder.parent}[rule.get("root", "main")]
     if root is None:
         raise EvidenceError("the main checkout is unknown (git failed); pass --main")
     pattern = rule.get("path", rule.get("glob"))
