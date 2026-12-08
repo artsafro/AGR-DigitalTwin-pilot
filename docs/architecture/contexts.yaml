@@ -423,7 +423,7 @@ contexts:
       - at: "tools/materials/npm_atlas_udim.py:785"
         match: "def main("
         issue: "#1141"
-        ru: "job-specific инструмент UV / атласа; подсказка agr unwrap-atlas в src/dt_ai/cli/agr.py:36, не исполняемый алиас"
+        ru: "job-specific инструмент UV / атласа; подсказка agr unwrap-atlas в src/dt_ai/cli/agr.py:37, не исполняемый алиас"
         # Keep live-bypass: the documented UV/atlas candidate still bypasses atlas_core; no migration here.
         status: live-bypass
         step: "#1380"
