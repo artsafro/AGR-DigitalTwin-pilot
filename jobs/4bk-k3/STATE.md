@@ -119,7 +119,7 @@ Root: `C:\Users\artsafro\Desktop\!3D viz\!А101\63_4BK_vlad\`.
   `joint-edges.csv` binds the accepted edge indices and owners. Its XYZ columns were shifted; the v016
   receipt uses those native edge indices and rereads the endpoint coordinates. Exact registration to
   architect red marks is not established independently of this decision.
-- **Current visual stop — baked appearance on v016:** `G:/Мой диск/AGR-evidence/2302-k3-post-body/v016-acp-bake/`,
+- **Baked appearance accepted [D489] on v016:** `G:/Мой диск/AGR-evidence/2302-k3-post-body/v016-acp-bake/`,
   `2302-k3-acp-bake-v016-ru.png` SHA-256 `4ba54dbd442f1fa7064c3417301518889b1ab1e03e0c050a25b3f9cde6232b7e`.
   `K3-typical-ACP-BAKE-v016.blend` SHA-256 `18a6eda5171fe585d4e7207502c81794ba58b498bff726802cc31d5e680a5c6a`;
   `K3_ACP_Diffuse.1002.png` SHA-256 `94d51eded83869064618c2ee0f95372b2d46a9f6425088f3a502d3564584b230`.
@@ -128,6 +128,17 @@ Root: `C:\Users\artsafro\Desktop\!3D viz\!А101\63_4BK_vlad\`.
   all 124 edge strips checked and all ten held folds and 748 ID2 floor-cut edges checked without an added seam.
   The sheet shows the v015 views and an underside macro where the frontal view hides a pier joint.
   This is preview Diffuse only, not approval of ACP colour, ERM/Normal, export, or the cold OpenCode/DSH run.
+- **Current visual stop — ID3 Diffuse on v017:** `G:/Мой диск/AGR-evidence/2302-k3-post-body/v017-reveal-diffuse/`,
+  `2302-k3-reveal-diffuse-v017-ru.png` SHA-256 `d13874ed15c0d75c3d63abb00451e6448600b0d364e00bf1628a8191f08e74f4`;
+  `K3-typical-REVEAL-DIFFUSE-v017.blend` SHA-256 `f356a5d3f1893540ce1c8b0040f5fcc97cb783206380a1327a16f4602bb0dbed`.
+  `K3_Reveal_Diffuse.1003.png` is RGB 4096², SHA-256 `9ed4c747d285efb488b51ada59643236350a1f724cc9535b0a7c3c27faac8645`.
+  Use the K3 TASK value for RAL 020 30 20 (sRGB 104/64/58), not the earlier ACP colour note or light ID3 swatch.
+  No separate brick repeat, pattern or joint grid was approved for ID3. Blender 5.1.2 reopened the copy:
+  132 ID3 faces on 1003 (66 jamb, 33 head, 33 sill-side), 1023.99–1024.01 px/m, positive UV triangle areas;
+  geometry, IDs, all UV loops and the ID2 Diffuse bytes are unchanged. `faces-id3.csv` binds source and indices;
+  three close-ups have a native centre-ray hit on the labelled reveal face. This is a Diffuse-only review of the
+  existing reveal geometry, not approval of a full VPM map set. ERM/Normal remain open; the assembly/export-readiness
+  sheet must wait for the v017 visual decision. No export.
 - The body has 33 accepted open apertures. Five window samples were shown; W-e1d68591 is deferred and series
   placement is not accepted. The separate 36/102 strip assembly is accepted only for continuation; its finish is
   open and the remaining 66 strips are deferred. ID10 render capsules stay deferred until windows are seated;
