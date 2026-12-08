@@ -248,6 +248,64 @@ def test_blender_cli_unhandled_error_exits_nonzero(tmp_path):
     assert sorted(p.name for p in tmp_path.iterdir()) == ["corrupt.blend"]
 
 
+@pytest.mark.blender
+@pytest.mark.parametrize("mode", ["member", "rule", "angle"])
+@pytest.mark.parametrize("distance,weld,face_index", [(5e-6, 1e-5, 1), (2**-17, 2**-17, 0)])
+def test_blender_cli_reports_weld_collapsed_faces(tmp_path, mode, distance, weld, face_index):
+    import subprocess
+
+    from dt_ai.core.blender_runner import blender_command, run_blender
+
+    source, out, report = (tmp_path / name for name in ("in.blend", "out.blend", "report.json"))
+    create = tmp_path / "create.py"
+    verts = [(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1), (distance, 0, 0)]
+    good = [(0, 1, 2), (1, 0, 3)]  # an unambiguous 90-degree crease
+    collapsed = [(0, 2, 4)]
+    sliver = good[:face_index] + collapsed + good[face_index:]
+    faces = {"sliver": sliver, "good": good, "all_collapsed": collapsed}
+    create.write_text(
+        "import bpy\nbpy.ops.wm.read_factory_settings(use_empty=True)\n"
+        f"for name, polys in {faces!r}.items():\n"
+        "    m = bpy.data.meshes.new(name)\n"
+        f"    m.from_pydata({verts!r}, [], polys)\n"
+        "    bpy.context.scene.collection.objects.link(bpy.data.objects.new(name, m))\n"
+        "bpy.context.scene.collection.objects.link(bpy.data.objects.new('instance', bpy.data.meshes['sliver']))\n"
+        f"bpy.ops.wm.save_as_mainfile(filepath={str(source)!r})\n",
+        encoding="utf-8",
+    )
+    run_blender(create, [], outputs=[source], log_path=tmp_path / "create.log")
+    source_bytes = source.read_bytes()
+    command = blender_command(ROOT / "tools/blender/assign_smoothing.py", [
+        "--input", source, "--output", out, "--report", report, "--mode", mode, "--param", f"weld={weld}",
+    ])
+    proc = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+    assert proc.returncode == 1 and report.is_file() and out.is_file(), (proc.stdout, proc.stderr)
+    data = json.loads(report.read_text(encoding="utf-8"))
+    assert data["status"] == "fail" and data["mode"] == mode
+    rows = {r["name"]: r for r in data["objects"]}
+    assert len(data["objects"]) == len(rows) == 4
+    assert rows["good"]["dropped"] == []
+    assert rows["good"]["hard"] == rows["sliver"]["hard"] == 1
+    assert rows["good"]["shading_mismatch"] == rows["sliver"]["shading_mismatch"] == 0
+    assert rows["sliver"]["dropped"] == rows["instance"]["dropped"] == [
+        {"face": face_index, "reason": "collapsed-by-weld"},
+    ]
+    assert rows["instance"]["instance_of"] == "sliver"
+    assert rows["all_collapsed"]["dropped"] == [{"face": 0, "reason": "collapsed-by-weld"}]
+    assert rows["all_collapsed"]["hard"] == 0
+
+    dump = tmp_path / "native.jsonl"
+    run_blender(ROOT / "tools/blender/smoothing_truth_dump.py", [out, dump],
+                outputs=[dump], log_path=tmp_path / "readback.log")
+    native = {r["name"]: r for r in map(json.loads, dump.read_text(encoding="utf-8").splitlines())}
+    assert set(native) == set(rows)
+    for name, polys in {**faces, "instance": sliver}.items():
+        assert native[name]["faces"] == list(map(list, polys))
+        assert native[name]["hard"] == ([[0, 1]] if name != "all_collapsed" else [])
+        assert native[name]["flat_faces"] == 0
+    assert source.read_bytes() == source_bytes
+
+
 def test_howto_headless_command_exits_nonzero_on_python_error():
     """Review r1 P1-2: the documented command carries blender_command's fail-closed flags."""
     from dt_ai.core.blender_runner import blender_command

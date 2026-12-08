@@ -4,7 +4,7 @@ The rule lives in src/dt_ai/geometry/smoothing_rule.py (pure Python). This file 
 every face smooth-shaded, custom normals cleared [D259] and the rule's hard edges marked sharp. Inspect
 the Blender mesh and save a new .blend [D465]. Optional .fbx output checks group bitmasks diagnostically.
 
-Headless (one Blender process; exit 0 pass, 1 round-trip/shading mismatch, 2 refused input/paths):
+Headless (one Blender process; exit 0 pass, 1 face drop or round-trip/shading mismatch, 2 refused input/paths):
   blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
       --python tools/blender/assign_smoothing.py -- \
       (--input IN.fbx|IN.blend | --fixtures) --output OUT.blend --report REPORT.json \
@@ -72,7 +72,12 @@ def effective_hard(me):
 def classify_mesh(me, mode, params, angle, *, fbx_groups=False):
     verts, faces = mesh_arrays(me)
     wv, wf, remap = sr.weld(verts, faces, params.weld)
-    if mode == "member":
+    # Weld preserves face order, so these indices still identify the original Blender polygons.
+    collapsed = {i for i, face in enumerate(wf) if len(set(face)) < 3}
+    wf = [face for i, face in enumerate(wf) if i not in collapsed]
+    if not wf:
+        hard_w, info = set(), {"dropped": {}}
+    elif mode == "member":
         hard_w, info = sr.classify_member(wv, wf, params)
     elif mode == "rule":
         hard_w, info = sr.classify_rule(wv, wf, params)
@@ -80,16 +85,17 @@ def classify_mesh(me, mode, params, angle, *, fbx_groups=False):
         hard_w, info = sr.classify_angle(wv, wf, angle)
     ef = blender_edge_faces(me)
     raw2 = {e for e, fs in ef.items() if len(fs) == 2}
-    hard_raw = {e for e in raw2 if sr.edge_key(remap[e[0]], remap[e[1]]) in hard_w}
+    joined = {e: sr.edge_key(remap[e[0]], remap[e[1]]) for e in raw2 if collapsed.isdisjoint(ef[e])}
+    hard_raw = {e for e, welded_edge in joined.items() if welded_edge in hard_w}
     opened = []
     if fbx_groups:
         raw_manifold = {e: tuple(ef[e]) for e in raw2}
         hard_raw, opened = sr.close_hard_edges(faces, hard_raw, raw_manifold)
-    joined = {sr.edge_key(remap[e[0]], remap[e[1]]) for e in raw2}
     manifold_w, _, _ = sr.topology(wv, wf)
-    seams = set(manifold_w) - joined  # welded-manifold edges the raw mesh keeps split (always hard)
+    seams = set(manifold_w) - set(joined.values())  # welded-manifold edges the raw mesh keeps split
     return {"hard_w": hard_w, "hard_raw": hard_raw, "raw2": raw2, "seams": seams, "info": info,
-            "remap": remap, "opened": opened}
+            "remap": remap, "opened": opened,
+            "dropped": [{"face": i, "reason": "collapsed-by-weld"} for i in sorted(collapsed)]}
 
 
 def clear_custom_normals(obj):
@@ -115,7 +121,7 @@ def apply_smoothing(obj, mode="member", params=None, angle=30.0, *, fbx_groups=F
     row = {"name": obj.name, "mesh": me.name, "faces": len(me.polygons), "edges": len(res["raw2"]),
            "hard": len(res["hard_raw"]), "open_hard_smoothed": len(res["opened"]), "seams_split": len(res["seams"]),
            "shading_mismatch": len(shown ^ res["hard_raw"]), "chains": res["info"].get("chains", []),
-           "dropped": len(res["info"]["dropped"])}
+           "dropped": res["dropped"], "dropped_edges": len(res["info"]["dropped"])}
     return row, res
 
 
@@ -332,7 +338,8 @@ def main(argv):
     for r in rows:
         r["roundtrip"] = (rt.get(r.get("instance_of", r["mesh"]), {"equal": False, "error": "not checked"})
                           if fbx_groups else {"status": "not_requested"})
-    ok = all(r["shading_mismatch"] == 0 and (not fbx_groups or r["roundtrip"]["equal"]) for r in rows)
+    ok = all(not r["dropped"] and r["shading_mismatch"] == 0
+             and (not fbx_groups or r["roundtrip"]["equal"]) for r in rows)
     if args.dump:
         with open(args.dump, "x", encoding="utf-8") as fh:
             for o in objs:
@@ -374,8 +381,10 @@ class AGR_OT_assign_smoothing(bpy.types.Operator):
             if o.type == "MESH" and o.data.name not in meshes:
                 meshes[o.data.name] = apply_smoothing(o, self.mode, params, self.angle)[0]
         bad = [r["name"] for r in meshes.values() if r["shading_mismatch"]]
-        self.report({"WARNING" if bad else "INFO"},
+        dropped = sum(len(r["dropped"]) for r in meshes.values())
+        self.report({"WARNING" if bad or dropped else "INFO"},
                     f"{len(meshes)} meshes, {sum(r['hard'] for r in meshes.values())} hard edges"
+                    + (f"; {dropped} faces collapsed by analysis weld" if dropped else "")
                     + (f"; shading mismatch on {bad}" if bad else ""))
         return {"FINISHED"}
 
