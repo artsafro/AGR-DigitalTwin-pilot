@@ -28,7 +28,8 @@ def repo(tmp_path):
              "rules": ["docs/rule.md::Required"], "avoid": ["Old samples"],
              "steps": ["`uv run agr scene prepare SOURCE --out COPY`"], "outputs": ["copy.json"],
              "check": "Require a fresh, scoped result.", "gap": None}
-    data = {"version": 1, "cells": [{"id": "oks-vpm", "stage_contracts": [stage]}]}
+    data = {"version": 1, "cells": [{"id": "oks-vpm", "fresh_fbx_prerequisite": "Confirm the product.",
+                                    "stage_contracts": [stage]}]}
     source.write_text(json.dumps(data), encoding="utf-8")
     (tmp_path / "docs/rule.md").write_text("# Required\nSame bytes only.\n# Other\nNot selected.\n", encoding="utf-8")
     return tmp_path, source, data
@@ -65,7 +66,27 @@ def test_index_distinguishes_source_inspection_from_parts_approval():
     assert "audit the requested gate, but report any earlier blocker" in index
 
 
-@pytest.mark.parametrize("mutation", ["edit", "missing", "orphan", "source-change", "repeat"])
+@pytest.mark.parametrize("required", [
+    "ask the user to confirm one delivery product (NPM or VPM)",
+    "missing, ambiguous, conflicting or unsupported",
+    "stop before selecting a scenario or tool",
+    "Only an explicit VPM confirmation for this FBX admits OKS VPM Step 0",
+    "A confirmed NPM request stays outside OKS VPM",
+    "record the chosen product, user reply reference, run ID and exact FBX path and SHA-256",
+    "A different FBX or run requires fresh confirmation",
+])
+def test_fresh_fbx_product_prerequisite(required):
+    index = (ROOT / contracts.INDEX).read_text(encoding="utf-8")
+    stage = (ROOT / contracts.TREE / "scene-prepare/CONTEXT.md").read_text(encoding="utf-8")
+    assert required in index.split("- [Step 0", 1)[0]
+    assert required in stage.split("## Steps", 1)[0]
+    check = stage.split("## Check (one verdict)")[1]
+    for condition in ("recorded user-confirmed VPM", "source digest", "exact in-scope inventory",
+                      "fresh sheet/display bindings", "operator acceptance", "`fail: <reason>`"):
+        assert condition in check
+
+
+@pytest.mark.parametrize("mutation", ["edit", "missing", "orphan", "source-change", "prerequisite-change", "repeat"])
 def test_drift(repo, mutation):
     root, source, data = repo
     assert contracts.project(root, check=False) == 1
@@ -86,6 +107,17 @@ def test_drift(repo, mutation):
     if mutation == "source-change":
         data["cells"][0]["stage_contracts"][0]["check"] = "Require a new verdict."
         source.write_text(json.dumps(data), encoding="utf-8")
+    if mutation == "prerequisite-change":
+        updated = "Changed product prerequisite."
+        data["cells"][0]["fresh_fbx_prerequisite"] = updated
+        source.write_text(json.dumps(data), encoding="utf-8")
+        index = root / contracts.INDEX
+        with pytest.raises(ValueError, match=r"(?s)stale or missing.*(?:INDEX\.md.*CONTEXT\.md|CONTEXT\.md.*INDEX\.md)"):
+            contracts.project(root, check=True)
+        contracts.project(root, check=False)
+        for output in (index, target):
+            assert output.read_text(encoding="utf-8").count(updated) == 1
+        return
     witness = target.read_bytes() if target.is_file() else None
     with pytest.raises(ValueError, match="stale or missing|unexpected contracts"):
         contracts.project(root, check=True)
@@ -105,6 +137,8 @@ def test_drift(repo, mutation):
     ("NaN", "nonfinite"), ("Infinity", "nonfinite"), ("traversal", "invalid stage id"),
     ("duplicate-rule", "duplicated rules"), ("unknown-section", "ambiguous rule heading"),
     ("no-command", "no command or tracked command gap"), ("unknown-version", "unsupported"),
+    ("no-prerequisite", "fresh_fbx_prerequisite"), ("blank-prerequisite", "fresh_fbx_prerequisite"),
+    ("duplicate-prerequisite", "duplicate registry key"), ("no-step-zero", "scene-prepare"),
 ])
 def test_invalid_registry(repo, mutation, message):
     root, source, data = repo
@@ -128,9 +162,17 @@ def test_invalid_registry(repo, mutation, message):
         stage["steps"] = ["manual"]
     if mutation == "unknown-version":
         data["version"] = 2
+    if mutation == "no-prerequisite":
+        del data["cells"][0]["fresh_fbx_prerequisite"]
+    if mutation == "blank-prerequisite":
+        data["cells"][0]["fresh_fbx_prerequisite"] = ""
+    if mutation == "no-step-zero":
+        stage["id"] = "not-step-zero"
     raw = json.dumps(data)
     if mutation == "key-duplicate":
         raw = raw.replace('"version": 1', '"version": 1, "version": 1')
+    if mutation == "duplicate-prerequisite":
+        raw = raw.replace('"fresh_fbx_prerequisite":', '"fresh_fbx_prerequisite": "Old rule", "fresh_fbx_prerequisite":')
     if mutation in {"NaN", "Infinity"}:
         raw = raw.replace('"version": 1', f'"version": {mutation}')
     source.write_text(raw, encoding="utf-8")
