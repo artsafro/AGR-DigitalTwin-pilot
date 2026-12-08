@@ -1,0 +1,233 @@
+"""new-case: public floor assembly transport, evidence and copy-only regression tests."""
+import hashlib
+import itertools
+import json
+import subprocess
+import sysconfig
+from pathlib import Path
+
+import pytest
+
+from dt_ai.core.blender_runner import blender_executable, run_blender
+from test_agr_mcp import isolated, run_calls  # noqa: F401 - isolated audit, journal and locks
+
+TOOL = 'agr_floor_assembly'
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def write(path, data):
+    path.write_text(json.dumps(data), encoding='utf-8')
+    return path
+
+
+def invoke(tmp_path, front, scope):
+    scope = {k: str(v) if isinstance(v, Path) else v for k, v in scope.items()}
+    if front == 'cli':
+        scripts = Path(sysconfig.get_path('scripts'))
+        cli = scripts / 'agr.exe' if (scripts / 'agr.exe').exists() else scripts / 'agr'
+        request = write(tmp_path / 'request.json', scope)
+        call = subprocess.run([str(cli), 'floor-assembly', str(request)], cwd=tmp_path,
+                              capture_output=True, text=True, check=False)
+        assert call.stdout, call.stderr
+        result = json.loads(call.stdout)
+        assert (call.returncode == 0) is (result['status'] == 'pass')
+    else:
+        listed, (call,) = run_calls([(TOOL, scope)])
+        assert TOOL in listed
+        envelope = call.structuredContent
+        if call.isError:
+            return {'status': 'error', 'reason': envelope['error']}
+        result = envelope['result']
+        assert envelope['status'] == result['status']
+    assert result['schema'] == 'agr-floor-assembly/1'
+    assert result['assembly_accepted'] is result['serial_placement_allowed'] is False
+    return result
+
+
+@pytest.mark.parametrize('front', ['cli', 'mcp'])
+def test_operator_refusal(tmp_path, front):
+    scopes = [dict(operation=op) for op in ('repeat', 'capsules', 'roof')]
+    # None of these previous stage outputs is a supported production authorization,
+    # even if an external adapter adds a truthy serial-placement flag.
+    scopes += [dict(operation='repeat', evidence=write(tmp_path / f'{i}.json',
+                     dict(schema=schema, status=status, serial_placement_allowed=True)))
+               for i, (schema, status) in enumerate(itertools.product(
+                   ['agr-window-samples/1', 'agr-stage-review-decision/2'],
+                   ['awaiting_decision', 'partial_accept', 'needs_drawing']))]
+    for scope in scopes:
+        result = invoke(tmp_path, front, scope)
+        assert result['status'] != 'pass'
+        if 'evidence' not in scope:
+            assert result['code'] == 'needs_human'
+            assert 'D231' in result['reason']
+
+
+def inputs(tmp_path):
+    scene = tmp_path / 'source.blend'
+    scene.write_bytes(b'source sentinel')
+    plan = write(tmp_path / 'plan.json', {'rings': [{'xy': [[-2, -2], [2, -2], [2, 0], [-2, 0]]}]})
+    scope = write(tmp_path / 'scope.json', dict(source_sha256=sha(scene), plan_sha256=sha(plan),
+                  strips=['strip'], cladding=['wall'], context=['wall']))
+    return dict(operation='decor-measure', source=scene, plan=plan, scope=scope, out=tmp_path / 'v002')
+
+
+@pytest.mark.parametrize('front', ['cli', 'mcp'])
+@pytest.mark.parametrize('fault', ['empty', 'unsupported', 'missing', 'stale', 'duplicate', 'alias', 'inside',
+                                   'occupied', 'nan', 'inf', 'apply_first', 'stale_report', 'stale_approval'])
+def test_refuses_before_write(tmp_path, front, fault):
+    args = inputs(tmp_path)
+    source, plan, scope, out = (args[key] for key in ('source', 'plan', 'scope', 'out'))
+    extra = []
+    if fault == 'empty':
+        args = {}
+    elif fault == 'unsupported':
+        args['operation'] = 'guess-placement'
+    elif fault == 'missing':
+        args['scope'] = tmp_path / 'missing.json'
+    elif fault == 'stale':
+        plan.write_bytes(plan.read_bytes() + b' ')
+    elif fault == 'duplicate':
+        alias = tmp_path / 'alias.json'
+        alias.hardlink_to(plan)
+        args['scope'] = alias
+        extra.append(alias)
+    elif fault == 'alias':
+        args['out'] = source.parent / '.' / source.name
+    elif fault == 'inside':
+        args['out'] = source / 'out'
+    elif fault == 'occupied':
+        out.mkdir()
+        extra.append(write(out / 'sections.json', {'keep': True}))
+    elif fault in ('nan', 'inf'):
+        write(plan, {'rings': [{'xy': [[0, float(fault)], [1, 1], [2, 1]]}]})
+        write(scope, dict(json.loads(scope.read_bytes()), plan_sha256=sha(plan)))
+    else:
+        body = tmp_path / 'accepted.blend'
+        body.write_bytes(b'accepted sentinel')
+        report = tmp_path / 'sections.json'
+        if fault != 'apply_first':
+            write(report, dict(schema='agr-decor-sections/1', source_sha256=sha(source),
+                               plan_sha256=sha(plan), scope_sha256=sha(scope), context_ids=['wall'],
+                               strips=[dict(id='strip', reason='detached', sections=[dict(projection_mm=80)])]))
+            extra.append(report)
+        decision = write(tmp_path / 'decision.json', dict(reference='fixture', body_sha256=sha(body),
+                         report_sha256=sha(report) if report.exists() else '0' * 64,
+                         approved_ids=['strip'], deferred_ids=[]))
+        extra += [body, decision]
+        if fault == 'stale_report':
+            updated = write(plan, {'rings': [{'xy': [[0, 0], [1, 1], [2, 0]]}]})
+            write(scope, dict(json.loads(scope.read_bytes()), plan_sha256=sha(updated)))
+        elif fault == 'stale_approval':
+            body.write_bytes(b'body changed')
+        args.update(operation='decor-apply', body=body, report=report, decision=decision)
+    before = {p: sha(p) for p in [source, scope, plan, *extra]}
+    result = invoke(tmp_path, front, args)
+    assert result['status'] in ('fail', 'error')
+    assert {p: sha(p) for p in before} == before
+    assert out.exists() is (fault == 'occupied')
+
+
+@pytest.mark.parametrize('front', ['cli', 'mcp'])
+def test_dcc_missing(tmp_path, front, monkeypatch):
+    monkeypatch.setenv('TWINQA_BLENDER', str(tmp_path / 'nonexistent-blender.exe'))
+    result = invoke(tmp_path, front, inputs(tmp_path))
+    assert result['status'] == 'fail'
+    assert result['code'] == 'dcc_failure'
+
+
+@pytest.fixture
+def native(tmp_path):
+    if not Path(blender_executable()).is_file():
+        pytest.skip('Pinned Blender is unavailable')
+    args = inputs(tmp_path)
+    body = tmp_path / 'accepted.blend'
+    script = tmp_path / 'fixture.py'
+    script.write_text('''import bpy, sys
+out, body, mixed = sys.argv[-3:]
+bpy.ops.wm.read_factory_settings(use_empty=True)
+def box(name, bounds):
+    bpy.ops.mesh.primitive_cube_add(size=1)
+    obj = bpy.context.object
+    obj.name = name
+    obj.location = [(a + b) / 2 for a, b in bounds]
+    obj.dimensions = [b - a for a, b in bounds]
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+box('wall', [(-2, 2), (-.2, 0), (0, 2)])
+bpy.ops.wm.save_as_mainfile(filepath=body)
+box('strip', [(-.025, .025), (.027, .08), (0, 2)])
+if mixed == 'yes':
+    box('edge', [(.975, 1.025), (0, .05), (0, 2)])
+bpy.ops.wm.save_as_mainfile(filepath=out)
+''', encoding='utf-8')
+
+    def make(mixed=False):
+        run_blender(script, [args['source'], body, 'yes' if mixed else 'no'], outputs=[args['source'], body])
+        write(args['scope'], dict(json.loads(args['scope'].read_bytes()), source_sha256=sha(args['source']),
+                                  strips=['strip', 'edge'] if mixed else ['strip']))
+        return args, body
+
+    return make
+
+
+@pytest.mark.parametrize('front', ['cli', 'mcp'])
+@pytest.mark.parametrize('mixed', [False, True])
+def test_native_measure(tmp_path, front, native, mixed):
+    args, _ = native(mixed)
+    before = {p: sha(p) for p in (args['source'], args['scope'], args['plan'])}
+    result = invoke(tmp_path, front, args)
+    assert result['status'] == ('fail' if mixed else 'pass'), result
+    report = args['out'] / 'sections.json'
+    rows = {r['id']: r['reason'] for r in json.loads(report.read_bytes())['strips']}
+    assert rows == (dict(strip='detached', edge='threshold_review') if mixed else dict(strip='detached'))
+    digest = sha(report)
+    assert invoke(tmp_path, front, args)['status'] == 'fail'
+    assert sha(report) == digest
+    assert {p: sha(p) for p in before} == before
+
+
+@pytest.mark.parametrize('front', ['cli', 'mcp'])
+def test_native_apply_pending(tmp_path, front, native):
+    args, body = native(mixed=True)
+    assert invoke(tmp_path, front, args)['code'] == 'unresolved_decor'
+    report = args['out'] / 'sections.json'
+    decision = write(tmp_path / 'approval.json', dict(reference='synthetic-test-only', body_sha256=sha(body),
+                     report_sha256=sha(report), approved_ids=['strip'], deferred_ids=['edge']))
+    args.update(operation='decor-apply', body=body, report=report, decision=decision, out=tmp_path / 'v003')
+    before = {p: sha(p) for p in (args['source'], args['scope'], args['plan'], body, decision, report)}
+    result = invoke(tmp_path, front, args)
+    assert result['status'] == 'fail' and result['code'] == 'awaiting_visual_review', result
+    receipt = json.loads((args['out'] / 'receipt.json').read_bytes())
+    assert receipt['approved_ids'] == ['strip'] and receipt['deferred_ids'] == ['edge']
+    assert receipt['full_facade_accepted'] is False
+    assert all(sha(args['out'] / name) == digest for name, digest in receipt['files'].items())
+    assert {p: sha(p) for p in before} == before
+
+
+def test_midrun_change(tmp_path, monkeypatch):
+    from dt_ai.intake.floor_assembly import run
+    from tools.methods.body import decor_command
+
+    args = inputs(tmp_path)
+
+    def changed(source, scope, plan, out, blender):
+        out.mkdir()
+        write(out / 'sections.json', dict(schema=decor_command.REPORT, strips=[dict(id='strip', reason='detached')]))
+        source.write_bytes(b'replaced by another process')
+
+    monkeypatch.setattr(decor_command, 'measure_scene', changed)
+    result = run({k: str(v) for k, v in args.items()})
+    assert result['status'] == 'fail'
+    assert 'changed during the run' in result['reason']
+
+
+def test_contract_routes_floor_assembly():
+    contracts = json.loads((ROOT / 'docs/scenarios/scenarios.json').read_bytes())
+    cell = next(c for c in contracts['cells'] if c['id'] == 'oks-vpm')
+    stage = next(s for s in cell['stages'] if s['id'] == 'floor-assembly')
+    assert stage['gap'] is None
+    generated = (ROOT / 'docs/scenarios/oks-vpm/floor-assembly/CONTEXT.md').read_text(encoding='utf-8')
+    assert 'agr floor-assembly' in generated and 'agr_floor_assembly' in generated and 'D231' in generated
