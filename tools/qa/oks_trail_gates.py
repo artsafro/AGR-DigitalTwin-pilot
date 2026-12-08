@@ -7,7 +7,8 @@ Three fail-closed gates of `routes/npm-oks.md`:
   one vertex twice split) whose neighbouring faces lie outside the loop (a hole, not an island), plus any explicit
   ``--openings`` list. A non-planar loop is split at its dominant plane (a door notch in an open bottom edge
   becomes an opening). Open chains and unresolved non-planar or sloped apertures fail as unclassified.
-  Closed or non-manifold components are unsupported: absence of a boundary loop cannot rule out a tunnel.
+  Closed components, non-manifold edges and open components with a capped Euler deficit are unsupported:
+  the existence of an unrelated boundary loop does not rule out a tunnel.
   Rays along the facade normal probe the aperture at interior scanline cell centres (at most 50 mm pitch
   in each scanline band/span),
   plus the centre of each explicitly listed opening. A face hit within ``--max-depth`` metres on either side
@@ -129,7 +130,7 @@ def _split_pinches(chain: list, owners: list) -> list[tuple[list, list]]:
     return [(ks, os_) for ks, os_ in out if len(ks) >= 3]
 
 
-def _conform_boundary(bnd: list, pos: dict, connect) -> list:
+def _conform_boundary(bnd: list, pos: dict, join_subedges) -> list:
     """Node coincident lines at existing endpoints, then cancel opposed subedges one for one.
 
     A partly covered edge retains its uncovered subsegment and its original owner. Dropping only
@@ -169,7 +170,7 @@ def _conform_boundary(bnd: list, pos: dict, connect) -> list:
             for start, end in zip(chain, chain[1:]):
                 opposite = remaining.get((end, start))
                 if opposite:
-                    connect(fi, opposite.pop())
+                    join_subedges(fi, opposite.pop(), start, end)
                 else:
                     remaining.setdefault((start, end), []).append(fi)
     return [(a, b, fi) for (a, b), owners in remaining.items() for fi in owners]
@@ -179,6 +180,8 @@ def _boundary_topology(faces: list[list[tuple]]) -> tuple[list[dict], list[dict]
     """Walk residual boundary chains and identify components with insufficient boundary evidence."""
     use, pos = {}, {}
     parent, size = list(range(len(faces))), [1] * len(faces)
+    edge_counts = [0] * len(faces)
+    face_keys = []
 
     def root(i):
         while parent[i] != i:
@@ -194,8 +197,14 @@ def _boundary_topology(faces: list[list[tuple]]) -> tuple[list[dict], list[dict]
             parent[b] = a
             size[a] += size[b]
 
+    def join_subedges(a, b, start, end):
+        edge_counts[a] += 1  # count a matched pair once, after splitting T-junctions
+        face_keys[a].extend((start, end))
+        connect(a, b)
+
     for fi, poly in enumerate(faces):
         ks = [_key(v) for v in poly]
+        face_keys.append(ks)
         for v, k in zip(poly, ks):
             pos.setdefault(k, v)
         for a, b in zip(ks, ks[1:] + ks[:1]):
@@ -208,33 +217,21 @@ def _boundary_topology(faces: list[list[tuple]]) -> tuple[list[dict], list[dict]
             bnd.append(owners[0])
         else:
             first = owners[0][2]
+            edge_counts[first] += 1
             for _, _, fi in owners[1:]:
                 connect(first, fi)
             if len(owners) > 2:
                 non_manifold.append(first)
-    bnd = _conform_boundary(bnd, pos, connect)
+    bnd = _conform_boundary(bnd, pos, join_subedges)
     open_roots = {root(fi) for _, _, fi in bnd}
     non_manifold_roots = {root(fi) for fi in non_manifold}
-    unsupported = {}
-    for fi, poly in enumerate(faces):
-        ri = root(fi)
-        if ri in non_manifold_roots:
-            reason = "non-manifold component: more than two face edges share a welded edge"
-        elif ri not in open_roots:
-            reason = "closed component: boundary-loop closure cannot assess tunnels"
-        else:
-            continue
-        rec = unsupported.setdefault(ri, {"reason": reason, "first_face": fi, "face_count": size[ri],
-                                          "bounds": [list(poly[0]), list(poly[0])]})
-        lo, hi = rec["bounds"]
-        for k in range(3):
-            lo[k] = min(lo[k], *(v[k] for v in poly))
-            hi[k] = max(hi[k], *(v[k] for v in poly))
     nxt, incoming = {}, {}
     for eid, (a, b, fi) in enumerate(bnd):
+        edge_counts[fi] += 1
+        face_keys[fi].extend((a, b))
         nxt.setdefault(a, []).append((eid, b, fi))
         incoming[b] = incoming.get(b, 0) + 1
-    loops, seen = [], set()
+    loops, seen, cap_counts = [], set(), {}
     # Walk sources first so an unresolved chain is not broken at arbitrary interior vertices.
     for start in sorted(nxt, key=lambda k: (incoming.get(k, 0) >= len(nxt[k]), k)):
         for step, b0, f0 in nxt[start]:
@@ -254,8 +251,40 @@ def _boundary_topology(faces: list[list[tuple]]) -> tuple[list[dict], list[dict]
             if cur == start:
                 for ks, os_ in _split_pinches(chain, owners):
                     loops.append({"points": [pos[k] for k in ks], "faces": os_, "closed": True})
+                    ri = root(os_[0])
+                    if all(root(fi) == ri for fi in os_):
+                        cap_counts[ri] = cap_counts.get(ri, 0) + 1
             else:
                 loops.append({"points": [pos[k] for k in chain + [cur]], "faces": owners, "closed": False})
+
+    # Capping every residual loop raises V-E+F by one per cap. A genus-zero shell reaches 2;
+    # a handle remains a deficit even if an unrelated face was removed from the body. Count all
+    # topological loops here, including horizontal rims, before geometric classification.
+    vertices, edges = {}, {}
+    for fi, ks in enumerate(face_keys):
+        ri = root(fi)
+        if ri in open_roots and ri not in non_manifold_roots:
+            vertices.setdefault(ri, set()).update(ks)
+            edges[ri] = edges.get(ri, 0) + edge_counts[fi]
+    handle_roots = {ri for ri, vs in vertices.items() if len(vs) - edges[ri] + size[ri] + cap_counts.get(ri, 0) < 2}
+
+    unsupported = {}
+    for fi, poly in enumerate(faces):
+        ri = root(fi)
+        if ri in non_manifold_roots:
+            reason = "non-manifold component: more than two face edges share a welded edge"
+        elif ri not in open_roots:
+            reason = "closed component: boundary-loop closure cannot assess tunnels"
+        elif ri in handle_roots:
+            reason = "open component with a topological handle or unresolved topology: cannot assess tunnels"
+        else:
+            continue
+        rec = unsupported.setdefault(ri, {"reason": reason, "first_face": fi, "face_count": size[ri],
+                                          "bounds": [list(poly[0]), list(poly[0])]})
+        lo, hi = rec["bounds"]
+        for k in range(3):
+            lo[k] = min(lo[k], *(v[k] for v in poly))
+            hi[k] = max(hi[k], *(v[k] for v in poly))
     return loops, list(unsupported.values())
 
 
