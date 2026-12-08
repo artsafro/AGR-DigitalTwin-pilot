@@ -85,9 +85,9 @@ def _dispatch(args: list[str]) -> int:
     if args[:1] == ["maf-npm-to-vpm"]:
         return _maf_plan(args[1:])
     if args[:1] == ["source-intake"]:
-        from dt_ai.intake.source_intake import main as source_intake
+        from tools.methods.body.dxf_intake import source_intake_main
 
-        return source_intake(args[1:])
+        return source_intake_main(args[1:])
     if args[:1] == ["proposal-check"]:
         from dt_ai.parts.proposal_check import main as proposal_main
         return proposal_main(args[1:])
