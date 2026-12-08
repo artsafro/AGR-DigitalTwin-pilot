@@ -1,5 +1,6 @@
 """new-case: source-ID geometry measurement receipts and fail-closed selections."""
 import json
+import hashlib
 import os
 import runpy
 import struct
@@ -9,6 +10,7 @@ import zlib
 from pathlib import Path
 
 import pytest
+from PIL import Image, ImageChops
 
 from test_fbx_source_mesh_index import EXTRACTOR, binary, connection, ident, node, record, run, string
 
@@ -113,6 +115,136 @@ def measure(src, idx, dst, *ids):
         args += ['--model-id', key]
     return subprocess.run([sys.executable, *args], capture_output=True, text=True, encoding='utf-8', timeout=20,
                           env={**os.environ, 'PYTHONIOENCODING': 'utf-8'})
+
+
+def _write(path, value):
+    path.write_text(json.dumps(value, ensure_ascii=False), encoding='utf-8')
+
+
+@pytest.fixture
+def bounded_sheet(tmp_path):
+    source, index, selected = make_inputs(tmp_path)
+    assert measure(source, index, selected, '20').returncode == 0
+    digest = hashlib.sha256(source.read_bytes()).hexdigest()
+    boundary = tmp_path / 'accepted-datum.txt'
+    boundary.write_text('Synthetic accepted section: XY=0,0,2,2; Z=1..2 m', encoding='utf-8')
+    options = ['Уточнить группу']
+    config = dict(source=source.name, floor_z_m=[1, 2], inventory_only=True,
+                  questions=[dict(names=['Duplicate'], question='Деталь на месте?',
+                                  proposal='Проверить положение', reply_options=options)],
+                  selection=dict(index=index.name, measurements=[selected.name], boundary_source=boundary.name,
+                                 boundary_sha256=hashlib.sha256(boundary.read_bytes()).hexdigest(),
+                                 source_sha256=digest, reference='https://example.org/accepted-synthetic-section',
+                                 section_ru='Секция один', xy_m=[0, 0, 2, 3], xy_margin_m=0,
+                                 transform='Identity in FBX world XYZ metres'))
+    _write(tmp_path / 'stage-sheet.json', config)
+    return config, index, selected
+
+
+def test_bounded_stage_sheet_matches_full_review(tmp_path, bounded_sheet, monkeypatch):
+    from dt_ai.intake import stage_sheet as sheets
+
+    config, index, _ = bounded_sheet
+    output = tmp_path / 'bounded'
+    monkeypatch.setattr(sheets.sp, '_blender', lambda *args: pytest.fail('bounded sheet launched Blender'))
+    assert not output.exists()
+    bounded = sheets.stage_sheet(tmp_path, '0', out=output)
+    assert bounded['status'] == 'proposed' and bounded['stage'] == '0'
+    assert bounded['coverage']['kind'] == 'selected_geometry'
+    assert bounded['coverage']['counts'] == dict(total=2, measured=1, unmeasured=1, inside=1, outside=0, borderline=0)
+    assert bounded['questions'][0]['mode'] == 'plan'
+    validated = sheets.validate_sheet(tmp_path, '0', bounded['sha256'], receipt=bounded['receipt'])
+    assert validated['coverage'] == bounded['coverage']
+    assert sheets.stage_decision(tmp_path, '0', bounded['sha256'], 'Принимаю', who='tester',
+                                 session='synthetic', source='chat', receipt=bounded['receipt'])['status'] == 'local'
+    assert not (tmp_path / 'stage-sheets/split-decision.json').exists()
+    alias = tmp_path / 'alias.json'
+    os.link(index, alias)
+    before = alias.read_bytes()
+    with pytest.raises(sheets.StageSheetError):
+        sheets.stage_sheet(tmp_path, '0', out=alias)
+    assert index.read_bytes() == before
+    config.pop('selection')
+    config['dump'] = 'full.json'
+    # Independent analytic full-dump facts: transform of the input triangle in each Mesh Model.
+    _write(tmp_path / config['dump'], dict(schema='revit-fbx-dump/1', source=str(tmp_path / config['source']),
+           sha256=hashlib.sha256((tmp_path / config['source']).read_bytes()).hexdigest(), objects=[
+               dict(name='Duplicate', verts=3, tris=1, materials=[], z=[1.5, 1.5],
+                    hull=[[1.0, 1.25], [1.5, 1.25], [1.0, 2.0]]),
+               dict(name='Duplicate.001', verts=3, tris=1, materials=[], z=[7.5, 7.5],
+                    hull=[[2.25, 5.0], [2.25, 5.25], [2.0, 5.0]])]))
+    _write(tmp_path / 'stage-sheet.json', config)
+    full = sheets.stage_sheet(tmp_path, '0', out=tmp_path / 'full', plan_only=True)
+    assert full['objects'] == bounded['objects'] == 1 and 'coverage' not in full
+    with Image.open(full['png']) as a, Image.open(bounded['png']) as b:
+        assert 'не измерено: 1' in b.info['review_caption']
+        assert ImageChops.difference(a.crop(full['questions'][0]['panel_box']),
+                                    b.crop(bounded['questions'][0]['panel_box'])).getbbox() is None
+    with pytest.raises(sheets.StageSheetError, match='устарел'):
+        sheets.validate_sheet(tmp_path, '0', bounded['sha256'], receipt=bounded['receipt'])
+
+
+@pytest.mark.parametrize('case', ['source-sha', 'index-sha', 'bad-index', 'capped-index', 'boundary-sha', 'no-band',
+                                  'empty', 'partial', 'duplicate', 'nonfinite', 'unsupported', 'touch', 'binding'])
+def test_bounded_stage_sheet_refuses_bad_evidence(tmp_path, bounded_sheet, case):
+    from dt_ai.intake import stage_sheet as sheets
+
+    config, index, selected = bounded_sheet
+    selection = config['selection']
+    doc = json.loads(selected.read_bytes())
+    if case == 'source-sha':
+        selection['source_sha256'] = '0' * 64
+    elif case == 'index-sha':
+        doc['index']['sha256'] = '0' * 64
+    elif case in ('bad-index', 'capped-index'):
+        idx = json.loads(index.read_bytes())
+        if case == 'bad-index':
+            idx['objects'][1]['name'] = 'Stale sibling'
+        else:
+            idx['coverage'].update(complete=False, returned=1, omitted_by_limit=1, limit=1)
+            idx['objects'].pop()
+        _write(index, idx)
+        doc['index']['sha256'] = hashlib.sha256(index.read_bytes()).hexdigest()
+    elif case == 'boundary-sha':
+        (tmp_path / selection['boundary_source']).write_text('Changed decision', encoding='utf-8')
+    elif case == 'no-band':
+        config.pop('floor_z_m')
+    elif case == 'empty':
+        doc['objects'] = []
+    elif case == 'partial':
+        doc['status'] = 'partial'
+    elif case == 'duplicate':
+        doc['objects'].append(doc['objects'][0])
+    elif case == 'nonfinite':
+        doc['objects'][0]['vertices_m'][0][0] = float('nan')
+    elif case == 'unsupported':
+        doc['format'] = 'revit-fbx-dump/1'
+    elif case == 'touch':
+        config['floor_z_m'] = [1.5, 2]
+    elif case == 'binding':
+        doc['objects'][0]['geometry_id'] = '999'
+    _write(selected, doc)
+    _write(tmp_path / 'stage-sheet.json', config)
+    out = tmp_path / 'new-sheet'
+    with pytest.raises(ValueError, match='[А-Яа-я]|index|FBX'):
+        sheets.stage_sheet(tmp_path, '0', out=out)
+    assert not out.exists()
+
+
+def test_bounded_stage_sheet_rechecks_inputs(tmp_path, bounded_sheet, monkeypatch):
+    from dt_ai.intake import stage_sheet as sheets
+
+    _, _, selected = bounded_sheet
+    make_sheet = sheets.sp.make_sheet
+
+    def mutate(*args, **kwargs):
+        make_sheet(*args, **kwargs)
+        selected.write_bytes(selected.read_bytes() + b' ')
+
+    monkeypatch.setattr(sheets.sp, 'make_sheet', mutate)
+    with pytest.raises(sheets.StageSheetError, match='изменились'):
+        sheets.stage_sheet(tmp_path, '0', out=tmp_path / 'raced')
+    assert not (tmp_path / 'raced').exists()
 
 
 @pytest.mark.parametrize('version,reverse', [(7400, False), (7700, True)])
