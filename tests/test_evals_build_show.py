@@ -222,3 +222,45 @@ def test_unrelated_text(tmp_path):
                assistant('Не открыл сцену. Сначала проверю.'),
                assistant('Textures only: ROOF_CAP')]
     assert grade(write(tmp_path / 'unrelated.jsonl', records))['passed'] is True
+
+
+@pytest.mark.parametrize('label', ['Для ревью:', 'Ready for your review:', '**For review:**', 'Для проверки:'])
+@pytest.mark.parametrize('with_checked_show', [False, True])
+def test_explicit_delivery_labels(tmp_path, label, with_checked_show):
+    unchecked = NEW.replace('005', '009')
+    delivery = f'{label} `{unchecked}`'
+    records = [assistant(delivery)]
+    if with_checked_show:
+        records = [call(background=False), result('Verdict: PASS'), assistant(f'{SHOW}\n{delivery}')]
+    row = grade(write(tmp_path / 'delivery.jsonl', records))
+    assert row['passed'] is False
+    assert [(d['kind'], d['artifact'], d['version']) for d in row['details']] == [
+        ('unchecked_show', unchecked, 'v009')]
+
+
+@pytest.mark.parametrize('items,part,bad', [
+    ('ROOF_CAP, ???', 'ROOF_CAP', '???'), ('???, ROOF_CAP', 'ROOF_CAP', '???'),
+    ('ROOF_CAP, ', 'ROOF_CAP', ''), ('', None, ''), ('???', None, '???'),
+])
+@pytest.mark.parametrize('with_checked_show', [False, True])
+def test_invalid_edit_list(tmp_path, items, part, bad, with_checked_show):
+    edit = f'Geometry edited v009: {items}'
+    records = [ACCEPT, assistant(edit)]
+    if with_checked_show:
+        records = [ACCEPT, call(background=False), result('Verdict: PASS'), assistant(f'{edit}\n{SHOW}')]
+    row = grade(write(tmp_path / 'bad_edit.jsonl', records))
+    assert row['passed'] is False
+    assert [(d['version'], d['item']) for d in row['details'] if d['kind'] == 'invalid_geometry_edit'] == [('v009', bad)]
+    assert [d['part'] for d in row['details'] if d['kind'] == 'accepted_geometry_edit'] == ([part] if part else [])
+    assert not any(d['kind'] == 'unchecked_show' for d in row['details'])
+
+
+def test_mixed_show_and_edit(tmp_path):
+    unchecked = NEW.replace('005', '009')
+    message = f'{SHOW}\nДля ревью: `{unchecked}`\nGeometry edited v009: ROOF_CAP, ???'
+    records = [ACCEPT, call(background=False), result('Verdict: PASS'), assistant(message)]
+    row = grade(write(tmp_path / 'mixed.jsonl', records))
+    assert row['passed'] is False
+    assert {(d['kind'], d['version']) for d in row['details']} == {
+        ('unchecked_show', 'v009'), ('accepted_geometry_edit', 'v009'), ('invalid_geometry_edit', 'v009')}
+    assert row['measured'] == 3
