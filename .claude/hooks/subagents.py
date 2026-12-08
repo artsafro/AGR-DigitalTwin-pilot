@@ -50,18 +50,18 @@ def _root():
     return _SESSION_ROOT or _project_dir()
 
 
-def _use_session_cwd(payload):
-    global _SESSION_ROOT
-    cwd = (payload or {}).get("cwd")
-    if not isinstance(cwd, str) or not cwd or not Path(cwd).is_dir():
-        return
+def _checkout(cwd):
     try:
-        r = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=cwd, capture_output=True, text=True,
+        r = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=cwd, capture_output=True,
                            timeout=30)
-    except (OSError, subprocess.SubprocessError):
-        return
-    if r.returncode == 0 and r.stdout.strip():
-        _SESSION_ROOT = Path(r.stdout.strip())
+        # Git emits UTF-8 paths on Windows, regardless of Python's legacy code page.
+        if r.returncode == 0 and (root := r.stdout.decode("utf-8").rstrip("\r\n")):
+            path = Path(root)
+            if path.is_absolute() and path.is_dir():
+                return path
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    return None
 
 
 def _forbidden():
@@ -74,16 +74,25 @@ def _snapshot_path(agent_id):
     return Path(tempfile.gettempdir()) / f"agr-subagent-{re.sub(r'[^A-Za-z0-9_-]', '_', agent_id or 'x')}.status"
 
 
-def _status():
-    r = subprocess.run(["git", "-c", "core.quotepath=false", "status", "--porcelain", "--untracked-files=no"],
-                       cwd=_root(), capture_output=True, text=True)
-    return r.stdout if r.returncode == 0 else None
+def _status(root):
+    try:
+        r = subprocess.run(["git", "-c", "core.quotepath=false", "status", "--porcelain", "--untracked-files=no"],
+                           cwd=root, capture_output=True, timeout=30)
+        return r.stdout.decode("utf-8") if r.returncode == 0 else None
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
 
 
 def start(payload):
-    status = _status()
-    if status is not None:
-        _snapshot_path(payload.get("agent_id")).write_text(status, encoding="utf-8")
+    cwd = payload.get("cwd")
+    location = _project_dir() if cwd is None else cwd
+    root = _checkout(location) if isinstance(location, (str, Path)) and location else None
+    snapshot = _snapshot_path(payload.get("agent_id"))
+    status = _status(root) if root is not None else None
+    if status is None:
+        snapshot.unlink(missing_ok=True)
+    else:
+        snapshot.write_text(json.dumps({"root": str(root), "status": status}), encoding="utf-8")
     return {"hookSpecificOutput": {"hookEventName": "SubagentStart", "additionalContext": REMINDER}}
 
 
@@ -108,14 +117,27 @@ def _has_verdict_table(text):
     return False
 
 
+def _read_snapshot(path):
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(record, dict) and isinstance(record.get("root"), str) and isinstance(record.get("status"), str):
+            root = Path(record["root"])
+            if root.is_absolute() and _checkout(root) == root:
+                return root, record["status"]
+    except (OSError, ValueError):
+        pass
+    return None, None
+
+
 def stop(payload):
     reasons = []
     before = _snapshot_path(payload.get("agent_id"))
-    now = _status()
-    if now is None or not before.exists():
-        reasons.append("the tracked-file check could not run; state in your report that you changed no file")
-    elif now != before.read_text(encoding="utf-8"):
-        changed = sorted(set(now.splitlines()) - set(before.read_text(encoding="utf-8").splitlines()))
+    root, start_status = _read_snapshot(before)
+    now = _status(root) if root is not None else None
+    if now is None or start_status is None:
+        reasons.append("the tracked-file check could not run; report that it was not checked and name any edits")
+    elif now != start_status:
+        changed = sorted(set(now.splitlines()) - set(start_status.splitlines()))
         paths = [line[3:].strip() for line in changed]
         last = payload.get("last_assistant_message") or ""
         unnamed = [p for p in paths if p not in last]
@@ -184,13 +206,14 @@ def deny_geometry(payload):
 
 
 def main(mode):
+    global _SESSION_ROOT
     try:
         payload = json.loads(read_stdin() or "{}")
     except ValueError:
         payload = None
     if not isinstance(payload, dict):                # fail closed on anything but an object
         payload = None
-    _use_session_cwd(payload)
+
     if mode == "start":
         out = start(payload or {})
     elif payload is None:
@@ -201,6 +224,8 @@ def main(mode):
     elif mode == "guard":
         out = guard(payload)
     elif mode == "deny-geometry":
+        cwd = payload.get("cwd")
+        _SESSION_ROOT = _checkout(cwd) if isinstance(cwd, str) and cwd else None
         out = deny_geometry(payload)
     else:
         print(f"unknown mode {mode!r}", file=sys.stderr)

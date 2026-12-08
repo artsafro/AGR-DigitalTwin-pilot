@@ -624,7 +624,7 @@ def test_irrelevant_only_rename_does_not_warn(repo):
     assert "behind origin/main by" not in ctx
 
 
-# --- harness audit 2026-12-07 (C:/x/harness-audit): F1 session root, F4a visible cut ------------------------------
+# --- harness audit 2026-12-07: F1 session root, F4a visible cut ------------------------------
 
 def start_with(repo, payload, **env_extra):
     env = {**os.environ, "CLAUDE_PROJECT_DIR": str(repo), "PATH": os.path.dirname(shutil.which("git")), **env_extra}

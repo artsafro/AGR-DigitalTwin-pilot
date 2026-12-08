@@ -15,10 +15,16 @@ TABLE = ("| check | expected | measured | pass/fail |\n|---|---|---|---|\n| bbox
          "| levels | 3 | 2 | fail |")
 
 
-def run(mode, payload, root=ROOT):
+def run(mode, payload, root=ROOT, *, utf8=None):
     raw = payload if isinstance(payload, str) else json.dumps(payload)
     env = {**os.environ, "CLAUDE_PROJECT_DIR": str(root)}
-    result = subprocess.run([sys.executable, str(HOOK), mode], input=raw, capture_output=True, text=True, env=env)
+    options = []
+    if utf8 is not None:
+        env.pop("PYTHONUTF8", None)
+        env.pop("PYTHONIOENCODING", None)
+        options = ["-X", f"utf8={int(utf8)}"]
+    result = subprocess.run([sys.executable, *options, str(HOOK), mode], input=raw,
+                            capture_output=True, encoding="utf-8", env=env)
     assert result.returncode == 0, result.stderr
     return json.loads(result.stdout) if result.stdout.strip() else {}
 
@@ -130,6 +136,46 @@ def test_stop_checks_the_checkout_the_subagent_runs_in(repo, worktree):
     (worktree / "a.txt").write_text("changed\n", encoding="utf-8")
     out = run("stop", {**ids, "last_assistant_message": "done"}, root=repo)
     assert out["decision"] == "block" and "a.txt" in out["reason"]
+
+
+@pytest.mark.parametrize("stop_cwd", ["missing", "main"])
+def test_stop_uses_start_checkout_when_event_cwd_changes(repo, worktree, stop_cwd):
+    ids = {"agent_type": "bench-runner", "agent_id": "t-bound-root"}
+    run("start", {**ids, "cwd": str(worktree)}, root=repo)
+    (worktree / "a.txt").write_text("changed\n", encoding="utf-8")
+    event = {**ids, "last_assistant_message": "done"}
+    if stop_cwd == "main":
+        event["cwd"] = str(repo)
+    out = run("stop", event, root=repo)
+    assert out.get("decision") == "block" and "a.txt" in out["reason"]
+    assert run("stop", {**event, "stop_hook_active": True, "last_assistant_message": "a.txt changed"},
+               root=repo) == {}
+
+
+def test_stop_blocks_if_start_checkout_is_gone(repo, worktree):
+    ids = {"agent_id": "t-removed-root"}
+    run("start", {**ids, "cwd": str(worktree)}, root=repo)
+    subprocess.run(["git", "worktree", "remove", str(worktree)], cwd=repo, check=True)
+    out = run("stop", ids, root=repo)
+    assert out.get("decision") == "block" and "tracked-file check could not run" in out["reason"]
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows legacy locale regression")
+@pytest.mark.parametrize("start_utf8, stop_utf8", [(False, True), (True, False), (True, True)])
+def test_non_ascii_checkout_and_status_under_windows_locale(repo, start_utf8, stop_utf8):
+    wt = repo.parent / "Работа"
+    name = "План.txt"
+    (repo / name).write_text("original\n", encoding="utf-8")
+    subprocess.run(["git", "add", "--", name], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-qm", "add tracked file"], cwd=repo, check=True)
+    subprocess.run(["git", "worktree", "add", "-q", "--detach", str(wt)], cwd=repo, check=True)
+    ids = {"agent_id": "t-locale", "cwd": str(wt)}
+    assert run("start", ids, root=repo, utf8=start_utf8)["hookSpecificOutput"]["hookEventName"] == "SubagentStart"
+    (wt / name).write_text("changed\n", encoding="utf-8")
+    event = {**ids, "last_assistant_message": "done"}
+    out = run("stop", event, root=repo, utf8=stop_utf8)
+    assert out.get("decision") == "block" and name in out["reason"]
+    assert run("stop", {**event, "last_assistant_message": f"{name} changed"}, root=repo, utf8=stop_utf8) == {}
 
 
 def test_stop_reason_does_not_claim_the_subagent_changed_the_files(repo):
