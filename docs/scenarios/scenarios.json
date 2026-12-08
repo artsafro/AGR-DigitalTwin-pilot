@@ -29,7 +29,8 @@
       "id": "oks-vpm",
       "title": "OKS building, VPM",
       "status": "ready",
-      "card": "docs/scenarios/oks-vpm.md"
+      "card": "docs/scenarios/oks-vpm.md",
+      "job_reads": ["TASK.md", "STATE.md", "PASSPORT.md", "sources.json"]
     },
     {
       "id": "ground-npm",

@@ -140,3 +140,128 @@ def test_k3_inventory_only_runs_from_a_fresh_process():
     assert report["status"] == "drawing_required"
     assert report["reviewed"] == report["text_checked"] == []
     assert len(report["inventory"]) == len(report["unavailable"]) == 11
+
+
+# --- #2307: drawing_roots stay inside the current job -------------------------------------------------
+
+
+@pytest.fixture
+def scoped(tmp_path, monkeypatch):
+    """Repo with jobs `control` and `other`; every external root is an EMPTY temporary directory."""
+    from dt_ai.drawing import job_search
+
+    repo, ext = tmp_path / "repo", tmp_path / "ext"
+    dirs = {name: ext / name for name in ("assets", "control_inbox", "shared", "other_inbox")}
+    for path in dirs.values():
+        path.mkdir(parents=True)
+    for job_id in ("control", "other"):
+        (repo / "jobs" / job_id).mkdir(parents=True)
+        dump(repo / "jobs" / job_id / "passport.json", {"project_id": job_id})
+    dump(repo / "jobs" / "other" / "sources.json", {
+        "manifest": "external-inputs/1", "registry": "job-sources/1", "job": "other",
+        "asset_store": str(dirs["assets"]), "drawing_roots": [str(dirs["other_inbox"])],
+        "files": [{"kind": "customer-source", "path": str(dirs["shared"] / "other" / "a.pdf"), "sha256": "0" * 64}],
+    })
+    walked = []
+    real_walk = job_search.os.walk
+    monkeypatch.setattr(job_search.os, "walk", lambda top, **kw: walked.append(Path(top)) or real_walk(top, **kw))
+
+    def run(roots, *, asset_store=None, inventory_only=False):
+        registry = {"manifest": "external-inputs/1", "registry": "job-sources/1", "job": "control",
+                    "drawing_roots": [str(root) for root in roots], "files": []}
+        if asset_store is not None:
+            registry["asset_store"] = str(asset_store)
+        dump(repo / "jobs" / "control" / "sources.json", registry)
+        return job_search.search_job(repo, "control", subject="W-control", detail="Lower window junction",
+                                     dimension_mm=960, inventory_only=inventory_only)
+
+    return repo, dirs, walked, run
+
+
+@pytest.mark.parametrize("inventory_only", [False, True])
+@pytest.mark.parametrize("case", ["own_asset_store", "asset_store_parent", "foreign_asset_store",
+                                  "foreign_source_parent", "foreign_drawing_root", "foreign_job_dir",
+                                  "jobs_dir", "valid_then_refused"])
+def test_2307_overbroad_root_is_refused_before_traversal(scoped, case, inventory_only):
+    repo, dirs, walked, run = scoped
+    own_store = dirs["assets"] if case == "own_asset_store" else None
+    roots = {"own_asset_store": [dirs["assets"]], "asset_store_parent": [dirs["assets"].parent],
+             "foreign_asset_store": [dirs["assets"]], "foreign_source_parent": [dirs["shared"]],
+             "foreign_drawing_root": [dirs["other_inbox"]], "foreign_job_dir": [repo / "jobs" / "other"],
+             "jobs_dir": [repo / "jobs"], "valid_then_refused": [dirs["control_inbox"], dirs["assets"]]}[case]
+    with pytest.raises(ValueError, match="Drawing root is too broad"):
+        run(roots, asset_store=own_store, inventory_only=inventory_only)
+    assert walked == []
+
+
+def test_2307_default_asset_store_is_refused_without_registry_note(scoped):
+    _, _, walked, run = scoped
+    with pytest.raises(ValueError, match="Drawing root is too broad"):
+        run(["G:/Мой диск/AGR-assets"], inventory_only=True)
+    assert walked == []
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows path aliases")
+@pytest.mark.parametrize("alias", ["assets.", "assets ", "ASSETS"])
+def test_2307_windows_alias_of_asset_store_is_refused(scoped, alias):
+    _, dirs, walked, run = scoped
+    with pytest.raises(ValueError, match="Drawing root is too broad"):
+        run([str(dirs["assets"].parent) + "/" + alias])
+    assert walked == []
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows 8.3 short names")
+def test_2307_short_name_alias_of_asset_store_is_refused_before_walk(scoped):
+    import ctypes
+
+    _, dirs, walked, run = scoped
+    buffer = ctypes.create_unicode_buffer(1024)
+    ctypes.windll.kernel32.GetShortPathNameW(str(dirs["control_inbox"]), buffer, 1024)
+    if buffer.value.lower() == str(dirs["control_inbox"]).lower():
+        pytest.skip("8.3 names disabled on this volume")
+    short_store = Path(buffer.value).parent / "assets"
+    with pytest.raises(ValueError, match="includes the shared asset store"):
+        run([short_store.parent], asset_store=dirs["assets"])
+    assert walked == []
+
+
+@pytest.mark.parametrize("inventory_only", [False, True])
+def test_2307_empty_job_specific_root_is_accepted_not_refused(scoped, inventory_only):
+    _, dirs, walked, run = scoped
+    report = run([dirs["control_inbox"]], asset_store=dirs["assets"], inventory_only=inventory_only)
+    assert report["status"] == "drawing_required" and report["inventory"] == []
+    if inventory_only:
+        assert walked == [] and [row["reason"] for row in report["unavailable_roots"]] == [
+            "inventory only: source access not requested"]
+    else:
+        assert walked == [dirs["control_inbox"]] and report["unavailable_roots"] == []
+
+
+def test_2307_job_specific_folder_inside_asset_store_is_accepted(scoped):
+    _, dirs, walked, run = scoped
+    own = dirs["assets"] / "control" / "source"
+    own.mkdir(parents=True)
+    (own / "plan.png").write_bytes(b"synthetic")
+    report = run([own], asset_store=dirs["assets"])
+    assert walked == [own] and report["inventory"] == [str(own / "plan.png")]
+
+
+def test_2307_unreadable_foreign_registry_fails_closed(scoped):
+    repo, dirs, walked, run = scoped
+    (repo / "jobs" / "other" / "sources.json").write_text("[]", encoding="utf-8")
+    with pytest.raises(ValueError, match="Expected JSON object"):
+        run([dirs["control_inbox"]])
+    assert walked == []
+
+
+def test_2307_cli_refused_root_exits_2(scoped, monkeypatch, capsys):
+    from dt_ai.drawing import job_search
+
+    repo, dirs, walked, _ = scoped
+    dump(repo / "jobs" / "control" / "sources.json", {
+        "manifest": "external-inputs/1", "registry": "job-sources/1", "job": "control",
+        "drawing_roots": [str(dirs["assets"])], "files": []})
+    monkeypatch.setattr(job_search, "__file__", str(repo / "src/dt_ai/drawing/job_search.py"))
+    assert job_search.main(["control", "--subject", "W-control", "--detail", "sill", "--dimension-mm", "960"]) == 2
+    out = capsys.readouterr()
+    assert out.out == "" and "Drawing root is too broad" in out.err and walked == []

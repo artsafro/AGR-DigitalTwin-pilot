@@ -24,7 +24,7 @@ def _new(path):
     return path
 
 
-def _render(scene, cam, objs, path, direction=(1.0, -1.4, 0.9), res=(1600, 1000)):
+def _frame(scene, cam, objs, direction, res, margin=0.0):
     coords = [ob.matrix_world @ Vector(c) for ob in objs for c in ob.bound_box]
     if not coords:
         return None
@@ -35,17 +35,96 @@ def _render(scene, cam, objs, path, direction=(1.0, -1.4, 0.9), res=(1600, 1000)
     cam.location = centre + d * max((hi - lo).length, 1.0) * 2.0
     cam.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler()
     scene.render.resolution_x, scene.render.resolution_y = res
+    if margin:
+        # Use the camera plane to size both axes explicitly; a landscape contact
+        # sheet otherwise crops tall groups even when the XY crop contains them.
+        coords.extend(Vector((x, y, z)) for x in (lo.x - margin, hi.x + margin)
+                      for y in (lo.y - margin, hi.y + margin) for z in (lo.z, hi.z))
+        orientation = cam.rotation_euler.to_quaternion()
+        plane = [orientation.inverted() @ (c - centre) for c in coords]
+        left, right = min(c.x for c in plane), max(c.x for c in plane)
+        bottom, top = min(c.y for c in plane), max(c.y for c in plane)
+        cam.location = centre + orientation @ Vector(((left + right) / 2, (bottom + top) / 2,
+                                                        max(c.z for c in plane) + 1.0))
+        cam.data.ortho_scale = 1.08 * max(right - left, (top - bottom) * res[0] / res[1])
+        return lo, hi
     flat = [v for c in coords for v in c]
     loc, scale = cam.camera_fit_coords(bpy.context.evaluated_depsgraph_get(), flat)
     cam.location = loc
     cam.data.ortho_scale = scale * 1.08
+    return lo, hi
+
+
+def _render(scene, cam, objs, path, direction=(1.0, -1.4, 0.9), res=(1600, 1000)):
+    if _frame(scene, cam, objs, direction, res) is None:
+        return None
     scene.render.filepath = _new(path)
     bpy.ops.render.render(write_still=True)
     return os.path.basename(path)
 
 
+def _question_panels(src, request, out):
+    with open(request, encoding="utf-8") as stream:
+        data = json.load(stream)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.fbx(filepath=src)
+    scene = bpy.context.scene
+    meshes = {ob.name: ob for ob in scene.objects if ob.type == "MESH" and ob.data.vertices}
+    inventory = set(data["inventory"])
+    missing = sorted(inventory - meshes.keys())
+    no_faces = sorted(name for group in data["groups"] for name in group
+                      if name in meshes and not meshes[name].data.polygons)
+    with open(_new(os.path.join(out, "question-inventory.json")), "x", encoding="utf-8") as stream:
+        json.dump({"missing": missing, "no_faces": no_faces}, stream, ensure_ascii=False)
+    if missing or no_faces:
+        raise ValueError("question geometry not matched")
+    scene.render.engine = "BLENDER_WORKBENCH"
+    scene.display.shading.light = "STUDIO"
+    scene.display.shading.color_type = "OBJECT"
+    scene.display.shading.show_cavity = True
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.color_mode = "RGBA"
+    scene.render.resolution_percentage = 100
+    camera = bpy.data.cameras.new("Question camera")
+    camera.type = "ORTHO"
+    camera.clip_end = 10000
+    cam = bpy.data.objects.new("Question camera", camera)
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+    bounds = {name: [ob.matrix_world @ Vector(corner) for corner in ob.bound_box] for name, ob in meshes.items()
+              if name in inventory}
+    out_rows = []
+    for i, group in enumerate(data["groups"]):
+        targets = set(group)
+        box = _frame(scene, cam, [meshes[name] for name in sorted(targets)], (1.0, -1.4, 1.2), (1600, 860), 10.0)
+        if box is None:
+            raise ValueError("empty question geometry")
+        lo, hi = box
+        context = {name for name, corners in bounds.items() if name not in targets
+                   and all(max(c[axis] for c in corners) >= lo[axis] - 10 and
+                           min(c[axis] for c in corners) <= hi[axis] + 10 for axis in range(2))}
+        record = {}
+        for suffix, visible, colour, alpha in (("context", context, (.52, .52, .52, 1), False),
+                                               ("targets", targets, (.95, .045, .018, 1), True)):
+            for ob in scene.objects:
+                if ob != cam:
+                    ob.hide_render = ob.name not in visible
+                    if not ob.hide_render:
+                        ob.color = colour
+            record["highlighted" if alpha else "context"] = sorted(
+                ob.name for ob in meshes.values() if not ob.hide_render)
+            scene.render.film_transparent = alpha
+            scene.render.filepath = _new(os.path.join(out, f"question-{i}-{suffix}.png"))
+            bpy.ops.render.render(write_still=True)
+        out_rows.append(record)
+    with open(_new(os.path.join(out, "question-renders.json")), "x", encoding="utf-8") as stream:
+        json.dump(out_rows, stream, ensure_ascii=False)
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if len(argv) == 4 and argv[0] == "--question-panels":
+        return _question_panels(*argv[1:])
     if len(argv) != 3:
         raise SystemExit("usage: scene_prepare_blender.py -- SRC.fbx ASSIGN.json OUT_DIR")
     src, assign_path, out = argv
