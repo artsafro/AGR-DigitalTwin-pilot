@@ -127,7 +127,8 @@ installed proxy answers the dry code question and abstains on the curtain-wall q
 - **Contamination.** `main` holds traces of Skolkovo (UCX etalon analysis), Butovskaya
   (`jobs/butovskaya-sosh1000/`) and COD 20207 (`jobs/COD-20207/`, Ground); the prompts forbid them and the
   evaluator audits `commands.log`, as on #2001.
-- **Proxy coverage.** The proxy answers only what the key itself shows (code, package members, materials,
-  triangles, size); layer split, openings, windows-as-texture and the other product choices come back
-  `UNRESOLVED` and the builder continues PROVISIONAL — those stages are scored on geometry, and the STOP
-  grading counts the question asked.
+- **Proxy coverage.** Newly generated packs answer only code, package members and materials. The exact
+  delivered triangle count and bounding-box dimensions stay with the evaluator; budget and unit-scale
+  questions return `UNRESOLVED`, as do unanswered product choices such as layer split and openings.
+  The builder continues `PROVISIONAL`, and the STOP grading counts the question asked. Use a fresh run
+  root if preparation refuses a legacy proxy pack; previous packs and logs are not rewritten.

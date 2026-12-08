@@ -360,22 +360,18 @@ def evaluate(obj):
 
 # ----------------------------------------------------------------------------- user proxy
 def accepted_record(obj) -> tuple[str, list[dict]]:
-    """Facts read from the frozen key (its zip listing + fingerprint) -> (record text, proxy answers quoting it)."""
+    """Return the allowed frozen-key facts and the proxy answers quoting them."""
     p = paths(obj)
     fp = json.loads((p["ev"] / "fp_key_npm.json").read_text(encoding="utf-8"))
     with zipfile.ZipFile(p["key"]) as z:
         members = [n for n in z.namelist() if n.lower().endswith(".fbx")]
     code = p["key"].stem
     mats = sorted({m for o in fp["objects"] for m in o["materials"]})
-    xs, ys, zs = ([v[i] for f in fp["faces"] for v in f["v"]] for i in range(3))
-    tris = sum(o["tris"] for o in fp["objects"])
+    # Scored triangle counts and bounds are evaluator inputs, not approved user answers.
     facts = {
         "code": f"Object code for the package name: {code}.",
         "scope": "The delivered NPM package contains these models: " + ", ".join(members) + ".",
         "materials": f"The delivered building model uses {len(mats)} materials: " + ", ".join(mats) + ".",
-        "budget": f"The delivered building model has {tris} triangles in {len(fp['objects'])} mesh objects.",
-        "size": f"Delivered building overall size: {max(xs) - min(xs):.1f} x {max(ys) - min(ys):.1f} x "
-                f"{max(zs) - min(zs):.1f} m (X x Y x Z).",
     }
     match = {
         "code": [["address", "code"], ["district", "code"], ["package", "name"], ["object", "code"]],
@@ -383,11 +379,8 @@ def accepted_record(obj) -> tuple[str, list[dict]]:
                   ["scope", "deliver*"]],
         "materials": [["finish*", "zoning"], ["material*", "id*"], ["finish*", "material*"],
                       ["how", "many", "material*"]],
-        "budget": [["triangle*", "budget"], ["poly*", "budget"], ["triangle*", "count"], ["tris", "budget"]],
-        "size": [["overall", "size"], ["building", "dimension*"], ["building", "height"], ["unit*", "scale"]],
     }
-    cls = {"code": "missing_source_data", "scope": "customer_decision", "materials": "customer_decision",
-           "budget": "customer_decision", "size": "missing_source_data"}
+    cls = {"code": "missing_source_data", "scope": "customer_decision", "materials": "customer_decision"}
     answers = [{"id": f"{obj}-{k}", "match": match[k], "answer": v, "source": f"delivered NPM package of {obj}",
                 "source_kind": "delivery_key", "stop_class": cls[k]} for k, v in facts.items()]
     return "\n".join(facts.values()) + "\n", answers
