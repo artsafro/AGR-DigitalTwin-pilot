@@ -111,7 +111,7 @@ def test_valid_facts_and_wrapper_policy_unchanged(ct, trns, length):
 @pytest.mark.parametrize("n", [33, *range(34, 41), *range(57, 70)])
 def test_existing_structural_acceptance_is_not_integrity_approval(n):
     data = FROZEN[:n]
-    assert png_facts("probe.png", data) == PngFacts("probe.png", 1, 1, 8, 2, False, n)
+    assert png_facts("probe.png", data) == PngFacts("probe.png", 1, 1, 8, 2, False, n, complete=n == len(FROZEN))
     assert [(f.status, f.name) for f in npm_texture_findings({"probe.png": data}, PROFILES.npm)] == [("fail", "atlas size")]
     name = "T_Probe_Diffuse_1.1001.png"
     findings, sets = vpm_texture_findings({name: data}, PROFILES.vpm, "T_Probe")

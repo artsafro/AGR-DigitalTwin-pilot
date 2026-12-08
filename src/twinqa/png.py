@@ -4,59 +4,19 @@
 # (heuristics end as review when undecidable), NPM rules for embedded atlases.
 """PNG checks: NPM atlases (V006, reg p.9) and VPM Diffuse/ERM/Normal UDIM maps (V007, reg p.30-31)."""
 import re
-import struct
-import zlib
-from dataclasses import dataclass
 from io import BytesIO
 
 import numpy as np
 from PIL import Image
 
 from twinqa.bundle import size_status
+from twinqa.png_header import PngFacts as PngFacts, SIGNATURE as SIGNATURE, png_facts as png_facts
 from twinqa.report import Finding
 
 NPM_PLACEHOLDER_PX = 128  # Metallic/Roughness placeholders, as SINTEZ AGR Checker (conflict #5)
 
-SIGNATURE = b"\x89PNG\r\n\x1a\n"
 # T_{Address}[_Ground]_{Diffuse|ERM|Normal}_{SlotNumber}.{UDIM}.png (reg p.34-35; VPM naming.texture_*)
 VPM_NAME = re.compile(r"^T_(?P<address>[A-Za-z0-9_]+?)_(?P<map>Diffuse|ERM|Normal)_(?P<slot>[0-9]+)\.(?P<udim>[0-9]{4})\.png$")
-
-
-@dataclass
-class PngFacts:
-    name: str
-    width: int
-    height: int
-    bit_depth: int
-    color_type: int  # 0 gray, 2 RGB, 3 palette, 4 gray+alpha, 6 RGBA
-    has_trns: bool
-    size_bytes: int
-
-    @property
-    def has_alpha(self) -> bool:
-        return self.color_type in (4, 6) or self.has_trns
-
-
-def png_facts(name: str, data: bytes) -> PngFacts:
-    if not data.startswith(SIGNATURE) or data[12:16] != b"IHDR":
-        raise ValueError("not a PNG")
-    if len(data) < 26:
-        raise ValueError("truncated IHDR fields: need 10 bytes at offset 16")
-    width, height, bit_depth, color_type = struct.unpack(">IIBB", data[16:26])
-    pos, has_trns = 8, False
-    while pos + 8 <= len(data):
-        length, kind = struct.unpack(">I4s", data[pos:pos + 8])
-        if kind == b"tRNS":
-            has_trns = True
-        if kind == b"IEND":
-            break
-        if pos + 12 + length > len(data):
-            raise ValueError(f"truncated {kind.decode('latin-1')} chunk body/CRC at offset {pos}")
-        chunk = data[pos + 4:pos + 8 + length]
-        if zlib.crc32(chunk) != struct.unpack(">I", data[pos + 8 + length:pos + 12 + length])[0]:
-            raise ValueError(f"CRC error in {kind.decode('latin-1')} chunk")
-        pos += 12 + length
-    return PngFacts(name, width, height, bit_depth, color_type, has_trns, len(data))
 
 
 def pixels(data: bytes) -> np.ndarray:
@@ -93,7 +53,8 @@ def _f(status, name, observed, expected, pages, evidence, conflicts=()):
     return Finding(name, status, observed, expected, list(pages), evidence, list(conflicts))
 
 
-def vpm_texture_findings(pngs: dict[str, bytes], profile: dict, prefix: str | None):
+def vpm_texture_findings(pngs: dict[str, bytes], profile: dict, prefix: str | None, *,
+                         ambiguous_diffuse: set[tuple[int, int]] | None = None):
     """V007 findings for VPM maps in the ZIP root. Returns (findings, sets) where
     sets = {(slot, udim): {map: PngFacts}} for the UDIM/UV stages, scoped to the
     full texture stem (e.g. T_Address_Ground) when a prefix is supplied. Other
@@ -115,6 +76,8 @@ def vpm_texture_findings(pngs: dict[str, bytes], profile: dict, prefix: str | No
         # Numeric aliases (e.g. _1 and _01) must not replace the first map.
         # Track names separately: a decode failure can remove its facts from sets.
         if key in seen:
+            if ambiguous_diffuse is not None and scope == prefix and kind == "Diffuse":
+                ambiguous_diffuse.add((slot, udim))
             out.append(_f("fail", "duplicate map", f"{seen[key]} and {name}: slot {slot} UDIM {udim} {kind}",
                           "one PNG per slot, UDIM and map kind", [30, 34, 35], name))
             continue

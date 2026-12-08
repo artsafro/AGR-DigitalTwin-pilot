@@ -61,6 +61,13 @@ def udim_of(uv) -> int:
     return _udimtile.face_tile(uv, strict=False)
 
 
+def confined_udim(uv) -> int:
+    """The regulated tile of a face that does not cross a tile boundary."""
+    tile = _udimtile.face_tile(uv)
+    _regulated_tile_origin(tile)
+    return tile
+
+
 def face_issue(uv, tile, size, padding):
     """None if the face is valid in `tile`; otherwise 'invalid', 'mirrored', 'cross_tile' or 'margin'.
 
