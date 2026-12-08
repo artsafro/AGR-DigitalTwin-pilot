@@ -140,9 +140,10 @@ alpha planes on p.29 §3.16; FLO-11 alpha forbidden (p.9 §5.5), 0–127 / 128�
 
 ## L2 gaps
 
-The table has **17 rows**: **7** with `none` and **10** with partial coverage (FLO-04, FLO-06, FLO-07,
-FLO-08, FLO-09, FLO-12, FLO-14, FLO-15, FLO-16, FLO-17). #1409 named the existing repo checks for FLO-07,
-FLO-09, FLO-12 and FLO-15 (previously `none`). Every `none` row is listed with the reason no repo check
+The table has **17 rows**: **6** with `none` and **11** with partial coverage (FLO-04, FLO-06, FLO-07,
+FLO-08, FLO-09, FLO-11, FLO-12, FLO-14, FLO-15, FLO-16, FLO-17). #1409 named the existing repo checks for
+FLO-07, FLO-09, FLO-12 and FLO-15 (previously `none`); #2330 added opacity coverage for FLO-11.
+Every `none` row is listed with the reason no repo check
 covers it; these are L2 ticket candidates, **not filed tickets**:
 
 - **FLO-01:** No repo check: above-lawn / lawn-level and roof / ground classification of greenery needs the planting plan; readback has no lawn level or roof classification.
@@ -150,11 +151,11 @@ covers it; these are L2 ticket candidates, **not filed tickets**:
 - **FLO-03:** No repo check: completeness against the approved design and paired NPM/VPM plant count need the planting schedule (T-FLO-2 identification open).
 - **FLO-05:** No repo check: NPM separate vegetation object with one set and VPM vegetation inside the Ground file; V012 checks the `_Flora` name grammar (FLO-12), not the one-object / one-set composition.
 - **FLO-10:** No repo check: silhouette economy, VPM realism and star / shell technique [D102] are visual judgements; triangle counts come from the library audit, not a gate.
-- **FLO-11:** No repo check: profile-aware opacity (NPM separate map, VPM diffuse alpha) and two-sided plane offset; the only automated opacity fact is the FLO-08 NPM map list, and the opacity rule is decided [D406] (NPM separate map, VPM diffuse alpha; missing = FAIL).
 - **FLO-13:** No repo check: Flora texture / material names and editor-to-PNG correspondence; `twinqa/naming.py` states material/texture names are not checked.
 
 Partial rows also leave work: FLO-07 the site-area (S_ter − S_pz) calculation; FLO-09 the NPM
-vegetation exemption and the higher-density recommendation for alpha maps; FLO-12 VPM word
+vegetation exemption and the higher-density recommendation for alpha maps; FLO-11 the VPM
+opacity cutoff and two-sided plane offset / normals; FLO-12 VPM word
 capitalization; FLO-15 Ground-surface coverage by the UCX; FLO-04 checks height / crown only when a schedule names one mesh
 per placed plant (no species or colour check, merged NPM `_Flora` mesh not measurable per plant,
 crown from the world bbox reads up to ×1.41 on a non-round crown rotated about Z); FLO-06 reports

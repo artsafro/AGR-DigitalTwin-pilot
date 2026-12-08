@@ -21,6 +21,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from twinqa.evals.graders import GRADERS, EvidenceError  # noqa: E402
+from twinqa.evals.runner import resolve  # noqa: E402
 
 SEED = 117
 
@@ -77,8 +78,10 @@ def references():
         if spec["suite"] != "regression":
             continue
         for ref in spec["references"]:
-            bundle = {key: (path.parent / rule["path"]).read_text(encoding="utf-8")
-                      for key, rule in ref["evidence"].items()}
+            bundle = {}
+            for key, rule in ref["evidence"].items():
+                (fixture,) = resolve(rule, path.parent, main=ROOT, branch=None)
+                bundle[key] = fixture.read_text(encoding="utf-8")
             yield spec["grader"], ref["name"], ref["verdict"], bundle
 
 
