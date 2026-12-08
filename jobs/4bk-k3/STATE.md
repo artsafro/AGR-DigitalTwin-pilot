@@ -107,17 +107,27 @@ Root: `C:\Users\artsafro\Desktop\!3D viz\!А101\63_4BK_vlad\`.
   calculation only; no extra tile or maps were written. ACP 10 mm joints remain unbaked until their stations
   are tied to the typical floor; no automatic floor joint. ID2/3 swatch overlap is not production packing.
   Artem accepted the trial and the 1004 option, not the temporary shift in fragment G.
-- **Current visual stop:** `G:/Мой диск/AGR-evidence/2302-k3-post-body/v015-acp-joints/`,
+- **Station decision [D488]:** `G:/Мой диск/AGR-evidence/2302-k3-post-body/v015-acp-joints/`,
   `2302-k3-acp-joints-v015-ru.png` SHA-256 `f073b510d5e0e547260875b1ee1206e987f22af5e837a0bc87fbabecfa41e4a3`;
   `K3-typical-UV-TRIAL-v015.blend` SHA-256 `f65c01546ce69b91238de793e7a9d5a384778c802b759cb59a139923bc99ad79`.
   Blender 5.1.2 confirmed unchanged native geometry, IDs and UVs outside the 36 brick faces moved to 1004.
   The three 4096² Bricks1 copies passed exact decoded pixel comparison after the circular 2048 px U shift.
   1001–1004 contain 766/790/132/36 faces. All 1192 shared brick edges and 166 matched floor-cut pairs pass the
   1 px phase check; all 74 prior misses are resolved (edge 1699: 0.00046 px). D160 density still passes.
-  The sheet proposes 78 horizontal and 46 vertical ACP-side segments for 10 mm dark joints, with ten
-  folds held and no joint at the floor line. `joint-edges.csv` lists every candidate and held fold with
-  edge index, endpoints and face owners. Architect red marks inform the proposal; exact registration of
-  their stations on +11.10 m is not established. No ACP map baked, no export; stop for the joint decision.
+  Artem accepted the 78 horizontal and 46 vertical ACP-side segments for 10 mm dark joints as shown,
+  with both close stations on each side, ten lower folds held and no automatic joint at floor level.
+  `joint-edges.csv` binds the accepted edge indices and owners. Its XYZ columns were shifted; the v016
+  receipt uses those native edge indices and rereads the endpoint coordinates. Exact registration to
+  architect red marks is not established independently of this decision.
+- **Current visual stop — baked appearance on v016:** `G:/Мой диск/AGR-evidence/2302-k3-post-body/v016-acp-bake/`,
+  `2302-k3-acp-bake-v016-ru.png` SHA-256 `4ba54dbd442f1fa7064c3417301518889b1ab1e03e0c050a25b3f9cde6232b7e`.
+  `K3-typical-ACP-BAKE-v016.blend` SHA-256 `18a6eda5171fe585d4e7207502c81794ba58b498bff726802cc31d5e680a5c6a`;
+  `K3_ACP_Diffuse.1002.png` SHA-256 `94d51eded83869064618c2ee0f95372b2d46a9f6425088f3a502d3564584b230`.
+  Blender 5.1.2 reopened the derivative: unchanged v010 geometry, unchanged IDs and non-ID2 UVs, same
+  tile populations, 799.92–800.07 px/m for ID2. The decoded map passed 26,142,341 in-face texel samples;
+  all 124 edge strips checked and all ten held folds and 748 ID2 floor-cut edges checked without an added seam.
+  The sheet shows the v015 views and an underside macro where the frontal view hides a pier joint.
+  This is preview Diffuse only, not approval of ACP colour, ERM/Normal, export, or the cold OpenCode/DSH run.
 - The body has 33 accepted open apertures. Five window samples were shown; W-e1d68591 is deferred and series
   placement is not accepted. The separate 36/102 strip assembly is accepted only for continuation; its finish is
   open and the remaining 66 strips are deferred. ID10 render capsules stay deferred until windows are seated;
