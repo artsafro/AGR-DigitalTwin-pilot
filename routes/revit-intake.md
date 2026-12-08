@@ -75,9 +75,10 @@ uv run python tools/blender/fbx_structure.py COPY.fbx NEW.json \
   (fewer than 64 nodes in the chain). The route refuses unsupported pivots, pre/post rotations,
   geometric offsets, deformation/animation connections and other unsupported transform records.
   An incoming `OO` link to a Model from a Revit `Object` named `ProxyObject_*` with empty subtype
-  and only a `Properties70/ADSKAssetReferenceID` GUID string is a material asset reference (#2338).
-  It contributes neither geometry nor a transform. A matching name alone does not qualify;
-  other proxy payloads or link directions/types are not supported.
+  and only a `Properties70/ADSKAssetReferenceID` GUID string is treated as a material asset reference
+  only if every incident connection on that proxy is `OO` from the proxy to a Model (#2338).
+  It contributes neither geometry nor a transform. An unsupported incident link, even to another
+  auxiliary object, prevents measurement of Models reached through that proxy and names the link.
 - The reader validates selected array lengths, finite points and polygon encodings; it neither triangulates
   nor verifies materials, normals, UVs, manifoldness, or the contents of unselected geometry arrays.
 - Exit `0` / `measured` means **all requested IDs only** were measured. Exit `2` with a receipt

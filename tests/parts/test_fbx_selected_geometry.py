@@ -172,6 +172,32 @@ def test_unknown_proxy_link_is_named_and_omitted(tmp_path, variant, reason):
     assert reason in refused['reason'] and 'vertices_m' not in refused and 'polygons' not in refused
 
 
+@pytest.mark.parametrize('reverse', [False, True])
+@pytest.mark.parametrize('edge,reason', [
+    ('incoming-op', 'OP Lcl Translation 89 -> 88'),
+    ('incoming-oo', 'incoming OO AnimationCurveNode 89 -> 88'),
+    ('outgoing-oo', 'outgoing OO 88 -> AnimationCurveNode 89'),
+])
+def test_proxy_incident_link_is_named_and_omitted(tmp_path, reverse, edge, reason):
+    animation = record('AnimationCurveNode', 89, 'T', '')
+    offending_link = {
+        'incoming-op': node('C', string('OP'), ident(89), ident(88), string('Lcl Translation')),
+        'incoming-oo': connection(89, 88),
+        'outgoing-oo': connection(88, 89),
+    }[edge]
+    inputs = make_inputs(tmp_path, data=specimen(reverse=reverse, extra_objects=(asset_proxy(88), animation),
+                                                extra_links=(connection(88, 30), offending_link)))
+    got = measure(*inputs, '20', '30')
+    assert got.returncode == 2, got.stdout + got.stderr
+    receipt = json.loads(inputs[-1].read_bytes())
+    assert receipt['status'] == 'partial' and receipt['coverage']['measured'] == 1
+    accepted, refused = receipt['objects']
+    assert accepted['model_id'] == '20' and accepted['status'] == 'measured'
+    assert refused['model_id'] == '30' and refused['status'] == 'omitted'
+    assert reason in refused['reason'] and 'ProxyObject_Glass' in refused['reason']
+    assert 'vertices_m' not in refused and 'polygons' not in refused
+
+
 def test_unknown_connection_code_is_named(tmp_path):
     proxy = asset_proxy(88)
     inputs = make_inputs(tmp_path, data=specimen(extra_objects=(proxy,), extra_links=(

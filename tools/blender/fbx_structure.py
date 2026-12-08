@@ -159,15 +159,18 @@ def index_facts(data, limit, *, capture=None):
 
     models, geometries, object_ids = {}, {}, set()
     model_nodes, geometry_arrays, other_objects = {}, {}, {}
+    asset_proxies = set()
     for node in children(sections["Objects"]):
         kind = node["name"]
         if kind not in ("Model", "Geometry"):
             if capture is not None:
-                obj_id, label = auxiliary_object(data, node, props, children)
+                obj_id, label, is_asset_proxy = auxiliary_object(data, node, props, children)
                 if obj_id == 0 or obj_id in object_ids:
                     raise ValueError(f"invalid or duplicate FBX object ID {obj_id}")
                 object_ids.add(obj_id)
                 other_objects[obj_id] = label
+                if is_asset_proxy:
+                    asset_proxies.add(obj_id)
             continue
         record = props(node)
         if [code for code, _ in record] != ["L", "S", "S"]:
@@ -205,7 +208,7 @@ def index_facts(data, limit, *, capture=None):
             other_objects[obj_id] = f"Geometry/{subtype}"
 
     links, parents = {}, {}
-    extra_links = {}
+    extra_links, proxy_targets, proxy_extra = {}, {}, {}
     mesh_ids = {key for key, (_, subtype) in models.items() if subtype == "Mesh"}
     for node in children(sections["Connections"]):
         record = props(node)
@@ -215,13 +218,26 @@ def index_facts(data, limit, *, capture=None):
             if capture is not None:
                 if [code for code, _ in record] != ["S", "L", "L", "S"] or record[0][1] != "OP":
                     raise ValueError(f"unsupported FBX connection {record[0][1]!r} at offset {node['props_at']}")
-                for _, endpoint in record[1:3]:
+                src, dst = record[1][1], record[2][1]
+                prop = record[3][1]
+                for endpoint in (src, dst):
                     if endpoint in models or endpoint in geometries:
-                        extra_links.setdefault(endpoint, set()).add(f"OP {record[3][1]}")
+                        extra_links.setdefault(endpoint, set()).add(f"OP {prop}")
+                    if endpoint in asset_proxies:
+                        proxy_extra.setdefault(endpoint, set()).add(f"OP {prop} {src} -> {dst}")
             continue  # property connections are not hierarchy or mesh links
         if [code for code, _ in record] != ["S", "L", "L"]:
             raise ValueError(f"invalid FBX OO connection at offset {node['props_at']}")
         src, dst = record[1][1], record[2][1]
+        if src in asset_proxies:
+            if dst in models:
+                proxy_targets.setdefault(src, set()).add(dst)
+                continue  # qualify the whole proxy after all its incident links are seen
+            target = other_objects.get(dst)
+            proxy_extra.setdefault(src, set()).add(f"outgoing OO {src} -> {target + ' ' if target else ''}{dst}")
+        if dst in asset_proxies:
+            source = other_objects.get(src)
+            proxy_extra.setdefault(dst, set()).add(f"incoming OO {source + ' ' if source else ''}{src} -> {dst}")
         if src in geometries and dst in models:
             if dst not in mesh_ids or dst in links:
                 raise ValueError(f"duplicate/ambiguous geometry link for FBX Model {dst}")
@@ -233,10 +249,15 @@ def index_facts(data, limit, *, capture=None):
         elif capture is not None:
             incoming = other_objects.get(src, f"ID {src}")
             if dst in geometries or (dst in models and incoming not in
-                    {"Material", "NodeAttribute/Null", "ObjectMetaData", "Object/ProxyObject"}):
+                    {"Material", "NodeAttribute/Null", "ObjectMetaData"}):
                 extra_links.setdefault(dst, set()).add(f"incoming {incoming}")
             if src in models or src in geometries:
                 extra_links.setdefault(src, set()).add(f"outgoing {other_objects.get(dst, f'ID {dst}')}")
+    for proxy, offending in proxy_extra.items():
+        if targets := proxy_targets.get(proxy):
+            reasons = {f"{link} via {other_objects[proxy]}" for link in offending}
+            for target in targets:
+                extra_links.setdefault(target, set()).update(reasons)
     if not mesh_ids:
         fail(2, "FBX index holds no Mesh Model records")
     missing_geometry = mesh_ids - links.keys()
@@ -281,6 +302,7 @@ def auxiliary_object(data, node, props, children):
     if node["props_end"] - start < 9 or data[start] != ord("L"):
         raise ValueError(f"unsupported FBX {node['name']} object identity at offset {start}")
     kind = node["name"]
+    is_asset_proxy = False
     if kind in {"NodeAttribute", "Object"} and node["props_end"] - start < 1024:
         record = props(node)
         if [code for code, _ in record] == ["L", "S", "S"]:
@@ -288,14 +310,14 @@ def auxiliary_object(data, node, props, children):
                 kind += "/" + record[2][1]
             else:
                 label, subtype = (value for _, value in record[1:])
-                if label.startswith("ProxyObject_") and not subtype and is_revit_asset_reference(node, props, children):
-                    # Only incoming OO to a Model gets this exception. Revit's asset reference
-                    # is neither a geometry instance nor a transform; Model and parent TRS still apply.
-                    kind = "Object/ProxyObject"
+                is_asset_proxy = (label.startswith("ProxyObject_") and not subtype
+                                  and is_revit_asset_reference(node, props, children))
+                label = label.encode("latin-1").decode("utf-8", errors="backslashreplace")
+                if is_asset_proxy:
+                    kind = f"Object/ProxyObject {label!r}"
                 else:
-                    label = label.encode("latin-1").decode("utf-8", errors="backslashreplace")
                     kind = f"Object/{label!r} subtype={subtype!r}"
-    return struct.unpack_from("<q", data, start + 1)[0], kind
+    return struct.unpack_from("<q", data, start + 1)[0], kind, is_asset_proxy
 
 
 def is_revit_asset_reference(node, props, children):
