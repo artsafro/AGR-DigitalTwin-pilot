@@ -112,6 +112,75 @@ def test_roof_requires_coverage():
     assert zone['abs_dz_m'] is None
 
 
+def gable(eave_dz=0, alternate=False):
+    """Closed 40 m square body; ridge runs along Y at X=20, Z=16."""
+    near = [(0, 0, 0), (40, 0, 0), (40, 0, 10), (20, 0, 16), (0, 0, 10 + eave_dz)]
+    far = [(x, 40, z) for x, _, z in near]
+    faces = [[ring[0], ring[i], ring[i + 1]] for ring in (near, far) for i in (1, 2, 3)]
+    for i in range(5):
+        j = (i + 1) % 5
+        a, b, c, d = near[i], near[j], far[j], far[i]
+        if alternate:
+            a, b, c, d = b, c, d, a
+        faces.extend(((a, b, c), (a, c, d)))
+    return np.asarray(faces, dtype=float)
+
+
+@pytest.mark.parametrize('eave_dz', [0, 0.25, -0.25])
+def test_cli_pitched_roof(tmp_path, eave_dz):
+    source, model, report = [tmp_path / name for name in ('s.npy', 'm.npy', 'r.json')]
+    np.save(source, gable())
+    np.save(model, gable(eave_dz))
+    script = Path(__file__).resolve().parents[2] / 'tools/qa/level_contour.py'
+    run = subprocess.run([sys.executable, str(script), str(source), str(model), '--out', str(report)],
+                         capture_output=True, text=True, check=False)
+    assert run.returncode in (0, 1), run.stderr
+    facts = json.loads(report.read_text(encoding='utf-8'))
+    assert facts['level_selection'] == 'source_mesh'
+    assert [row['status'] for row in facts['levels']] == ['pass', 'pass']
+    assert facts['roof_envelope']['status'] == 'pass'
+    status = 'fail' if eave_dz else 'pass'
+    assert sum(row['footprint_area_m2'] for row in facts['roof_zones']) == pytest.approx(1600), facts
+    assert all(row['missing_area_m2'] == 0 for row in facts['roof_zones'])
+    assert facts['max_abs_dz_m'] == pytest.approx(abs(eave_dz), abs=3e-6)
+    assert {reason for row in facts['roof_zones'] for reason in row['reasons']} == (
+        {'roof_height'} if eave_dz else set())
+    assert facts['roof_status'] == facts['status'] == status
+    assert run.returncode == int(bool(eave_dz))
+
+
+@pytest.mark.parametrize('seed', range(4))
+def test_pitched_order_repeat_reset(seed):
+    from tools.qa.level_contour import measure
+
+    rotation = np.array([[0.8, -0.6, 0], [0.6, 0.8, 0], [0, 0, 1]])
+    order = np.random.default_rng(seed).permutation(len(gable()))
+    source = gable()[order] @ rotation
+    for signed_limit in (0.2, -0.2, 0.2):
+        facts = measure(source, gable(signed_limit, alternate=True)[::-1, ::-1] @ rotation)
+        assert facts['roof_status'] == 'fail'
+        assert facts['max_abs_dz_m'] == pytest.approx(0.2, abs=3e-6)
+    for dz in (0.19, -0.19, 0):
+        facts = measure(source, gable(dz, alternate=True)[::-1, ::-1] @ rotation)
+        assert facts['roof_status'] == 'pass'
+        assert facts['max_abs_dz_m'] == pytest.approx(abs(dz), abs=3e-6)
+
+
+@pytest.mark.parametrize('eave_dz', [0, 0.25, -0.25])
+def test_pitched_with_flat_cap(eave_dz):
+    from tools.qa.level_contour import measure
+
+    cap = box(10, 15, 10, 15, 10, 15)
+    ref = np.concatenate((gable(), cap))
+    cand = np.concatenate((gable(eave_dz), cap))
+    facts = measure(ref, cand, section_levels=[5, 11])
+    zones = facts['roof_zones']
+    assert zones[0]['source_top_m'] == 15 and zones[0]['footprint_area_m2'] == 25
+    assert sum(row['footprint_area_m2'] for row in zones) == pytest.approx(1600)
+    assert facts['max_abs_dz_m'] == pytest.approx(abs(eave_dz), abs=3e-6)
+    assert facts['roof_status'] == ('fail' if eave_dz else 'pass')
+
+
 def test_roof_sloped_extrema():
     from tools.qa.level_contour import measure
 
