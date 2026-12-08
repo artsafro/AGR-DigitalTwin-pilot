@@ -16,12 +16,13 @@ import re
 import tempfile
 import uuid
 from fractions import Fraction
+from functools import lru_cache
 from pathlib import Path
 
 from dt_ai.core.blender_runner import blender_executable, run_blender, temporary_workspace
 from twinqa.fbx_header import fbx_application, fbx_units
 from twinqa.maf_checks import SMOOTHING_ANGLE_DEG, maf_findings
-from twinqa.flora import FLORA_SHARE, flora_findings
+from twinqa.flora import FLORA_SHARE, flora_findings, vpm_ground_diffuse_resolver
 from twinqa.geometry.ucx_audit import (
     BAND_TOL_M, GAP_BAND_M, NEIGHBOUR_M, bbox_gap, body_count, bounds, is_closed, is_convex,
     sat_separation, surface_distance, weld,
@@ -38,8 +39,8 @@ from twinqa.clearance import (
 from twinqa.report import Finding, signed_margin
 from twinqa.naming import mesh_name_findings
 from twinqa.sintez_uv import duplicate_vertex_finding, uv_findings as sintez_uv_findings
-from twinqa.uv import (DENSITY_MAX_PX_PER_M, DENSITY_MIN_PX_PER_M, UdimDomainError, _density_finding, edge_densities,
-                       sequential_tiles, udim_of)
+from twinqa.uv import (DENSITY_MAX_PX_PER_M, DENSITY_MIN_PX_PER_M, _density_finding, confined_udim,
+                       edge_densities, sequential_tiles, udim_of)
 
 READBACK = Path(__file__).resolve().parents[2] / "tools" / "blender" / "fbx_readback.py"
 ANGLE_TOL_DEG, SCALE_TOL = 1e-3, 1e-4
@@ -724,17 +725,19 @@ def _tile_side(diffuse_px: dict, tile, material) -> int | None:
 
 
 def _texel_density_findings(rb: dict, meshes: list[dict], ucx: list[dict], src: str,
-                            diffuse_px: dict | None = None, placeholder_px: int | None = None) -> list[Finding]:
+                            side_of=None, placeholder_px: int | None = None, *, ground: bool = False) -> list[Finding]:
     """V009: min 512 px/m and max 1706 px/m for non-UCX meshes. Missing UV or texture size is not_run.
 
-    diffuse_px ({(slot, udim): side} from the archive Diffuse PNGs) gives each polygon the side of its
-    own tile; without it one diffuse size must come from the readback. Exempt (reg p.31-32 §6.1-6.2,
+    side_of gives each polygon the side of its own archive Diffuse tile. Only non-Ground checks
+    can use a diffuse size from the readback without binding. Exempt (reg p.31-32 §6.1-6.2,
     2.6.2): placeholder tiles (placeholder_px) and glass meshes (*Glass: no texture maps, reg 2.4.2)."""
     geometry = [mesh for mesh in meshes if mesh not in ucx and not mesh["name"].endswith(GLASS_SUFFIXES)]
     if not geometry:
         return _density_bounds(src, "not_run", "no textured render mesh")
-    if diffuse_px:
-        return _tile_density_findings(geometry, src, diffuse_px, placeholder_px)
+    if side_of is not None:
+        return _tile_density_findings(geometry, src, side_of, placeholder_px, ground=ground)
+    if ground:
+        return _density_bounds(src, "not_run", "no archive Diffuse inventory bound to this Ground FBX")
     side = _texture_side_px(rb)
     missing = [mesh["name"] for mesh in geometry if "uv" not in mesh.get("face_geometry", {})]
     if side is None or missing:
@@ -784,12 +787,13 @@ def _texel_density_findings(rb: dict, meshes: list[dict], ucx: list[dict], src: 
     ]
 
 
-def _tile_density_findings(geometry: list[dict], src: str, diffuse_px: dict,
-                           placeholder_px: int | None) -> list[Finding]:
+def _tile_density_findings(geometry: list[dict], src: str, side_of,
+                           placeholder_px: int | None, *, ground: bool = False) -> list[Finding]:
     """Per-polygon edge densities with the diffuse side of the polygon's own UDIM tile."""
     low = high = None
     low_at = high_at = ""
-    exempt, unknown = 0, {}
+    exempt, unknown, samples = 0, 0, []
+    tile_of = confined_udim if ground else udim_of
     try:
         for mesh in geometry:
             shape = mesh.get("face_geometry") or {}
@@ -807,13 +811,18 @@ def _tile_density_findings(geometry: list[dict], src: str, diffuse_px: dict,
                 if len(poly_xyz) < 2:
                     continue
                 try:
-                    tile = udim_of(poly_uv)
-                except UdimDomainError:  # centroid off the UDIM grid or < 3 corners (#1337): unknown tile
+                    tile = tile_of(poly_uv)
+                except ValueError:
                     tile = None
                 material = materials[index] if index < len(materials) else None
-                side = _tile_side(diffuse_px, tile, material)
+                if ground and material is not None and not isinstance(material, str):
+                    raise ValueError(f"{mesh['name']} polygon {index}: invalid material assignment")
+                side = side_of(tile, material)
                 if side is None:
-                    unknown.setdefault(mesh["name"], set()).add(tile)
+                    unknown += 1
+                    if len(samples) < 20:
+                        samples.append(f"{mesh['name']} polygon {index}: {material or '<unassigned>'}, "
+                                       f"UDIM {tile if tile is not None else '<unresolved>'}")
                     continue
                 if placeholder_px is not None and side == placeholder_px:
                     exempt += 1
@@ -835,11 +844,19 @@ def _tile_density_findings(geometry: list[dict], src: str, diffuse_px: dict,
                          f"{src}: max {high:.6g} px/m at {high_at}" if high is not None else f"{src}: no edges", src),
     ]
     if unknown:
-        shown = {name: sorted(t for t in tiles if t is not None) or ["outside grid"] for name, tiles in unknown.items()}
         if low is None:
             out = _density_bounds(src, "not_run", "no measurable Diffuse tile for the scene polygons")
-        out.append(_f("not_run", "texel density coverage", f"{src}: no Diffuse PNG for tiles {shown}",
-                      "a Diffuse map for every textured tile", [31, 32], src))
+        elif ground:
+            for finding in out:
+                if finding.status == "pass":
+                    # Keep the extrema of the measured subset, but they cannot certify the whole scene.
+                    finding.status = "not_run"
+                    finding.observed += "; incomplete Diffuse coverage"
+                    finding.margin = None
+        out.append(_f("not_run", "texel density coverage",
+                      f"{src}: no bound Diffuse PNG for {unknown} polygon(s): {'; '.join(samples)}",
+                      "a Diffuse map for every textured polygon", [31, 32], src,
+                      data={"unmeasured_polygons": unknown, "samples": samples}))
     return out
 
 
@@ -1884,7 +1901,8 @@ def scene_findings(rb: dict, kind: str, role: str, profile: dict, flora_schedule
     footprint_holes: optional list of XY rings, one polygon per OKS footprint hole. Ground coverage
     inside that region is a separate finding; None leaves it not_run and never a pass of the hole claim.
     diffuse_px: VPM {(slot, udim): side px} of the archive Diffuse PNGs for V009 texel density.
-    vpm_diffuse: VPM Ground archive Diffuse facts by (slot, udim) for V005; a None entry is ambiguous.
+    vpm_diffuse: bound VPM Ground archive Diffuse facts by (slot, udim) for V005 and V009;
+    a None entry is ambiguous and an empty dictionary is a known empty inventory.
     ground_materials: optional allow-list (exact names or fnmatch globs) of Ground materials; only matching
     faces feed the footprint area and hole checks. None keeps every non-UCX render face."""
     if ground_area_m2 is not None:
@@ -2058,13 +2076,30 @@ def scene_findings(rb: dict, kind: str, role: str, profile: dict, flora_schedule
             out["V008"].append(_f("pass" if ok else "fail", "Ground UV tile sequence", f"{src}: {observed}",
                                     "1001..1100 sequential without gaps", [31], src))
         # V008/V009 per polygon with SINTEZ 1.6.1 rules (#1732): mirrored, out of tile, unwrapped, density
-        side_of = (lambda tile, material: _tile_side(diffuse_px, tile, material)) if diffuse_px else None
+        archive_tiles = None
+        side_of = None
+        if role == "ground":
+            if vpm_diffuse is not None:
+                resolve = vpm_ground_diffuse_resolver(rb, src, vpm_diffuse)
+                archive_tiles = {tile for _, tile in vpm_diffuse}
+
+                @lru_cache(maxsize=1024)
+                def ground_side(tile, material):
+                    try:
+                        png, _ = resolve(material, tile)
+                    except ValueError:
+                        return None
+                    return png.width if png.width == png.height and png.width > 0 else None
+
+                side_of = ground_side
+        elif diffuse_px:
+            side_of = lambda tile, material: _tile_side(diffuse_px, tile, material)
         for stage_id, found in sintez_uv_findings([m for m in meshes if m not in ucx], "vpm", src, side_of,
-                                                  GLASS_SUFFIXES).items():
+                                                  GLASS_SUFFIXES, archive_tiles=archive_tiles).items():
             out[stage_id].extend(found)
         # V009: texel density 512..1706 px/m (reg p.31-32 §6, [D160]); diffuse side per tile from the archive
         placeholder = profile.get("textures", {}).get("flat_placeholder", {}).get("size_px")
-        out["V009"].extend(_texel_density_findings(rb, meshes, ucx, src, diffuse_px, placeholder))
+        out["V009"].extend(_texel_density_findings(rb, meshes, ucx, src, side_of, placeholder, ground=role == "ground"))
         if role == "oks":
             out.setdefault("V012", []).extend(main_glass_findings(meshes, Path(rb["source"]).stem, src))
         # V013 (reg p.32-33 §9.3-9.5; conflict #19 decided 2026-10-07 [D018] as the checker)

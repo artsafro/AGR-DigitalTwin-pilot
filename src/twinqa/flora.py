@@ -262,11 +262,48 @@ def _vpm_slot(name, tile, stem, maps, images):
     return linked_slot, linked
 
 
+def vpm_ground_diffuse_resolver(rb, src, archive_diffuse, *, require_map_facts=False):
+    """Bind a Ground (material, UDIM) to the same archive evidence for V005 and V009."""
+    stem = src.rsplit(".", 1)[0].removeprefix("SM_")
+    materials, images = _by_name(rb.get("materials")), _by_name(rb.get("images"))
+
+    def resolve(name, tile, evidence=None):
+        if not name or tile is None:
+            raise ValueError("material or single-tile face UV not measured")
+        if archive_diffuse is None:
+            raise ValueError("no diffuse inventory bound to this Ground FBX")
+        records = materials.get(name, [])
+        # Density can use the exact material mask when no map readback exists. When
+        # provided, map facts must be unambiguous and any explicit link must agree.
+        maps = records[0].get("maps") if len(records) == 1 else None
+        if not records and not require_map_facts:
+            maps = []
+        if not _map_facts_present(maps):
+            raise ValueError("missing or ambiguous material readback")
+        slot, linked = _vpm_slot(name, tile, stem, maps, images)
+        if slot is None:
+            raise ValueError("no recognized Ground material slot or diffuse link")
+        if evidence is not None:
+            evidence["slot"] = slot
+        key = (slot, tile)
+        if key in archive_diffuse and archive_diffuse[key] is None:
+            raise ValueError("ambiguous archive Diffuse members")
+        png = archive_diffuse.get(key)
+        if png is None or not png.complete:
+            raise ValueError("no measured archive Diffuse for this material and UDIM")
+        match = VPM_NAME.fullmatch(png.name)
+        if (not match or match["address"] != stem or match["map"] != "Diffuse"
+                or (int(match["slot"]), int(match["udim"])) != key or (linked and linked != png.name)):
+            raise ValueError("no measured archive Diffuse for this material and UDIM")
+        return png, linked
+
+    return resolve
+
+
 def vpm_map_findings(rb, meshes, src, archive_diffuse):
     expected = "each bound Flora diffuse PNG carries alpha [D406] (reg p.36 §12.1–12.2)"
     ground_name = src.rsplit(".", 1)[0]
-    stem = ground_name.removeprefix("SM_")
-    materials, images = _by_name(rb.get("materials")), _by_name(rb.get("images"))
+    resolve = vpm_ground_diffuse_resolver(rb, src, archive_diffuse, require_map_facts=True)
     out, unclassified = [], []
     for mesh in sorted(meshes, key=lambda m: m["name"]):
         if _base(mesh["name"]) == ground_name and not is_flora(mesh["name"]):
@@ -280,23 +317,7 @@ def vpm_map_findings(rb, meshes, src, archive_diffuse):
             label = f"{mesh['name']} / {name or '<unassigned>'}" + (f" / UDIM {tile}" if tile else "")
             data = {"mesh": mesh["name"], "material": name, "udim": tile}
             try:
-                if name is None or tile is None:
-                    raise ValueError("material or single-tile face UV not measured")
-                if archive_diffuse is None:
-                    raise ValueError("no diffuse inventory bound to this Ground FBX")
-                records = materials[name]
-                if len(records) != 1 or not _map_facts_present(records[0].get("maps")):
-                    raise ValueError("missing or ambiguous material readback")
-                slot, linked = _vpm_slot(name, tile, stem, records[0]["maps"], images)
-                if slot is None:
-                    raise ValueError("no recognized Ground material slot or diffuse link")
-                data["slot"] = slot
-                key = (slot, tile)
-                if key in archive_diffuse and archive_diffuse[key] is None:
-                    raise ValueError("ambiguous archive Diffuse members")
-                png = archive_diffuse.get(key)
-                if png is None or not png.complete or (linked and linked != png.name):
-                    raise ValueError("no measured archive Diffuse for this material and UDIM")
+                png, linked = resolve(name, tile, evidence=data)
             except ValueError as exc:
                 status, observed = "review", str(exc)
             else:
