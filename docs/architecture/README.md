@@ -112,6 +112,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | agents/roles | [agents/ROLES.md](../agents/ROLES.md) |  |
 | agents/skeleton-harvest/2026-11-23 | [agents/skeleton-harvest/2026-11-23.md](../agents/skeleton-harvest/2026-11-23.md) |  |
 | agents/skeleton-harvest/2026-11-30 | [agents/skeleton-harvest/2026-11-30.md](../agents/skeleton-harvest/2026-11-30.md) |  |
+| agents/skeleton-harvest/2026-12-07 | [agents/skeleton-harvest/2026-12-07.md](../agents/skeleton-harvest/2026-12-07.md) |  |
 | agents/skeleton-template-json | [agents/skeleton.template.json](../agents/skeleton.template.json) |  |
 | agents/skeletons | [agents/SKELETONS.md](../agents/SKELETONS.md) | [agents/SKELETONS-stages.md](../agents/SKELETONS-stages.md), [agents/first-run-oks.md](../agents/first-run-oks.md) |
 | agents/skeletons-json | [agents/skeletons.json](../agents/skeletons.json) |  |
@@ -436,6 +437,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/autoresearch-ucx-benchmark-r245 | [research/autoresearch-ucx-benchmark-r245.md](../research/autoresearch-ucx-benchmark-r245.md) |  |
 | research/autoresearch-ucx-benchmark-r247 | [research/autoresearch-ucx-benchmark-r247.md](../research/autoresearch-ucx-benchmark-r247.md) |  |
 | research/autoresearch-v004-groundel | [research/autoresearch-v004-groundel.md](../research/autoresearch-v004-groundel.md) |  |
+| research/autoresearch-v004-groundel-r254 | [research/autoresearch-v004-groundel-r254.md](../research/autoresearch-v004-groundel-r254.md) |  |
 | research/autoresearch-view-face-arrow | [research/autoresearch-view-face-arrow.md](../research/autoresearch-view-face-arrow.md) |  |
 | research/autoresearch-view-face-arrow/fixture-json | [research/autoresearch-view-face-arrow/fixture.json](../research/autoresearch-view-face-arrow/fixture.json) |  |
 | research/autoresearch-view-face-arrow/receipt-json | [research/autoresearch-view-face-arrow/receipt.json](../research/autoresearch-view-face-arrow/receipt.json) |  |

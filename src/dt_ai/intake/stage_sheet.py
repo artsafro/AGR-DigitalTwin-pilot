@@ -17,8 +17,8 @@ from uuid import uuid4
 
 from PIL import Image
 from PIL.PngImagePlugin import PngInfo
-from pydantic import BaseModel, ConfigDict, FiniteFloat, StringConstraints
-from typing import Annotated, Any
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, StringConstraints
+from typing import Annotated, Any, Literal
 
 from dt_ai.core.io import read_json
 from dt_ai.intake import scene_prepare as sp
@@ -79,9 +79,48 @@ class Config(BaseModel):
     font: Text | None = None
     review_scene: Text | None = None
     review_frame: Text | None = None
+    review_report: Text | None = None
+    review_artifact: Text | None = None
+    review_picture: Text | None = None
     floor_z_m: list[FiniteFloat] | None = None
     inventory_only: bool = False
     questions: list[Question] = []
+
+
+class Remainder(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    ids: list[Text]
+    status: Literal["deferred", "rejected", "pending"]
+    reason: Text
+
+
+class DeferredGroup(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    id: Text
+    reason: Text
+
+
+class IndependentStep(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    id: Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_.-]*$", max_length=120)]
+    text: Text
+    who: Text
+    session: Text
+
+
+class PartialReview(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    schema_version: Literal["agr-partial-review/1"] = Field(alias="schema")
+    inventory_ids: list[Text]
+    detached_ids: list[Text]
+    bake_ids: list[Text]
+    remainder: list[Remainder]
+    deferred_groups: list[DeferredGroup]
+    method: Literal["separate_geometry"]
+    assembly: Literal["partial", "complete"]
+    assembled_ids: list[Text]
+    serial_placement_allowed: Literal[False]
+    independent_steps: list[IndependentStep]
 
 
 def _json(doc):
@@ -131,7 +170,8 @@ def _inputs(job):
     if scope is not None and (len(scope) != 2 or not scope[0] < scope[1]):
         raise StageSheetError("Нужны две конечные отметки этажа по возрастанию.")
     paths = {role: (job / value).absolute() for role in (
-        "source", "split", "scene", "recipe", "parts", "request", "dump", "rules", "font", "review_scene"
+        "source", "split", "scene", "recipe", "parts", "request", "dump", "rules", "font", "review_scene",
+        "review_report", "review_artifact", "review_picture",
     ) if (value := getattr(config, role)) is not None}
     paths.setdefault("rules", sp.DEFAULT_RULES)
     if "font" not in paths:
@@ -156,6 +196,55 @@ def _inputs(job):
     hashes.update({role: None for role in absent})
     hashes["config"] = sha256(cfg_data).hexdigest()
     return config, paths, dict(sorted(hashes.items()))
+
+
+def _require_complete_selection(report: PartialReview) -> None:
+    targets = set(report.detached_ids)
+    assembled = set(report.assembled_ids)
+    if (not assembled or not assembled <= targets or len(assembled) != len(report.assembled_ids)
+            or (report.assembly == "complete") != (assembled == targets)):
+        raise StageSheetError("Состояние сборки не соответствует её ID.")
+    if assembled != targets:
+        raise StageSheetError(f"Собрано {len(assembled)} из {len(targets)} деталей; "
+                              "лист приёмки требует сборки всех деталей выбранного набора.")
+
+
+def _partial_review(actual, paths, hashes, config, census):
+    roles = {"review_report", "review_artifact", "review_picture"}
+    if not roles.intersection(paths):
+        return None
+    if (actual != "readback" or not roles <= paths.keys() or "review_scene" in paths
+            or paths["review_picture"].suffix.lower() != ".png"):
+        raise StageSheetError("Для частичной приёмки нужны отчёт, снимок PNG и артефакт сборки в readback.")
+    raw = paths["review_report"].read_bytes()
+    if sha256(raw).hexdigest() != hashes["review_report"]:
+        raise StageSheetError("Отчёт изменился во время подготовки листа.")
+    report = PartialReview.model_validate(read_json(raw))
+
+    def unique(ids):
+        if any(not item.strip() for item in ids) or len(set(ids)) != len(ids):
+            raise StageSheetError("Пустые или пересекающиеся ID в отчёте.")
+        return set(ids)
+
+    inventory = unique(report.inventory_ids)
+    targets = report.detached_ids
+    remainder = [item for row in report.remainder for item in row.ids]
+    partition = unique([*targets, *report.bake_ids, *remainder])
+    known = {row["name"] for row in census["objects"]} if census else set()
+    groups = unique([group.id for group in report.deferred_groups])
+    unique([step.id for step in report.independent_steps])
+    if partition != inventory or not inventory <= known or groups & inventory:
+        raise StageSheetError("Неизвестные ID или неполное разбиение в отчёте.")
+    if any(not row.ids or not row.reason.strip() for row in report.remainder) or any(
+            not group.reason.strip() for group in report.deferred_groups):
+        raise StageSheetError("Нужна причина для каждой отложенной группы или детали.")
+    if not targets or config.questions:
+        raise StageSheetError("Нужна одна панель с точным набором принимаемых ID.")
+    _require_complete_selection(report)
+    if any(not all(value.strip() for value in (step.text, step.who, step.session))
+           for step in report.independent_steps):
+        raise StageSheetError("Для независимого шага нужны отдельная реплика, автор и сессия.")
+    return report.model_dump(by_alias=True)
 
 
 @cache
@@ -316,10 +405,24 @@ def stage_sheet(job, stage, *, out=None, blender=None, plan_only=False) -> dict[
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".stage-sheet-", dir=output.parent) as scratch:
         run = Path(scratch)
-        census = _census(config, paths, hashes, run, blender) if actual == "0" or config.questions else None
-        questions = _questions(config, census)
+        needs_census = actual == "0" or config.questions or config.review_report
+        census = _census(config, paths, hashes, run, blender) if needs_census else None
+        partial = _partial_review(actual, paths, hashes, config, census)
+        questions = [] if partial is not None else _questions(config, census)
+        judge, options = JUDGE[actual], OPTIONS
         proof = None
-        if actual == "0":
+        if partial is not None:
+            count = len(partial["detached_ids"])
+            other = len(partial["inventory_ids"]) - count - len(partial["bake_ids"])
+            judge = [f"Отдельная геометрия: {count}; остаток: {other}; к запеканию: {len(partial['bake_ids'])}.",
+                     "Ответ только об отмеченных деталях, не обо всём этапе."]
+            options = ["Да", "Нет"]
+            questions = [Question(names=partial["detached_ids"],
+                                  question="Принимаете только выделенные отдельные детали?",
+                                  proposal="Не принимать остаток и не разрешать серийную расстановку",
+                                  reply_options=options)]
+            base = paths["review_picture"]
+        elif actual == "0":
             assert census is not None
             base = run / "split.png"
             title = ("Шаг 0: исходные объекты типового этажа — НЕ ПРИНЯТО"
@@ -331,14 +434,16 @@ def stage_sheet(job, stage, *, out=None, blender=None, plan_only=False) -> dict[
             base, proof = _plan(paths, hashes, run)
         else:
             base = picture.readback(paths, config.review_frame, run, blender)
-        image, panels, caption = picture.compose(base, actual, JUDGE[actual], OPTIONS, questions, census,
+        image, panels, caption = picture.compose(base, actual, judge, options, questions, census,
                                                   paths, run, blender=blender, plan_only=plan_only,
                                                   inventory_only=config.inventory_only)
         payload = dict(schema="agr-stage-sheet/1", run=uuid4().hex, job=str(job), stage=actual,
                        requested_stage=stage, inputs=hashes, inputs_sha256=sha256(_json(hashes)).hexdigest(),
-                       status="proposed", judge=JUDGE[actual], reply_options=OPTIONS, questions=panels,
+                       status="proposed", judge=judge, reply_options=options, questions=panels,
                        scope_z_m=config.floor_z_m, objects=len(census["objects"]) if census else None,
                        dropped=census["dropped"] if census else [], proposal_check=proof)
+        if partial is not None:
+            payload["partial_review"] = partial
         prepared = run / PNG
         metadata = PngInfo()
         metadata.add_itxt("review_caption", caption)
@@ -393,8 +498,12 @@ def validate_sheet(job, stage, sheet, *, receipt=None) -> dict[str, Any]:
             if (sp._sha(receipt.parent / "modelling_plan.png") != proof["picture_sha256"] or
                     sp._sha(receipt.parent / "modelling_plan.json") != proof["manifest_sha256"]):
                 raise ValueError("canonical modelling plan changed")
+        partial = PartialReview.model_validate(payload["partial_review"]) if "partial_review" in payload else None
     except (KeyError, OSError, TypeError, ValueError) as exc:
         raise StageSheetError("Лист устарел или не соответствует этапу; покажите новый лист.") from exc
+    if partial is not None:
+        # Old receipts may have highlighted every detached ID before it was assembled.
+        _require_complete_selection(partial)
     return dict(payload, sha256=sheet, png=str(image_path), receipt=str(receipt))
 
 
@@ -410,7 +519,7 @@ def _intent(text, limit):
     return None
 
 
-def _write_decision(job, path, record, data, session):
+def _write_decision(job, path, record, data, session, *, immutable=False):
     _, paths, _ = _inputs(job)
     protected = [*paths.values(), job / "stage-sheet.json", Path(data["receipt"]), Path(data["png"])]
     if path.parent.resolve().parent != job or path.parent.is_symlink() or path.is_symlink() or any(
@@ -445,11 +554,69 @@ def _write_decision(job, path, record, data, session):
             with provenance.open("xb") as stream:
                 stream.write(_json(dict(confirmation_sha256=digest, sheet_sha256=data["sha256"],
                                         stage=data["stage"], session=session)) + b"\n")
-        check_existing()
-        os.replace(temp, path)
+        if immutable:
+            try:
+                # Both operations publish complete bytes without replacing another reply.
+                # Windows rename does not overwrite and avoids unlinking an open hardlink.
+                if os.name == "nt":
+                    os.rename(temp, path)
+                else:
+                    os.link(temp, path)
+            except FileExistsError:
+                existing = _read_partial(job, data)
+                if {k: v for k, v in existing.items() if k != "when"} != {
+                        k: v for k, v in record.items() if k != "when"}:
+                    raise StageSheetError("На этот лист уже записан другой ответ; покажите новый лист.")
+                return existing
+        else:
+            check_existing()
+            os.replace(temp, path)
+        return record
     finally:
         if temp is not None:
             temp.unlink(missing_ok=True)
+
+
+def _partial_path(job, data):
+    return job / "stage-sheets" / f"readback-{data['sha256']}-decision.json"
+
+
+def _partial_intent(text):
+    match = re.fullmatch(r"(да|нет)[.!]?", text.strip().casefold())
+    return {"да": "partial_accept", "нет": "partial_reject"}[match[1]] if match else None
+
+
+def _partial_binding(data):
+    return dict(schema="agr-stage-review-decision/2", stage="readback", status="local", stage_accepted=False,
+                sheet_sha256=data["sha256"], inputs=data["inputs"], partial_review=data["partial_review"])
+
+
+def _read_partial(job, data):
+    path = _partial_path(job, data)
+    if path.parent.resolve().parent != job or path.parent.is_symlink() or path.is_symlink():
+        raise StageSheetError("Недопустимый путь записи решения.")
+    if not path.is_file():
+        raise StageSheetError("Нет локального решения для точной версии листа.")
+    record = _read(path)
+    binding = _partial_binding(data)
+    metadata = {"who", "session", "source", "text", "when", "decision"}
+    if (not isinstance(record, dict) or record.keys() != binding.keys() | metadata
+            or _json({key: record[key] for key in binding}) != _json(binding)
+            or any(not isinstance(record[key], str) or not record[key].strip() for key in metadata)
+            or record["source"] not in SOURCES or record["decision"] != _partial_intent(record["text"])):
+        raise StageSheetError("Запись решения не соответствует листу и исходной реплике.")
+    return record
+
+
+def read_stage_decision(job, stage, sheet, *, receipt=None) -> dict[str, Any]:
+    """Read a partial reply from disk only after revalidating the exact displayed sheet."""
+    job = _job(job)
+    data = validate_sheet(job, stage, sheet, receipt=receipt)
+    if "partial_review" not in data:
+        raise StageSheetError("Чтение доступно только для листа частичной приёмки.")
+    record = _read_partial(job, data)
+    validate_sheet(job, stage, sheet, receipt=data["receipt"])
+    return record
 
 
 def stage_decision(job, stage, sheet, text, *, who, session, source, receipt=None) -> dict[str, Any]:
@@ -460,6 +627,13 @@ def stage_decision(job, stage, sheet, text, *, who, session, source, receipt=Non
         raise StageSheetError("Нужны автор, идентификатор сессии и источник ответа.")
     if not isinstance(text, str):
         raise StageSheetError("Нужна фраза пользователя.")
+    if "partial_review" in data:
+        intent = _partial_intent(text)
+        if intent is None:
+            return {"clarifying_question": "Принимаете только выделенные детали на этом листе? Ответьте «Да» или «Нет»."}
+        record = dict(_partial_binding(data), decision=intent, text=text, who=who, session=session, source=source,
+                      when=datetime.now(timezone.utc).isoformat())
+        return _write_decision(job, _partial_path(job, data), record, data, session, immutable=True)
     intent = _intent(text, len(data["judge"]) + len(data["questions"]))
     if intent is None:
         return {"clarifying_question": "Принимаете лист, отклоняете его или укажете номер пункта и правку?"}
@@ -502,13 +676,24 @@ def main(command, argv):
         parser.add_argument("--plan-only", action="store_true", help="explicitly use plan-view question panels")
     else:
         parser.add_argument("--sheet", required=True)
-        parser.add_argument("--text", required=True)
-        parser.add_argument("--who", required=True)
-        parser.add_argument("--session", required=True)
-        parser.add_argument("--source", choices=SOURCES, required=True)
+        action = parser.add_mutually_exclusive_group(required=True)
+        action.add_argument("--text")
+        action.add_argument("--read", action="store_true")
+        parser.add_argument("--who")
+        parser.add_argument("--session")
+        parser.add_argument("--source", choices=SOURCES)
         parser.add_argument("--receipt", type=Path)
+    args = vars(parser.parse_args(argv))
     try:
-        result = (stage_sheet if command == "stage-sheet" else stage_decision)(**vars(parser.parse_args(argv)))
+        if command == "stage-sheet":
+            result = stage_sheet(**args)
+        elif args.pop("read"):
+            for key in ("text", "who", "session", "source"):
+                if args.pop(key) is not None:
+                    parser.error(f"--read does not take --{key}")
+            result = read_stage_decision(**args)
+        else:
+            result = stage_decision(**args)
     except (OSError, ValueError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2

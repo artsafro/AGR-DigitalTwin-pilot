@@ -5,9 +5,11 @@ import os
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from PIL import Image
+from PIL.PngImagePlugin import PngInfo
 
 from test_scene_prepare_1867 import box, synthetic_dump
 
@@ -52,6 +54,223 @@ def sheet(job, *args):
 def reply(job, receipt, text):
     return cli("stage-decision", job, receipt["stage"], "--sheet", receipt["sha256"], "--text", text,
                "--who", "reviewer", "--source", "opencode", "--session", "test-session")
+
+
+@pytest.fixture
+def partial_bundle(bundle):
+    job, config, groups = bundle
+    ids = groups[0]
+    (job / "assembly.max").write_bytes(b"synthetic assembly, not a Max measurement")
+    Image.new("RGB", (180, 120), "skyblue").save(job / "assembly.png")
+    report = dict(
+        schema="agr-partial-review/1", inventory_ids=ids, detached_ids=ids[:36], bake_ids=[],
+        remainder=[dict(ids=ids[36:69], status="deferred", reason="Behind nominated plane"),
+                   dict(ids=ids[69:85], status="deferred", reason="Support step"),
+                   dict(ids=ids[85:97], status="deferred", reason="Side face"),
+                   dict(ids=ids[97:], status="deferred", reason="Competing reference")],
+        deferred_groups=[dict(id="W-e1d68591", reason="Drawing not verified")],
+        method="separate_geometry", assembly="complete", assembled_ids=ids[:36], serial_placement_allowed=False,
+        independent_steps=[dict(id="material-audit", text="Продолжай проверку материалов", who="reviewer",
+                                session="earlier-session")],
+    )
+    write(job / "review.json", report)
+    config.update(review_report="review.json", review_artifact="assembly.max", review_picture="assembly.png")
+    config.pop("questions")
+    write(job / "stage-sheet.json", config)
+    return job, config, report
+
+
+def partial_sheet(job):
+    result = cli("stage-sheet", job, "readback", "--plan-only")
+    assert result.returncode == 0, result.stderr
+    return json.loads(result.stdout)
+
+
+def partial_read(job, data):
+    return cli("stage-decision", job, "readback", "--sheet", data["sha256"], "--read")
+
+
+def test_partial_review_refuses_to_show_12_of_36(partial_bundle):
+    job, _, report = partial_bundle
+    report.update(assembly="partial", assembled_ids=report["detached_ids"][:12])
+    write(job / "review.json", report)
+
+    result = cli("stage-sheet", job, "readback", "--plan-only")
+    assert result.returncode == 2, result.stdout
+    assert "12 из 36" in result.stderr
+    assert not list((job / "stage-sheets").iterdir())
+
+
+def test_partial_review_refuses_legacy_12_of_36_decision_on_restart(partial_bundle):
+    job, _, report = partial_bundle
+    data = partial_sheet(job)
+    result = reply(job, data, "Да")
+    assert result.returncode == 0, result.stderr
+    record = json.loads(result.stdout)
+
+    # Recreate the former format: internally consistent digests, but a question
+    # highlighting all 36 and a saved yes when only 12 were assembled.
+    report.update(assembly="partial", assembled_ids=report["detached_ids"][:12])
+    report_path = write(job / "review.json", report)
+    receipt_path = job / data["receipt"]
+    receipt = json.loads(receipt_path.read_bytes())
+    del receipt["sha256"]
+    receipt["inputs"]["review_report"] = hashlib.sha256(report_path.read_bytes()).hexdigest()
+
+    def digest(payload):
+        return hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True,
+                                         separators=(",", ":")).encode("utf-8")).hexdigest()
+
+    receipt.update(partial_review=report, inputs_sha256=digest(receipt["inputs"]))
+    metadata = PngInfo()
+    metadata.add_text("review_binding", digest(receipt))
+    png = job / data["png"]
+    with Image.open(png) as image:
+        metadata.add_itxt("review_caption", image.info["review_caption"])
+        picture = image.copy()
+    picture.save(png, pnginfo=metadata)
+    receipt["sha256"] = hashlib.sha256(png.read_bytes()).hexdigest()
+    write(receipt_path, receipt)
+    record.update(partial_review=report, inputs=receipt["inputs"], sheet_sha256=receipt["sha256"])
+    legacy_record = write(job / "stage-sheets" / f"readback-{receipt['sha256']}-decision.json", record)
+    before = legacy_record.read_bytes()
+
+    restarted = partial_read(job, receipt)
+    assert restarted.returncode == 2, restarted.stdout[:200]
+    assert "12 из 36" in restarted.stderr
+    retried = reply(job, receipt, "Да")
+    assert retried.returncode == 2 and "12 из 36" in retried.stderr
+    assert legacy_record.read_bytes() == before
+
+
+def test_partial_review_survives_a_fresh_process_without_promoting_stage(partial_bundle):
+    job, _, report = partial_bundle
+    data = partial_sheet(job)
+    assert data["questions"][0]["highlighted_names"] == sorted(report["detached_ids"])
+    assert data["reply_options"] == ["Да", "Нет"]
+    result = reply(job, data, "Да!")
+    assert result.returncode == 0, result.stderr
+    saved = json.loads(result.stdout)
+    assert saved["decision"] == "partial_accept" and saved["stage_accepted"] is False
+    assert saved["partial_review"] == report
+    assert saved["text"] == "Да!" and saved["who"] == "reviewer" and saved["session"] == "test-session"
+    assert saved["sheet_sha256"] == data["sha256"]
+    for role, name in {"review_report": "review.json", "review_artifact": "assembly.max"}.items():
+        assert saved["inputs"][role] == hashlib.sha256((job / name).read_bytes()).hexdigest()
+    restarted = partial_read(job, data)
+    assert restarted.returncode == 0, restarted.stderr
+    assert json.loads(restarted.stdout) == saved
+    before = {p: p.read_bytes() for p in (job / "stage-sheets").rglob("*.json")}
+    replay = reply(job, data, "Да!")
+    assert replay.returncode == 0 and json.loads(replay.stdout) == saved
+    assert {p: p.read_bytes() for p in (job / "stage-sheets").rglob("*.json")} == before
+    assert not (job / "stage-sheets" / "readback-decision.json").exists()
+
+
+@pytest.mark.parametrize("mutation", ["unknown", "overlap", "missing", "extra_question", "serial", "assembly"])
+def test_partial_review_refuses_invalid_scope(partial_bundle, mutation):
+    job, config, report = partial_bundle
+    if mutation == "unknown":
+        report["detached_ids"][0] = report["inventory_ids"][0] = "not in source"
+    elif mutation == "overlap":
+        report["bake_ids"].append(report["detached_ids"][0])
+    elif mutation == "missing":
+        report["remainder"][0]["ids"].pop()
+    elif mutation == "extra_question":
+        config["questions"] = [dict(names=report["detached_ids"], question="Уточнить?", proposal="Оставить",
+                                    reply_options=["Да", "Нет"])]
+    elif mutation == "serial":
+        report["serial_placement_allowed"] = True
+    else:
+        report["assembled_ids"].append(report["remainder"][0]["ids"][0])
+    write(job / "review.json", report)
+    write(job / "stage-sheet.json", config)
+    result = cli("stage-sheet", job, "readback", "--plan-only")
+    assert result.returncode == 2, result.stdout
+    assert not list((job / "stage-sheets").iterdir())
+
+
+@pytest.mark.parametrize("name", ["review.json", "assembly.max", "assembly.png"])
+def test_partial_replay_refuses_stale_inputs_on_read_and_write(partial_bundle, name):
+    job, _, _ = partial_bundle
+    data = partial_sheet(job)
+    assert reply(job, data, "Да").returncode == 0
+    record, = (job / "stage-sheets").glob("*-decision.json")
+    before = record.read_bytes()
+    with (job / name).open("ab") as stream:
+        stream.write(b"changed bytes")
+    assert partial_read(job, data).returncode == 2
+    assert reply(job, data, "Да").returncode == 2
+    assert record.read_bytes() == before
+
+
+def test_partial_replay_refuses_other_sheet_and_conflicting_reply(partial_bundle):
+    job, _, _ = partial_bundle
+    first, second = partial_sheet(job), partial_sheet(job)
+    assert first["sha256"] != second["sha256"]
+    assert reply(job, first, "Да").returncode == 0
+    record, = (job / "stage-sheets").glob("*-decision.json")
+    before = record.read_bytes()
+    assert partial_read(job, second).returncode == 2
+    assert cli("stage-decision", job, "readback", "--read", "--sheet", first["sha256"],
+               "--receipt", second["receipt"]).returncode == 2
+    assert reply(job, first, "Нет").returncode == 2
+    assert record.read_bytes() == before
+
+
+def test_partial_parallel_retries_share_one_record(partial_bundle):
+    job, _, _ = partial_bundle
+    data = partial_sheet(job)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        writes = list(pool.map(lambda _: reply(job, data, "Да"), range(2)))
+    assert all(result.returncode == 0 for result in writes), [result.stderr for result in writes]
+    assert json.loads(writes[0].stdout) == json.loads(writes[1].stdout) == json.loads(partial_read(job, data).stdout)
+    record, = (job / "stage-sheets").glob("*-decision.json")
+    modified = json.loads(record.read_bytes())
+    modified["stage_accepted"] = True
+    write(record, modified)
+    assert partial_read(job, data).returncode == 2
+
+
+def test_partial_review_asks_on_ambiguous_reply_and_saves_explicit_no(partial_bundle):
+    job, _, _ = partial_bundle
+    data = partial_sheet(job)
+    for text in ("Да, но не все", "принимаю", "Да?", "неплохо, только они не все расставлены"):
+        result = reply(job, data, text)
+        assert result.returncode == 0 and set(json.loads(result.stdout)) == {"clarifying_question"}
+    assert partial_read(job, data).returncode == 2
+    denied = reply(job, data, "Нет.")
+    assert denied.returncode == 0 and json.loads(denied.stdout)["decision"] == "partial_reject"
+    assert json.loads(partial_read(job, data).stdout)["stage_accepted"] is False
+
+
+def test_verified_resume_keeps_body_checkpoint_separate_from_partial_review(partial_bundle):
+    job, _, _ = partial_bundle
+    data = partial_sheet(job)
+    assert reply(job, data, "Да").returncode == 0
+    visual = json.loads(partial_read(job, data).stdout)
+    record, = (job / "stage-sheets").glob("*-decision.json")
+    body = job / "verified-body.fbx"
+    body.write_bytes(b"separately verified body checkpoint fixture")
+
+    def digest(path):
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+
+    step, = visual["partial_review"]["independent_steps"]
+    plan = write(job / "resume.json", dict(schema="verified-resume/1", run_id="k3-shaped-fixture", inputs=[
+        dict(path=path.relative_to(job).as_posix(), sha256=digest(path))
+        for path in (record, job / "review.json", job / "assembly.max")
+    ], stages=[dict(id="body", artifact=body.name, receipt="body.json", checks=["readback"]),
+               dict(id=step["id"], artifact="audit.txt", receipt="audit.json", checks=["readback"])]))
+    write(job / "body.json", dict(stage="body", plan_sha256=digest(plan), previous_receipt_sha256=None,
+                                  artifact_sha256=digest(body), status="pass", checks={"readback": "pass"}))
+    command = [sys.executable, "tools/qa/production_preflight.py", "resume", str(plan)]
+    result = subprocess.run(command, capture_output=True, check=True)
+    assert json.loads(result.stdout)["checkpoint"]["artifact_sha256"] == digest(body)
+    assert json.loads(result.stdout)["next_stage"] == step["id"] == "material-audit"
+    assert visual["stage_accepted"] is visual["partial_review"]["serial_placement_allowed"] is False
+    record.write_bytes(record.read_bytes() + b" ")
+    assert subprocess.run(command, capture_output=True).returncode == 2
 
 
 def test_missing_split_shows_new_step_zero(bundle):

@@ -78,6 +78,11 @@ touching boards, and add segments to the affected 8–9-segment round profiles; 
 This is not a change to package cleanup, opacity rules, or the global MAF route. See the
 [bounded follow-up plan](../../research/autoresearch-v004-groundel.md#approved-maf-stage-follow-up-d464-plan-only).
 
+**R254 OBSERVE copy only [D476].** For positions 35/39, restore the existing opacity mask instead of closing the
+panels as solids or adding thickness. At Bunker position 32, preserve the measured 1 mm board gap: do not join
+that pair, and check only independently confirmed contacts. This is not delivery approval or a V004 exception;
+see the [mask-only result](../../research/autoresearch-v004-groundel-r254.md#mask-only-package-result).
+
 ## Source-image evidence
 
 All numbers, units and limits stated in the table were visually checked on PyMuPDF-rendered PDF
