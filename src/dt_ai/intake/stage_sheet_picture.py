@@ -128,17 +128,18 @@ def floor_comparison(census, config):
 
 
 def compose(base, stage, judge, options, questions, census, paths, run, *, blender, plan_only, inventory_only,
-            floor=None):
+            floor=None, scope_lines=()):
     font = ImageFont.truetype(str(paths["font"]), 32)
     heading = ImageFont.truetype(str(paths["font"]), 44)
     header = ["Текущий этап — НЕ ПРИНЯТО", "Что оценить"]
     header += [f"{i}. {text}" for i, text in enumerate(judge, 1)]
     header += ["Как ответить: " + "  /  ".join(options)]
-    if inventory_only and stage == "0":
+    if inventory_only and stage == "0" and not scope_lines:
         header.append("Показаны исходные объекты этажа. Слои ещё не назначены.")
     image = _open(base).convert("RGB")
     # Preserve the canonical Step 3 plan's legibility. Do not substitute a source render for it.
     width = max(WIDTH, image.width + 60)
+    header += [part for line in scope_lines for part in _wrap(line, font, width - 60)]
     rows = {row["name"]: row for row in census["objects"]} if census else {}
     groups = [set(q.names) for q in questions]
     for names in groups:

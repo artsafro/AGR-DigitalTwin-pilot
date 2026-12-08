@@ -45,6 +45,58 @@ layer assignment. Out-of-scope and geometry-less items are reported in `dropped`
 be trusted readback from the same source SHA-256; omit it for a fresh Blender readback. The default
 is to render question geometry headless; use `--plan-only` only for consciously limited plan review.
 
+### Bounded Step 0 from a source index (#2339)
+
+Use **`agr stage-sheet JOB 0 --out NEW_DIR`**. The opt-in below is a diagnostic inventory, not a
+split or a floor schedule. No Blender process or full dump is used, even when question groups are
+present. Example (`source_sha256` and `boundary_sha256` must be replaced with the respective exact
+lowercase SHA-256 values):
+
+```json
+{
+  "source": "copied-source.fbx",
+  "inventory_only": true,
+  "floor_z_m": [5.3, 8.3],
+  "selection": {
+    "index": "index.json",
+    "measurements": ["measure-01.json"],
+    "boundary_source": "accepted-boundary.fbx",
+    "boundary_sha256": "BOUNDARY_SHA256",
+    "source_sha256": "SOURCE_SHA256",
+    "reference": "https://example.org/confirmed-section-and-levels",
+    "section_ru": "корпус 2",
+    "xy_m": [475.4787, 994.3082, 551.7827, 1059.698],
+    "xy_margin_m": 0.1,
+    "transform": "Native source Z-up XYZ metres, no alignment fit"
+  }
+}
+```
+
+- The operator supplies the authorized boundary evidence, its transform into source XYZ metres,
+  and the reference confirming **both** XY and Z. The adapter must verify the reference and the
+  intended section before running; hashes bind bytes, not the authority or the correctness of a
+  supplied transform. Do not infer a confirmed slice from FBX names or from the measurements alone.
+- Use a complete `fbx_source_mesh_index/1` and 1–16 successful `fbx_selected_geometry/1` batches
+  against its exact bytes (1–31 distinct Model IDs per batch, no ID repeated across batches).
+  See [selected source geometry](../../routes/revit-intake.md#selected-source-geometry-2317).
+  The sheet validates the full index against source headers/links and verifies only the selected
+  geometry payloads against the source. Old, partial or unsupported receipts are errors; there is
+  no fallback. `dump`, `split`, `floor_review` and later-stage inputs are incompatible.
+- `xy_m` is `[xmin,ymin,xmax,ymax]`; `xy_margin_m` expands each side. Compare measured bounds on the
+  full dump's 0.1 mm coordinate grid: wholly inside expanded XY and non-touch-only Z overlap is
+  `inside`. Disjoint is `outside`; edge-touch-only or partly crossing XY is `borderline`, excluded
+  from the plan. Meshes may cross a Z boundary when they overlap the interior. An empty inside set
+  is an error, not a successful empty sheet. The optional `questions` use exact rendered names
+  (`[FBX Model ID]` suffix when visible source names repeat) and only plan-view panels.
+- The same `agr-stage-sheet/1` receipt has `coverage.kind: selected_geometry`, `full_dump: false`,
+  frame and boundary provenance, `counts` and a per-measured-ID `models` map with source name,
+  bbox and membership. Unmeasured IDs are exactly the bound index's `objects` IDs minus the map's
+  keys. Those records have **unknown** membership, not `outside`. Measured exclusions are in
+  `dropped`. The Russian PNG carries the limits and counts. Do not claim complete floor inventory,
+  composition approval, or Gate 1. `validate_sheet` is still required before showing the image;
+  `stage-decision` writes only a separate local `diagnostic-<sheet-sha>-decision.json`, not the
+  split reply or Gate 1.
+
 The result includes `png`, `sha256`, `inputs_sha256`, `stage`, `requested_stage`, `status`, `judge`,
 `reply_options`, `receipt`, and numbered `questions` with exact `highlighted_names`, `context_names`,
 `panel_box`, and any `closeup_box`. Use the receipt to verify at display time, and compare the exact

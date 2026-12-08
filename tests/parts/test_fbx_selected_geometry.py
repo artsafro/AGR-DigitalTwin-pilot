@@ -1,6 +1,6 @@
 """new-case: source-ID geometry measurement receipts and fail-closed selections."""
-import json
 import hashlib
+import json
 import os
 import runpy
 import struct
@@ -127,7 +127,7 @@ def bounded_sheet(tmp_path):
     assert measure(source, index, selected, '20').returncode == 0
     digest = hashlib.sha256(source.read_bytes()).hexdigest()
     boundary = tmp_path / 'accepted-datum.txt'
-    boundary.write_text('Synthetic accepted section: XY=0,0,2,2; Z=1..2 m', encoding='utf-8')
+    boundary.write_text('Synthetic accepted section: XY=0,0,2,3; Z=1..2 m', encoding='utf-8')
     options = ['Уточнить группу']
     config = dict(source=source.name, floor_z_m=[1, 2], inventory_only=True,
                   questions=[dict(names=['Duplicate'], question='Деталь на месте?',
@@ -171,8 +171,8 @@ def test_bounded_stage_sheet_matches_full_review(tmp_path, bounded_sheet, monkey
            sha256=hashlib.sha256((tmp_path / config['source']).read_bytes()).hexdigest(), objects=[
                dict(name='Duplicate', verts=3, tris=1, materials=[], z=[1.5, 1.5],
                     hull=[[1.0, 1.25], [1.5, 1.25], [1.0, 2.0]]),
-               dict(name='Duplicate.001', verts=3, tris=1, materials=[], z=[7.5, 7.5],
-                    hull=[[2.25, 5.0], [2.25, 5.25], [2.0, 5.0]])]))
+               dict(name='Duplicate.002', verts=3, tris=1, materials=[], z=[7.5, 7.5],
+                    hull=[[2.5, 5.0], [2.5, 5.25], [2.25, 5.25]])]))
     _write(tmp_path / 'stage-sheet.json', config)
     full = sheets.stage_sheet(tmp_path, '0', out=tmp_path / 'full', plan_only=True)
     assert full['objects'] == bounded['objects'] == 1 and 'coverage' not in full
@@ -184,9 +184,15 @@ def test_bounded_stage_sheet_matches_full_review(tmp_path, bounded_sheet, monkey
         sheets.validate_sheet(tmp_path, '0', bounded['sha256'], receipt=bounded['receipt'])
 
 
-@pytest.mark.parametrize('case', ['source-sha', 'index-sha', 'bad-index', 'capped-index', 'boundary-sha', 'no-band',
-                                  'empty', 'partial', 'duplicate', 'nonfinite', 'unsupported', 'touch', 'binding'])
-def test_bounded_stage_sheet_refuses_bad_evidence(tmp_path, bounded_sheet, case):
+@pytest.mark.parametrize(('case', 'reason'), [
+    ('source-sha', 'SHA-256'), ('index-sha', 'Привязка индекса'), ('bad-index', 'index objects'),
+    ('capped-index', 'полный непустой индекс'), ('boundary-sha', 'SHA-256'), ('no-band', 'floor_z_m'),
+    ('empty', 'Неполный'), ('partial', 'Неполный'), ('duplicate', 'повторный Model ID'),
+    ('nonfinite', 'NaN'), ('inf', 'Infinity'), ('unsupported', 'Неполный'),
+    ('touch', 'пограничные записи'), ('binding', 'Model ID 20 не совпадает'),
+    ('stale-geometry', 'Model ID 30 не совпадает'), ('aliased-batch', 'Повтор входного файла'),
+])
+def test_bounded_stage_sheet_refuses_bad_evidence(tmp_path, bounded_sheet, case, reason):
     from dt_ai.intake import stage_sheet as sheets
 
     config, index, selected = bounded_sheet
@@ -215,18 +221,28 @@ def test_bounded_stage_sheet_refuses_bad_evidence(tmp_path, bounded_sheet, case)
         doc['status'] = 'partial'
     elif case == 'duplicate':
         doc['objects'].append(doc['objects'][0])
-    elif case == 'nonfinite':
-        doc['objects'][0]['vertices_m'][0][0] = float('nan')
+        doc['coverage'].update(selected=2, measured=2, omitted=0, omitted_by_reason={'not_selected': 0})
+    elif case in ('nonfinite', 'inf'):
+        doc['objects'][0]['vertices_m'][0][0] = float('nan' if case == 'nonfinite' else 'inf')
     elif case == 'unsupported':
         doc['format'] = 'revit-fbx-dump/1'
     elif case == 'touch':
         config['floor_z_m'] = [1.5, 2]
     elif case == 'binding':
         doc['objects'][0]['geometry_id'] = '999'
+    elif case == 'stale-geometry':
+        both = tmp_path / 'two-ids.json'
+        assert measure(tmp_path / config['source'], index, both, '20', '30').returncode == 0
+        doc = json.loads(both.read_bytes())
+        doc['objects'][1]['vertices_m'][0][0] += 1
+    elif case == 'aliased-batch':
+        alias = tmp_path / 'alias.json'
+        os.link(selected, alias)
+        selection['measurements'].append(alias.name)
     _write(selected, doc)
     _write(tmp_path / 'stage-sheet.json', config)
     out = tmp_path / 'new-sheet'
-    with pytest.raises(ValueError, match='[А-Яа-я]|index|FBX'):
+    with pytest.raises(ValueError, match=reason):
         sheets.stage_sheet(tmp_path, '0', out=out)
     assert not out.exists()
 
@@ -245,6 +261,40 @@ def test_bounded_stage_sheet_rechecks_inputs(tmp_path, bounded_sheet, monkeypatc
     with pytest.raises(sheets.StageSheetError, match='изменились'):
         sheets.stage_sheet(tmp_path, '0', out=tmp_path / 'raced')
     assert not (tmp_path / 'raced').exists()
+
+
+def test_bounded_stage_sheet_reports_measured_exclusions(tmp_path, bounded_sheet):
+    from dt_ai.intake import stage_sheet as sheets
+
+    config, index, selected = bounded_sheet
+    options = ('outside', 'borderline')
+    outside = tmp_path / 'outside.json'
+    assert measure(tmp_path / config['source'], index, outside, '30').returncode == 0
+    config['selection']['measurements'] = [selected.name, outside.name]
+    for status, upper in zip(options, (2, 7.5), strict=True):
+        config['floor_z_m'] = [1, upper]
+        config['selection']['xy_m'] = [0, 0, 9, 9]
+        _write(tmp_path / 'stage-sheet.json', config)
+        receipt = sheets.stage_sheet(tmp_path, '0', out=tmp_path / status)
+        assert receipt['objects'] == 1 and receipt['coverage']['counts'][status] == 1
+        assert receipt['coverage']['counts']['unmeasured'] == 0
+        assert receipt['dropped'] == [dict(model_id='30', name='Duplicate', reason=status)]
+    with pytest.raises(sheets.StageSheetError, match='явного Шага 0'):
+        sheets.stage_sheet(tmp_path, '3', out=tmp_path / 'wrong-stage')
+
+
+@pytest.mark.parametrize(('side', 'delta', 'status'), [
+    (side, delta, status) for side in range(6)
+    for delta, status in [(-0.001, 'outside'), (0, 'borderline'), (0.001, None)]
+])
+def test_bounded_membership_at_each_face(side, delta, status):
+    from dt_ai.intake.stage_sheet_selection import _classify
+
+    axis = side % 3
+    lower = side < 3
+    lo, hi = [4., 4., 4.], [6., 6., 6.]
+    lo[axis], hi[axis] = (-1., delta) if lower else (10-delta, 11.)
+    assert _classify((lo, hi), (0, 0, 10, 10), (0, 10)) == (status or ('inside' if axis == 2 else 'borderline'))
 
 
 @pytest.mark.parametrize('version,reverse', [(7400, False), (7700, True)])
