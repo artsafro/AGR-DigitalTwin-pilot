@@ -50,17 +50,34 @@ def _root():
     return _SESSION_ROOT or _project_dir()
 
 
-def _checkout(cwd):
+def _git_stdout(cwd, *args):
     try:
-        r = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=cwd, capture_output=True,
-                           timeout=30)
+        r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, timeout=30)
         # Git emits UTF-8 paths on Windows, regardless of Python's legacy code page.
-        if r.returncode == 0 and (root := r.stdout.decode("utf-8").rstrip("\r\n")):
-            path = Path(root)
-            if path.is_absolute() and path.is_dir():
-                return path
+        return r.stdout.decode("utf-8") if r.returncode == 0 else None
     except (OSError, ValueError, subprocess.SubprocessError):
-        pass
+        return None
+
+
+def _checkout(cwd):
+    path = Path((_git_stdout(cwd, "rev-parse", "--show-toplevel") or "").rstrip("\r\n"))
+    try:
+        return path if path.is_absolute() and path.is_dir() else None
+    except OSError:
+        return None
+
+
+def _checkout_id(root):
+    # The common Git dir is shared; --absolute-git-dir identifies the per-worktree admin dir.
+    # The file ID also distinguishes a new admin directory created at the same path.
+    git_dir = Path((_git_stdout(root, "rev-parse", "--absolute-git-dir") or "").rstrip("\r\n"))
+    if git_dir.is_absolute():
+        try:
+            info = git_dir.stat()
+            if info.st_ino:
+                return [str(git_dir), info.st_dev, info.st_ino]
+        except OSError:
+            pass
     return None
 
 
@@ -75,12 +92,7 @@ def _snapshot_path(agent_id):
 
 
 def _status(root):
-    try:
-        r = subprocess.run(["git", "-c", "core.quotepath=false", "status", "--porcelain", "--untracked-files=no"],
-                           cwd=root, capture_output=True, timeout=30)
-        return r.stdout.decode("utf-8") if r.returncode == 0 else None
-    except (OSError, ValueError, subprocess.SubprocessError):
-        return None
+    return _git_stdout(root, "-c", "core.quotepath=false", "status", "--porcelain", "--untracked-files=no")
 
 
 def start(payload):
@@ -88,11 +100,13 @@ def start(payload):
     location = _project_dir() if cwd is None else cwd
     root = _checkout(location) if isinstance(location, (str, Path)) and location else None
     snapshot = _snapshot_path(payload.get("agent_id"))
-    status = _status(root) if root is not None else None
+    checkout_id = _checkout_id(root) if root is not None else None
+    status = _status(root) if checkout_id is not None else None
     if status is None:
         snapshot.unlink(missing_ok=True)
     else:
-        snapshot.write_text(json.dumps({"root": str(root), "status": status}), encoding="utf-8")
+        snapshot.write_text(json.dumps({"root": str(root), "checkout_id": checkout_id,
+                                        "verified_cwd": cwd is not None, "status": status}), encoding="utf-8")
     return {"hookSpecificOutput": {"hookEventName": "SubagentStart", "additionalContext": REMINDER}}
 
 
@@ -117,12 +131,18 @@ def _has_verdict_table(text):
     return False
 
 
-def _read_snapshot(path):
+def _read_snapshot(path, stop_cwd):
     try:
         record = json.loads(path.read_text(encoding="utf-8"))
-        if isinstance(record, dict) and isinstance(record.get("root"), str) and isinstance(record.get("status"), str):
+        if (isinstance(record, dict) and isinstance(record.get("root"), str)
+                and isinstance(record.get("status"), str) and isinstance(record.get("checkout_id"), list)
+                and isinstance(record.get("verified_cwd"), bool)):
             root = Path(record["root"])
-            if root.is_absolute() and _checkout(root) == root:
+            if not root.is_absolute() or _checkout(root) != root or _checkout_id(root) != record["checkout_id"]:
+                return None, None
+            # A verified Start wins over the Stop cwd. An inferred Start cannot override contradictory evidence.
+            if (record["verified_cwd"] or stop_cwd is None
+                    or (isinstance(stop_cwd, str) and stop_cwd and _checkout(stop_cwd) == root)):
                 return root, record["status"]
     except (OSError, ValueError):
         pass
@@ -132,7 +152,7 @@ def _read_snapshot(path):
 def stop(payload):
     reasons = []
     before = _snapshot_path(payload.get("agent_id"))
-    root, start_status = _read_snapshot(before)
+    root, start_status = _read_snapshot(before, payload.get("cwd"))
     now = _status(root) if root is not None else None
     if now is None or start_status is None:
         reasons.append("the tracked-file check could not run; report that it was not checked and name any edits")

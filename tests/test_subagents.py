@@ -160,6 +160,45 @@ def test_stop_blocks_if_start_checkout_is_gone(repo, worktree):
     assert out.get("decision") == "block" and "tracked-file check could not run" in out["reason"]
 
 
+def test_stop_blocks_if_inferred_start_checkout_conflicts_with_stop(repo, worktree):
+    ids = {"agent_id": "t-inferred-root"}
+    run("start", ids, root=repo)
+    (worktree / "a.txt").write_text("changed\n", encoding="utf-8")
+    out = run("stop", {**ids, "cwd": str(worktree)}, root=repo)
+    assert out.get("decision") == "block" and "tracked-file check could not run" in out["reason"], out
+
+
+def test_stop_blocks_if_start_worktree_is_replaced_at_same_path(repo, worktree):
+    ids = {"agent_id": "t-replaced-root", "cwd": str(worktree)}
+    run("start", ids, root=repo)
+    (worktree / "a.txt").write_text("changed\n", encoding="utf-8")
+    moved = worktree.with_name("moved")
+    subprocess.run(["git", "worktree", "move", str(worktree), str(moved)], cwd=repo, check=True)
+    subprocess.run(["git", "worktree", "add", "-q", "--detach", str(worktree)], cwd=repo, check=True)
+    assert (moved / "a.txt").read_text(encoding="utf-8") == "changed\n"
+    assert (worktree / "a.txt").read_text(encoding="utf-8") == "a\n"
+    out = run("stop", ids, root=repo)
+    assert out.get("decision") == "block" and "tracked-file check could not run" in out["reason"], out
+
+
+def test_stop_blocks_if_start_checkout_and_git_dir_paths_are_reused(repo):
+    ids = {"agent_id": "t-reused-git-dir", "cwd": str(repo)}
+    run("start", ids, root=repo)
+    (repo / "a.txt").write_text("changed\n", encoding="utf-8")
+    moved = repo.rename(repo.with_name("original"))
+    subprocess.run(["git", "clone", "-q", str(moved), str(repo)], check=True)
+    out = run("stop", ids, root=repo)
+    assert out.get("decision") == "block" and "tracked-file check could not run" in out["reason"], out
+
+
+def test_stop_accepts_inferred_start_when_stop_resolves_same_checkout(repo):
+    ids = {"agent_id": "t-confirmed-fallback"}
+    run("start", ids, root=repo)
+    subdir = repo / "subdir"
+    subdir.mkdir()
+    assert run("stop", {**ids, "cwd": str(subdir)}, root=repo) == {}
+
+
 @pytest.mark.skipif(os.name != "nt", reason="Windows legacy locale regression")
 @pytest.mark.parametrize("start_utf8, stop_utf8", [(False, True), (True, False), (True, True)])
 def test_non_ascii_checkout_and_status_under_windows_locale(repo, start_utf8, stop_utf8):
