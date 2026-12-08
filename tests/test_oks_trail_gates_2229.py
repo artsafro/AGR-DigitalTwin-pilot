@@ -78,9 +78,9 @@ def test_delivery_facts_reads_exact_native_member(tmp_path):
     exe = blender_executable()
     if not Path(exe).is_file():
         pytest.skip(f"Blender not found: {exe}")
-    closed, opened = (tmp_path / f"{name}.fbx" for name in ("closed", "open"))
+    closed, opened, tunnel = (tmp_path / f"{name}.fbx" for name in ("closed", "open", "tunnel"))
     source = tmp_path / "source.json"
-    source.write_text(json.dumps([_wall() + _reveals() + [_pane(0.25)], _wall() + _reveals()]))
+    source.write_text(json.dumps([_wall() + _reveals() + [_pane(0.25)], _wall() + _reveals(), _closed_tunnel()]))
     script = tmp_path / "export_fixture.py"
     script.write_text('''import sys, json, bpy
 from pathlib import Path
@@ -96,12 +96,13 @@ for geometry, output in zip(json.loads(Path(source).read_text()), outputs, stric
     bpy.context.scene.collection.objects.link(obj)
     bpy.ops.export_scene.fbx(filepath=output, add_leaf_bones=False)
 ''', encoding="utf-8")
-    run_blender(script, [source, closed, opened], outputs=[closed, opened], log_path=tmp_path / "fixture.log")
+    run_blender(script, [source, closed, opened, tunnel], outputs=[closed, opened, tunnel], log_path=tmp_path / "fixture.log")
     package = tmp_path / "delivery.zip"
     with zipfile.ZipFile(package, "x") as zf:
         zf.write(closed, "0000_Object_01.fbx")  # clean decoy first
         zf.write(opened, "0000_Object_02.fbx")
-    for n, state, source_fbx in [(2, "no", opened), (1, "yes", closed), (2, "no", opened)]:
+        zf.write(tunnel, "0000_Object_03.fbx")
+    for n, state, source_fbx in [(2, "no", opened), (1, "yes", closed), (3, "no", tunnel), (2, "no", opened)]:
         out = tmp_path / f"facts-{len(list(tmp_path.glob('facts-*.json')))}.json"
         result = _delivery_cli(package, f"0000_Object_{n:02}.fbx", out)
         assert result.returncode == 1, result.stderr  # No accepted ID scheme or atlas.
@@ -109,7 +110,9 @@ for geometry, output in zip(json.loads(Path(source).read_text()), outputs, stric
         assert report["fbx_sha256"] == hashlib.sha256(source_fbx.read_bytes()).hexdigest()
         assert report["facts"]["readback_ok"]["answer"] == "yes"
         assert report["facts"]["openings_closed"]["answer"] == state
-        assert report["facts"]["openings_closed"]["through_holes"] == (state == "no")
+        fact = report["facts"]["openings_closed"]
+        assert fact["through_holes"] == (n == 2)
+        assert len(fact["unsupported_components"]) == (n == 3)
 
 
 @pytest.mark.parametrize("names, target, error", [
@@ -438,6 +441,13 @@ def _assert_tunnel_refusal(result):
 
 def test_closed_tunnel_is_refused():
     _assert_tunnel_refusal(g.closure_gate(_fp(_closed_tunnel())))
+
+
+def test_scorer_explains_closed_tunnel_refusal():
+    check = cos.closure_check(_fp(_closed_tunnel()))
+    assert check["status"] == "fail"
+    assert check["value"]["through"] == 0 and check["value"]["unsupported"] == 1
+    assert check["value"]["first_unsupported"][0]["bounds"] == [[0, 0, 0], [10, 0.3, 6]]
 
 
 @pytest.mark.parametrize("split", [False, True])
