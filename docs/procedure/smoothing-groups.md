@@ -37,7 +37,7 @@ Face width = farthest face vertex from the edge line; `wmax`/`wmin` = wider/narr
 
 ```bash
 # headless, one Blender process (the flags of dt_ai.core.blender_runner.blender_command);
-# exit 0 pass, 1 shading mismatch - 1 = also an unhandled Python error (traceback),
+# exit 0 pass, 1 face drop or shading/round-trip mismatch - 1 = also an unhandled Python error (traceback),
 # 2 refused paths/input
 "C:/Program Files/Blender Foundation/Blender 5.1/blender.exe" --background --factory-startup \
   --disable-autoexec --python-exit-code 1 \
@@ -52,6 +52,10 @@ save a new `.blend`, leaving the source and any accepted delivery intact. Shared
 `REPORT.json` per mesh: `hard` marks, `seams_split` (unwelded geometry is not edited), and `shading_mismatch` (effective
 corner-normal splits and assigned marks differ; inspect, do not treat a file's existence as pass). Native mode does not
 discard open sharp edges for group compatibility. `roundtrip: {"status": "not_requested"}` is expected in native mode.
+`dropped` lists original zero-based polygon indices and reasons (e.g. `{"face": 4, "reason": "collapsed-by-weld"}`).
+These polygons remain in the output mesh but do not enter smoothing classification. Other meshes are still processed;
+the output and report are written with `status: "fail"` and exit 1 when any polygon is dropped. `dropped_edges` is the
+separate count of edge exclusions (e.g. mesh boundaries); edge exclusions alone do not fail a run.
 Optional diagnostic only [D465]: `Check FBX round-trip`, or explicit `.fbx` output (legacy, which drops unrepresentable
 open sharp edges and reports them in `open_hard_smoothed`). Do not use that export to judge the `.blend` shading.
 
