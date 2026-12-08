@@ -56,8 +56,8 @@ and events not visible in the transcript are not inferred. State is local to one
 
 - `4bk-vlad.excerpt.jsonl`: ordered excerpt of the real session named in #2334
   (`64e6ce2a-5c77-4055-9d30-27230ec62040`, `sourceLine` is one-based). Kept only the relevant
-  events and fields; checker prompts are shortened to their target and the notification output
-  paths are omitted. Expected failure includes v005 and v009 early shows and edits of `OTLIV_ROOF`
+  events and fields; prompts and results are excerpted, runtime paths omitted, and scene paths
+  re-rooted under `C:/replay/` without changing build names. Expected failure includes v005 and v009 early shows and edits of `OTLIV_ROOF`
   and `PERGOLA_VPM` in v009.
 - `checked.synthetic.jsonl`: background result `PASS` for the same v005 MAX arrives before the show.
 - `preview.synthetic.jsonl`: pytest control for the explicit user request + warning exception.

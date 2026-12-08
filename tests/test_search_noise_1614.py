@@ -569,7 +569,8 @@ def _assert_visibility_budget(m):
     # 7ed0f160: batch #2345 added active tools/docs; after .ignore regeneration (#2346) there are
     # 2349 visible non-test files vs 2332 allowed and 0 pending archive entries. Allow only the
     # measured excess in the non-test budget; keep the original cut and the jobs/docs limits.
-    non_test_growth = growth + 17
+    # #2334 adds six visible eval files: grader, task config/docs and three replay fixtures.
+    non_test_growth = growth + 17 + 6
     for metric, limit in (
         ("visible_non_test", BEFORE["visible_non_test"] - 400 + non_test_growth),
         ("jobs_visible", BEFORE["jobs_visible"] - 150 + growth),
