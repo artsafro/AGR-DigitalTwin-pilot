@@ -661,14 +661,20 @@ def _preflight(objects, steps):
                 _reuse_key_fbx(obj, z, member, target)
 
 
+def _caller_path(value: str) -> Path:
+    # Anchor explicit CLI paths before any child changes cwd, but leave aliases
+    # intact so preflight still checks both the visible and physical trees.
+    return Path(value).absolute()
+
+
 def main(argv=None):
     global RUN_ROOT, WORK, SCRATCH_ROOT
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("step", choices=[*STEPS, "all"])
     ap.add_argument("--only", nargs="*", choices=list(OBJECTS), default=list(OBJECTS))
-    ap.add_argument("--run-root", type=Path, default=RUN_ROOT, help="Builder run root (default: %(default)s)")
-    ap.add_argument("--work-root", type=Path, default=WORK, help="Evaluator work root (default: %(default)s)")
-    ap.add_argument("--scratch-root", type=Path, default=SCRATCH_ROOT,
+    ap.add_argument("--run-root", type=_caller_path, default=RUN_ROOT, help="Builder run root (default: %(default)s)")
+    ap.add_argument("--work-root", type=_caller_path, default=WORK, help="Evaluator work root (default: %(default)s)")
+    ap.add_argument("--scratch-root", type=_caller_path, default=SCRATCH_ROOT,
                     help="Scratch root listed as off-limits in the builder prompt (default: %(default)s)")
     ns = ap.parse_args(argv)
     steps = list(STEPS) if ns.step == "all" else [ns.step]
