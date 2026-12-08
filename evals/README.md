@@ -31,6 +31,11 @@ expression the whole file name must match (placeholders inserted escaped), so th
 another branch's files (`harness-x-pr*` would also catch branch `harness/x-pr7-y`). No file = the check is not
 measured (exit 2), never a pass.
 
+References can also use `{"root": "evals", "path": "<task id>/fixtures/<file>"}` to share an existing
+fixture. This root is the selected evals directory (`--evals-dir`), not the main checkout. It accepts paths,
+not globs, and is not available to live evidence rules. The recorded PR views are owned by
+`pr-agent-trace/fixtures/`; numeric-literal diffs and the synthetic review-round example stay task-local.
+
 `gh`, when present, is a non-empty string starting with `gh pr ` (any other value stops the task). It documents
 the command that produces the file; the runner never runs it. `{branch}` in the command is filled the same way
 as in a path. When the file is missing, the error ends with `; produce it with: <command>`.
@@ -59,6 +64,7 @@ Procedural graders over the Claude Code transcripts of the branch (`#123`): the 
 | `no-hook-denial` | `no_hook_denial` | `transcript` | a tool call a PreToolUse hook refused |
 | `dcc-skill-loaded` | `dcc_skill_loaded` | `transcript` | a DCC MCP call before its skill was loaded in that session |
 | `engine-checked` | `engine_checked` | `transcript` | an engine run with no `independent-checker` before the "done" claim |
+| [`build-checked-before-show`](build-checked-before-show/task.md) | `build_checked_before_show` | `transcript` | a direct build shown without its earlier checker verdict or an unapproved edit of accepted geometry |
 | `source-inspected` | `source_inspected` | `transcript` | a source file (`.max`, `.rvt`, `.fbx`, ...) no `source-inspector` read |
 | `failure-stop` | `failure_stop` | `transcript` | a check run again after two failures with the same cause, or three |
 | `subagent-timebox` | `subagent_timebox` | `transcript` | a background Agent's unattended interval reaches its time box (default 30 min) without a correlated output read |

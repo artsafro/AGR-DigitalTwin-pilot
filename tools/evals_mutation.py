@@ -21,6 +21,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from twinqa.evals.graders import GRADERS, EvidenceError  # noqa: E402
+from twinqa.evals.runner import EvalInputError, TaskError, load_tasks, resolve  # noqa: E402
 
 SEED = 117
 
@@ -72,13 +73,16 @@ def _find(records, predicate, grader, target):
 
 
 def references():
-    for path in sorted((ROOT / "evals").glob("*/task.json")):
-        spec = json.loads(path.read_text(encoding="utf-8"))
-        if spec["suite"] != "regression":
-            continue
+    tasks = load_tasks(ROOT / "evals", suite="regression")
+    for folder, _, problem in tasks:
+        if problem is not None:
+            raise TaskError(f"{folder.name}/task.json: {problem}")
+    for folder, spec, _ in tasks:
         for ref in spec["references"]:
-            bundle = {key: (path.parent / rule["path"]).read_text(encoding="utf-8")
-                      for key, rule in ref["evidence"].items()}
+            bundle = {}
+            for key, rule in ref["evidence"].items():
+                (fixture,) = resolve(rule, folder, main=ROOT, branch=None)
+                bundle[key] = fixture.read_text(encoding="utf-8")
             yield spec["grader"], ref["name"], ref["verdict"], bundle
 
 
@@ -212,6 +216,26 @@ def variants(grader, original, rng):
                     block(recs[ci])[0].update(name="SendMessage", input={"to": block(recs[ci])[0]["input"]["task_id"],
                                                                          "message": "status?"})
                 yield kind, True, transcript(copy.deepcopy(original), recs)
+        if grader == "build_checked_before_show":
+            notification = _find(
+                source, lambda r: r["type"] == "user" and isinstance(r["message"]["content"], str)
+                and r["message"]["content"].startswith("<task-notification>"), grader, "checker completion",
+            )
+            for kind in ("late_completion", "missing_completion", "wrong_checker_id", "failed_verdict", "stale_version"):
+                changed = copy.deepcopy(source)
+                message = changed[notification]["message"]
+                if kind == "late_completion":
+                    changed.append(changed.pop(notification))
+                elif kind == "missing_completion":
+                    changed.pop(notification)
+                elif kind == "wrong_checker_id":
+                    message["content"] = message["content"].replace("check-v005", "unrelated-" + suffix)
+                elif kind == "failed_verdict":
+                    message["content"] = message["content"].replace("Verdict: PASS", "Verdict: FAIL")
+                else:
+                    changed[-1]["message"]["content"][0]["text"] = changed[-1]["message"]["content"][0]["text"].replace(
+                        "v005.max", "v006.max")
+                yield kind, True, transcript(copy.deepcopy(original), changed)
         # Equivalent serialization / unrelated record movement retain complete source evidence.
         yield "key_order", False, transcript(copy.deepcopy(original), [dict(reversed(list(r.items()))) for r in source])
         recs = copy.deepcopy(source)
@@ -347,7 +371,10 @@ def main():
     parser.add_argument("--guard", action="store_true")
     parser.add_argument("--lock", type=Path, default=ROOT / ".autoresearch-local/frozen.json")
     args = parser.parse_args()
-    report = evaluate()
+    try:
+        report = evaluate()
+    except (EvalInputError, TaskError, EvidenceError) as exc:
+        parser.exit(2, f"{parser.prog}: {exc}\n")
     if args.guard:
         try:
             lock = json.loads(args.lock.read_text(encoding="utf-8"))

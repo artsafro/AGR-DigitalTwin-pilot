@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from adapters.max.agr_tools import package_core
 from adapters.max.agr_tools.export_meta import (address_meta_path, export_binding, export_records, load_meta,
                                                 split_by_profile, wrong_profile_problems)
-from twinqa.site_npm_uv import bind_layout, sidecar_name
+from twinqa.site_npm_uv import bind_layout
 
 
 def main(argv=None):
@@ -29,7 +29,7 @@ def main(argv=None):
     ap.add_argument('--meta', help='explicit export metadata (required when several exporter sidecars exist)')
     ap.add_argument('--allow-incomplete', action='store_true', help='diagnostic archive, exit 1 if composition incomplete')
     ap.add_argument('--site-layout-source', type=Path, help='declared per-image site atlas regions (schema 1); '
-                    'publish <Ground FBX>.uv-layout.json beside the Ground FBX')
+                    'publish <archive>.zip.uv-layout.json beside the ZIP')
     a = ap.parse_args(argv)
     pkg = Path(a.package_dir).resolve(strict=True)
     meta_path = address_meta_path(pkg, a.meta)
@@ -65,7 +65,7 @@ def main(argv=None):
             raise ValueError(f'{ground}: --site-layout-source requires a Ground FBX matching its export SHA-256')
         layout = bind_layout(a.site_layout_source.read_bytes(), expected[ground])
         layout_args['npm_layout'] = (ground, layout)
-        layout_receipt = {'fbx': ground, 'fbx_sha256': expected[ground], 'path': str(pkg / sidecar_name(ground))}
+        layout_receipt = {'fbx': ground, 'fbx_sha256': expected[ground], 'path': package_core.npm_site_layout_path(target)}
     result, size = package_core._write_zip(str(pkg), archive, str(target), expected_sha256=expected, **layout_args)
     if result is None:
         raise ValueError(f'NPM archive exceeds {archive["limit"]} bytes')

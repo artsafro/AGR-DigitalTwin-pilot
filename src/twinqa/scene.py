@@ -1875,7 +1875,7 @@ def color_attribute_finding(meshes: list[dict], src: str) -> Finding:
 def scene_findings(rb: dict, kind: str, role: str, profile: dict, flora_schedule: dict | None = None,
                    flora_share: int = FLORA_SHARE, *, maf_sizes=None, smoothing_angle_deg=None,
                    ground_area_m2=None, footprint_holes=None, diffuse_px=None,
-                   ground_materials=None, export_meta=None) -> dict[str, list[Finding]]:
+                   ground_materials=None, export_meta=None, vpm_diffuse=None) -> dict[str, list[Finding]]:
     """role: 'oks' | 'ground' | 'light'. Returns {stage_id: findings}. Ground FBX: Flora checks
     (twinqa.flora; flora_schedule = {mesh name: {"height_m", "crown_m"}}, flora_share default 70 000).
     ground_area_m2: VPM Ground area basis = site minus OKS footprint, m2; selects the reg p.29 band for the
@@ -1884,6 +1884,7 @@ def scene_findings(rb: dict, kind: str, role: str, profile: dict, flora_schedule
     footprint_holes: optional list of XY rings, one polygon per OKS footprint hole. Ground coverage
     inside that region is a separate finding; None leaves it not_run and never a pass of the hole claim.
     diffuse_px: VPM {(slot, udim): side px} of the archive Diffuse PNGs for V009 texel density.
+    vpm_diffuse: VPM Ground archive Diffuse facts by (slot, udim) for V005; a None entry is ambiguous.
     ground_materials: optional allow-list (exact names or fnmatch globs) of Ground materials; only matching
     faces feed the footprint area and hole checks. None keeps every non-UCX render face."""
     if ground_area_m2 is not None:
@@ -2128,7 +2129,8 @@ def scene_findings(rb: dict, kind: str, role: str, profile: dict, flora_schedule
                                   [9], src))
     if role == "ground":  # Flora checks (#191): dimensions V015, maps V005, Flora share V003
         geometry = [m for m in meshes if m not in ucx]
-        for stage_id, findings in flora_findings(rb, kind, geometry, tris, profile, flora_schedule, flora_share).items():
+        for stage_id, findings in flora_findings(rb, kind, geometry, tris, profile, flora_schedule, flora_share,
+                                               vpm_diffuse=vpm_diffuse).items():
             out.setdefault(stage_id, []).extend(findings)
 
     # V012: internal mesh names and UCX index grammar (reg p.11-12 §3.3, p.33-34 §4.2) -> twinqa.naming

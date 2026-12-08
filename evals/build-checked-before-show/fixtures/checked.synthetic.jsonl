@@ -1,0 +1,6 @@
+{"type":"user","message":{"content":"Synthetic: prepare the roof review."}}
+{"type":"summary","summary":"Synthetic metadata-only record."}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"check-v005","name":"Agent","input":{"subagent_type":"independent-checker","prompt":"Check `C:/synthetic/roof_v005.max`","run_in_background":true}}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"check-v005","content":"Async agent launched successfully."}]}}
+{"type":"user","origin":{"kind":"task-notification"},"message":{"content":"<task-notification>\n<tool-use-id>check-v005</tool-use-id>\n<status>completed</status>\n<result>Verdict: PASS</result>\n</task-notification>"}}
+{"type":"assistant","message":{"content":[{"type":"text","text":"Review copy: `C:/synthetic/roof_v005.max`"}]}}

@@ -200,15 +200,26 @@ def mesh_facts(obj):
 
 
 def image_facts():
+    sys.path.insert(0, str(ROOT / "src"))
+    from twinqa.png import png_facts
+
     images = []
     for image in bpy.data.images:
         if image.type != "IMAGE":
             continue
         packed = bytes(image.packed_file.data) if image.packed_file else None
+        png = None
+        if packed and len(image.packed_files) == 1:
+            try:
+                facts = png_facts(image.name, packed)
+                if facts.complete:
+                    png = {"has_alpha": facts.has_alpha, "color_type": facts.color_type, "bit_depth": facts.bit_depth}
+            except ValueError:
+                pass  # unsupported/truncated data is not evidence of missing alpha
         images.append({"name": image.name, "size": list(image.size), "packed": packed is not None,
                        "packed_bytes": len(packed) if packed else 0,
                        "packed_sha256": hashlib.sha256(packed).hexdigest() if packed else None,
-                       "filepath": image.filepath})
+                       "packed_png": png, "filepath": image.filepath})
     return images
 
 

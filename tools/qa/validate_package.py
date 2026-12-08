@@ -43,6 +43,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from adapters.max.agr_tools import build_manifest  # noqa: E402  (#1423 delivery set consistency)
 from adapters.max.agr_tools.package_core import ADDRESS, NPM_FBX  # noqa: E402  (#1919 shared package grammar)
+from adapters.max.agr_tools.package_core import npm_site_layout_path  # noqa: E402
 
 from twinqa.bundle import BundleError, read_bundle, size_status  # noqa: E402
 from twinqa.fbx_header import check_fbx_header  # noqa: E402
@@ -57,6 +58,7 @@ from twinqa.scene import check_ground_area, check_ground_materials, readback, sc
 from twinqa.maf_checks import dimensions_not_run as maf_dimensions_not_run  # noqa: E402
 from twinqa.npm_uv import NAME as NPM_UV_NAME, load_layout, npm_uv_findings  # noqa: E402
 from twinqa.site_npm_uv import sidecar_name, site_padding  # noqa: E402
+from twinqa.site_npm_uv import EXPECTED as SITE_UV_EXPECTED, NAME as SITE_UV_NAME  # noqa: E402
 from twinqa.uv import sequential_tiles  # noqa: E402
 
 
@@ -329,8 +331,9 @@ def check_fbx_headers(stage: Stage, fbx: dict[str, bytes]):
                                   "1 unit = 1 m, scale 1:1", stage.source_pdf_pages, SCENE_NOTE))
 
 
-def validate_vpm_zip(stem: str, files: dict[str, bytes], profile: dict, st: dict[str, Stage]) -> dict:
-    """Archive-level VPM checks; returns {(slot, udim): Diffuse side px} for the V009 scene density."""
+def validate_vpm_zip(stem: str, files: dict[str, bytes], profile: dict, st: dict[str, Stage], *,
+                     ground_diffuse: dict | None = None) -> dict:
+    """Return V009 Diffuse sides; optionally collect V005 Ground facts from the same archive parse."""
     ground = stem.endswith("_Ground")
     address = stem[3:-len("_Ground")] if ground else stem[3:]
     fbx = {n: d for n, d in files.items() if n.lower().endswith(".fbx")}
@@ -374,7 +377,11 @@ def validate_vpm_zip(stem: str, files: dict[str, bytes], profile: dict, st: dict
     if light in fbx:
         v12.findings.extend(light_findings(light, fbx[light], stem, npages))
     prefix = f"T_{address}_Ground" if ground else f"T_{address}"
-    findings, sets = vpm_texture_findings(pngs, profile, prefix)
+    ambiguous = set() if ground and ground_diffuse is not None else None
+    findings, sets = vpm_texture_findings(pngs, profile, prefix, ambiguous_diffuse=ambiguous)
+    if ambiguous is not None and ground_diffuse is not None:
+        ground_diffuse.update({key: maps["Diffuse"] for key, maps in sets.items() if "Diffuse" in maps})
+        ground_diffuse.update(dict.fromkeys(ambiguous))
     st["V007"].findings.extend(findings)
 
     v8 = st["V008"]
@@ -461,7 +468,7 @@ def add_scene(st: dict[str, Stage], kind: str, profile: dict, fbx: dict[str, byt
               ground_area_m2: float | None = None, footprint_holes=None, diffuse_px: dict | None = None,
               ground_materials: list[str] | None = None, export_meta=None, npm_atlas: dict | None = None,
               require_ucx_geojson: bool = False, *, target: Path | None = None, npm_master: Path | dict | None = None,
-              site_layout: Path | None = None):
+              site_layout: Path | None = None, vpm_ground_diffuse: dict | None = None):
     """Blender readback of each FBX; replaces the scene not_run placeholders it covers.
     npm_atlas {FBX name: npm_atlas.json dict} feeds the NPM V006 "UV atlas padding" readback (#1580); an NPM
     OKS FBX without one keeps that finding not_run. Ground requires its own FBX-bound `site_layout` (#2295).
@@ -474,6 +481,9 @@ def add_scene(st: dict[str, Stage], kind: str, profile: dict, fbx: dict[str, byt
     diffuse_px {(slot, udim): side px} from the archive Diffuse PNGs feeds the VPM V009 texel density."""
     import tempfile
     oks_count = sum(fbx_role(name) == "oks" for name in fbx) if npm_atlas else 0
+    zip_layout = (Path(npm_site_layout_path(target))
+                  if kind == "npm" and target is not None and target.suffix.lower() == ".zip" else None)
+    ambiguous_layout = zip_layout is not None and sum(fbx_role(name) == "ground" for name in fbx) > 1
     # Archive-wide placeholders become independent per-file coverage, never a
     # claim that one readable FBX represents all siblings. Empty inventories keep
     # the original placeholders.
@@ -509,8 +519,16 @@ def add_scene(st: dict[str, Stage], kind: str, profile: dict, fbx: dict[str, byt
                 notes.append(f"scene readback skipped for {name}: {exc}")
                 rb = None
             if "V006" in pending and role == "ground":
-                sidecar = site_layout or (target.parent if target is not None else Path.cwd()) / sidecar_name(Path(name).name)
-                st["V006"].findings.append(site_padding(rb, name, data, sidecar))
+                if ambiguous_layout:
+                    st["V006"].findings.append(finding(
+                        "fail", SITE_UV_NAME, f"{name}: one ZIP site layout needs exactly one Ground FBX",
+                        SITE_UV_EXPECTED, [9], name, data={"code": "site_layout_ambiguous"}))
+                else:
+                    sidecar = site_layout or zip_layout
+                    if sidecar is None:
+                        parent = target.parent if target is not None else Path.cwd()
+                        sidecar = parent / sidecar_name(Path(name).name)
+                    st["V006"].findings.append(site_padding(rb, name, data, sidecar))
                 if name in (npm_atlas or {}):
                     notes.append(f"{name}: --npm-atlas is OKS evidence, not Ground site UV layout")
             atlas = (npm_atlas or {}).get(name) if "V006" in pending and role == "oks" else None
@@ -539,7 +557,9 @@ def add_scene(st: dict[str, Stage], kind: str, profile: dict, fbx: dict[str, byt
             found = scene_findings(rb, kind, fbx_role(name), profile, ground_area_m2=ground_area_m2,
                                    footprint_holes=footprint_holes, diffuse_px=diffuse_px,
                                    ground_materials=ground_materials,
-                                   export_meta=height_meta)
+                                   export_meta=height_meta,
+                                   vpm_diffuse=(vpm_ground_diffuse if target is not None and role == "ground"
+                                                and name == f"{target.stem}.fbx" else None))
             if rb.get("readback_ok") and isinstance(rb.get("meshes"), list):
                 # #1716: no MAF schedule reaches this path, so a recognized GroundEl mesh gets an explicit not_run
                 v004 = found.setdefault("V004", [])
@@ -863,8 +883,10 @@ def validate(target: Path, kind: str | None, profiles, scene: bool = False,
                                            st["V001"].source_pdf_pages, conflicts=[]))
         fbx = {n: d for n, d in files.items() if n.lower().endswith(".fbx")}
         diffuse_px = None
+        vpm_ground_diffuse = None
         if kind == "vpm":
-            diffuse_px = validate_vpm_zip(target.stem, files, profile, st)
+            vpm_ground_diffuse = {} if scene and target.stem.endswith("_Ground") else None
+            diffuse_px = validate_vpm_zip(target.stem, files, profile, st, ground_diffuse=vpm_ground_diffuse)
         else:
             validate_npm_zip(target.stem, files, profile, st, require_ucx_geojson)
         if require_ucx_geojson:
@@ -876,7 +898,7 @@ def validate(target: Path, kind: str | None, profiles, scene: bool = False,
         if scene:
             add_scene(st, kind, profile, fbx, notes, ground_area_m2, footprint_holes, diffuse_px,
                       ground_materials, export_meta, atlases, require_ucx_geojson, target=target, npm_master=master,
-                      site_layout=site_layout)
+                      site_layout=site_layout, vpm_ground_diffuse=vpm_ground_diffuse)
     elif suffix == ".fbx":
         check_fbx_headers(st["V002"], {target.name: data})
         if scene:
@@ -1107,7 +1129,7 @@ def main(argv=None) -> int:
                          "8 px padding (#1580) and verifies the atlas binding when one OKS master and member can "
                          "be paired (#1947); without an atlas that finding stays not_run")
     ap.add_argument("--site-layout", type=Path, help="FBX-bound Ground UV layout for NPM --scene (#2295); "
-                    "default: <Ground member>.uv-layout.json next to the target ZIP or FBX")
+                    "default: <archive>.zip.uv-layout.json for ZIPs, <Ground FBX>.uv-layout.json for standalone FBX")
     args = ap.parse_args(argv)
     if args.ground_materials is not None:
         args.ground_materials = [item for group in args.ground_materials for item in group]
