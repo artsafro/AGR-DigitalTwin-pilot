@@ -177,3 +177,31 @@ def test_changed_source_is_not_published_as_current(repo, monkeypatch):
 @pytest.mark.parametrize("working, expected", [(1999, True), (2000, False), (2001, False)])
 def test_budget_boundary(working, expected):
     assert contracts.within_budget(500, 5500, working) is expected
+
+
+def test_k3_mixed_inputs_are_not_a_complete_measurement():
+    _, stages = contracts._load(ROOT)
+    stage = next(stage for stage in stages if stage["id"] == "inspect")
+    work, missing = contracts.select_working(ROOT, stage, {
+        "JOB": "jobs/4bk-k3", "PARTS_LIST": "jobs/4bk-k3/parts/k3_parts_v001.json",
+    })
+    assert set(work) == {"$JOB/job.yaml", "$JOB/passport.json", "$JOB/sources.json", "$PARTS_LIST"}
+    assert set(missing) == {"$MANIFEST_JSON", "$JOB/stage-sheet.json", "$JOB/gate1/confirmation.json"}
+    assert "does not match" in work["$JOB/job.yaml"]
+    assert "0.3048" in work["$JOB/passport.json"]
+    assert "38f24c2857" in work["$JOB/sources.json"]
+    parts = json.loads(work["$PARTS_LIST"])
+    assert parts["status"] == "confirmed"  # historical field, never an approval on its own
+    raw_parts = json.loads((ROOT / "jobs/4bk-k3/parts/k3_parts_v001.json").read_text(encoding="utf-8"))
+    assert [p["id"] for p in parts["parts"]] == [p["id"] for p in raw_parts["parts"]]
+    assert parts["triangle_budget"] == raw_parts["triangle_budget"]
+    assert contracts.measurement_status(600, 3100, 3000, missing) == "unmeasured"
+
+
+@pytest.mark.parametrize("missing,total,status", [
+    ([], 7999, "pass"), ([], 8000, "fail"), ([], 8001, "fail"),
+    (["manifest"], 5000, "unmeasured"), (["all"], 0, "unmeasured"),
+    (["manifest"], 8000, "fail"), ([], -1, "fail"), ([], float("nan"), "fail"),
+])
+def test_measurement_states(missing, total, status):
+    assert contracts.measurement_status(0, 0, total, missing) == status
