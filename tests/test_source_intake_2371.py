@@ -3,9 +3,12 @@
 import hashlib
 import json
 import os
+import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import anyio
 import ezdxf
@@ -62,8 +65,8 @@ def mcp(args):
     async def call():
         async with connect(build_server()) as client:
             tools = await client.list_tools()
-            assert 'agr_source_intake' in {tool.name for tool in tools.tools}
-            return await client.call_tool('agr_source_intake', args)
+            assert {'agr_oks_source_intake', 'agr_source_intake'} <= {tool.name for tool in tools.tools}
+            return await client.call_tool('agr_oks_source_intake', args)
 
     result = anyio.run(call)
     assert not result.isError, result.content
@@ -89,6 +92,7 @@ def test_scoped_intake(tmp_path, drawing, route, capsys):
     assert result == mcp(args)
     assert result['scope']['handles'] == drawing['handles']
     assert result['scope']['sheet'] == 'L03'
+    assert not result['derivative']['autodesk_launched'] and not result['passed']
     assert len(result['excluded']) == 1 and result['excluded'][0]['reason'] == 'outside selected region'
     evidence = result['evidence']
     assert 'Not selected' not in json.dumps(result)
@@ -104,7 +108,9 @@ def test_scoped_intake(tmp_path, drawing, route, capsys):
 
 
 @pytest.mark.parametrize('mode,reason', [('missing', 'missing'), ('stale', 'stale'), ('pending', 'approved'),
-                                         ('edited', 'sha256'), ('failed', 'not pass')])
+                                         ('edited', 'sha256'), ('failed', 'not pass'),
+                                         ('truncated', 'JSON'), ('duplicate', 'duplicate input'),
+                                         ('mixed status', 'duplicate'), ('boolean exit', 'not pass')])
 def test_refused_evidence(tmp_path, drawing, mode, reason, capsys):
     receipt_path = tmp_path / drawing['provenance']
     if mode == 'missing':
@@ -118,6 +124,14 @@ def test_refused_evidence(tmp_path, drawing, mode, reason, capsys):
         receipt_path.write_text(json.dumps(receipt))
     if mode == 'pending':
         drawing['approval_status'] = 'pending'
+    if mode == 'truncated':
+        receipt_path.write_text('{"status": "pass",')
+    if mode == 'mixed status':
+        receipt_path.write_text('{"status": "fail", ' + receipt_path.read_text()[1:])
+    if mode == 'boolean exit':
+        receipt_path.write_text(receipt_path.read_text().replace('"returncode": 0', '"returncode": false'))
+    if mode == 'duplicate':
+        drawing['provenance'] = drawing['dxf']
     args = request(tmp_path, drawing)
     if mode == 'edited':
         Path(args['request']).write_text('{}')
@@ -134,6 +148,31 @@ def test_bad_scope(tmp_path, drawing, patch, capsys):
     args = request(tmp_path, dict(drawing, **patch) if patch else {})
     rc, result = cli(args, capsys)
     assert rc != 0 and result['status'] == 'fail'
+
+
+@pytest.mark.parametrize('case,reason', [('unmapped', 'unmapped layer'), ('extra_layer', 'not in the selected'),
+                                        ('threshold', 'no plan contour'), ('unsupported', 'unsupported ARC')])
+def test_bad_plan(tmp_path, drawing, case, reason, capsys):
+    dxf = tmp_path / drawing['dxf']
+    doc = ezdxf.readfile(dxf)
+    space = doc.modelspace()
+    if case == 'threshold':
+        space[0].set_points([(0, 0), (1000, 0), (1000, 500), (0, 500)])  # exactly 0.5 m²
+    if case == 'unsupported':
+        drawing['handles'].append(space.add_arc((0, 0), 100, 0, 90).dxf.handle)
+    doc.saveas(dxf)
+    drawing['dxf_sha256'] = sha(dxf)
+    provenance = tmp_path / drawing['provenance']
+    receipt = json.loads(provenance.read_text())
+    receipt['dxf']['sha256'] = sha(dxf)
+    provenance.write_text(json.dumps(receipt))
+    layers = {'absent': 'wall'} if case == 'unmapped' else {'0': 'wall'}
+    if case == 'extra_layer':
+        layers['absent'] = 'wall'
+    args = request(tmp_path, dict(drawing, route='plan', levels_m=[0, 3], origin_mm=[0, 0],
+                                  frame_shift_m=[0, 0], contour_source='lines', layers=layers))
+    rc, result = cli(args, capsys)
+    assert rc != 0 and result['status'] == 'fail' and reason in result['reason']
 
 
 def test_output_preservation(tmp_path, drawing, capsys):
@@ -157,10 +196,18 @@ def test_output_preservation(tmp_path, drawing, capsys):
 
 def test_fresh_process(tmp_path, drawing):
     args = request(tmp_path, drawing)
-    proc = subprocess.run([sys.executable, '-m', 'dt_ai.cli.agr', 'source-intake', args['request'],
-                           '--sha256', args['sha256']], cwd=ROOT, capture_output=True, text=True, timeout=30)
+    contract = (ROOT / 'docs/scenarios/oks-vpm/sources-dwg/CONTEXT.md').read_text(encoding='utf-8')
+    command = re.search(r'`(uv run agr source-intake [^`]+)`', contract)
+    assert command is not None
+    out = tmp_path / 'intake.json'
+    bindings = {'$INTAKE_REQUEST': args['request'], '$APPROVED_SHA': args['sha256'], '$NEW_INTAKE_JSON': str(out)}
+    flags = [bindings.get(arg, arg) for arg in shlex.split(command[1])[3:]]
+    proc = subprocess.run([sys.executable, '-m', 'dt_ai.cli.agr', *flags], cwd=ROOT, capture_output=True,
+                          text=True, timeout=30)
     assert proc.returncode == 0, proc.stderr
-    assert json.loads(proc.stdout)['evidence']['model_entities'] == 1
+    evidence = json.loads(proc.stdout)
+    assert json.loads(out.read_text(encoding='utf-8')) == evidence
+    assert evidence['evidence']['model_entities'] == 1
 
 
 def test_changed_evidence(tmp_path, drawing, monkeypatch, capsys):
@@ -188,4 +235,38 @@ def test_missing_autocad(tmp_path, drawing, monkeypatch, capsys):
     args = dict(request(tmp_path, dict(data, route='convert')), out=str(tmp_path / 'new'))
     rc, result = cli(args, capsys)
     assert rc != 0 and 'accoreconsole' in result['reason']
-    assert mcp(args) == result and not Path(args['out']).exists()
+    refused = mcp(args)
+    assert refused['status'] == 'fail' and 'disabled over MCP' in refused['reason']
+    assert not Path(args['out']).exists()
+
+
+def test_conversion_handoff(tmp_path, drawing, monkeypatch, capsys):
+    from tools.methods.body import dwg_to_dxf
+
+    console = tmp_path / 'synthetic.exe'
+    console.touch()
+    out = tmp_path / 'conversion'
+    original = tmp_path / drawing['source']
+    before = sha(original)
+
+    def console_fixture(command, timeout, workdir):
+        assert Path(command[2]).parent == workdir and Path(command[2]) != original
+        assert sha(Path(command[2])) == before
+        (workdir / 'derivative.dxf').write_bytes((tmp_path / drawing['dxf']).read_bytes())
+        return SimpleNamespace(returncode=0, stdout=b'', stderr=b'')
+
+    monkeypatch.setattr(dwg_to_dxf, 'DEFAULT_ACCORECONSOLE', console)
+    monkeypatch.setattr(dwg_to_dxf, '_run_console', console_fixture)
+    fields = ('source', 'source_sha256', 'approval_ref', 'approval_status')
+    data = {key: drawing[key] for key in fields}
+    args = dict(request(tmp_path, dict(data, route='convert')), out=str(out))
+    rc, result = cli(args, capsys)
+    assert rc == 0 and result['status'] == 'pass' and not result['passed']
+    receipt = Path(result['provenance_path'])
+    receipt_before = sha(receipt)
+    assert cli(args, capsys)[0] != 0  # no replacement of accepted conversion output
+    drawing.update(dxf=str(out / 'derivative.dxf'), provenance=str(receipt))
+    rc, evidence = cli(request(tmp_path, drawing), capsys)
+    assert rc == 0 and evidence['evidence']['model_entities'] == 1
+    assert mcp(request(tmp_path, drawing)) == evidence
+    assert sha(original) == before and sha(receipt) == receipt_before

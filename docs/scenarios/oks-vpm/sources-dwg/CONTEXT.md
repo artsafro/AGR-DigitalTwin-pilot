@@ -8,7 +8,8 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 
 ## Working inputs
 
-- `$JOB/sources.json` and `$JOB/job.yaml`; `$SOURCE_DWG`, `$DERIVATIVE_DXF`, `$DWG_PROVENANCE`: exact registered original, hash-bound derivative and conversion receipt; selected sheet, named region and datum from `$JOB/TASK.md`.
+- `$JOB/sources.json` and `$JOB/job.yaml`; `$SOURCE_DWG`, `$DERIVATIVE_DXF`, `$DWG_PROVENANCE`: exact registered original, hash-bound derivative and conversion receipt.
+- `$INTAKE_REQUEST` and `$APPROVED_SHA`: request JSON and its exact SHA-256 from the recorded review; bind the selected sheet, region handles, datum and applicable map from `$JOB/TASK.md`.
 
 ## Model-visible working text
 
@@ -30,17 +31,15 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 
 ## Steps
 
-- Manual/tool route: AutoCAD through `tools/methods/body/dwg_to_dxf.py`, or an already hash-bound derivative in the Blender-only lane.
-- `uv run python tools/methods/body/dxf_intake.py "$SOURCE_DWG" "$DERIVATIVE_DXF" "$DWG_PROVENANCE" "$NEW_INTAKE_JSON"` in the Blender-only lane, then use the selected-sheet `tools/methods/body/plan_from_dxf.py` and `tools/methods/body/facade_openings_from_dxf.py` census/measurement route only as applicable.
-
-Shared command unavailable: `agr source-intake` ([#2371](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2371)). Do not call it.
+- `uv run agr source-intake "$INTAKE_REQUEST" --sha256 "$APPROVED_SHA" --out "$NEW_INTAKE_JSON"` uses the existing hash-bound derivative for the reviewed census, plan or schedule. MCP `agr_oks_source_intake` takes the same request, sha256 and optional out; no AutoCAD is launched.
+- AutoCAD lane only: if conversion is authorized and needed, run `uv run agr source-intake "$CONVERT_REQUEST" --sha256 "$CONVERT_APPROVED_SHA" --out "$NEW_CONVERSION_DIR"` with route convert. Use the derivative and receipt only through a new reviewed measurement request. See `docs/scenarios/oks-vpm.md` for request fields and the CAD dependency.
 
 ## Output
 
-- `$NEW_INTAKE_JSON` and the selected paths for the census/measurements entered in `$JOB/job.yaml` (optional stage, not a substitute for Step 0 on Revit).
+- `$NEW_INTAKE_JSON` (one bounded result), registered in `$JOB/job.yaml`; optional `$NEW_CONVERSION_DIR/derivative.dxf` and `$NEW_CONVERSION_DIR/provenance.json`. No geometry build and not a substitute for Step 0 on Revit.
 
 ## Check (one verdict)
 
-Require the derivative's hash-bound provenance and a complete selected-region census/measurement with explicit scope, units and datum; refuse missing or ambiguous source authority, unknown outlines and unsupported geometry instead of inferring it.
+Require status pass on the exact approved request and current hash-bound DWG/DXF receipt. Check scope, entity accounting, units and datum; missing evidence, unavailable DCC, pending approval, stale hashes and unsupported measurement inputs fail. Conversion proves a derivative, not selection, depth, parity or approval.
 
 Return `pass` only when every required check above is satisfied for these exact bytes. Otherwise return `fail: <reason>` (including missing, stale, partial or unmeasured evidence) and stop; do not enter the next dependent stage.

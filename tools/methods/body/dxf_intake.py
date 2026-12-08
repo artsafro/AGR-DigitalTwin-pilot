@@ -89,21 +89,32 @@ def _check_inputs(source: Path, dxf: Path, provenance: Path) -> None:
             raise InputError(f"{what} {path} is not {suffix}")
 
 
-def _load_provenance(path: Path) -> dict:
+def _unique_keys(pairs):
+    data = {}
+    for key, value in pairs:
+        if key in data:
+            raise ValueError(f"duplicate provenance key {key!r}")
+        data[key] = value
+    return data
+
+
+def _load_provenance(path: Path) -> tuple[dict, str]:
     try:
-        data = json.loads(path.read_text(encoding="utf-8-sig"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raw = path.read_bytes()
+        data = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=_unique_keys)
+    except (OSError, ValueError) as exc:
         raise InputError(f"provenance {path} is not readable JSON: {exc}") from exc
     if not isinstance(data, dict):
         raise InputError(f"provenance {path} is not a JSON object")
-    return data
+    return data, hashlib.sha256(raw).hexdigest()
 
 
 def _bind(prov: dict, dwg_sha: str, dxf_sha: str) -> dict:
     """Check the provenance binds the current DWG and DXF. Returns the provenance facts or raises Unverified."""
     kind = prov.get("receipt") or prov.get("schema")
     if kind == RECEIPT_SCHEMA:
-        if prov.get("status") != "pass" or prov.get("returncode") != 0:
+        code = prov.get("returncode")
+        if prov.get("status") != "pass" or type(code) is not int or code != 0:
             raise Unverified(f"dwg-to-dxf receipt status is {prov.get('status')!r} "
                              f"(returncode {prov.get('returncode')!r}, reason {prov.get('reason')!r}), not pass",
                              FORWARD_PATH)
@@ -156,16 +167,16 @@ def _inputs(doc) -> dict:
             "opening_symbol_inserts": sum(symbols.values())}
 
 
-def verify_dxf_derivative(source: Path, dxf: Path, provenance: Path) -> dict:
+def verify_dxf_derivative(source: Path, dxf: Path, provenance: Path, *, inspect=None) -> dict:
     """Return the intake record (status pass/fail). Raises InputError for missing/wrong inputs."""
     source, dxf, provenance = Path(source), Path(dxf), Path(provenance)
     _check_inputs(source, dxf, provenance)
-    prov = _load_provenance(provenance)
+    prov, prov_sha = _load_provenance(provenance)
     dwg_sha, dxf_sha = _sha256(source), _sha256(dxf)
     record = {"schema": SCHEMA, "tool": TOOL_REL, "stage": "sources-dwg", "status": "fail", "passed": False,
               "source": {"path": str(source), "sha256": dwg_sha},
               "dxf": {"path": str(dxf), "sha256": dxf_sha},
-              "provenance": {"path": str(provenance), "sha256": _sha256(provenance)},
+              "provenance": {"path": str(provenance), "sha256": prov_sha},
               "parity": {"status": "not measured",
                          "reason": "a DWG cannot be read without Autodesk; parity is not inferred from an exit code"},
               "autodesk_launched": False}
@@ -197,10 +208,10 @@ def verify_dxf_derivative(source: Path, dxf: Path, provenance: Path) -> dict:
             raise Unverified(f"DXF $INSUNITS is {units!r}, plan_from_dxf.py needs {INSUNITS_MM} (millimetres)",
                              "supply a millimetre DXF; no unit is assumed")
         record["units"]["name"] = "mm"
-        measured = _inputs(doc)
-        if measured["model_entities"] == 0:
+        if not len(doc.modelspace()):
             raise Unverified("DXF model space is empty", FORWARD_PATH)
-        record["inputs"] = measured
+        # A bounded consumer gets the same verified readback without running the whole-sheet census.
+        record["inputs"] = _inputs(doc) if inspect is None else inspect(doc, dwg_sha, dxf_sha)
     except Unverified as exc:
         record.update(reason=exc.reason, action=exc.action)
         return record
