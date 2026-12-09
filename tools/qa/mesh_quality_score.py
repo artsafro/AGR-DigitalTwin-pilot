@@ -116,7 +116,10 @@ def run(source, out, zones=None, params=None, blender=None, exclude_zones=None, 
             args = [src, tmp / 'dump.json'] + (['--rejoin-rectangles'] if rejoin_rectangles else [])
             dump = run_blender(script, args, executable=blender,
                                output_json=tmp / 'dump.json', log_path=tmp / 'blender.log', stdin=subprocess.DEVNULL)
-        _validate_native_dump(dump)
+        # Only the pinned public route requires the full native evidence envelope;
+        # keep the legacy score/normalization API's dump contract unchanged.
+        if expected_sha256 is not None:
+            _validate_native_dump(dump)
         provenance['blender'] = dump.get('blender')
         provenance['coverage'] = 'evaluated scene meshes before export triangulation'
         if rejoin_rectangles:
