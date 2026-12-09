@@ -2,11 +2,15 @@
 import hashlib
 import itertools
 import json
+import os
 import subprocess
 import sysconfig
 from pathlib import Path
 
+import anyio
 import pytest
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
 
 from dt_ai.core.blender_runner import blender_executable, run_blender
 from test_agr_mcp import isolated, run_calls  # noqa: F401 - isolated audit, journal and locks
@@ -24,6 +28,21 @@ def write(path, data):
     return path
 
 
+def stdio_call(scope):
+    from list_tools_stdio import command
+
+    async def call():
+        params = StdioServerParameters(command=command(), env=os.environ.copy())
+        async with stdio_client(params) as (read, write):
+            async with ClientSession(read, write) as client:
+                await client.initialize()
+                # In particular, the DCC subprocess must not read this live request pipe.
+                with anyio.fail_after(30):
+                    return await client.call_tool(TOOL, scope)
+
+    return anyio.run(call)
+
+
 def invoke(tmp_path, front, scope):
     scope = {k: str(v) if isinstance(v, Path) else v for k, v in scope.items()}
     if front == 'cli':
@@ -36,8 +55,11 @@ def invoke(tmp_path, front, scope):
         result = json.loads(call.stdout)
         assert (call.returncode == 0) is (result['status'] == 'pass')
     else:
-        listed, (call,) = run_calls([(TOOL, scope)])
-        assert TOOL in listed
+        if front == 'stdio':
+            call = stdio_call(scope)
+        else:
+            listed, (call,) = run_calls([(TOOL, scope)])
+            assert TOOL in listed
         envelope = call.structuredContent
         if call.isError:
             return {'status': 'error', 'reason': envelope['error']}
@@ -185,8 +207,8 @@ bpy.ops.wm.save_as_mainfile(filepath=out)
     return make
 
 
-@pytest.mark.parametrize('front', ['cli', 'mcp'])
-@pytest.mark.parametrize('mixed', [False, True])
+@pytest.mark.parametrize(('front', 'mixed'), [('cli', False), ('cli', True), ('mcp', False), ('mcp', True),
+                                             ('stdio', False)])
 def test_native_measure(tmp_path, front, native, mixed):
     args, _ = native(mixed)
     before = {p: sha(p) for p in (args['source'], args['scope'], args['plan'])}
