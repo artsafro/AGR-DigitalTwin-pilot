@@ -10,6 +10,7 @@ from mcp.client.stdio import stdio_client
 from mcp.shared.memory import create_connected_server_and_client_session as connect
 import pytest
 
+from agr_mcp.max_side import agr_profiles
 from agr_mcp.server import build_server
 from dt_ai.core import blender_runner
 
@@ -76,3 +77,25 @@ def test_fresh_stdio_create_then_refuse(tmp_path, monkeypatch):
     assert master.read_bytes() == QUAD and digest(master) == args["master_sha256"]
     assert sorted(p.name for p in tmp_path.iterdir() if p.is_file() and p.suffix != ".jsonl") == \
         ["quality.json", "wall.obj"], "no stray temp/partial files"
+
+
+@pytest.mark.parametrize("profile,listed", [("observer", False), ("operator", True), ("modeller", True), ("dev", True)])
+def test_profiles_keep_mesh_quality_as_file_write(tmp_path, monkeypatch, profile, listed):
+    """PR #2402 r1 P1: read_only=False must not reclass the tool as 'apply' (operator is the dock default)."""
+    isolated_env(tmp_path, monkeypatch)
+    missing = tmp_path / "missing.obj"
+    out = tmp_path / "quality.json"
+
+    async def run():
+        async with connect(agr_profiles.build_server(profile)) as client:
+            names = {t.name for t in (await client.list_tools()).tools}
+            call = await client.call_tool("agr_mesh_quality", dict(scope="oks-vpm", master=str(missing),
+                                                                   master_sha256="0" * 64, out=str(out)))
+            return names, call
+
+    names, call = anyio.run(run)
+    text = " ".join(getattr(c, "text", "") for c in call.content)
+    assert ("agr_mesh_quality" in names) is listed
+    assert call.isError, "a missing master must never pass"
+    assert ("unknown tool" in text) is (not listed), text
+    assert not out.exists()
