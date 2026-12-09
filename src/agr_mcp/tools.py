@@ -390,6 +390,24 @@ DEPRECATED = (" Deprecated (tool_schema_version 1 tool, kept for compatibility):
               "agr_check_run, agr_op_preview / agr_op_apply.")
 
 
+def _h_material_ids(args: dict) -> dict:
+    from dt_ai.intake.material_ids import run_material_ids
+
+    return run_material_ids(**args)
+
+
+def material_ids_spec() -> Spec:
+    """#2375: the same core call as `agr material-ids`; read-only, no DCC."""
+    return Spec("agr_oks_material_ids", "Read-only OKS VPM working material ID review (same core as `agr "
+                "material-ids`): request = MaterialIDsRequest JSON path, receipt = accepted ID receipt path. "
+                "Unresolved faces stay unresolved; no receipt, local, pending, partial or stale evidence is fail. "
+                "Writes nothing; no 3ds Max or Blender.",
+                {"type": "object", "required": ["request"], "additionalProperties": False,
+                 "properties": {"request": STR, "receipt": STR}},
+                {"type": "object", "required": ["status"]}, _h_material_ids, _const("offline"),
+                read_only=True, schema=2)
+
+
 def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, Spec]:
     specs = [
         Spec("agr_xview_check", "AGR Tools runtime.xview in the pinned open 3ds Max (read-only: the selection "
@@ -472,6 +490,7 @@ def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, S
     specs = [dataclasses.replace(s, description=s.description + DEPRECATED) if s.name in PHASE0 else s
              for s in specs]
     specs += phase2_specs(max_transport)
+    specs.append(material_ids_spec())
     from . import catalog as v2
     from . import ops_d108
     specs += v2.specs(store=store, transport=max_transport)
@@ -504,4 +523,4 @@ def v2_names(plan=None) -> tuple[str, ...]:
 
 PHASE2 = tuple(n for p, a, *_ in PHASE2_TOOLS for n in (p, a))
 PHASE2_PREVIEWS = tuple(p for p, *_ in PHASE2_TOOLS)
-LISTED = PHASE0 + v2_names() + PHASE2  # tools/list without AGR_MCP_UNSAFE (plus whatever ops_d108 registers)
+LISTED = PHASE0 + v2_names() + PHASE2 + ("agr_oks_material_ids",)  # tools/list without AGR_MCP_UNSAFE (plus whatever ops_d108 registers)

@@ -1,9 +1,15 @@
-"""new-case: read-only, whole-scope working material ID review for OKS VPM (#2375)."""
+"""new-case: read-only, whole-scope working material ID review for OKS VPM (#2375).
+
+Public entry points: `agr material-ids REQUEST.json [--receipt RECEIPT.json]` and the MCP tool
+`agr_oks_material_ids`; both call `run_material_ids`, which calls `review_material_ids`.
+"""
 from __future__ import annotations
 
+import argparse
 import hashlib
 import importlib.util
 import io
+import json
 import os
 import stat
 from collections import Counter, defaultdict
@@ -288,3 +294,94 @@ def review_material_ids(request: MaterialIDsRequest, *, resolve_review: ReviewRe
     except (OSError, ValueError, TypeError, SyntaxError, Image.DecompressionBombError) as exc:
         errors.append(str(exc))
     return result
+
+
+def _failure(errors, scope=None) -> dict:
+    return dict(schema="agr-material-ids-result/1", status="fail", scope=scope, errors=errors, faces=[],
+                material_table=[], hashes=None, approval_ref=None)
+
+
+def _one_line(prefix, exc) -> str:
+    return f"{prefix}: {exc}".replace("\n", "; ")
+
+
+def _receipt_resolver(path: Path, others: dict) -> tuple[ReviewResolver, tuple]:
+    """Thin loader of an accepted ID receipt; it adds no review semantics.
+
+    The receipt is the `agr-material-id-project-review/1` record of the existing decision,
+    written by the orchestrator/client that holds the original reply (as for #2276 project
+    records). This command never writes it. Only `status: project`, `decision: accept`,
+    `coverage: whole` with the exact scope and five digests can pass in the core.
+    """
+    digests, payloads, identities = _snapshot({"receipt": path}, load=True)
+    for role, identity in others.items():
+        if identity == identities["receipt"]:
+            raise ValueError(f"file aliases {role}")
+    matlib, _ = _tools()
+    review = ProjectReview.model_validate(matlib.parse(payloads["receipt"].decode("utf-8")))
+    return (lambda _scope: review), (digests["receipt"], identities["receipt"])
+
+
+def _run(request: str, receipt: str | None) -> tuple[int, dict]:
+    errors: list[str] = []
+    try:
+        request_path = Path(request).absolute()
+        _, payloads, identities = _snapshot({"request": request_path}, load=True)
+        matlib, _ = _tools()
+        raw = matlib.parse(payloads["request"].decode("utf-8"))
+        if not isinstance(raw, dict):
+            raise ValueError("expected a JSON object")
+        raw = dict(raw)
+        for role in EvidenceHashes.model_fields:
+            if isinstance(raw.get(role), str) and raw[role].strip():
+                raw[role] = str(request_path.parent / raw[role])  # absolute paths stay absolute
+        parsed = MaterialIDsRequest.model_validate(raw)
+    except (OSError, ValueError, TypeError) as exc:  # ValidationError and UnicodeError are ValueErrors
+        return 2, _failure([_one_line("request", exc)])
+    resolver, bound, receipt_path = None, None, None
+    if receipt is None:
+        errors.append("receipt: no accepted ID receipt given; IDs are never filled by default")
+    else:
+        receipt_path = Path(receipt).absolute()
+        try:
+            others = dict(identities)
+            for role in EvidenceHashes.model_fields:
+                try:
+                    info = Path(getattr(parsed, role)).absolute().stat()
+                    others[role] = (info.st_dev, info.st_ino)
+                except OSError:
+                    continue  # the core reports the missing input by role
+            resolver, bound = _receipt_resolver(receipt_path, others)
+        except (OSError, ValueError, TypeError) as exc:
+            errors.append(_one_line("receipt", exc))
+    result = review_material_ids(parsed, resolve_review=resolver)
+    result["errors"] = errors + result["errors"]
+    if result["status"] == "pass" and receipt_path is not None and bound is not None:
+        try:
+            after, _, identity = _snapshot({"receipt": receipt_path})
+            if (after["receipt"], identity["receipt"]) != bound:
+                result["errors"].append("receipt: changed during review")
+        except ValueError as exc:
+            result["errors"].append(_one_line("receipt changed during review", exc))
+    if result["errors"]:
+        result.update(status="fail", material_table=[], approval_ref=None)
+    return (0 if result["status"] == "pass" else 1), result
+
+
+def run_material_ids(request: str, receipt: str | None = None) -> dict:
+    """The one shared call behind `agr material-ids` and MCP `agr_oks_material_ids`."""
+    return _run(request, receipt)[1]
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(prog="agr material-ids", description=(
+        "Read-only OKS VPM working material ID review: prints one JSON result; exit 0 only for pass, "
+        "1 for a failed review, 2 for an invalid request."))
+    parser.add_argument("request", help="MaterialIDsRequest JSON: scope + scene/inventory/table/sheet/library "
+                                        "(paths relative to the request file)")
+    parser.add_argument("--receipt", help="accepted ID receipt (agr-material-id-project-review/1); "
+                                          "without it the result is fail")
+    args = parser.parse_args(argv)
+    code, result = _run(args.request, args.receipt)
+    print(json.dumps(result, ensure_ascii=True, allow_nan=False))
+    return code

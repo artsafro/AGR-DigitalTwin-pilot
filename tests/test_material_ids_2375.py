@@ -250,7 +250,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def entry(scope, paths, tmp_path, review=None, **receipt_overrides):
+def entry(scope, paths, tmp_path, /, review=None, **receipt_overrides):
     """Write a request (paths relative to it) and, unless review is False, an accepted ID receipt."""
     req = tmp_path / "material-ids-request.json"
     put(req, dict(scope=scope, **{k: os.path.relpath(p, tmp_path) for k, p in paths.items()}))
@@ -387,3 +387,37 @@ def test_fresh_process_cli(bundle, tmp_path):
                                                      status="local")), encoding="utf-8")
     proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=120)
     assert proc.returncode == 1 and json.loads(proc.stdout)["status"] == "fail"
+
+
+def test_receipt_state_grid_passes_only_project_accept_whole(bundle, tmp_path, capsys):
+    """Generated probe: 3 statuses x 3 decisions x 2 coverages; exactly one combination passes."""
+    import itertools
+
+    scope, paths, _, _ = bundle
+    outcomes = {}
+    for status, decision, coverage in itertools.product(("project", "local", "pending"),
+                                                        ("accept", "reject", "pending"), ("whole", "partial")):
+        args = entry(scope, paths, tmp_path, status=status, decision=decision, coverage=coverage)
+        rc, result = run_cli(args, capsys)
+        assert (rc == 0) == (result["status"] == "pass")
+        outcomes[status, decision, coverage] = result["status"]
+    assert [key for key, value in outcomes.items() if value == "pass"] == [("project", "accept", "whole")]
+    assert len(outcomes) == 18
+
+
+def test_receipt_changed_during_review_fails(bundle, tmp_path, capsys, monkeypatch):
+    from dt_ai.intake import material_ids
+
+    scope, paths, _, _ = bundle
+    args = entry(scope, paths, tmp_path)
+    core = material_ids.review_material_ids
+
+    def racing(request, *, resolve_review=None):
+        result = core(request, resolve_review=resolve_review)
+        Path(args["receipt"]).write_text(Path(args["receipt"]).read_text() + "\n", encoding="utf-8")
+        return result
+
+    monkeypatch.setattr(material_ids, "review_material_ids", racing)
+    rc, result = run_cli(args, capsys)
+    assert rc == 1 and result["status"] == "fail" and result["material_table"] == []
+    assert any("receipt" in e and "changed" in e for e in result["errors"]), result
