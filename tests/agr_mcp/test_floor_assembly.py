@@ -180,7 +180,7 @@ def native(tmp_path):
     body = tmp_path / 'accepted.blend'
     script = tmp_path / 'fixture.py'
     script.write_text('''import bpy, sys
-out, body, mixed = sys.argv[-3:]
+out, body, mixed, profile = sys.argv[-4:]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 def box(name, bounds):
     bpy.ops.mesh.primitive_cube_add(size=1)
@@ -190,15 +190,23 @@ def box(name, bounds):
     obj.dimensions = [b - a for a, b in bounds]
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
 box('wall', [(-2, 2), (-.2, 0), (0, 2)])
+if profile == 'alternate-body':
+    box('extra', [(4, 5), (-2, -1), (0, 2)])
 bpy.ops.wm.save_as_mainfile(filepath=body)
-box('strip', [(-.025, .025), (.027, .08), (0, 2)])
+if profile == 'split':
+    bpy.data.objects.remove(bpy.data.objects['wall'], do_unlink=True)
+    box('lower', [(-2, 2), (-.2, 0), (0, 1)])
+    box('wall', [(-2, 2), (-.2, .027), (1, 2)])
+    bpy.data.objects['lower'].select_set(True)
+    bpy.ops.object.join()
+box('strip', [(-.025, .025), (0 if profile == 'touching' else .027, .08), (0, 2)])
 if mixed == 'yes':
     box('edge', [(.975, 1.025), (0, .05), (0, 2)])
 bpy.ops.wm.save_as_mainfile(filepath=out)
 ''', encoding='utf-8')
 
-    def make(mixed=False):
-        run_blender(script, [args['source'], body, 'yes' if mixed else 'no'], outputs=[args['source'], body],
+    def make(mixed=False, profile='detached'):
+        run_blender(script, [args['source'], body, 'yes' if mixed else 'no', profile], outputs=[args['source'], body],
                     log_path=tmp_path / 'fixture.log')
         write(args['scope'], dict(json.loads(args['scope'].read_bytes()), source_sha256=sha(args['source']),
                                   strips=['strip', 'edge'] if mixed else ['strip']))
@@ -240,6 +248,96 @@ def test_native_apply_pending(tmp_path, front, native):
     assert receipt['approved_ids'] == ['strip'] and receipt['deferred_ids'] == ['edge']
     assert receipt['full_facade_accepted'] is False
     assert all(sha(args['out'] / name) == digest for name, digest in receipt['files'].items())
+    assert {p: sha(p) for p in before} == before
+
+
+def apply_scope(tmp_path, args, body, report):
+    decision = write(tmp_path / 'approval.json', dict(reference='synthetic-test-only', body_sha256=sha(body),
+                     report_sha256=sha(report), approved_ids=['strip'], deferred_ids=[]))
+    return dict(args, operation='decor-apply', body=body, report=report, decision=decision, out=tmp_path / 'apply')
+
+
+@pytest.mark.parametrize('front', ['cli', 'mcp'])
+def test_native_apply_rejects_missing_section(tmp_path, front, native):
+    from tools.methods.body.decor_sections import summarize
+
+    args, body = native(profile='split')
+    assert invoke(tmp_path, front, args)['code'] == 'unresolved_decor'
+    full = json.loads((args['out'] / 'sections.json').read_bytes())
+    row, = full['strips']
+    lower, upper = row['sections']
+    assert lower['air_gap_mm'] > 26 and abs(upper['air_gap_mm']) < .001
+    assert row['reason'] == 'vertical_support_change'
+    row.update(sections=[lower], reason='detached')
+    report = write(tmp_path / 'truncated.json', dict(full, **summarize([row])))
+    scope = apply_scope(tmp_path, args, body, report)
+    before = {p: sha(p) for k, p in scope.items() if k not in ('out', 'operation')}
+    result = invoke(tmp_path, front, scope)
+    assert result['code'] == 'invalid_evidence' and 'strip' in result['reason'], result
+    assert not scope['out'].exists()
+    assert {p: sha(p) for p in before} == before
+
+
+def invoke_at_native_boundary(tmp_path, front, scope, monkeypatch, capsys, substitutions, at):
+    # Patch only the launch seam, not geometry or the CLI/MCP's request handling.
+    from agr_mcp.tools import _load
+    from tools.methods.body import decor_command as cli
+
+    module = cli if front == 'cli' else _load('floor_assembly', 'tools/methods/body/decor_command.py')
+    opened = []
+
+    def launch(script, args, **kwargs):
+        if args[0] != at:
+            return run_blender(script, args, **kwargs)
+        opened.append(True)
+        original = {path: path.read_bytes() for path in substitutions}
+        try:
+            for path, alternate in substitutions.items():
+                path.write_bytes(alternate)
+            return run_blender(script, args, **kwargs)
+        finally:
+            for path, data in original.items():
+                path.write_bytes(data)
+
+    monkeypatch.setattr(module, 'run_blender', launch)
+    if front == 'cli':
+        req = write(tmp_path / 'swapped.json', {k: str(v) for k, v in scope.items()})
+        exitcode = cli.floor_assembly_main([str(req)])
+        result = json.loads(capsys.readouterr().out)
+        assert (exitcode == 0) is (result['status'] == 'pass')
+    else:
+        result = invoke(tmp_path, front, scope)
+    assert opened == [True]
+    return result
+
+
+@pytest.mark.parametrize('front', ['cli', 'mcp'])
+def test_native_source_swap(tmp_path, front, native, monkeypatch, capsys):
+    args, _ = native()
+    alternate = args['source'].read_bytes()
+    args, _ = native(profile='touching')
+    assert invoke(tmp_path, front, args)['code'] == 'unresolved_decor'
+    control = json.loads((args['out'] / 'sections.json').read_bytes())
+    args = dict(args, out=tmp_path / 'swapped')
+    before = {args[k]: sha(args[k]) for k in ('source', 'scope', 'plan')}
+    result = invoke_at_native_boundary(tmp_path, front, args, monkeypatch, capsys,
+                                       {args['source']: alternate}, 'extract')
+    assert result['code'] == 'unresolved_decor', result
+    assert json.loads((args['out'] / 'sections.json').read_bytes()) == control
+    assert {p: sha(p) for p in before} == before
+
+
+@pytest.mark.parametrize('front', ['cli', 'mcp'])
+def test_native_apply_swaps(tmp_path, front, native, monkeypatch, capsys):
+    _, body = native(profile='alternate-body')
+    alternate = body.read_bytes()
+    args, body = native()
+    assert invoke(tmp_path, front, args)['code'] == 'measured'
+    scope = apply_scope(tmp_path, args, body, args['out'] / 'sections.json')
+    before = {p: sha(p) for k, p in scope.items() if k not in ('out', 'operation')}
+    result = invoke_at_native_boundary(tmp_path, front, scope, monkeypatch, capsys, {body: alternate}, 'apply')
+    assert result['code'] == 'awaiting_visual_review', result
+    assert json.loads((scope['out'] / 'readback.json').read_bytes())['base_meshes'] == ['wall']
     assert {p: sha(p) for p in before} == before
 
 
