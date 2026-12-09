@@ -47,7 +47,9 @@ Only then is `NEW_UV_DIR` created (it must not exist; its parent must).
 ## Native step (`tools/blender/vpm_uv_stage_blender.py`)
 
 Opens the scene, refuses before any write when units are not METRIC/1.0, an object is missing or
-not a mesh, its mesh is shared by several objects, the UV layer is missing, an index is out of
+not a mesh, its mesh is shared by several objects, a scoped object has modifiers or shape keys
+(`object <name>: has modifiers [...]` / `has shape keys [...]`: UVs go into the base mesh, so
+evaluated copies or mirrors would carry unproven UVs), the UV layer is missing, an index is out of
 range, or a scoped face shares a UV-continuous edge with an out-of-scope face (`UV island crosses
 the scope at faces a/b`). For each scoped face: world-metre `vpm_uv.project` (winding follows the
 face normal) and `vpm_uv.period_local` with `S = P = repeat_mm / 1000` on both axes and no pad (a

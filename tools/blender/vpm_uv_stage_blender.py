@@ -120,6 +120,16 @@ def main(scene_path, plan_path, out_dir):
                 continue
             if o.data.users > 1:
                 errors.append(f'object {name}: mesh {o.data.name} is shared by {o.data.users} users')
+            # UVs are written into the base mesh and every check reads base data, so any
+            # evaluated geometry (array copies, mirrored halves, shape keys) would carry
+            # projections that no ID evidence covers: refuse before anything is written.
+            if len(o.modifiers):
+                mods = ', '.join(f'{m.name!r} ({m.type})' for m in o.modifiers)
+                errors.append(f'object {name}: has modifiers [{mods}]; apply or remove them first')
+            keys = o.data.shape_keys
+            if keys is not None and len(keys.key_blocks):
+                names = [k.name for k in keys.key_blocks]
+                errors.append(f'object {name}: has shape keys {names}; apply or remove them first')
             if layer_name not in o.data.uv_layers:
                 errors.append(f'object {name}: UV layer {layer_name!r} missing')
             for idx, f in by_object[name].items():
