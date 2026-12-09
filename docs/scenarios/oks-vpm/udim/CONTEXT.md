@@ -9,6 +9,7 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 ## Working inputs
 
 - `$JOB/job.yaml`, `$UV_MASTER`, `$UV_REPORT`, `$TEXTURE_SCHEDULE`: exact UV master, accepted inputs and their scoped map bindings.
+- `$UDIM_REQUEST`: the exact-scope vpm-udim request naming `$SCHEDULE_REQUEST`/`$ACCEPTED_SCHEDULE_RECEIPT`, `$UV_REPORT`, the saved Max copy with its node handles, the address and the MainGlass ids.
 
 ## Model-visible working text
 
@@ -30,12 +31,11 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 ## Steps
 
 - Manual: AGR Tools 5–6, the existing VPM Max route on a copy. Lay out tiles per mesh and build the map sets; read back the written scene/tiles and keep V009 evidence (on a scoped export when required by the validator).
-
-Shared command unavailable: `agr vpm-udim` ([#2378](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2378)). Do not call it.
+- `uv run agr vpm-udim "$UDIM_REQUEST"` (MCP `agr_oks_vpm_udim` with the same `request`) re-verifies the approved schedule and the exact #2377 UV master bytes, then asks the pinned open Max for the existing `vpm.build` preview keeping the UV (`projected_ids: []`, glass ids to MainGlass 1001): a clean preview is `needs_human`, the apply is the vpm.build button in AGR Tools (D213); missing Max is `fail` with `dcc: unavailable`. Rerun with `result {table, export, v009}` (the button's new `vpm_table.json`, the scoped FBX and its twinqa VPM report): `pass` only for the previewed options, UDIM 1001.. per body mesh, MainGlass only in 1001 and V009 measured pass on the export's current bytes. Writes nothing; exit 0 only for `status: pass`.
 
 ## Output
 
-- `$NEW_UDIM_MASTER`, `$NEW_MAP_DIR`, `$NEW_UDIM_REPORT`: versioned work scene, external PNGs and mesh/tile/map manifest with measured density evidence.
+- `$NEW_UDIM_MASTER`, `$NEW_MAP_DIR`, `$NEW_UDIM_REPORT`: versioned work scene, external PNGs and mesh/tile/map manifest with measured density evidence. One `agr-vpm-udim-result/1` JSON (phase, dcc, uv_master, options, preview or result with table/export sha256 and V009 status).
 
 ## Check (one verdict)
 
