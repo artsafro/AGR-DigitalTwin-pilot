@@ -218,11 +218,11 @@ def assert_public_error(args, capsys, reason):
 
 
 @pytest.mark.parametrize("transport", ["cli", "stdio"])
-@pytest.mark.parametrize("coordinate", ["2_000", "2000", "+.2e+4"])
+@pytest.mark.parametrize("coordinate", ["2_000", "1e39", "2000", "+.2e+4"])
 def test_native_obj_numeric_tokens(native_blender, request_args, transport, coordinate):
     source = f"o Wall\nv 0 0 0\nv 2 0 0\nv {coordinate} 0 3\nv 0 0 3\nf 1 2 3 4\n"
     args = native_args(request_args, source.encode("ascii"))
-    invalid = coordinate == "2_000"
+    invalid = coordinate in {"2_000", "1e39"}
     out = Path(args["out"])
 
     async def stdio_call():
@@ -258,7 +258,7 @@ def test_native_obj_numeric_tokens(native_blender, request_args, transport, coor
 
 
 @pytest.mark.parametrize("record", ["v {} 0 0", "vt 0 {}", "vn 0 0 {}"])
-@pytest.mark.parametrize("token", ["1_0", "１", "1e+", "1\u00a0"])
+@pytest.mark.parametrize("token", ["1_0", "１", "1e+", "1\u00a0", "-1e39"])
 def test_reject_obj_numeric_tail(native_blender, request_args, capsys, record, token):
     args = native_args(request_args, NGON + (record.format(token) + "\n").encode("utf-8"))
     assert_public_error(args, capsys, f"OBJ line 8: invalid {record.split()[0]} coordinates")
