@@ -342,7 +342,12 @@ def test_missing_autocad(tmp_path, drawing, monkeypatch, capsys):
     assert not Path(args['out']).exists()
 
 
-@pytest.mark.parametrize('mode', ['producer', 'timeout', 'missing_after', 'missing_outcome', 'legacy'])
+@pytest.mark.parametrize('mode', [
+    'producer', 'timeout', 'missing_after', 'missing_outcome', 'legacy',
+    'copy_before', 'copy_after', 'legacy_copy_after', 'missing_copy',
+    'observed_zero', 'observed_missing', 'observed_bool', 'observed_float',
+    'observed_nan', 'observed_inf', 'observed_mismatch', 'wrong_sizes', 'float_recorded_size',
+])
 def test_conversion_handoff(tmp_path, drawing, monkeypatch, mode, capsys):
     from tools.methods.body import dwg_to_dxf
 
@@ -371,20 +376,44 @@ def test_conversion_handoff(tmp_path, drawing, monkeypatch, mode, capsys):
     drawing.update(dxf=str(out / 'derivative.dxf'), provenance=str(receipt))
     if mode != 'producer':
         changed = json.loads(receipt.read_text(encoding='utf-8'))
+        reason = 'console_outcome'
         if mode == 'timeout':
             changed['console_outcome'] = 'timeout'
         elif mode == 'missing_after':
             del changed['source_sha256_after']
-        else:
+            reason = 'source_sha256_after'
+        elif mode in ('missing_outcome', 'legacy', 'legacy_copy_after'):
             del changed['console_outcome']
-        if mode == 'legacy':
+        if mode in ('legacy', 'legacy_copy_after'):
             for key in ('timeout_s', 'console_elapsed_s', 'dxf_bytes_observed'):
                 del changed[key]
+        if mode in ('copy_before', 'copy_after', 'legacy_copy_after'):
+            field = 'sha256' if mode == 'copy_before' else 'sha256_after'
+            changed['copy'][field] = '0' * 64
+            reason = f'copy.{field}'
+        elif mode == 'missing_copy':
+            del changed['copy']
+            reason = 'copy'
+        elif mode.startswith('observed_'):
+            reason = 'dxf_bytes_observed'
+            size = changed[reason]
+            if mode == 'observed_missing':
+                del changed[reason]
+            else:
+                changed[reason] = {
+                    'observed_zero': 0, 'observed_bool': True, 'observed_float': float(size),
+                    'observed_nan': float('nan'), 'observed_inf': float('inf'), 'observed_mismatch': size + 1,
+                }[mode]
+        elif mode == 'wrong_sizes':
+            changed['dxf']['bytes'] = changed['dxf_bytes_observed'] = changed['dxf']['bytes'] + 1
+            reason = 'dxf_bytes_observed'
+        elif mode == 'float_recorded_size':
+            changed['dxf']['bytes'] = float(changed['dxf']['bytes'])
+            reason = 'dxf.bytes'
         changed_path = tmp_path / 'version.json'
         changed_path.write_text(json.dumps(changed), encoding='utf-8')
         drawing['provenance'] = str(changed_path)
         if mode != 'legacy':
-            reason = 'source_sha256_after' if mode == 'missing_after' else 'console_outcome'
             assert_refused_without_output(dict(request(tmp_path, drawing), out=str(tmp_path / 'new.json')),
                                           capsys, reason)
             assert sha(original) == before and sha(receipt) == receipt_before
