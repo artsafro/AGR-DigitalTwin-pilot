@@ -572,7 +572,8 @@ def _assert_visibility_budget(m):
     # #2334 adds six visible eval files: grader, task config/docs and three replay fixtures.
     # #2367 exposes 15 generated stage contracts, one index and their generator.
     # Keep the trial discoverable without giving general growth a new allowance.
-    non_test_growth = growth + 17 + 6 + 17
+    # #2276 adds four active non-test files: the Gate 1 contract, schema, owner and host adapter.
+    non_test_growth = growth + 17 + 6 + 17 + 4
     for metric, limit in (
         ("visible_non_test", BEFORE["visible_non_test"] - 400 + non_test_growth),
         ("jobs_visible", BEFORE["jobs_visible"] - 150 + growth),
@@ -588,7 +589,7 @@ def test_real_repo_measure_dropped_against_the_cut():
 
 
 @pytest.mark.parametrize(("metric", "at_limit"), [
-    ("visible_non_test", 2372),
+    ("visible_non_test", 2376),
     ("jobs_visible", 646),
     ("docs_visible", 575),
 ])
