@@ -65,8 +65,8 @@ Start at 1001/1002/1003, retain frozen geometry and stop at the visual sheet; th
 circularly shift all three Bricks1 maps 2048 px in U and preserve repeat phase and scale. Do not retain the
 demonstration shift at edge 1699 / face 1359. [D488] accepts the v015 ACP stations, including both close
 vertical pairs, without a fold or floor-line seam. [D489] accepts the appearance of the 124 baked 10 mm joints
-in v016, not the ACP colour or export. Show the ID3 Diffuse on a copy and stop for a separate decision before
-the assembly/export-readiness sheet. The exact stations and visual gates are in the
+in v016, not the ACP colour or export. [D490] accepts the flat ID3 reveal Diffuse on v017; ERM/Normal stay open and a
+separate assembly/export-readiness sheet precedes any export. The exact stations and visual gates are in the
 [K3 state](../../jobs/4bk-k3/STATE.md#typical-floor-111-m--working-id-review-2302).
 
 ## Project UV rules (user decisions)
