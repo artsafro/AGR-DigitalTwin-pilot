@@ -257,6 +257,7 @@ def test_missing_or_stale_inputs_fail_before_max(case, capsys, setup, needle):
 
 @pytest.mark.parametrize(("over", "code"), [
     (dict(glass_ids=[31, 31]), 1), (dict(glass_ids=[21]), 1), (dict(address="bad address"), 1),
+    (dict(max=dict(scene="work.max", handles=[7, 7])), 1),
     (dict(max=dict(scene="work.max", handles=[])), 2), (dict(max=dict(scene="work.max", handles=[0])), 2),
     (dict(max=dict(scene="work.blend", handles=[7])), 1), (dict(glass_ids=[1001]), 2), (dict(extra=1), 2),
     (dict(max=dict(scene="work.max", handles=[7], scope="selection")), 2), (dict(glass_ids=[True]), 2),

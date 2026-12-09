@@ -233,6 +233,8 @@ def _check_v009(report: dict, export_sha: str, errors: list) -> dict:
 
 def _expected_options(request: VpmUdimRequest, schedule: dict, working: list[int], errors: list) -> dict | None:
     glass = request.glass_ids
+    if len(set(request.max.handles)) != len(request.max.handles):
+        errors.append("max.handles: duplicate entries")
     if len(set(glass)) != len(glass):
         errors.append("glass_ids: duplicate entries")
     if set(glass) & set(working):
