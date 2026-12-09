@@ -39,10 +39,10 @@
         },
         {
           "id": "sources-dwg",
-          "status": "missing",
-          "commands": [],
-          "issue_url": "https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2371",
-          "missing_command": "agr source-intake"
+          "status": "available",
+          "commands": [
+            "source-intake"
+          ]
         },
         {
           "id": "inspect",
@@ -1108,6 +1108,71 @@
         "1": "One or more checks failed",
         "2": "Build or readback error; may have a diagnostic report",
         "4": "Refused before writing"
+      }
+    },
+    "source-intake": {
+      "argv": [
+        "agr",
+        "source-intake"
+      ],
+      "mcp_name": "source_intake",
+      "access": "agent",
+      "description": "Run one reviewed, hash-pinned DWG/DXF request (census, plan or schedule; convert only in the AutoCAD lane); never overwrites inputs or outputs.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "request",
+          "sha256"
+        ],
+        "properties": {
+          "request": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "out": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "bindings": [
+        {
+          "parameter": "request"
+        },
+        {
+          "parameter": "sha256",
+          "option": "--sha256"
+        },
+        {
+          "parameter": "out",
+          "option": "--out"
+        }
+      ],
+      "result": {
+        "channel": "stdout",
+        "codes": [
+          0
+        ],
+        "schema": {
+          "type": "object",
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "status": {
+              "const": "pass"
+            }
+          }
+        }
+      },
+      "exit_codes": {
+        "0": "Request passed; result JSON on stdout (and in --out when given)",
+        "2": "Request refused or failed (stale hash, missing evidence, unavailable DCC, unsupported input); reason on stdout"
       }
     }
   }
