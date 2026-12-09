@@ -26,7 +26,7 @@ def fingerprint(*towers):
         member = build()['faces']
         objects.append({'name': name, 'faces': len(member)})
         for face in member:
-            face['o'] = name
+            face['o'] = len(objects) - 1
             face['v'] = [[x + dx, y + dy + (extra_y if y == 8 else 0), z + dz]
                          for x, y, z in face['v']]
         faces.extend(member)
@@ -114,11 +114,17 @@ def test_lookalikes_are_ambiguous_in_either_order(tmp_path):
 
 def test_confirmation_is_bound_to_exact_inputs(tmp_path):
     ref = save(tmp_path / 'ref.json', fingerprint(TOWERS[0]))
-    cand = save(tmp_path / 'cand.json', fingerprint(CAND))
+    data = fingerprint(CAND)
+    glass = dict(data['faces'][0], o=1, label='GLASS')
+    data['objects'].append({'name': 'A_MainGlass', 'faces': 1})
+    data['faces'].append(glass)
+    cand = save(tmp_path / 'cand.json', data)
     assert read_result(cli(ref, cand), 1)['pair'] is None
     data = binding(ref, cand)
     pair = save(tmp_path / 'pair.json', data)
-    assert read_result(cli(ref, cand, '--binding', pair), 0)['pair'] == data
+    confirmed = read_result(cli(ref, cand, '--binding', pair), 0)
+    assert confirmed['pair'] == data
+    assert confirmed['candidate']['towers']['A_Main']['members'] == ['A_Main', 'A_MainGlass']
     cand.write_bytes(cand.read_bytes() + b' ')
     assert 'candidate' in cli(ref, cand, '--binding', pair).stderr
     assert cli(ref, cand, '--binding', pair).returncode == 2
@@ -131,9 +137,11 @@ def test_confirmation_is_bound_to_exact_inputs(tmp_path):
 
 @pytest.mark.parametrize(('kind', 'witness'), [
     ('empty', 'objects'), ('partial', 'A_Main'), ('unsupported', 'extra'),
-    ('unknown', 'lost_Main'), ('duplicate', 'A_Main'), ('truncated', 'JSON'),
+    ('unknown', '99'), ('duplicate', 'A_Main'), ('truncated', 'JSON'),
     ('nan', 'NaN'), ('inf', 'Infinity'), ('overflow', 'finite'),
-    ('boundary', 'A_Main'), ('alternate', 'face'),
+    ('boundary', 'A_Main'), ('alternate', 'face'), ('named-index', 'A_Main'),
+    ('orphan-glass', 'A_MainGlass'), ('boolean-index', 'True'),
+    ('overflow-metadata', 'finite'), ('duplicate-key', 'duplicate JSON key'),
 ])
 def test_invalid_fingerprint_fails_closed(tmp_path, kind, witness):
     ref = save(tmp_path / 'ref.json', fingerprint(TOWERS[0]))
@@ -145,7 +153,13 @@ def test_invalid_fingerprint_fails_closed(tmp_path, kind, witness):
     elif kind == 'unsupported':
         data['objects'].append({'name': 'extra', 'faces': 1})
     elif kind == 'unknown':
-        data['faces'][-1]['o'] = 'lost_Main'
+        data['faces'][-1]['o'] = 99
+    elif kind == 'named-index':
+        data['faces'][-1]['o'] = 'A_Main'
+    elif kind == 'boolean-index':
+        data['faces'][-1]['o'] = True
+    elif kind == 'orphan-glass':
+        data['objects'][0]['name'] = 'A_MainGlass'
     elif kind == 'duplicate':
         data['objects'].append(data['objects'][0])
     elif kind in ('nan', 'inf', 'overflow'):
@@ -161,6 +175,10 @@ def test_invalid_fingerprint_fails_closed(tmp_path, kind, witness):
         cand.write_bytes(cand.read_bytes()[:-1])
     if kind == 'overflow':
         cand.write_bytes(cand.read_bytes().replace(b'Infinity', b'1e999'))
+    if kind == 'overflow-metadata':
+        cand.write_bytes(b'{"ignored":1e999,' + cand.read_bytes()[1:])
+    if kind == 'duplicate-key':
+        cand.write_bytes(cand.read_bytes().replace(b'"o": 0', b'"o": 0, "o": 0', 1))
     result = cli(ref, cand)
     assert result.returncode == 2
     assert witness in result.stderr
@@ -172,8 +190,11 @@ def test_aliases_and_output_never_write(tmp_path):
     cand = save(tmp_path / 'cand.json', fingerprint(CAND))
     alias = tmp_path / 'stale.partial'
     os.link(ref, alias)
-    snapshot = {p: sha(p) for p in (ref, cand, alias)}
+    copy = tmp_path / 'same-bytes.json'
+    copy.write_bytes(ref.read_bytes())
+    snapshot = {p: sha(p) for p in (ref, cand, alias, copy)}
     assert cli(ref, alias).returncode == 2
+    assert 'identical' in cli(ref, copy).stderr
     assert cli(ref, cand, '--output', alias).returncode == 2
     assert read_result(cli(ref, cand), 1)['pair'] is None
     assert {p: sha(p) for p in tmp_path.iterdir()} == snapshot
@@ -184,6 +205,7 @@ def test_changed_input_is_rejected(tmp_path, monkeypatch, capsys):
     cand = save(tmp_path / 'cand.json', fingerprint(CAND))
     pair = save(tmp_path / 'pair.json', binding(ref, cand))
     spec = importlib.util.spec_from_file_location('reveals_scope', SCRIPT)
+    assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     read = Path.read_bytes
