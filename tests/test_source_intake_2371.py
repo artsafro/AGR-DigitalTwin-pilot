@@ -6,7 +6,7 @@ import os
 import re
 import shlex
 import subprocess
-import sys
+
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -30,7 +30,7 @@ def drawing(tmp_path, monkeypatch):
     for key in ('LOCK_DIR', 'DATA_DIR', 'AUDIT'):
         monkeypatch.setenv(f'AGR_MCP_{key}', str(tmp_path / key))
     monkeypatch.setenv('AGR_JOURNAL_DIR', str(tmp_path / 'journal'))
-    monkeypatch.setenv('AGR_MCP_INLINE_LIMIT', '100000')
+    monkeypatch.setenv('AGR_MCP_INLINE_MAX', '100000')
     source, dxf, receipt = (tmp_path / n for n in ('source.dwg', 'derived.dxf', 'receipt.json'))
     source.write_bytes(b'AC1032 synthetic source identity (not an AutoCAD conversion)')
     doc = ezdxf.new('R2018', units=4)
@@ -201,8 +201,8 @@ def test_fresh_process(tmp_path, drawing):
     assert command is not None
     out = tmp_path / 'intake.json'
     bindings = {'$INTAKE_REQUEST': args['request'], '$APPROVED_SHA': args['sha256'], '$NEW_INTAKE_JSON': str(out)}
-    flags = [bindings.get(arg, arg) for arg in shlex.split(command[1])[3:]]
-    proc = subprocess.run([sys.executable, '-m', 'dt_ai.cli.agr', *flags], cwd=ROOT, capture_output=True,
+    flags = [bindings.get(arg, arg) for arg in shlex.split(command[1])]
+    proc = subprocess.run(flags, cwd=ROOT, capture_output=True,
                           text=True, timeout=30)
     assert proc.returncode == 0, proc.stderr
     evidence = json.loads(proc.stdout)

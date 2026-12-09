@@ -391,9 +391,9 @@ DEPRECATED = (" Deprecated (tool_schema_version 1 tool, kept for compatibility):
 
 
 def h_source_intake(args: dict) -> dict:
-    from tools.methods.body.dxf_intake import run_source_intake
+    from dt_ai.intake import drawing_method
 
-    return run_source_intake(**args)
+    return drawing_method().run_source_intake(**args)
 
 
 def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, Spec]:
