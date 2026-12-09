@@ -24,10 +24,10 @@ def bundle(tmp_path):
     Image.new("RGB", (4, 4)).save(paths["sheet"])
     scene_hash = hashlib.sha256(paths["scene"].read_bytes()).hexdigest()
     native = dict(schema="agr-material-id-inventory/1", scope=scope, scene_sha256=scene_hash, status="complete",
-                  faces=[dict(face_id=f"shell:{i}", mesh="shell", index=i, role="main", working_id=71)
+                  faces=[dict(face_id=f"shell:{i}", mesh="shell", index=i, role="main", working_id=21)
                          for i in (0, 1)])
     table = dict(schema="agr-material-id-table/1", scope=scope, scene_sha256=scene_hash,
-                 faces=[dict(face_id=f"shell:{i}", disposition="matched", working_id=71,
+                 faces=[dict(face_id=f"shell:{i}", disposition="matched", working_id=21, library_id=71,
                              source=f"fixture drawing, legend {i}") for i in (0, 1)])
     library = dict(schema=1, version="v901", materials=[dict(
         library_id=71, key="fixture_paint", name_ru="Fixture", **{"class": "paint"}, ral=None,
@@ -46,7 +46,7 @@ def request(scope, paths):
     return MaterialIDsRequest(scope=scope, **{key: str(path) for key, path in paths.items()})
 
 
-def witnessed(scope, paths, **overrides):
+def witnessed(scope, paths, /, **overrides):
     from dt_ai.intake.material_ids import ProjectReview
 
     record = dict(schema="agr-material-id-project-review/1", scope=scope, status="project",
@@ -73,8 +73,8 @@ def test_exact_current_review(bundle, tmp_path):
     assert result["hashes"] == approval.hashes.model_dump()
     assert result["material_table"] == [dict(library_id=71, delivery_id=1, mesh="shell", udim=1001,
                                               npm_region=None)]
-    assert [(row["face_id"], row["working_id"], row["source"], row["disposition"])
-            for row in result["faces"]] == [(f"shell:{i}", 71, f"fixture drawing, legend {i}", "matched")
+    assert [(row["face_id"], row["working_id"], row["library_id"], row["source"], row["disposition"])
+            for row in result["faces"]] == [(f"shell:{i}", 21, 71, f"fixture drawing, legend {i}", "matched")
                                              for i in (0, 1)]
     assert {p: p.read_bytes() for p in tmp_path.iterdir()} == before
 
@@ -82,14 +82,15 @@ def test_exact_current_review(bundle, tmp_path):
 @pytest.mark.parametrize("change,problem", [
     ("unresolved", "unresolved"), ("missing", "missing"), ("orphan", "unexpected"),
     ("duplicate", "duplicate"), ("relabel", "working ID"), ("locator_alias", "locator"),
-    ("inventory_duplicate", "duplicate"), ("swapped", "unexpected"),
+    ("inventory_duplicate", "duplicate"), ("swapped", "unexpected"), ("no_mapping", "library ID"),
+    ("conflicting_mapping", "conflicting"),
 ])
 def test_face_accounting(bundle, change, problem):
     scope, paths, native, table = bundle
     face = table["faces"][1]
     if change == "unresolved":
         native["faces"][1]["working_id"] = 0
-        face.update(disposition="unresolved", working_id=None, reason="unmatched source", source=None)
+        face.update(disposition="unresolved", working_id=None, library_id=None, reason="unmatched source", source=None)
     elif change in ("missing", "swapped"):
         table["faces"].pop()
         if change == "swapped":
@@ -104,6 +105,10 @@ def test_face_accounting(bundle, change, problem):
         native["faces"][1]["index"] = 0
     elif change == "inventory_duplicate":
         native["faces"].append(copy.deepcopy(native["faces"][1]))
+    elif change == "no_mapping":
+        face["library_id"] = None
+    elif change == "conflicting_mapping":
+        face["library_id"] = 72
     put(paths["inventory"], native)
     put(paths["table"], table)
     result = check(scope, paths, witnessed(scope, paths))
@@ -159,7 +164,7 @@ def test_invalid_evidence(bundle, bad):
         elif bad == "duplicate_key":
             path.write_text(path.read_text().replace('"complete"', '"not_run", "status": "complete"'), encoding="utf-8")
         else:
-            path.write_text(path.read_text().replace('71', bad, 1), encoding="utf-8")
+            path.write_text(path.read_text().replace('21', bad, 1), encoding="utf-8")
         approval = witnessed(scope, paths)
     result = check(scope, paths, approval)
     assert result["status"] == "fail" and not result["material_table"], result
@@ -168,12 +173,17 @@ def test_invalid_evidence(bundle, bad):
 @pytest.mark.parametrize("value,code", [(72, "id_not_in_library"), (1001, "udim_id_on_geometry")])
 def test_table_findings(bundle, value, code):
     scope, paths, native, table = bundle
-    native["faces"][1]["working_id"] = table["faces"][1]["working_id"] = value
+    if value == 1001:
+        native["faces"][1]["working_id"] = table["faces"][1]["working_id"] = value
+    else:
+        native["faces"][1]["working_id"] = table["faces"][1]["working_id"] = 22
+        table["faces"][1]["library_id"] = value
     put(paths["inventory"], native)
     put(paths["table"], table)
     result = check(scope, paths, witnessed(scope, paths))
     assert result["status"] == "fail" and not result["material_table"]
     assert any(f"shell:1" in e and str(value) in e and code in e for e in result["errors"]), result
+    assert result["faces"][1]["disposition"] == "unresolved"
 
 
 def test_input_changed_during_review(bundle):
@@ -204,3 +214,28 @@ def test_aliased_inputs(bundle, hardlink):
     result = check(scope, paths, witnessed(scope, paths))
     assert result["status"] == "fail" and any("alias" in e for e in result["errors"]), result
     assert {p: p.read_bytes() for p in paths.values()} == before
+
+
+@pytest.mark.parametrize("record", [None, 4, "malformed_material"])
+def test_library_malformed_row_fails_closed(bundle, record):
+    scope, paths, _, _ = bundle
+    path = paths["library"]
+    library = json.loads(path.read_bytes())
+    library["materials"].append(record)
+    put(path, library)
+    result = check(scope, paths, witnessed(scope, paths))
+    assert result["status"] == "fail" and not result["material_table"]
+    assert any("library" in error for error in result["errors"])
+
+
+def test_unmapped_face_is_named_even_with_another_unresolved_face(bundle):
+    scope, paths, native, table = bundle
+    native["faces"][0]["working_id"] = 0
+    table["faces"][0].update(disposition="unresolved", working_id=None, library_id=None, reason="truncated source")
+    table["faces"][1]["library_id"] = 72
+    put(paths["inventory"], native)
+    put(paths["table"], table)
+    result = check(scope, paths, witnessed(scope, paths))
+    assert result["status"] == "fail" and not result["material_table"]
+    assert any("shell:0" in e and "truncated" in e for e in result["errors"])
+    assert any("shell:1" in e and "id_not_in_library" in e and "72" in e for e in result["errors"])
