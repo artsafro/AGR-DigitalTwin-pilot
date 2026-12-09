@@ -181,15 +181,17 @@ def apply_scene(source, report_path, body, decision_path, out, blender):
                                     files={n: _sha(out / n) for n in [*files, 'comparison.png']}))
 
 
-def _verify_report_complete(source, scope_path, plan, report, groups):
+def _verify_report_complete(source, scope_path, plan, report, groups, scratch_parent):
     """Re-measure the source and require the report to match it exactly.
 
     A caller-edited SHA or a dropped strip section therefore cannot publish a
     copy: the report is only trusted when every strip equals a fresh, hash-bound
     measurement of the same source, scope and plan. Runs before apply, on the
     staging side, so a mismatch raises without creating a version or a receipt.
+    The fresh measurement is staged under the (writable) output parent, never
+    inside the source directory, which must stay read-only.
     """
-    with TemporaryDirectory(prefix='decor-verify-', dir=source.parent) as stage:
+    with TemporaryDirectory(prefix='decor-verify-', dir=scratch_parent) as stage:
         measure_scene(source, scope_path, plan, Path(stage) / 'fresh', None)
         fresh = _read(Path(stage) / 'fresh' / 'sections.json')
     measured = {row['id']: row for row in fresh['strips']}
@@ -335,7 +337,7 @@ def _floor_decor(request):
         return _floor_result(operation, 'dcc_failure', 'Configured headless Blender executable is unavailable')
     _unchanged(hashes)
     if applying:
-        _verify_report_complete(source, scope, plan, evidence, groups)
+        _verify_report_complete(source, scope, plan, evidence, groups, out.parent)
         apply_scene(source, paths['report'], paths['body'], paths['decision'], out, None)
         _unchanged(hashes)
         receipt = out / 'receipt.json'
