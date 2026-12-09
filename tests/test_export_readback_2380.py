@@ -53,7 +53,8 @@ def case(tmp_path, monkeypatch):
         "delivery_fbx": "export/SM_Test.fbx", "work_fbx": "export/SM_Test_work.fbx", "udim_report": "udim.json"})
     calls = {"readback": [], "xview": [], "judge": []}
     state = {"findings": {"V002": [_finding()], "V003": [_finding()], "V004": [_finding()], "V005": [_finding()],
-                          "V009": [_finding("not_run", "texel density")], "V010": [_finding()],
+                          "V009": [_finding("not_run", "texel density")],
+                          "V008": [_finding(), _finding("not_run", "UV outside UDIM tile")], "V010": [_finding()],
                           "V013": [_finding()]},
              "xview_passed": True, "readback_ok": True, "mutate": None}
 
@@ -109,7 +110,8 @@ def test_pass_cli_and_mcp_share_one_result(case, capsys):
     assert result["inputs"]["delivery fbx"]["sha256"] == case["digest"]
     assert result["transform"]["export_meta_bounds_m"] == BOUNDS
     assert result["checks"] == {"export_meta": "pass", "udim_report": "pass", "readback": "pass", "xview": "pass"}
-    assert result["readback"]["stages"]["V009"]["delegated_to"] == "udim_report"
+    assert [(d["stage"], d["name"]) for d in result["readback"]["deferred"]] == [
+        ("V008", "UV outside UDIM tile"), ("V009", "texel density")]
     assert case["calls"]["judge"] == [{"bounds_m": BOUNDS, "fbx_sha256": case["digest"]}]
     mcp = _mcp(case)
     assert mcp == result
@@ -120,7 +122,7 @@ def test_pass_cli_and_mcp_share_one_result(case, capsys):
 def test_mcp_spec_is_listed_and_read_only():
     spec = tools.catalog()["agr_oks_export_readback"]
     assert spec.read_only and not spec.destructive and "agr_oks_export_readback" in tools.LISTED
-    assert spec.input_schema["required"] == ["request"]
+    assert spec.input["required"] == ["request"]
 
 
 @pytest.mark.parametrize("fault, needle", [
@@ -128,6 +130,8 @@ def test_mcp_spec_is_listed_and_read_only():
     ("finding_fail", "V004"),
     ("finding_not_run", "V013"),
     ("finding_missing", "V010"),
+    ("deferred_but_failed", "V009"),
+    ("unlisted_not_run", "V012"),
     ("readback_not_ok", "readback"),
 ])
 def test_failed_checks_fail(case, capsys, fault, needle):
@@ -138,6 +142,10 @@ def test_failed_checks_fail(case, capsys, fault, needle):
         state["findings"]["V004"] = [_finding(), _finding("fail", "applied transforms")]
     elif fault == "finding_not_run":
         state["findings"]["V013"] = [_finding("not_run", "Z bounds vs export_meta")]
+    elif fault == "deferred_but_failed":
+        state["findings"]["V009"] = [_finding("fail", "texel density")]
+    elif fault == "unlisted_not_run":
+        state["findings"]["V012"] = [_finding("not_run", "MainGlass object")]
     elif fault == "finding_missing":
         state["findings"]["V010"] = []
     else:
@@ -175,6 +183,7 @@ def _edit_json(path, change):
     ("meta_delivery_false", "delivery"),
     ("meta_npm", "profile"),
     ("meta_invalid", "export-meta check"),
+    ("meta_nan", "export-meta check"),
     ("meta_work_stale", "work fbx"),
     ("udim_stale", "udim report"),
     ("udim_needs_human", "udim report"),
@@ -202,6 +211,8 @@ def test_missing_or_stale_evidence_fails_before_dcc(case, capsys, fault, needle)
             _edit_json(meta, lambda d: d.update({"delivery": False}))
         case "meta_npm":
             _edit_json(meta, lambda d: d.update({"profile": "npm"}))
+        case "meta_nan":
+            meta.write_text(meta.read_text(encoding="utf-8").replace("3.0,", "NaN,", 1), encoding="utf-8")
         case "meta_invalid":
             _edit_json(meta, lambda d: d.update({"unexpected": 1}))
         case "meta_work_stale":
@@ -255,6 +266,14 @@ def test_missing_or_aliased_inputs_fail(case, capsys, fault):
     assert not case["calls"]["readback"]
 
 
+def test_checker_crash_is_one_json_fail(case, capsys, monkeypatch):
+    def crash(rb, record):
+        raise AttributeError("unexpected readback shape")
+    monkeypatch.setattr(stage, "_judge", crash)
+    code, result = _cli(case, capsys)
+    assert code == 1 and result["status"] == "fail" and "AttributeError" in result["errors"][-1]
+
+
 def test_source_changed_during_readback_fails(case, capsys):
     case["state"]["mutate"] = lambda path: path.write_bytes(b"replaced during readback")
     code, result = _cli(case, capsys)
@@ -273,16 +292,86 @@ def test_invalid_request_exits_2(tmp_path, capsys, raw):
     assert code == 2 and result["status"] == "fail" and result["errors"]
 
 
-def test_real_judge_binds_export_meta_bounds():
-    """The default judge is twinqa.scene.scene_findings: V013 compares readback Z with the export_meta record."""
-    rb = {"source": "SM_Test.fbx", "readback_ok": True, "other_objects": [], "meshes": [
-        {"name": "SM_Test", "polygons": 1, "bounds_m": BOUNDS}]}
-    try:
-        found = stage.scene_findings(rb, "vpm", "oks", stage.load_profiles().profile("vpm"),
-                                     export_meta={"bounds_m": [[0, 0, 0], [3, 2, 3.5]], "fbx_sha256": "0" * 64})
-    except (KeyError, TypeError):  # minimal readback: the judge itself fails closed on missing facts
-        return
-    assert [f.status for f in found["V013"]] == ["fail"]
+SYNTH_DELIVERY = r"""
+import bpy, sys
+out = sys.argv[sys.argv.index("--") + 1]
+bpy.ops.wm.read_factory_settings(use_empty=True)
+mats = {"SM_Test_Main": bpy.data.materials.new("M_Test_Main_1"),
+        "SM_Test_MainGlass": bpy.data.materials.new("M_Test_MainGlass_1")}
+for name, loc, size in (("SM_Test_Main", (0, 0, 1.5), (3, 2, 3)), ("SM_Test_MainGlass", (5.5, 3.05, 4.5), (1, 0.1, 1)),
+                        ("UCX_SM_Test_Main_001", (0, 0, 1.5), (3, 2, 3))):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
+    ob = bpy.context.active_object
+    ob.scale = size
+    ob.name = ob.data.name = name
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    if not name.startswith("UCX"):
+        ob.data.materials.append(mats[name])
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(island_margin=0.02)
+        bpy.ops.object.mode_set(mode="OBJECT")
+    ob.modifiers.new("t", "TRIANGULATE")
+    bpy.ops.object.modifier_apply(modifier="t")
+bpy.ops.export_scene.fbx(filepath=out, use_selection=False, apply_unit_scale=True,
+                         apply_scale_options="FBX_SCALE_UNITS", bake_space_transform=False)
+"""
+REAL_BOUNDS = [[-1.5, -1.0, 0.0], [6.0, 3.1, 5.0]]
+
+
+def real_case(root: Path, top: float = 5.0) -> Path:
+    """Synthetic SM_Test delivery exported by a real Blender plus its bound evidence; returns the request path."""
+    from dt_ai.core.blender_runner import blender_executable
+
+    blender = Path(blender_executable())
+    if not blender.is_file():
+        pytest.skip("Blender required for the real export readback")
+    export = root / "export"
+    export.mkdir(parents=True)
+    script = root / "make_delivery.py"
+    script.write_text(SYNTH_DELIVERY, encoding="utf-8")
+    delivery = export / "SM_Test.fbx"
+    subprocess.run([str(blender), "-b", "--factory-startup", "--disable-autoexec", "--python-exit-code", "1",
+                    "--python", str(script), "--", str(delivery)], check=True, capture_output=True, timeout=120)
+    (export / "SM_Test_work.fbx").write_bytes(b"synthetic non-triangulated work FBX stand-in")
+    (root / "job.yaml").write_text("job_id: TEST-OKS\nrun_id: run-001\n", encoding="utf-8")
+    digest = _sha(delivery)
+    bounds = [REAL_BOUNDS[0], REAL_BOUNDS[1][:2] + [top]]
+    _write(export / "export_meta.json", {
+        "address": "Test", "h_otn_model_max_z_m": top, "thumbnail": "unknown", "profile": "vpm",
+        "exported_files": ["SM_Test.fbx"], "exported_sha256": {"SM_Test.fbx": digest},
+        "fbx_records": {"SM_Test.fbx": {"bounds_m": bounds, "fbx_sha256": digest}}})
+    _write(root / "udim.json", {"schema": "agr-vpm-udim-result/1", "status": "pass", "scope": SCOPE, "errors": [],
+                                "result": {"export_sha256": digest, "v009": ["pass"]}})
+    return _write(root / "request.json", {
+        "scope": SCOPE, "job": "job.yaml", "export_meta": "export/export_meta.json",
+        "delivery_fbx": "export/SM_Test.fbx", "work_fbx": "export/SM_Test_work.fbx", "udim_report": "udim.json"})
+
+
+@pytest.mark.parametrize("top, code", [(5.0, 0), (5.5, 1), (5.001, 1)])  # 1 mm is exclusive (at threshold fails)
+def test_real_blender_readback_fresh_process(tmp_path, top, code):
+    """No mocks: fresh `agr` process, real fbx_readback.py, scene checks (V013 vs export_meta) and xView."""
+    import sysconfig
+
+    request = real_case(tmp_path, top)
+    files = sorted(p for p in tmp_path.rglob("*") if p.is_file())
+    before = {p: _sha(p) for p in files}
+    exe = Path(sysconfig.get_path("scripts")) / ("agr.exe" if os.name == "nt" else "agr")
+    run = subprocess.run([str(exe), "export-readback", str(request)], capture_output=True, text=True, cwd=tmp_path,
+                         env={**os.environ, "PYTHONUTF8": "1"}, timeout=600)
+    assert run.returncode == code, run.stdout[-3000:] + run.stderr[-3000:]
+    lines = run.stdout.strip().splitlines()
+    assert len(lines) == 1
+    result = json.loads(lines[0])
+    assert result["dcc"] == "blender" and result["checks"]["xview"] == "pass"
+    if code == 0:
+        assert result["status"] == "pass" and not result["errors"]
+        assert {d["stage"] for d in result["readback"]["deferred"]} == {"V008", "V009", "V010", "V013"}
+        assert result["transform"]["fbx_units"]["unit_scale_factor"] == 100.0
+    else:
+        assert result["status"] == "fail" and any("V013 Z bounds vs export_meta: fail" in e for e in result["errors"])
+    assert sorted(p for p in tmp_path.rglob("*") if p.is_file()) == files
+    assert {p: _sha(p) for p in files} == before
 
 
 def test_fresh_process_cli(tmp_path):

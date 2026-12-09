@@ -460,6 +460,27 @@ def vpm_uv_spec() -> Spec:
                 read_only=False, destructive=False, timeout=lambda _args: 660.0, schema=2)
 
 
+def _h_export_readback(args: dict) -> dict:
+    from dt_ai.cli.export_readback import run_export_readback
+
+    return run_export_readback(args["request"])
+
+
+def export_readback_spec() -> Spec:
+    """#2380: the same core call as `agr export-readback`; local Blender readback, writes nothing."""
+    return Spec("agr_oks_export_readback", "OKS VPM export readback of the actual delivery FBX (same core as `agr "
+                "export-readback`): request = ExportReadbackRequest JSON path (scope, job, export_meta, delivery_fbx, "
+                "work_fbx, udim_report). Requires the export_meta byte binding and fbx_records transform of these "
+                "bytes plus a passed #2378 UDIM result for them, then reads the FBX back in a fresh Blender "
+                "(tools/blender/fbx_readback.py + VPM OKS scene checks) and runs the VPM-OKS xView gate -> pass. "
+                "Missing Blender is fail (dcc=unavailable), never pass; review findings are needs_human. Writes "
+                "nothing.",
+                {"type": "object", "required": ["request"], "additionalProperties": False,
+                 "properties": {"request": STR}},
+                {"type": "object", "required": ["status"]}, _h_export_readback, _const("blender-batch"),
+                read_only=True, destructive=False, timeout=lambda _args: 2760.0, schema=2)
+
+
 def vpm_udim_spec(max_transport=None, store=None) -> Spec:
     """#2378: the same core call as `agr vpm-udim`; Max preview only, writes nothing."""
     def handler(args: dict) -> dict:
@@ -581,6 +602,7 @@ def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, S
     specs.append(texture_schedule_spec())
     specs.append(vpm_uv_spec())
     specs.append(vpm_udim_spec(max_transport, store))
+    specs.append(export_readback_spec())
     from . import catalog as v2
     from . import ops_d108
     specs += v2.specs(store=store, transport=max_transport)
@@ -615,4 +637,4 @@ PHASE2 = tuple(n for p, a, *_ in PHASE2_TOOLS for n in (p, a))
 PHASE2_PREVIEWS = tuple(p for p, *_ in PHASE2_TOOLS)
 LISTED = PHASE0 + v2_names() + PHASE2 + (DELIVERY_EXPORT, "agr_oks_source_intake", "agr_oks_material_ids",
                                          "agr_oks_texture_schedule", "agr_oks_vpm_uv",
-                                         "agr_oks_vpm_udim")  # tools/list without AGR_MCP_UNSAFE (plus ops_d108)
+                                         "agr_oks_vpm_udim", "agr_oks_export_readback")  # tools/list without AGR_MCP_UNSAFE (plus ops_d108)

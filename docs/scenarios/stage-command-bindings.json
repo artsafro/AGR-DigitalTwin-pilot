@@ -6,7 +6,8 @@
       "inspect": ["inspect", "stage-sheet", "stage-decision"],
       "body": ["scene-apply-decision", "body-plan", "body", "body-sheet"],
       "window-samples": ["window-samples"],
-      "ucx-oks": ["ucx"]
+      "ucx-oks": ["ucx"],
+      "readback": ["export-readback"]
     }
   },
   "commands": {
@@ -97,6 +98,14 @@
       "bindings": [{"parameter": "request"}, {"parameter": "sha256", "option": "--sha256"}, {"parameter": "out", "option": "--out"}],
       "result": {"channel": "stdout", "codes": [0], "schema": {"type": "object", "required": ["status"], "properties": {"status": {"const": "pass"}}}},
       "exit_codes": {"0": "Request passed; result JSON on stdout (and in --out when given)", "2": "Request refused or failed (stale hash, missing evidence, unavailable DCC, unsupported input); reason on stdout"}
+    },
+    "export-readback": {
+      "argv": ["agr", "export-readback"], "mcp_name": "export_readback", "access": "agent",
+      "description": "Read back the actual OKS VPM delivery FBX bound by its export_meta and the #2378 UDIM result (fresh Blender scene checks + VPM-OKS xView); never writes, a missing Blender is fail.",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["request"], "properties": {"request": {"type": "string", "minLength": 1}}},
+      "bindings": [{"parameter": "request"}],
+      "result": {"channel": "stdout", "codes": [0, 1], "schema": {"type": "object", "required": ["schema", "status", "scope", "errors", "checks", "inputs"], "properties": {"schema": {"const": "agr-export-readback-result/1"}, "status": {"enum": ["pass", "fail", "needs_human"]}, "errors": {"type": "array"}, "checks": {"type": "object"}}}},
+      "exit_codes": {"0": "Readback passed for these exact bytes", "1": "Fail or needs_human (stale or missing evidence, failed or unmeasured check, unavailable Blender); result on stdout", "2": "Invalid request; reason on stdout"}
     }
   }
 }

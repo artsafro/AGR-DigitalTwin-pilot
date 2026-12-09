@@ -66,6 +66,8 @@ def _dispatch(args: list[str]) -> int:
               "fresh result -> pass (#2378)")
         print("  package triangulate --in ZIP --out NEW_ZIP (optional V003 copy-only step)")
         print("  delivery-export   VPM OKS pre-export checks and JSON receipt (export requires 3ds Max)")
+        print("  export-readback    REQUEST.json: OKS VPM readback of the actual delivery FBX (export-meta + UDIM "
+              "binding, fresh Blender readback, xView) (#2380)")
         print("  vpm-to-npm         dt derive atlas + dt derive npm (stop on failure)")
         print("  maf-npm-to-vpm     --plan: inspect the MAF skeleton (no conversion)")
         print("  body               stage-1 body core tools/methods/body/body_lattice.py in Blender (#1736)")
@@ -127,6 +129,10 @@ def _dispatch(args: list[str]) -> int:
         return main(args[1:])
     if args[:1] == ["vpm-uv"]:
         from dt_ai.intake.vpm_uv_stage import main
+
+        return main(args[1:])
+    if args[:1] == ["export-readback"]:
+        from dt_ai.cli.export_readback import main
 
         return main(args[1:])
     if args[:1] == ["vpm-udim"]:

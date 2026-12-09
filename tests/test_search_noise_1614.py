@@ -577,8 +577,9 @@ def _assert_visibility_budget(m):
     # #2376 adds two visible files: src/dt_ai/intake/texture_schedule.py and its contract doc.
     # #2377 adds three visible files: src/dt_ai/intake/vpm_uv_stage.py, its Blender worker and contract doc.
     # #2378 adds one visible file: src/dt_ai/intake/vpm_udim_stage.py (its contract doc already existed).
+    # #2380 adds one visible file: src/dt_ai/cli/export_readback.py (its contract doc already existed).
     # Keep them discoverable without changing the cut or the jobs/docs limits.
-    non_test_growth = growth + 17 + 6 + 17 + 4 + 1 + 2 + 2 + 3 + 1
+    non_test_growth = growth + 17 + 6 + 17 + 4 + 1 + 2 + 2 + 3 + 1 + 1
     for metric, limit in (
         ("visible_non_test", BEFORE["visible_non_test"] - 400 + non_test_growth),
         ("jobs_visible", BEFORE["jobs_visible"] - 150 + growth),
@@ -594,7 +595,7 @@ def test_real_repo_measure_dropped_against_the_cut():
 
 
 @pytest.mark.parametrize(("metric", "at_limit"), [
-    ("visible_non_test", 2385),
+    ("visible_non_test", 2386),
     ("jobs_visible", 646),
     ("docs_visible", 575),
 ])
