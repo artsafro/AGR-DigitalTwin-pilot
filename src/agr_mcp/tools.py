@@ -470,7 +470,9 @@ def vpm_udim_spec(max_transport=None, store=None) -> Spec:
                 "vpm-udim`): request = VpmUdimRequest JSON path. Without request.result: the existing AGR Tools "
                 "vpm.build preview in the pinned open 3ds Max keeping the UV (projected_ids=[]) -> needs_human; the "
                 "apply is the button in the AGR Tools panel/dock (D213). With request.result: checks the fresh "
-                "vpm_table.json (UDIM 1001.. per mesh, MainGlass in 1001) and the V009 report of the export -> pass. "
+                "vpm_table.json (UDIM 1001.. per mesh from the master's scoped objects, MainGlass in 1001), its "
+                "maps/ D+ERM+N set, the export's agr.derivation/1 record (bound to the Max copy and the UV master) "
+                "and the V009 report of the export -> pass. "
                 "Missing Max is fail (dcc=unavailable), never pass. Writes nothing.",
                 {"type": "object", "required": ["request"], "additionalProperties": False,
                  "properties": {"request": STR}},

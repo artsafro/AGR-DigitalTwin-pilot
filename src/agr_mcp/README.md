@@ -22,7 +22,7 @@ is in every result and in the audit.
 | `agr_oks_material_ids(request, receipt?)` (#2375) | `dt_ai.intake.material_ids.run_material_ids`, the core of `agr material-ids` | read-only, offline (no Max); [contract](../../docs/agents/material-id-evidence.md) |
 | `agr_oks_texture_schedule(request, approval?)` (#2376) | `dt_ai.intake.texture_schedule.run_texture_schedule`, the core of `agr texture-schedule` | read-only, offline (no Max); [contract](../../docs/agents/texture-schedule-evidence.md) |
 | `agr_oks_vpm_uv(request, out)` (#2377) | `dt_ai.intake.vpm_uv_stage.run_vpm_uv`, the core of `agr vpm-uv` | writes only the new `out` directory (local Blender, no Max); [contract](../../docs/agents/vpm-uv-evidence.md) |
-| `agr_oks_vpm_udim(request)` (#2378) | `dt_ai.intake.vpm_udim_stage.run_vpm_udim`, the core of `agr vpm-udim` | writes nothing; `vpm.build` preview in the pinned Max (keeps UV) -> `needs_human`, apply only by the AGR Tools button (D213); `result` phase checks the button's `vpm_table.json` + V009 -> `pass`; [contract](../../docs/scenarios/oks-vpm/udim/CONTEXT.md) |
+| `agr_oks_vpm_udim(request)` (#2378) | `dt_ai.intake.vpm_udim_stage.run_vpm_udim`, the core of `agr vpm-udim` | writes nothing; `vpm.build` preview in the pinned Max (keeps UV) -> `needs_human`, apply only by the AGR Tools button (D213); `result` phase checks the button's `vpm_table.json`, its `maps/` D+ERM+N set, the export's derivation record bound to the Max copy and the UV master, and V009 -> `pass`; [contract](../../docs/scenarios/oks-vpm/udim/CONTEXT.md) |
 
 The separate v2 `agr_oks_source_intake(request, sha256, out?)` tool uses the same bounded drawing core as
 `agr source-intake`. It needs the `cad` extra and an existing hash-bound DXF derivative; it never starts

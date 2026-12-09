@@ -11,8 +11,13 @@ The existing AGR Tools stage 5-6 route, kept as is (D213, Artem 2026-12-09 «П�
    A missing or unreachable Max is `fail` with `dcc = "unavailable"`, never a material result.
 2. phase `result` (the request names `result`): checks the fresh output of that button apply offline: its
    `vpm_table.json` (the apply's own file step) must carry exactly the previewed options, dense UDIM tables per
-   body mesh, MainGlass ids only in 1001 and every scoped working ID; the twinqa VPM report of the export must
-   be for the export's current bytes with stage V009 `pass` (not_run, review or missing is fail). Only then `pass`.
+   body mesh, MainGlass ids only in 1001 and every scoped working ID, built from exactly the master's scoped
+   objects (the #2377 readback face objects); the map set D+ERM+N of every body mesh x UDIM must exist as PNG in
+   the apply's `maps/` beside the table (vpmmaps_core names; glass has none, D221); the export must be bound by
+   hash to the saved Max copy AND to the accepted #2377 master by its export-time `agr.derivation/1` record
+   (build_manifest; a [D333] component dependency naming the master's sha256 for every exported SM part); the
+   twinqa VPM report of the export must be for the export's current bytes with stage V009 `pass` (not_run,
+   review or missing is fail). Only then `pass`.
 
 Everything is read-only: inputs are hashed before and after, two roles may not be one file, nothing is written.
 Public entry points: `agr vpm-udim REQUEST.json` and the MCP tool `agr_oks_vpm_udim`; both call `run_vpm_udim`.
@@ -61,6 +66,7 @@ class ResultEvidence(_Strict):
     table: Text
     export: Text
     v009: Text
+    derivation: Text
 
 
 class VpmUdimRequest(_Strict):
@@ -82,15 +88,99 @@ class MaxUnavailable(RuntimeError):
 
 
 @cache
-def _vpm_core():
-    """AGR Tools' pure vpm.build option rules, loaded without the Max adapter (one implementation)."""
-    path = ROOT / "adapters/max/agr_tools/vpm_core.py"
-    spec = importlib.util.spec_from_file_location("_agr_vpm_udim_vpm_core", path)
+def _agr_core(name: str):
+    """A pure AGR Tools core module, loaded without the Max adapter (one implementation)."""
+    path = ROOT / f"adapters/max/agr_tools/{name}.py"
+    spec = importlib.util.spec_from_file_location(f"_agr_vpm_udim_{name}", path)
     if spec is None or spec.loader is None:
-        raise ValueError("AGR Tools vpm_core unavailable")
+        raise ValueError(f"AGR Tools {name} unavailable")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def _vpm_core():
+    """vpm.build option rules and the map mesh names of its parts."""
+    return _agr_core("vpm_core")
+
+
+def _scoped_objects(uv: dict) -> set[str] | None:
+    """Object names of the #2377 master's measured scoped faces (its native readback), or None if absent."""
+    faces = uv.get("faces")
+    if not isinstance(faces, list) or not faces or any(
+            not isinstance(f, dict) or not isinstance(f.get("object"), str) or not f["object"] for f in faces):
+        return None
+    return {f["object"] for f in faces}
+
+
+def _check_sources(rows: list, scoped: set[str], errors: list) -> None:
+    """The result was built from exactly the master's scoped objects: no foreign source, none missing."""
+    sources = {r.get("source") for r in rows if isinstance(r, dict)}
+    body = {r.get("source") for r in rows if isinstance(r, dict) and r.get("part") == "body"}
+    for name in sorted(map(str, sources - scoped)):
+        errors.append(f"result table: source {name!r} is not a scoped object of the accepted #2377 master")
+    for name in sorted(scoped - body):
+        errors.append(f"result table: scoped master object {name!r} has no body mesh in the result")
+
+
+def _check_maps(table_path: Path, rows: list, opts: dict, errors: list) -> dict[str, Path]:
+    """D+ERM+N PNG per body mesh x UDIM in `<table dir>/maps/` (vpmmaps_core names, slot 1); glass has none."""
+    vm = _agr_core("vpmmaps_core")
+    folder = table_path.parent / "maps"
+    if not isinstance(opts.get("library_path"), str):
+        errors.append("result table: applied without options.library_path, so step 6 (maps D+ERM+N) was skipped")
+    want: dict[str, tuple] = {}
+    for row in rows:
+        if not isinstance(row, dict) or row.get("part") != "body" or not isinstance(row.get("udim_table"), dict):
+            continue
+        mesh = _vpm_core().map_mesh_name(opts, row.get("object"), "body")
+        for udim in sorted(row["udim_table"].values()):
+            for kind in vm.KINDS:
+                try:
+                    name = vm.map_name(mesh, kind, udim)
+                except ValueError as exc:
+                    errors.append(_one_line(f"map {row.get('object')} {udim} {kind}", exc))
+                    continue
+                if name in want:
+                    errors.append(f"map {name}: body meshes {want[name][0]!r} and {row.get('object')!r} need one file")
+                want[name] = (row.get("object"), udim, kind)
+    found = {}
+    for name, (obj, udim, kind) in sorted(want.items()):
+        path = folder / name
+        try:
+            with path.open("rb") as stream:
+                ok = path.is_file() and stream.read(8) == b"\x89PNG\r\n\x1a\n"
+        except OSError:
+            ok = False
+        if not ok:
+            errors.append(f"map missing: mesh {obj} tile {udim} kind {kind} ({name} in {folder})")
+        else:
+            found[f"map {name}"] = path
+    extra = sorted(p.name for p in folder.glob("*.png") if p.name not in want) if folder.is_dir() else []
+    for name in extra:
+        errors.append(f"map {name}: not in the result table (unexpected file in {folder})")
+    return found
+
+
+def _check_derivation(rec, paths: dict, digests: dict, uv_master: dict, parts: set[str], errors: list) -> None:
+    """Export bound by hash to the saved Max copy and, per exported SM part, to the accepted #2377 master."""
+    bm = _agr_core("build_manifest")
+    try:
+        bm.check_derivation(rec)
+    except (ValueError, TypeError, KeyError, AttributeError) as exc:
+        errors.append(_one_line("derivation", exc))
+        return
+    if rec["master_name"] != paths["max scene"].name or rec["master_sha256"] != digests["max scene"]:
+        errors.append(f"derivation: export derived from {rec['master_name']} {rec['master_sha256'][:12]}, not from "
+                      f"the saved Max copy {paths['max scene'].name} {digests['max scene'][:12]} now")
+    art = rec["artifacts"].get(paths["export"].name)
+    if not isinstance(art, dict) or art.get("sha256") != digests["export"]:
+        errors.append(f"derivation: no record of the export {paths['export'].name} with its current bytes (stale)")
+    bound = {p for d in rec.get("dependencies") or [] if d.get("master_sha256") == uv_master["sha256"]
+             and d.get("master_name") == Path(uv_master["path"]).name for p in d["parts"]}
+    for part in sorted(parts - bound):
+        errors.append(f"derivation: exported part {part} is not bound to the accepted #2377 master "
+                      f"{Path(uv_master['path']).name} {uv_master['sha256'][:12]}")
 
 
 def max_preview(scene: str, handles: list[int], options: dict, *, transport=None, store=None) -> tuple[dict, dict]:
@@ -284,6 +374,10 @@ def build_vpm_udim(request: VpmUdimRequest, *, verify_schedule: ScheduleVerifier
         if uv.get("scope") != result["scope"]:
             errors.append("uv report: other scope than the request")
             return result
+        scoped = _scoped_objects(uv)
+        if scoped is None:
+            errors.append("uv report: no measured scoped faces with their master objects (#2377 readback)")
+            return result
         if uv.get("schedule") != dict(schedule_sha256=schedule.get("schedule_sha256"),
                                       approval_ref=schedule.get("approval_ref")):
             errors.append("uv report: made under another texture schedule than the approved one now (stale)")
@@ -294,7 +388,8 @@ def build_vpm_udim(request: VpmUdimRequest, *, verify_schedule: ScheduleVerifier
         if request.result:
             paths |= {"result table": Path(request.result.table).absolute(),
                       "export": Path(request.result.export).absolute(),
-                      "v009 report": Path(request.result.v009).absolute()}
+                      "v009 report": Path(request.result.v009).absolute(),
+                      "derivation": Path(request.result.derivation).absolute()}
         paths |= {k: p.absolute() for k, p in (pinned or {}).items()}
         digests, _, identities = _snapshot(paths)
         if digests["uv master"] != master.get("sha256"):
@@ -328,9 +423,14 @@ def build_vpm_udim(request: VpmUdimRequest, *, verify_schedule: ScheduleVerifier
             result["dcc"] = "max-live"
             result["preview"] = _check_preview(report, meta if isinstance(meta, dict) else {}, request, expected,
                                                set(working), errors)
+            names = {o.get("name") for o in report.get("objects") or [] if isinstance(o, dict)} if isinstance(
+                report, dict) else set()
+            if names != scoped:
+                errors.append(f"preview: Max objects {sorted(map(str, names))} are not the scoped objects "
+                              f"{sorted(scoped)} of the accepted #2377 master")
+            maps, map_digests = {}, {}
         else:
             table = _read(paths["result table"], digests["result table"], "result table")
-            stamp = {k: paths[k].stat().st_mtime_ns for k in ("uv master", "result table", "export")}
             if not isinstance(table, dict) or table.get("tool") != OP or table.get("schema") != 1:
                 errors.append("result table: not a vpm.build vpm_table.json")
                 return result
@@ -341,6 +441,7 @@ def build_vpm_udim(request: VpmUdimRequest, *, verify_schedule: ScheduleVerifier
             opts = table.get("options")
             if not isinstance(opts, dict) or {k: opts.get(k) for k in COMPARED} != result["options"]:
                 errors.append("result table: applied with other options than the previewed ones")
+                opts = opts if isinstance(opts, dict) else {}
             rows = table.get("meshes") if isinstance(table.get("meshes"), list) else []
             if not rows:
                 errors.append("result table: no meshes")
@@ -348,17 +449,25 @@ def build_vpm_udim(request: VpmUdimRequest, *, verify_schedule: ScheduleVerifier
                 if isinstance(row, dict) and not (isinstance(row.get("copy"), str) and row["copy"]):
                     errors.append(f"result table {row.get('object')}: no built copy (not applied)")
             _udim_rows(rows, set(request.glass_ids), set(working), errors, "result table")
-            if not stamp["uv master"] <= stamp["result table"] <= stamp["export"]:
-                errors.append("result: table/export are older than the accepted UV master or each other (stale)")
+            _check_sources(rows, scoped, errors)
+            maps = _check_maps(paths["result table"], rows, opts, errors)
+            map_digests = _snapshot(maps)[0] if maps else {}
+            parts = {_vpm_core().map_mesh_name(opts, r.get("object"), r.get("part")) for r in rows
+                     if isinstance(r, dict)}
+            _check_derivation(_read(paths["derivation"], digests["derivation"], "derivation"), paths, digests,
+                              result["uv_master"], {str(p) for p in parts}, errors)
             v009 = _check_v009(_read(paths["v009 report"], digests["v009 report"], "v009 report"),
                                digests["export"], errors)
             result["result"] = dict(table_sha256=digests["result table"], export_sha256=digests["export"],
-                                    meshes=len(rows), **v009)
+                                    derivation_sha256=digests["derivation"], meshes=len(rows),
+                                    maps={k[4:]: v for k, v in sorted(map_digests.items())}, **v009)
 
         after, _, after_ids = _snapshot(paths)
         for label, digest in digests.items():
             if after[label] != digest or after_ids[label] != identities[label]:
                 errors.append(f"{label}: input changed during the run")
+        if maps and _snapshot(maps)[0] != map_digests:
+            errors.append("maps: changed during the run")
         if verify_schedule(sched_req, sched_app) != schedule:
             errors.append("schedule: approved texture schedule changed during the run")
         if errors:
@@ -368,8 +477,10 @@ def build_vpm_udim(request: VpmUdimRequest, *, verify_schedule: ScheduleVerifier
             result["next_actions"] = [
                 f"needs_human: the user applies '{OP}' (Сборка ВПМ) with its button in the AGR Tools panel/dock "
                 f"on {paths['max scene']} with exactly these options; chat confirmation does not count (D213)",
-                "then rerun with result {table: <new vpm_table.json>, export: <scoped FBX>, v009: <twinqa vpm "
-                "report of that FBX>}"]
+                "then rerun with result {table: <new vpm_table.json, maps/ beside it>, export: <scoped FBX>, v009: "
+                "<twinqa vpm report of that FBX>, derivation: <export-time agr.derivation/1 record of the FBX from "
+                "this saved .max with a dependency on the accepted UV master per SM part "
+                "(build_manifest.write_export_derivation)>}"]
         else:
             result["status"] = "pass"
     except (OSError, ValueError, TypeError, KeyError) as exc:
@@ -421,7 +532,7 @@ def main(argv: list[str]) -> int:
         "nothing."))
     parser.add_argument("request", help="VpmUdimRequest JSON: scope, schedule {request, approval}, uv_report, "
                                         "max {scene, handles}, address, glass_ids, optional result {table, export, "
-                                        "v009} (paths relative to the request file)")
+                                        "v009, derivation} (paths relative to the request file)")
     args = parser.parse_args(argv)
     code, result = _run(args.request)
     print(json.dumps(result, ensure_ascii=True, allow_nan=False))

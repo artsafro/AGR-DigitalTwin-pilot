@@ -74,6 +74,8 @@ def case(tmp_path, monkeypatch):
     put(ev / "uv_report.json", dict(schema="agr-vpm-uv-result/1", status="pass", scope=SCOPE,
                                     schedule=dict(schedule_sha256=SCHED_SHA, approval_ref="approval-1"),
                                     master=dict(path=str(master), sha256=sha(master)), working_ids=[21],
+                                    faces=[dict(face_id="f1", object="shell", index=0, working_id=21,
+                                                scale_ratio=1.0)],
                                     udim_assigned=False, next_stage="vpm-udim"))
     scene = tmp_path / "work.max"
     scene.write_bytes(b"MAX-scene")
@@ -111,23 +113,43 @@ def write_request(case, **over):
     return path
 
 
-def with_result(case, table_over=None, v009_status="pass", stage_id="V009"):
+PNG = b"\x89PNG\r\n\x1a\n" + b"fixture"
+PARTS = ["SM_Fixture_Main", "SM_Fixture_MainGlass"]
+
+
+def map_names(mesh="SM_Fixture_Main", udims=(1001,)):
+    vm = stage._agr_core("vpmmaps_core")
+    return [vm.map_name(mesh, kind, u) for u in udims for kind in vm.KINDS]
+
+
+def derivation(case, parts=PARTS, master=None, master_sha=None):
+    """Export-time record (build_manifest): FBX from the saved .max, SM parts depending on the UV master."""
+    bm = stage._agr_core("build_manifest")
+    master = master or case["master"]
+    dep = [dict(role="oks", master=str(master), master_sha256=master_sha or sha(master), parts=list(parts))]
+    rec = bm.derivation_record([case["tmp"] / "out/export.fbx"], case["scene"], "unknown", role="oks",
+                               dependencies=dep if parts else None)
+    put(case["tmp"] / "out/export.fbx.derivation.json", rec)
+
+
+def with_result(case, table_over=None, v009_status="pass", stage_id="V009", maps=None, deriv=True):
     tmp = case["tmp"]
     table = dict(schema=1, tool="vpm.build", issue="#1024", scene=str(case["scene"]), core="vpm_core 1.0",
-                 options=options(), meshes=[
+                 options=dict(options(), library_path="C:/lib/library.json"), meshes=[
                      dict(source="shell", object="shell", part="body", udim_table={"21": 1001}, copy="shell_VPM_001"),
                      dict(source="shell", object="shell_glass", part="glass", udim_table={"31": 1001},
                           copy="shell_glass_VPM_001")])
     table.update(table_over or {})
-    (tmp / "out").mkdir(exist_ok=True)
+    (tmp / "out/maps").mkdir(parents=True, exist_ok=True)
     put(tmp / "out/vpm_table.json", table)
+    for name in map_names() if maps is None else maps:
+        (tmp / "out/maps" / name).write_bytes(PNG)
     (tmp / "out/export.fbx").write_bytes(b"FBX-export")
     put(tmp / "out/v009.json", v009(tmp / "out/export.fbx", v009_status, stage_id))
-    t = case["master"].stat().st_mtime
-    os.utime(tmp / "out/vpm_table.json", (t + 10, t + 10))
-    os.utime(tmp / "out/export.fbx", (t + 20, t + 20))
+    if deriv:
+        derivation(case)
     return write_request(case, result=dict(table="out/vpm_table.json", export="out/export.fbx",
-                                           v009="out/v009.json"))
+                                           v009="out/v009.json", derivation="out/export.fbx.derivation.json"))
 
 
 def cli(path, capsys):
@@ -319,22 +341,139 @@ def test_result_defects_fail(case, capsys, kwargs, needle):
 
 def test_stale_result_evidence_fails(case, capsys):
     path = with_result(case)
-    t = case["master"].stat().st_mtime
-    (case["tmp"] / "out/export.fbx").write_bytes(b"FBX-export-v2")  # V009 measured the old bytes
-    os.utime(case["tmp"] / "out/export.fbx", (t + 20, t + 20))
+    (case["tmp"] / "out/export.fbx").write_bytes(b"FBX-export-v2")  # V009 and derivation measured the old bytes
     code, out = cli(path, capsys)
-    assert code == 1 and any("stale" in e for e in out["errors"])
+    assert code == 1 and any("v009 report" in e and "stale" in e for e in out["errors"])
+    assert any("derivation: no record of the export export.fbx" in e for e in out["errors"])
     with_result(case)
-    os.utime(case["tmp"] / "out/vpm_table.json", (t - 100, t - 100))  # older than the accepted UV master
+    case["scene"].write_bytes(b"MAX-scene-saved-later")  # Max copy changed after the export
     code, out = cli(path, capsys)
-    assert code == 1 and any("older than the accepted UV master" in e for e in out["errors"])
+    assert code == 1 and any("not from the saved Max copy work.max" in e for e in out["errors"]), out["errors"]
 
 
 def test_result_aliasing_an_input_fails(case, capsys):
     with_result(case)
-    path = write_request(case, result=dict(table="out/vpm_table.json", export="work.max", v009="out/v009.json"))
+    path = write_request(case, result=dict(table="out/vpm_table.json", export="work.max", v009="out/v009.json",
+                                           derivation="out/export.fbx.derivation.json"))
     code, out = cli(path, capsys)
     assert code == 1 and any("aliases" in e for e in out["errors"])
+
+
+# ---- round 1 P1-1: binding to the accepted #2377 master ---------------------------------------------------------
+def _other_building(case):
+    """Reviewer probe: another building's master (report sha re-matched), an unrelated .max, table foo/foo_g."""
+    case["master"].write_bytes(b"BLENDER-some-other-building")
+    _uv(case, master=dict(path=str(case["master"]), sha256=sha(case["master"])))
+    case["scene"].write_bytes(b"MAX-unrelated-building")
+    return dict(meshes=[dict(source="foo", object="foo", part="body", udim_table={"21": 1001}, copy="foo_VPM_001"),
+                        dict(source="foo", object="foo_g", part="glass", udim_table={"31": 1001},
+                             copy="foo_g_VPM_001")])
+
+
+def test_reviewer_probe_unrelated_result_is_not_pass(case, capsys):
+    path = with_result(case, table_over=_other_building(case), deriv=False)
+    put(case["tmp"] / "out/export.fbx.derivation.json",
+        stage._agr_core("build_manifest").derivation_record([case["tmp"] / "out/export.fbx"], case["scene"],
+                                                            "unknown", role="oks"))  # honest, no master dependency
+    code, out = cli(path, capsys)
+    assert code == 1 and out["status"] == "fail", out
+    assert any("source 'foo' is not a scoped object" in e for e in out["errors"])
+    assert any("scoped master object 'shell' has no body mesh" in e for e in out["errors"])
+    assert any("SM_Fixture_Main is not bound to the accepted #2377 master" in e for e in out["errors"])
+    assert mcp(case, path)["status"] == "fail"
+
+
+@pytest.mark.parametrize(("deriv", "needle"), [
+    (dict(parts=[]), "SM_Fixture_Main is not bound"),
+    (dict(parts=["SM_Fixture_Main"]), "SM_Fixture_MainGlass is not bound"),
+    (dict(master_sha="f" * 64), "SM_Fixture_Main is not bound"),
+])
+def test_export_not_bound_to_the_master_fails(case, capsys, deriv, needle):
+    path = with_result(case)
+    if deriv.get("master_sha"):  # a dependency on another revision of the master: the record refuses or we do
+        rec = json.loads((case["tmp"] / "out/export.fbx.derivation.json").read_text(encoding="utf-8"))
+        rec["dependencies"][0]["master_sha256"] = deriv["master_sha"]
+        put(case["tmp"] / "out/export.fbx.derivation.json", rec)
+    else:
+        derivation(case, parts=deriv["parts"])
+    code, out = cli(path, capsys)
+    assert code == 1 and any(needle in e for e in out["errors"]), out["errors"]
+
+
+@pytest.mark.parametrize("bad", [None, {"schema": "agr.derivation/1"}, "missing"])
+def test_missing_or_malformed_derivation_fails(case, capsys, bad):
+    path = with_result(case)
+    rec = case["tmp"] / "out/export.fbx.derivation.json"
+    if bad == "missing":
+        rec.unlink()
+    else:
+        put(rec, bad)
+    code, out = cli(path, capsys)
+    assert code == 1 and out["status"] == "fail" and any("derivation" in e for e in out["errors"]), out["errors"]
+
+
+def test_preview_of_other_objects_than_the_master_fails(case, capsys):
+    case["report"]["objects"] = [dict(key=7, name="foo", findings=[])]
+    code, out = cli(write_request(case), capsys)
+    assert code == 1 and any("are not the scoped objects ['shell']" in e for e in out["errors"]), out["errors"]
+
+
+@pytest.mark.parametrize("faces", [[], None, [dict(face_id="f1")], [dict(face_id="f1", object="")]])
+def test_uv_report_without_scoped_objects_fails_before_max(case, capsys, faces):
+    _uv(case, faces=faces)
+    code, out = cli(write_request(case), capsys)
+    assert code == 1 and any("no measured scoped faces" in e for e in out["errors"]) and case["calls"] == []
+
+
+# ---- round 1 P1-2: the map set --------------------------------------------------------------------------------------
+def test_pass_fixture_of_round_1_without_maps_fails(case, capsys):
+    path = with_result(case, maps=[], table_over=dict(options=options()))  # no library, no maps/ files
+    code, out = cli(path, capsys)
+    assert code == 1 and out["status"] == "fail"
+    assert any("without options.library_path" in e for e in out["errors"])
+    for kind in ("D", "ERM", "N"):
+        assert any(f"map missing: mesh shell tile 1001 kind {kind}" in e for e in out["errors"]), out["errors"]
+    assert mcp(case, path)["status"] == "fail"
+
+
+@pytest.mark.parametrize(("setup", "needle"), [
+    (lambda m: (m / map_names()[1]).unlink(), "tile 1001 kind ERM"),
+    (lambda m: (m / map_names()[2]).write_bytes(b"not a png"), "tile 1001 kind N"),
+    (lambda m: (m / map_names(udims=(1002,))[0]).write_bytes(PNG), "not in the result table"),
+    (lambda m: [(m / n).unlink() for n in map_names()] and (m / map_names()[0]).mkdir(), "kind D"),
+])
+def test_partial_or_alternate_map_set_fails(case, capsys, setup, needle):
+    path = with_result(case)
+    setup(case["tmp"] / "out/maps")
+    code, out = cli(path, capsys)
+    assert code == 1 and any(needle in e for e in out["errors"]), out["errors"]
+
+
+def test_two_body_meshes_needing_one_map_file_fail(case, capsys):
+    _uv(case, faces=[dict(face_id="f1", object="shell", index=0, working_id=21),
+                     dict(face_id="f2", object="wing", index=0, working_id=21)])
+    meshes = [dict(source=s, object=s, part="body", udim_table={"21": 1001}, copy=s + "_VPM") for s in ("shell", "wing")]
+    meshes.append(dict(source="shell", object="shell_glass", part="glass", udim_table={"31": 1001}, copy="g"))
+    code, out = cli(with_result(case, table_over=dict(meshes=meshes)), capsys)
+    assert code == 1 and any("body meshes 'shell' and 'wing' need one file" in e for e in out["errors"]), out
+
+
+def test_map_changed_during_the_run_fails(case, capsys, monkeypatch):
+    path = with_result(case)
+    real = stage._check_v009
+
+    def touch(*a):
+        (case["tmp"] / "out/maps" / map_names()[0]).write_bytes(PNG + b"edited")
+        return real(*a)
+    monkeypatch.setattr(stage, "_check_v009", touch)
+    code, out = cli(path, capsys)
+    assert code == 1 and "maps: changed during the run" in out["errors"]
+
+
+def test_pass_lists_every_map_with_its_hash(case, capsys):
+    code, out = cli(with_result(case), capsys)
+    assert code == 0 and sorted(out["result"]["maps"]) == sorted(map_names()), out
+    assert all(v == hashlib.sha256(PNG).hexdigest() for v in out["result"]["maps"].values())
 
 
 # ---- fresh process, registry ---------------------------------------------------------------------------------------
