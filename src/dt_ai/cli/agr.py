@@ -61,6 +61,7 @@ def _dispatch(args: list[str]) -> int:
         print("  brick-seams        tools.materials.brick_seams (shared stdlib core, JSON candidate)")
         print("  finish-trial       local exterior-face tile trial on a new Blender copy (#2300)")
         print("  material-ids       REQUEST.json --receipt RECEIPT.json: read-only OKS VPM working-ID review (#2375)")
+        print("  texture-schedule   REQUEST.json [--approval RECEIPT.json]: read-only OKS VPM texture schedule (#2376)")
         print("  package triangulate --in ZIP --out NEW_ZIP (optional V003 copy-only step)")
         print("  vpm-to-npm         dt derive atlas + dt derive npm (stop on failure)")
         print("  maf-npm-to-vpm     --plan: inspect the MAF skeleton (no conversion)")
@@ -106,6 +107,10 @@ def _dispatch(args: list[str]) -> int:
         return main(args[1:])
     if args[:1] == ["material-ids"]:
         from dt_ai.intake.material_ids import main
+
+        return main(args[1:])
+    if args[:1] == ["texture-schedule"]:
+        from dt_ai.intake.texture_schedule import main
 
         return main(args[1:])
     if args and args[0] in SCRIPTS:

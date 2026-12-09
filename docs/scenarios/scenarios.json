@@ -132,14 +132,14 @@
         {
           "id": "texture-schedule",
           "title": "Texture schedule — approved ID to source map, scale and phase",
-          "working": ["`$JOB/TASK.md`, `$JOB/sources.json`, `$JOB/job.yaml`; `$ID_SCENE`, `$ID_TABLE`, `$ID_APPROVAL`: exact current floor and accepted face/finish mapping; read only finish references bound to that table."],
+          "working": ["`$JOB/TASK.md`, `$JOB/sources.json`, `$JOB/job.yaml`; `$ID_SCENE`, `$ID_TABLE`, `$ID_APPROVAL`: exact current floor and accepted face/finish mapping; read only finish references bound to that table.", "`$SCHEDULE_REQUEST`, `$ACCEPTED_SCHEDULE_RECEIPT`: the exact-scope texture-schedule request (naming `$ID_REQUEST`/`$ACCEPTED_ID_RECEIPT`, `$JOB/sources.json` and one row per accepted working ID) and the accepted schedule receipt written from the recorded project decision (never by the command)."],
           "context": {"$JOB/job.yaml": ["job_id", "run_id", "gates.operations"], "$JOB/TASK.md": ["task-headings"], "$JOB/sources.json": ["job", "files[].path", "files[].sha256", "files[].kind"], "$ID_TABLE": ["whole"], "$ID_APPROVAL": ["whole"]},
           "rules": ["docs/domain/uv-textures.md::VPM textures (App.2)", "docs/domain/uv-textures.md::Project UV rules (user decisions)", "docs/domain/materials.md::VPM", "docs/domain/areas/uv-atlas.md::Source-image evidence"],
           "avoid": ["Do not import G22/K3 or #1326 dimensions, ID numbers or trial tiles as a rule; do not read atlas conversion recipes or start UV before this schedule."],
-          "steps": ["Manual: existing #2302 schedule route on the accepted ID set. Record the source and status of each map, missing inputs, physical tile sizes, joints and phase for the selected facade; distinguish a local trial from an approved scale."],
-          "outputs": ["`$NEW_TEXTURE_SCHEDULE`: versioned ID-to-map/scale/phase evidence, including named unresolved rows; bind it in `$JOB/job.yaml`."],
-          "check": "Review exact coverage of all in-scope accepted IDs and each map/material's applicable source, dimensions/phase and disposition (including untextured glass). Missing or undecided required rows stop before UV.",
-          "gap": "agr texture-schedule (#2376)"
+          "steps": ["Manual: existing #2302 schedule route on the accepted ID set. Record the source and status of each map, missing inputs, physical tile sizes, joints and phase for the selected facade; distinguish a local trial from an approved scale.", "`uv run agr texture-schedule \"$SCHEDULE_REQUEST\" --approval \"$ACCEPTED_SCHEDULE_RECEIPT\"` (MCP `agr_oks_texture_schedule` with the same `request` and `approval`) re-verifies the accepted ID set through `agr material-ids`, binds each listed map to `$JOB/sources.json` by hash, derives course scale and records phase; read-only, no DCC. Without the approval a complete schedule is `needs_human`. Fields: `docs/agents/texture-schedule-evidence.md`. Exit 0 only for `status: pass`."],
+          "outputs": ["`$NEW_TEXTURE_SCHEDULE`: versioned ID-to-map/scale/phase evidence, including named unresolved rows; bind it in `$JOB/job.yaml`. One `agr-texture-schedule-result/1` JSON (rows with maps, tile scale, phase, disposition and reasons; schedule_sha256; approval_ref)."],
+          "check": "Review exact coverage of all in-scope accepted IDs and each map/material's applicable source, dimensions/phase and disposition (including untextured glass). Missing or undecided required rows stop before UV. A failed ID review, missing/unlisted/stale map, missing tile or phase, local trial scale, or a missing/local/pending/partial/stale schedule receipt is `fail` or `needs_human`, never pass.",
+          "gap": null
         },
         {
           "id": "vpm-uv",
