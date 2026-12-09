@@ -130,8 +130,11 @@ def run_blender(script, args=(), *, executable=None, output_json=None, outputs=(
             marker.write_bytes(b'launch')
             started = marker.stat().st_mtime_ns
             try:
-                result = subprocess.run(command, capture_output=True, text=True, encoding='utf-8',
-                                        errors='replace', timeout=timeout, env=env, cwd=cwd)
+                # Headless scripts get their arguments above, never a caller's stdin.
+                # On Windows Blender can wait on an inherited MCP request pipe.
+                result = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True,
+                                        text=True, encoding='utf-8', errors='replace',
+                                        timeout=timeout, env=env, cwd=cwd)
             except subprocess.TimeoutExpired as exc:
                 with log.open('a', encoding='utf-8') as stream:
                     stream.write(_text(exc.stdout) + _text(exc.stderr))
