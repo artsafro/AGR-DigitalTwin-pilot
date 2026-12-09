@@ -24,7 +24,7 @@ needs_blender = pytest.mark.skipif(not HAS_BLENDER, reason="pinned Blender 5.1 n
 # three faces one continuous UV island, so the scope boundary cuts an island.
 MAKE = r'''
 import sys, bpy
-out, crossing = sys.argv[sys.argv.index('--') + 1:]
+out, crossing, extra = sys.argv[sys.argv.index('--') + 1:]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 def obj(name, verts, faces, uvs):
     me = bpy.data.meshes.new(name)
@@ -43,6 +43,17 @@ if crossing == '1':
 else:
     obj('shell', v, f, lambda i, co: (co.x / 3 + 10 * i, co.z / 3))
 obj('other', [(0, 1, 0), (1, 1, 0), (1, 1, 1), (0, 1, 1)], [(0, 1, 2, 3)], lambda i, co: (co.x + 0.3, co.z + 0.7))
+# `extra` (#2405 P1): evaluated geometry that differs from the base mesh the worker writes.
+shell, other = bpy.data.objects['shell'], bpy.data.objects['other']
+if extra == 'array':
+    shell.modifiers.new('Arr', 'ARRAY').count = 2
+elif extra == 'mirror':
+    shell.modifiers.new('Mir', 'MIRROR')
+elif extra == 'shapekey':
+    shell.shape_key_add(name='Basis')
+    shell.shape_key_add(name='Key 1').data[0].co.z += 0.5
+elif extra == 'other_array':  # modifier only on an unscoped object: not the stage's business
+    other.modifiers.new('Arr', 'ARRAY').count = 2
 bpy.ops.wm.save_as_mainfile(filepath=out)
 open(out + '.json', 'w').write('{}')
 '''
@@ -83,9 +94,11 @@ def scenes(tmp_path_factory):
         return {}
     tmp = tmp_path_factory.mktemp("scenes")
     out = {}
-    for name, flag in (("separate", "0"), ("crossing", "1")):
+    for name, flag, extra in (("separate", "0", "none"), ("crossing", "1", "none"), ("array", "0", "array"),
+                              ("mirror", "0", "mirror"), ("shapekey", "0", "shapekey"),
+                              ("other_array", "0", "other_array")):
         target = tmp / f"{name}.blend"
-        blender_script(tmp, MAKE, [target, flag], str(target) + ".json")
+        blender_script(tmp, MAKE, [target, flag, extra], str(target) + ".json")
         out[name] = target
     return out
 
@@ -236,6 +249,31 @@ def test_island_crossing_the_scope_is_refused_before_any_write(tmp_path, scenes,
     for folder in outs(c):
         assert not any(folder.glob("*.blend"))  # nothing saved
         assert json.loads((folder / "report.json").read_text(encoding="utf-8"))["status"] == "fail"
+
+
+@needs_blender
+@pytest.mark.parametrize("scene,fragment", [
+    ("array", "object shell: has modifiers ['Arr' (ARRAY)]"),
+    ("mirror", "object shell: has modifiers ['Mir' (MIRROR)]"),
+    ("shapekey", "object shell: has shape keys ['Basis', 'Key 1']"),
+])
+def test_scoped_object_with_modifier_or_shape_keys_is_refused_before_any_write(tmp_path, scenes, capsys,
+                                                                                monkeypatch, scene, fragment):
+    """#2405 P1: UVs go into the base mesh; evaluated copies/mirrors/keys are outside the ID evidence."""
+    c = make_case(tmp_path / "case", scenes[scene].read_bytes())
+    rc, out, _ = both(c, capsys, monkeypatch)
+    assert rc == 1 and out["status"] == "fail" and out["master"] is None
+    assert any(fragment in e for e in out["errors"]), out["errors"]
+    for folder in outs(c):
+        assert not any(folder.glob("*.blend"))
+        assert json.loads((folder / "report.json").read_text(encoding="utf-8"))["status"] == "fail"
+
+
+@needs_blender
+def test_modifier_on_an_unscoped_object_still_passes(tmp_path, scenes, capsys, monkeypatch):
+    c = make_case(tmp_path / "case", scenes["other_array"].read_bytes())
+    rc, out, _ = both(c, capsys, monkeypatch)
+    assert rc == 0 and out["status"] == "pass", out["errors"]
 
 
 @needs_blender
