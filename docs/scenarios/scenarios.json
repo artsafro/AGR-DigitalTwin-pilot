@@ -120,38 +120,38 @@
         {
           "id": "material-ids",
           "title": "Working material IDs — whole scoped review before textures",
-          "working": ["`$JOB/TASK.md`, `$JOB/sources.json`, `$JOB/job.yaml`; `$ASSEMBLY`, `$ASSEMBLY_REVIEW`, `$FINISH_SOURCE`: exact saved floor, decision evidence and approved finish sources/sheet region."],
+          "working": ["`$JOB/TASK.md`, `$JOB/sources.json`, `$JOB/job.yaml`; `$ASSEMBLY`, `$ASSEMBLY_REVIEW`, `$FINISH_SOURCE`: exact saved floor, decision evidence and approved finish sources/sheet region.", "`$ID_REQUEST`, `$ACCEPTED_ID_RECEIPT`: the exact-scope material-ids request and the accepted ID receipt written from the recorded project decision (never by the command; a local reply is not a receipt)."],
           "context": {"$JOB/job.yaml": ["job_id", "run_id", "gates.operations"], "$JOB/TASK.md": ["task-headings"], "$JOB/sources.json": ["job", "files[].path", "files[].sha256", "files[].kind"], "$ASSEMBLY_REVIEW": ["whole"]},
           "rules": ["docs/procedure/node-r1-colouring.md", "docs/domain/areas/textures.md::Source-image evidence"],
           "avoid": ["Do not read another object's ID tables as defaults, or treat K3's reveal, frame, glass and capsule IDs as G22's. Do not start finish trials, texture schedules or UV as a substitute for unresolved IDs."],
-          "steps": ["Manual: current #2302 working-ID route/AGR Tools material table on a copy. Produce exact face/ID/source accounting, colour-coded whole floor and close-up with legend; assign unknown areas an explicit unresolved disposition. Keep MainGlass distinct from frames and capsules."],
-          "outputs": ["`$NEW_ID_SCENE`, `$NEW_ID_TABLE`, `$NEW_ID_PNG`: bound working scene, coverage table and inline review; record the versioned decision in `$JOB/job.yaml`."],
-          "check": "Require exact scoped face/ID coverage with source references, the matching fresh review and authenticated visual acceptance of the whole working ID set. Unknown in-scope faces or a partial approval stop the dependent texture work.",
-          "gap": "agr material-ids (#2375)"
+          "steps": ["Manual: current #2302 working-ID route/AGR Tools material table on a copy. Produce exact face/ID/source accounting, colour-coded whole floor and close-up with legend; assign unknown areas an explicit unresolved disposition. Keep MainGlass distinct from frames and capsules.", "`uv run agr material-ids \"$ID_REQUEST\" --receipt \"$ACCEPTED_ID_RECEIPT\"` (MCP `agr_oks_material_ids` with the same `request` and `receipt`) checks the exact scope, native face inventory, ID table, shown sheet and library version against the accepted ID receipt; read-only, no DCC. Fields: `docs/agents/material-id-evidence.md`. Exit 0 only for `status: pass`."],
+          "outputs": ["`$NEW_ID_SCENE`, `$NEW_ID_TABLE`, `$NEW_ID_PNG`: bound working scene, coverage table and inline review; record the versioned decision in `$JOB/job.yaml`. One `agr-material-ids-result/1` JSON (faces with dispositions, material table, hashes, approval_ref)."],
+          "check": "Require exact scoped face/ID coverage with source references, the matching fresh review and authenticated visual acceptance of the whole working ID set. Unknown in-scope faces or a partial approval stop the dependent texture work. A missing receipt, a local/pending/partial receipt, stale hashes or an unresolved face is `fail`, never pass.",
+          "gap": null
         },
         {
           "id": "texture-schedule",
           "title": "Texture schedule — approved ID to source map, scale and phase",
-          "working": ["`$JOB/TASK.md`, `$JOB/sources.json`, `$JOB/job.yaml`; `$ID_SCENE`, `$ID_TABLE`, `$ID_APPROVAL`: exact current floor and accepted face/finish mapping; read only finish references bound to that table."],
+          "working": ["`$JOB/TASK.md`, `$JOB/sources.json`, `$JOB/job.yaml`; `$ID_SCENE`, `$ID_TABLE`, `$ID_APPROVAL`: exact current floor and accepted face/finish mapping; read only finish references bound to that table.", "`$SCHEDULE_REQUEST`, `$ACCEPTED_SCHEDULE_RECEIPT`: the exact-scope texture-schedule request (naming `$ID_REQUEST`/`$ACCEPTED_ID_RECEIPT`, `$JOB/sources.json` and one row per accepted working ID) and the accepted schedule receipt written from the recorded project decision (never by the command)."],
           "context": {"$JOB/job.yaml": ["job_id", "run_id", "gates.operations"], "$JOB/TASK.md": ["task-headings"], "$JOB/sources.json": ["job", "files[].path", "files[].sha256", "files[].kind"], "$ID_TABLE": ["whole"], "$ID_APPROVAL": ["whole"]},
           "rules": ["docs/domain/uv-textures.md::VPM textures (App.2)", "docs/domain/uv-textures.md::Project UV rules (user decisions)", "docs/domain/materials.md::VPM", "docs/domain/areas/uv-atlas.md::Source-image evidence"],
           "avoid": ["Do not import G22/K3 or #1326 dimensions, ID numbers or trial tiles as a rule; do not read atlas conversion recipes or start UV before this schedule."],
-          "steps": ["Manual: existing #2302 schedule route on the accepted ID set. Record the source and status of each map, missing inputs, physical tile sizes, joints and phase for the selected facade; distinguish a local trial from an approved scale."],
-          "outputs": ["`$NEW_TEXTURE_SCHEDULE`: versioned ID-to-map/scale/phase evidence, including named unresolved rows; bind it in `$JOB/job.yaml`."],
-          "check": "Review exact coverage of all in-scope accepted IDs and each map/material's applicable source, dimensions/phase and disposition (including untextured glass). Missing or undecided required rows stop before UV.",
-          "gap": "agr texture-schedule (#2376)"
+          "steps": ["Manual: existing #2302 schedule route on the accepted ID set. Record the source and status of each map, missing inputs, physical tile sizes, joints and phase for the selected facade; distinguish a local trial from an approved scale.", "`uv run agr texture-schedule \"$SCHEDULE_REQUEST\" --approval \"$ACCEPTED_SCHEDULE_RECEIPT\"` (MCP `agr_oks_texture_schedule` with the same `request` and `approval`) re-verifies the accepted ID set through `agr material-ids`, binds each listed map to `$JOB/sources.json` by hash, derives course scale and records phase; read-only, no DCC. Without the approval a complete schedule is `needs_human`. Fields: `docs/agents/texture-schedule-evidence.md`. Exit 0 only for `status: pass`."],
+          "outputs": ["`$NEW_TEXTURE_SCHEDULE`: versioned ID-to-map/scale/phase evidence, including named unresolved rows; bind it in `$JOB/job.yaml`. One `agr-texture-schedule-result/1` JSON (rows with maps, tile scale, phase, disposition and reasons; schedule_sha256; approval_ref)."],
+          "check": "Review exact coverage of all in-scope accepted IDs and each map/material's applicable source, dimensions/phase and disposition (including untextured glass). Missing or undecided required rows stop before UV. A failed ID review, missing/unlisted/stale map, missing tile or phase, local trial scale, or a missing/local/pending/partial/stale schedule receipt is `fail` or `needs_human`, never pass.",
+          "gap": null
         },
         {
           "id": "vpm-uv",
           "title": "VPM UV — seams, scale and continuity on the working master",
-          "working": ["`$JOB/job.yaml`, `$ID_SCENE`, `$ID_TABLE`, `$TEXTURE_SCHEDULE`: exact accepted ID scene/table and complete authorised schedule for this run."],
+          "working": ["`$JOB/job.yaml`, `$ID_SCENE`, `$ID_TABLE`, `$TEXTURE_SCHEDULE`: exact accepted ID scene/table and complete authorised schedule for this run.", "`$UV_REQUEST`: the exact-scope vpm-uv request naming `$SCHEDULE_REQUEST`/`$ACCEPTED_SCHEDULE_RECEIPT`, the native `$ID_SCENE` (.blend), its UV layer and the working IDs to project."],
           "context": {"$JOB/job.yaml": ["job_id", "run_id", "gates.operations"], "$ID_TABLE": ["whole"], "$TEXTURE_SCHEDULE": ["whole"]},
           "rules": ["docs/domain/uv-textures.md::VPM UV / UDIM", "docs/domain/uv-textures.md::Project UV rules (user decisions)"],
           "avoid": ["Do not read NPM atlas/UV recipes or replace the accepted materials/geometry; do not infer layout from a local finish trial."],
-          "steps": ["Manual: use the scoped Max UV workflow or the permitted Blender path with `tools/blender/vpm_uv.py` as the existing module, not a standalone CLI. Keep a fresh working copy and measure actual UV at openings, corners and floor joints."],
-          "outputs": ["`$NEW_UV_MASTER`, `$NEW_UV_REPORT`: versioned saved UV master and seam/phase/scale evidence tied to its bytes."],
-          "check": "Require readback of the saved master proving the required seam/phase/scale evidence and unchanged out-of-scope parts, with no pending texture-source or ID decision. Keep required visual evidence for the actual result, not a trial.",
-          "gap": "agr vpm-uv (#2377)"
+          "steps": ["Manual: use the scoped Max UV workflow or the permitted Blender path with `tools/blender/vpm_uv.py` as the existing module, not a standalone CLI. Keep a fresh working copy and measure actual UV at openings, corners and floor joints.", "`uv run agr vpm-uv \"$UV_REQUEST\" --out \"$NEW_UV_DIR\"` (MCP `agr_oks_vpm_uv` with the same `request` and `out`) re-verifies the approved schedule through `agr texture-schedule` and the exact accepted ID scene, then projects and scales only the requested working IDs on a new copy in Blender (existing `vpm_uv.project` + `period_local`, no UDIM numbering) and reads the saved master back. An island crossing the scope stops before writing. Fields: `docs/agents/vpm-uv-evidence.md`. Exit 0 only for `status: pass`."],
+          "outputs": ["`$NEW_UV_MASTER`, `$NEW_UV_REPORT`: versioned saved UV master and seam/phase/scale evidence tied to its bytes. One `agr-vpm-uv-result/1` JSON (faces with scale ratio and period shift, scope seams, out_of_scope_unchanged, master path and sha256), also written as `$NEW_UV_DIR/report.json`."],
+          "check": "Require readback of the saved master proving the required seam/phase/scale evidence and unchanged out-of-scope parts, with no pending texture-source or ID decision. Keep required visual evidence for the actual result, not a trial. A schedule that is not pass, a stale or other scene version, an unscheduled or untextured ID, a crossing island, a missing Blender or an unproven readback is `fail`, never pass; UDIM tiles stay with the next stage.",
+          "gap": null
         },
         {
           "id": "udim",

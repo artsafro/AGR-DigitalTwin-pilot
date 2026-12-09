@@ -194,6 +194,18 @@ def tile_offset(udim):
     return Vector(udimtile_core.tile_origin(udim))
 
 
+def period_local(uvs, t, pad):
+    """Full texture: shift a projected metre island by whole pattern periods (phase kept), scale by 1/S.
+
+    No UDIM tile offset: numbering stays with the vpm-udim stage (#2377 / #2378).
+    """
+    S = t["S"]
+    umin, vmin = min(u.x for u in uvs), min(u.y for u in uvs)
+    su = math.floor((umin - pad) / t["P"][0]) * t["P"][0] if t["shift"][0] else 0.0
+    sv = math.floor((vmin - pad) / t["P"][1]) * t["P"][1] if t["shift"][1] else 0.0
+    return [Vector((u.x - su, u.y - sv)) / S for u in uvs], (su, sv)
+
+
 def pack_uv(bm, names, spec, glass=False):
     """Write the final UDIM layer 'UVMap'; returns per-finish QA."""
     fl = _preflight(bm, names, spec, glass=glass)
@@ -226,10 +238,7 @@ def pack_uv(bm, names, spec, glass=False):
         q["faces"] += 1
         umin, vmin = min(u.x for u in uvs), min(u.y for u in uvs)
         if not glass and t["kind"] == "full":
-            S = t["S"]
-            su = math.floor((umin - pad) / t["P"][0]) * t["P"][0] if t["shift"][0] else 0.0
-            sv = math.floor((vmin - pad) / t["P"][1]) * t["P"][1] if t["shift"][1] else 0.0
-            local = [Vector((u.x - su, u.y - sv)) / S for u in uvs]
+            local = period_local(uvs, t, pad)[0]
             size = spec["size_full"]
         else:
             S = ext[name] / (1 - 2 * 0.05) if ext[name] > 0 else 1.0  # 5 % margin each side

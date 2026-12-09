@@ -107,6 +107,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | agents/issue-tracker | [agents/issue-tracker.md](../agents/issue-tracker.md) |  |
 | agents/job-scripts-baseline-txt | [agents/job_scripts_baseline.txt](../agents/job_scripts_baseline.txt) |  |
 | agents/kanban | [agents/KANBAN.md](../agents/KANBAN.md) |  |
+| agents/material-id-evidence | [agents/material-id-evidence.md](../agents/material-id-evidence.md) |  |
 | agents/merge-policy | [agents/MERGE_POLICY.yaml](../agents/MERGE_POLICY.yaml) | [agents/MERGE_POLICY.md](../agents/MERGE_POLICY.md), [agents/STEWARD_NOTE.md](../agents/STEWARD_NOTE.md) |
 | agents/naming | [agents/NAMING.md](../agents/NAMING.md) |  |
 | agents/review-checklist | [agents/REVIEW_CHECKLIST.md](../agents/REVIEW_CHECKLIST.md) |  |
@@ -119,7 +120,9 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | agents/skeletons-json | [agents/skeletons.json](../agents/skeletons.json) |  |
 | agents/stage-sheet-adapter | [agents/stage-sheet-adapter.md](../agents/stage-sheet-adapter.md) |  |
 | agents/task-intake | [agents/task-intake.md](../agents/task-intake.md) |  |
+| agents/texture-schedule-evidence | [agents/texture-schedule-evidence.md](../agents/texture-schedule-evidence.md) |  |
 | agents/triage-labels | [agents/triage-labels.md](../agents/triage-labels.md) |  |
+| agents/vpm-uv-evidence | [agents/vpm-uv-evidence.md](../agents/vpm-uv-evidence.md) |  |
 | agents/window-samples-adapter | [agents/window-samples-adapter.md](../agents/window-samples-adapter.md) |  |
 | agents/workflow | [agents/WORKFLOW.md](../agents/WORKFLOW.md) |  |
 | agents/working-principles | [agents/working-principles.md](../agents/working-principles.md) |  |

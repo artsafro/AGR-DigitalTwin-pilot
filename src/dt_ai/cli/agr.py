@@ -59,6 +59,9 @@ def _dispatch(args: list[str]) -> int:
         print("  ground site|zero   dt ground site SPEC NEW_OUT (any site, D293 order) | dt ground zero (#1406)")
         print("  brick-seams        tools.materials.brick_seams (shared stdlib core, JSON candidate)")
         print("  finish-trial       local exterior-face tile trial on a new Blender copy (#2300)")
+        print("  material-ids       REQUEST.json --receipt RECEIPT.json: read-only OKS VPM working-ID review (#2375)")
+        print("  texture-schedule   REQUEST.json [--approval RECEIPT.json]: read-only OKS VPM texture schedule (#2376)")
+        print("  vpm-uv             REQUEST.json --out NEW_DIR: OKS VPM UV on a new master, no UDIM (#2377)")
         print("  package triangulate --in ZIP --out NEW_ZIP (optional V003 copy-only step)")
         print("  delivery-export   VPM OKS pre-export checks and JSON receipt (export requires 3ds Max)")
         print("  vpm-to-npm         dt derive atlas + dt derive npm (stop on failure)")
@@ -110,6 +113,18 @@ def _dispatch(args: list[str]) -> int:
         return subprocess.run([sys.executable, str(script), *args[1:]], check=False).returncode
     if args[:1] == ["finish-trial"]:
         from dt_ai.intake.finish_trial import main
+
+        return main(args[1:])
+    if args[:1] == ["material-ids"]:
+        from dt_ai.intake.material_ids import main
+
+        return main(args[1:])
+    if args[:1] == ["texture-schedule"]:
+        from dt_ai.intake.texture_schedule import main
+
+        return main(args[1:])
+    if args[:1] == ["vpm-uv"]:
+        from dt_ai.intake.vpm_uv_stage import main
 
         return main(args[1:])
     if args and args[0] in SCRIPTS:

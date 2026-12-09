@@ -404,6 +404,62 @@ def h_source_intake(args: dict) -> dict:
     return drawing_method().run_source_intake(**args)
 
 
+def _h_material_ids(args: dict) -> dict:
+    from dt_ai.intake.material_ids import run_material_ids
+
+    return run_material_ids(**args)
+
+
+def material_ids_spec() -> Spec:
+    """#2375: the same core call as `agr material-ids`; read-only, no DCC."""
+    return Spec("agr_oks_material_ids", "Read-only OKS VPM working material ID review (same core as `agr "
+                "material-ids`): request = MaterialIDsRequest JSON path, receipt = accepted ID receipt path. "
+                "Unresolved faces stay unresolved; no receipt, local, pending, partial or stale evidence is fail. "
+                "Writes nothing; no 3ds Max or Blender.",
+                {"type": "object", "required": ["request"], "additionalProperties": False,
+                 "properties": {"request": STR, "receipt": STR}},
+                {"type": "object", "required": ["status"]}, _h_material_ids, _const("offline"),
+                read_only=True, schema=2)
+
+
+def _h_texture_schedule(args: dict) -> dict:
+    from dt_ai.intake.texture_schedule import run_texture_schedule
+
+    return run_texture_schedule(**args)
+
+
+def texture_schedule_spec() -> Spec:
+    """#2376: the same core call as `agr texture-schedule`; read-only, no DCC."""
+    return Spec("agr_oks_texture_schedule", "Read-only OKS VPM texture schedule over the accepted working ID set "
+                "(same core as `agr texture-schedule`): request = TextureScheduleRequest JSON path, approval = "
+                "accepted schedule receipt path. Unresolved rows stop before UV; without an approval the result is "
+                "needs_human (awaiting project approval), never pass. Writes nothing; no 3ds Max or Blender.",
+                {"type": "object", "required": ["request"], "additionalProperties": False,
+                 "properties": {"request": STR, "approval": STR}},
+                {"type": "object", "required": ["status"]}, _h_texture_schedule, _const("offline"),
+                read_only=True, schema=2)
+
+
+def _h_vpm_uv(args: dict) -> dict:
+    from dt_ai.intake.vpm_uv_stage import run_vpm_uv
+
+    return run_vpm_uv(**args)
+
+
+def vpm_uv_spec() -> Spec:
+    """#2377: the same core call as `agr vpm-uv`; writes only a new output directory (local Blender)."""
+    return Spec("agr_oks_vpm_uv", "OKS VPM UV on a new working master (same core as `agr vpm-uv`): request = "
+                "VpmUvRequest JSON path, out = new unused directory. Re-verifies the approved texture schedule and "
+                "the exact accepted ID scene, projects and scales only the faces of the requested working IDs "
+                "(no UDIM numbering), refuses a UV island that crosses the scope, and passes only when the saved "
+                "master's readback proves unchanged out-of-scope parts. Inputs are read-only; a missing Blender is fail "
+                "(dcc=not_found), never pass. No 3ds Max.",
+                {"type": "object", "required": ["request", "out"], "additionalProperties": False,
+                 "properties": {"request": STR, "out": STR}},
+                {"type": "object", "required": ["status"]}, _h_vpm_uv, _const("offline"),
+                read_only=False, destructive=False, timeout=lambda _args: 660.0, schema=2)
+
+
 def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, Spec]:
     specs = [
         Spec("agr_oks_source_intake", "Run a reviewed agr source-intake census, plan or schedule request. "
@@ -501,6 +557,9 @@ def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, S
     specs = [dataclasses.replace(s, description=s.description + DEPRECATED) if s.name in PHASE0 else s
              for s in specs]
     specs += phase2_specs(max_transport)
+    specs.append(material_ids_spec())
+    specs.append(texture_schedule_spec())
+    specs.append(vpm_uv_spec())
     from . import catalog as v2
     from . import ops_d108
     specs += v2.specs(store=store, transport=max_transport)
@@ -533,4 +592,5 @@ def v2_names(plan=None) -> tuple[str, ...]:
 
 PHASE2 = tuple(n for p, a, *_ in PHASE2_TOOLS for n in (p, a))
 PHASE2_PREVIEWS = tuple(p for p, *_ in PHASE2_TOOLS)
-LISTED = PHASE0 + v2_names() + PHASE2 + (DELIVERY_EXPORT, "agr_oks_source_intake")  # tools/list without AGR_MCP_UNSAFE (plus ops_d108)
+LISTED = PHASE0 + v2_names() + PHASE2 + (DELIVERY_EXPORT, "agr_oks_source_intake", "agr_oks_material_ids",
+                                         "agr_oks_texture_schedule", "agr_oks_vpm_uv")  # tools/list without AGR_MCP_UNSAFE (plus ops_d108)
