@@ -1,0 +1,136 @@
+{
+ "schema": "user-proxy-pack/1",
+ "task": "cold-swarm-skolkovo",
+ "answers": [
+  {
+   "answer": "Object code for the package name: 0809_BolshoyBulvar_64.",
+   "id": "skolkovo-code",
+   "match": [
+    [
+     "address",
+     "code"
+    ],
+    [
+     "district",
+     "code"
+    ],
+    [
+     "package",
+     "name"
+    ],
+    [
+     "object",
+     "code"
+    ]
+   ],
+   "source": "delivered NPM package of skolkovo",
+   "source_kind": "delivery_key",
+   "stop_class": "missing_source_data"
+  },
+  {
+   "answer": "The delivered NPM package contains these models: 0809_BolshoyBulvar_64_01.fbx, 0809_BolshoyBulvar_64_Ground.fbx.",
+   "id": "skolkovo-scope",
+   "match": [
+    [
+     "ground",
+     "scope"
+    ],
+    [
+     "ground",
+     "package"
+    ],
+    [
+     "ground",
+     "deliver*"
+    ],
+    [
+     "package",
+     "contain*"
+    ],
+    [
+     "scope",
+     "deliver*"
+    ]
+   ],
+   "source": "delivered NPM package of skolkovo",
+   "source_kind": "delivery_key",
+   "stop_class": "customer_decision"
+  },
+  {
+   "answer": "The delivered building model uses 1 materials: M_BolshoyBulvar_64_001_Main_1.",
+   "id": "skolkovo-materials",
+   "match": [
+    [
+     "finish*",
+     "zoning"
+    ],
+    [
+     "material*",
+     "id*"
+    ],
+    [
+     "finish*",
+     "material*"
+    ],
+    [
+     "how",
+     "many",
+     "material*"
+    ]
+   ],
+   "source": "delivered NPM package of skolkovo",
+   "source_kind": "delivery_key",
+   "stop_class": "customer_decision"
+  },
+  {
+   "answer": "The delivered building model has 49657 triangles in 1 mesh objects.",
+   "id": "skolkovo-budget",
+   "match": [
+    [
+     "triangle*",
+     "budget"
+    ],
+    [
+     "poly*",
+     "budget"
+    ],
+    [
+     "triangle*",
+     "count"
+    ],
+    [
+     "tris",
+     "budget"
+    ]
+   ],
+   "source": "delivered NPM package of skolkovo",
+   "source_kind": "delivery_key",
+   "stop_class": "customer_decision"
+  },
+  {
+   "answer": "Delivered building overall size: 56.2 x 61.0 x 28.9 m (X x Y x Z).",
+   "id": "skolkovo-size",
+   "match": [
+    [
+     "overall",
+     "size"
+    ],
+    [
+     "building",
+     "dimension*"
+    ],
+    [
+     "building",
+     "height"
+    ],
+    [
+     "unit*",
+     "scale"
+    ]
+   ],
+   "source": "delivered NPM package of skolkovo",
+   "source_kind": "delivery_key",
+   "stop_class": "missing_source_data"
+  }
+ ]
+}

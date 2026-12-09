@@ -4,6 +4,7 @@ Pattern: n/a | new-case: tests/test_decision_trees_2039.py - tests of the decisi
 """
 import copy
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -104,11 +105,42 @@ def test_rendered_markdown_in_sync():
         assert path.read_text(encoding="utf-8") == dt.render_md(trees, skeletons, cell), cell
 
 
-def test_show_prints_stage_node():
-    out = subprocess.run([sys.executable, str(ROOT / "tools/architecture/decision_trees.py"), "--show", "oks-npm",
-                          "--stage", "body"], capture_output=True, text=True, encoding="utf-8", cwd=ROOT)
+def _show_oks_stage(stage):
+    out = subprocess.run(
+        [sys.executable, str(ROOT / "tools/architecture/decision_trees.py"), "--show", "oks-npm", "--stage", stage],
+        capture_output=True, text=True, encoding="utf-8", cwd=ROOT,
+        # The child prints non-ASCII even on runners with a cp1251 default.
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+    )
     assert out.returncode == 0, out.stderr
-    assert "[D336]" in out.stdout and "AGENT" in out.stdout
+    return out.stdout
+
+
+def test_show_prints_stage_node():
+    out = _show_oks_stage("body")
+    assert "[D336]" in out and "AGENT" in out
+
+
+@pytest.mark.parametrize(
+    ("condition", "action", "next_stage"),
+    [
+        pytest.param(
+            "closure report: 0 through-holes, 0 unclassified chains/loops and 0 unsupported components",
+            "continue to the level-contour gate before step 5", "level-contour", id="pass",
+        ),
+        pytest.param(
+            "closure gate fails", "back to 3i: resolve the reported findings and rerun closure",
+            "closure-gate", id="fail",
+        ),
+    ],
+)
+def test_show_closure_gate_transition(condition, action, next_stage):
+    out = _show_oks_stage("closure-gate")
+    branch = f"- if {condition} -> {action}"
+    lines = [line.strip() for line in out.splitlines()]
+    assert branch in lines, out
+    receipt = lines[lines.index(branch) + 1]
+    assert receipt.endswith(f"; next {next_stage}"), out
 
 
 def test_trees_linked_from_skeletons():

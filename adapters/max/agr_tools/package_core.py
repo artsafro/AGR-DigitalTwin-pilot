@@ -802,11 +802,17 @@ def open_package_zip(target):
     return zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED, allowZip64=True)
 
 
-def _write_zip(folder, archive, target, expected_sha256=None):
+def npm_site_layout_path(target):
+    """External UV layout owned by this NPM ZIP, not by the source folder."""
+    return os.fspath(target) + '.uv-layout.json'
+
+
+def _write_zip(folder, archive, target, expected_sha256=None, *, npm_layout=None):
     """New ZIP via an exclusive `.partial` beside the target, then a no-clobber link; no temp file is left.
     Member names are checked first: an unsafe one is refused before the `.partial` exists.
     Optional expected_sha256 binds exact member names to export-check snapshots; all
-    supplied hashes must match before staging, and staged bytes are rechecked before publication."""
+    supplied hashes must match before staging, and staged bytes are rechecked before publication.
+    Optional npm_layout is (canonical Ground member, bound layout); published beside the ZIP, not inside it."""
     check_members(archive)
     expected_sha256 = {} if expected_sha256 is None else dict(expected_sha256)
     names = {m['name'] for m in archive['members']}
@@ -822,6 +828,18 @@ def _write_zip(folder, archive, target, expected_sha256=None):
     is_ground = archive.get('role') == 'vpm_ground' or ground_udim_paths(archive['name'])
     if (is_ground or sidecars) and (not sidecars or archive['name'] != os.path.basename(target)):
         raise ValueError('Ground VPM needs its canonical archive name: ' + archive['name'])
+    site_sidecars = []
+    if npm_layout is not None:
+        member, layout = npm_layout
+        if (archive['role'] != 'npm' or member not in names or member != archive['name'][:-4] + '_Ground.fbx'
+                or member not in expected_sha256 or layout.get('fbx_sha256') != expected_sha256[member]):
+            raise ValueError(f'{member}: site UV layout must bind the NPM ZIP Ground member hash')
+        site_sidecars.append((npm_site_layout_path(target),
+                              json.dumps(layout, ensure_ascii=False, indent=2, sort_keys=True) + '\n'))
+        for path, _ in site_sidecars:
+            for candidate in (path, path + '.partial'):
+                if os.path.lexists(candidate):
+                    raise FileExistsError('output already exists: ' + candidate)
     for path in sidecars:
         for candidate in (path, path + '.partial'):
             if os.path.lexists(candidate):
@@ -869,27 +887,29 @@ def _write_zip(folder, archive, target, expected_sha256=None):
         with open(partial, 'rb') as staged:
             if _file_signature(os.fstat(staged.fileno())) != signature:
                 raise ValueError('staged ZIP changed during packaging: ' + partial)
+            outputs = list(site_sidecars)
             with zipfile.ZipFile(staged) as packed:
                 if sidecars:
                     staged.seek(0)
                     payload = _ground_udim_payload(packed, archive['name'][3:-4], digest(staged))
+                    outputs.extend(zip(sidecars, payload))
                 for member in archive['members']:
                     name = member['name']
                     with open(os.path.join(folder, name), 'rb') as stream, packed.open(name) as archived:
                         if digest(stream) != fingerprints[name.casefold()] or digest(archived) != fingerprints[name.casefold()]:
                             raise ValueError('input changed during packaging: ' + name)
         with ExitStack() as cleanup, ExitStack() as rollback:
-            if sidecars:
+            if outputs:
                 table_signatures = {}
-                for path, content in zip(sidecars, payload):
+                for path, content in outputs:
                     with open(path + '.partial', 'x', encoding='utf-8', newline='\n') as fh:
                         cleanup.callback(_remove_partial, path + '.partial', _file_identity(os.fstat(fh.fileno())))
                         fh.write(content)
                         fh.flush()
                         table_signatures[path] = _file_signature(os.fstat(fh.fileno()))
-                for path in sidecars:
+                for path, _ in outputs:
                     if _file_signature(os.lstat(path + '.partial')) != table_signatures[path]:
-                        raise ValueError('staged Ground UDIM table changed: ' + path)
+                        raise ValueError('staged Ground sidecar changed: ' + path)
                     _publish(path + '.partial', path)
                     rollback.callback(_remove_partial, path, table_signatures[path][0])
                 cleanup.close()

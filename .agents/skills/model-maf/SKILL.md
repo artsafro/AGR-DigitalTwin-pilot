@@ -69,11 +69,11 @@ identification and not acceptance. When the catalogue does not reach, ask Artem 
 
 A MAF missing from the library, or individually made: model it from the manufacturer picture and the dimensions, or
 from the legend scheme of the drawing. Silhouette first (MAF-03), metres (MAF-04). Every individually made MAF goes
-to the user as a separate verify line — always, even when all checks pass. Model mid-poly quads, decomposed «lego»-style [D165] with inserts (врезки) — ladder steps into the rails as one mesh, the slide into the platform, the handrail into the posts; fasteners are not modelled («крепежи мы обычно не отображаем»); keep it xView-clean (no overlapping vertices or faces).
+to the user as a separate verify line — always, even when all checks pass. Keep Blender masters in mid-poly quads and decompose «lego»-style [D165] with inserts (врезки) — ladder steps into the rails as one mesh, the slide into the platform, the handrail into the posts; fasteners are not modelled («крепежи мы обычно не отображаем»); keep it xView-clean (no overlapping vertices or faces).
 
-- Route: 3ds Max batch or Blender headless (primitives and extrusions from the scheme).
-- Needs: human (reference reading and the look), no tool yet.
-- Done when: the model exists at a new versioned path, its source reference is recorded, and its separate verify line is opened.
+- Route: [Forma first](../../../routes/maf.md) [D459] for new modelling, with passport dimensions and automatic headless GLB handoff. Use Blender headless for unsupported complex geometry and record why in the job report. Forma triangles are allowed.
+- Needs: headless for the draft; human for reference and finish verification.
+- Done when: the model exists at a new versioned path, its source and silhouette/bend observations are recorded, and its separate verify line is opened.
 - Library [D421]: publish the new model right after this step by the [library-publish](../../../docs/scenarios/library-publish.md) route; at job close `agr library check-job jobs/<ID> --outputs <outputs>` exits 0.
 
 ### Step 4 — Check against the specification
@@ -105,6 +105,8 @@ smooth only when 360/N is below the threshold (at 45 degrees N >= 9, at 30 degre
 fewer segments shows facets: pick the threshold inside the band and show the user.
 
 - Route: 3ds Max batch (Smooth modifier, auto smooth threshold) or Blender headless (`shade_smooth_by_angle`).
+  Blender tool `tools/blender/assign_smoothing.py` (default `--mode member` rule [D458], FBX smoothing-group round-trip):
+  [how-to](../../../docs/procedure/smoothing-groups.md).
 - Needs: headless; human for the look of light round parts.
 - Done when: the threshold is recorded per MAF, and no smoothing group crosses an edge sharper than it.
 

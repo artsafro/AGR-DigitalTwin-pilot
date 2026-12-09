@@ -1,0 +1,98 @@
+{
+    "schema_version": "1.0.0",
+    "synthetic": false,
+    "object_id": "K3_Floor11100",
+    "source_tier": "B",
+    "sources": [
+      {
+        "schema_version": "1.0.0",
+        "kind": "model",
+        "reference": "STLB-04_AR_K3_FSD.fbx — структурированный FBX без альбома",
+        "sha256": "982deff8e10511f293561e5966c3cc3e5e52bee7ec394a90bc9c35eb0ed41e90"
+      }
+    ],
+    "triangle_budget": {
+      "npm": 0,
+      "vpm": 75000
+    },
+    "parts": [
+      {
+        "id": "WallsOpenings",
+        "part_class": "wall",
+        "sources": [
+          {
+            "kind": "region",
+            "reference": "135 мешей стена с Zmin/max 11.100/14.250, округление 1 мм; проёмы только исходные, не по bbox блока"
+          }
+        ],
+        "operation": "keep",
+        "triangle_budget": {
+          "npm": 0,
+          "vpm": 45000
+        }
+      },
+      {
+        "id": "FramesInBlocks",
+        "part_class": "frame",
+        "sources": [
+          {
+            "kind": "region",
+            "reference": "33 целых Окн_Окн с Zmin/max 11.780/13.750. Геометрия блока без дублирования и замены профиля."
+          }
+        ],
+        "operation": "keep",
+        "triangle_budget": {
+          "npm": 0,
+          "vpm": 30000
+        }
+      },
+      {
+        "id": "Glass",
+        "part_class": "glazing",
+        "sources": [
+          {
+            "kind": "region",
+            "reference": "Окн_Окн этажа: ID граней стекла не подтверждены. Отдельный объект исключён; оставить исходные блоки целиком."
+          }
+        ],
+        "operation": "from_face",
+        "triangle_budget": {
+          "npm": 0,
+          "vpm": 0
+        }
+      },
+      {
+        "id": "Slab",
+        "part_class": "slab",
+        "sources": [
+          {
+            "kind": "region",
+            "reference": "У отметок 11.100/14.250 контур и толщина плиты не установлены. Исключена до ID или плана и разреза."
+          }
+        ],
+        "operation": "contour_rebuild",
+        "triangle_budget": {
+          "npm": 0,
+          "vpm": 0
+        }
+      },
+      {
+        "id": "FloorBand",
+        "part_class": "band",
+        "sources": [
+          {
+            "kind": "region",
+            "reference": "Семейство2 [22149621], [22149623] на 13.750–14.250: назначение не подтверждено. Исключён до идентификации и сечения."
+          }
+        ],
+        "operation": "detail_per_profile",
+        "triangle_budget": {
+          "npm": 0,
+          "vpm": 0
+        }
+      }
+    ],
+    "joints": [],
+    "questions": [],
+    "status": "draft"
+  }

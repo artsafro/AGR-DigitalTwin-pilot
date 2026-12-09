@@ -135,6 +135,9 @@ def render_views(scene, folder, key, iso_scale=65.0):
 
 def main(argv):
     """OUT_DIR FRAME_ID [ISO_ORTHO_SCALE] on the open scene."""
+    if argv[:1] == ['--load']:
+        bpy.ops.wm.open_mainfile(filepath=argv[1], load_ui=False, use_scripts=False)
+        argv = argv[2:]
     folder, key = argv[:2]
     iso_scale = float(argv[2]) if len(argv) > 2 else 65  # 63B: taller tower
     return render_views(bpy.context.scene, folder, key, iso_scale)

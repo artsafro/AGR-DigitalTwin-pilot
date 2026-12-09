@@ -40,7 +40,7 @@ external PNG UDIM sets. Ground, MAF and Flora of the same site are the `ground-v
 | **0. Scene prepare** [D390] | `agr scene prepare SRC.fbx --out NEW_DIR` (Revit FBX; rules `library/scene_layers/revit_layers_v001.json`): агент предлагает раскладку -> Артём правит в Max и принимает (`<job>_split_ACCEPTED`) -> агент работает по принятым слоям; every later stage reads only its accepted layer | Revit FBX only; Max readback of the accepted file and the Site (DWG/DXF) variant are open (#1867) |
 | Source intake | skill `analyze-architectural-source`, 2D branch: [`dwg_to_dxf.py`](../../tools/methods/body/dwg_to_dxf.py) (Blender-only lane: hash-bound DXF derivative checked by [`dxf_intake.py`](../../tools/methods/body/dxf_intake.py), #1857) → [`plan_from_dxf.py`](../../tools/methods/body/plan_from_dxf.py) census/extract; facade schedule: [`facade_openings_from_dxf.py`](../../tools/methods/body/facade_openings_from_dxf.py) | explicit sheet maps/datums; rectangular facade outlines only, no inferred depth or world placement |
 | Body (stage 1) | `uv run agr body PLAN NEW_OUT` — lattice only, every profile [D373], [D392] (core `tools/methods/body/body_lattice.py`); a bad mesh is rebuilt from a fixed plan, never repaired | real NPM body: Sokolniki v006 accepted [D409], PR #1833; this is not VPM delivery acceptance |
-| Windows, capsules, roof | AGR Tools stages 2–4 (Max, frozen at 1.1.x [D393]); job scripts in the etalons are precedent, not an automatic standard-route fallback | AGR Tools not yet run on a real building; etalons used job scripts |
+| Windows, capsules, roof | [Window first-piece review](../agents/window-samples-adapter.md): `agr window-samples` on an accepted body, headless Blender deviation [D255]. Later production remains AGR Tools stages 2–4 (Max, frozen at 1.1.x [D393]); etalon job scripts are precedent, not an automatic fallback. | One sample per type and visual decision [D471]; no repetition, capsule, roof or export in the shared sample command |
 | Materials, UDIM, textures | AGR Tools stages 5–6; `tools/materials/` | partial; texel checked by V009 |
 | Recolour an accepted master | [R1 — colouring](../procedure/node-r1-colouring.md) + the job's approved recipe. AC09 owner: the AC08 v010 recipe via [`recipe_adapter.py`](../../jobs/TEC26-OKS/AC09/recipe_adapter.py) (`execute`); [`run_building.sh`](../../jobs/TEC26-OKS/AC09/run_building.sh) shows the recipe stages, but running it end to end would rebuild UV and deliver both profiles. See the [AC09 build report](../../jobs/TEC26-OKS/AC09/BUILD_REPORT.md). | First map the specified side to its IDs and texture on a copy. If the existing recipe cannot isolate that side, stop and ask; do not introduce a second recolour script. Read back vertices, IDs and UV against the accepted master and compare the finish with the approved source (AC09: slide 53). For a VPM ZIP request, name both owners in the plan: this AC08 v010 → AC09 recipe for recolour, and `agr package-vpm` (`package_core`) for ZIP after matching `export_meta` and readback; otherwise stop before ZIP. |
 | UCX | `agr ucx MODEL OUT Main` [D330] (`ucx_build` → FBX readback → `ucx10_core` gap check + V010); gap fix: AGR Tools `ucx.gap` in Max on an export copy | no Main UCX case accepted |
@@ -51,11 +51,34 @@ external PNG UDIM sets. Ground, MAF and Flora of the same site are the `ground-v
 For the OKS trail, prepare the [Step 3 modelling-plan sheet](../procedure/oks-modelling-plan.md)
 from the human-accepted Step 0 split and obtain picture acceptance before modelling.
 
+For an operator-confirmed single-floor split, see the [measured wall-band and review contract](../agents/body-review-adapter.md) (#2286). The review receipt stops at `awaiting_decision`; it does not grant permission to model windows.
+
+For “find the deferred window drawing”, use the [job-scoped drawing lookup](../../routes/revit-intake.md#deferred-drawing-lookup-2298)
+before revising the sample. A file list or title match is not a checked detail.
+
 The stage-1 body has no alternative route: the lattice [D373]; [D250] and VARIANTS R14 for the body are history
 [D392]. For windows / roof, **after Gate 1**, when **Max is held**, a Max step may run in an agent-owned Blender
 as `path: deviation` [D255]. Append the [deviation log](../procedure/TASK_TO_MODEL.md#free-path-and-deviation-log)
 before continuing; all eight gates remain required, including before/after invariants, export readback,
 visual acceptance and final SINTEZ. This route permission is not Gate 1 approval or a waiver of a failed check.
+
+## Show the current stage [D468]
+
+For «покажи предложение», if the job has `selection`, call `agr stage-sheet JOB 0`. It shows only the
+confirmed diagnostic slice from the source index and selected measurements, not a split or Gate 1 approval.
+Stop on an unconfirmed scope; do not fall back to a full import or to Step 3.
+
+For an ordinary job without `selection`, call `agr stage-sheet JOB 3`. The scenario selects the current artefact:
+without a human-accepted split it returns **Step 0, not accepted**, with the split proposal or an explicitly
+scoped inventory proposal. With an accepted split it generates the Step 3 modelling plan and checks
+it via #2280. `agr stage-sheet JOB readback` selects the existing saved-scene review renderer.
+The receipt binds the picture, numbered Russian review criteria, exact question groups, and current
+inputs. No question may be shown without its matching panel. A fallback plan is labelled as such.
+
+Before the run, the executor reads `jobs/<ID>/TASK.md`, `STATE.md`, `PASSPORT.md` and `sources.json`
+read-only (see `job_reads` in [scenarios.json](scenarios.json)). The adapter owns the job-local input selection,
+inline display in the user's session, and forwarding the user's verbatim reply. See the
+[stage-sheet adapter contract](../agents/stage-sheet-adapter.md) for the API, permissions and examples.
 
 ## Etalons
 
@@ -81,6 +104,10 @@ for the UV, texel and UCX stages; `dt qa xview` [D152]; SINTEZ AGR Checker befor
 
 ## Known gaps (do not assume a tool exists)
 
+For a local exterior-finish comparison after **working ID acceptance**, OpenCode and DSH can call
+[`agr finish-trial`](../agents/finish-trial-adapter.md). Do not schedule it before that acceptance;
+a separately requested experiment leaves the ordinary route and all approvals untouched.
+
 Before showing a BODY part (`standard`), run
 `uv run python tools/qa/body_layout.py MASTER.blend --profile VPM-OKS --part BODY_OBJECT --out NEW.json`.
 This invokes `twinqa.look.part_layout_report`: per-part wall diagonals, sliver strips,
@@ -89,3 +116,33 @@ Thresholds are named orchestrator defaults, user may change; [definitions/eviden
 Decor embed [D199] and T-junction continuity [D200] also exist in `src/twinqa/look.py`.
 No shared NPM↔VPM derive command (T-DER-2); `_Light.fbx` content has no validator stage;
 the GeoJSON generator `export.geojson_write` is not delivery-ready until the customer examples are studied [D220].
+
+## Detached strips — DEC-06 measurement and partial application (#2299)
+
+Use a hash-pinned **decided source `.blend` copy** (the split upstream of `agr body`), its
+BodyPlan, and the already accepted `body.blend`. Do not regenerate or edit the body.
+
+```bash
+uv run agr decor measure SPLIT.blend --scope SCOPE.json --plan BodyPlan.json --out NEW_MEASURE_DIR
+uv run agr decor apply SPLIT.blend --report NEW_MEASURE_DIR/sections.json --body ACCEPTED.blend --decision APPLICATION.json --out NEW_COPY_DIR
+```
+
+- `SCOPE.json`: `source_sha256`, `plan_sha256`, `strips`, `cladding`, `context`. The last three
+  are explicit scene object IDs from the decided floor inventory. `cladding` is the subset
+  of `context` eligible as the facade reference; other context objects are tested as blockers.
+  The BodyPlan supplies one counterclockwise outer ring in the same world frame (metres).
+- `sections.json`: mid-band samples from nearby cladding level breaks. The closest ring edge
+  seeds the outside direction; the outermost coherent plane must span the sampled strip width
+  and shoulders. Each section records the support ID, contributing source IDs, normal and plane.
+  Projection is measured to the outside edge; air gap to the rear edge, both in millimetres.
+  A competing edge, side return, change of plane, or intervening context withholds a supported
+  measurement or disposition. Candidate distances are diagnostic only. This is sampled evidence,
+  not a continuous clearance or fastening certificate. Even exactly 50 mm never triggers baking.
+- `APPLICATION.json` consumes, but does not store or infer, an approval: `reference` (existing
+  approval evidence), `report_sha256`, `body_sha256`, `approved_ids`, `deferred_ids`. The caller
+  authenticates the approval; the command verifies hashes and the exact partition, and transfers
+  only explicitly approved strips with detached measurements.
+- The new copy is reopened before publication to check unchanged body objects, strip coordinates
+  and positive normal gaps at the approved sections. Show `overview.png` and same-camera
+  `comparison.png`; `receipt.json` stops at `awaiting_visual_review`. This is not full-facade
+  acceptance, permission to repeat this floor, or delivery.

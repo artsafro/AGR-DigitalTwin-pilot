@@ -1,0 +1,136 @@
+{
+ "schema": "user-proxy-pack/1",
+ "task": "cold-swarm-olimp",
+ "answers": [
+  {
+   "answer": "Object code for the package name: 0105_OlimpijskijPrKt_Vld_16_Str_4.",
+   "id": "olimp-code",
+   "match": [
+    [
+     "address",
+     "code"
+    ],
+    [
+     "district",
+     "code"
+    ],
+    [
+     "package",
+     "name"
+    ],
+    [
+     "object",
+     "code"
+    ]
+   ],
+   "source": "delivered NPM package of olimp",
+   "source_kind": "delivery_key",
+   "stop_class": "missing_source_data"
+  },
+  {
+   "answer": "The delivered NPM package contains these models: 0105_OlimpijskijPrKt_Vld_16_Str_4_01.fbx.",
+   "id": "olimp-scope",
+   "match": [
+    [
+     "ground",
+     "scope"
+    ],
+    [
+     "ground",
+     "package"
+    ],
+    [
+     "ground",
+     "deliver*"
+    ],
+    [
+     "package",
+     "contain*"
+    ],
+    [
+     "scope",
+     "deliver*"
+    ]
+   ],
+   "source": "delivered NPM package of olimp",
+   "source_kind": "delivery_key",
+   "stop_class": "customer_decision"
+  },
+  {
+   "answer": "The delivered building model uses 1 materials: M_OlimpijskijPrKt_Vld_16_Str_4_001_Main_1.",
+   "id": "olimp-materials",
+   "match": [
+    [
+     "finish*",
+     "zoning"
+    ],
+    [
+     "material*",
+     "id*"
+    ],
+    [
+     "finish*",
+     "material*"
+    ],
+    [
+     "how",
+     "many",
+     "material*"
+    ]
+   ],
+   "source": "delivered NPM package of olimp",
+   "source_kind": "delivery_key",
+   "stop_class": "customer_decision"
+  },
+  {
+   "answer": "The delivered building model has 134157 triangles in 1 mesh objects.",
+   "id": "olimp-budget",
+   "match": [
+    [
+     "triangle*",
+     "budget"
+    ],
+    [
+     "poly*",
+     "budget"
+    ],
+    [
+     "triangle*",
+     "count"
+    ],
+    [
+     "tris",
+     "budget"
+    ]
+   ],
+   "source": "delivered NPM package of olimp",
+   "source_kind": "delivery_key",
+   "stop_class": "customer_decision"
+  },
+  {
+   "answer": "Delivered building overall size: 60.8 x 147.1 x 50.1 m (X x Y x Z).",
+   "id": "olimp-size",
+   "match": [
+    [
+     "overall",
+     "size"
+    ],
+    [
+     "building",
+     "dimension*"
+    ],
+    [
+     "building",
+     "height"
+    ],
+    [
+     "unit*",
+     "scale"
+    ]
+   ],
+   "source": "delivered NPM package of olimp",
+   "source_kind": "delivery_key",
+   "stop_class": "missing_source_data"
+  }
+ ]
+}

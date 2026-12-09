@@ -41,6 +41,50 @@ HINTS = re.compile(r"\.py\b|\btools/|\bsrc/|\bagr\s+[a-z]|\bhidden\s+key\b|\btra
                    r"|\betalon", re.I)
 
 
+# #2238/#2245: a delivered key's triangle count or overall size is the scored target, never an approved answer.
+SCORED = re.compile(r"\btriangles?\b|\btris\b|\bpolygons?\b|\d+(?:[.,]\d+)?\s*[x×х]\s*\d+(?:[.,]\d+)?"
+                    r"|\boverall\s+size\b|\bbounding\s+box\b|\bbbox\b", re.I)
+# #2245: builders ask in Russian; a listed Russian word form (whole token, after ё -> е) counts as the English match
+# word, so an English pack answers the same question in either language (cold swarm: 8 of 8 code/scope questions
+# were Russian). Review r1 (#2247 P1-b): explicit inflections only, never an open prefix - "именно", "кодекс",
+# "составить", "включая" are other words.
+_RU_FORMS = {
+    "address": "адрес адреса адресу адресом адресе",
+    "district": "район района району районом районе районы районов районный районного районному районным районном "
+                "районная районной районную районное",
+    "code": "код кода коду кодом коде коды кодов",
+    "scope": "состав состава составу составом составе",
+    "contain": "входит входят входить входящие входящих входящим включать включаем включаете включить включает "
+               "включают включен включена включено включены включим",
+    "package": "пакет пакета пакету пакетом пакете пакеты пакетов нпм npm",
+    "delivery": "поставка поставки поставке поставку поставкой поставок",
+    "name": "имя имени именем имена имен именам",
+    "material": "материал материала материалу материалом материале материалы материалов материалам материалами",
+    "finish": "отделка отделки отделке отделку отделкой",
+    "atlas": "атлас атласа атласу атласом атласе атласы атласов",
+    "curtain": "витраж витража витражу витражом витраже витражи витражей витражам витражами витражах витражный "
+               "витражного витражному витражным витражном витражная витражной витражную витражные витражных "
+               "витражными",
+    "windows": "окно окна окну окном окне окон окнам окнами окнах оконный оконного оконному оконным оконном "
+               "оконная оконной оконную оконные оконных оконными",
+    "texture": "текстура текстуры текстуре текстуру текстурой текстур текстурами",
+    "geometry": "геометрия геометрии геометрию геометрией геометрический геометрических геометрическая "
+                "геометрические геометрическим геометрической",
+}
+RU_GLOSS = {form: en for en, forms in _RU_FORMS.items() for form in forms.split()}
+# Review r1 (#2247 P1-b): a question about software (a Python package, a script, a library) is never a delivery
+# question; no delivery-key answer serves it ("Какое имя у пакета Python ...?" is not the NPM package name).
+SOFTWARE = re.compile(r"\b(python|pip|bpy|script|scripts|скрипт\w*|library|libraries|библиотек\w*)\b", re.I)
+# #2245: a question that leads with a STOP slug ("delivery-contacts: ...") is only served an answer whose topic (the
+# id suffix of a delivery-key answer) that slug may ask for; the cold swarm got the scope answer to a contacts question.
+KEY_TOPICS = {"code", "scope", "materials", "windows", "curtains", "atlas"}
+SLUG_TOPICS = {"scope": {"scope", "code"}, "code": {"code"}, "delivery-contacts": {"code"},
+               "finish-zoning": {"materials"}, "atlas-layout": {"atlas", "materials"}, "windows": {"windows"},
+               "curtain-walls": {"curtains"}, "modelling-plan": {"windows", "curtains"}}
+STOP_SLUGS = set(SLUG_TOPICS) | {"lines-sheet", "local-cuts", "openings", "roof", "acceptance", "parts-list",
+                                 "layer-split", "source-authority"}
+
+
 class ProxyError(ValueError):
     """Refused pack or invalid input: exit 2, nothing logged."""
 
@@ -49,8 +93,29 @@ def _norm(s):
     return re.sub(r"\s+", " ", str(s).lower().replace("ё", "е")).strip()
 
 
+def _gloss(w):
+    return RU_GLOSS[w] if w in RU_GLOSS else w
+
+
 def _words(s):
-    return re.findall(r"\w+", _norm(s))
+    return [_gloss(w) for w in re.findall(r"\w+", _norm(s))]
+
+
+def lead_slug(question):
+    """-> the STOP slug a question starts with ("Delivery contacts / ...", "scope: ...", "PartsList: ...",
+    "parts-list Gate 1: ..."), or None."""
+    m = re.match(r"\s*([A-Za-z][A-Za-z0-9 -]*?)\s*(?:[:/—]|\s-\s)", str(question))
+    if not m:
+        return None
+    slug = re.sub(r"[ ]+", "-", re.sub(r"(?<=[a-z])(?=[A-Z])", " ", m.group(1).strip())).lower()
+    return next((s for s in sorted(STOP_SLUGS, key=len, reverse=True) if slug == s or slug.startswith(s + "-")), None)
+
+
+def without_scored(pack):
+    """-> (pack copy without answers that state a scored key measurement, [dropped ids]) for pack builders."""
+    keep = [a for a in pack.get("answers", []) if not SCORED.search(str(a.get("answer", "")))]
+    dropped = [a.get("id") for a in pack.get("answers", []) if a not in keep]
+    return dict(pack, answers=keep), dropped
 
 
 def _term_ok(term, words):
@@ -94,6 +159,8 @@ def pack_problems(pack):
             out.append(f"{aid}: empty answer")
         elif HINTS.search(a["answer"]):
             out.append(f"{aid}: answer hints the method or the evaluation ({HINTS.search(a['answer']).group(0)!r})")
+        elif a.get("source_kind") == "delivery_key" and SCORED.search(a["answer"]):
+            out.append(f"{aid}: answer states a scored key measurement ({SCORED.search(a['answer']).group(0)!r})")
         m = a.get("match")
         if not (isinstance(m, list) and m and all(isinstance(g, list) and g and all(isinstance(t, str) and t.strip()
                                                                                   for t in g) for g in m)):
@@ -117,7 +184,17 @@ def load_pack(path):
 
 def matches(pack, question):
     words = _words(question)
-    return [a for a in pack["answers"] if any(all(_term_ok(t, words) for t in g) for g in a["match"])]
+    slug = lead_slug(question)
+    software = bool(SOFTWARE.search(_norm(question)))
+
+    def slug_ok(a):
+        if software and a.get("source_kind") == "delivery_key":
+            return False
+        topic = str(a.get("id", "")).rsplit("-", 1)[-1]
+        return slug is None or topic not in KEY_TOPICS or topic in SLUG_TOPICS.get(slug, {slug})
+
+    return [a for a in pack["answers"]
+            if slug_ok(a) and any(all(_term_ok(t, words) for t in g) for g in a["match"])]
 
 
 def answer(pack, question, declared=None):

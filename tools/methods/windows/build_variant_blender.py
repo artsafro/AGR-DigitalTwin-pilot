@@ -66,7 +66,7 @@ def _staging(out):
 def _parse(argv):
     if len(argv) < 4:
         return None, ("usage -- <model.fbx> <out.fbx> <variant> tile=<UDIM> [glass_map=<png>] "
-                      "[texture=<name.png>] [texture_side=<px>] [glass_recess=<m>]")
+                      "[texture=<name.png>] [texture_side=<px>]")
     if argv[2] not in wv.VARIANTS:
         return None, f"unknown variant {argv[2]!r}; expected one of {wv.VARIANTS}"
     if not argv[1].lower().endswith(".fbx"):
@@ -74,17 +74,10 @@ def _parse(argv):
     opts = {}
     for a in argv[3:]:
         k, sep, val = a.partition("=")
-        if not sep or k not in ("tile", "glass_map", "texture", "texture_side", "glass_recess") or k in opts:
+        if not sep or k not in ("tile", "glass_map", "texture", "texture_side") or k in opts:
             return None, (f"bad option {a!r} (tile=<UDIM> once; glass_map=<png>, texture=<name.png>, "
-                          "texture_side=<px>, glass_recess=<m> at most once)")
+                          "texture_side=<px> at most once)")
         opts[k] = val
-    if "glass_recess" in opts and argv[2] != "inset-glass-trim":
-        return None, f"glass_recess applies to inset-glass-trim only, not {argv[2]!r} [D456]"
-    raw = opts.get("glass_recess", "0")
-    try:
-        opts["glass_recess"] = wv.glass_recess(float(raw))
-    except ValueError as exc:
-        return None, f"bad glass_recess {raw!r}: {exc}"
     if "tile" not in opts:
         return None, "tile=<UDIM> is required"
     try:
@@ -338,9 +331,8 @@ def _by_reason(dropped):
     return dict(sorted(out.items()))
 
 
-def build(variant, openings, tile, glass_recess=0.0):
-    """{'frame': (verts, faces, uvs) | None, 'atlas': ... | None, 'glass': ... | None, 'info': {...}}
-    `glass_recess` (m): inset-glass-trim geometry window mode [D456]; 0 = plane mode."""
+def build(variant, openings, tile):
+    """{'frame': (verts, faces, uvs) | None, 'atlas': ... | None, 'glass': ... | None, 'info': {...}}"""
     import numpy as np
 
     full = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]
@@ -349,12 +341,9 @@ def build(variant, openings, tile, glass_recess=0.0):
         return {"atlas": (a["verts"], a["faces"], a["uvs"]) if openings else None, "frame": None, "glass": None,
                 "info": {"window_types": len(a["types"]), "atlas_grid": a["grid"]}}
     if variant == "inset-glass-trim":
-        r = wv.inset_glass_trim(openings, tile, glass_recess_m=glass_recess)
+        r = wv.inset_glass_trim(openings, tile)
         return {"frame": r["frame"] if openings else None, "glass": r["glass"] if openings else None, "atlas": None,
-                "info": {"trim_scale_uv_per_m": round(r["trim_scale"], 5), "trim_w_m": wv.TRIM_W_M,
-                         "glass_recess_m": wv.glass_recess(glass_recess)}}
-    if glass_recess:
-        raise ValueError(f"glass_recess applies to inset-glass-trim only, not {variant!r} [D456]")
+                "info": {"trim_scale_uv_per_m": round(r["trim_scale"], 5), "trim_w_m": wv.TRIM_W_M}}
     s = wv.trim_scale(openings)
     fv, ff, fuv, gv, gf, guv = [], [], [], [], [], []
     for o in openings:
@@ -472,7 +461,7 @@ def main():
             bmesh.ops.delete(bm, geom=[bm.faces[i] for i in idx], context="FACES")
             bm.to_mesh(main.data)
             bm.free()
-        built = build(variant, openings, opts["tile"], glass_recess=opts["glass_recess"])
+        built = build(variant, openings, opts["tile"])
         uv_name = main.data.uv_layers.active.name if main.data.uv_layers else "UVMap"
         joins, gen_mat = [], None
         if built["frame"] is not None or built["atlas"] is not None:

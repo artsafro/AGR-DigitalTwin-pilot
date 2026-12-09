@@ -127,8 +127,14 @@ forbidden reads. No further models were generated for this aggregation.
 
 Do not promote the combined round-2 change into the default trail/core based on this experiment: the partial DEV
 lift is recipe replay, the DEV run coverage is incomplete, and the holdout did not confirm a gain. Two A/B rounds
-were run, followed by an observe-only diagnosis, not six rounds and not DEV convergence. Preserve the experiment
-for analysis; request a report-only disposition or a new preregistered cycle with verified per-building pairing.
+were run, followed by an observe-only diagnosis, not six rounds and not DEV convergence.
+
+Artem 2026-12-09 «Принимаю»: published as a report-only PR (`Refs #2231`, the issue stays open). The round-1/2
+trail and core edits (`routes/npm-oks.md` step 2 and `S2-parts`, `inset_glass_trim(glass_recess_m=)`, driver
+`glass_recess=`, `tests/methods/test_windows_glass_recess_2231.py`) are NOT in this PR: they stay readable in the
+branch history at experiment commit `87dc62599f4e08720ca59ca49f157acc44b62ea6` and were restored to `origin/main`
+before publication. Only Artem's window-mode decision is recorded, as [D456]. #2231 continues in a new cycle only
+after verified etalon <-> body pairs and an independent control sample (scope diagnostic: #2389).
 
 Evidence folder: `G:/Мой диск/AGR-evidence/train-reveals/`. `report-2231-ru.md` has the Russian round and building
 log; `comparison-2231.png` shows the same view/scale per row for 63A, G22 k2 and 63C using saved FBX fingerprints

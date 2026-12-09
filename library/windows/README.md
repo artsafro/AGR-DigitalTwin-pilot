@@ -75,3 +75,14 @@ See [rebuilt bay, comparison, source hashes and limits](../../docs/library/windo
 Existing v003 library binaries/external release catalogue and every delivered 4bk-k3 package remain untouched;
 the repository catalogue points to the exact historical `sources/standard-d204-v003.json` snapshot.
 New generated geometry requires a new external version/readback before publication.
+
+### Physical D322 library for new builds [D471]
+
+Use the v004 release and the native readback gate in
+[the window samples adapter](../../docs/agents/window-samples-adapter.md), not the
+historical D204 glass seat. Glass overlap is a physical **15–20 mm**, not a metadata
+flag or a frame-to-reveal dimension. A new build must not substitute an unseated
+v003 asset. WT-10 readback: 100 mm frame, 50 mm depth to glass, 17.5 mm overlap on
+all four edges. v003 stays complete and immutable. WT-24 is not offered in v004:
+its measured 25 mm impost cannot provide two disjoint covers of at least 15 mm.
+Its v003 files are retained; reinstatement requires an approved frame redesign.
