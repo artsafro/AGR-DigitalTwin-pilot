@@ -502,6 +502,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/cold-swarm-2241-score | [research/cold-swarm-2241-score.md](../research/cold-swarm-2241-score.md) |  |
 | research/reveals-training-2230 | [research/reveals-training-2230.md](../research/reveals-training-2230.md) |  |
 | research/reveals-training-2230/reveals-metric-py | [research/reveals-training-2230/reveals_metric.py](../research/reveals-training-2230/reveals_metric.py) |  |
+| research/reveals-training-2231 | [research/reveals-training-2231.md](../research/reveals-training-2231.md) |  |
 | research/decision-authority-2001 | [research/decision-authority-2001.md](../research/decision-authority-2001.md) |  |
 | research/docling-v2-pdf-intake | [research/docling-v2-pdf-intake.md](../research/docling-v2-pdf-intake.md) |  |
 | research/elv-agent-vs-delivered | [research/elv-agent-vs-delivered.md](../research/elv-agent-vs-delivered.md) |  |
@@ -610,7 +611,10 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | scenarios/library-publish | [scenarios/library-publish.md](../scenarios/library-publish.md) |  |
 | scenarios/npm-to-vpm | [scenarios/npm-to-vpm.md](../scenarios/npm-to-vpm.md) |  |
 | scenarios/oks-vpm | [scenarios/oks-vpm.md](../scenarios/oks-vpm.md) |  |
-| scenarios/scenarios-json | [scenarios/scenarios.json](../scenarios/scenarios.json) |  |
+| scenarios/scenarios-json | [scenarios/scenarios.json](../scenarios/scenarios.json) | [index](../scenarios/INDEX.md), [scene prepare](../scenarios/oks-vpm/scene-prepare/CONTEXT.md), [drawing intake](../scenarios/oks-vpm/sources-dwg/CONTEXT.md), [gate 1](../scenarios/oks-vpm/inspect/CONTEXT.md), [body](../scenarios/oks-vpm/body/CONTEXT.md), [mesh quality](../scenarios/oks-vpm/mesh-quality/CONTEXT.md), [window samples](../scenarios/oks-vpm/window-samples/CONTEXT.md), [floor assembly](../scenarios/oks-vpm/floor-assembly/CONTEXT.md), [material ids](../scenarios/oks-vpm/material-ids/CONTEXT.md), [texture schedule](../scenarios/oks-vpm/texture-schedule/CONTEXT.md), [uv](../scenarios/oks-vpm/vpm-uv/CONTEXT.md), [udim](../scenarios/oks-vpm/udim/CONTEXT.md), [ucx](../scenarios/oks-vpm/ucx-oks/CONTEXT.md), [master qa](../scenarios/oks-vpm/master-qa/CONTEXT.md), [delivery export](../scenarios/oks-vpm/delivery-export/CONTEXT.md), [readback](../scenarios/oks-vpm/readback/CONTEXT.md) |
+| scenarios/stage-command-bindings | [CLI binding source](../scenarios/stage-command-bindings.json) |  |
+| scenarios/stage-command-catalog | [Generated MCP inventory](../scenarios/stage-command-catalog.json) |  |
+| scenarios/stage-command-catalog-contract | [Catalog contract](../scenarios/stage-command-catalog.md) |  |
 | scenarios/vpm-to-npm | [scenarios/vpm-to-npm.md](../scenarios/vpm-to-npm.md) |  |
 | sources/psu275 | [sources/psu275.md](../sources/psu275.md) |  |
 | sources/readme | [sources/README.md](../sources/README.md) |  |

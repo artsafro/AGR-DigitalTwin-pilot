@@ -38,7 +38,7 @@ external PNG UDIM sets. Ground, MAF and Flora of the same site are the `ground-v
 | Stage | Route today | Status |
 |---|---|---|
 | **0. Scene prepare** [D390] | `agr scene prepare SRC.fbx --out NEW_DIR` (Revit FBX; rules `library/scene_layers/revit_layers_v001.json`): агент предлагает раскладку -> Артём правит в Max и принимает (`<job>_split_ACCEPTED`) -> агент работает по принятым слоям; every later stage reads only its accepted layer | Revit FBX only; Max readback of the accepted file and the Site (DWG/DXF) variant are open (#1867) |
-| Source intake | skill `analyze-architectural-source`, 2D branch: [`dwg_to_dxf.py`](../../tools/methods/body/dwg_to_dxf.py) (Blender-only lane: hash-bound DXF derivative checked by [`dxf_intake.py`](../../tools/methods/body/dxf_intake.py), #1857) → [`plan_from_dxf.py`](../../tools/methods/body/plan_from_dxf.py) census/extract; facade schedule: [`facade_openings_from_dxf.py`](../../tools/methods/body/facade_openings_from_dxf.py) | explicit sheet maps/datums; rectangular facade outlines only, no inferred depth or world placement |
+| Source intake | [`agr source-intake`](#drawing-intake-request) / MCP `agr_oks_source_intake`; skill `analyze-architectural-source`, 2D branch | explicit sheet maps/datums; rectangular facade outlines only, no inferred depth or world placement |
 | Body (stage 1) | `uv run agr body PLAN NEW_OUT` — lattice only, every profile [D373], [D392] (core `tools/methods/body/body_lattice.py`); a bad mesh is rebuilt from a fixed plan, never repaired | real NPM body: Sokolniki v006 accepted [D409], PR #1833; this is not VPM delivery acceptance |
 | Windows, capsules, roof | [Window first-piece review](../agents/window-samples-adapter.md): `agr window-samples` on an accepted body, headless Blender deviation [D255]. Later production remains AGR Tools stages 2–4 (Max, frozen at 1.1.x [D393]); etalon job scripts are precedent, not an automatic fallback. | One sample per type and visual decision [D471]; no repetition, capsule, roof or export in the shared sample command |
 | Materials, UDIM, textures | AGR Tools stages 5–6; `tools/materials/` | partial; texel checked by V009 |
@@ -62,9 +62,43 @@ as `path: deviation` [D255]. Append the [deviation log](../procedure/TASK_TO_MOD
 before continuing; all eight gates remain required, including before/after invariants, export readback,
 visual acceptance and final SINTEZ. This route permission is not Gate 1 approval or a waiver of a failed check.
 
+## Drawing intake request
+
+Run `uv run --extra cad agr source-intake REQUEST.json --sha256 APPROVED_SHA --out NEW.json` from the
+repository. For MCP, use `agr_oks_source_intake` with `request`, `sha256` and optional `out`; start the
+server with `uv run --extra cad --extra agr-mcp agr-mcp`. This is not the Max preview tool `agr_source_intake`.
+
+For all routes, `REQUEST.json` contains `route`, `approval_status: "approved"`, `approval_ref`, `source`
+(the registered `.dwg`) and `source_sha256`. Take the SHA-256 of the exact request bytes from the recorded
+review; do not compute a replacement when a request changes. `approval_ref` refers to existing project
+evidence; the command consumes it, not authenticates a person or approves a gate. Input paths are relative
+to the request file unless absolute. Use a fresh output with an existing parent directory.
+
+- `convert` (AutoCAD lane, CLI only): use `--out NEW_DIR`. Wraps `dwg_to_dxf.py` with the installed
+  `accoreconsole`, on a byte-checked copy. Produces `derivative.dxf` and `provenance.json`, not measurement.
+- `census`, `plan`, `schedule`: also require `dxf`, `dxf_sha256`, `provenance` (the hash-bound conversion
+  receipt), `sheet` (exact DXF layout name), `region` (reviewed name), `handles` (exact nonempty set of
+  model-space entity handles associated with this sheet/region by the review), and `datum_m`.
+  The command does not infer handle membership from paper-space viewports. `census` inventories only these
+  model-space entities; it does not report paper annotations or viewport geometry.
+- `plan` also requires `levels_m` (increasing, starts at `datum_m`), `origin_mm: [x,y]`,
+  `frame_shift_m: [x,y]`, `contour_source` (`lines` or `hatch`), and `layers` (role map for exactly the
+  selected layers, using `plan_from_dxf.py` roles). No opening depths are inferred.
+- `schedule` also requires `mapping` (the `facade_openings_from_dxf.py` map: `facades`, `openings`, `drop`),
+  covering every selected handle. Every facade frame uses the selected datum. Only rectangular 2D outlines
+  are measured; no facade-to-plan registration or opening depth.
+
+Require `status: "pass"` (CLI exit 0). For measurement routes, use `scope`, `derivative`, `evidence` and
+`excluded` from the result. A `fail` stops the route; a pass is only evidence for the requested operation,
+not acceptance of the source, a model, Gate 1, or a delivery. Inputs and earlier output versions stay read-only.
+
 ## Show the current stage [D468]
 
-For «покажи предложение», call `agr stage-sheet JOB 3`. The scenario selects the current artefact:
+For «покажи предложение», if the job has `selection`, call `agr stage-sheet JOB 0`. It shows only the
+confirmed diagnostic slice from the source index and selected measurements, not a split or Gate 1 approval.
+Stop on an unconfirmed scope; do not fall back to a full import or to Step 3.
+
+For an ordinary job without `selection`, call `agr stage-sheet JOB 3`. The scenario selects the current artefact:
 without a human-accepted split it returns **Step 0, not accepted**, with the split proposal or an explicitly
 scoped inventory proposal. With an accepted split it generates the Step 3 modelling plan and checks
 it via #2280. `agr stage-sheet JOB readback` selects the existing saved-scene review renderer.

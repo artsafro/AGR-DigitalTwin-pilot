@@ -63,6 +63,30 @@ def ok(result):
     return sc["result"]
 
 
+def test_delivery_export_mcp_matches_cli(tmp_path, capsys):
+    from dt_ai.cli import agr
+
+    scene, out = tmp_path / "working.max", tmp_path / "delivery"
+    scene.write_bytes(b"synthetic Max refusal witness")
+    assert agr.main(["delivery-export", str(scene), "--out", str(out)]) == 2
+    expected = json.loads(capsys.readouterr().out)
+
+    def unexpected_transport(*_):
+        pytest.fail("delivery-export must not send anything to live Max")
+
+    name = "agr_delivery_export"
+    listed, (reply,) = run_calls([(name, {"scene": str(scene), "out": str(out)})],
+                                 transport=unexpected_transport)
+    assert name in listed
+    assert reply.structuredContent["status"] == "fail"
+    assert reply.structuredContent["result"] == expected
+    # Catalogue introspection has no request; dispatch needs the Blender lease
+    # even for a lexical suffix that could resolve to a .blend through an alias.
+    assert tools.catalog()[name].host({}) == "blender-batch"
+    assert audit_lines(tmp_path)[-1]["host"] == "blender-batch"
+    assert not out.exists()
+
+
 # ---- synthetic Max: fake pymxs + fake installed runtime, executed by an in-process "pipe" ----------------
 FAKE_RUNTIME = '''
 VERSION = "0.5.0"
@@ -176,6 +200,7 @@ def test_tools_list_is_the_phase0_eight_without_code_argument():
     editing = {n for n, _row, _what, kind in tools.EDITS_080 if kind != "read"}  # 0.8 preview -> apply (#908)
     editing.add("agr_op_apply")  # v2: applies a held 0.8 preview
     editing |= {"agr_handoff_export", "agr_handoff_import"}  # 1.1: preview -> apply by preview_id (verify stays read)
+    editing.add("agr_oks_source_intake")  # offline evidence can write one new receipt
     for spec in tools.catalog().values():
         assert "code" not in json.dumps(spec.input), spec.name
         if spec.name in HOOK:
@@ -1692,6 +1717,7 @@ def test_fresh_stdio_process_lists_tools(unsafe, tmp_path):
     assert sorted(names) == sorted(tools.LISTED + HOOK + (("agr_exec_unsafe",) if unsafe else ()))
     assert t["serverInfo"]["name"] == "agr-mcp"
     editing = {n for n, _row, _what, kind in tools.EDITS_080 if kind != "read"} | {"agr_op_apply"} | set(HOOK_EDITING)         | {"agr_handoff_export", "agr_handoff_import"}  # 1.1 handoff tools that apply; agr_handoff_verify is read
+    editing.add("agr_oks_source_intake")
     assert all(x["readOnlyHint"] for x in t["tools"] if x["name"] != "agr_exec_unsafe" and x["name"] not in editing)
     assert not any(x["readOnlyHint"] for x in t["tools"] if x["name"] in editing)
 

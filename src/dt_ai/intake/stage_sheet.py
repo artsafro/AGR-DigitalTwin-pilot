@@ -22,6 +22,7 @@ from typing import Annotated, Any, Literal
 
 from dt_ai.core.io import read_json
 from dt_ai.intake import scene_prepare as sp
+from dt_ai.intake import stage_sheet_selection as selection_input
 
 ROOT = Path(__file__).resolve().parents[3]
 STAGES = ("0", "3", "readback")
@@ -93,6 +94,7 @@ class Config(BaseModel):
     inventory_only: bool = False
     questions: list[Question] = []
     floor_review: FloorReview | None = None
+    selection: selection_input.Selection | None = None
 
 
 class Remainder(BaseModel):
@@ -183,6 +185,12 @@ def _inputs(job):
         "source", "split", "scene", "recipe", "parts", "request", "dump", "rules", "font", "review_scene",
         "review_report", "review_artifact", "review_picture",
     ) if (value := getattr(config, role)) is not None}
+    if config.selection is not None:
+        if (scope is None or not config.inventory_only or config.floor_review is not None
+                or paths.keys() & {"dump", "split", "scene", "parts", "recipe", "request", "review_scene",
+                                   "review_report", "review_artifact", "review_picture"}):
+            raise StageSheetError("Срез требует floor_z_m и inventory_only без полного дампа или разбиения.")
+        paths.update({role: (job / path).absolute() for role, path in config.selection.inputs().items()})
     paths.setdefault("rules", sp.DEFAULT_RULES)
     if "font" not in paths:
         paths["font"] = _font_path()
@@ -284,7 +292,28 @@ def _stage(requested, paths, hashes):
     return "3"
 
 
+def _inventory_census(kept, source, source_sha256, rules):
+    objects = []
+    for obj in kept:
+        x, y = zip(*obj["hull"], strict=True)
+        objects.append({"name": obj["name"], "layer": "UNCLASSIFIED",
+                        "bbox": [min(x), min(y), obj["z"][0], max(x), max(y), obj["z"][1]]})
+    layer = next(layer for layer in rules["layers"] if layer["id"] == "UNCLASSIFIED")
+    return dict(source=source, source_sha256=source_sha256, objects=objects,
+                layers=[dict(layer, max_layer="ИСХОДНЫЕ ОБЪЕКТЫ", ru="Слои ещё не назначены", color=[166, 174, 184],
+                             count=len(objects), families=[])], unclassified=[], flags=[])
+
+
 def _census(config, paths, hashes, run, blender):
+    if config.selection is not None:
+        kept, coverage = selection_input.load(config.selection, config.floor_z_m, paths, hashes)
+        for obj in kept:
+            if not sp._check_record(obj):
+                raise StageSheetError(f"Нет плана для измеренной записи: {obj['name']}")
+        census = _inventory_census(kept, str(paths["source"]), hashes["source"], sp.load_rules(paths["rules"]))
+        dropped = [dict(model_id=key, name=row["name"], reason=row["membership"])
+                   for key, row in coverage["models"].items() if row["membership"] != "inside"]
+        return dict(census, dropped=dropped, coverage=coverage, source_floor={obj["name"]: obj for obj in kept})
     dump_path = paths.get("dump", run / "dump.json")
     if "dump" not in paths:
         sp._blender(sp.DUMP_SCRIPT, [paths["source"], dump_path], blender)
@@ -316,15 +345,7 @@ def _census(config, paths, hashes, run, blender):
     else:
         if scope is None or not config.questions:
             raise StageSheetError("Инвентарный лист требует явного диапазона этажа и групп вопросов.")
-        objects = []
-        for obj in kept:
-            x, y = zip(*obj["hull"], strict=True)
-            objects.append({"name": obj["name"], "layer": "UNCLASSIFIED",
-                            "bbox": [min(x), min(y), obj["z"][0], max(x), max(y), obj["z"][1]]})
-        layer = next(layer for layer in rules["layers"] if layer["id"] == "UNCLASSIFIED")
-        census = dict(source=dump["source"], source_sha256=hashes["source"], objects=objects,
-                      layers=[dict(layer, max_layer="ИСХОДНЫЕ ОБЪЕКТЫ", ru="Слои ещё не назначены", color=[166, 174, 184],
-                                   count=len(objects), families=[])], unclassified=[], flags=[])
+        census = _inventory_census(kept, dump["source"], hashes["source"], rules)
     return dict(census, dropped=dropped, source_floor={obj["name"]: obj for obj in kept})
 
 
@@ -409,6 +430,8 @@ def stage_sheet(job, stage, *, out=None, blender=None, plan_only=False) -> dict[
     job = _job(job)
     stage = str(stage)
     config, paths, hashes = _inputs(job)
+    if config.selection is not None and stage != "0":
+        raise StageSheetError("Ограниченный обмер доступен только для явного Шага 0.")
     actual = _stage(stage, paths, hashes)
     output = Path(out).absolute() if out is not None else job / "stage-sheets" / uuid4().hex
     _new_output(output, job, paths)
@@ -420,6 +443,9 @@ def stage_sheet(job, stage, *, out=None, blender=None, plan_only=False) -> dict[
         partial = _partial_review(actual, paths, hashes, config, census)
         questions = [] if partial is not None else _questions(config, census)
         judge, options = JUDGE[actual], OPTIONS
+        coverage = census.get("coverage") if census else None
+        if coverage is not None:
+            judge = ["Верна ли рамка диагностического среза?", "Какие детали нужно обмерить дополнительно?"]
         proof = None
         if partial is not None:
             count = len(partial["detached_ids"])
@@ -437,6 +463,8 @@ def stage_sheet(job, stage, *, out=None, blender=None, plan_only=False) -> dict[
             base = run / "split.png"
             title = ("Шаг 0: исходные объекты типового этажа — НЕ ПРИНЯТО"
                      if config.inventory_only else "Шаг 0: разбиение по слоям — НЕ ПРИНЯТО")
+            if coverage is not None:
+                title = "Шаг 0: выборочный обмер — НЕ ПРИНЯТО"
             # The existing renderer's count is explicitly "without geometry". Never mix floor exclusions into it.
             no_geometry = [row for row in census["dropped"] if row["reason"] == "no_geometry"]
             sp.make_sheet(dict(census, dropped=no_geometry), base, title=title)
@@ -446,8 +474,9 @@ def stage_sheet(job, stage, *, out=None, blender=None, plan_only=False) -> dict[
             base = picture.readback(paths, config.review_frame, run, blender)
         floor = picture.floor_comparison(census, config.floor_review) if actual == "0" and config.floor_review else None
         image, panels, caption = picture.compose(base, actual, judge, options, questions, census,
-                                                  paths, run, blender=blender, plan_only=plan_only,
-                                                  inventory_only=config.inventory_only, floor=floor)
+                                                  paths, run, blender=blender, plan_only=plan_only or coverage is not None,
+                                                  inventory_only=config.inventory_only, floor=floor,
+                                                  scope_lines=selection_input.captions(coverage) if coverage else ())
         payload = dict(schema="agr-stage-sheet/1", run=uuid4().hex, job=str(job), stage=actual,
                        requested_stage=stage, inputs=hashes, inputs_sha256=sha256(_json(hashes)).hexdigest(),
                        status="proposed", judge=judge, reply_options=options, questions=panels,
@@ -455,6 +484,8 @@ def stage_sheet(job, stage, *, out=None, blender=None, plan_only=False) -> dict[
                        dropped=census["dropped"] if census else [], proposal_check=proof)
         if floor is not None:
             payload["floor_review"] = floor[0]
+        if coverage is not None:
+            payload["coverage"] = coverage
         if partial is not None:
             payload["partial_review"] = partial
         prepared = run / PNG
@@ -502,10 +533,19 @@ def validate_sheet(job, stage, sheet, *, receipt=None) -> dict[str, Any]:
         with Image.open(image_path) as image:
             if image.info.get("review_binding") != sha256(_json(payload)).hexdigest():
                 raise ValueError("receipt binding")
+        config, _, hashes = _inputs(job)
         if (payload["schema"] != "agr-stage-sheet/1" or payload["job"] != str(job)
                 or payload["stage"] != str(stage) or payload["status"] != "proposed"
-                or _inputs(job)[2] != payload["inputs"]):
+                or hashes != payload["inputs"]):
             raise ValueError("input digest or stage")
+        if config.selection is not None:
+            scope = selection_input.approved_scope(config.selection, config.floor_z_m, hashes)
+            coverage = payload["coverage"]
+            if (payload["stage"] != "0" or payload["scope_z_m"] != scope["floor_z_m"]
+                    or not isinstance(coverage, dict) or coverage.get("kind") != "selected_geometry"
+                    or coverage.get("full_dump") is not False or coverage.get("index_sha256") != hashes["source_index"]
+                    or any(coverage.get(key) != value for key, value in scope.items())):
+                raise ValueError("bounded scope receipt")
         if payload["stage"] == "3":
             proof = payload["proposal_check"]
             if (sp._sha(receipt.parent / "modelling_plan.png") != proof["picture_sha256"] or
@@ -658,6 +698,9 @@ def stage_decision(job, stage, sheet, text, *, who, session, source, receipt=Non
     if not gate:
         record["session"] = session
     path = job / ("gate1/confirmation.json" if gate else f"stage-sheets/{'split' if data['stage'] == '0' else 'readback'}-decision.json")
+    if "coverage" in data:
+        # Diagnostic replies cannot overwrite the full split reply or authorize modelling.
+        path = job / "stage-sheets" / f"diagnostic-{sheet}-decision.json"
     _write_decision(job, path, record, data, session)
     return record
 
