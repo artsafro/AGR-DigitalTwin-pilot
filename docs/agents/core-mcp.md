@@ -9,10 +9,17 @@ review; never accept it from a tool call. The service does not configure or depl
 Only catalogue entries explicitly marked `agent` can be called. In particular `stage-decision` is
 not a tool. The human reply still travels through the authenticated, exact-sheet path in
 [the stage sheet adapter contract](stage-sheet-adapter.md); the project approval path is also not
-available to the model. Named MCP input is validated and lowered into fixed `agr` tokens. The
-result's `structuredContent` contains `exit_code` and `result` (the decoded CLI JSON), plus
-`stderr` if present and an `error` if the CLI output violates the declaration. Nonzero CLI exits
-are errors for MCP purposes; they do not discard the CLI result or become a pass.
+available to the model. Named MCP input is validated and lowered into fixed `agr` tokens exactly as
+[the catalogue](../scenarios/stage-command-catalog.md) states: each option and value are separate argv
+entries, so any value starting with `-` is refused. The result's `structuredContent` contains
+`exit_code` and `result`, plus `stderr` if present and an `error` if the CLI violates the declaration.
+`result` is filled only for exits listed in `result.codes`: decoded stdout for `stdout`, or for
+`json_file` the declared file, which must not exist before the call (a pre-existing file is refused
+without running the CLI). Other declared exits keep `result: null` and the verbatim `stdout`.
+Nonzero CLI exits are errors for MCP purposes; they do not discard the CLI output or become a pass.
+Each catalogue tool is the same `agr` command: adding a command to
+[`stage-command-bindings.json`](../scenarios/stage-command-bindings.json) and regenerating the catalogue
+publishes it; the server has no per-tool code.
 
 ## Bootstrap a staged job without opening Blender
 

@@ -33,6 +33,7 @@
           "id": "scene-prepare",
           "status": "available",
           "commands": [
+            "stage-bootstrap",
             "scene-prepare",
             "stage-sheet"
           ]
@@ -254,6 +255,97 @@
         "0": "Proposed, no unclassified objects",
         "1": "Proposed, classification decision needed",
         "2": "Refused or execution error"
+      }
+    },
+    "stage-bootstrap": {
+      "argv": [
+        "agr",
+        "stage-bootstrap"
+      ],
+      "mcp_name": "stage_bootstrap",
+      "access": "agent",
+      "description": "Bind an operator-staged fresh FBX copy under $AGR_INTAKE_ROOT to a new Step 0 config; no import, render, reply or approval. Requires the recorded fresh-FBX product confirmation first.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "job",
+          "source"
+        ],
+        "properties": {
+          "job": {
+            "type": "string",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,63}$"
+          },
+          "source": {
+            "type": "string",
+            "pattern": "^inputs/.+\\.[Ff][Bb][Xx]$"
+          }
+        }
+      },
+      "bindings": [
+        {
+          "parameter": "job"
+        },
+        {
+          "parameter": "source"
+        }
+      ],
+      "result": {
+        "channel": "stdout",
+        "codes": [
+          0
+        ],
+        "schema": {
+          "type": "object",
+          "required": [
+            "schema",
+            "status",
+            "job",
+            "config",
+            "config_sha256",
+            "source_sha256",
+            "input_sha256",
+            "scope",
+            "step0_accepted"
+          ],
+          "properties": {
+            "schema": {
+              "const": "agr-stage-bootstrap/1"
+            },
+            "status": {
+              "const": "prepared"
+            },
+            "job": {
+              "type": "string"
+            },
+            "config": {
+              "type": "string"
+            },
+            "config_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "source_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "input_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "scope": {
+              "type": "object"
+            },
+            "step0_accepted": {
+              "const": false
+            }
+          }
+        }
+      },
+      "exit_codes": {
+        "0": "Prepared a new config; Step 0 not accepted",
+        "2": "Blocked (JSON reason) or usage error"
       }
     },
     "stage-sheet": {

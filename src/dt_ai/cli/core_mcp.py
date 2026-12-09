@@ -35,6 +35,7 @@ class Command:
     input_validator: Draft202012Validator
     output_validator: Draft202012Validator
     exit_codes: frozenset[int]
+    result: dict[str, Any]
 
 
 def _validator(schema: dict[str, Any]) -> Draft202012Validator:
@@ -53,6 +54,26 @@ def _validator(schema: dict[str, Any]) -> Draft202012Validator:
     return Draft202012Validator(schema)
 
 
+def _result_contract(name: str, result: dict, schema: dict, codes: dict) -> dict:
+    exits = result.get("codes")
+    if (not isinstance(exits, list) or 0 not in exits or len(set(exits)) != len(exits)
+            or any(type(code) is not int or str(code) not in codes for code in exits)):
+        raise ValueError(f"Result codes must be declared exits including 0 for {name}")
+    fields = {"channel", "schema", "codes"}
+    if result.get("channel") == "stdout" and set(result) == fields:
+        return {"channel": "stdout", "codes": frozenset(exits)}
+    if result.get("channel") == "json_file":
+        key = "relative_path" if "relative_path" in result else "suffix"
+        pattern = r"[a-zA-Z0-9_-]+\.json" if key == "relative_path" else r"\.[a-z0-9_]+\.json"
+        parameter = result.get("parameter")
+        if (set(result) == fields | {"parameter", key} and isinstance(result[key], str)
+                and re.fullmatch(pattern, result[key]) and parameter in schema.get("required", [])
+                and schema["properties"][parameter].get("type") == "string"):
+            return {"channel": "json_file", "codes": frozenset(exits), "parameter": parameter, key: result[key]}
+    # Refuse rather than scrape logs or present a different output (catalogue contract).
+    raise ValueError(f"Unsupported result channel for {name}")
+
+
 def load_commands(path: Path) -> dict[str, Command]:
     document = read_json(path.read_bytes())
     if type(document.get("version")) is not int or document["version"] != 1 or not isinstance(document["commands"], dict):
@@ -65,14 +86,13 @@ def load_commands(path: Path) -> dict[str, Command]:
             continue
         argv = entry["argv"]
         if (not isinstance(argv, list) or len(argv) < 2 or argv[0] != "agr"
-                or not all(isinstance(token, str) and token and "\x00" not in token for token in argv)
-                or not re.fullmatch(r"[a-z][a-z0-9-]*", argv[1])):
+                or not all(isinstance(token, str) and re.fullmatch(r"[a-z][a-z0-9-]*", token) for token in argv[1:])):
             raise ValueError(f"Expected a fixed agr command for {ident}")
         # Never bypass operator ownership even if a catalogue accidentally marks this CLI writer as agent-facing.
         if argv[1] == "stage-decision" or argv[:2] == ["agr", "library"] and argv[2:3] != ["check-job"]:
             continue
         name = entry["mcp_name"]
-        if not re.fullmatch(r"[a-zA-Z0-9_.-]{1,64}", name) or name in result:
+        if not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z0-9_.-]{1,64}", name) or name in result:
             raise ValueError(f"Invalid or duplicate MCP name: {name}")
         schema = entry["input_schema"]
         if schema.get("type") != "object" or schema.get("additionalProperties") is not False:
@@ -94,23 +114,24 @@ def load_commands(path: Path) -> dict[str, Command]:
         mapped = [item["parameter"] for item in bindings]
         if len(set(mapped)) != len(mapped) or set(mapped) != set(props):
             raise ValueError(f"Each input field needs exactly one binding for {name}")
-        if entry["result"]["channel"] != "stdout":
-            raise ValueError(f"Unsupported result channel for {name}")
         codes = entry["exit_codes"]
-        if (not isinstance(codes, dict) or not codes or any(not re.fullmatch(r"0|[1-9][0-9]*", code) for code in codes)):
-            raise ValueError(f"Expected a nonempty exit-code map for {name}")
+        if (not isinstance(codes, dict) or "0" not in codes
+                or any(not re.fullmatch(r"0|[1-9][0-9]*", code) for code in codes)):
+            raise ValueError(f"Expected an exit-code map including 0 for {name}")
+        contract = _result_contract(name, entry["result"], schema, codes)
         tool = types.Tool.model_validate({"name": name, "description": entry.get("description"), "inputSchema": schema})
         result[name] = Command(tool, argv[1:], bindings, _validator(schema), _validator(entry["result"]["schema"]),
-                               frozenset(map(int, codes)))
+                               frozenset(map(int, codes)), contract)
     return result
 
 
 def _token(value: Any) -> str:
-    if type(value) is str and value and "\x00" not in value:
-        return value
     if type(value) is int or type(value) is float and math.isfinite(value):
-        return str(value)
-    raise ValueError("Expected a nonempty string or a finite number")
+        value = str(value)
+    # Catalogue bindings place values as separate argv entries; a leading dash would be read as an option.
+    if type(value) is str and value and "\x00" not in value and not value.startswith("-"):
+        return value
+    raise ValueError("Expected a nonempty string or finite number that does not start with '-'")
 
 
 def _arguments(command: Command, request: dict) -> list[str]:
@@ -131,13 +152,22 @@ def _arguments(command: Command, request: dict) -> list[str]:
         elif kind == "repeat":
             if not isinstance(value, list) or option is None:
                 raise ValueError(f"Expected an array for {param}")
-            argv.extend(f"{option}={_token(item)}" for item in value)
+            for item in value:
+                argv.extend([option, _token(item)])
         else:
-            token = _token(value)
-            if option is None and token.startswith("-"):
-                raise ValueError(f"Positional value {param} cannot be an option")
-            argv.append(f"{option}={token}" if option else token)
+            argv.extend([option, _token(value)] if option else [_token(value)])
     return argv
+
+
+def _result_file(command: Command, request: dict) -> Path | None:
+    contract = command.result
+    if contract["channel"] != "json_file":
+        return None
+    base = Path(request[contract["parameter"]])
+    base = base if base.is_absolute() else ROOT / base  # the CLI runs in ROOT
+    if "relative_path" in contract:
+        return base / contract["relative_path"]
+    return base.with_name(base.name + contract["suffix"])
 
 
 def _invoke(argv: list[str]) -> subprocess.CompletedProcess[str]:
@@ -145,6 +175,32 @@ def _invoke(argv: list[str]) -> subprocess.CompletedProcess[str]:
                           stdin=subprocess.DEVNULL, capture_output=True, check=False,
                           encoding="utf-8", errors="replace",
                           env={**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"})
+
+
+def execute(command: Command, request: dict, invoke=_invoke) -> tuple[dict, bool]:
+    """Run one catalogue command; return the MCP payload and whether it is an error."""
+    try:
+        argv = _arguments(command, request)
+        target = _result_file(command, request)
+        if target is not None and os.path.lexists(target):
+            raise ValueError(f"Result file already exists; choose a new output: {target}")
+    except Exception as exc:
+        return {"error": str(exc)}, True
+    process = invoke(argv)
+    payload: dict[str, Any] = {"exit_code": process.returncode, "result": None}
+    if process.returncode not in command.exit_codes:
+        payload["error"] = f"Undeclared CLI exit: {process.returncode}"
+    if process.returncode in command.result["codes"]:
+        try:
+            payload["result"] = read_json(target.read_bytes() if target is not None else process.stdout)
+            command.output_validator.validate(payload["result"])
+        except Exception as exc:
+            payload.setdefault("error", f"CLI output did not satisfy the JSON contract: {exc}")
+    elif process.stdout:
+        payload["stdout"] = process.stdout  # diagnostic exit: no JSON guarantee, keep the text verbatim
+    if process.stderr:
+        payload["stderr"] = process.stderr
+    return payload, process.returncode != 0 or "error" in payload
 
 
 def _reply(payload: dict, *, failed: bool) -> types.CallToolResult:
@@ -166,23 +222,9 @@ def create_server(catalog: Path) -> Server:
         command = commands.get(name)
         if command is None:
             return _reply({"error": f"Unavailable tool: {name}"}, failed=True)
-        try:
-            argv = _arguments(command, arguments if arguments is not None else {})
-            async with serial:
-                process = await anyio.to_thread.run_sync(_invoke, argv)
-        except Exception as exc:
-            return _reply({"error": str(exc)}, failed=True)
-        payload: dict[str, Any] = {"exit_code": process.returncode, "result": None}
-        try:
-            payload["result"] = read_json(process.stdout)
-            command.output_validator.validate(payload["result"])
-        except Exception as exc:
-            payload["error"] = f"CLI output did not satisfy the JSON contract: {exc}"
-        if process.returncode not in command.exit_codes:
-            payload["error"] = f"Undeclared CLI exit: {process.returncode}"
-        if process.stderr:
-            payload["stderr"] = process.stderr
-        return _reply(payload, failed=process.returncode != 0 or "error" in payload)
+        async with serial:
+            payload, failed = await anyio.to_thread.run_sync(execute, command, arguments if arguments is not None else {})
+        return _reply(payload, failed=failed)
 
     return server
 
