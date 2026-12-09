@@ -249,8 +249,6 @@ def measure(*, scope: Scope, master: str | Path, master_sha256: str, out: str | 
     if not re.fullmatch(r'[0-9a-f]{64}', master_sha256):
         raise ValueError('master_sha256 must be 64 lowercase hexadecimal digits')
     source, output = Path(master).resolve(), Path(out)
-    if source.suffix.lower() not in {'.blend', '.fbx', '.obj'}:
-        raise ValueError('unsupported master format; a fresh .blend, .fbx or .obj is required, not a recorded dump')
     if output.suffix.lower() != '.json':
         raise ValueError('mesh-quality output must be a new .json report')
     report = stage(source, output, cell_m=cell_m, expected_sha256=master_sha256)
@@ -267,7 +265,7 @@ def agr_main(argv: list[str]) -> int:
     parser = _JsonParser(prog='agr mesh-quality', allow_abbrev=False, description=(
         'Measure the exact OKS VPM wall/master in OBSERVE mode, not an approval or a model gate. '
         'Uses the configured Blender (TWINQA_BLENDER).'))
-    parser.add_argument('master', type=Path, help='current native .blend, .fbx or .obj master')
+    parser.add_argument('master', type=Path, help='current self-contained metre-scale .blend or polygon .obj master')
     parser.add_argument('--scope', required=True, choices=['oks-vpm'])
     parser.add_argument('--master-sha256', required=True, help='pinned SHA-256 of the selected master version')
     parser.add_argument('--out', type=Path, required=True, help='unused JSON path in the versioned work directory')

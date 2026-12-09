@@ -56,21 +56,24 @@ def dump_for(corners):
             "dropped": [], "blender": "test boundary"}
 
 
-def child(monkeypatch, dump=None, case="fresh"):
+def child(monkeypatch, dump=None, case="fresh", source=None):
     # Stub only the operating-system child. Exercise the real Blender runner's
     # evidence checks, scoring, measurement, publication and both adapters.
     def run(command, **kwargs):
-        assert command[-3] == "--" and Path(command[-4]).name == "mesh_quality_dump.py"
+        native, output = map(Path, command[-2:])
+        assert command[-5:-2] == [str(ROOT / "tools/blender/mesh_quality_dump.py"), "--", "--strict-native"]
         assert kwargs["stdin"] == subprocess.DEVNULL  # never hand the MCP protocol stream to Blender
         if case == "dcc":
             raise FileNotFoundError("Blender unavailable")
-        output = Path(command[-1])
         if case != "no-dump":
             output.write_text(json.dumps(dump), encoding="utf-8")
         if case == "old-dump":
             os.utime(output, (1, 1))
         if case == "changed":
-            Path(command[-2]).write_bytes(b"changed during measurement")
+            assert source is not None and native != source
+            source.write_bytes(b"changed during measurement")
+        if case == "snapshot-changed":
+            native.write_bytes(b"changed snapshot")
         return subprocess.CompletedProcess(command, 0, "native chatter", "")
     monkeypatch.setattr(blender_runner.subprocess, "run", run)
 
@@ -99,7 +102,7 @@ def test_observe_public(request_args, monkeypatch, capsys, corners):
 
 @pytest.mark.parametrize("case", ["missing", "stale-pin", "json-dump", "unsupported", "dcc", "no-dump", "old-dump",
                                   "partial", "empty", "nan", "inf", "zero-cell", "scope", "alias", "hardlink",
-                                  "existing", "temp", "changed", "duplicate"])
+                                  "existing", "temp", "changed", "snapshot-changed", "duplicate"])
 def test_observe_failure(request_args, monkeypatch, capsys, case):
     args = request_args.copy()
     master = Path(args["master"])
@@ -133,7 +136,7 @@ def test_observe_failure(request_args, monkeypatch, capsys, case):
         output.write_bytes(b"approved report")
     if case == "temp":
         output.with_suffix(".json.partial").write_bytes(b"owned by another run")
-    child(monkeypatch, dump, case)
+    child(monkeypatch, dump, case, master)
     before = {p: p.read_bytes() for p in master.parent.iterdir()}
     assert agr.main(argv(args)) != 0
     cli = json.loads(capsys.readouterr().out)
@@ -212,10 +215,22 @@ def assert_public_error(args, capsys, reason):
     assert Path(args["master"]).read_bytes() == original
 
 
-@pytest.mark.parametrize("new_object", [b"", b"o Broken\n"])
-def test_reject_partial_obj(native_blender, request_args, capsys, new_object):
-    args = native_args(request_args, NGON + new_object + b"f 1 2 999\n")
-    assert_public_error(args, capsys, "OBJ line")
+@pytest.mark.parametrize(("tail", "reason"), [
+    (b"f 1 2 999\n", "v index 999"),
+    (b"o Broken\nf 1 2 999\n", "v index 999"),
+    (b"f -6 -5 -4\n", "v index -6"),
+    (b"f 1 2 0\n", "v index 0"),
+    (b"f 1/99 2/99 3/99\n", "vt index 99"),
+    (b"f 1//99 2//99 3//99\n", "vn index 99"),
+    (b"v nan 0 0\n", "invalid v coordinates"),
+    (b"v 0 inf 0\n", "invalid v coordinates"),
+    (b"mtllib unpinned.mtl\n", "unsupported record 'mtllib'"),
+    (b"curv 0 1 1 2\n", "unsupported record 'curv'"),
+])
+def test_reject_partial_obj(native_blender, request_args, capsys, tail, reason):
+    args = native_args(request_args, NGON + tail)
+    assert_public_error(args, capsys, f"OBJ line 8: {reason}" if not tail.startswith(b"o ")
+                        else f"OBJ line 9: {reason}")
 
 
 def test_unverified_fbx(request_args, capsys, monkeypatch):
@@ -225,7 +240,9 @@ def test_unverified_fbx(request_args, capsys, monkeypatch):
 
 
 def test_native_pinned_bytes(native_blender, request_args, monkeypatch, capsys):
-    args = native_args(request_args, NGON)
+    # Include legal relative indices so strict parsing is exercised on a positive control too.
+    pinned = NGON.replace(b"1 2 3 4 5", b"-5 -4 -3 -2 -1")
+    args = native_args(request_args, pinned)
     source = Path(args["master"])
     native_run = blender_runner.subprocess.run
     launches = []
@@ -238,7 +255,7 @@ def test_native_pinned_bytes(native_blender, request_args, monkeypatch, capsys):
         try:
             return native_run(command, **kwargs)
         finally:
-            source.write_bytes(NGON)
+            source.write_bytes(pinned)
 
     monkeypatch.setattr(blender_runner.subprocess, "run", swap_and_restore)
     assert agr.main(argv(args)) == 0
@@ -252,7 +269,7 @@ def test_native_pinned_bytes(native_blender, request_args, monkeypatch, capsys):
     response = mcp_call({**args, "out": str(out)})
     assert not response.isError and response.structuredContent["result"] == cli
     assert json.loads(out.read_bytes()) == cli["report"]
-    assert source.read_bytes() == NGON and len(launches) == 2
+    assert source.read_bytes() == pinned and len(launches) == 2
     assert not list(source.parent.glob("mesh-quality-*"))
 
 
@@ -273,9 +290,17 @@ for v in mesh.vertices:
     v.co *= 1000
 scene.unit_settings.scale_length = 0.001
 bpy.ops.wm.save_as_mainfile(filepath=str(out / 'millimetre.blend'))
+scene.unit_settings.scale_length = 1
+texture = bpy.data.textures.new('Displacement', type='IMAGE')
+image = bpy.data.images.new('Unpinned', 1, 1)
+image.filepath = '//unpinned.png'
+image.source = 'FILE'
+texture.image = image
+obj.modifiers.new('Displace', 'DISPLACE').texture = texture
+bpy.ops.wm.save_as_mainfile(filepath=str(out / 'external.blend'))
 ''', encoding="utf-8")
-    metre, mm = (tmp_path / "metre.blend", tmp_path / "millimetre.blend")
-    blender_runner.run_blender(script, executable=native_blender, outputs=[metre, mm],
+    metre, mm, external = (tmp_path / f"{name}.blend" for name in ("metre", "millimetre", "external"))
+    blender_runner.run_blender(script, executable=native_blender, outputs=[metre, mm, external],
                                log_path=tmp_path / "fixture.log", timeout=60)
     args = {**request_args, "master": str(metre), "master_sha256": digest(metre)}
     assert agr.main(argv(args)) == 0
@@ -287,6 +312,8 @@ bpy.ops.wm.save_as_mainfile(filepath=str(out / 'millimetre.blend'))
     assert digest(metre) == args["master_sha256"]
     assert_public_error({**args, "master": str(mm), "master_sha256": digest(mm),
                          "out": str(tmp_path / "unsupported-scale.json")}, capsys, "scale_length")
+    assert_public_error({**args, "master": str(external), "master_sha256": digest(external),
+                         "out": str(tmp_path / "external.json")}, capsys, "unpinned external dependency")
 
 
 def test_live_mesh_quality_route():

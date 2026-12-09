@@ -17,6 +17,7 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -101,9 +102,12 @@ def run(source, out, zones=None, params=None, blender=None, exclude_zones=None, 
         raise ValueError('master not found: ' + str(src))
     if rejoin_rectangles and src.suffix.lower() == '.json':
         raise ValueError('rectangle rejoin requires a native mesh input, not a recorded JSON dump')
-    before = sha(src)
-    if expected_sha256 is not None and before != expected_sha256:
-        raise ValueError('stale master: SHA-256 does not match the selected version')
+    pinned = expected_sha256 is not None
+    if pinned and src.suffix.lower() == '.fbx':
+        raise ValueError('FBX import completeness is not verified by this route; use the editable master')
+    if pinned and src.suffix.lower() not in {'.blend', '.obj'}:
+        raise ValueError('pinned measurement requires a self-contained .blend or polygon .obj master')
+    before = expected_sha256 if pinned else sha(src)
     provenance = {'path': str(src), 'sha256': before, 'kind': src.suffix[1:].lower()}
     if src.suffix.lower() == '.json':
         dump = json.loads(src.read_text(encoding='utf-8'), object_pairs_hook=unique_keys)
@@ -113,12 +117,23 @@ def run(source, out, zones=None, params=None, blender=None, exclude_zones=None, 
         script = ROOT / 'tools/blender/mesh_quality_dump.py'
         with tempfile.TemporaryDirectory(prefix='mesh-quality-', dir=out.parent) as td:
             tmp = Path(td)
-            args = [src, tmp / 'dump.json'] + (['--rejoin-rectangles'] if rejoin_rectangles else [])
+            native = src
+            flags = []
+            if pinned:
+                # Blender must read the exact bytes we verified, not re-open a mutable master path.
+                native = tmp / ('master' + src.suffix.lower())
+                shutil.copyfile(src, native)
+                if sha(native) != before:
+                    raise ValueError('stale master: SHA-256 does not match the selected version')
+                flags.append('--strict-native')
+            args = flags + [native, tmp / 'dump.json'] + (['--rejoin-rectangles'] if rejoin_rectangles else [])
             dump = run_blender(script, args, executable=blender,
                                output_json=tmp / 'dump.json', log_path=tmp / 'blender.log', stdin=subprocess.DEVNULL)
+            if pinned and sha(native) != before:
+                raise ValueError('private master snapshot changed during measure')
         # Only the pinned public route requires the full native evidence envelope;
         # keep the legacy score/normalization API's dump contract unchanged.
-        if expected_sha256 is not None:
+        if pinned:
             _validate_native_dump(dump)
         provenance['blender'] = dump.get('blender')
         provenance['coverage'] = 'evaluated scene meshes before export triangulation'

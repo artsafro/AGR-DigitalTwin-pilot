@@ -8,7 +8,7 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 
 ## Working inputs
 
-- `$JOB/job.yaml`; `$MASTER`: exact native wall/master from the current run, not a prior delivery. Bind `$MASTER_SHA256` to the SHA-256 of that selected version, not of a substitute or old report.
+- `$JOB/job.yaml`; `$MASTER`: exact wall/master from the current run, not a prior delivery. Use a self-contained `.blend` (`scale_length=1`, one unit per metre) or a self-contained polygon `.obj` authored in metres without a material library. Bind `$MASTER_SHA256` to the SHA-256 of that selected version, not of a substitute or old report.
 
 ## Model-visible working text
 
@@ -36,6 +36,6 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 
 ## Check (one verdict)
 
-Require `status=measured` and a fresh OBSERVE report matching the selected master SHA-256. Missing Blender, unreadable, stale or partial evidence is a technical failure. Retain warnings and the diagnostic score status (even `report.status=fail`); findings do not request rework or block the model. `approval=not_evaluated` does not close any pending approval.
+Require `status=measured` and a fresh OBSERVE report matching the selected master SHA-256. Missing Blender, unverified FBX import coverage, unsupported units or dependencies, and unreadable, stale or partial evidence are technical failures. Retain warnings and the diagnostic score status (even `report.status=fail`); findings do not request rework or block the model. `approval=not_evaluated` does not close any pending approval.
 
 Return `pass` only when every required check above is satisfied for these exact bytes. Otherwise return `fail: <reason>` (including missing, stale, partial or unmeasured evidence) and stop; do not enter the next dependent stage.

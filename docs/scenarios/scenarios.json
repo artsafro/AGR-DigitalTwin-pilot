@@ -84,13 +84,13 @@
         {
           "id": "mesh-quality",
           "title": "Mesh quality — OBSERVE on the wall/master",
-          "working": ["`$JOB/job.yaml`; `$MASTER`: exact native wall/master from the current run, not a prior delivery. Bind `$MASTER_SHA256` to the SHA-256 of that selected version, not of a substitute or old report."],
+          "working": ["`$JOB/job.yaml`; `$MASTER`: exact wall/master from the current run, not a prior delivery. Use a self-contained `.blend` (`scale_length=1`, one unit per metre) or a self-contained polygon `.obj` authored in metres without a material library. Bind `$MASTER_SHA256` to the SHA-256 of that selected version, not of a substitute or old report."],
           "context": {"$JOB/job.yaml": ["job_id", "run_id", "gates.operations", "gates.budgets"]},
           "rules": ["docs/domain/areas/body.md::Clean body grid research [D337] [D338]", "docs/domain/areas/body.md::Image verification and review evidence"],
           "avoid": ["Do not read sibling test scenes or treat the diagnostic score as an acceptance gate or a repair command."],
           "steps": ["`uv run agr mesh-quality \"$MASTER\" --scope oks-vpm --master-sha256 \"$MASTER_SHA256\" --out \"$NEW_MESH_QUALITY_JSON\"` (observe only; new report in the versioned work directory).", "MCP equivalent: `agr_mesh_quality` with `scope=oks-vpm`, `master`, `master_sha256` and `out` bound to the same values; use one entry point per destination."],
           "outputs": ["`$NEW_MESH_QUALITY_JSON` with per-cell measurements and findings."],
-          "check": "Require `status=measured` and a fresh OBSERVE report matching the selected master SHA-256. Missing Blender, unreadable, stale or partial evidence is a technical failure. Retain warnings and the diagnostic score status (even `report.status=fail`); findings do not request rework or block the model. `approval=not_evaluated` does not close any pending approval.",
+          "check": "Require `status=measured` and a fresh OBSERVE report matching the selected master SHA-256. Missing Blender, unverified FBX import coverage, unsupported units or dependencies, and unreadable, stale or partial evidence are technical failures. Retain warnings and the diagnostic score status (even `report.status=fail`); findings do not request rework or block the model. `approval=not_evaluated` does not close any pending approval.",
           "gap": null
         },
         {
