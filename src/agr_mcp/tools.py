@@ -426,6 +426,26 @@ def texture_schedule_spec() -> Spec:
                 read_only=True, schema=2)
 
 
+def _h_vpm_uv(args: dict) -> dict:
+    from dt_ai.intake.vpm_uv_stage import run_vpm_uv
+
+    return run_vpm_uv(**args)
+
+
+def vpm_uv_spec() -> Spec:
+    """#2377: the same core call as `agr vpm-uv`; writes only a new output directory (local Blender)."""
+    return Spec("agr_oks_vpm_uv", "OKS VPM UV on a new working master (same core as `agr vpm-uv`): request = "
+                "VpmUvRequest JSON path, out = new unused directory. Re-verifies the approved texture schedule and "
+                "the exact accepted ID scene, projects and scales only the faces of the requested working IDs "
+                "(no UDIM numbering), refuses a UV island that crosses the scope, and passes only when the saved "
+                "master's readback proves unchanged out-of-scope parts. Inputs are read-only; a missing Blender is fail "
+                "(dcc=not_found), never pass. No 3ds Max.",
+                {"type": "object", "required": ["request", "out"], "additionalProperties": False,
+                 "properties": {"request": STR, "out": STR}},
+                {"type": "object", "required": ["status"]}, _h_vpm_uv, _const("offline"),
+                read_only=False, destructive=False, timeout=lambda _args: 660.0, schema=2)
+
+
 def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, Spec]:
     specs = [
         Spec("agr_xview_check", "AGR Tools runtime.xview in the pinned open 3ds Max (read-only: the selection "
@@ -510,6 +530,7 @@ def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, S
     specs += phase2_specs(max_transport)
     specs.append(material_ids_spec())
     specs.append(texture_schedule_spec())
+    specs.append(vpm_uv_spec())
     from . import catalog as v2
     from . import ops_d108
     specs += v2.specs(store=store, transport=max_transport)
@@ -542,4 +563,4 @@ def v2_names(plan=None) -> tuple[str, ...]:
 
 PHASE2 = tuple(n for p, a, *_ in PHASE2_TOOLS for n in (p, a))
 PHASE2_PREVIEWS = tuple(p for p, *_ in PHASE2_TOOLS)
-LISTED = PHASE0 + v2_names() + PHASE2 + ("agr_oks_material_ids", "agr_oks_texture_schedule")  # tools/list without AGR_MCP_UNSAFE (plus whatever ops_d108 registers)
+LISTED = PHASE0 + v2_names() + PHASE2 + ("agr_oks_material_ids", "agr_oks_texture_schedule", "agr_oks_vpm_uv")  # tools/list without AGR_MCP_UNSAFE (plus whatever ops_d108 registers)
