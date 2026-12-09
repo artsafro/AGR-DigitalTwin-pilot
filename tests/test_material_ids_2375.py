@@ -239,3 +239,151 @@ def test_unmapped_face_is_named_even_with_another_unresolved_face(bundle):
     assert result["status"] == "fail" and not result["material_table"]
     assert any("shell:0" in e and "truncated" in e for e in result["errors"])
     assert any("shell:1" in e and "id_not_in_library" in e and "72" in e for e in result["errors"])
+
+
+# --- Public entry points: `agr material-ids` and MCP `agr_oks_material_ids` (one core) ---
+
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def entry(scope, paths, tmp_path, review=None, **receipt_overrides):
+    """Write a request (paths relative to it) and, unless review is False, an accepted ID receipt."""
+    req = tmp_path / "material-ids-request.json"
+    put(req, dict(scope=scope, **{k: os.path.relpath(p, tmp_path) for k, p in paths.items()}))
+    args = {"request": str(req)}
+    if review is not False:
+        record = witnessed(scope, paths, **receipt_overrides).model_dump(by_alias=True)
+        receipt = tmp_path / "accepted-ids-receipt.json"
+        put(receipt, record)
+        args["receipt"] = str(receipt)
+    return args
+
+
+def run_cli(args, capsys):
+    from dt_ai.cli.agr import main
+
+    argv = ["material-ids", args["request"]] + (["--receipt", args["receipt"]] if "receipt" in args else [])
+    rc = main(argv)
+    out = capsys.readouterr().out
+    assert len(out.strip().splitlines()) == 1, out  # exactly one JSON document
+    return rc, json.loads(out)
+
+
+def run_mcp(args, tmp_path, monkeypatch):
+    import anyio
+    from mcp.shared.memory import create_connected_server_and_client_session as connect
+
+    from agr_mcp.server import build_server
+
+    for key in ("LOCK_DIR", "DATA_DIR", "AUDIT"):
+        monkeypatch.setenv(f"AGR_MCP_{key}", str(tmp_path.parent / f"mcp-{key}"))
+    monkeypatch.setenv("AGR_JOURNAL_DIR", str(tmp_path.parent / "mcp-journal"))
+    monkeypatch.setenv("AGR_MCP_INLINE_MAX", "100000")
+
+    async def call():
+        async with connect(build_server()) as client:
+            listed = {tool.name: tool for tool in (await client.list_tools()).tools}
+            assert listed["agr_oks_material_ids"].annotations.readOnlyHint is True
+            return await client.call_tool("agr_oks_material_ids", args)
+
+    result = anyio.run(call)
+    assert not result.isError, result.content
+    envelope = result.structuredContent
+    assert envelope["status"] == envelope["result"]["status"]
+    return envelope["result"]
+
+
+def test_cli_and_mcp_share_one_passing_core(bundle, tmp_path, capsys, monkeypatch):
+    scope, paths, _, _ = bundle
+    args = entry(scope, paths, tmp_path)
+    before = {p: p.read_bytes() for p in tmp_path.iterdir()}
+    rc, cli = run_cli(args, capsys)
+    assert rc == 0 and cli["status"] == "pass", cli
+    assert cli["approval_ref"] == "https://example.invalid/isolated-fixture"
+    assert cli["material_table"][0]["library_id"] == 71
+    assert run_mcp(args, tmp_path, monkeypatch) == cli
+    assert {p: p.read_bytes() for p in tmp_path.iterdir()} == before  # nothing written, nothing deleted
+
+
+@pytest.mark.parametrize("case", [
+    "no_receipt", "local", "pending", "partial", "rejected", "other_version", "stale_sheet",
+    "missing_inventory", "unresolved_face", "receipt_aliases_table", "receipt_is_request", "receipt_missing",
+    "receipt_truncated", "receipt_extra_field", "receipt_nan",
+])
+def test_entry_points_fail_closed(bundle, tmp_path, capsys, monkeypatch, case):
+    scope, paths, native, table = bundle
+    overrides = {"local": {"status": "local"}, "pending": {"status": "pending", "decision": "pending"},
+                 "partial": {"coverage": "partial"}, "rejected": {"decision": "reject"},
+                 "other_version": {"scope": dict(scope, version="v003")}}.get(case, {})
+    if case == "unresolved_face":
+        native["faces"][1]["working_id"] = 0
+        table["faces"][1].update(disposition="unresolved", working_id=None, library_id=None,
+                                 reason="finish not in drawing", source=None)
+        put(paths["inventory"], native)
+        put(paths["table"], table)
+    args = entry(scope, paths, tmp_path, review=False if case == "no_receipt" else None, **overrides)
+    if case == "stale_sheet":
+        Image.new("RGB", (5, 4)).save(paths["sheet"])
+    elif case == "missing_inventory":
+        paths["inventory"].unlink()
+    elif case == "receipt_aliases_table":
+        args["receipt"] = str(paths["table"])
+    elif case == "receipt_is_request":
+        args["receipt"] = args["request"]
+    elif case == "receipt_missing":
+        args["receipt"] = str(tmp_path / "absent.json")
+    elif case == "receipt_truncated":
+        Path(args["receipt"]).write_bytes(Path(args["receipt"]).read_bytes()[:40])
+    elif case == "receipt_extra_field":
+        data = json.loads(Path(args["receipt"]).read_bytes())
+        put(Path(args["receipt"]), dict(data, fill_missing=True))
+    elif case == "receipt_nan":
+        path = Path(args["receipt"])
+        path.write_text(path.read_text().replace('"whole"', "NaN"), encoding="utf-8")
+    before = {p: p.read_bytes() for p in tmp_path.iterdir()}
+    rc, cli = run_cli(args, capsys)
+    assert rc != 0 and cli["status"] == "fail" and cli["errors"], cli
+    assert cli["material_table"] == [] and cli["approval_ref"] is None
+    mcp = run_mcp(args, tmp_path, monkeypatch)
+    assert mcp == cli
+    if case == "unresolved_face":
+        row = next(r for r in cli["faces"] if r["face_id"] == "shell:1")
+        assert row["disposition"] == "unresolved" and row["working_id"] is None and row["library_id"] is None
+    assert {p: p.read_bytes() for p in tmp_path.iterdir()} == before
+
+
+@pytest.mark.parametrize("problem", ["unknown_field", "missing_scope", "not_json", "absent"])
+def test_bad_request_is_one_json_error(bundle, tmp_path, capsys, monkeypatch, problem):
+    scope, paths, _, _ = bundle
+    args = entry(scope, paths, tmp_path)
+    req = Path(args["request"])
+    data = json.loads(req.read_bytes())
+    if problem == "unknown_field":
+        put(req, dict(data, default_library_id=71))
+    elif problem == "missing_scope":
+        data.pop("scope")
+        put(req, data)
+    elif problem == "not_json":
+        req.write_bytes(b"{")
+    else:
+        req.unlink()
+    rc, cli = run_cli(args, capsys)
+    assert rc == 2 and cli["status"] == "fail" and cli["errors"] and cli["material_table"] == []
+    assert run_mcp(args, tmp_path, monkeypatch) == cli
+
+
+def test_fresh_process_cli(bundle, tmp_path):
+    scope, paths, _, _ = bundle
+    args = entry(scope, paths, tmp_path)
+    cmd = [sys.executable, "-m", "dt_ai.cli.agr", "material-ids", args["request"], "--receipt", args["receipt"]]
+    proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=120)
+    assert proc.returncode == 0, proc.stderr
+    assert json.loads(proc.stdout)["status"] == "pass"
+    Path(args["receipt"]).write_text(json.dumps(dict(json.loads(Path(args["receipt"]).read_bytes()),
+                                                     status="local")), encoding="utf-8")
+    proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=120)
+    assert proc.returncode == 1 and json.loads(proc.stdout)["status"] == "fail"
