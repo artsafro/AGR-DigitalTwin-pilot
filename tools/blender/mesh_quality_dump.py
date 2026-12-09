@@ -19,6 +19,8 @@ import bpy
 
 _OBJ_NUMBER = re.compile(r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?')
 _OBJ_FIELD_SEPARATOR = re.compile(r'[ \t]+')
+# Blender's OBJ parser reads float32 and can substitute zero on overflow.
+_OBJ_FLOAT32_MAX = float.fromhex('0x1.fffffep+127')
 
 
 def dump(rejoin_rectangles=False):
@@ -94,7 +96,7 @@ def obj_face_inventory(path):
                 if tag in dimensions:
                     # float() alone accepts Python-only spellings such as 2_000.
                     if len(fields) != dimensions[tag] or not all(
-                            _OBJ_NUMBER.fullmatch(x) and math.isfinite(float(x)) for x in fields):
+                            _OBJ_NUMBER.fullmatch(x) and abs(float(x)) <= _OBJ_FLOAT32_MAX for x in fields):
                         raise ValueError(f'invalid {tag} coordinates')
                     seen[tag] += 1
                 elif tag == 'f':
