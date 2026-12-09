@@ -14,6 +14,7 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from test_body_chain_2286 import admission, step0  # noqa: F401 (shared synthetic fixtures)
+from test_source_intake_2371 import drawing  # noqa: F401 (shared synthetic fixture)
 from test_scene_prepare_1867 import SYNTH_FBX_SCRIPT, box, synthetic_dump
 from test_window_samples_2288 import native_packet  # noqa: F401 (shared synthetic fixture)
 from tools.state.stage_command_catalog import ISSUES, REPO, TRACKER, build, read_json
@@ -147,7 +148,7 @@ CLI_CASES = {
     'inspect': 'offline', 'stage-sheet': 'offline', 'stage-decision': 'offline',
     'scene-prepare': 'source', 'ucx': 'source',
     'scene-apply-decision': 'body-chain', 'body-plan': 'body-chain', 'body': 'body-chain', 'body-sheet': 'body-chain',
-    'window-samples': 'windows',
+    'window-samples': 'windows', 'source-intake': 'drawing',
 }
 
 
@@ -264,6 +265,17 @@ def test_catalog_cli(tmp_path, case, request):
         sample = call('window-samples', job='DEMO', body=packet / 'body.blend', openings=packet / 'openings.json',
                       source=packet / 'source.blend', catalogue_root=library, out=tmp_path / 'samples')
         assert len(sample['choices']) == 2
+    elif case == 'drawing':
+        scope = request.getfixturevalue('drawing')
+        inputs = [tmp_path / scope[name] for name in ('source', 'dxf', 'provenance')]
+        path = _write(tmp_path / 'scope.json', scope)
+        before = [_digest(p) for p in [*inputs, path]]
+        refused = call('source-intake', code=2, request=path, sha256='0' * 64)
+        assert json.loads(refused.stdout)['status'] != 'pass' and not (tmp_path / 'intake.json').exists()
+        result = call('source-intake', request=path, sha256=_digest(path), out=tmp_path / 'intake.json')
+        assert result['evidence']['model_entities'] == 1 and result['scope']['sheet'] == 'L03'
+        assert read_json(tmp_path / 'intake.json') == result
+        assert before == [_digest(p) for p in [*inputs, path]]
     assert invoked == {key for key, group in CLI_CASES.items() if case == group}
 
 
