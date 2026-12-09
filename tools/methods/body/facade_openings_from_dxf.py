@@ -112,6 +112,19 @@ def extract(source: Path, mapping: Path) -> dict:
         raise ValueError('source must be .dxf')
     raw_source, raw_map = source.read_bytes(), mapping.read_bytes()
     config = json.loads(raw_map, object_pairs_hook=_pairs)
+    doc = ezdxf.readfile(source)
+    if doc.units != 4:
+        raise ValueError(f'expected millimetres ($INSUNITS 4), got {doc.units}')
+    result = measure(doc.modelspace(), config)
+    if source.read_bytes() != raw_source or mapping.read_bytes() != raw_map:
+        raise ValueError('input changed during extraction')
+    return {**result,
+            'source': {'path': str(source.resolve()), 'sha256': hashlib.sha256(raw_source).hexdigest()},
+            'mapping': {'path': str(mapping.resolve()), 'sha256': hashlib.sha256(raw_map).hexdigest()}}
+
+
+def measure(selected, config: dict) -> dict:
+    """Measure exclusively the caller's selected model-space entities in millimetres."""
     _keys(config, {'facades', 'openings', 'drop'}, 'mapping')
     if not isinstance(config['facades'], dict) or not config['facades']:
         raise ValueError('facades must be a nonempty object')
@@ -130,11 +143,8 @@ def extract(source: Path, mapping: Path) -> dict:
         raise ValueError('openings must be a nonempty list')
     if not isinstance(config['drop'], dict):
         raise ValueError('drop must be an object')
-    doc = ezdxf.readfile(source)
-    if doc.units != 4:
-        raise ValueError(f'expected millimetres ($INSUNITS 4), got {doc.units}')
-    entities = {e.dxf.handle: e for e in doc.modelspace()}
-    if not entities or len(entities) != len(doc.modelspace()):
+    entities = {e.dxf.handle: e for e in selected}
+    if not entities or len(entities) != len(selected):
         raise ValueError('empty drawing or duplicate entity handles')
     assigned, ids, rows = {}, set(), []
     for opening in config['openings']:
@@ -180,11 +190,7 @@ def extract(source: Path, mapping: Path) -> dict:
     missing = set(entities) - set(assigned)
     if missing:
         raise ValueError(f'unmapped handles: {sorted(missing)}')
-    if source.read_bytes() != raw_source or mapping.read_bytes() != raw_map:
-        raise ValueError('input changed during extraction')
     return {'status': 'measured', 'units': 'm', 'openings': rows,
-            'source': {'path': str(source.resolve()), 'sha256': hashlib.sha256(raw_source).hexdigest()},
-            'mapping': {'path': str(mapping.resolve()), 'sha256': hashlib.sha256(raw_map).hexdigest()},
             'entities': [{'handle': h, 'type': e.dxftype(), 'layer': e.dxf.layer, **assigned[h]}
                          for h, e in entities.items()]}
 

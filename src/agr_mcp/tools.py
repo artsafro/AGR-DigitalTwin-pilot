@@ -398,8 +398,22 @@ DEPRECATED = (" Deprecated (tool_schema_version 1 tool, kept for compatibility):
 DELIVERY_EXPORT = "agr_delivery_export"
 
 
+def h_source_intake(args: dict) -> dict:
+    from dt_ai.intake import drawing_method
+
+    return drawing_method().run_source_intake(**args)
+
+
 def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, Spec]:
     specs = [
+        Spec("agr_oks_source_intake", "Run a reviewed agr source-intake census, plan or schedule request. "
+             "Pass the recorded request SHA-256. Requires the existing DXF and its provenance; no AutoCAD. "
+             "Never overwrites inputs or outputs.",
+             {"type": "object", "required": ["request", "sha256"], "additionalProperties": False,
+              "properties": {"request": STR, "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+                             "out": STR}},
+             {"type": "object", "required": ["status"]}, h_source_intake, _const("offline"),
+             read_only=False, schema=2),
         Spec("agr_xview_check", "AGR Tools runtime.xview in the pinned open 3ds Max (read-only: the selection "
              "before the call is restored; geometry and files untouched).",
              MAX_IN, MAX_OUT, _max_tool("agr_xview_check", max_transport), _const("max-live"),
@@ -519,4 +533,4 @@ def v2_names(plan=None) -> tuple[str, ...]:
 
 PHASE2 = tuple(n for p, a, *_ in PHASE2_TOOLS for n in (p, a))
 PHASE2_PREVIEWS = tuple(p for p, *_ in PHASE2_TOOLS)
-LISTED = PHASE0 + v2_names() + PHASE2 + (DELIVERY_EXPORT,)  # tools/list without AGR_MCP_UNSAFE (plus ops_d108)
+LISTED = PHASE0 + v2_names() + PHASE2 + (DELIVERY_EXPORT, "agr_oks_source_intake")  # tools/list without AGR_MCP_UNSAFE (plus ops_d108)
