@@ -33,7 +33,7 @@ subsets need exported-FBX readback (`--scene`). This research ran no DCC or deli
 | UV-10 — UDIM tile sequence | reg p.31 §2.1.3; reg p.39 | n/a (atlas) | Tiles filled from 1001 strictly sequentially, no gaps, 10 × 10 scheme (1001–1100, appendix 1 fig. 1.2) | Archive filename tile sequence; scene UV tile layout is not cross-checked against filenames | V008 — `uv.sequential_tiles` (archive filename sequence only) | [VPM UV](../uv-textures.md#vpm-uv--udim), [uv.py](../../../src/twinqa/uv.py) |
 | UV-11 — No mirrored islands | reg p.31 §2.1.4 | Not stated for NPM on p.9–10 | Mirrored UDIM islands forbidden; rotating islands not recommended | Mirrored-triangle readback; rotation is advisory and unchecked | V008 — `scene_findings` mirrored UV triangles (needs `--scene`) | [VPM UV](../uv-textures.md#vpm-uv--udim), [implementation](../../../src/twinqa/scene.py) |
 | UV-12 — Splitting, overlap, tile margins and seams | reg p.31 §2.1.2, §2.1.5–2.1.6 | NPM atlas rules (UV-13 padding) | Geometry larger than one UDIM tile at required density is split; repeating/similar islands placed by overlap; margin from UDIM tile borders; no visible seams, shifts or pattern mismatch between maps | Manual UV/render review; no island-overlap or margin metric implemented | none | [VPM UV](../uv-textures.md#vpm-uv--udim), [validation inventory](../validation.md#implementation-status-inventory-static-audit) |
-| UV-13 — Island padding | reg p.9 §5.4; reg p.30 §5.1.5 | >= 8 px between neighbouring islands with unique images on one atlas | >= 16 px at 2048×2048, >= 32 px at 4096×4096 between unique-image islands on one UDIM tile | Manual island-edge/dilation review; V006/V007 do not measure padding; local padding variants are C29 | none | [NPM textures](../uv-textures.md#npm-textures-app1), [VPM textures](../uv-textures.md#vpm-textures-app2), [C29](../conflicts.md#c-between-local-sources-project-decisionslessons) |
+| UV-13 — Island padding | reg p.9 §5.4; reg p.30 §5.1.5 | >= 8 px between neighbouring islands with unique images on one atlas | >= 16 px at 2048×2048, >= 32 px at 4096×4096 between unique-image islands on one UDIM tile | NPM: exported UVs and declared atlas layout. VPM: manual island-edge/dilation review; local padding variants are C29 | V006 — NPM layout-based padding; V007 does not measure padding | [NPM textures](../uv-textures.md#npm-textures-app1), [site NPM layout](../../../routes/site.md#site-npm-uv-layout), [VPM textures](../uv-textures.md#vpm-textures-app2), [C29](../conflicts.md#c-between-local-sources-project-decisionslessons) |
 | UV-14 — Glass UVs in tile 1001 | reg p.31 §2.2.1–2.2.2; reg p.9 §5.10 | Opaque glass in the atlas: white on diffuse and metallic, black on roughness; no opacity map or opacity UV region white | `*_MainGlass`, `*_GroundGlass`: all glass UVs inside UDIM tile 1001, maximum fill, margin from tile borders, island overlap allowed, single UDIM channel | Readback of glass mesh tiles; GroundGlass and glass faces in meshes not named `*MainGlass` are not checked | V008 — `scene_findings`, meshes named `*MainGlass` only (needs `--scene`) | [VPM UV](../uv-textures.md#vpm-uv--udim), [implementation](../../../src/twinqa/scene.py) |
 
 ## Source-image evidence
@@ -58,18 +58,20 @@ The issue text (written before 2026-10-15) said the Ground density unit conflict
 
 ## L2 gaps
 
-The table contains **14 requirement rows**: **9** with `none` and **5** with partial coverage (UV-06, UV-09, UV-10, UV-11, UV-14).
+The table contains **14 requirement rows**: **8** with `none` and **6** with partial coverage (UV-06, UV-09–UV-11, UV-13, UV-14).
 
 - **UV-01:** automatic count of OKS materials and texture sets against usable-roof presence; `texture_sets_per_oks` is machine-readable only, and the exactly-100 slot boundary (C11) is not checked.
 - **UV-02:** equality of material count and texture-set count, excluding translucent-part materials, with translucent-part materials <= 7.
 - **UV-03:** Ground FBX set ceiling (22) split by class: Ground max 20, GroundEl 1, Flora 1, glass classes without sets.
 - **UV-04:** one shared GroundEl texture set and the 512×512 px ceiling.
 - **UV-05:** one Flora texture set, diffuse plus optional opacity only, and the 2048×2048 px ceiling.
-
 - **UV-07:** exemption classification before grading (NPM perimeter extrusion, Flora, OKS, GroundEl; VPM non-Diffuse maps).
 - **UV-08:** per-site record of baking versus slicing, and atlas review against the illustrative figures.
 - **UV-12:** split-at-tile, island overlap, tile-border margin and seam/shift/pattern-mismatch checks.
-- **UV-13:** island padding (NPM >= 8 px; VPM >= 16 px at 2048 and >= 32 px at 4096); local variants remain C29. Tiled Ground maps named in an explicit tiled-material list are outside the NPM 8 px atlas padding; every other NPM image keeps it [D450].
+
+## Partial coverage and remaining work
+
+- **UV-13:** NPM site V006 checks exported UV islands for at least 8 px between distinct image regions, including wrapped U, V and corner neighbours, against an FBX-bound layout ([D473], #2295). Islands using the same region are not compared. GroundEl and Flora use the actual embedded image dimensions (up to 512 and 2048 px, respectively). Exact [D450] tiled materials are exempt from padding: Moskovsky `M_MoskovskySosh1200_Ground_1`–`_10`, including markings in slot 10. VPM padding (>= 16 px at 2048 and >= 32 px at 4096) and local variants remain separate.
 
 Remaining work on the partial rows: UV-06 has VPM density coverage, but NPM Ground density remains unchecked (10-40 px/m [D097]); applicability and split policy still require manual review, including C10. UV-10 checks archive filename sequence only and does not cross-check scene UV tile layout against filenames; UV-14 checks meshes named `*MainGlass` only and does not check GroundGlass. V009 implements a bounded part of roadmap T-UV-3, not the independent UV benchmark T-UV-2. No complete UV L2 or L3 is claimed.
 
@@ -97,6 +99,13 @@ No normative metric choice or C10 resolution follows from those synthetic charac
 waiver. Manual gates and the NPM Ground gap remain; no full L2/L3 or delivery pass follows.
 
 ## Notes
+
+### Explicit tiled Ground materials [D450]
+
+- Moskovsky site NPM v001 (#1979): `M_MoskovskySosh1200_Ground_10` — slot 10 markings,
+  `T_MoskovskySosh1200_Ground_d_10.png`. Approved by Artem on 2026-12-04; see [R253](../../research/autoresearch-v006-island-gap-r253.md).
+
+This entry records the classification, not a V006 pass. The 8 px check still applies to other NPM images unless they are explicitly listed as tiled Ground maps.
 
 The 4BK stylobate-only pilot initially targeted one tile [D309]; Artem subsequently allowed two sequential UDIM tiles [D304], preserving the original Normal, 10 mm seam, courses, density and surface. It follows the #1314 course-grid procedure; [its intake checkpoint](../../../jobs/4bk-k3-course-grid-1326/INTAKE.md) records source-face mapping and pending gates, not a delivery pass. Its four original staircase xView faces at the protected metal/brick junction remain an explicit source baseline, with no extra brick trim or ID7 change [D296]; this is not a global xView pass.
 

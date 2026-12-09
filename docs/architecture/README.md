@@ -92,6 +92,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | agents/agents-reference | [agents/agents-reference.md](../agents/agents-reference.md) |  |
 | agents/agr-tools-1-0-rules | [agents/agr-tools-1.0-rules.md](../agents/agr-tools-1.0-rules.md) |  |
 | agents/agr-tools-impl-rules | [agents/agr-tools-impl-rules.md](../agents/agr-tools-impl-rules.md) |  |
+| agents/body-review-adapter | [agents/body-review-adapter.md](../agents/body-review-adapter.md) |  |
 | agents/capabilities | [agents/CAPABILITIES.md](../agents/CAPABILITIES.md) |  |
 | agents/codex | [agents/codex.md](../agents/codex.md) |  |
 | agents/commands | [agents/COMMANDS.md](../agents/COMMANDS.md) |  |
@@ -112,12 +113,14 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | agents/roles | [agents/ROLES.md](../agents/ROLES.md) |  |
 | agents/skeleton-harvest/2026-11-23 | [agents/skeleton-harvest/2026-11-23.md](../agents/skeleton-harvest/2026-11-23.md) |  |
 | agents/skeleton-harvest/2026-11-30 | [agents/skeleton-harvest/2026-11-30.md](../agents/skeleton-harvest/2026-11-30.md) |  |
+| agents/skeleton-harvest/2026-12-07 | [agents/skeleton-harvest/2026-12-07.md](../agents/skeleton-harvest/2026-12-07.md) |  |
 | agents/skeleton-template-json | [agents/skeleton.template.json](../agents/skeleton.template.json) |  |
 | agents/skeletons | [agents/SKELETONS.md](../agents/SKELETONS.md) | [agents/SKELETONS-stages.md](../agents/SKELETONS-stages.md), [agents/first-run-oks.md](../agents/first-run-oks.md) |
 | agents/skeletons-json | [agents/skeletons.json](../agents/skeletons.json) |  |
 | agents/stage-sheet-adapter | [agents/stage-sheet-adapter.md](../agents/stage-sheet-adapter.md) |  |
 | agents/task-intake | [agents/task-intake.md](../agents/task-intake.md) |  |
 | agents/triage-labels | [agents/triage-labels.md](../agents/triage-labels.md) |  |
+| agents/window-samples-adapter | [agents/window-samples-adapter.md](../agents/window-samples-adapter.md) |  |
 | agents/workflow | [agents/WORKFLOW.md](../agents/WORKFLOW.md) |  |
 | agents/working-principles | [agents/working-principles.md](../agents/working-principles.md) |  |
 | agr-tools/assets | [agr-tools/assets.md](../agr-tools/assets.md) |  |
@@ -406,9 +409,11 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | procedure/node-r6-oks-body-facade | [procedure/node-r6-oks-body-facade.md](../procedure/node-r6-oks-body-facade.md) |  |
 | procedure/node-r7-flora-star-planes | [procedure/node-r7-flora-star-planes.md](../procedure/node-r7-flora-star-planes.md) |  |
 | procedure/node-recipes | [procedure/NODE_RECIPES.md](../procedure/NODE_RECIPES.md) |  |
+| procedure/oks-floor-parts-review | [procedure/oks-floor-parts-review.md](../procedure/oks-floor-parts-review.md) |  |
 | procedure/oks-modelling-plan | [procedure/oks-modelling-plan.md](../procedure/oks-modelling-plan.md) |  |
 | procedure/production-preflight | [procedure/production-preflight.md](../procedure/production-preflight.md) |  |
 | procedure/review-textures | [procedure/REVIEW_TEXTURES.md](../procedure/REVIEW_TEXTURES.md) |  |
+| procedure/smoothing-groups | [procedure/smoothing-groups.md](../procedure/smoothing-groups.md) | [research/smoothing-groups-2252.md](../research/smoothing-groups-2252.md) |
 | procedure/task-to-model | [procedure/TASK_TO_MODEL.md](../procedure/TASK_TO_MODEL.md) |  |
 | procedure/task-to-model-dry-run | [procedure/task-to-model-dry-run.md](../procedure/task-to-model-dry-run.md) |  |
 | project-state-milestones | [PROJECT_STATE.milestones.md](../PROJECT_STATE.milestones.md) |  |
@@ -437,6 +442,9 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/autoresearch-ucx-benchmark-r245 | [research/autoresearch-ucx-benchmark-r245.md](../research/autoresearch-ucx-benchmark-r245.md) |  |
 | research/autoresearch-ucx-benchmark-r247 | [research/autoresearch-ucx-benchmark-r247.md](../research/autoresearch-ucx-benchmark-r247.md) |  |
 | research/autoresearch-v004-groundel | [research/autoresearch-v004-groundel.md](../research/autoresearch-v004-groundel.md) |  |
+| research/autoresearch-v004-groundel-r254 | [research/autoresearch-v004-groundel-r254.md](../research/autoresearch-v004-groundel-r254.md) |  |
+| research/autoresearch-v006-island-gap-r253 | [research/autoresearch-v006-island-gap-r253.md](../research/autoresearch-v006-island-gap-r253.md) |  |
+| research/autoresearch-v006-island-gap-r253/run-py | [research/autoresearch-v006-island-gap-r253/run.py](../research/autoresearch-v006-island-gap-r253/run.py) |  |
 | research/autoresearch-view-face-arrow | [research/autoresearch-view-face-arrow.md](../research/autoresearch-view-face-arrow.md) |  |
 | research/autoresearch-view-face-arrow/fixture-json | [research/autoresearch-view-face-arrow/fixture.json](../research/autoresearch-view-face-arrow/fixture.json) |  |
 | research/autoresearch-view-face-arrow/receipt-json | [research/autoresearch-view-face-arrow/receipt.json](../research/autoresearch-view-face-arrow/receipt.json) |  |
@@ -490,6 +498,8 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/cold-oks-sokolniki-2001 | [research/cold-oks-sokolniki-2001.md](../research/cold-oks-sokolniki-2001.md) |  |
 | research/cold-oks-sokolniki-2001/cold-oks-score-py | [research/cold-oks-sokolniki-2001/cold_oks_score.py](../research/cold-oks-sokolniki-2001/cold_oks_score.py) |  |
 | research/cold-oks-sokolniki-2001-score | [research/cold-oks-sokolniki-2001-score.md](../research/cold-oks-sokolniki-2001-score.md) |  |
+| research/cold-swarm-2232 | [research/cold-swarm-2232.md](../research/cold-swarm-2232.md) |  |
+| research/cold-swarm-2232/cold-swarm-prep-py | [research/cold-swarm-2232/cold_swarm_prep.py](../research/cold-swarm-2232/cold_swarm_prep.py) |  |
 | research/cold-swarm-2241-score | [research/cold-swarm-2241-score.md](../research/cold-swarm-2241-score.md) |  |
 | research/reveals-training-2230 | [research/reveals-training-2230.md](../research/reveals-training-2230.md) |  |
 | research/reveals-training-2230/reveals-metric-py | [research/reveals-training-2230/reveals_metric.py](../research/reveals-training-2230/reveals_metric.py) |  |
@@ -514,6 +524,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/k3-finish-trial-2300 | [research/k3-finish-trial-2300.md](../research/k3-finish-trial-2300.md) |  |
 | research/kpi-card-kind-attribution-boundary | [research/kpi-card-kind-attribution-boundary.md](../research/kpi-card-kind-attribution-boundary.md) |  |
 | research/kpp1-cold-skeleton-1608 | [research/kpp1-cold-skeleton-1608.md](../research/kpp1-cold-skeleton-1608.md) |  |
+| research/level-contour-calibration-2264 | [research/level-contour-calibration-2264.md](../research/level-contour-calibration-2264.md) |  |
 | research/link-info-inherit-fbx-2026-11 | [research/link-info-inherit-fbx-2026-11.md](../research/link-info-inherit-fbx-2026-11.md) |  |
 | research/maf-npm-to-vpm-1745 | [research/maf-npm-to-vpm-1745.md](../research/maf-npm-to-vpm-1745.md) |  |
 | research/max-ultra-mcp-vs-agr-mcp-plan | [research/max-ultra-mcp-vs-agr-mcp-plan.md](../research/max-ultra-mcp-vs-agr-mcp-plan.md) |  |
@@ -600,7 +611,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | scenarios/library-publish | [scenarios/library-publish.md](../scenarios/library-publish.md) |  |
 | scenarios/npm-to-vpm | [scenarios/npm-to-vpm.md](../scenarios/npm-to-vpm.md) |  |
 | scenarios/oks-vpm | [scenarios/oks-vpm.md](../scenarios/oks-vpm.md) |  |
-| scenarios/scenarios-json | [scenarios/scenarios.json](../scenarios/scenarios.json) |  |
+| scenarios/scenarios-json | [scenarios/scenarios.json](../scenarios/scenarios.json) | [index](../scenarios/INDEX.md), [scene prepare](../scenarios/oks-vpm/scene-prepare/CONTEXT.md), [drawing intake](../scenarios/oks-vpm/sources-dwg/CONTEXT.md), [gate 1](../scenarios/oks-vpm/inspect/CONTEXT.md), [body](../scenarios/oks-vpm/body/CONTEXT.md), [mesh quality](../scenarios/oks-vpm/mesh-quality/CONTEXT.md), [window samples](../scenarios/oks-vpm/window-samples/CONTEXT.md), [floor assembly](../scenarios/oks-vpm/floor-assembly/CONTEXT.md), [material ids](../scenarios/oks-vpm/material-ids/CONTEXT.md), [texture schedule](../scenarios/oks-vpm/texture-schedule/CONTEXT.md), [uv](../scenarios/oks-vpm/vpm-uv/CONTEXT.md), [udim](../scenarios/oks-vpm/udim/CONTEXT.md), [ucx](../scenarios/oks-vpm/ucx-oks/CONTEXT.md), [master qa](../scenarios/oks-vpm/master-qa/CONTEXT.md), [delivery export](../scenarios/oks-vpm/delivery-export/CONTEXT.md), [readback](../scenarios/oks-vpm/readback/CONTEXT.md) |
 | scenarios/vpm-to-npm | [scenarios/vpm-to-npm.md](../scenarios/vpm-to-npm.md) |  |
 | sources/psu275 | [sources/psu275.md](../sources/psu275.md) |  |
 | sources/readme | [sources/README.md](../sources/README.md) |  |
@@ -612,3 +623,13 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | trainer/etalons | [trainer/ETALONS.md](../trainer/ETALONS.md) |  |
 | trainer/etalons-json | [trainer/etalons.json](../trainer/etalons.json) |  |
 | trainer/ledger-json | [trainer/ledger.json](../trainer/ledger.json) |  |
+| research/icm-inventory-2329/areas | [areas.csv](../research/icm-inventory-2329/areas.csv) |  |
+| research/icm-inventory-2329/decision-stops | [decision-stops.csv](../research/icm-inventory-2329/decision-stops.csv) |  |
+| research/icm-inventory-2329/inventory | [inventory.csv](../research/icm-inventory-2329/inventory.csv) |  |
+| research/icm-inventory-2329/method | [method.md](../research/icm-inventory-2329/method.md) |  |
+| research/icm-inventory-2329/operations | [operations.md](../research/icm-inventory-2329/operations.md) |  |
+| research/icm-inventory-2329/read-ledger | [read-ledger.csv](../research/icm-inventory-2329/read-ledger.csv) |  |
+| research/icm-inventory-2329/readme | [README.md](../research/icm-inventory-2329/README.md) |  |
+| research/icm-inventory-2329/references | [references.csv](../research/icm-inventory-2329/references.csv) |  |
+| research/icm-inventory-2329/scenario-baseline | [scenario-baseline.csv](../research/icm-inventory-2329/scenario-baseline.csv) |  |
+| research/icm-inventory-2329/scenario-stages | [scenario-stages.csv](../research/icm-inventory-2329/scenario-stages.csv) |  |

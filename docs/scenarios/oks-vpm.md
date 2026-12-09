@@ -40,7 +40,7 @@ external PNG UDIM sets. Ground, MAF and Flora of the same site are the `ground-v
 | **0. Scene prepare** [D390] | `agr scene prepare SRC.fbx --out NEW_DIR` (Revit FBX; rules `library/scene_layers/revit_layers_v001.json`): агент предлагает раскладку -> Артём правит в Max и принимает (`<job>_split_ACCEPTED`) -> агент работает по принятым слоям; every later stage reads only its accepted layer | Revit FBX only; Max readback of the accepted file and the Site (DWG/DXF) variant are open (#1867) |
 | Source intake | skill `analyze-architectural-source`, 2D branch: [`dwg_to_dxf.py`](../../tools/methods/body/dwg_to_dxf.py) (Blender-only lane: hash-bound DXF derivative checked by [`dxf_intake.py`](../../tools/methods/body/dxf_intake.py), #1857) → [`plan_from_dxf.py`](../../tools/methods/body/plan_from_dxf.py) census/extract; facade schedule: [`facade_openings_from_dxf.py`](../../tools/methods/body/facade_openings_from_dxf.py) | explicit sheet maps/datums; rectangular facade outlines only, no inferred depth or world placement |
 | Body (stage 1) | `uv run agr body PLAN NEW_OUT` — lattice only, every profile [D373], [D392] (core `tools/methods/body/body_lattice.py`); a bad mesh is rebuilt from a fixed plan, never repaired | real NPM body: Sokolniki v006 accepted [D409], PR #1833; this is not VPM delivery acceptance |
-| Windows, capsules, roof | AGR Tools stages 2–4 (Max, frozen at 1.1.x [D393]); job scripts in the etalons are precedent, not an automatic standard-route fallback | AGR Tools not yet run on a real building; etalons used job scripts |
+| Windows, capsules, roof | [Window first-piece review](../agents/window-samples-adapter.md): `agr window-samples` on an accepted body, headless Blender deviation [D255]. Later production remains AGR Tools stages 2–4 (Max, frozen at 1.1.x [D393]); etalon job scripts are precedent, not an automatic fallback. | One sample per type and visual decision [D471]; no repetition, capsule, roof or export in the shared sample command |
 | Materials, UDIM, textures | AGR Tools stages 5–6; `tools/materials/` | partial; texel checked by V009 |
 | Recolour an accepted master | [R1 — colouring](../procedure/node-r1-colouring.md) + the job's approved recipe. AC09 owner: the AC08 v010 recipe via [`recipe_adapter.py`](../../jobs/TEC26-OKS/AC09/recipe_adapter.py) (`execute`); [`run_building.sh`](../../jobs/TEC26-OKS/AC09/run_building.sh) shows the recipe stages, but running it end to end would rebuild UV and deliver both profiles. See the [AC09 build report](../../jobs/TEC26-OKS/AC09/BUILD_REPORT.md). | First map the specified side to its IDs and texture on a copy. If the existing recipe cannot isolate that side, stop and ask; do not introduce a second recolour script. Read back vertices, IDs and UV against the accepted master and compare the finish with the approved source (AC09: slide 53). For a VPM ZIP request, name both owners in the plan: this AC08 v010 → AC09 recipe for recolour, and `agr package-vpm` (`package_core`) for ZIP after matching `export_meta` and readback; otherwise stop before ZIP. |
 | UCX | `agr ucx MODEL OUT Main` [D330] (`ucx_build` → FBX readback → `ucx10_core` gap check + V010); gap fix: AGR Tools `ucx.gap` in Max on an export copy | no Main UCX case accepted |
@@ -50,6 +50,8 @@ external PNG UDIM sets. Ground, MAF and Flora of the same site are the `ground-v
 
 For the OKS trail, prepare the [Step 3 modelling-plan sheet](../procedure/oks-modelling-plan.md)
 from the human-accepted Step 0 split and obtain picture acceptance before modelling.
+
+For an operator-confirmed single-floor split, see the [measured wall-band and review contract](../agents/body-review-adapter.md) (#2286). The review receipt stops at `awaiting_decision`; it does not grant permission to model windows.
 
 For “find the deferred window drawing”, use the [job-scoped drawing lookup](../../routes/revit-intake.md#deferred-drawing-lookup-2298)
 before revising the sample. A file list or title match is not a checked detail.
@@ -62,7 +64,11 @@ visual acceptance and final SINTEZ. This route permission is not Gate 1 approval
 
 ## Show the current stage [D468]
 
-For «покажи предложение», call `agr stage-sheet JOB 3`. The scenario selects the current artefact:
+For «покажи предложение», if the job has `selection`, call `agr stage-sheet JOB 0`. It shows only the
+confirmed diagnostic slice from the source index and selected measurements, not a split or Gate 1 approval.
+Stop on an unconfirmed scope; do not fall back to a full import or to Step 3.
+
+For an ordinary job without `selection`, call `agr stage-sheet JOB 3`. The scenario selects the current artefact:
 without a human-accepted split it returns **Step 0, not accepted**, with the split proposal or an explicitly
 scoped inventory proposal. With an accepted split it generates the Step 3 modelling plan and checks
 it via #2280. `agr stage-sheet JOB readback` selects the existing saved-scene review renderer.

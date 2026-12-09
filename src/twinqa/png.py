@@ -8,16 +8,19 @@ import struct
 import zlib
 from dataclasses import dataclass
 from io import BytesIO
-
-import numpy as np
-from PIL import Image
+from typing import TYPE_CHECKING
 
 from twinqa.bundle import size_status
-from twinqa.report import Finding
+
+if TYPE_CHECKING:
+    import numpy as np
+
+    from twinqa.report import Finding
 
 NPM_PLACEHOLDER_PX = 128  # Metallic/Roughness placeholders, as SINTEZ AGR Checker (conflict #5)
 
 SIGNATURE = b"\x89PNG\r\n\x1a\n"
+DEPTHS = {0: (1, 2, 4, 8, 16), 2: (8, 16), 3: (1, 2, 4, 8), 4: (8, 16), 6: (8, 16)}
 # T_{Address}[_Ground]_{Diffuse|ERM|Normal}_{SlotNumber}.{UDIM}.png (reg p.34-35; VPM naming.texture_*)
 VPM_NAME = re.compile(r"^T_(?P<address>[A-Za-z0-9_]+?)_(?P<map>Diffuse|ERM|Normal)_(?P<slot>[0-9]+)\.(?P<udim>[0-9]{4})\.png$")
 
@@ -31,6 +34,7 @@ class PngFacts:
     color_type: int  # 0 gray, 2 RGB, 3 palette, 4 gray+alpha, 6 RGBA
     has_trns: bool
     size_bytes: int
+    complete: bool = True  # channel evidence, not validation of decompressed pixels
 
     @property
     def has_alpha(self) -> bool:
@@ -38,33 +42,45 @@ class PngFacts:
 
 
 def png_facts(name: str, data: bytes) -> PngFacts:
+    """Read channel metadata without pixel libraries; also used by the Blender FBX readback."""
     if not data.startswith(SIGNATURE) or data[12:16] != b"IHDR":
         raise ValueError("not a PNG")
     if len(data) < 26:
         raise ValueError("truncated IHDR fields: need 10 bytes at offset 16")
     width, height, bit_depth, color_type = struct.unpack(">IIBB", data[16:26])
-    pos, has_trns = 8, False
+    pos, has_trns, idat, ended, valid_trns = 8, False, False, False, True
     while pos + 8 <= len(data):
         length, kind = struct.unpack(">I4s", data[pos:pos + 8])
-        if kind == b"tRNS":
-            has_trns = True
         if kind == b"IEND":
+            # Legacy wrappers consume header facts even without a complete IEND. Flora does not.
+            ended = length == 0 and data[pos + 8:pos + 12] == struct.pack(">I", zlib.crc32(kind))
             break
         if pos + 12 + length > len(data):
             raise ValueError(f"truncated {kind.decode('latin-1')} chunk body/CRC at offset {pos}")
-        chunk = data[pos + 4:pos + 8 + length]
+        chunk = memoryview(data)[pos + 4:pos + 8 + length]
         if zlib.crc32(chunk) != struct.unpack(">I", data[pos + 8 + length:pos + 12 + length])[0]:
             raise ValueError(f"CRC error in {kind.decode('latin-1')} chunk")
+        if kind == b"tRNS":
+            valid_trns &= not has_trns and not idat and (
+                0 < length <= 256 if color_type == 3 else length == {0: 2, 2: 6}.get(color_type))
+            has_trns = True
+        elif kind == b"IDAT":
+            idat |= length > 0
         pos += 12 + length
-    return PngFacts(name, width, height, bit_depth, color_type, has_trns, len(data))
+    complete = bool(idat and ended and valid_trns and data[8:12] == b"\x00\x00\x00\r" and width and height
+                    and bit_depth in DEPTHS.get(color_type, ()) and data[26:29] in (b"\0\0\0", b"\0\0\1"))
+    return PngFacts(name, width, height, bit_depth, color_type, has_trns, len(data), complete)
 
 
-def pixels(data: bytes) -> np.ndarray:
+def pixels(data: bytes) -> "np.ndarray":
+    import numpy as np
+    from PIL import Image
+
     with Image.open(BytesIO(data)) as im:
         return np.asarray(im.convert("RGB"))
 
 
-def normal_convention(rgb: np.ndarray) -> tuple[str, float]:
+def normal_convention(rgb: "np.ndarray") -> tuple[str, float]:
     """Judge the green-channel convention of a tangent-space normal map.
 
     A map derived from a height field h has X = -dh/dx and Y = -dh/dy. With rows going
@@ -72,6 +88,8 @@ def normal_convention(rgb: np.ndarray) -> tuple[str, float]:
     -Y (DirectX, reg p.23: Y +1..-1 -> G 0..255) and opposite when G stores +Y (OpenGL).
     Returns ('directx'|'opengl'|'flat'|'undecided', correlation).
     """
+    import numpy as np
+
     step = max(1, max(rgb.shape[:2]) // 1024)
     v = rgb[::step, ::step].astype(np.float32) / 127.5 - 1.0
     z = np.clip(v[..., 2], 0.05, None)
@@ -89,11 +107,14 @@ def normal_convention(rgb: np.ndarray) -> tuple[str, float]:
     return "undecided", corr
 
 
-def _f(status, name, observed, expected, pages, evidence, conflicts=()):
+def _f(status, name, observed, expected, pages, evidence, conflicts=()) -> "Finding":
+    from twinqa.report import Finding
+
     return Finding(name, status, observed, expected, list(pages), evidence, list(conflicts))
 
 
-def vpm_texture_findings(pngs: dict[str, bytes], profile: dict, prefix: str | None):
+def vpm_texture_findings(pngs: dict[str, bytes], profile: dict, prefix: str | None, *,
+                         ambiguous_diffuse: set[tuple[int, int]] | None = None):
     """V007 findings for VPM maps in the ZIP root. Returns (findings, sets) where
     sets = {(slot, udim): {map: PngFacts}} for the UDIM/UV stages, scoped to the
     full texture stem (e.g. T_Address_Ground) when a prefix is supplied. Other
@@ -115,6 +136,8 @@ def vpm_texture_findings(pngs: dict[str, bytes], profile: dict, prefix: str | No
         # Numeric aliases (e.g. _1 and _01) must not replace the first map.
         # Track names separately: a decode failure can remove its facts from sets.
         if key in seen:
+            if ambiguous_diffuse is not None and scope == prefix and kind == "Diffuse":
+                ambiguous_diffuse.add((slot, udim))
             out.append(_f("fail", "duplicate map", f"{seen[key]} and {name}: slot {slot} UDIM {udim} {kind}",
                           "one PNG per slot, UDIM and map kind", [30, 34, 35], name))
             continue

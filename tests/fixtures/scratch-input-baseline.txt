@@ -93,8 +93,6 @@ evals/capability-ticket/reference/local-pr-report.json
 evals/capability-ticket/reference/local.diff
 evals/capability-ticket/reference/procedural-report.json
 evals/pr-agent-trace/fixtures/pilot-pr30.view.json
-evals/pr-numeric-literals/fixtures/pilot-pr30.view.json
-evals/pr-review-rounds/fixtures/pilot-pr30.view.json
 experiments/body-gn-full-snap-edge-locator-rerun/SHA256SUMS.txt
 experiments/body-gn-full-snap-edge-locator-rerun/drive.py
 experiments/body-gn-full-snap-edge-locator-rerun/probe6.py

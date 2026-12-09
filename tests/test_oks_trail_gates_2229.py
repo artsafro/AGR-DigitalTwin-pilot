@@ -78,9 +78,9 @@ def test_delivery_facts_reads_exact_native_member(tmp_path):
     exe = blender_executable()
     if not Path(exe).is_file():
         pytest.skip(f"Blender not found: {exe}")
-    closed, opened = (tmp_path / f"{name}.fbx" for name in ("closed", "open"))
+    closed, opened, tunnel = (tmp_path / f"{name}.fbx" for name in ("closed", "open", "tunnel"))
     source = tmp_path / "source.json"
-    source.write_text(json.dumps([_wall() + _reveals() + [_pane(0.25)], _wall() + _reveals()]))
+    source.write_text(json.dumps([_wall() + _reveals() + [_pane(0.25)], _wall() + _reveals(), _closed_tunnel()]))
     script = tmp_path / "export_fixture.py"
     script.write_text('''import sys, json, bpy
 from pathlib import Path
@@ -96,12 +96,13 @@ for geometry, output in zip(json.loads(Path(source).read_text()), outputs, stric
     bpy.context.scene.collection.objects.link(obj)
     bpy.ops.export_scene.fbx(filepath=output, add_leaf_bones=False)
 ''', encoding="utf-8")
-    run_blender(script, [source, closed, opened], outputs=[closed, opened], log_path=tmp_path / "fixture.log")
+    run_blender(script, [source, closed, opened, tunnel], outputs=[closed, opened, tunnel], log_path=tmp_path / "fixture.log")
     package = tmp_path / "delivery.zip"
     with zipfile.ZipFile(package, "x") as zf:
         zf.write(closed, "0000_Object_01.fbx")  # clean decoy first
         zf.write(opened, "0000_Object_02.fbx")
-    for n, state, source_fbx in [(2, "no", opened), (1, "yes", closed), (2, "no", opened)]:
+        zf.write(tunnel, "0000_Object_03.fbx")
+    for n, state, source_fbx in [(2, "no", opened), (1, "yes", closed), (3, "no", tunnel), (2, "no", opened)]:
         out = tmp_path / f"facts-{len(list(tmp_path.glob('facts-*.json')))}.json"
         result = _delivery_cli(package, f"0000_Object_{n:02}.fbx", out)
         assert result.returncode == 1, result.stderr  # No accepted ID scheme or atlas.
@@ -109,7 +110,9 @@ for geometry, output in zip(json.loads(Path(source).read_text()), outputs, stric
         assert report["fbx_sha256"] == hashlib.sha256(source_fbx.read_bytes()).hexdigest()
         assert report["facts"]["readback_ok"]["answer"] == "yes"
         assert report["facts"]["openings_closed"]["answer"] == state
-        assert report["facts"]["openings_closed"]["through_holes"] == (state == "no")
+        fact = report["facts"]["openings_closed"]
+        assert fact["through_holes"] == (n == 2)
+        assert len(fact["unsupported_components"]) == (n == 3)
 
 
 @pytest.mark.parametrize("names, target, error", [
@@ -191,6 +194,7 @@ def test_listed_opening_without_closure_fails():
     ({"faces": [{"v": [[0, 0, 0], [1, 0, float("nan")], [1, 0, 1]]}]}, {}),
     ({"faces": [{"v": [[0, 0, 0], [1, 0, float("inf")], [1, 0, 1]]}]}, {}),
     ({"faces": [{"v": [[0, 0, 0], [1, 0, 0]]}]}, {}),
+    ({"faces": _wall(hole=False) + [{"vertices": [[0, 0, 0], [1, 0, 0], [1, 0, 1]]}]}, {}),
     ({"faces": _wall()}, {"max_depth": float("nan")}),
     ({"faces": _wall()}, {"max_depth": 0.0}),
     ({"faces": _wall()}, {"openings": []}),
@@ -407,6 +411,178 @@ def test_probe_generated_non_convex_openings():
         assert open_res["status"] == "fail" and len(open_res["through_holes"]) == 1, (trial, rects)
         shut = g.closure_gate(_fp(_grid_wall(rects) + _back() + _panes(rects)))
         assert shut["status"] == "pass" and shut["openings"] == 1, (trial, rects, shut)
+
+
+# ----------------------------------------------------------------------------- #2240 closure coverage
+
+def _closed_tunnel(split=False):
+    depth = 0.3
+    xs, zs = [0, 2, 4, 10], [0, 2, 4, 6]
+    front = _panes([(x0, x1, z0, z1) for i, (x0, x1) in enumerate(zip(xs, xs[1:]))
+                    for j, (z0, z1) in enumerate(zip(zs, zs[1:])) if (i, j) != (1, 1)], y=0)
+    back = [dict(f, v=[[x, depth, z] for x, _, z in reversed(f["v"])]) for f in front]
+    outer = ([(0, z) for z in zs] + [(x, 6) for x in xs[1:]]
+             + [(10, z) for z in zs[-2::-1]] + [(x, 0) for x in xs[-2:0:-1]])
+    if split:
+        outer = [(0, 0), (0, 6), (10, 6), (10, 0)]  # caps are long edges against gridded wall
+    inner = [(2, 2), (4, 2), (4, 4), (2, 4)]
+    caps = [{"label": "WALL", "v": [[ax, 0, az], [bx, 0, bz], [bx, depth, bz], [ax, depth, az]]}
+            for ring in (outer, inner) for (ax, az), (bx, bz) in zip(ring, ring[1:] + ring[:1])]
+    return front + back + caps
+
+
+def _assert_tunnel_refusal(result):
+    assert result["status"] == "fail"
+    assert result["through_holes"] == result["unclassified_loops"] == []
+    [body] = result["unsupported_components"]
+    assert body["reason"] == "closed component: boundary-loop closure cannot assess tunnels"
+    assert body["bounds"] == [[0, 0, 0], [10, 0.3, 6]]
+
+
+def test_closed_tunnel_is_refused():
+    _assert_tunnel_refusal(g.closure_gate(_fp(_closed_tunnel())))
+
+
+def test_scorer_explains_closed_tunnel_refusal():
+    check = cos.closure_check(_fp(_closed_tunnel()))
+    assert check["status"] == "fail"
+    assert check["value"]["through"] == 0 and check["value"]["unsupported"] == 1
+    assert check["value"]["first_unsupported"][0]["bounds"] == [[0, 0, 0], [10, 0.3, 6]]
+
+
+@pytest.mark.parametrize("split", [False, True])
+@pytest.mark.parametrize("triangles", [False, True])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_mixed_closed_tunnel_is_not_hidden(split, triangles, reverse):
+    faces = _closed_tunnel(split)
+    if triangles:
+        faces = [dict(f, v=[f["v"][k] for k in idx]) for f in faces for idx in ((0, 1, 2), (0, 2, 3))]
+    shell = _wall() + _reveals() + [_pane(0.25)]
+    faces += [dict(f, v=[[x + 20, y, z] for x, y, z in f["v"]]) for f in shell]
+    if reverse:
+        faces.reverse()
+    result = g.closure_gate(_fp(faces))
+    _assert_tunnel_refusal(result)
+    assert result["closed"] == 1
+
+
+def _sloped(faces, nz, reverse=False):
+    nz_complement = math.sqrt(1 - nz * nz)
+    return [dict(f, v=[[x, y * nz_complement - z * nz, y * nz + z * nz_complement]
+                       for x, y, z in (f["v"][::-1] if reverse else f["v"])]) for f in faces]
+
+
+@pytest.mark.parametrize("nz", [0.3, 0.5, math.sin(math.pi / 4), math.sin(5 * math.pi / 12)])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_sloped_hole_is_unclassified(nz, reverse):
+    faces = _sloped(_grid_wall([(2, 4, 2, 4)]), nz, reverse)
+    result = g.closure_gate(_fp(faces))
+    assert result["status"] == "fail"
+    [hole] = result["unclassified_loops"]
+    assert hole["centre"] == pytest.approx([3, -3 * nz, 3 * math.sqrt(1 - nz * nz)], abs=0.0001)
+    assert hole["area_m2"] == 4 and "sloped" in hole["reason"]
+
+
+def test_sloped_wall_outline_is_not_an_opening():
+    result = g.closure_gate(_fp(_sloped(_grid_wall([]), 0.5)))
+    assert result["status"] == "pass" and result["unclassified_loops"] == []
+
+
+def _open_tunnels(split=False):
+    faces = _closed_tunnel(split)
+    # Only exterior top/bottom caps have constant z at 0 or 6 and span the wall depth.
+    return [faces[:i] + faces[i + 1:] for i, face in enumerate(faces)
+            if len({y for _, y, _ in face["v"]}) == 2
+            and {z for _, _, z in face["v"]} in ({0}, {6})]
+
+
+def _assert_open_tunnel_component(result):
+    assert result["status"] == "fail"
+    [body] = result["unsupported_components"]
+    assert "handle" in body["reason"]
+    assert body["bounds"] == [[0, 0, 0], [10, 0.3, 6]]
+
+
+@pytest.mark.parametrize("triangles", [False, True])
+@pytest.mark.parametrize("split", [False, True])
+def test_open_tunnel_is_not_hidden(split, triangles):
+    variants = _open_tunnels(split)
+    assert len(variants) == (2 if split else 6)
+    shell = _wall() + _reveals() + [_pane(0.25)]
+    for faces in variants:
+        if triangles:
+            faces = [dict(f, v=[f["v"][k] for k in idx]) for f in faces for idx in ((0, 1, 2), (0, 2, 3))]
+        faces += [dict(f, v=[[x + 20, y, z] for x, y, z in f["v"]]) for f in shell]
+        result = g.closure_gate(_fp(faces))
+        _assert_open_tunnel_component(result)
+        assert result["closed"] == 1
+        assert result["through_holes"] == result["unclassified_loops"] == []
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_open_tunnel_and_sloped_aperture_are_both_reported(reverse):
+    tunnel = _open_tunnels()[0]
+    sloped = _sloped(_grid_wall([(2, 4, 2, 4)]), 0.5, reverse)
+    faces = tunnel + [dict(f, v=[[x + 20, y, z] for x, y, z in f["v"]]) for f in sloped]
+    result = g.closure_gate(_fp(faces[::-1] if reverse else faces))
+    _assert_open_tunnel_component(result)
+    [aperture] = result["unclassified_loops"]
+    assert "sloped" in aperture["reason"] and aperture["centre"][0] == 23
+
+
+def test_multiple_horizontal_rims_are_not_tunnels():
+    result = g.closure_gate(_fp(_open_bottom_box([])[:-1]))
+    assert result["status"] == "pass" and result["openings"] == 0
+    assert result["unsupported_components"] == result["unclassified_loops"] == []
+
+
+def test_scorer_explains_open_tunnel_refusal():
+    verdict = cos.closure_check(_fp(_open_tunnels()[0]))
+    assert verdict["status"] == "fail"
+    assert verdict["value"]["through"] == 0 and verdict["value"]["unsupported"] == 1
+    assert "handle" in verdict["value"]["first_unsupported"][0]["reason"]
+
+
+def test_duplicate_face_cannot_hide_boundary():
+    faces = _wall(hole=False)
+    result = g.closure_gate(_fp(faces + [faces[4]]))
+    assert result["status"] == "fail"
+    [component] = result["unsupported_components"]
+    assert "non-manifold" in component["reason"]
+
+
+def _closure_cli(source, out):
+    return subprocess.run([sys.executable, str(ROOT / "tools/qa/oks_trail_gates.py"),
+                           "closure", str(source), "--out", str(out)], capture_output=True, text=True)
+
+
+def test_closure_cli_repeats_negative_and_resets(tmp_path):
+    source = tmp_path / "faces.json"
+    tunnel = _open_tunnels()[0]
+    for i, faces in enumerate([tunnel, _open_bottom_box([]), tunnel]):
+        source.write_text(json.dumps(_fp(faces)), encoding="utf-8")
+        out = tmp_path / f"result-{i}.json"
+        run = _closure_cli(source, out)
+        assert run.returncode == (0 if i == 1 else 1), run.stderr
+        result = json.loads(out.read_text(encoding="utf-8"))
+        if i == 1:
+            assert result["status"] == "pass" and result["unsupported_components"] == []
+        else:
+            _assert_open_tunnel_component(result)
+    first = tmp_path / "result-0.json"
+    before = first.read_bytes()
+    assert _closure_cli(source, first).returncode == 2
+    assert first.read_bytes() == before == out.read_bytes()
+
+
+def test_closure_cli_rejects_input_alias(tmp_path):
+    source, out = tmp_path / "faces.json", tmp_path / "alias.json"
+    before = json.dumps(_fp(_closed_tunnel())).encode()
+    source.write_bytes(before)
+    out.hardlink_to(source)
+    run = _closure_cli(source, out)
+    assert run.returncode == 2 and "exists or is an input" in run.stderr
+    assert source.read_bytes() == out.read_bytes() == before
 
 
 # ----------------------------------------------------------------------------- ID scheme fixtures

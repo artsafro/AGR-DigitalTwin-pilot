@@ -229,6 +229,20 @@ def jobs(pairs, judges=("claude", "codex"), questions=("equivalence", "recess"))
     return out
 
 
+def claude_envelope(stdout):
+    """(text, usage, models) of `claude -p --output-format json` output. Anything that is not a result envelope
+    (an older CLI, a bare JSON answer) is returned as the text, with no usage."""
+    try:
+        env = json.loads(stdout)
+    except ValueError:
+        return stdout, None, None
+    if not isinstance(env, dict) or env.get("type") != "result":
+        return stdout, None, None
+    text, model_usage = env.get("result"), env.get("modelUsage")
+    return (text if isinstance(text, str) else "", env.get("usage"),
+            sorted(model_usage) if isinstance(model_usage, dict) else None)
+
+
 def run_call(job, calls_dir, scratch_dir, timeout=420):
     calls_dir, scratch_dir = Path(calls_dir), Path(scratch_dir)
     if len(job["imgs"]) > MAX_IMAGES_PER_CALL:
@@ -247,7 +261,7 @@ def run_call(job, calls_dir, scratch_dir, timeout=420):
         prompt = QUESTIONS[job["question"]][0]()
     if cli == "claude":
         cmd = [shutil.which("claude"), "-p", prompt, "--allowedTools", "Read", "--no-session-persistence",
-               "--strict-mcp-config"]
+               "--strict-mcp-config", "--output-format", "json"]
         stdin, inp = subprocess.DEVNULL, None
     else:
         cmd = [shutil.which("codex"), "exec", "-m", CODEX_MODEL, "--skip-git-repo-check", "--ephemeral", "-s",
@@ -260,6 +274,9 @@ def run_call(job, calls_dir, scratch_dir, timeout=420):
         stdout, stderr, rc = p.stdout, p.stderr[-2000:], p.returncode
     except subprocess.TimeoutExpired:
         stdout, stderr, rc = "", "TIMEOUT", -9
+    usage = models = None
+    if cli == "claude":                              # harness audit 2026-12-07 F6: the answer is the envelope's
+        stdout, usage, models = claude_envelope(stdout)   # `result`; usage by billing class, model ids
     parsed = parse(stdout)
     if job["question"] == "reference":
         answer = parse_reference(parsed)
@@ -268,7 +285,8 @@ def run_call(job, calls_dir, scratch_dir, timeout=420):
     tok = re.search(r"tokens used\s*\n\s*([\d\s,]+?)\s*(?:\n|$)", f"{stdout}\n{stderr}")
     rec = {**job, "prompt": prompt, "rc": rc, "wall_s": round(time.time() - t0, 1), "stdout": stdout[-3000:],
            "stderr": stderr, "parsed": parsed, "answer": answer,
-           "tokens": int(re.sub(r"\D", "", tok.group(1))) if tok and re.sub(r"\D", "", tok.group(1)) else None}
+           "tokens": int(re.sub(r"\D", "", tok.group(1))) if tok and re.sub(r"\D", "", tok.group(1)) else None,
+           "usage": usage, "models": models}
     out.write_text(json.dumps(rec, indent=1, ensure_ascii=False), encoding="utf-8")
     return rec
 

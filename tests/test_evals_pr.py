@@ -86,8 +86,8 @@ def test_a_placeholder_field_fails_and_a_missing_body_is_not_measured(tmp_path):
 
 
 def test_numeric_literals_on_the_recorded_pull_requests():
-    bad = pr_numeric_literals({"pr": [NUM / "agr-pr76.view.json"], "diff": [NUM / "agr-pr76.diff"]})
-    good = pr_numeric_literals({"pr": [NUM / "pilot-pr30.view.json"], "diff": [NUM / "pilot-pr30.diff"]})
+    bad = pr_numeric_literals({"pr": [TRACE / "agr-pr76.view.json"], "diff": [NUM / "agr-pr76.diff"]})
+    good = pr_numeric_literals({"pr": [TRACE / "pilot-pr30.view.json"], "diff": [NUM / "pilot-pr30.diff"]})
     assert bad["passed"] is False and bad["measured"] > 0
     assert any(item["file"] == "src/twinqa/geometry/checks.py" and item["literal"] == "0.5"
                and "STRAY_EMBED_MAX_M" in item["text"] for item in bad["details"])
@@ -263,8 +263,8 @@ def test_numeric_literals_full_docstring_context_remains_measured(tmp_path, cite
 
 def test_review_rounds_on_the_recorded_pull_requests():
     synthetic = pr_review_rounds({"pr": [ROUNDS / "four-rounds.synthetic.view.json"]})
-    pilot = pr_review_rounds({"pr": [ROUNDS / "pilot-pr30.view.json"]})
-    agr = pr_review_rounds({"pr": [ROUNDS / "agr-pr76.view.json"]})
+    pilot = pr_review_rounds({"pr": [TRACE / "pilot-pr30.view.json"]})
+    agr = pr_review_rounds({"pr": [TRACE / "agr-pr76.view.json"]})
     assert (synthetic["measured"], synthetic["passed"]) == (4, False)
     assert CEILING == 3 and {item["round"] for item in synthetic["details"]} == {1, 2, 3, 4}
     assert all(item["round"] != 9 for item in synthetic["details"])
@@ -311,6 +311,92 @@ def test_regression_references_pass(tmp_path):
     assert code == 0
     assert report["checks"] and all(row["passed"] is True for row in report["checks"])
     assert "pr_agent_trace" in GRADERS and "pr_numeric_literals" in GRADERS and "pr_review_rounds" in GRADERS
+
+
+def fresh_references(tmp_path, evals, *selection, name="run"):
+    output = tmp_path / name
+    result = subprocess.run(
+        [sys.executable, "-m", "dt_ai.cli.main", "evals", *selection, "--references",
+         "--evals-dir", str(evals), "--main", str(tmp_path / "main"), "--output", str(output)],
+        cwd=tmp_path, capture_output=True, text=True, encoding="utf-8", timeout=30,
+    )
+    return result, json.loads((output / "report.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("selection", [("--suite", "regression"), ("--task", "pr-numeric-literals"),
+                                       ("--task", "pr-review-rounds")])
+def test_pr_references_use_canonical_views_in_fresh_cli(tmp_path, selection):
+    evals = ROOT / "evals"
+    for filename in ("agr-pr76.view.json", "pilot-pr30.view.json"):
+        view_file(tmp_path / "main" / "pr-agent-trace/fixtures" / filename, "decoy")
+    result, report = fresh_references(tmp_path, evals, *selection)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+    expected = {
+        "pr-agent-trace": [("fail (absent)", [TRACE / "agr-pr76.view.json"]),
+                           ("pass (present, 10 fields)", [TRACE / "pilot-pr30.view.json"])],
+        "pr-numeric-literals": [("fail (22)", [TRACE / "agr-pr76.view.json", NUM / "agr-pr76.diff"]),
+                                ("pass (0)", [TRACE / "pilot-pr30.view.json", NUM / "pilot-pr30.diff"])],
+        "pr-review-rounds": [("fail (4)", [ROUNDS / "four-rounds.synthetic.view.json"]),
+                             ("pass (2)", [TRACE / "pilot-pr30.view.json"]),
+                             ("pass (0)", [TRACE / "agr-pr76.view.json"])],
+    }
+    if selection[0] == "--task":
+        expected = {selection[1]: expected[selection[1]]}
+    for task, rows in expected.items():
+        assert [(row["measured"], list(map(Path, row["evidence"])))
+                for row in report["checks"] if row["task"] == task] == rows
+
+
+def shared_rule_task(evals, rule, *, live=False):
+    folder = evals / "probe"
+    write(folder / "task.json", json.dumps({
+        "id": "probe", "suite": "regression", "grader": "pr_agent_trace",
+        "evidence": {"pr": rule if live else {"root": "task", "path": "live.json"}},
+        "references": [{"name": "shared", "verdict": "pass", "evidence": {"pr": rule}}],
+    }))
+
+
+def test_shared_reference_missing_does_not_fall_back_to_main(tmp_path):
+    evals = tmp_path / "selected-evals"
+    path = "owner/fixtures/pr.view.json"
+    shared_rule_task(evals, {"root": "evals", "path": path})
+    view_file(tmp_path / "main" / path, trace_body())
+    for i, payload in enumerate((None, "{}")):
+        if payload is not None:
+            write(evals / path, payload)
+        result, report = fresh_references(tmp_path, evals, "--task", "probe", name=f"run-{i}")
+        row, = report["checks"]
+        assert (result.returncode, row["passed"]) == (2, None)
+        if i == 0:
+            assert "no evidence:" in row["error"]
+        else:
+            assert row["evidence"] == [str(evals / path)]
+    view_file(evals / path, trace_body())
+    result, report = fresh_references(tmp_path, evals, "--task", "probe", name="run-2")
+    row, = report["checks"]
+    assert (result.returncode, row["passed"]) == (0, True)
+    assert row["evidence"] == [str(evals / path)]
+    # Reusing a run folder must not overwrite the prior successful receipt.
+    result, repeated = fresh_references(tmp_path, evals, "--task", "probe", name="run-2")
+    assert result.returncode == 2 and repeated == report
+
+
+@pytest.mark.parametrize("live, fields, reason", [
+    (True, {"path": "owner/view.json"}, "references only"),
+    (False, {"glob": "*/view.json"}, "literal path"),
+    (False, {"path": "../view.json"}, "inside its root"),
+    (False, {"path": "/view.json"}, "inside its root"),
+    (False, {"path": "C:/view.json"}, "inside its root"),
+    (False, {"path": ""}, "non-empty string"),
+])
+def test_shared_reference_rule_refuses_unsupported_forms(tmp_path, live, fields, reason):
+    evals = tmp_path / "selected-evals"
+    shared_rule_task(evals, {"root": "evals", **fields}, live=live)
+    result, report = fresh_references(tmp_path, evals, "--task", "probe")
+    row, = report["checks"]
+    assert (result.returncode, row["passed"]) == (2, None)
+    assert row["error"].startswith("stopped:") and reason in row["error"]
 
 
 def test_importing_pr_graders_first_does_not_cycle():

@@ -20,8 +20,12 @@ ROOT = Path(__file__).resolve().parents[2]
 TABLE = ROOT / "docs/scenarios/scenarios.json"
 _WORD = re.compile(r"[0-9a-zа-яё][0-9a-zа-яё_-]*")
 _WINDOWS_ROOT = r"(?:[a-z]:[\\/]|\\\\)"
+# Unquoted paths can contain spaces, but must not run into a new line or a second path.
+_UNQUOTED_PATH_CHAR = rf'(?:(?!(?<!\S){_WINDOWS_ROOT})[^"\r\n])'
 _FBX_ATTACHMENT = re.compile(
-    rf'(?<!\S)(?:"{_WINDOWS_ROOT}[^"\r\n]+\.fbx"|{_WINDOWS_ROOT}[^\s"]+\.fbx)(?=\s|$)', re.I
+    rf'(?<!\S)(?:"{_WINDOWS_ROOT}[^"\r\n]+\.fbx"|{_WINDOWS_ROOT}{_UNQUOTED_PATH_CHAR}+?\.fbx)'
+    r'[.,;:)]*(?=\s|$)',  # Do not mistake .fbx.bak for an FBX attachment.
+    re.I,
 )
 
 PROFILE_ASK = "Ask the user which profile: НПМ, НПМ упрощённый или ВПМ?"

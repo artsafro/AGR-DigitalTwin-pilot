@@ -105,6 +105,8 @@ smooth only when 360/N is below the threshold (at 45 degrees N >= 9, at 30 degre
 fewer segments shows facets: pick the threshold inside the band and show the user.
 
 - Route: 3ds Max batch (Smooth modifier, auto smooth threshold) or Blender headless (`shade_smooth_by_angle`).
+  Blender tool `tools/blender/assign_smoothing.py` (default `--mode member` rule [D458], FBX smoothing-group round-trip):
+  [how-to](../../../docs/procedure/smoothing-groups.md).
 - Needs: headless; human for the look of light round parts.
 - Done when: the threshold is recorded per MAF, and no smoothing group crosses an edge sharper than it.
 

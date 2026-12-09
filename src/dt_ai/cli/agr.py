@@ -27,7 +27,7 @@ SCRIPTS = {"openings": "tools/source/openings.py", "validate": "tools/qa/validat
            "decor": "tools/methods/body/decor_command.py",  # DEC-06 section measurement and copy-only application
            "checker": "tools/qa/sintez_checker.py", "build-manifest": "tools/derive/build_manifest.py",
            "npm-ids": "tools/derive/npm_ids.py", "window-generate": "tools/windows/generate.py",
-           "railing": "tools/blender/railing.py",
+           "window-samples": "tools/windows/samples.py", "railing": "tools/blender/railing.py",
            "trainer": "tools/trainer/trainer.py",  # #1855 [D387]: etalon bank, practice run, score, ledger
            "library": "tools/library/publish.py",  # #1743, #1980: publish|accept|reject|reindex|check-job [D372, D368-D371, D421]
            # open-review (#1740): skeleton stage review-scene; copy to C:/x/review-<job>/, new Max 2026 or Blender
@@ -68,6 +68,9 @@ def _dispatch(args: list[str]) -> int:
         print("  body-preview       one bound job's floor module preview (no replication or FBX)")
         print("  proposal-check     REQUEST.json PARTS.json [PLAN_DIR]: read-only OKS proposal check (#2280)")
         print("  scene prepare      step 0: split a Revit FBX into layers for Artem's Max correction [D390] (#1867)")
+        print("  scene apply-decision  copy Step 0 with the hash-bound floor composition (#2286)")
+        print("  body-plan          measure wall openings on a confirmed single-band copy (#2286)")
+        print("  body-sheet         compare the newly built wall band with source and wait for review (#2286)")
         print("  stage-sheet        current review picture and questions (OKS VPM)")
         print("  stage-decision     record a reply bound to the current review picture")
         print("  ucx                UCX Main/Ground: ucx_build -> readback -> ucx10_core gap + V010 [D330]")
@@ -136,6 +139,10 @@ def _dispatch(args: list[str]) -> int:
         from dt_ai.core.blender_runner import blender_command
         script = Path(__file__).resolve().parents[3] / "tools/methods/body/body_lattice_blender.py"
         return subprocess.run(blender_command(script, tail, executable=exe), check=False).returncode
+    if args[:2] == ["scene", "apply-decision"] or args[:1] in (["body-plan"], ["body-sheet"]):
+        from dt_ai.intake import body_chain
+        width = 2 if args[0] == "scene" else 1
+        return body_chain.main(" ".join(args[:width]), args[width:])
     if args[:1] in (["stage-sheet"], ["stage-decision"]):
         from dt_ai.intake import stage_sheet
         return stage_sheet.main(args[0], args[1:])

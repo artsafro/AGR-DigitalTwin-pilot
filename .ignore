@@ -726,6 +726,8 @@
 /docs/research/cold-oks-sokolniki-2001-score.md
 /docs/research/cold-oks-sokolniki-2001.md
 /docs/research/cold-oks-sokolniki-2001/cold_oks_score.py
+/docs/research/cold-swarm-2232.md
+/docs/research/cold-swarm-2232/cold_swarm_prep.py
 /docs/research/cold-swarm-2241-score.md
 /docs/research/conference-evals-practice.md
 /docs/research/cross-tile-1580/REPORT.md
@@ -745,6 +747,16 @@
 /docs/research/ground-site-moskovsky-gap-evidence.md
 /docs/research/harness2-executor-controls.md
 /docs/research/harness2-vs-board.md
+/docs/research/icm-inventory-2329/README.md
+/docs/research/icm-inventory-2329/areas.csv
+/docs/research/icm-inventory-2329/decision-stops.csv
+/docs/research/icm-inventory-2329/inventory.csv
+/docs/research/icm-inventory-2329/method.md
+/docs/research/icm-inventory-2329/operations.md
+/docs/research/icm-inventory-2329/read-ledger.csv
+/docs/research/icm-inventory-2329/references.csv
+/docs/research/icm-inventory-2329/scenario-baseline.csv
+/docs/research/icm-inventory-2329/scenario-stages.csv
 /docs/research/issue-1089-evidence.json
 /docs/research/issue-1089-max-startup.md
 /docs/research/job-retro-moskovsky-sosh1200-pr1979.md

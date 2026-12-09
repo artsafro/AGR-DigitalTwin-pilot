@@ -362,7 +362,9 @@ def test_package_v006_member_pairing(binding_case, reverse, ambiguous):
                                          master={"oks": master, "ground": ground_master},
                                          npm_atlas={name: current if name == OKS else other for name in names}).to_dict())
     assert set(rows) == set(names)
-    expect_binding(rows[ground], "pass", "unverified", "not an OKS FBX")
+    # An OKS atlas supplied under the Ground member's name is not a site layout (#2295).
+    assert rows[ground]["status"] == "fail"
+    assert rows[ground]["data"]["code"] == "site_layout_missing"
     if ambiguous:
         for name in (OKS, sibling):
             expect_binding(rows[name], "pass", "unverified", "multiple OKS FBX members")

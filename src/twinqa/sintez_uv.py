@@ -33,6 +33,7 @@ import math
 from collections.abc import Callable
 
 from twinqa.report import Finding
+from twinqa.uv import confined_udim
 
 SINTEZ_VERSION = "1.6.1"
 UV_THIN_RATIO = 1e-6
@@ -242,9 +243,10 @@ def _sf(status, name, observed, expected, pages, src, req, group, severity, data
 
 
 def _scan(meshes: list[dict], want_flipped: bool, side_of: Callable | None, texel: tuple[int, int] | None,
-          untextured: tuple[str, ...] = ()):
+          untextured: tuple[str, ...] = (), archive_tiles: set[int] | None = None):
     """One pass over every polygon; counts and sampled indices per mesh and per issue."""
-    hits = {key: {} for key in ("mirrored", "uv_zero", "geo_zero", "out_of_tile", "td_less", "td_greater")}
+    hits = {key: {} for key in ("mirrored", "uv_zero", "geo_zero", "out_of_tile", "td_less", "td_greater",
+                               "diffuse_unbound")}
     blocked, polygons, measured, exempt = [], 0, 0, 0
     worst = {"less": None, "greater": None}
 
@@ -270,9 +272,24 @@ def _scan(meshes: list[dict], want_flipped: bool, side_of: Callable | None, texe
                 if side_of is None:
                     continue  # tile textures unknown: coverage and density stay not_run
                 tile = next(iter(corners))
+                if archive_tiles is not None:
+                    try:
+                        confined = confined_udim(uv) == tile
+                    except ValueError:
+                        confined = False
+                    if not confined:
+                        add("out_of_tile", name, index)
+                        continue
+                    if material is not None and not isinstance(material, str):
+                        raise ValueError(f"{name} polygon {index}: invalid material assignment")
                 side = side_of(tile, material)
                 if side is None:
-                    add("out_of_tile", name, index)  # SINTEZ: a tile without a texture counts as outside
+                    # An existing tile without this material's map is a V009 coverage gap,
+                    # not a UV violation. A tile absent from the archive still counts as outside.
+                    if archive_tiles is not None:
+                        add("diffuse_unbound", name, index)
+                    if archive_tiles is None or tile not in archive_tiles:
+                        add("out_of_tile", name, index)
                     continue
                 if texel is None:
                     continue
@@ -323,13 +340,14 @@ def _issue_finding(hits, keys, name, expected, pages, src, req, group, severity,
 
 
 def uv_findings(meshes: list[dict], kind: str, src: str, side_of: Callable | None = None,
-                untextured: tuple[str, ...] = ()) -> dict[str, list[Finding]]:
+                untextured: tuple[str, ...] = (), *, archive_tiles: set[int] | None = None) -> dict[str, list[Finding]]:
     """{stage: findings} for the non-UCX render meshes of one FBX.
 
     VPM: V008 mirrored (fail), out of tile (fail), unwrapped (review); V009 per-polygon density (fail).
     ``side_of(tile, material) -> px | None`` is the Diffuse side of the polygon's tile; None (no archive
     textures) leaves out-of-tile and density not_run; meshes ending in ``untextured`` (glass: no texture maps,
     reg 2.4.2) skip both. NPM: V004 unwrapped (review).
+    If archive_tiles is supplied, missing material bindings are counted separately from V008.
     A malformed polygon (partial or non-finite) fails every finding naming the mesh.
     """
     render = [m for m in meshes if "ucx" not in m.get("name", "").lower()]
@@ -339,7 +357,7 @@ def uv_findings(meshes: list[dict], kind: str, src: str, side_of: Callable | Non
                           "(SINTEZ 4.1.3 recommendation; fix it)")
     try:
         hits, blocked, polygons, measured, exempt, worst = _scan(
-            render, vpm, side_of if vpm else None, VPM_TEXEL_PX_PER_M if vpm else None, tuple(untextured))
+            render, vpm, side_of if vpm else None, VPM_TEXEL_PX_PER_M if vpm else None, tuple(untextured), archive_tiles)
     except ValueError as exc:
         names = ["unwrapped UV polygons"] + (["mirrored UV polygons", "UV outside UDIM tile"] if vpm else [])
         out = {("V008" if vpm else "V004"): [
@@ -368,6 +386,10 @@ def uv_findings(meshes: list[dict], kind: str, src: str, side_of: Callable | Non
     data = {"per_issue": {"less": _counts(hits["td_less"]), "greater": _counts(hits["td_greater"])},
             "faces": {"less": _faces(hits["td_less"]), "greater": _faces(hits["td_greater"])},
             "measured_polygons": measured, "placeholder_polygons": exempt, "polygons": polygons}
+    unbound = sum(_counts(hits["diffuse_unbound"]).values())
+    if archive_tiles is not None:
+        data.update(unmeasured_polygons=unbound, unmeasured_faces=_faces(hits["diffuse_unbound"]))
+    missing_diffuse = f"{unbound} polygon(s) without a bound Diffuse PNG"
     n_less = sum(_counts(hits["td_less"]).values())
     n_greater = sum(_counts(hits["td_greater"]).values())
     if n_less or n_greater:
@@ -377,10 +399,12 @@ def uv_findings(meshes: list[dict], kind: str, src: str, side_of: Callable | Non
         if worst["greater"]:
             parts.append(f"{n_greater} polygon(s) > {hi} px/m (max {worst['greater'][0]:.6g} at "
                          f"{worst['greater'][1]})")
+        if unbound:
+            parts.append(missing_diffuse)
         density = _sf("fail", "texel density per polygon", "; ".join(parts), expected_td, pages_td, src, "2.6.2",
                       "hp_texel", "error", data, measured=n_less + n_greater, threshold=0)
-    elif no_side or not measured and not exempt:
-        reason = no_side or ["no polygon inside a textured tile"]
+    elif no_side or unbound or (archive_tiles is not None and hits["out_of_tile"]) or not (measured or exempt):
+        reason = no_side or ([missing_diffuse] if unbound else ["no complete coverage of textured polygons"])
         density = _sf("not_run", "texel density per polygon", f"not measured: {reason[:5]}", expected_td, pages_td,
                       src, "2.6.2", "hp_texel", "error", data)
     else:

@@ -556,9 +556,7 @@ def test_real_repo_route_named_scripts_are_visible():
     assert "jobs/KPP1/scripts/qa_gaps.py" not in listed  # an unnamed historical script stays hidden
 
 
-@needs_rg
-def test_real_repo_measure_dropped_against_the_cut():
-    m = sn.measure(ROOT)
+def _assert_visibility_budget(m):
     # GROWTH: live (reached) files added by later PRs since the cut stay visible by design. origin/main
     # 5399ed96 sat exactly on the edge (2232 of max 2232 non-test, 545 of max 546 jobs), so any new card failed.
     # 2026-11-24: the 25-file allowance was used up by live code/jobs merged in one day (6e453db5: 2259 of max 2257;
@@ -568,10 +566,40 @@ def test_real_repo_measure_dropped_against_the_cut():
     # 2026-12-04 red main 81f4f314: 2317 of max 2312 after live tools/tests (#2299 decor command, #2300 finish
     # trial, #2280, #2171); --write-ignore again reports 0 pending, nothing hideable. Raised to 100; cut unchanged.
     growth = 100  # #1885: B1 search-only archive restores the pre-trainer allowance.
-    assert m["visible_non_test"] <= BEFORE["visible_non_test"] - 400 + growth
-    assert m["jobs_visible"] <= BEFORE["jobs_visible"] - 150 + growth
-    assert m["docs_visible"] <= BEFORE["docs_visible"] - 250 + growth
+    # 7ed0f160: batch #2345 added active tools/docs; after .ignore regeneration (#2346) there are
+    # 2349 visible non-test files vs 2332 allowed and 0 pending archive entries. Allow only the
+    # measured excess in the non-test budget; keep the original cut and the jobs/docs limits.
+    # #2334 adds six visible eval files: grader, task config/docs and three replay fixtures.
+    # #2367 exposes 15 generated stage contracts, one index and their generator.
+    # Keep the trial discoverable without giving general growth a new allowance.
+    non_test_growth = growth + 17 + 6 + 17
+    for metric, limit in (
+        ("visible_non_test", BEFORE["visible_non_test"] - 400 + non_test_growth),
+        ("jobs_visible", BEFORE["jobs_visible"] - 150 + growth),
+        ("docs_visible", BEFORE["docs_visible"] - 250 + growth),
+    ):
+        assert m[metric] <= limit, f"{metric}: {m[metric]} exceeds {limit}"
     assert m["visible"] >= m["visible_non_test"] >= m["jobs_visible"] >= m["job_scripts_visible"]
+
+
+@needs_rg
+def test_real_repo_measure_dropped_against_the_cut():
+    _assert_visibility_budget(sn.measure(ROOT))
+
+
+@pytest.mark.parametrize(("metric", "at_limit"), [
+    ("visible_non_test", 2372),
+    ("jobs_visible", 646),
+    ("docs_visible", 575),
+])
+def test_visibility_budget_accepts_limit_and_rejects_next_file(metric, at_limit):
+    census = {"visible": 3292, "visible_non_test": 2332, "jobs_visible": 577,
+              "docs_visible": 474, "job_scripts_visible": 192}
+    census[metric] = at_limit
+    _assert_visibility_budget(census)
+    census[metric] += 1
+    with pytest.raises(AssertionError, match=rf"^{metric}:"):
+        _assert_visibility_budget(census)
 
 
 def test_skeletons_doc_names_every_kept_name_and_the_commands():
