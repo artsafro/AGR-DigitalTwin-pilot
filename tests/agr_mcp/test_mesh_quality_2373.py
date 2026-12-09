@@ -181,3 +181,124 @@ def test_mesh_quality_route():
     assert 'uv run agr mesh-quality "$MASTER" --scope oks-vpm --master-sha256 "$MASTER_SHA256"' in context
     assert "Shared command unavailable" not in context
     assert "agr_mesh_quality" in context
+
+
+@pytest.fixture
+def native_blender():
+    executable = blender_runner.blender_executable()
+    if not Path(executable).is_file():
+        pytest.skip(f"native Blender not installed: {executable}")
+    return executable
+
+
+NGON = b"o Wall\nv 0 0 0\nv 2 0 0\nv 2 0 1\nv 1 0 2\nv 0 0 1\nf 1 2 3 4 5\n"
+PINNED_CONTRACT = "oks-vpm/mesh-quality/CONTEXT.md"
+
+
+def native_args(args, data, suffix=".obj"):
+    master = Path(args["master"]).with_suffix(suffix)
+    master.write_bytes(data)
+    return {**args, "master": str(master), "master_sha256": digest(master)}
+
+
+def assert_public_error(args, capsys, reason):
+    original = Path(args["master"]).read_bytes()
+    assert agr.main(argv(args)) != 0
+    failure = json.loads(capsys.readouterr().out)
+    assert failure["status"] == "error" and reason in failure["error"], failure
+    response = mcp_call(args)
+    assert response.isError and reason in response.structuredContent["error"], response
+    assert not Path(args["out"]).exists()
+    assert Path(args["master"]).read_bytes() == original
+
+
+@pytest.mark.parametrize("new_object", [b"", b"o Broken\n"])
+def test_reject_partial_obj(native_blender, request_args, capsys, new_object):
+    args = native_args(request_args, NGON + new_object + b"f 1 2 999\n")
+    assert_public_error(args, capsys, "OBJ line")
+
+
+def test_unverified_fbx(request_args, capsys, monkeypatch):
+    args = native_args(request_args, b"unchecked FBX source", ".fbx")
+    child(monkeypatch, dump_for(4))
+    assert_public_error(args, capsys, "FBX import completeness")
+
+
+def test_native_pinned_bytes(native_blender, request_args, monkeypatch, capsys):
+    args = native_args(request_args, NGON)
+    source = Path(args["master"])
+    native_run = blender_runner.subprocess.run
+    launches = []
+
+    def swap_and_restore(command, **kwargs):
+        if str(command[0]) != native_blender:
+            return native_run(command, **kwargs)
+        launches.append(command)
+        source.write_bytes(NGON.replace(b"1 2 3 4 5", b"1 2 3 5"))
+        try:
+            return native_run(command, **kwargs)
+        finally:
+            source.write_bytes(NGON)
+
+    monkeypatch.setattr(blender_runner.subprocess, "run", swap_and_restore)
+    assert agr.main(argv(args)) == 0
+    cli = json.loads(capsys.readouterr().out)
+    assert cli["report"]["cells"]["defect_faces"] == 1
+    assert cli["report"]["status"] == "fail" and cli["report"]["returns_work"] is False
+    assert cli["status"] == "measured" and cli["approval"] == "not_evaluated"
+    assert cli["report"]["input"]["sha256"] == digest(source) == args["master_sha256"]
+    assert Path(cli["report"]["input"]["path"]) == source
+    out = Path(args["out"]).with_name("mcp.json")
+    response = mcp_call({**args, "out": str(out)})
+    assert not response.isError and response.structuredContent["result"] == cli
+    assert json.loads(out.read_bytes()) == cli["report"]
+    assert source.read_bytes() == NGON and len(launches) == 2
+    assert not list(source.parent.glob("mesh-quality-*"))
+
+
+def test_native_blend_scale(native_blender, request_args, capsys, tmp_path):
+    script = tmp_path / "make_walls.py"
+    script.write_text('''import bpy
+from pathlib import Path
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+scene.unit_settings.system = 'METRIC'
+mesh = bpy.data.meshes.new('Wall')
+mesh.from_pydata([(0, 0, 0), (2, 0, 0), (2, 0, 1), (1, 0, 2), (0, 0, 1)], [], [(0, 1, 2, 3, 4)])
+obj = bpy.data.objects.new('Wall', mesh)
+scene.collection.objects.link(obj)
+out = Path(__file__).parent
+bpy.ops.wm.save_as_mainfile(filepath=str(out / 'metre.blend'))
+for v in mesh.vertices:
+    v.co *= 1000
+scene.unit_settings.scale_length = 0.001
+bpy.ops.wm.save_as_mainfile(filepath=str(out / 'millimetre.blend'))
+''', encoding="utf-8")
+    metre, mm = (tmp_path / "metre.blend", tmp_path / "millimetre.blend")
+    blender_runner.run_blender(script, executable=native_blender, outputs=[metre, mm],
+                               log_path=tmp_path / "fixture.log", timeout=60)
+    args = {**request_args, "master": str(metre), "master_sha256": digest(metre)}
+    assert agr.main(argv(args)) == 0
+    cli = json.loads(capsys.readouterr().out)
+    assert cli["report"]["cells"]["defect_faces"] == 1
+    out = Path(args["out"]).with_name("mcp.json")
+    response = mcp_call({**args, "out": str(out)})
+    assert not response.isError and response.structuredContent["result"] == cli
+    assert digest(metre) == args["master_sha256"]
+    assert_public_error({**args, "master": str(mm), "master_sha256": digest(mm),
+                         "out": str(tmp_path / "unsupported-scale.json")}, capsys, "scale_length")
+
+
+def test_live_mesh_quality_route():
+    def show(cell):
+        return subprocess.check_output([sys.executable, "tools/architecture/skeleton_guard.py", "--show", cell],
+                                       cwd=ROOT, text=True, encoding="utf-8")
+
+    vpm, npm = show("oks-vpm"), show("oks-npm")
+    assert "trail: docs/scenarios/oks-vpm.md" in vpm
+    stage = next(line for line in vpm.splitlines() if "mesh-quality -" in line)
+    assert f"docs/scenarios/{PINNED_CONTRACT}" in stage
+    assert "mesh_quality_observe.py stage" not in stage
+    trail = (ROOT / "docs/scenarios/oks-vpm.md").read_text(encoding="utf-8")
+    assert f"]({PINNED_CONTRACT})" in trail
+    assert "mesh-quality - uv run python tools/qa/mesh_quality_observe.py stage MASTER" in npm
