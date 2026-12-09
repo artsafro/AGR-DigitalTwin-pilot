@@ -240,9 +240,10 @@ def test_native_obj_numeric_tokens(native_blender, request_args, transport, coor
         assert (proc.returncode != 0) == invalid, result
         assert result["status"] == ("error" if invalid else "measured")
     else:
-        reply = anyio.run(stdio_call)
-        assert reply.isError == invalid, reply
-        result = reply.structuredContent if invalid else reply.structuredContent["result"]
+        reply = anyio.run(stdio_call).model_dump(by_alias=True)
+        assert reply["isError"] == invalid, reply
+        content = reply["structuredContent"]
+        result = content if invalid else content["result"]
 
     assert digest(args["master"]) == args["master_sha256"]
     if invalid:

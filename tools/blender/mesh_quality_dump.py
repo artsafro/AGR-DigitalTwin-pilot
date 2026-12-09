@@ -17,6 +17,10 @@ from pathlib import Path
 import bpy
 
 
+_OBJ_NUMBER = re.compile(r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?')
+_OBJ_FIELD_SEPARATOR = re.compile(r'[ \t]+')
+
+
 def dump(rejoin_rectangles=False):
     rows, dropped = [], []
     normalized = []
@@ -79,16 +83,18 @@ def obj_face_inventory(path):
     faces = Counter()
     with Path(path).open(encoding='utf-8-sig') as stream:
         for number, line in enumerate(stream, 1):
-            record = line.partition('#')[0]
-            words = record.split()
-            if not words:
+            # Match OBJ delimiters, not Python's broader Unicode whitespace.
+            record = line.rstrip('\n').partition('#')[0].strip(' \t')
+            if not record:
                 continue
-            tag, *fields = words
+            tag, *fields = _OBJ_FIELD_SEPARATOR.split(record)
             try:
-                if record.rstrip().endswith('\\'):
+                if record.endswith('\\'):
                     raise ValueError('unsupported line continuation')
                 if tag in dimensions:
-                    if len(fields) != dimensions[tag] or not all(math.isfinite(float(x)) for x in fields):
+                    # float() alone accepts Python-only spellings such as 2_000.
+                    if len(fields) != dimensions[tag] or not all(
+                            _OBJ_NUMBER.fullmatch(x) and math.isfinite(float(x)) for x in fields):
                         raise ValueError(f'invalid {tag} coordinates')
                     seen[tag] += 1
                 elif tag == 'f':
