@@ -13,8 +13,9 @@ Shared command (skeleton ``sources-dwg``)::
     uv run python tools/methods/body/plan_from_dxf.py extract <derivative.dxf> <plan.json> <report.json> ...
 
 Provenance forms:
-- ``dwg-to-dxf/1`` receipt with ``status: pass``: accepted when its ``source.sha256`` equals the DWG
-  given now and its ``dxf.sha256`` equals the DXF given now (paths may differ; hashes bind).
+- ``dwg-to-dxf/1`` pass receipt: requires exit 0, source pre/post SHA agreement and matching current
+  DWG/DXF hashes. Current receipts must say ``console_outcome: exited``. The archival shape without
+  console metadata instead requires matching pre/post copy hashes and is reported as legacy.
 - ``dxf-derivative/1`` manifest from a non-AutoCAD converter: accepted only when ``converter.name`` is
   in ``APPROVED_CONVERTERS``. The list is empty: no converter is approved yet, so such output is
   unverifiable and fails closed (an approval is a user decision).
@@ -39,6 +40,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import os
 import re
@@ -58,6 +60,7 @@ from safe_write import Refused, guard_cli, publish_text, same_file  # noqa: E402
 SCHEMA = "dxf-intake/1"
 TOOL_REL = "tools/methods/body/dxf_intake.py"
 RECEIPT_SCHEMA = "dwg-to-dxf/1"
+_CONSOLE_FIELDS = {"console_outcome", "timeout_s", "console_elapsed_s", "dxf_bytes_observed"}
 DERIVATIVE_SCHEMA = "dxf-derivative/1"
 APPROVED_CONVERTERS: frozenset[str] = frozenset()  # user decision required before adding one (#1857)
 INSUNITS_MM = 4
@@ -123,20 +126,34 @@ def _bind(prov: dict, dwg_sha: str, dxf_sha: str) -> dict:
             raise Unverified(f"dwg-to-dxf receipt status is {prov.get('status')!r} "
                              f"(returncode {prov.get('returncode')!r}, reason {prov.get('reason')!r}), not pass",
                              FORWARD_PATH)
-        src = (prov.get("source") or {}).get("sha256")
+        source, derivative = prov.get("source"), prov.get("dxf")
+        src = source.get("sha256") if isinstance(source, dict) else None
         after = prov.get("source_sha256_after")
-        out = (prov.get("dxf") or {}).get("sha256")
+        out = derivative.get("sha256") if isinstance(derivative, dict) else None
         if not (isinstance(src, str) and isinstance(out, str)):
             raise Unverified("dwg-to-dxf receipt lacks source.sha256 or dxf.sha256", FORWARD_PATH)
-        if after is not None and after != src:
+        if not isinstance(after, str) or not after:
+            raise Unverified("dwg-to-dxf receipt lacks source_sha256_after", FORWARD_PATH)
+        if after != src:
             raise Unverified(f"dwg-to-dxf receipt source changed during conversion ({src} -> {after})", FORWARD_PATH)
+        outcome = prov.get("console_outcome")
+        if _CONSOLE_FIELDS.isdisjoint(prov):
+            # The archived KPP1 receipts predate console outcome and timing, but prove the copy survived too.
+            copy = prov.get("copy")
+            if not isinstance(copy, dict) or copy.get("sha256") != src or copy.get("sha256_after") != src:
+                raise Unverified("dwg-to-dxf receipt lacks console_outcome or legacy copy hash proof", FORWARD_PATH)
+            receipt_format = "legacy-pre-console-metadata"
+        elif outcome != "exited":
+            raise Unverified(f"dwg-to-dxf receipt console_outcome must be 'exited', got {outcome!r}", FORWARD_PATH)
+        else:
+            receipt_format = "console-outcome"
         if src != dwg_sha:
             raise Unverified(f"stale DXF: derived from DWG sha256 {src}, the source given now is {dwg_sha}",
                              "re-run the AutoCAD lane on the current DWG: " + FORWARD_PATH)
         if out != dxf_sha:
             raise Unverified(f"DXF changed since conversion: receipt dxf sha256 {out}, file now {dxf_sha}",
                              "use the DXF the receipt names, unmodified, or " + FORWARD_PATH)
-        return {"kind": RECEIPT_SCHEMA, "producer": "autocad-dxfout (dwg_to_dxf.py)",
+        return {"kind": RECEIPT_SCHEMA, "producer": "autocad-dxfout (dwg_to_dxf.py)", "format": receipt_format,
                 "command": prov.get("command"), "source_sha256": src, "dxf_sha256": out}
     if kind == DERIVATIVE_SCHEMA:
         name = (prov.get("converter") or {}).get("name") if isinstance(prov.get("converter"), dict) else None
@@ -174,10 +191,15 @@ def _inputs(doc) -> dict:
 
 def verify_dxf_derivative(source: Path, dxf: Path, provenance: Path, *, inspect=None) -> dict:
     """Return the intake record (status pass/fail). Raises InputError for missing/wrong inputs."""
+    import ezdxf
+    from ezdxf.filemanagement import dxf_stream_info
+    from ezdxf.lldxf.validator import is_dxf_stream
+
     source, dxf, provenance = Path(source), Path(dxf), Path(provenance)
     _check_inputs(source, dxf, provenance)
     prov, prov_sha = _load_provenance(provenance)
-    dwg_sha, dxf_sha = _sha256(source), _sha256(dxf)
+    snapshot = dxf.read_bytes()
+    dwg_sha, dxf_sha = _sha256(source), hashlib.sha256(snapshot).hexdigest()
     record = {"schema": SCHEMA, "tool": TOOL_REL, "stage": "sources-dwg", "status": "fail", "passed": False,
               "source": {"path": str(source), "sha256": dwg_sha},
               "dxf": {"path": str(dxf), "sha256": dxf_sha},
@@ -190,17 +212,21 @@ def verify_dxf_derivative(source: Path, dxf: Path, provenance: Path, *, inspect=
             if f.read(4) != DWG_MAGIC:
                 raise Unverified(f"{source} does not start with the DWG magic {DWG_MAGIC!r}", "supply the original DWG")
         record["provenance"].update(_bind(prov, dwg_sha, dxf_sha))
-        import ezdxf
         try:
             # ezdxf can read a file with complete sections but a missing EOF marker.
             # The authorized DXFOUT lane emits ASCII, with both closing tags on their own lines.
-            with dxf.open("rb") as f:
-                f.seek(max(0, f.seek(0, 2) - 256))
-                tail = f.read().rstrip().splitlines()
+            tail = snapshot[-256:].rstrip().splitlines()
             if [line.strip() for line in tail[-4:]] != [b"0", b"ENDSEC", b"0", b"EOF"]:
                 raise Unverified(f"DXF {dxf} does not parse as a complete DXF: missing terminal 0/EOF or ENDSEC",
                                  FORWARD_PATH)
-            doc = ezdxf.readfile(dxf)
+            # Mirror readfile's ASCII encoding detection, but never reopen the mutable source path.
+            with io.TextIOWrapper(io.BytesIO(snapshot), encoding="utf-8", errors="ignore") as header_stream:
+                if not is_dxf_stream(header_stream):
+                    raise Unverified(f"DXF {dxf} does not parse as ASCII DXF", FORWARD_PATH)
+                header_stream.seek(0)
+                encoding = dxf_stream_info(header_stream).encoding
+            with io.TextIOWrapper(io.BytesIO(snapshot), encoding=encoding, errors="surrogateescape") as stream:
+                doc = ezdxf.read(stream)
         except (OSError, ezdxf.DXFError, UnicodeDecodeError) as exc:
             raise Unverified(f"DXF {dxf} does not parse: {exc}"[:400], FORWARD_PATH) from exc
         if _sha256(dxf) != dxf_sha or _sha256(source) != dwg_sha:

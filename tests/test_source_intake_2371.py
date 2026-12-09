@@ -212,7 +212,10 @@ def plan_request(tmp_path, drawing, **changes):
 
 def assert_refused_without_output(args, capsys, *reasons):
     out = Path(args['out'])
-    before = {p: sha(p) for p in out.parent.iterdir() if p.is_file()}
+    scope = Path(args['request'])
+    selection = json.loads(scope.read_text(encoding='utf-8'))
+    inputs = [scope, *(scope.parent / selection[key] for key in ('source', 'dxf', 'provenance'))]
+    before = {p: sha(p) for p in inputs}
     rc, failure = cli(args, capsys)
     assert rc != 0 and failure['status'] == 'fail', failure
     assert all(reason in failure['reason'] for reason in reasons), failure
@@ -388,5 +391,7 @@ def test_conversion_handoff(tmp_path, drawing, monkeypatch, mode, capsys):
             return
     rc, evidence = cli(request(tmp_path, drawing), capsys)
     assert rc == 0 and evidence['evidence']['model_entities'] == 1
+    assert evidence['derivative']['provenance']['format'] == (
+        'legacy-pre-console-metadata' if mode == 'legacy' else 'console-outcome')
     assert mcp(request(tmp_path, drawing)) == evidence
     assert sha(original) == before and sha(receipt) == receipt_before
