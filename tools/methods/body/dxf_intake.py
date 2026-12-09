@@ -117,7 +117,7 @@ def _load_provenance(path: Path) -> tuple[dict, str]:
     return data, hashlib.sha256(raw).hexdigest()
 
 
-def _bind(prov: dict, dwg_sha: str, dxf_sha: str) -> dict:
+def _bind(prov: dict, dwg_sha: str, dxf_sha: str, dxf_size: int) -> dict:
     """Check the provenance binds the current DWG and DXF. Returns the provenance facts or raises Unverified."""
     kind = prov.get("receipt") or prov.get("schema")
     if kind == RECEIPT_SCHEMA:
@@ -130,18 +130,22 @@ def _bind(prov: dict, dwg_sha: str, dxf_sha: str) -> dict:
         src = source.get("sha256") if isinstance(source, dict) else None
         after = prov.get("source_sha256_after")
         out = derivative.get("sha256") if isinstance(derivative, dict) else None
-        if not (isinstance(src, str) and isinstance(out, str)):
+        if not (isinstance(src, str) and isinstance(derivative, dict) and isinstance(out, str)):
             raise Unverified("dwg-to-dxf receipt lacks source.sha256 or dxf.sha256", FORWARD_PATH)
         if not isinstance(after, str) or not after:
             raise Unverified("dwg-to-dxf receipt lacks source_sha256_after", FORWARD_PATH)
         if after != src:
             raise Unverified(f"dwg-to-dxf receipt source changed during conversion ({src} -> {after})", FORWARD_PATH)
+        copy = prov.get("copy")
+        if not isinstance(copy, dict):
+            raise Unverified("dwg-to-dxf receipt lacks copy hash proof", FORWARD_PATH)
+        for field in ("sha256", "sha256_after"):
+            if copy.get(field) != src:
+                raise Unverified(f"dwg-to-dxf receipt copy.{field} must match source.sha256", FORWARD_PATH)
         outcome = prov.get("console_outcome")
-        if _CONSOLE_FIELDS.isdisjoint(prov):
-            # The archived KPP1 receipts predate console outcome and timing, but prove the copy survived too.
-            copy = prov.get("copy")
-            if not isinstance(copy, dict) or copy.get("sha256") != src or copy.get("sha256_after") != src:
-                raise Unverified("dwg-to-dxf receipt lacks console_outcome or legacy copy hash proof", FORWARD_PATH)
+        legacy = _CONSOLE_FIELDS.isdisjoint(prov)
+        if legacy:
+            # Archived KPP1 receipts predate console metadata; the copy proof above still applies.
             receipt_format = "legacy-pre-console-metadata"
         elif outcome != "exited":
             raise Unverified(f"dwg-to-dxf receipt console_outcome must be 'exited', got {outcome!r}", FORWARD_PATH)
@@ -153,6 +157,16 @@ def _bind(prov: dict, dwg_sha: str, dxf_sha: str) -> dict:
         if out != dxf_sha:
             raise Unverified(f"DXF changed since conversion: receipt dxf sha256 {out}, file now {dxf_sha}",
                              "use the DXF the receipt names, unmodified, or " + FORWARD_PATH)
+        if not legacy:
+            observed, recorded = prov.get("dxf_bytes_observed"), derivative.get("bytes")
+            if type(observed) is not int or observed <= 0:
+                raise Unverified("dwg-to-dxf receipt dxf_bytes_observed must be a positive integer", FORWARD_PATH)
+            if type(recorded) is not int or recorded <= 0:
+                raise Unverified("dwg-to-dxf receipt dxf.bytes must be a positive integer", FORWARD_PATH)
+            if observed != recorded or observed != dxf_size:
+                raise Unverified("dwg-to-dxf receipt byte count mismatch: "
+                                 f"dxf_bytes_observed={observed}, dxf.bytes={recorded}, verified DXF bytes={dxf_size}",
+                                 FORWARD_PATH)
         return {"kind": RECEIPT_SCHEMA, "producer": "autocad-dxfout (dwg_to_dxf.py)", "format": receipt_format,
                 "command": prov.get("command"), "source_sha256": src, "dxf_sha256": out}
     if kind == DERIVATIVE_SCHEMA:
@@ -211,7 +225,7 @@ def verify_dxf_derivative(source: Path, dxf: Path, provenance: Path, *, inspect=
         with open(source, "rb") as f:
             if f.read(4) != DWG_MAGIC:
                 raise Unverified(f"{source} does not start with the DWG magic {DWG_MAGIC!r}", "supply the original DWG")
-        record["provenance"].update(_bind(prov, dwg_sha, dxf_sha))
+        record["provenance"].update(_bind(prov, dwg_sha, dxf_sha, len(snapshot)))
         try:
             # ezdxf can read a file with complete sections but a missing EOF marker.
             # The authorized DXFOUT lane emits ASCII, with both closing tags on their own lines.

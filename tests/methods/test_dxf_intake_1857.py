@@ -47,10 +47,12 @@ def _dxf(path: Path, units=4, entities=True) -> Path:
 
 
 def _receipt(path: Path, dwg_p: Path, dxf_p: Path, **over) -> Path:
+    source_sha, size = _sha(dwg_p), dxf_p.stat().st_size
     data = {"receipt": "dwg-to-dxf/1", "tool": "tools/methods/body/dwg_to_dxf.py", "status": "pass", "reason": None,
             "returncode": 0, "console_outcome": "exited", "command": ["accoreconsole.exe", "/i", "C:/x/copy.dwg"],
-            "source": {"path": "C:/elsewhere/L03.dwg", "sha256": _sha(dwg_p)},
-            "source_sha256_after": _sha(dwg_p), "dxf": {"path": "C:/elsewhere/L03.dxf", "sha256": _sha(dxf_p)}}
+            "source": {"path": "C:/elsewhere/L03.dwg", "sha256": source_sha}, "source_sha256_after": source_sha,
+            "copy": {"sha256": source_sha, "sha256_after": source_sha}, "dxf_bytes_observed": size,
+            "dxf": {"path": "C:/elsewhere/L03.dxf", "sha256": _sha(dxf_p), "bytes": size}}
     data.update(over)
     path.write_text(json.dumps(data), encoding="utf-8")
     return path
@@ -228,7 +230,8 @@ def test_probe_pass_iff_both_hashes_bind(case):
     for _ in range(200):
         s = good[0] if rng.random() < 0.5 else "%064x" % rng.getrandbits(256)
         d = good[1] if rng.random() < 0.5 else "%064x" % rng.getrandbits(256)
-        _receipt(rec, dwg, dxf, source={"sha256": s}, source_sha256_after=s, dxf={"sha256": d})
+        _receipt(rec, dwg, dxf, source={"sha256": s}, source_sha256_after=s,
+                 copy={"sha256": s, "sha256_after": s}, dxf={"sha256": d, "bytes": dxf.stat().st_size})
         status = di.verify_dxf_derivative(dwg, dxf, rec)["status"]
         results.append(status == ("pass" if (s, d) == good else "fail"))
     assert all(results) and len(results) == 200

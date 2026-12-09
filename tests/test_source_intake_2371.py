@@ -40,9 +40,13 @@ def drawing(tmp_path, monkeypatch):
     handles = [space.add_lwpolyline([(x, 0), (x+2000, 0), (x+2000, 1000), (x, 1000)],
                                      close=True).dxf.handle for x in (0, 3000)]
     doc.saveas(dxf)
+    source_hash = sha(source)
+    size = dxf.stat().st_size
     receipt.write_text(json.dumps({'receipt': 'dwg-to-dxf/1', 'status': 'pass', 'returncode': 0,
-                                   'console_outcome': 'exited', 'source_sha256_after': sha(source),
-                                   'source': {'sha256': sha(source)}, 'dxf': {'sha256': sha(dxf)}}))
+                                   'console_outcome': 'exited', 'source_sha256_after': source_hash,
+                                   'source': {'sha256': source_hash},
+                                   'copy': {'sha256': source_hash, 'sha256_after': source_hash},
+                                   'dxf_bytes_observed': size, 'dxf': {'sha256': sha(dxf), 'bytes': size}}))
     return dict(route='census', approval_status='approved', approval_ref='synthetic review fixture',
                 source=source.name, source_sha256=sha(source), dxf=dxf.name, dxf_sha256=sha(dxf),
                 provenance=receipt.name, sheet='L03', region='West', handles=handles[:1], datum_m=0.0)
@@ -119,8 +123,9 @@ def test_refused_evidence(tmp_path, drawing, mode, reason, capsys):
     if mode in ('stale', 'failed'):
         receipt = json.loads(receipt_path.read_text())
         if mode == 'stale':
-            receipt['source']['sha256'] = '0' * 64
-            receipt['source_sha256_after'] = '0' * 64
+            old_sha = '0' * 64
+            receipt['source']['sha256'] = receipt['source_sha256_after'] = old_sha
+            receipt['copy'] = {'sha256': old_sha, 'sha256_after': old_sha}
         else:
             receipt['status'] = 'fail'
         receipt_path.write_text(json.dumps(receipt))
@@ -163,11 +168,7 @@ def test_bad_plan(tmp_path, drawing, case, reason, capsys):
     if case == 'unsupported':
         drawing['handles'].append(space.add_arc((0, 0), 100, 0, 90).dxf.handle)
     doc.saveas(dxf)
-    drawing['dxf_sha256'] = sha(dxf)
-    provenance = tmp_path / drawing['provenance']
-    receipt = json.loads(provenance.read_text())
-    receipt['dxf']['sha256'] = sha(dxf)
-    provenance.write_text(json.dumps(receipt))
+    bind_dxf(tmp_path, drawing)
     layers = {'absent': 'wall'} if case == 'unmapped' else {'0': 'wall'}
     if case == 'extra_layer':
         layers['absent'] = 'wall'
@@ -197,10 +198,12 @@ def test_output_preservation(tmp_path, drawing, capsys):
 
 
 def bind_dxf(tmp_path, drawing):
-    drawing['dxf_sha256'] = sha(tmp_path / drawing['dxf'])
+    dxf = tmp_path / drawing['dxf']
+    drawing['dxf_sha256'] = sha(dxf)
     path = tmp_path / drawing['provenance']
     receipt = json.loads(path.read_text())
     receipt['dxf']['sha256'] = drawing['dxf_sha256']
+    receipt['dxf']['bytes'] = receipt['dxf_bytes_observed'] = dxf.stat().st_size
     path.write_text(json.dumps(receipt))
 
 
