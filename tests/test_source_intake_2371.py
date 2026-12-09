@@ -41,6 +41,7 @@ def drawing(tmp_path, monkeypatch):
                                      close=True).dxf.handle for x in (0, 3000)]
     doc.saveas(dxf)
     receipt.write_text(json.dumps({'receipt': 'dwg-to-dxf/1', 'status': 'pass', 'returncode': 0,
+                                   'console_outcome': 'exited', 'source_sha256_after': sha(source),
                                    'source': {'sha256': sha(source)}, 'dxf': {'sha256': sha(dxf)}}))
     return dict(route='census', approval_status='approved', approval_ref='synthetic review fixture',
                 source=source.name, source_sha256=sha(source), dxf=dxf.name, dxf_sha256=sha(dxf),
@@ -119,6 +120,7 @@ def test_refused_evidence(tmp_path, drawing, mode, reason, capsys):
         receipt = json.loads(receipt_path.read_text())
         if mode == 'stale':
             receipt['source']['sha256'] = '0' * 64
+            receipt['source_sha256_after'] = '0' * 64
         else:
             receipt['status'] = 'fail'
         receipt_path.write_text(json.dumps(receipt))
@@ -194,6 +196,103 @@ def test_output_preservation(tmp_path, drawing, capsys):
     assert {p: sha(p) for p in before} == before
 
 
+def bind_dxf(tmp_path, drawing):
+    drawing['dxf_sha256'] = sha(tmp_path / drawing['dxf'])
+    path = tmp_path / drawing['provenance']
+    receipt = json.loads(path.read_text())
+    receipt['dxf']['sha256'] = drawing['dxf_sha256']
+    path.write_text(json.dumps(receipt))
+
+
+def plan_request(tmp_path, drawing, **changes):
+    data = dict(drawing, route='plan', levels_m=[0, 3], origin_mm=[0, 0], frame_shift_m=[0, 0],
+                contour_source='lines', layers={'0': 'wall'})
+    return request(tmp_path, dict(data, **changes))
+
+
+def assert_refused_without_output(args, capsys, *reasons):
+    out = Path(args['out'])
+    before = {p: sha(p) for p in out.parent.iterdir() if p.is_file()}
+    rc, failure = cli(args, capsys)
+    assert rc != 0 and failure['status'] == 'fail', failure
+    assert all(reason in failure['reason'] for reason in reasons), failure
+    assert 'evidence' not in failure
+    assert not out.exists()
+    assert mcp(args) == failure
+    assert not out.exists()
+    assert {p: sha(p) for p in before} == before
+
+
+@pytest.mark.parametrize('mode,reason', [('bulge', 'bulge'), ('tiny_bulge', 'bulge'),
+                                         ('mirrored', 'extrusion'), ('tilted', 'extrusion')])
+def test_unsupported_plan_frame(tmp_path, drawing, mode, reason, capsys):
+    dxf = tmp_path / drawing['dxf']
+    doc = ezdxf.readfile(dxf)
+    bad, valid = doc.modelspace()
+    if reason == 'bulge':
+        bad.set_points([(1000, 0, 1 if mode == 'bulge' else -1e-12), (3000, 0, 0),
+                        (3000, 1000, 0), (1000, 1000, 0)], format='xyb')
+    else:
+        bad.dxf.extrusion = (0, 0, -1) if mode == 'mirrored' else (0, 1, 1)
+    # Separate the contours so the valid shape cannot hide an unsupported entity.
+    valid.translate(3000, 0, 0)
+    doc.saveas(dxf)
+    bind_dxf(tmp_path, drawing)
+    control = plan_request(tmp_path, drawing, handles=[valid.dxf.handle])
+    rc, result = cli(control, capsys)
+    assert rc == 0 and result['status'] == 'pass' and mcp(control) == result
+    args = plan_request(tmp_path, drawing, handles=[valid.dxf.handle, bad.dxf.handle])
+    assert_refused_without_output(dict(args, out=str(tmp_path / 'new.json')), capsys,
+                                  f'handle {bad.dxf.handle}', reason)
+
+
+@pytest.mark.parametrize('mode', ['transient', 'persistent'])
+def test_dxf_snapshot(tmp_path, drawing, monkeypatch, mode, capsys):
+    dxf = tmp_path / drawing['dxf']
+    original = dxf.read_bytes()
+    doc = ezdxf.readfile(dxf)
+    # No handle, sheet, units or topology changes: only position differs.
+    doc.modelspace()[0].translate(12000, 0, 0)
+    variant = tmp_path / 'translated.dxf'
+    doc.saveas(variant)
+    replacement = variant.read_bytes()
+    args = plan_request(tmp_path, drawing)
+    rc, expected = cli(args, capsys)
+    assert rc == 0 and mcp(args) == expected
+    readfile, read = ezdxf.readfile, ezdxf.read
+    swaps = []
+
+    def swap(parse, *args, **kwargs):
+        dxf.write_bytes(replacement)
+        swaps.append(True)
+        try:
+            return parse(*args, **kwargs)
+        finally:
+            if mode == 'transient':
+                dxf.write_bytes(original)
+
+    monkeypatch.setattr(ezdxf, 'readfile', lambda *a, **kw: swap(readfile, *a, **kw))
+    monkeypatch.setattr(ezdxf, 'read', lambda *a, **kw: swap(read, *a, **kw))
+    for transport in ('cli', 'mcp'):
+        out = tmp_path / f'{transport}.json'
+        call = dict(args, out=str(out))
+        if transport == 'cli':
+            rc, result = cli(call, capsys)
+            assert (rc == 0) == (result['status'] == 'pass')
+        else:
+            result = mcp(call)
+        if mode == 'persistent':
+            assert result['status'] == 'fail' and 'changed' in result['reason'] and not out.exists()
+            assert dxf.read_bytes() == replacement
+            dxf.write_bytes(original)  # reset fixture for the other transport
+        elif result['status'] == 'pass':
+            assert result == expected  # includes the contours, not just matching digests
+            assert json.loads(out.read_text(encoding='utf-8')) == expected
+        else:
+            assert not out.exists()
+    assert len(swaps) >= 2 and dxf.read_bytes() == original
+
+
 def test_fresh_process(tmp_path, drawing):
     args = request(tmp_path, drawing)
     contract = (ROOT / 'docs/scenarios/oks-vpm/sources-dwg/CONTEXT.md').read_text(encoding='utf-8')
@@ -240,7 +339,8 @@ def test_missing_autocad(tmp_path, drawing, monkeypatch, capsys):
     assert not Path(args['out']).exists()
 
 
-def test_conversion_handoff(tmp_path, drawing, monkeypatch, capsys):
+@pytest.mark.parametrize('mode', ['producer', 'timeout', 'missing_after', 'missing_outcome', 'legacy'])
+def test_conversion_handoff(tmp_path, drawing, monkeypatch, mode, capsys):
     from tools.methods.body import dwg_to_dxf
 
     console = tmp_path / 'synthetic.exe'
@@ -266,6 +366,26 @@ def test_conversion_handoff(tmp_path, drawing, monkeypatch, capsys):
     receipt_before = sha(receipt)
     assert cli(args, capsys)[0] != 0  # no replacement of accepted conversion output
     drawing.update(dxf=str(out / 'derivative.dxf'), provenance=str(receipt))
+    if mode != 'producer':
+        changed = json.loads(receipt.read_text(encoding='utf-8'))
+        if mode == 'timeout':
+            changed['console_outcome'] = 'timeout'
+        elif mode == 'missing_after':
+            del changed['source_sha256_after']
+        else:
+            del changed['console_outcome']
+        if mode == 'legacy':
+            for key in ('timeout_s', 'console_elapsed_s', 'dxf_bytes_observed'):
+                del changed[key]
+        changed_path = tmp_path / 'version.json'
+        changed_path.write_text(json.dumps(changed), encoding='utf-8')
+        drawing['provenance'] = str(changed_path)
+        if mode != 'legacy':
+            reason = 'source_sha256_after' if mode == 'missing_after' else 'console_outcome'
+            assert_refused_without_output(dict(request(tmp_path, drawing), out=str(tmp_path / 'new.json')),
+                                          capsys, reason)
+            assert sha(original) == before and sha(receipt) == receipt_before
+            return
     rc, evidence = cli(request(tmp_path, drawing), capsys)
     assert rc == 0 and evidence['evidence']['model_entities'] == 1
     assert mcp(request(tmp_path, drawing)) == evidence
