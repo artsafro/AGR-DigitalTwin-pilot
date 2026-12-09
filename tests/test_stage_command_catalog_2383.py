@@ -317,4 +317,3 @@ def test_live_gaps():
     assert proc.returncode == 0, proc.stderr.decode('utf-8', errors='replace')
     data = json.loads(proc.stdout)['data']['repository']
     _verify_gap_state(gaps, data['tracker']['body'], data)
-
