@@ -7,6 +7,8 @@ import subprocess
 import sys
 
 import anyio
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
 from mcp.shared.memory import create_connected_server_and_client_session as connect
 import pytest
 
@@ -213,6 +215,51 @@ def assert_public_error(args, capsys, reason):
     assert response.isError and reason in response.structuredContent["error"], response
     assert not Path(args["out"]).exists()
     assert Path(args["master"]).read_bytes() == original
+
+
+@pytest.mark.parametrize("transport", ["cli", "stdio"])
+@pytest.mark.parametrize("coordinate", ["2_000", "2000", "+.2e+4"])
+def test_native_obj_numeric_tokens(native_blender, request_args, transport, coordinate):
+    source = f"o Wall\nv 0 0 0\nv 2 0 0\nv {coordinate} 0 3\nv 0 0 3\nf 1 2 3 4\n"
+    args = native_args(request_args, source.encode("ascii"))
+    invalid = coordinate == "2_000"
+    out = Path(args["out"])
+
+    async def stdio_call():
+        params = StdioServerParameters(command=sys.executable, args=["-m", "agr_mcp.server"],
+                                       cwd=ROOT, env=dict(os.environ))
+        async with stdio_client(params) as (reader, writer):
+            async with ClientSession(reader, writer) as session:
+                await session.initialize()
+                return await session.call_tool("agr_mesh_quality", args)
+
+    if transport == "cli":
+        proc = subprocess.run([sys.executable, "-m", "dt_ai.cli.agr", *argv(args)], cwd=ROOT,
+                              capture_output=True, text=True, encoding="utf-8", timeout=90, check=False)
+        result = json.loads(proc.stdout)
+        assert (proc.returncode != 0) == invalid, result
+    else:
+        reply = anyio.run(stdio_call)
+        assert reply.isError == invalid, reply
+        result = reply.structuredContent if invalid else reply.structuredContent["result"]
+
+    assert digest(args["master"]) == args["master_sha256"]
+    if invalid:
+        assert "OBJ line 4: invalid v coordinates" in result["error"]
+        assert not out.exists()
+    else:
+        assert result["status"] == "measured" and result["approval"] == "not_evaluated"
+        report = result["report"]
+        assert report["status"] == "fail" and report["returns_work"] is False
+        assert report["cells"]["max_cell_defect_area_m2"] == pytest.approx(3003.0)
+        assert json.loads(out.read_bytes()) == report
+
+
+@pytest.mark.parametrize("record", ["v {} 0 0", "vt 0 {}", "vn 0 0 {}"])
+@pytest.mark.parametrize("token", ["1_0", "１", "1e+", "1\u00a0"])
+def test_reject_obj_numeric_tail(native_blender, request_args, capsys, record, token):
+    args = native_args(request_args, NGON + (record.format(token) + "\n").encode("utf-8"))
+    assert_public_error(args, capsys, f"OBJ line 8: invalid {record.split()[0]} coordinates")
 
 
 @pytest.mark.parametrize(("tail", "reason"), [
