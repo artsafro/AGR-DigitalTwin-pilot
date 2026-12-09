@@ -168,6 +168,10 @@ def _segments(entity) -> list[LineString]:
             return []
         return [LineString([a, b])]
     if kind == "LWPOLYLINE":
+        if tuple(entity.dxf.extrusion) != (0, 0, 1):
+            raise ValueError(f"handle {handle}: unsupported LWPOLYLINE extrusion (requires +Z)")
+        if any(bulge != 0 for (bulge,) in entity.get_points("b")):
+            raise ValueError(f"handle {handle}: unsupported LWPOLYLINE bulge (requires straight segments)")
         pts = [_finite_point(p, handle) for p in entity.get_points("xy")]
         if entity.closed and pts and pts[0] != pts[-1]:
             pts.append(pts[0])

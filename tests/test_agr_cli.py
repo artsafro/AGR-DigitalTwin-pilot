@@ -105,7 +105,7 @@ def test_partial_chain_does_not_start(args, monkeypatch, capsys):
 
 
 @pytest.mark.parametrize("command,pointer", [
-    ("unwrap-atlas", "dt derive atlas"), ("delivery-export", "dt derive npm"),
+    ("unwrap-atlas", "dt derive atlas"),
     ("open-in-max", "routes/npm-oks.md"), ("contact-renders", "routes/npm-oks.md"),
     ("unknown", "agr --help"), ("", "agr --help"), ("NaN", "agr --help"),
 ])
@@ -166,7 +166,19 @@ def test_fresh_process_help(command):
     assert "usage:" in result.stdout
 
 
-@pytest.mark.parametrize("command", ["unwrap-atlas", "delivery-export", "open-in-max", "contact-renders", "brick-seams", "unknown"])
+def test_delivery_export_help(tmp_path):
+    import os
+    import subprocess
+    import sysconfig
+
+    agr = Path(sysconfig.get_path("scripts")) / ("agr.exe" if os.name == "nt" else "agr")
+    result = subprocess.run([str(agr), "delivery-export", "--help"], cwd=tmp_path,
+                            capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stderr
+    assert "--out" in result.stdout and "Max" in result.stdout
+
+
+@pytest.mark.parametrize("command", ["unwrap-atlas", "open-in-max", "contact-renders", "brick-seams", "unknown"])
 def test_fresh_process_refusal_writes_nothing(command, tmp_path):
     import subprocess
     source = tmp_path / "input.json"
