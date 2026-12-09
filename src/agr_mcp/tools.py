@@ -404,6 +404,7 @@ def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, S
                              "cell_m": {"type": "number", "exclusiveMinimum": 0}}},
              {"type": "object", "required": ["status", "scope", "approval", "report"]},
              lambda args: load_mesh_quality_stage().measure(**args), _const("blender-batch"), schema=2,
+             read_only=False, destructive=False,  # #2393: publishes a new report, never overwrites
              timeout=_arg_timeout(DEFAULT_BLENDER_TIMEOUT)),
         Spec("agr_xview_check", "AGR Tools runtime.xview in the pinned open 3ds Max (read-only: the selection "
              "before the call is restored; geometry and files untouched).",
