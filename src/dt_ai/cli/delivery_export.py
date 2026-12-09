@@ -67,6 +67,45 @@ def _check_result(name: str, report: dict, digest: str) -> dict:
     return result
 
 
+def scene_input(scene: str) -> tuple[Path, str]:
+    """Resolve a working scene and pin its bytes; raise on missing, empty or unsupported input."""
+    src = Path(scene).resolve(strict=True)
+    if src.suffix.lower() not in {".max", ".blend", ".fbx"}:
+        raise ValueError("expected a working .max, .blend, or .fbx scene")
+    if not src.is_file() or not src.stat().st_size:
+        raise ValueError("expected a non-empty scene file")
+    return src, _sha256(src)
+
+
+def pre_export_checks(src: Path, digest: str) -> tuple[int, str, str, dict]:
+    """Shared D312 master_topology + D152 xView conjunction on one pinned non-Max scene.
+
+    Returns (exit_code, code, reason, checks); exit_code 0 only when both checks pass on unchanged bytes.
+    Reports live in a private temp directory; nothing is written next to the scene.
+    """
+    checks = {name: {"status": "not_run"} for name in CHECKS}
+    try:
+        with tempfile.TemporaryDirectory(prefix="agr-delivery-export-") as work:
+            for name, checker in zip(CHECKS, (_master_check, _xview_check), strict=True):
+                try:
+                    report = checker(src, Path(work))
+                    checks[name] = _check_result(name, report, digest)
+                except (OSError, ValueError, RuntimeError, TypeError, KeyError, EOFError) as exc:
+                    checks[name] = {"status": "error", "reason": str(exc)}
+        if _sha256(src) != digest:
+            return 2, "source_changed", "Scene SHA-256 changed during pre-export checks.", checks
+    except OSError as exc:
+        return 2, "check_error", str(exc), checks
+
+    failed = {name: data["status"] for name, data in checks.items() if data["status"] != "pass"}
+    if failed:
+        has_error = "error" in failed.values()
+        return (2 if has_error else 1, "check_error" if has_error else "check_failed",
+                "Required checks not green: " + ", ".join(f"{name}={status}" for name, status in failed.items()),
+                checks)
+    return 0, "pass", "master_topology and xView both passed on the same input SHA-256.", checks
+
+
 def run(scene: str, out: str) -> tuple[int, dict]:
     """Return the same non-delivery receipt for CLI and MCP. No output directory is created."""
     receipt = {"input": {"path": scene, "sha256": None}, "output": {"dir": out, "sha256": None},
@@ -77,12 +116,7 @@ def run(scene: str, out: str) -> tuple[int, dict]:
         return exit_code, dict(receipt, status=status, code=code, reason=reason, exit_code=exit_code)
 
     try:
-        src = Path(scene).resolve(strict=True)
-        if src.suffix.lower() not in {".max", ".blend", ".fbx"}:
-            raise ValueError("expected a working .max, .blend, or .fbx scene")
-        if not src.is_file() or not src.stat().st_size:
-            raise ValueError("expected a non-empty scene file")
-        digest = _sha256(src)
+        src, digest = scene_input(scene)
         receipt["input"] = {"path": str(src), "sha256": digest}
     except (OSError, ValueError, RuntimeError) as exc:
         return finish(2, "invalid_input", str(exc))
@@ -100,24 +134,9 @@ def run(scene: str, out: str) -> tuple[int, dict]:
     if src.suffix.lower() == ".max":
         return finish(2, "max_required", MAX_REQUIRED)
 
-    try:
-        with tempfile.TemporaryDirectory(prefix="agr-delivery-export-") as work:
-            for name, checker in zip(CHECKS, (_master_check, _xview_check), strict=True):
-                try:
-                    report = checker(src, Path(work))
-                    receipt["checks"][name] = _check_result(name, report, digest)
-                except (OSError, ValueError, RuntimeError, TypeError, KeyError, EOFError) as exc:
-                    receipt["checks"][name] = {"status": "error", "reason": str(exc)}
-        if _sha256(src) != digest:
-            return finish(2, "source_changed", "Scene SHA-256 changed during pre-export checks.")
-    except OSError as exc:
-        return finish(2, "check_error", str(exc))
-
-    failed = {name: data["status"] for name, data in receipt["checks"].items() if data["status"] != "pass"}
-    if failed:
-        has_error = "error" in failed.values()
-        return finish(2 if has_error else 1, "check_error" if has_error else "check_failed",
-                      "Required checks not green: " + ", ".join(f"{name}={status}" for name, status in failed.items()))
+    exit_code, code, reason, receipt["checks"] = pre_export_checks(src, digest)
+    if exit_code:
+        return finish(exit_code, code, reason)
     return finish(2, "max_required", MAX_REQUIRED)
 
 

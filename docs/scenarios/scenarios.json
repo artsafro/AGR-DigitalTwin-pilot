@@ -184,10 +184,10 @@
           "context": {"$JOB/job.yaml": ["job_id", "run_id", "gates.operations", "gates.budgets"]},
           "rules": ["docs/domain/areas/body.md::Master topology before export [D312]", "docs/procedure/TASK_TO_MODEL.md::GATES (same for every path)"],
           "avoid": ["Do not read a triangulated FBX, stale polygon inventory, etalon, or later package report as proof of current master topology."],
-          "steps": ["`uv run python tools/qa/master_topology.py \"$MASTER\" --out \"$NEW_TOPOLOGY_JSON\"` on Blender/work FBX plus `uv run dt qa xview \"$MASTER\" --profile VPM-OKS --out \"$NEW_XVIEW_JSON\"`; use the equivalent native `runtime.master_topology` and native xView on the Max master."],
-          "outputs": ["`$NEW_TOPOLOGY_JSON` and `$NEW_XVIEW_JSON` bound to the same untriangulated master; record both in `$JOB/job.yaml`."],
+          "steps": ["`uv run agr master-qa \"$MASTER\" --scope oks-vpm` on the Blender/work FBX master: one read-only JSON result binding D312 master_topology and D152 xView (VPM-OKS) to the same input SHA-256; exit 0 only when both pass. Keep its stdout as the stage evidence.", "Max master: the command refuses `.max` with `max_required` (not a pass); use the equivalent native `runtime.master_topology` and native xView in an authorized Max window, or check the exported non-triangulated work FBX."],
+          "outputs": ["The `agr master-qa` JSON result (or both native Max results) bound to the same untriangulated master SHA-256; record it in `$JOB/job.yaml`."],
           "check": "Require both D312 topology (report triangles, reject n-gons) and D152 xView results plus applicable budget evidence on the exact export candidate before triangulation. No export if either check fails or was not measured.",
-          "gap": "agr master-qa (#2379)"
+          "gap": null
         },
         {
           "id": "delivery-export",

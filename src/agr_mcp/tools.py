@@ -196,6 +196,13 @@ def h_delivery_export(args: dict):
     return receipt
 
 
+def h_master_qa(args: dict):
+    from dt_ai.cli.master_qa import run
+
+    _, result = run(args["scene"], args["scope"])
+    return result
+
+
 def h_mesh_names(args: dict):
     from twinqa.naming import mesh_name_findings
     return jsonable(mesh_name_findings(list(args["names"]), args["kind"], args["role"], args["fbx_stem"],
@@ -396,6 +403,7 @@ def phase2_specs(max_transport=None) -> list[Spec]:
 DEPRECATED = (" Deprecated (tool_schema_version 1 tool, kept for compatibility): use the stage tools, "
               "agr_check_run, agr_op_preview / agr_op_apply.")
 DELIVERY_EXPORT = "agr_delivery_export"
+MASTER_QA = "agr_master_qa"
 
 
 def h_source_intake(args: dict) -> dict:
@@ -444,6 +452,14 @@ def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, S
               "properties": {"scene": STR, "out": STR}},
              {"type": "object", "required": ["input", "output", "checks", "status", "code", "exit_code", "reason"]},
              h_delivery_export, _const("blender-batch"),
+             timeout=lambda _a: 1800.0, schema=2),
+        Spec(MASTER_QA, "agr master-qa: read-only VPM OKS master_topology + xView on one untriangulated master "
+             "(same core as delivery-export); pass only when both pass. A .max master refuses; never starts Max.",
+             {"type": "object", "required": ["scene", "scope"], "additionalProperties": False,
+              "properties": {"scene": STR, "scope": {"enum": ["oks-vpm"]}}},
+             {"type": "object", "required": ["command", "scope", "input", "checks", "status", "code", "exit_code",
+                                             "reason"]},
+             h_master_qa, _const("blender-batch"),
              timeout=lambda _a: 1800.0, schema=2),
         Spec("agr_mesh_names", "twinqa.naming.mesh_name_findings: V012 mesh/UCX names of one FBX (offline).",
              {"type": "object", "required": ["names", "kind", "role", "fbx_stem", "limit", "src"],
@@ -533,4 +549,4 @@ def v2_names(plan=None) -> tuple[str, ...]:
 
 PHASE2 = tuple(n for p, a, *_ in PHASE2_TOOLS for n in (p, a))
 PHASE2_PREVIEWS = tuple(p for p, *_ in PHASE2_TOOLS)
-LISTED = PHASE0 + v2_names() + PHASE2 + (DELIVERY_EXPORT, "agr_oks_source_intake")  # tools/list without AGR_MCP_UNSAFE (plus ops_d108)
+LISTED = PHASE0 + v2_names() + PHASE2 + (DELIVERY_EXPORT, MASTER_QA, "agr_oks_source_intake")  # tools/list without AGR_MCP_UNSAFE (plus ops_d108)
