@@ -30,6 +30,21 @@ def _sha(path):
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
+def _snapshot(path, expected_sha, destination):
+    """Copy the exact bytes already hashed into the staging workspace.
+
+    Blender only reads this snapshot, so a mid-run replacement of the live
+    input cannot be measured or applied under the original digest. The copy is
+    verified against the digest recorded before launch, closing the window
+    between hashing and the native read.
+    """
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != expected_sha:
+        raise ValueError(f'Input changed before the native read: {path}')
+    destination.write_bytes(data)
+    return destination
+
+
 def _read(path):
     return json.loads(path.read_text(encoding='utf-8-sig'))
 
@@ -90,9 +105,12 @@ def measure_scene(source, scope_path, plan, out, blender):
     names = sorted(groups['strips'] | groups['context'])
     out.mkdir()
     with temporary_workspace('decor-extract-', directory=out) as stage:
+        # Blender reads a verified snapshot of the source bytes, never the live
+        # file, so the report digest is bound to what was actually measured.
+        snapshot = _snapshot(source, hashes[source], stage / 'source.blend')
         packet, native = stage / 'extract.json', stage / 'meshes.npz'
         _write(packet, names)
-        run_blender(NATIVE, ['extract', source, packet, native], executable=blender,
+        run_blender(NATIVE, ['extract', snapshot, packet, native], executable=blender,
                     outputs=[native], log_path=out / 'blender.log')
         with np.load(native, allow_pickle=False) as arrays:
             meshes = {name: arrays[f'm{i}'] for i, name in enumerate(names)}
@@ -135,11 +153,16 @@ def apply_scene(source, report_path, body, decision_path, out, blender):
     # and directory depth as the published copy.
     with TemporaryDirectory(prefix='decor-apply-', dir=out.parent) as stage:
         stage = Path(stage)
+        # Bind Blender's reads to the exact source and body bytes hashed above;
+        # a mid-run replacement is never applied as the original. Distinct names
+        # leave body.blend free for the published copy the native step writes.
+        source_snap = _snapshot(source, hashes[source], stage / 'input-source.blend')
+        body_snap = _snapshot(body, hashes[body], stage / 'input-body.blend')
         packet = stage / 'apply.json'
         _write(packet, dict(rows=rows, context=report['context_ids'], detail=detail,
                             deferred_ids=decision['deferred_ids']))
         files = ['body.blend', 'overview.png', 'source.png', 'detail.png', 'readback.json']
-        run_blender(NATIVE, ['apply', source, body, packet, stage], executable=blender,
+        run_blender(NATIVE, ['apply', source_snap, body_snap, packet, stage], executable=blender,
                     outputs=[stage / n for n in files], log_path=out / 'blender.log')
         readback = _read(stage / 'readback.json')
         if (set(readback['added_ids']) != {r['id'] for r in rows} or readback['base_unchanged'] is not True
@@ -156,6 +179,24 @@ def apply_scene(source, report_path, body, decision_path, out, blender):
                                     body_sha256=hashes[body], source_sha256=hashes[source],
                                     decision_sha256=hashes[decision_path],
                                     files={n: _sha(out / n) for n in [*files, 'comparison.png']}))
+
+
+def _verify_report_complete(source, scope_path, plan, report, groups):
+    """Re-measure the source and require the report to match it exactly.
+
+    A caller-edited SHA or a dropped strip section therefore cannot publish a
+    copy: the report is only trusted when every strip equals a fresh, hash-bound
+    measurement of the same source, scope and plan. Runs before apply, on the
+    staging side, so a mismatch raises without creating a version or a receipt.
+    """
+    with TemporaryDirectory(prefix='decor-verify-', dir=source.parent) as stage:
+        measure_scene(source, scope_path, plan, Path(stage) / 'fresh', None)
+        fresh = _read(Path(stage) / 'fresh' / 'sections.json')
+    measured = {row['id']: row for row in fresh['strips']}
+    for row in report['strips']:
+        if measured.get(row['id']) != row:
+            raise ValueError(f'DEC-06 report is incomplete or does not match a fresh measurement of strip: '
+                             f'{row["id"]}')
 
 
 # OKS VPM floor-assembly facade. The DEC-06 functions above remain the only geometry
@@ -283,6 +324,7 @@ def _floor_decor(request):
         raise ValueError('Stale decor scope: source or plan digest does not match')
 
     applying = isinstance(request, DecorApply)
+    evidence = None
     if applying:
         evidence = _read_floor_json(paths['report'], digests['report'])
         _report_rows(evidence, digests, groups)
@@ -293,6 +335,7 @@ def _floor_decor(request):
         return _floor_result(operation, 'dcc_failure', 'Configured headless Blender executable is unavailable')
     _unchanged(hashes)
     if applying:
+        _verify_report_complete(source, scope, plan, evidence, groups)
         apply_scene(source, paths['report'], paths['body'], paths['decision'], out, None)
         _unchanged(hashes)
         receipt = out / 'receipt.json'
