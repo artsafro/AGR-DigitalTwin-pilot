@@ -502,6 +502,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/cold-swarm-2241-score | [research/cold-swarm-2241-score.md](../research/cold-swarm-2241-score.md) |  |
 | research/reveals-training-2230 | [research/reveals-training-2230.md](../research/reveals-training-2230.md) |  |
 | research/reveals-training-2230/reveals-metric-py | [research/reveals-training-2230/reveals_metric.py](../research/reveals-training-2230/reveals_metric.py) |  |
+| research/reveals-training-2231 | [research/reveals-training-2231.md](../research/reveals-training-2231.md) |  |
 | research/decision-authority-2001 | [research/decision-authority-2001.md](../research/decision-authority-2001.md) |  |
 | research/docling-v2-pdf-intake | [research/docling-v2-pdf-intake.md](../research/docling-v2-pdf-intake.md) |  |
 | research/elv-agent-vs-delivered | [research/elv-agent-vs-delivered.md](../research/elv-agent-vs-delivered.md) |  |
