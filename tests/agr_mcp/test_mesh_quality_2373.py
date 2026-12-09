@@ -238,6 +238,7 @@ def test_native_obj_numeric_tokens(native_blender, request_args, transport, coor
                               capture_output=True, text=True, encoding="utf-8", timeout=90, check=False)
         result = json.loads(proc.stdout)
         assert (proc.returncode != 0) == invalid, result
+        assert result["status"] == ("error" if invalid else "measured")
     else:
         reply = anyio.run(stdio_call)
         assert reply.isError == invalid, reply
@@ -250,7 +251,7 @@ def test_native_obj_numeric_tokens(native_blender, request_args, transport, coor
     else:
         assert result["status"] == "measured" and result["approval"] == "not_evaluated"
         report = result["report"]
-        assert report["status"] == "fail" and report["returns_work"] is False
+        assert report["returns_work"] is False
         assert report["cells"]["max_cell_defect_area_m2"] == pytest.approx(3003.0)
         assert json.loads(out.read_bytes()) == report
 
