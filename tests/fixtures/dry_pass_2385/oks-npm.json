@@ -1,0 +1,7 @@
+{
+ "schema": "agr-dry-pass-fixture/1",
+ "scenario": "oks-npm",
+ "note": "Second scenario of #2385: same test; the catalogue has no contracted oks-npm stages yet, so the pass names the scenario as missing.",
+ "calls": {},
+ "answers": {}
+}

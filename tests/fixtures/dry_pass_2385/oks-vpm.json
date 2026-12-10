@@ -1,0 +1,14 @@
+{
+ "schema": "agr-dry-pass-fixture/1",
+ "scenario": "oks-vpm",
+ "note": "Dry pass #2385: MCP arguments per tool and the user's answers at the stops. {workspace} is the staged AGR_INTAKE_ROOT; {sha256:path} is the operator-approved hash of a staged file.",
+ "calls": {
+  "stage_bootstrap": {"job": "dry-pass", "source": "inputs/synthetic.fbx"},
+  "scene_prepare": {"source": "{workspace}/inputs/synthetic.fbx", "out": "{workspace}/split"},
+  "stage_sheet": {"job": "{workspace}/jobs/dry-pass", "stage": "0", "out": "{workspace}/sheets/step0.png", "plan_only": true},
+  "source_intake": {"request": "{workspace}/inputs/dwg/scope.json", "sha256": "{sha256:inputs/dwg/scope.json}", "out": "{workspace}/source-intake.json"}
+ },
+ "answers": {
+  "scene-prepare": {"text": "Принять"}
+ }
+}
