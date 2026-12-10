@@ -1,0 +1,112 @@
+{
+ "base": "40bd77b551d9297cf245cd90c264d3fa256dce0a",
+ "root": "C:\\Users\\artsafro\\agr-pilot\\AGR-DigitalTwin\\.worktrees\\t_4955bc70",
+ "python": "3.14.7 (main, Aug  7 2026, 02:26:22) [MSC v.1944 64 bit (AMD64)]",
+ "arm_sha256": {
+  "B": "c866316a4b6104e789bfa9603408ba5d7e9338f96f81263b9a5c4d1ee40ee857",
+  "C": "eccb26eaa082761b1c5df75db362475d385cb68a57e9f36561435196845185d8",
+  "K": "99e16d52b0279935b17738643d8abf4c54e860f7dd017daa37b5d1f05babbc45"
+ },
+ "parity": {
+  "dumps": {
+   "B": {
+    "sha256": "7ac0ffb25b597f9d585ebe70fa049ff925db505f8df28d2664eb2190775d09d0",
+    "files": 1953
+   },
+   "C": {
+    "sha256": "7ac0ffb25b597f9d585ebe70fa049ff925db505f8df28d2664eb2190775d09d0",
+    "files": 1953
+   },
+   "K": {
+    "sha256": "c826a23b5092d5b61821308a1cfd15f71a3556e58b11a59211535949cffd15d8",
+    "files": 1953
+   }
+  },
+  "C_equals_B": true,
+  "K_differs_from_B": true
+ },
+ "synthetic": {
+  "B": {
+   "edges": [
+    "jobs/J/lib.py",
+    "jobs/J/run.py"
+   ],
+   "chain_detected": true
+  },
+  "C": {
+   "edges": [
+    "jobs/J/lib.py",
+    "jobs/J/run.py"
+   ],
+   "chain_detected": true
+  },
+  "K": {
+   "edges": [
+    "jobs/J/lib.py"
+   ],
+   "chain_detected": false
+  }
+ },
+ "M": {
+  "B": [
+   10.322432200002368,
+   10.925460200000089,
+   11.793266499997117,
+   10.427762799998163,
+   10.51226840000163
+  ],
+  "C": [
+   7.195805700001074,
+   8.451566399999138,
+   8.40897500000574,
+   7.991233100001409,
+   7.107610699997167
+  ]
+ },
+ "M2": {
+  "B": [
+   23.95730840000033,
+   24.077215199999046,
+   21.962088200001745,
+   22.477031300004455,
+   21.065668499999447
+  ],
+  "C": [
+   21.27961470000446,
+   19.012365099995804,
+   19.051519000000553,
+   20.89267789999576,
+   18.74020290000044
+  ]
+ },
+ "cli_outputs": {
+  "B": [
+   [
+    0,
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   ]
+  ],
+  "C": [
+   [
+    0,
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   ]
+  ]
+ },
+ "cli_parity": true,
+ "M_summary": {
+  "median_B": 10.51226840000163,
+  "median_C": 7.991233100001409,
+  "ratio": 0.7601816083767581,
+  "pairs_C_faster": 5,
+  "pairs": 5
+ },
+ "M2_summary": {
+  "median_B": 22.477031300004455,
+  "median_C": 19.051519000000553,
+  "ratio": 0.8475994336492638,
+  "pairs_C_faster": 5,
+  "pairs": 5
+ },
+ "keep": false
+}

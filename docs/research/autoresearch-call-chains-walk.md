@@ -53,4 +53,35 @@ Expected direction: `load_live` time down; CLI time down by the same absolute am
 
 ## Round log
 
-(filled after the series)
+### R258 C1 — 2026-12-10 06:27–06:35, host loaded (pairs 1–2 overlapped this card's own 322-test pytest run)
+
+Итог (по-русски): гипотеза H258 **опровергнута по замороженному порогу**, код не сохраняется. Один общий
+обход AST на файл в `call_chains` ускоряет `load_live` с 10,51 до 7,99 с (медианы, C/B **0,760** при пороге ≤ 0,75),
+5/5 пар быстрее; CLI `duplicate_guard` 22,48 → 19,05 с (0,848, справочно). Паритет точный: граф и рёбра всех
+1 953 файлов совпали байт в байт, мутант без `ast.Constant` пойман, синтетическая цепочка найдена в обеих ветках.
+Эффект настоящий, но меньше порога, а две первые пары шли под нагрузкой — нужен повтор на свободном слоте с новым
+предрегистрированным контрактом (не пересчёт этой серии).
+
+| Arm | M `load_live` s (5 runs, interleaved BCCBBCCBBC) | median | M2 CLI s | median |
+|---|---|---|---|---|
+| B (base `c866316a…e857`) | 10.322, 10.925, 11.793, 10.428, 10.512 | **10.512** | 23.96, 24.08, 21.96, 22.48, 21.07 | 22.477 |
+| C1 (`eccb26ea…85d8`) | 7.196, 8.452, 8.409, 7.991, 7.108 | **7.991** | 21.28, 19.01, 19.05, 20.89, 18.74 | 19.052 |
+| ratio C/B | pairs C faster 5/5 | **0.760** (gate <= 0.75: FAIL) | pairs 5/5 | 0.848 (reported) |
+
+- Parity (exact): `load_live` + `edges` of all 1 953 `*.py` under src/tools/jobs/adapters/tests/scripts, dump SHA-256
+  B = C = `7ac0ffb25b597f9d585ebe70fa049ff925db505f8df28d2664eb2190775d09d0`; known-bad mutant K
+  (`99e16d52…bc45`, drops `ast.Constant` from the node list) = `c826a23b…15d8` (differs, caught). Synthetic live tool
+  -> job script: chain detected B true / C true / K false (K loses the `'jobs/J/run.py'` string edge).
+- CLI: exit 0 in all 10 runs, stdout empty in both arms (SHA `e3b0c442…b855`) - stdout parity is **not measured**
+  beyond exit code (green guard prints nothing). Tests on C1: `test_call_chains_path_join_2024`,
+  `test_duplicate_status_1424`, `test_architecture_map_1359` 322 passed.
+- Hypothesis H258: **refuted** at the frozen keep threshold (0.760 > 0.75); direction confirmed (5/5 pairs).
+  Review readiness: OBSERVE result, no production code retained. Candidate kept as `c1_call_chains.patch`.
+- Receipt: `r258_result.json` (SHA-256 `80896067d07157319b912b94672b8791d68f475ea1365ad03cfd63de35f4c486`),
+  `r258_log.txt`; dumps + patch + SHA256SUMS on `G:/Мой диск/AGR-evidence/258-call-chains-walk/`.
+- Replay of the exact variant: `git apply docs/research/autoresearch-call-chains-walk/c1_call_chains.patch`, run the
+  Replay command above, then `git checkout tools/architecture/call_chains.py`.
+
+Next (not run): (1) the same series on an idle slot under a new pre-registered contract (one pair takes ~40 s);
+(2) R3 - one parse per file shared by `scan` and `call_chains` (1 856 `compile` calls; ~690 files parsed twice);
+(3) combined C1 + R3 judged on the `repo_guards.sh` wall with interleaved pairs.

@@ -1,0 +1,100 @@
+diff --git a/tools/architecture/call_chains.py b/tools/architecture/call_chains.py
+index 93d20858a..53fcfb049 100644
+--- a/tools/architecture/call_chains.py
++++ b/tools/architecture/call_chains.py
+@@ -55,10 +55,34 @@ def _module_files(root, dotted):
+     return out
+ 
+ 
++_AST = ast.AST
++
++
++def _nodes(tree):
++    """`tuple(ast.walk(tree))`: the same nodes in the same BFS order, built once per file and shared by `edges`,
++    `_single_bindings` and `_path_join_edges` (#258: three stdlib walks per file were half of `load_live`)."""
++    order = [tree]
++    i = 0
++    while i < len(order):
++        parent = order[i]
++        for name in parent._fields:   # = ast.iter_child_nodes, inlined
++            try:
++                value = getattr(parent, name)
++            except AttributeError:
++                continue
++            if isinstance(value, _AST):
++                order.append(value)
++            elif isinstance(value, list):
++                order.extend(v for v in value if isinstance(v, _AST))
++        i += 1
++    return tuple(order)
++
++
+ def edges(root, rel, tree=None):
+     """Repo files root/rel reaches directly (imports + `.py` strings), sorted."""
+     root = Path(root)
+     tree = tree if tree is not None else parse(root, rel)
++    nodes = _nodes(tree)
+     here = Path(rel).parent
+     out = set()
+ 
+@@ -70,7 +94,7 @@ def edges(root, rel, tree=None):
+         if (root / pkg).is_file():
+             out.add(pkg)
+ 
+-    for node in ast.walk(tree):
++    for node in nodes:
+         if isinstance(node, ast.Import):
+             for alias in node.names:
+                 out.update(_module_files(root, alias.name))
+@@ -96,7 +120,7 @@ def edges(root, rel, tree=None):
+             for cand in (text, (here / text).as_posix()):
+                 if (root / cand).is_file():
+                     out.add(Path(cand).as_posix())
+-    out.update(_path_join_edges(root, rel, tree))
++    out.update(_path_join_edges(root, rel, tree, nodes))
+     out.discard(Path(rel).as_posix())
+     return sorted(out)
+ 
+@@ -108,12 +132,12 @@ class _Outside:
+ OUTSIDE = _Outside()
+ 
+ 
+-def _single_bindings(tree):
++def _single_bindings(tree, nodes=None):
+     """{name: value node} of module-level `NAME = <expr>` bound exactly once in the whole file.
+     A name stored twice (anywhere: function locals, loops, `with ... as`, augmented assignment), a function
+     parameter, a `global` / `nonlocal` name or an import alias is not static: it stays unresolved."""
+     stores, banned = {}, set()
+-    for node in ast.walk(tree):
++    for node in (nodes if nodes is not None else _nodes(tree)):
+         if isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
+             stores[node.id] = stores.get(node.id, 0) + 1
+         elif isinstance(node, ast.arg):
+@@ -154,7 +178,7 @@ def _join(base, text):
+     return tuple(parts)
+ 
+ 
+-def _path_join_edges(root, rel, tree):
++def _path_join_edges(root, rel, tree, nodes=None):
+     """Repo files named by a static repo-anchored `Path` expression (#2024), e.g.
+     `ROOT = Path(__file__).resolve().parents[3]` then `ROOT / "jobs" / "X" / "build.py"` passed to subprocess or
+     `importlib.util.spec_from_file_location`. Only `Path(__file__)` (with `.resolve()` / `.absolute()`,
+@@ -162,7 +186,8 @@ def _path_join_edges(root, rel, tree):
+     and module-level names bound once to such an expression resolve; anything else (a CWD-relative literal,
+     an argument, an environment value, a reassigned name, a path that leaves the root) is unresolved and gives no
+     edge. Nothing is executed or evaluated beyond this AST fold."""
+-    env = _single_bindings(tree)
++    nodes = nodes if nodes is not None else _nodes(tree)
++    env = _single_bindings(tree, nodes)
+     me = tuple(Path(rel).as_posix().split("/"))
+     memo, active = {}, set()
+ 
+@@ -234,7 +259,7 @@ def _path_join_edges(root, rel, tree):
+         return None
+ 
+     out = set()
+-    for node in ast.walk(tree):
++    for node in nodes:
+         if isinstance(node, (ast.BinOp, ast.Call)):
+             parts = val(node)
+             if parts is None or parts is OUTSIDE or not parts or not parts[-1].endswith(".py"):
