@@ -1,0 +1,49 @@
+pair 1 B 64.417 s rc 0
+pair 1 C 64.271 s rc 0
+pair 2 C 72.803 s rc 0
+pair 2 B 67.334 s rc 0
+pair 3 B 83.822 s rc 0
+pair 3 C 70.295 s rc 0
+pair 4 C 87.067 s rc 0
+pair 4 B 78.009 s rc 0
+pair 5 B 91.336 s rc 0
+pair 5 C 70.266 s rc 0
+{
+ "B_walls": [
+  64.417,
+  67.334,
+  83.822,
+  78.009,
+  91.336
+ ],
+ "C_walls": [
+  64.271,
+  72.803,
+  70.295,
+  87.067,
+  70.266
+ ],
+ "median_B": 78.009,
+ "median_C": 70.295,
+ "ratio": 0.9011,
+ "C_faster_pairs": 3,
+ "peak_ws_mb_median": {
+  "B": 48.4,
+  "C": 775.8
+ },
+ "parse_calls": {
+  "B": 1864,
+  "C": 1069
+ },
+ "gates": {
+  "ratio_le_0.85": false,
+  "faster_ge_4of5": false,
+  "parity_runs": true,
+  "parity_count_run": true,
+  "known_bad": true,
+  "witness_C": true,
+  "mutant_K_caught": true,
+  "peak_ws_le_1.5x": false
+ },
+ "verdict": "REJECT"
+}

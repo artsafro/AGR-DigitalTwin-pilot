@@ -58,4 +58,32 @@ PYTHONUTF8=1 .venv/Scripts/python.exe docs/research/autoresearch-guard-shared-pa
 
 ## Round log
 
-(filled after the run)
+### R259-1 (2026-12-10, loaded host: other lanes running) — REFUTED, REJECT
+
+Harness fix before any timing: the first launch crashed in the child at `GetProcessMemoryInfo` (missing ctypes
+`argtypes`, commit `26bc148ca`); no measurement existed, the series was then run once, unchanged otherwise.
+Receipt `autoresearch-guard-shared-parse/r259_result.json` (patch SHA-256 `7c41e4e3…afda`, head `26bc148ca`).
+
+| | B (base) | C (shared parse) |
+|---|---|---|
+| walls, s (pairs BC,CB,BC,CB,BC) | 64.4, 67.3, 83.8, 78.0, 91.3 | 64.3, 72.8, 70.3, 87.1, 70.3 |
+| median, s | 78.009 | 70.295 |
+| C/B | | **0.901** (gate <= 0.85: FAIL) |
+| C faster | | 3/5 (gate >= 4/5: FAIL) |
+| `ast.parse` calls | 1 864 | 1 069 (as predicted) |
+| peak working set, MB (median) | 48.4 | **775.8** (16x; gate <= 1.5x: FAIL) |
+
+Parity: exit code identical in all 5 pairs + the count run (clean runs print nothing: stdout is empty in both arms,
+so clean parity is exit code only); known-bad `jobs/ZZ259/copy.py`: both exit 1, identical stdout naming ZZ259
+(SHA-256 `78c7be72…c8c3`), file removed. Witness: C re-parses changed bytes, reuses identical ones, empty after the
+block; mutant K (key = rel) caught (`fresh_on_change` false). Affected tests with C applied: 326 passed.
+
+Reading: the re-parse share is real (795 calls removed) but the wall gain is at most ~10 % on a loaded host and not
+stable, while holding all 1 069 trees costs ~730 MB per process (x7 full scans per `repo_guards.sh` incl. 4 xdist
+workers). Not measured: whether cyclic-GC traversal of the retained trees eats the parse saving (plausible, the
+single count run was slower in C: 62.4 vs 46.9 s). Hypothesis H259 **refuted** at the frozen gates; no code kept.
+
+Next (unmeasured): (1) reuse a tree only while hot - compute `scan` findings and `call_chains.edges` of a file from
+the same parse in one pass, then drop it (no retention, needs `load_live` to accept precomputed edges);
+(2) `gc.freeze()`/raised gen2 threshold around the scan, measured as its own candidate with peak memory;
+(3) the test-side lever is larger: 6 full real-repo runs inside the guard tests (31-57 s each).

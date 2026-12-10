@@ -1,0 +1,193 @@
+{
+ "base": "f28626aec57dfc9247c67cbaff6c1c15af796883",
+ "head": "26bc148ca8f546de0f46b74c10f2d03b58eba495",
+ "patch_sha256": "7c41e4e33e5b6c69575e9ee58a3835d807655e212eaa6cbcee0f99dbb984afda",
+ "frozen": {
+  "tools/architecture/call_chains.py": "c866316a4b6104e789bfa9603408ba5d7e9338f96f81263b9a5c4d1ee40ee857",
+  "tools/architecture/duplicate_guard.py": "194e0e640afa70e44c4c2f94633b7447445fb317b0be593608ce0444f23c5696"
+ },
+ "scratch": "C:\\Users\\artsafro\\.hermes\\profiles\\dt-worker-codex\\cache\\scratch\\r259_zcpi_g58",
+ "python": "3.14.7",
+ "witness": {
+  "B": {
+   "has_shared_parse": false,
+   "wall_s": 0.466
+  },
+  "C": {
+   "fresh_on_change": true,
+   "reuse_same": true,
+   "empty_after": true,
+   "entries_inside": 2,
+   "has_shared_parse": true,
+   "wall_s": 0.481
+  },
+  "K": {
+   "fresh_on_change": false,
+   "reuse_same": true,
+   "empty_after": true,
+   "entries_inside": 1,
+   "has_shared_parse": true,
+   "wall_s": 0.375
+  }
+ },
+ "count": {
+  "B": {
+   "rc": 0,
+   "stdout_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "peak_ws_mb": 48.3,
+   "bad_named": false,
+   "parse_calls": 1864,
+   "wall_s": 46.851
+  },
+  "C": {
+   "rc": 0,
+   "stdout_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "peak_ws_mb": 776.1,
+   "bad_named": false,
+   "parse_calls": 1069,
+   "wall_s": 62.426
+  }
+ },
+ "pairs": [
+  {
+   "B": {
+    "rc": 0,
+    "stdout_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "peak_ws_mb": 48.4,
+    "bad_named": false,
+    "wall_s": 64.417
+   },
+   "C": {
+    "rc": 0,
+    "stdout_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "peak_ws_mb": 775.3,
+    "bad_named": false,
+    "wall_s": 64.271
+   },
+   "order": "BC"
+  },
+  {
+   "C": {
+    "rc": 0,
+    "stdout_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "peak_ws_mb": 775.9,
+    "bad_named": false,
+    "wall_s": 72.803
+   },
+   "B": {
+    "rc": 0,
+    "stdout_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "peak_ws_mb": 48.6,
+    "bad_named": false,
+    "wall_s": 67.334
+   },
+   "order": "CB"
+  },
+  {
+   "B": {
+    "rc": 0,
+    "stdout_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "peak_ws_mb": 48.2,
+    "bad_named": false,
+    "wall_s": 83.822
+   },
+   "C": {
+    "rc": 0,
+    "stdout_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "peak_ws_mb": 775.4,
+    "bad_named": false,
+    "wall_s": 70.295
+   },
+   "order": "BC"
+  },
+  {
+   "C": {
+    "rc": 0,
+    "stdout_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "peak_ws_mb": 775.8,
+    "bad_named": false,
+    "wall_s": 87.067
+   },
+   "B": {
+    "rc": 0,
+    "stdout_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "peak_ws_mb": 48.8,
+    "bad_named": false,
+    "wall_s": 78.009
+   },
+   "order": "CB"
+  },
+  {
+   "B": {
+    "rc": 0,
+    "stdout_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "peak_ws_mb": 48.4,
+    "bad_named": false,
+    "wall_s": 91.336
+   },
+   "C": {
+    "rc": 0,
+    "stdout_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "peak_ws_mb": 775.8,
+    "bad_named": false,
+    "wall_s": 70.266
+   },
+   "order": "BC"
+  }
+ ],
+ "known_bad": {
+  "B": {
+   "rc": 1,
+   "stdout_sha": "78c7be7206ec328e43d61f6197ac0c692e3f2e8fc57f61a86358ea5f11d3c8c3",
+   "peak_ws_mb": 48.7,
+   "bad_named": true,
+   "wall_s": 66.056
+  },
+  "C": {
+   "rc": 1,
+   "stdout_sha": "78c7be7206ec328e43d61f6197ac0c692e3f2e8fc57f61a86358ea5f11d3c8c3",
+   "peak_ws_mb": 775.7,
+   "bad_named": true,
+   "wall_s": 70.503
+  }
+ },
+ "summary": {
+  "B_walls": [
+   64.417,
+   67.334,
+   83.822,
+   78.009,
+   91.336
+  ],
+  "C_walls": [
+   64.271,
+   72.803,
+   70.295,
+   87.067,
+   70.266
+  ],
+  "median_B": 78.009,
+  "median_C": 70.295,
+  "ratio": 0.9011,
+  "C_faster_pairs": 3,
+  "peak_ws_mb_median": {
+   "B": 48.4,
+   "C": 775.8
+  },
+  "parse_calls": {
+   "B": 1864,
+   "C": 1069
+  },
+  "gates": {
+   "ratio_le_0.85": false,
+   "faster_ge_4of5": false,
+   "parity_runs": true,
+   "parity_count_run": true,
+   "known_bad": true,
+   "witness_C": true,
+   "mutant_K_caught": true,
+   "peak_ws_le_1.5x": false
+  },
+  "verdict": "REJECT"
+ }
+}
