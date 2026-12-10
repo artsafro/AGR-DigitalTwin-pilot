@@ -404,6 +404,24 @@ def h_source_intake(args: dict) -> dict:
     return drawing_method().run_source_intake(**args)
 
 
+def _h_material_ids(args: dict) -> dict:
+    from dt_ai.intake.material_ids import run_material_ids
+
+    return run_material_ids(**args)
+
+
+def material_ids_spec() -> Spec:
+    """#2375: the same core call as `agr material-ids`; read-only, no DCC."""
+    return Spec("agr_oks_material_ids", "Read-only OKS VPM working material ID review (same core as `agr "
+                "material-ids`): request = MaterialIDsRequest JSON path, receipt = accepted ID receipt path. "
+                "Unresolved faces stay unresolved; no receipt, local, pending, partial or stale evidence is fail. "
+                "Writes nothing; no 3ds Max or Blender.",
+                {"type": "object", "required": ["request"], "additionalProperties": False,
+                 "properties": {"request": STR, "receipt": STR}},
+                {"type": "object", "required": ["status"]}, _h_material_ids, _const("offline"),
+                read_only=True, schema=2)
+
+
 def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, Spec]:
     from dt_ai.core.blender_runner import DEFAULT_BLENDER_TIMEOUT
     from dt_ai.ops import load_mesh_quality_stage
@@ -521,6 +539,7 @@ def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, S
     specs = [dataclasses.replace(s, description=s.description + DEPRECATED) if s.name in PHASE0 else s
              for s in specs]
     specs += phase2_specs(max_transport)
+    specs.append(material_ids_spec())
     from . import catalog as v2
     from . import ops_d108
     specs += v2.specs(store=store, transport=max_transport)
@@ -554,4 +573,4 @@ def v2_names(plan=None) -> tuple[str, ...]:
 PHASE2 = tuple(n for p, a, *_ in PHASE2_TOOLS for n in (p, a))
 PHASE2_PREVIEWS = tuple(p for p, *_ in PHASE2_TOOLS)
 LISTED = PHASE0 + v2_names() + PHASE2 + (DELIVERY_EXPORT, "agr_oks_source_intake", "agr_mesh_quality",
-                                         "agr_floor_assembly")  # tools/list without AGR_MCP_UNSAFE (plus ops_d108)
+                                         "agr_floor_assembly", "agr_oks_material_ids")  # tools/list without AGR_MCP_UNSAFE (plus ops_d108)

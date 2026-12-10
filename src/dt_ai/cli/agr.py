@@ -60,6 +60,7 @@ def _dispatch(args: list[str]) -> int:
         print("  brick-seams        tools.materials.brick_seams (shared stdlib core, JSON candidate)")
         print("  finish-trial       local exterior-face tile trial on a new Blender copy (#2300)")
         print("  floor-assembly     scoped DEC-06 and explicit operator stops for stages 2–4 (#2374)")
+        print("  material-ids       REQUEST.json --receipt RECEIPT.json: read-only OKS VPM working-ID review (#2375)")
         print("  package triangulate --in ZIP --out NEW_ZIP (optional V003 copy-only step)")
         print("  delivery-export   VPM OKS pre-export checks and JSON receipt (export requires 3ds Max)")
         print("  vpm-to-npm         dt derive atlas + dt derive npm (stop on failure)")
@@ -117,6 +118,10 @@ def _dispatch(args: list[str]) -> int:
     if args[:1] == ["floor-assembly"]:
         script = Path(__file__).resolve().parents[3] / SCRIPTS["decor"]
         return subprocess.run([sys.executable, str(script), *args], check=False).returncode
+    if args[:1] == ["material-ids"]:
+        from dt_ai.intake.material_ids import main
+
+        return main(args[1:])
     if args and args[0] in SCRIPTS:
         script = Path(__file__).resolve().parents[3] / SCRIPTS[args[0]]
         return subprocess.run([sys.executable, str(script), *args[1:]], check=False).returncode

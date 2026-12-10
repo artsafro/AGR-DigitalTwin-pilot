@@ -120,14 +120,14 @@
         {
           "id": "material-ids",
           "title": "Working material IDs — whole scoped review before textures",
-          "working": ["`$JOB/TASK.md`, `$JOB/sources.json`, `$JOB/job.yaml`; `$ASSEMBLY`, `$ASSEMBLY_REVIEW`, `$FINISH_SOURCE`: exact saved floor, decision evidence and approved finish sources/sheet region."],
+          "working": ["`$JOB/TASK.md`, `$JOB/sources.json`, `$JOB/job.yaml`; `$ASSEMBLY`, `$ASSEMBLY_REVIEW`, `$FINISH_SOURCE`: exact saved floor, decision evidence and approved finish sources/sheet region.", "`$ID_REQUEST`, `$ACCEPTED_ID_RECEIPT`: the exact-scope material-ids request and the accepted ID receipt written from the recorded project decision (never by the command; a local reply is not a receipt)."],
           "context": {"$JOB/job.yaml": ["job_id", "run_id", "gates.operations"], "$JOB/TASK.md": ["task-headings"], "$JOB/sources.json": ["job", "files[].path", "files[].sha256", "files[].kind"], "$ASSEMBLY_REVIEW": ["whole"]},
           "rules": ["docs/procedure/node-r1-colouring.md", "docs/domain/areas/textures.md::Source-image evidence"],
           "avoid": ["Do not read another object's ID tables as defaults, or treat K3's reveal, frame, glass and capsule IDs as G22's. Do not start finish trials, texture schedules or UV as a substitute for unresolved IDs."],
-          "steps": ["Manual: current #2302 working-ID route/AGR Tools material table on a copy. Produce exact face/ID/source accounting, colour-coded whole floor and close-up with legend; assign unknown areas an explicit unresolved disposition. Keep MainGlass distinct from frames and capsules."],
-          "outputs": ["`$NEW_ID_SCENE`, `$NEW_ID_TABLE`, `$NEW_ID_PNG`: bound working scene, coverage table and inline review; record the versioned decision in `$JOB/job.yaml`."],
-          "check": "Require exact scoped face/ID coverage with source references, the matching fresh review and authenticated visual acceptance of the whole working ID set. Unknown in-scope faces or a partial approval stop the dependent texture work.",
-          "gap": "agr material-ids (#2375)"
+          "steps": ["Manual: current #2302 working-ID route/AGR Tools material table on a copy. Produce exact face/ID/source accounting, colour-coded whole floor and close-up with legend; assign unknown areas an explicit unresolved disposition. Keep MainGlass distinct from frames and capsules.", "`uv run agr material-ids \"$ID_REQUEST\" --receipt \"$ACCEPTED_ID_RECEIPT\"` (MCP `agr_oks_material_ids` with the same `request` and `receipt`) checks the exact scope, native face inventory, ID table, shown sheet and library version against the accepted ID receipt; read-only, no DCC. Fields: `docs/agents/material-id-evidence.md`. Exit 0 only for `status: pass`."],
+          "outputs": ["`$NEW_ID_SCENE`, `$NEW_ID_TABLE`, `$NEW_ID_PNG`: bound working scene, coverage table and inline review; record the versioned decision in `$JOB/job.yaml`. One `agr-material-ids-result/1` JSON (faces with dispositions, material table, hashes, approval_ref)."],
+          "check": "Require exact scoped face/ID coverage with source references, the matching fresh review and authenticated visual acceptance of the whole working ID set. Unknown in-scope faces or a partial approval stop the dependent texture work. A missing receipt, a local/pending/partial receipt, stale hashes or an unresolved face is `fail`, never pass.",
+          "gap": null
         },
         {
           "id": "texture-schedule",
