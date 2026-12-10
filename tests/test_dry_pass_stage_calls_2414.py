@@ -160,7 +160,7 @@ def test_generated_probe_never_reuses_arguments_across_stages(tmp_path):
     rng = random.Random(2414)
     tools = {f"t{i}": ["k"] for i in range(3)}
     checked = stopped = 0
-    for case in range(400):
+    for case in range(1000):
         stages, scoped, flat, seen, want_calls, want_stop, stray = [], {}, {}, {}, [], None, []
         for i in range(rng.randint(1, 6)):
             sid, cmds = f"s{i}", rng.sample(sorted(tools), rng.randint(1, 2))
@@ -176,16 +176,17 @@ def test_generated_probe_never_reuses_arguments_across_stages(tmp_path):
                 first = seen.setdefault(tool, stage["id"])
                 own = scoped.get(stage["id"], {}).get(tool)
                 if first == stage["id"] and own and tool in flat:
-                    stray.append(f"calls.{tool}")
+                    stray.append(f"calls.{tool} (shadowed by stage_calls.{first}.{tool})")
                 if want_stop is None:
                     args = own or (flat.get(tool) if first == stage["id"] else None)
                     if args is None:
                         want_stop = (stage["id"], f"{tool}.k" if first == stage["id"] else f"stage_calls.{stage['id']}.{tool}")
                     else:
                         want_calls.append((tool, args))
+        stray += [tool for tool in flat if tool not in seen]  # flat entry for a tool no stage calls
         fixture = {"calls": flat, "stage_calls": scoped, "answers": {}}
         catalog, scenario = _catalog(stages, tools)
-        assert dry_pass._stray_keys(catalog, scenario, fixture) == sorted(stray), case
+        assert sorted(dry_pass._stray_keys(catalog, scenario, fixture)) == sorted(stray), case
         if stray:
             continue
         root = tmp_path / str(case)
@@ -198,7 +199,7 @@ def test_generated_probe_never_reuses_arguments_across_stages(tmp_path):
         assert len(flats) == len(set(flats)), case  # a flat entry is never used twice
         checked += 1
         stopped += want_stop is not None
-    assert checked > 100 and 0 < stopped < checked
+    assert checked > 150 and 0 < stopped < checked
 
 
 def test_real_oks_vpm_catalogue_binds_flat_stage_sheet_to_scene_prepare_only():
@@ -213,6 +214,7 @@ def test_real_oks_vpm_catalogue_binds_flat_stage_sheet_to_scene_prepare_only():
     ({"stage_calls": {"sources-dwg": {SHEET_TOOL: STEP3}}}, f"stage_calls.sources-dwg.{SHEET_TOOL}"),
     ({"calls": {SHEET_TOOL: STEP0}, "stage_calls": {"scene-prepare": {SHEET_TOOL: STEP0}}}, f"calls.{SHEET_TOOL}"),
     ({"calls": {"ghost_tool": {}}}, "ghost_tool"),
+    ({"calls": {"stage_decision": {}}}, "stage_decision"),  # human_reply: never an MCP call of the pass
 ])
 def test_unknown_or_shadowed_fixture_keys_are_refused_before_any_run(tmp_path, bad, key):
     path = tmp_path / "bad.json"
