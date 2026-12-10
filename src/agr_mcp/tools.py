@@ -422,6 +422,24 @@ def material_ids_spec() -> Spec:
                 read_only=True, schema=2)
 
 
+def _h_texture_schedule(args: dict) -> dict:
+    from dt_ai.intake.texture_schedule import run_texture_schedule
+
+    return run_texture_schedule(**args)
+
+
+def texture_schedule_spec() -> Spec:
+    """#2376: the same core call as `agr texture-schedule`; read-only, no DCC."""
+    return Spec("agr_oks_texture_schedule", "Read-only OKS VPM texture schedule over the accepted working ID set "
+                "(same core as `agr texture-schedule`): request = TextureScheduleRequest JSON path, approval = "
+                "accepted schedule receipt path. Unresolved rows stop before UV; without an approval the result is "
+                "needs_human (awaiting project approval), never pass. Writes nothing; no 3ds Max or Blender.",
+                {"type": "object", "required": ["request"], "additionalProperties": False,
+                 "properties": {"request": STR, "approval": STR}},
+                {"type": "object", "required": ["status"]}, _h_texture_schedule, _const("offline"),
+                read_only=True, schema=2)
+
+
 def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, Spec]:
     from dt_ai.core.blender_runner import DEFAULT_BLENDER_TIMEOUT
     from dt_ai.ops import load_mesh_quality_stage
@@ -540,6 +558,7 @@ def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, S
              for s in specs]
     specs += phase2_specs(max_transport)
     specs.append(material_ids_spec())
+    specs.append(texture_schedule_spec())
     from . import catalog as v2
     from . import ops_d108
     specs += v2.specs(store=store, transport=max_transport)
@@ -573,4 +592,4 @@ def v2_names(plan=None) -> tuple[str, ...]:
 PHASE2 = tuple(n for p, a, *_ in PHASE2_TOOLS for n in (p, a))
 PHASE2_PREVIEWS = tuple(p for p, *_ in PHASE2_TOOLS)
 LISTED = PHASE0 + v2_names() + PHASE2 + (DELIVERY_EXPORT, "agr_oks_source_intake", "agr_mesh_quality",
-                                         "agr_floor_assembly", "agr_oks_material_ids")  # tools/list without AGR_MCP_UNSAFE (plus ops_d108)
+                                         "agr_floor_assembly", "agr_oks_material_ids", "agr_oks_texture_schedule")  # tools/list without AGR_MCP_UNSAFE (plus ops_d108)

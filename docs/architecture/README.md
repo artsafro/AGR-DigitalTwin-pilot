@@ -120,6 +120,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | agents/skeletons-json | [agents/skeletons.json](../agents/skeletons.json) |  |
 | agents/stage-sheet-adapter | [agents/stage-sheet-adapter.md](../agents/stage-sheet-adapter.md) |  |
 | agents/task-intake | [agents/task-intake.md](../agents/task-intake.md) |  |
+| agents/texture-schedule-evidence | [agents/texture-schedule-evidence.md](../agents/texture-schedule-evidence.md) |  |
 | agents/triage-labels | [agents/triage-labels.md](../agents/triage-labels.md) |  |
 | agents/window-samples-adapter | [agents/window-samples-adapter.md](../agents/window-samples-adapter.md) |  |
 | agents/workflow | [agents/WORKFLOW.md](../agents/WORKFLOW.md) |  |
