@@ -12,7 +12,8 @@ Binding to exact bytes, scope and applied transform (read from the producers' ow
 
 - the export_meta written by the exporter (`record_export`) must name the delivery FBX in `exported_sha256` with
   its current SHA-256, profile `vpm`, no Methods-only `delivery: false` marker, and an `fbx_records` entry for these
-  bytes whose `bounds_m` is the applied export-frame transform that V013 compares with the readback;
+  bytes whose `bounds_m` is the applied export-frame transform: all 6 coordinates of the read-back render bounds
+  must match it within the exclusive 1 mm budget (V013 compares Z only; #2409 round 1);
 - the #2378 `agr vpm-udim` result (`agr-vpm-udim-result/1`) must be `pass` for the same scope and for these bytes
   (`result.export_sha256`) with V009 `pass`; it is the only source of V009 here;
 - `$JOB/job.yaml` must carry the scope's `job_id` and `run_id`; the work FBX must be a different, non-empty file.
@@ -31,6 +32,7 @@ import json
 import math
 import re
 import tempfile
+from fractions import Fraction
 from pathlib import Path
 
 from dt_ai.intake.material_ids import MaterialIDScope, Text, _one_line, _snapshot, _Strict
@@ -58,6 +60,8 @@ DEFERRED = {
 }
 ROLES = ("job", "export meta", "delivery fbx", "work fbx", "udim report")
 XVIEW_TIMEOUT = 1800
+# Exclusive budget for each of the 6 render-bounds coordinates vs the recorded applied transform (V013's 1 mm).
+TRANSFORM_TOL_M = Fraction(1, 1000)
 READBACK_TIMEOUT = 900
 
 
@@ -231,6 +235,30 @@ def _check_xview(report: dict, digest: str, errors: list) -> dict | None:
     return checked
 
 
+def _valid_bounds(b) -> bool:
+    """[[xmin, ymin, zmin], [xmax, ymax, zmax]] of finite real numbers (bool is no number)."""
+    return (isinstance(b, (list, tuple)) and len(b) == 2
+            and all(isinstance(v, (list, tuple)) and len(v) == 3 for v in b)
+            and all(isinstance(c, (int, float)) and not isinstance(c, bool) and math.isfinite(c) for v in b for c in v))
+
+
+def _transform_errors(readback, recorded) -> list[str]:
+    """All 6 coordinates of the read-back render bounds vs the export_meta record of the applied transform.
+
+    1 mm is the exclusive V013 budget; rational operands keep an exactly-at-budget difference a fail.
+    """
+    if not _valid_bounds(recorded):
+        return ["readback: transform unverified: export_meta bounds_m missing, partial or non-finite"]
+    out = []
+    for side, label in ((0, "min"), (1, "max")):
+        for i, axis in enumerate("xyz"):
+            got, want = readback[side][i], recorded[side][i]
+            if abs(Fraction(str(got)) - Fraction(str(want))) >= TRANSFORM_TOL_M:
+                out.append(f"readback: transform {axis} {label} {got} vs export_meta {want}: differs by >= 0.001 m "
+                           "(applied export transform not reproduced)")
+    return out
+
+
 def build_export_readback(request: ExportReadbackRequest, *, pinned: dict) -> dict:
     result = _base(request)
     errors = result["errors"]
@@ -269,21 +297,21 @@ def build_export_readback(request: ExportReadbackRequest, *, pinned: dict) -> di
             errors.append(f"readback: {delivery.name} did not read back: {reason}")
             result["checks"]["readback"] = "fail"
         else:
+            before = len(errors)
             if Path(str(rb.get("source"))).resolve() != delivery:
                 errors.append(f"readback: report is for {rb.get('source')}, not {delivery}")
-            before = len(errors)
             stages, deferred, review = _check_findings(_judge(rb, record), errors)
             meshes = [m for m in rb.get("meshes") or [] if isinstance(m, dict)]
             render = [m.get("bounds_m") for m in meshes if not str(m.get("name", "")).upper().startswith("UCX_")]
             result["transform"]["fbx_units"] = rb.get("fbx_units")
-            if render and all(isinstance(b, list) and len(b) == 2 for b in render):
-                try:
-                    result["transform"]["readback_bounds_m"] = [
-                        [min(b[0][i] for b in render) for i in range(3)], [max(b[1][i] for b in render) for i in range(3)]]
-                    if not all(math.isfinite(v) for c in result["transform"]["readback_bounds_m"] for v in c):
-                        raise ValueError("non-finite")
-                except (TypeError, ValueError, IndexError):
-                    errors.append("readback: invalid render bounds_m")
+            if render and all(_valid_bounds(b) for b in render):
+                result["transform"]["readback_bounds_m"] = [
+                    [min(b[0][i] for b in render) for i in range(3)], [max(b[1][i] for b in render) for i in range(3)]]
+                recorded = (record or {}).get("bounds_m")
+                errors.extend(_transform_errors(result["transform"]["readback_bounds_m"], recorded))
+            else:
+                errors.append("readback: render bounds_m missing, partial or non-finite; the applied transform "
+                              "is unverified")
             result["readback"] = dict(meshes=[dict(name=m.get("name"), polygons=m.get("polygons"),
                                                    triangles=m.get("triangles")) for m in meshes], stages=stages,
                                     deferred=deferred)
