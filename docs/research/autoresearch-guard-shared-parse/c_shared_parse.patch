@@ -1,0 +1,99 @@
+diff --git a/tools/architecture/call_chains.py b/tools/architecture/call_chains.py
+index 93d20858a..2c407caa8 100644
+--- a/tools/architecture/call_chains.py
++++ b/tools/architecture/call_chains.py
+@@ -20,6 +20,7 @@ is never executed still makes the file live (fail closed for a `historical` clai
+ import ast
+ import re
+ from collections import deque
++from contextlib import contextmanager
+ from pathlib import Path
+ 
+ if __package__ in (None, ""):
+@@ -32,10 +33,39 @@ MZP_BUILDER = "tools/max/build_agr_tools.py"
+ MZP_PACKAGE = "adapters/max/agr_tools"
+ 
+ 
++_TREES = None   # {(rel, source bytes): AST} while a `shared_parse()` block runs, else None (#259)
++
++
++@contextmanager
++def shared_parse():
++    """Parse each (rel, source) once inside the block: `duplicate_guard` parses a file in `scan`, again in `load_live`
++    and in `calls_owner` (#259). The key holds the bytes, so a changed file is parsed again; emptied on exit."""
++    global _TREES
++    outer = _TREES
++    if outer is None:
++        _TREES = {}
++    try:
++        yield
++    finally:
++        if outer is None:
++            _TREES = None
++
++
++def parse_source(source, rel):
++    """`ast.parse(source, filename=rel)`, shared inside `shared_parse()`; SyntaxError propagates (never cached)."""
++    if _TREES is None:
++        return ast.parse(source, filename=rel)
++    key = (rel, bytes(source))
++    tree = _TREES.get(key)
++    if tree is None:
++        tree = _TREES[key] = ast.parse(source, filename=rel)
++    return tree
++
++
+ def parse(root, rel):
+     """AST of root/rel; SyntaxError names the file."""
+     try:
+-        return ast.parse((Path(root) / rel).read_bytes(), filename=rel)
++        return parse_source((Path(root) / rel).read_bytes(), rel)
+     except SyntaxError as exc:
+         raise SyntaxError(f"{rel}: cannot parse ({exc.msg}, line {exc.lineno})") from None
+ 
+diff --git a/tools/architecture/duplicate_guard.py b/tools/architecture/duplicate_guard.py
+index d99d38b1a..a40326929 100644
+--- a/tools/architecture/duplicate_guard.py
++++ b/tools/architecture/duplicate_guard.py
+@@ -91,9 +91,10 @@ from pathlib import Path
+ 
+ if __package__ in (None, ""):
+     sys.path.insert(0, str(Path(__file__).resolve().parent))
++    import call_chains  # noqa: E402
+     import mini_yaml  # noqa: E402
+ else:
+-    from . import mini_yaml
++    from . import call_chains, mini_yaml
+ 
+ RULES = {
+     "udim-tile": "adapters/max/agr_tools/udimtile_core.py",
+@@ -470,7 +471,7 @@ def scan(root, scope="jobs"):
+         rel = path.relative_to(root).as_posix()
+         source = path.read_bytes()
+         try:
+-            tree = ast.parse(source, filename=rel)
++            tree = call_chains.parse_source(source, rel)
+         except SyntaxError as exc:
+             raise SyntaxError(f"{rel}: cannot parse ({exc.msg}, line {exc.lineno})") from None
+         findings.update(_findings(tree, rel))
+@@ -809,7 +810,7 @@ def _scope_node(tree, qual, line):
+ def calls_owner(root, row):
+     """True when the row's function (or line's enclosing def) uses a name bound to its context owner; for a rule in
+     POLICY_NAMES only a use of one of its policy functions counts (`from owner import f [as g]` or `owner_mod.f`)."""
+-    tree = ast.parse((Path(root) / row.rel).read_bytes(), filename=row.rel)
++    tree = call_chains.parse_source((Path(root) / row.rel).read_bytes(), row.rel)
+     names = _owner_names(tree, row.owner, row.rel)
+     if not names:
+         return False
+@@ -1069,6 +1070,11 @@ def bypass_table(rows, steps=COMPACTION_STEPS):
+ 
+ 
+ def main(argv=None):
++    with call_chains.shared_parse():   # one parse per file for scan, load_live and calls_owner (#259)
++        return _main(argv)
++
++
++def _main(argv=None):
+     ap = argparse.ArgumentParser(description="Duplicate guard (#1359): owned functions vs copies")
+     ap.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
+     ap.add_argument("--contexts", type=Path, default=None)
