@@ -81,6 +81,9 @@ Expected direction: `load_live` time down; CLI time down by the same absolute am
   `r258_log.txt`; dumps + patch + SHA256SUMS on `G:/Мой диск/AGR-evidence/258-call-chains-walk/`.
 - Replay of the exact variant: `git apply docs/research/autoresearch-call-chains-walk/c1_call_chains.patch`, run the
   Replay command above, then `git checkout tools/architecture/call_chains.py`.
+- Full suite: deferred to merge batch (rule 68). Affected tests: `uv run pytest -q -n 4 tests/test_call_chains_path_join_2024.py
+  tests/test_duplicate_status_1424.py tests/test_architecture_map_1359.py` on C1 = 322 passed; on head (code reverted)
+  `bash repo_guards.sh` GREEN, 750 passed; `tests/test_search_noise_1614.py` 126 passed.
 
 Next (not run): (1) the same series on an idle slot under a new pre-registered contract (one pair takes ~40 s);
 (2) R3 - one parse per file shared by `scan` and `call_chains` (1 856 `compile` calls; ~690 files parsed twice);
