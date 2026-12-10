@@ -44,6 +44,9 @@ def _refusal_request(schema: dict, missing: Path) -> dict:
             request[name] = prop["const"]
         elif prop.get("type") == "boolean":
             request[name] = False
+        elif prop.get("type") in ("number", "integer"):
+            # Integration 2026-12-10: mesh_quality (#2391) brings the first numeric input (cell_m > 0).
+            request[name] = 1
         elif "pattern" in prop and "64" in prop["pattern"]:
             request[name] = "0" * 64
         elif "pattern" in prop and "inputs" in prop["pattern"]:
