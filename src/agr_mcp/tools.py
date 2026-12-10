@@ -196,6 +196,12 @@ def h_delivery_export(args: dict):
     return receipt
 
 
+def h_gate1_check(args: dict):
+    from dt_ai.cli.gate1_check import run
+
+    return run(args)
+
+
 def h_mesh_names(args: dict):
     from twinqa.naming import mesh_name_findings
     return jsonable(mesh_name_findings(list(args["names"]), args["kind"], args["role"], args["fbx_stem"],
@@ -396,6 +402,7 @@ def phase2_specs(max_transport=None) -> list[Spec]:
 DEPRECATED = (" Deprecated (tool_schema_version 1 tool, kept for compatibility): use the stage tools, "
               "agr_check_run, agr_op_preview / agr_op_apply.")
 DELIVERY_EXPORT = "agr_delivery_export"
+GATE1_CHECK = "agr_gate1_check"
 
 
 def h_source_intake(args: dict) -> dict:
@@ -405,7 +412,14 @@ def h_source_intake(args: dict) -> dict:
 
 
 def catalog(unsafe: bool = False, max_transport=None, store=None, gate_job: str | None = None) -> dict[str, Spec]:
+    from dt_ai.cli.gate1_check import INPUT_SCHEMA as GATE1_CHECK_INPUT
+
     specs = [
+        Spec(GATE1_CHECK, "agr gate1-check: read-only project Gate 1 check of one job for an explicit "
+             "scenario/stage (optional expected PartsList and sheet SHA-256). Same core as the CLI; status pass "
+             "only for covered, current, project-confirmed evidence. Writes nothing; never promotes a local reply.",
+             GATE1_CHECK_INPUT, {"type": "object", "required": ["schema", "status", "scope", "reason", "evidence"]},
+             h_gate1_check, _const("offline"), schema=2),
         Spec("agr_oks_source_intake", "Run a reviewed agr source-intake census, plan or schedule request. "
              "Pass the recorded request SHA-256. Requires the existing DXF and its provenance; no AutoCAD. "
              "Never overwrites inputs or outputs.",
@@ -533,4 +547,4 @@ def v2_names(plan=None) -> tuple[str, ...]:
 
 PHASE2 = tuple(n for p, a, *_ in PHASE2_TOOLS for n in (p, a))
 PHASE2_PREVIEWS = tuple(p for p, *_ in PHASE2_TOOLS)
-LISTED = PHASE0 + v2_names() + PHASE2 + (DELIVERY_EXPORT, "agr_oks_source_intake")  # tools/list without AGR_MCP_UNSAFE (plus ops_d108)
+LISTED = PHASE0 + v2_names() + PHASE2 + (DELIVERY_EXPORT, "agr_oks_source_intake", GATE1_CHECK)  # tools/list without AGR_MCP_UNSAFE (plus ops_d108)

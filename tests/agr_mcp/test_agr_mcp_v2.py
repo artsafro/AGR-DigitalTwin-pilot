@@ -214,7 +214,8 @@ def test_catalogue_is_generated_from_the_plan():
     assert len(checks) == 38 + 1 and len(ops) == 32 + 3 and len(apply) == 11 + 2  # 1.1: +1 check (handoff.verify), +3 ops, 2 applied over MCP
     hook = {x.name for x in ops_d108.register({})}  # branch U's tools (empty with the stub)
     assert set(tools.LISTED) | hook == set(cat)
-    assert len(cat) == 52 + 15 + 3 + 3 + 10 + 1 + 1 + len(hook)  # + phase 2, + delivery export, + offline OKS drawing intake
+    # + phase 2, + delivery export, + offline OKS drawing intake, + read-only Gate 1 check (#2372)
+    assert len(cat) == 52 + 15 + 3 + 3 + 10 + 1 + 1 + 1 + len(hook)
     for n in tools.PHASE0:
         assert "Deprecated" in cat[n].description, n
     assert not cat["agr_op_apply"].read_only and set(cat["agr_op_apply"].input["properties"]) == {

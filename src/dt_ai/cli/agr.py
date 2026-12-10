@@ -67,6 +67,7 @@ def _dispatch(args: list[str]) -> int:
         print("  body               stage-1 body core tools/methods/body/body_lattice.py in Blender (#1736)")
         print("  body-preview       one bound job's floor module preview (no replication or FBX)")
         print("  proposal-check     REQUEST.json PARTS.json [PLAN_DIR]: read-only OKS proposal check (#2280)")
+        print("  gate1-check        JOB --scenario S --stage ST: read-only project Gate 1 check, one JSON (#2372)")
         print("  source-intake      hash-pinned OKS VPM drawing request: convert, census, plan or schedule (#2371)")
         print("  scene prepare      step 0: split a Revit FBX into layers for Artem's Max correction [D390] (#1867)")
         print("  scene apply-decision  copy Step 0 with the hash-bound floor composition (#2286)")
@@ -96,6 +97,10 @@ def _dispatch(args: list[str]) -> int:
     if args[:2] == ["package", "triangulate"]:
         from dt_ai.geometry import package_triangulate
         return package_triangulate.main(args[2:])
+    if args[:1] == ["gate1-check"]:
+        from dt_ai.cli.gate1_check import main as gate1_check_main
+
+        return gate1_check_main(args[1:])
     if args[:1] == ["delivery-export"]:
         from dt_ai.cli.delivery_export import main as delivery_export_main
 
