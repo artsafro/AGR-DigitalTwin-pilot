@@ -15,6 +15,7 @@ from jsonschema import Draft202012Validator
 
 from test_body_chain_2286 import admission, step0  # noqa: F401 (shared synthetic fixtures)
 from test_source_intake_2371 import drawing  # noqa: F401 (shared synthetic fixture)
+from test_stage_sheet_2284 import staged_bootstrap  # noqa: F401 (shared synthetic fixture)
 from test_scene_prepare_1867 import SYNTH_FBX_SCRIPT, box, synthetic_dump
 from test_window_samples_2288 import native_packet  # noqa: F401 (shared synthetic fixture)
 from tools.state.stage_command_catalog import ISSUES, REPO, TRACKER, build, read_json
@@ -148,7 +149,7 @@ CLI_CASES = {
     'inspect': 'offline', 'stage-sheet': 'offline', 'stage-decision': 'offline', 'gate1-check': 'offline',
     'scene-prepare': 'source', 'ucx': 'source',
     'scene-apply-decision': 'body-chain', 'body-plan': 'body-chain', 'body': 'body-chain', 'body-sheet': 'body-chain',
-    'window-samples': 'windows', 'source-intake': 'drawing', 'master-qa': 'master',
+    'window-samples': 'windows', 'source-intake': 'drawing', 'stage-bootstrap': 'bootstrap', 'master-qa': 'master',
     'mesh-quality': 'oks-vpm-refusal', 'floor-assembly': 'oks-vpm-refusal', 'material-ids': 'oks-vpm-refusal',
     'texture-schedule': 'oks-vpm-refusal', 'vpm-uv': 'oks-vpm-refusal', 'vpm-udim': 'oks-vpm-refusal',
     'export-readback': 'oks-vpm-refusal',
@@ -220,7 +221,7 @@ def test_catalog_cli(tmp_path, case, request):
         assert sheet['stage'] == '0' and _digest(Path(sheet['png'])) == sheet['sha256']
         assert commands['stage-decision']['access'] == 'human_reply'
         params = dict(job=tmp_path, stage=sheet['stage'], sheet=sheet['sha256'], text='отклоняю',
-                      who='synthetic fixture only', session='isolated-test', source='opencode', receipt=sheet['receipt'])
+                      who='synthetic fixture only', session='isolated-test', source='dsh', receipt=sheet['receipt'])
         refused = call('stage-decision', code=2, **(params | {'sheet': '0' * 64}))
         assert refused.stderr and not (tmp_path / 'stage-sheets').exists()
         assert call('stage-decision', **params)['status'] == 'local'
@@ -283,6 +284,17 @@ def test_catalog_cli(tmp_path, case, request):
         assert result['evidence']['model_entities'] == 1 and result['scope']['sheet'] == 'L03'
         assert read_json(tmp_path / 'intake.json') == result
         assert before == [_digest(p) for p in [*inputs, path]]
+    elif case == 'bootstrap':
+        # Fresh-FBX intake (#2384): operator-staged copy and receipt under AGR_INTAKE_ROOT, no Blender.
+        job, source, _ = request.getfixturevalue('staged_bootstrap')
+        env['AGR_INTAKE_ROOT'] = str(job.parents[1])
+        before = [_digest(p) for p in (source, job / 'stage-sheet-input.json', job / 'stage-sheet-dump.json')]
+        refused = call('stage-bootstrap', code=2, job=job.name, source='inputs/absent.fbx')
+        assert json.loads(refused.stdout)['status'] == 'blocked' and not (job / 'stage-sheet.json').exists()
+        prepared = call('stage-bootstrap', job=job.name, source='inputs/' + source.name)
+        assert prepared['config_sha256'] == _digest(job / 'stage-sheet.json') and prepared['source_sha256'] == before[0]
+        assert call('stage-bootstrap', code=2, job=job.name, source='inputs/' + source.name).stdout
+        assert before == [_digest(p) for p in (source, job / 'stage-sheet-input.json', job / 'stage-sheet-dump.json')]
     elif case == 'master':
         native = tmp_path / 'working.max'
         native.write_bytes(b'synthetic Max master')

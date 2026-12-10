@@ -97,6 +97,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | agents/codex | [agents/codex.md](../agents/codex.md) |  |
 | agents/commands | [agents/COMMANDS.md](../agents/COMMANDS.md) |  |
 | agents/coordination | [agents/COORDINATION.md](../agents/COORDINATION.md) |  |
+| agents/core-mcp | [agents/core-mcp.md](../agents/core-mcp.md) |  |
 | agents/dcc-offline-workflows | [agents/dcc-offline-workflows.md](../agents/dcc-offline-workflows.md) |  |
 | agents/decision-trees | [agents/decision-trees.json](../agents/decision-trees.json) | [agents/decision-trees/ground-npm.md](../agents/decision-trees/ground-npm.md), [agents/decision-trees/ground-vpm.md](../agents/decision-trees/ground-vpm.md), [agents/decision-trees/library-publish.md](../agents/decision-trees/library-publish.md), [agents/decision-trees/maf-npm-to-vpm.md](../agents/decision-trees/maf-npm-to-vpm.md), [agents/decision-trees/npm-to-vpm.md](../agents/decision-trees/npm-to-vpm.md), [agents/decision-trees/oks-npm.md](../agents/decision-trees/oks-npm.md), [agents/decision-trees/oks-npm-lite.md](../agents/decision-trees/oks-npm-lite.md), [agents/decision-trees/oks-vpm.md](../agents/decision-trees/oks-vpm.md), [agents/decision-trees/sintez-fix.md](../agents/decision-trees/sintez-fix.md), [agents/decision-trees/vpm-to-npm.md](../agents/decision-trees/vpm-to-npm.md) |
 | agents/domain | [agents/domain.md](../agents/domain.md) |  |
@@ -509,7 +510,9 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/cold-swarm-2232/cold-swarm-prep-py | [research/cold-swarm-2232/cold_swarm_prep.py](../research/cold-swarm-2232/cold_swarm_prep.py) |  |
 | research/cold-swarm-2241-score | [research/cold-swarm-2241-score.md](../research/cold-swarm-2241-score.md) |  |
 | research/reveals-training-2230 | [research/reveals-training-2230.md](../research/reveals-training-2230.md) |  |
+| research/reveals-training-2230/holdout-scope-2389 | [research/reveals-training-2230/HOLDOUT-SCOPE-2389.md](../research/reveals-training-2230/HOLDOUT-SCOPE-2389.md) |  |
 | research/reveals-training-2230/reveals-metric-py | [research/reveals-training-2230/reveals_metric.py](../research/reveals-training-2230/reveals_metric.py) |  |
+| research/reveals-training-2230/reveals-scope-py | [research/reveals-training-2230/reveals_scope.py](../research/reveals-training-2230/reveals_scope.py) |  |
 | research/reveals-training-2231 | [research/reveals-training-2231.md](../research/reveals-training-2231.md) |  |
 | research/decision-authority-2001 | [research/decision-authority-2001.md](../research/decision-authority-2001.md) |  |
 | research/docling-v2-pdf-intake | [research/docling-v2-pdf-intake.md](../research/docling-v2-pdf-intake.md) |  |

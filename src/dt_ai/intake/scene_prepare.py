@@ -615,6 +615,11 @@ def _sha(path):
     return h.hexdigest()
 
 
+# Step 0 launches at most two native processes. Keep their combined timeout
+# below the legacy client's 840s deadline so it receives the failure receipt.
+MAX_BLENDER_SECONDS = 360
+
+
 def _blender(script, args, exe):
     from dt_ai.core.blender_runner import blender_command
     exe = exe or os.environ.get("AGR_SCENE_BLENDER") or REVIT_BLENDER
@@ -625,7 +630,23 @@ def _blender(script, args, exe):
     return r
 
 
-def prepare(src, out, rules_path=None, dump_path=None, blender=None, no_blend=False, compare=None) -> int:
+def _prepare_blender(script, args, exe, report, timeout, *, outputs=()):
+    from dt_ai.core.blender_runner import BlenderRunError, run_blender
+
+    exe = exe or os.environ.get("AGR_SCENE_BLENDER") or REVIT_BLENDER
+    log = report.with_suffix(".log")
+
+    try:
+        return run_blender(script, args, executable=exe, output_json=report, outputs=outputs,
+                           timeout=timeout, log_path=log)
+    except BlenderRunError as exc:
+        raise ScenePrepareError(f"{Path(script).name}: {exc.envelope['message']} (log: {log})") from exc
+
+
+def prepare(src, out, rules_path=None, dump_path=None, blender=None, no_blend=False, compare=None,
+            *, timeout=MAX_BLENDER_SECONDS, as_json=False) -> int:
+    if not math.isfinite(timeout) or not 0 < timeout <= MAX_BLENDER_SECONDS:
+        raise ScenePrepareError(f"--timeout must be finite and in (0, {MAX_BLENDER_SECONDS}] seconds")
     src, out = Path(src).resolve(), Path(out).resolve()
     if not src.is_file():
         raise ScenePrepareError(f"source not found: {src}")
@@ -654,8 +675,8 @@ def prepare(src, out, rules_path=None, dump_path=None, blender=None, no_blend=Fa
     partial.mkdir(parents=True)
     try:
         if census is None:
-            _blender(DUMP_SCRIPT, [src, partial / "dump.json"], blender)
-            dump = json.loads((partial / "dump.json").read_text(encoding="utf-8"))
+            report = partial / "dump.json"
+            dump = _prepare_blender(DUMP_SCRIPT, [src, report], blender, report, timeout)
             census = classify(dump, rules)
             if reference_input is not None:
                 comparison = compare_census(census, reference_input[2])
@@ -669,8 +690,9 @@ def prepare(src, out, rules_path=None, dump_path=None, blender=None, no_blend=Fa
                       "dropped": [o["name"] for o in census["dropped"]],
                       "closeups": closeup_layers(census)}
             (partial / "assign.json").write_text(json.dumps(assign, ensure_ascii=False), encoding="utf-8")
-            _blender(BLENDER_SCRIPT, [src, partial / "assign.json", partial], blender)
-            rep = json.loads((partial / "blend_report.json").read_text(encoding="utf-8"))
+            rep = _prepare_blender(BLENDER_SCRIPT, [src, partial / "assign.json", partial], blender,
+                                   partial / "blend_report.json", timeout,
+                                   outputs=(partial / "scene_layers.blend", partial / "split_PROPOSED.fbx"))
             if rep["missing"] or rep["unassigned"]:
                 raise ScenePrepareError(f"blend mismatch: missing {rep['missing'][:5]} unassigned {rep['unassigned'][:5]}")
             if rep.get("dropped", []) != sorted(assign["dropped"]):
@@ -695,10 +717,22 @@ def prepare(src, out, rules_path=None, dump_path=None, blender=None, no_blend=Fa
         raise
     os.replace(partial, out)
     n = len(census["unclassified"])
-    print(f"SCENE_PREPARE {'OK' if n == 0 else 'DECIDE'} objects={len(census['objects'])} unclassified={n} "
-          f"dropped={len(census['dropped'])} out={out}")
-    for la in census["layers"]:
-        print(f"  {la['max_layer']:28} {la['count']:6d}")
+    if as_json:
+        artifacts = {"census": "census.json", "census_markdown": "census.md", "sheet": "sheet.png"}
+        if comparison is not None:
+            artifacts["compare"] = "compare.json"
+        if not no_blend:
+            artifacts.update(blend="scene_layers.blend", fbx="split_PROPOSED.fbx")
+        print(json.dumps({
+            "status": "ok" if n == 0 else "decide", "out": str(out), "source_sha256": sha0,
+            "objects": len(census["objects"]), "unclassified": n, "dropped": len(census["dropped"]),
+            "artifacts": {key: str(out / name) for key, name in artifacts.items()},
+        }))
+    else:
+        print(f"SCENE_PREPARE {'OK' if n == 0 else 'DECIDE'} objects={len(census['objects'])} unclassified={n} "
+              f"dropped={len(census['dropped'])} out={out}")
+        for la in census["layers"]:
+            print(f"  {la['max_layer']:28} {la['count']:6d}")
     return 0 if n == 0 else 1
 
 
@@ -711,11 +745,15 @@ def main(argv=None) -> int:
     p.add_argument("--rules")
     p.add_argument("--dump", help="existing revit-fbx-dump/1 of the same source (sha256 checked)")
     p.add_argument("--blender")
+    p.add_argument("--timeout", type=float, default=MAX_BLENDER_SECONDS,
+                   help=f"native seconds per invocation, at most {MAX_BLENDER_SECONDS} (default)")
+    p.add_argument("--json", action="store_true", help="print the proposal receipt and artifact paths as JSON")
     p.add_argument("--no-blend", action="store_true", help="census + plan sheet only, no .blend/FBX/renders")
     p.add_argument("--compare", help="a revit-census/1 of the same FBX (e.g. census_v007.json): families and object shifts")
     a = ap.parse_args(argv)
     try:
-        return prepare(a.source, a.out, a.rules, a.dump, a.blender, a.no_blend, a.compare)
+        return prepare(a.source, a.out, a.rules, a.dump, a.blender, a.no_blend, a.compare,
+                       timeout=a.timeout, as_json=a.json)
     except (ScenePrepareError, OSError, json.JSONDecodeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2

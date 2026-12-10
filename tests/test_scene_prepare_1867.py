@@ -485,6 +485,91 @@ def _cli(*args):
                           env={**os.environ, "PYTHONIOENCODING": "utf-8"})
 
 
+def test_scene_time_limit_reaps_owned_process_and_allows_fresh_retry(tmp_path, monkeypatch, capsys):
+    from dt_ai.core import blender_runner
+
+    source = tmp_path / "input.fbx"
+    source.write_bytes(b"synthetic FBX identity")
+    out = tmp_path / "proposal"
+    partial = out.with_suffix(".partial")
+    marker = partial / "child.pid"
+    child = (
+        'import os, pathlib, sys, time; '
+        'pathlib.Path(sys.argv[1]).write_text(str(os.getpid())); '
+        'print("native child started", flush=True); time.sleep(10)'
+    )
+    executable = getattr(sys, "_base_executable", sys.executable)
+    monkeypatch.setattr(blender_runner, "blender_command",
+                        lambda *args, **kwargs: [executable, "-c", child, str(marker)])
+    argv = ["prepare", str(source), "--out", str(out)]
+    assert sp.main([*argv, "--timeout", "1.5"]) == 2
+    assert "timed out" in capsys.readouterr().err
+    pid = int(marker.read_text())
+    if os.name == "nt":
+        import pywintypes
+        import win32api
+        import win32event
+
+        try:
+            process = win32api.OpenProcess(0x00100000, False, pid)  # SYNCHRONIZE
+        except pywintypes.error as exc:
+            assert exc.winerror == 87  # no process object for this PID
+        else:
+            try:
+                assert win32event.WaitForSingleObject(process, 0) == 0
+            finally:
+                win32api.CloseHandle(process)
+    else:
+        with pytest.raises(ProcessLookupError):
+            os.kill(pid, 0)
+    assert not out.exists()
+    assert "native child started" in (partial / "dump.log").read_text(encoding="utf-8")
+    assert source.read_bytes() == b"synthetic FBX identity"
+
+    dump = synthetic_dump()
+    dump["sha256"] = hashlib.sha256(source.read_bytes()).hexdigest()
+    cached = tmp_path / "authorized-dump.json"
+    cached.write_text(json.dumps(dump), encoding="utf-8")
+    fresh = tmp_path / "fresh"
+    assert sp.main(["prepare", str(source), "--out", str(fresh), "--dump", str(cached), "--no-blend"]) == 0
+    assert json.loads((fresh / "census.json").read_text(encoding="utf-8"))["source_sha256"] == dump["sha256"]
+
+
+@pytest.mark.parametrize("value", ["0", "-1", "nan", "inf", "360.01"])
+def test_scene_time_limit_rejects_invalid_values_before_writes(tmp_path, capsys, value):
+    source = tmp_path / "input.fbx"
+    source.write_bytes(b"synthetic FBX identity")
+    out = tmp_path / "proposal"
+    assert sp.main(["prepare", str(source), "--out", str(out), f"--timeout={value}"]) == 2
+    assert "finite and in (0, 360]" in capsys.readouterr().err
+    assert set(tmp_path.iterdir()) == {source}
+
+
+@pytest.mark.parametrize("has_unclassified", [False, True])
+def test_scene_prepare_json_matches_published_census_with_review_exit(tmp_path, capsys, has_unclassified):
+    source = tmp_path / "input.fbx"
+    source.write_bytes(b"synthetic FBX identity")
+    dump = synthetic_dump()
+    dump["sha256"] = hashlib.sha256(source.read_bytes()).hexdigest()
+    if has_unclassified:
+        dump["objects"].append(box("Unknown_001", 0, 0, 1, 1, 0, 1))
+    cached = tmp_path / "dump.json"
+    cached.write_text(json.dumps(dump), encoding="utf-8")
+    out = tmp_path / "proposal"
+    argv = ["prepare", str(source), "--out", str(out), "--dump", str(cached), "--no-blend", "--json"]
+    assert sp.main(argv) == int(has_unclassified)
+    result = json.loads(capsys.readouterr().out)
+    assert result["status"] == ("decide" if has_unclassified else "ok")
+    assert result["out"] == str(out.resolve())
+    assert Path(result["artifacts"]["census"]) == out / "census.json"
+    census = json.loads((out / "census.json").read_text(encoding="utf-8"))
+    assert result["source_sha256"] == census["source_sha256"] == dump["sha256"]
+    assert result["unclassified"] == len(census["unclassified"]) == int(has_unclassified)
+    assert result["objects"] == len(census["objects"])
+    assert Path(result["artifacts"]["sheet"]).read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+    assert "blend" not in result["artifacts"]
+
+
 def test_cli_refuses_existing_out_and_out_equal_to_source(tmp_path):
     src = tmp_path / "a.fbx"
     src.write_bytes(b"fbx")
@@ -571,7 +656,7 @@ def test_end_to_end_on_synthetic_fbx(tmp_path, empty_mesh):
                     "--", str(spec), str(fbx)], check=True, capture_output=True)
     before = hashlib.sha256(fbx.read_bytes()).hexdigest()
     out = tmp_path / "prep"
-    r = _cli("prepare", fbx, "--out", out, "--blender", BLENDER44)
+    r = _cli("prepare", fbx, "--out", out, "--blender", BLENDER44, *("--json",) if empty_mesh else ())
     assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
     assert hashlib.sha256(fbx.read_bytes()).hexdigest() == before
     census = json.loads((out / "census.json").read_text(encoding="utf-8"))
@@ -588,6 +673,11 @@ def test_end_to_end_on_synthetic_fbx(tmp_path, empty_mesh):
         assert (out / f).is_file(), f
     assert not math.isnan(census["envelope"]["area_m2"])
     if empty_mesh:
+        result = json.loads(r.stdout)
+        assert result["dropped"] == 1 and result["source_sha256"] == before
+        assert Path(result["artifacts"]["blend"]) == out / "scene_layers.blend"
+        assert Path(result["artifacts"]["fbx"]) == out / "split_PROPOSED.fbx"
+        assert all(Path(path).stat().st_size for path in result["artifacts"].values())
         readback = tmp_path / "readback.py"
         readback.write_text(
             'import bpy, sys\n'

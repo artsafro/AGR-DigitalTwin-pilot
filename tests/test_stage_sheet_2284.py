@@ -45,6 +45,79 @@ def cli(command, job, *args):
                           capture_output=True, encoding="utf-8", env={**os.environ, "PYTHONUTF8": "1"})
 
 
+@pytest.fixture
+def staged_bootstrap(tmp_path, monkeypatch):
+    monkeypatch.setenv("AGR_INTAKE_ROOT", str(tmp_path))
+    inputs = tmp_path / "inputs"
+    inputs.mkdir()
+    source = inputs / "incoming.fbx"
+    source.write_bytes(b"authorized fixture copy")
+    job = tmp_path / "jobs" / "fixture-job"
+    job.mkdir(parents=True)
+    source_sha = hashlib.sha256(source.read_bytes()).hexdigest()
+    dump = synthetic_dump()
+    dump["sha256"] = source_sha
+    cached = write(job / "stage-sheet-dump.json", dump)
+    receipt = {
+        "schema": "opencode-stage-sheet-input/1", "source_sha256": source_sha,
+        "dump_sha256": hashlib.sha256(cached.read_bytes()).hexdigest(),
+        "section": "fixture section", "floor_z_m": [-1.0, 7.0],
+        "coverage": "complete-section-at-floor-z", "scope_evidence": "fixture datum receipt",
+    }
+    write(job / "stage-sheet-input.json", receipt)
+    return job, source, receipt
+
+
+def test_bootstrap_new_job_is_consumable_once(staged_bootstrap):
+    job, source, receipt = staged_bootstrap
+    call = cli("stage-bootstrap", job.name, "inputs/incoming.fbx")
+    assert call.returncode == 0, call.stderr
+    result = json.loads(call.stdout)
+    config = job / "stage-sheet.json"
+    before = config.read_bytes()
+    assert result == {
+        "schema": "agr-stage-bootstrap/1", "status": "prepared", "job": job.name, "config": str(config),
+        "config_sha256": hashlib.sha256(before).hexdigest(), "source_sha256": receipt["source_sha256"],
+        "input_sha256": hashlib.sha256((job / "stage-sheet-input.json").read_bytes()).hexdigest(),
+        "scope": receipt, "step0_accepted": False,
+    }
+    assert {p.name for p in job.iterdir()} == {"stage-sheet.json", "stage-sheet-dump.json", "stage-sheet-input.json"}
+    assert sheet(job)["stage"] == "0"
+    repeat = cli("stage-bootstrap", job.name, "inputs/incoming.fbx")
+    assert repeat.returncode == 2
+    assert json.loads(repeat.stdout)["status"] == "blocked"
+    assert config.read_bytes() == before
+    assert source.read_bytes() == b"authorized fixture copy"
+    assert not (job / "gate1").exists()
+
+
+@pytest.mark.parametrize("case", ["unregistered", "missing", "unknown_coverage", "nan", "source_changed", "dump_changed", "alias"])
+def test_bootstrap_refuses_unbound_inputs_without_writes(staged_bootstrap, case):
+    job, source, receipt = staged_bootstrap
+    receipt_path = job / "stage-sheet-input.json"
+    source_arg = "inputs/incoming.fbx"
+    if case == "unregistered":
+        source_arg = str(source)
+    elif case == "missing":
+        receipt_path.unlink()
+    elif case == "unknown_coverage":
+        write(receipt_path, {**receipt, "coverage": "partial"})
+    elif case == "nan":
+        write(receipt_path, {**receipt, "floor_z_m": [float("nan"), 7]})
+    elif case == "source_changed":
+        source.write_bytes(b"stale source")
+    elif case == "dump_changed":
+        (job / "stage-sheet-dump.json").write_bytes(b"{}")
+    elif case == "alias":
+        os.link(source, source.with_name("other.fbx"))
+    snapshot = {p: p.read_bytes() for p in job.iterdir()}
+    call = cli("stage-bootstrap", job.name, source_arg)
+    assert call.returncode == 2
+    result = json.loads(call.stdout)
+    assert result["status"] == "blocked" and result["reason"] and result["step0_accepted"] is False
+    assert {p: p.read_bytes() for p in job.iterdir()} == snapshot
+
+
 def sheet(job, *args):
     result = cli("stage-sheet", job, "3", "--plan-only", *args)
     assert result.returncode == 0, result.stderr
@@ -53,7 +126,7 @@ def sheet(job, *args):
 
 def reply(job, receipt, text):
     return cli("stage-decision", job, receipt["stage"], "--sheet", receipt["sha256"], "--text", text,
-               "--who", "reviewer", "--source", "opencode", "--session", "test-session")
+               "--who", "reviewer", "--source", "dsh", "--session", "test-session")
 
 
 @pytest.fixture
@@ -384,7 +457,7 @@ def test_plain_reply(bundle, text, expected):
     else:
         assert json.loads(path.read_text(encoding="utf-8")) == doc
         assert (doc["decision"], doc["text"], doc["source"], doc["who"], doc["session"], doc["sheet_sha256"]) == (
-            expected, text, "opencode", "reviewer", "test-session", data["sha256"])
+            expected, text, "dsh", "reviewer", "test-session", data["sha256"])
 
 
 def test_question_panels(bundle):
