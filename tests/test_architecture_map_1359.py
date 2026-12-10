@@ -525,10 +525,9 @@ def test_mini_yaml_generated_documents_match_pyyaml():
 
 
 # ---------------------------------------------------------------- duplicate guard
-def test_guard_green_on_repo_with_allowlist(capsys):
-    assert guard.main([]) == 0, capsys.readouterr().out
-
-
+# The real-repo green verdict (`main([]) == 0`, in-process and fresh process) is asserted once by
+# tests/test_duplicate_status_1424.py::test_repo_guard_cli_fresh_process_exit_0_and_prints_the_russian_table:
+# `--table` runs the identical check path and the same exit rule (R260, docs/research/autoresearch-guard-test-scans.md).
 def test_allowlist_rows_carry_an_issue_and_name_only_known_rules():
     allowed = guard.allowlist(mini_yaml.load(ROOT / route_map.CONTEXTS))
     assert {k[0] for k in allowed} <= set(guard.RULES)   # #1381: seam-seal has no listed copy left; #1407: site-placement neither
@@ -917,10 +916,3 @@ def test_guard_missing_jobs_or_empty_contexts_is_an_error(tmp_path):
     (tmp_path / "jobs").mkdir()
     ctx.write_text("", encoding="utf-8")
     assert guard.main(["--root", str(tmp_path), "--contexts", str(ctx)]) == 2       # empty YAML
-
-
-def test_guard_fresh_process_cli():
-    import subprocess
-    r = subprocess.run([sys.executable, str(ROOT / "tools/architecture/duplicate_guard.py")],
-                       capture_output=True, text=True, timeout=300)
-    assert r.returncode == 0, r.stdout + r.stderr

@@ -636,6 +636,10 @@
 /docs/research/autoresearch-ground-short-edges-r35.py
 /docs/research/autoresearch-ground-short-edges.md
 /docs/research/autoresearch-guard-scan-r4.md
+/docs/research/autoresearch-guard-test-scans.md
+/docs/research/autoresearch-guard-test-scans/r260_log.txt
+/docs/research/autoresearch-guard-test-scans/r260_result.json
+/docs/research/autoresearch-guard-test-scans/run.py
 /docs/research/autoresearch-pdf-binding-harness/ar_candidate_r2.py
 /docs/research/autoresearch-pdf-binding-harness/ar_pdf_binding.py
 /docs/research/autoresearch-pdf-binding-wall.md
