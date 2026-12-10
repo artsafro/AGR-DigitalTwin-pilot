@@ -612,6 +612,11 @@
 /docs/research/autoresearch-body-mesh-r3-localize-harness/localize.py
 /docs/research/autoresearch-body-mesh-r3-localize-harness/r19.json
 /docs/research/autoresearch-body-mesh-r3-localize.md
+/docs/research/autoresearch-call-chains-walk.md
+/docs/research/autoresearch-call-chains-walk/c1_call_chains.patch
+/docs/research/autoresearch-call-chains-walk/r258_log.txt
+/docs/research/autoresearch-call-chains-walk/r258_result.json
+/docs/research/autoresearch-call-chains-walk/run.py
 /docs/research/autoresearch-checker-mutation.md
 /docs/research/autoresearch-delivery-package-r249.md
 /docs/research/autoresearch-delivery-package-r249/arm.py

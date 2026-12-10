@@ -430,6 +430,11 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/agent-step-waste-1273 | [research/agent-step-waste-1273.md](../research/agent-step-waste-1273.md) |  |
 | research/agent-step-waste-1273/data/sessions-csv | [research/agent-step-waste-1273/data/sessions.csv](../research/agent-step-waste-1273/data/sessions.csv) |  |
 | research/agent-step-waste-1273/measure-py | [research/agent-step-waste-1273/measure.py](../research/agent-step-waste-1273/measure.py) |  |
+| research/autoresearch-call-chains-walk | [research/autoresearch-call-chains-walk.md](../research/autoresearch-call-chains-walk.md) |  |
+| research/autoresearch-call-chains-walk-c1-call-chains-patch | [research/autoresearch-call-chains-walk/c1_call_chains.patch](../research/autoresearch-call-chains-walk/c1_call_chains.patch) |  |
+| research/autoresearch-call-chains-walk-r258-log-txt | [research/autoresearch-call-chains-walk/r258_log.txt](../research/autoresearch-call-chains-walk/r258_log.txt) |  |
+| research/autoresearch-call-chains-walk-r258-result-json | [research/autoresearch-call-chains-walk/r258_result.json](../research/autoresearch-call-chains-walk/r258_result.json) |  |
+| research/autoresearch-call-chains-walk-run-py | [research/autoresearch-call-chains-walk/run.py](../research/autoresearch-call-chains-walk/run.py) |  |
 | research/autoresearch-delivery-package-r249 | [research/autoresearch-delivery-package-r249.md](../research/autoresearch-delivery-package-r249.md) |  |
 | research/autoresearch-delivery-package-r249-arm-py | [research/autoresearch-delivery-package-r249/arm.py](../research/autoresearch-delivery-package-r249/arm.py) |  |
 | research/autoresearch-delivery-package-r249-receipt-json | [research/autoresearch-delivery-package-r249/receipt.json](../research/autoresearch-delivery-package-r249/receipt.json) |  |
