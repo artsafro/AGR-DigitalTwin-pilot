@@ -88,7 +88,8 @@ def test_check_refuses_stale_catalog(tmp_path):
     ('empty-stage-source', 'empty stage_contracts'), ('frozen-stage', 'oks-npm-lite'),
     ('duplicate-issue', 'reused gap'), ('partial-gap', 'invalid command gap'),
     ('unknown-access', 'invalid access'), ('missing-access', 'command fields'),
-    ('forged-access', 'stage-decision access'), ('stale-binding', 'bindings for unknown stages'),
+    ('forged-access', 'stage-decision access'), ('forged-export-access', 'delivery-export access'),
+    ('stale-binding', 'bindings for unknown stages'),
     ('unknown-command', 'unknown command bogus'), ('bad-result-path', 'invalid result relative_path'),
     ('unknown-result-code', 'invalid result codes'),
 ])
@@ -107,7 +108,8 @@ def test_invalid_source(fault, message):
         case 'frozen-stage':
             next(s for s in registry['cells'] if s['id'] == 'oks-npm-lite')['stage_contracts'] = stages
         case 'duplicate-issue':
-            stages.append({'id': 'new-stage', 'gap': next(s['gap'] for s in stages if s['gap'])})
+            # #2423: oks-vpm has no live gap left; reuse one synthetic gap on two new stages.
+            stages += [{'id': 'new-stage', 'gap': 'agr absent (#9001)'}, {'id': 'new-stage-2', 'gap': 'agr absent (#9001)'}]
         case 'partial-gap':
             stages.append({'id': 'new-stage', 'gap': 'agr absent (#001)'})
         case 'unknown-access':
@@ -116,6 +118,9 @@ def test_invalid_source(fault, message):
             del commands['inspect']['access']
         case 'forged-access':
             commands['stage-decision']['access'] = 'agent'
+        case 'forged-export-access':
+            # #2423: the CLI never exits 0 (the Max export is human); an agent tool could only ever fail.
+            commands['delivery-export']['access'] = 'agent'
         case 'stale-binding':
             bindings['stages']['oks-vpm']['deleted'] = ['inspect']
         case 'unknown-command':
@@ -150,6 +155,7 @@ CLI_CASES = {
     'scene-prepare': 'source', 'ucx': 'source',
     'scene-apply-decision': 'body-chain', 'body-plan': 'body-chain', 'body': 'body-chain', 'body-sheet': 'body-chain',
     'window-samples': 'windows', 'source-intake': 'drawing', 'stage-bootstrap': 'bootstrap', 'master-qa': 'master',
+    'delivery-export': 'master',
     'mesh-quality': 'oks-vpm-refusal', 'floor-assembly': 'oks-vpm-refusal', 'material-ids': 'oks-vpm-refusal',
     'texture-schedule': 'oks-vpm-refusal', 'vpm-uv': 'oks-vpm-refusal', 'vpm-udim': 'oks-vpm-refusal',
     'export-readback': 'oks-vpm-refusal',
@@ -300,6 +306,14 @@ def test_catalog_cli(tmp_path, case, request):
         native.write_bytes(b'synthetic Max master')
         refused = call('master-qa', code=2, scene=native, scope='oks-vpm')
         assert refused['code'] == 'max_required' and refused['status'] == 'error'
+        # #2423: delivery-export is the operator's (human_reply) receipt; it refuses without writing --out.
+        assert commands['delivery-export']['access'] == 'human_reply'
+        for scene, code in [(native, 'max_required'), (tmp_path / 'missing.blend', 'invalid_input')]:
+            receipt = call('delivery-export', code=2, scene=scene, out=tmp_path / 'delivery')
+            assert receipt['code'] == code and receipt['exit_code'] == 2 and receipt['status'] in ('fail', 'error')
+            assert not (tmp_path / 'delivery').exists()
+        clash = call('delivery-export', code=2, scene=native, out=native)
+        assert clash['code'] == 'invalid_output' and native.read_bytes() == b'synthetic Max master'
         from dt_ai.core.blender_runner import blender_executable
 
         if not Path(blender_executable()).is_file():
@@ -334,6 +348,19 @@ def test_catalog_cli(tmp_path, case, request):
     # #2276: `ucx` is a Gate 1 writer; here it is exercised only as a refusal before writing.
     gate1_writers = {'ucx'}
     assert invoked == {key for key, group in CLI_CASES.items() if case == group} - gate1_writers
+
+
+def test_delivery_export_stage_is_a_named_human_stop():
+    # #2423: the stage is available and bound to a human_reply contract, never a missing command.
+    catalog = read_json(CATALOG)
+    stage = next(s for c in catalog['scenarios'] if c['id'] == 'oks-vpm' for s in c['stages']
+                 if s['id'] == 'delivery-export')
+    assert stage == {'id': 'delivery-export', 'status': 'available', 'commands': ['delivery-export']}
+    entry = catalog['commands']['delivery-export']
+    assert entry['argv'] == ['agr', 'delivery-export'] and entry['access'] == 'human_reply'
+    assert [b['parameter'] for b in entry['bindings']] == ['scene', 'out'] and entry['result']['channel'] == 'stdout'
+    assert set(entry['exit_codes']) == {'0', '1', '2'} and 'never returned' in entry['exit_codes']['0']
+    assert not [s for c in catalog['scenarios'] for s in c['stages'] if s.get('missing_command') == 'agr delivery-export']
 
 
 def _gaps():
