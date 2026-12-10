@@ -149,6 +149,9 @@ CLI_CASES = {
     'scene-prepare': 'source', 'ucx': 'source',
     'scene-apply-decision': 'body-chain', 'body-plan': 'body-chain', 'body': 'body-chain', 'body-sheet': 'body-chain',
     'window-samples': 'windows', 'source-intake': 'drawing', 'master-qa': 'master',
+    'mesh-quality': 'oks-vpm-refusal', 'floor-assembly': 'oks-vpm-refusal', 'material-ids': 'oks-vpm-refusal',
+    'texture-schedule': 'oks-vpm-refusal', 'vpm-uv': 'oks-vpm-refusal', 'vpm-udim': 'oks-vpm-refusal',
+    'export-readback': 'oks-vpm-refusal',
 }
 
 
@@ -295,6 +298,23 @@ def test_catalog_cli(tmp_path, case, request):
         digest = _digest(master)
         result = call('master-qa', scene=master, scope='oks-vpm')
         assert result['status'] == 'pass' and result['input']['sha256'] == digest == _digest(master)
+    elif case == 'oks-vpm-refusal':
+        # Integration 2026-12-10 (#2391 #2394 #2400 #2403 #2405 #2408 #2409): bind each new stage command and
+        # exercise its catalog argv on a missing input; the refusal is a schema-valid result, never a pass.
+        missing = tmp_path / 'missing.json'
+        for key, params in [
+            ('mesh-quality', dict(master=tmp_path / 'missing.blend', scope='oks-vpm', master_sha256='0' * 64,
+                                  out=tmp_path / 'mesh.json')),
+            ('floor-assembly', dict(request=missing)),
+            ('material-ids', dict(request=missing, receipt=tmp_path / 'receipt.json')),
+            ('texture-schedule', dict(request=missing, approval=tmp_path / 'approval.json')),
+            ('vpm-uv', dict(request=missing, out=tmp_path / 'uv')),
+            ('vpm-udim', dict(request=missing)),
+            ('export-readback', dict(request=missing)),
+        ]:
+            result = call(key, code=2, **params)
+            assert result['status'] in ('fail', 'error'), (key, result)
+        assert not any(tmp_path.iterdir())  # refusals write nothing
     assert invoked == {key for key, group in CLI_CASES.items() if case == group}
 
 

@@ -5,7 +5,13 @@
       "sources-dwg": ["source-intake"],
       "inspect": ["inspect", "stage-sheet", "stage-decision"],
       "body": ["scene-apply-decision", "body-plan", "body", "body-sheet"],
+      "mesh-quality": ["mesh-quality"],
       "window-samples": ["window-samples"],
+      "floor-assembly": ["floor-assembly"],
+      "material-ids": ["material-ids"],
+      "texture-schedule": ["texture-schedule"],
+      "vpm-uv": ["vpm-uv"],
+      "udim": ["vpm-udim"],
       "ucx-oks": ["ucx"],
       "master-qa": ["master-qa"],
       "readback": ["export-readback"]
@@ -115,6 +121,54 @@
       "bindings": [{"parameter": "request"}],
       "result": {"channel": "stdout", "codes": [0, 1, 2], "schema": {"type": "object", "required": ["schema", "status", "scope", "errors", "checks", "inputs"], "properties": {"schema": {"const": "agr-export-readback-result/1"}, "status": {"enum": ["pass", "fail", "needs_human"]}, "errors": {"type": "array"}, "checks": {"type": "object"}}}},
       "exit_codes": {"0": "Readback passed for these exact bytes", "1": "Fail or needs_human (stale or missing evidence, failed or unmeasured check, unavailable Blender); result on stdout", "2": "Invalid request; reason on stdout"}
+    },
+    "mesh-quality": {
+      "argv": ["agr", "mesh-quality"], "mcp_name": "mesh_quality", "access": "agent",
+      "description": "OKS VPM mesh-quality OBSERVE on the exact pinned wall/master (.blend or polygon .obj, metres); writes only a new JSON report; findings are diagnostic, not an approval or a gate (#2373, #2393).",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["master", "scope", "master_sha256", "out"], "properties": {"master": {"type": "string", "minLength": 1}, "scope": {"const": "oks-vpm"}, "master_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "out": {"type": "string", "minLength": 1}, "cell_m": {"type": "number", "exclusiveMinimum": 0}}},
+      "bindings": [{"parameter": "master"}, {"parameter": "scope", "option": "--scope"}, {"parameter": "master_sha256", "option": "--master-sha256"}, {"parameter": "out", "option": "--out"}, {"parameter": "cell_m", "option": "--cell-m"}],
+      "result": {"channel": "stdout", "codes": [0, 2], "schema": {"type": "object", "required": ["status"], "properties": {"status": {"enum": ["measured", "error"]}, "approval": {"const": "not_evaluated"}, "report": {"type": "object"}}}},
+      "exit_codes": {"0": "Measured (status=measured, approval=not_evaluated); findings stay diagnostic", "2": "Refused or not measured (invalid arguments, stale master hash, unavailable Blender, unreadable master); reason on stdout"}
+    },
+    "floor-assembly": {
+      "argv": ["agr", "floor-assembly"], "mcp_name": "floor_assembly", "access": "agent",
+      "description": "OKS VPM floor assembly: scoped DEC-06 decor measurement or copy-only decor apply; repeat, capsules and roof report the AGR Tools operator stop [D231]; never accepts assembly or serial placement (#2374).",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["request"], "properties": {"request": {"type": "string", "minLength": 1}}},
+      "bindings": [{"parameter": "request"}],
+      "result": {"channel": "stdout", "codes": [0, 2], "schema": {"type": "object", "required": ["schema", "status", "assembly_accepted", "serial_placement_allowed"], "properties": {"schema": {"const": "agr-floor-assembly/1"}, "status": {"enum": ["pass", "fail"]}, "assembly_accepted": {"const": false}, "serial_placement_allowed": {"const": false}}}},
+      "exit_codes": {"0": "Decor measured or applied on a new copy (status=pass)", "2": "Fail: invalid request or evidence, unavailable Blender, or the operator stop for repeat/capsules/roof; result on stdout"}
+    },
+    "material-ids": {
+      "argv": ["agr", "material-ids"], "mcp_name": "material_ids", "access": "agent",
+      "description": "Read-only OKS VPM working material ID review against an accepted ID receipt; without the receipt the result is fail; writes nothing (#2375).",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["request"], "properties": {"request": {"type": "string", "minLength": 1}, "receipt": {"type": "string", "minLength": 1}}},
+      "bindings": [{"parameter": "request"}, {"parameter": "receipt", "option": "--receipt"}],
+      "result": {"channel": "stdout", "codes": [0, 1, 2], "schema": {"type": "object", "required": ["schema", "status", "errors"], "properties": {"schema": {"const": "agr-material-ids-result/1"}, "status": {"enum": ["pass", "fail"]}, "errors": {"type": "array"}}}},
+      "exit_codes": {"0": "Review passed", "1": "Review failed (missing/changed receipt or failed check); result on stdout", "2": "Invalid request; reason on stdout"}
+    },
+    "texture-schedule": {
+      "argv": ["agr", "texture-schedule"], "mcp_name": "texture_schedule", "access": "agent",
+      "description": "Read-only OKS VPM texture schedule over the accepted working ID set; without an accepted schedule receipt a complete schedule is needs_human; writes nothing (#2376).",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["request"], "properties": {"request": {"type": "string", "minLength": 1}, "approval": {"type": "string", "minLength": 1}}},
+      "bindings": [{"parameter": "request"}, {"parameter": "approval", "option": "--approval"}],
+      "result": {"channel": "stdout", "codes": [0, 1, 2], "schema": {"type": "object", "required": ["schema", "status", "errors"], "properties": {"schema": {"const": "agr-texture-schedule-result/1"}, "status": {"enum": ["pass", "fail", "needs_human"]}, "errors": {"type": "array"}}}},
+      "exit_codes": {"0": "Schedule passed with its accepted approval", "1": "Fail or needs_human (awaiting project approval); result on stdout", "2": "Invalid request; reason on stdout"}
+    },
+    "vpm-uv": {
+      "argv": ["agr", "vpm-uv"], "mcp_name": "vpm_uv", "access": "agent",
+      "description": "OKS VPM UV (projection + scale, no UDIM) for the accepted working IDs on a new master in a new directory; inputs stay unchanged; a missing Blender is fail (#2377).",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["request", "out"], "properties": {"request": {"type": "string", "minLength": 1}, "out": {"type": "string", "minLength": 1}}},
+      "bindings": [{"parameter": "request"}, {"parameter": "out", "option": "--out"}],
+      "result": {"channel": "stdout", "codes": [0, 1, 2], "schema": {"type": "object", "required": ["schema", "status", "errors"], "properties": {"schema": {"const": "agr-vpm-uv-result/1"}, "status": {"enum": ["pass", "fail"]}, "errors": {"type": "array"}, "udim_assigned": {"const": false}}}},
+      "exit_codes": {"0": "UV master written and checked (status=pass)", "1": "Fail (failed check, stale evidence, missing Blender: dcc=not_found); result on stdout", "2": "Invalid request; reason on stdout"}
+    },
+    "vpm-udim": {
+      "argv": ["agr", "vpm-udim"], "mcp_name": "vpm_udim", "access": "agent",
+      "description": "OKS VPM UDIM over the accepted #2377 UV master via AGR Tools vpm.build: without `result` a Max preview -> needs_human (apply is the AGR Tools button, D213); with `result` checks the fresh vpm_table.json + V009 report; writes nothing (#2378).",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["request"], "properties": {"request": {"type": "string", "minLength": 1}}},
+      "bindings": [{"parameter": "request"}],
+      "result": {"channel": "stdout", "codes": [0, 1, 2], "schema": {"type": "object", "required": ["schema", "status", "errors"], "properties": {"schema": {"const": "agr-vpm-udim-result/1"}, "status": {"enum": ["pass", "fail", "needs_human"]}, "errors": {"type": "array"}}}},
+      "exit_codes": {"0": "UDIM result checked (status=pass)", "1": "Fail or needs_human (preview awaiting the AGR Tools apply; missing Max: dcc=unavailable); result on stdout", "2": "Invalid request; reason on stdout"}
     }
   }
 }
