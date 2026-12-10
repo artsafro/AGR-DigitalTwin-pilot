@@ -5,6 +5,7 @@
 | `observer` | read: context and checks                                                                   | review, Antigravity |
 | `operator` | + previews (stage tools, agr_op_preview, 0.9 previews) + agent markup in AGENT_* (D108)    | swarm, default dock |
 |            |   + file: agr_handoff_export (new bundle folder); markup: agr_handoff_import (AGENT_<req>)  |     |
+|            |   + file: agr_mesh_quality (new JSON report, no-clobber; #2393)                             |     |
 | `modeller` | + apply (agr_op_apply, 0.8 apply-capable tools); D108 apply still needs the dock button    | Artem's dock |
 | `dev`      | + agr_exec_unsafe (arbitrary MAXScript; never in the dock, never in the bridge)            | debugging only |
 
@@ -25,7 +26,8 @@ CLASSES = {"observer": ("read",), "operator": ("read", "preview", "markup", "fil
 # 1.1 (mcp-review 3.8: operator = markup in the agent layer + copy/file): the handoff import writes only AGENT_<req>,
 # the handoff export only a NEW bundle folder. Restore materials is undo-in-place: agr_op_preview, apply in the dock.
 MARKUP = ("agr_agent_op_preview", "agr_agent_op_apply", "agr_handoff_import")
-FILE = ("agr_handoff_export",)
+# agr_mesh_quality (#2393): read_only=False, but it writes only a NEW report file (no-clobber), never the scene
+FILE = ("agr_handoff_export", "agr_mesh_quality")
 DOCK_PROFILES = ("observer", "operator", "modeller")
 
 

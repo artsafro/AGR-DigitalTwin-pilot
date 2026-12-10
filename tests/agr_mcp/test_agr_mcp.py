@@ -201,6 +201,7 @@ def test_tools_list_is_the_phase0_eight_without_code_argument():
     editing.add("agr_op_apply")  # v2: applies a held 0.8 preview
     editing |= {"agr_handoff_export", "agr_handoff_import"}  # 1.1: preview -> apply by preview_id (verify stays read)
     editing.add("agr_oks_source_intake")  # offline evidence can write one new receipt
+    editing.add("agr_mesh_quality")  # #2393: publishes a new report file (non-destructive write)
     for spec in tools.catalog().values():
         assert "code" not in json.dumps(spec.input), spec.name
         if spec.name in HOOK:
@@ -1718,6 +1719,7 @@ def test_fresh_stdio_process_lists_tools(unsafe, tmp_path):
     assert t["serverInfo"]["name"] == "agr-mcp"
     editing = {n for n, _row, _what, kind in tools.EDITS_080 if kind != "read"} | {"agr_op_apply"} | set(HOOK_EDITING)         | {"agr_handoff_export", "agr_handoff_import"}  # 1.1 handoff tools that apply; agr_handoff_verify is read
     editing.add("agr_oks_source_intake")
+    editing.add("agr_mesh_quality")  # #2393: new-report write, readOnlyHint false, destructiveHint false
     assert all(x["readOnlyHint"] for x in t["tools"] if x["name"] != "agr_exec_unsafe" and x["name"] not in editing)
     assert not any(x["readOnlyHint"] for x in t["tools"] if x["name"] in editing)
 

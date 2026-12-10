@@ -47,7 +47,7 @@ def mcp_call(args):
         async with connect(build_server()) as client:
             tool = next((item for item in (await client.list_tools()).tools if item.name == "agr_mesh_quality"), None)
             assert tool is not None, "agr_mesh_quality must be discoverable"
-            assert tool.annotations.readOnlyHint and not tool.annotations.destructiveHint
+            assert tool.annotations.readOnlyHint is False and tool.annotations.destructiveHint is False
             return await client.call_tool(tool.name, args)
     return anyio.run(call)
 
