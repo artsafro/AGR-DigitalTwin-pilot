@@ -36,6 +36,9 @@ INSTRUCTIONS = (f"AGR checkers and AGR Tools rows over MCP. tool_schema_version=
 
 
 _MODE_PREVIEWS = frozenset(name for name, _, _, kind in tools.EDITS_080 if kind != "read")
+# Drawing intake produces the evidence Gate 1 is decided on and never writes a scene or delivery;
+# it matches the ungated `agr source-intake` CLI (#2371).
+_PRE_GATE1 = frozenset({"agr_oks_source_intake"})
 
 
 def unsafe_enabled(env=None) -> bool:
@@ -149,7 +152,8 @@ def build_server(env=None, max_transport=None, lock_timeout: float = 900, store:
                                or name in {"agr_handoff_export", "agr_handoff_import"}
                                and not arguments.get("preview_id"))
                     # K4 owns its held preview and is also invoked by the dock's HTTP route.
-                    if not spec.read_only and not preview and name != "agr_agent_op_apply":
+                    if (not spec.read_only and not preview and name != "agr_agent_op_apply"
+                            and name not in _PRE_GATE1):
                         await anyio.to_thread.run_sync(_admit_write, gate_job, arguments, store)
                     out = await anyio.to_thread.run_sync(spec.handler, arguments)
             except locks.LockBusy as exc:

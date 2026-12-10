@@ -1,0 +1,102 @@
+{
+  "stages": {
+    "oks-vpm": {
+      "scene-prepare": ["scene-prepare", "stage-sheet"],
+      "sources-dwg": ["source-intake"],
+      "inspect": ["inspect", "stage-sheet", "stage-decision"],
+      "body": ["scene-apply-decision", "body-plan", "body", "body-sheet"],
+      "window-samples": ["window-samples"],
+      "ucx-oks": ["ucx"]
+    }
+  },
+  "commands": {
+    "scene-prepare": {
+      "argv": ["agr", "scene", "prepare"], "mcp_name": "scene_prepare", "access": "agent",
+      "description": "Propose layer assignment on a source copy; no split acceptance.",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["source", "out"], "properties": {"source": {"type": "string", "minLength": 1}, "out": {"type": "string", "minLength": 1}}},
+      "bindings": [{"parameter": "source"}, {"parameter": "out", "option": "--out"}],
+      "result": {"channel": "json_file", "parameter": "out", "relative_path": "census.json", "codes": [0, 1], "schema": {"type": "object", "required": ["schema", "source_sha256", "objects", "unclassified", "dropped"], "properties": {"schema": {"const": "agr-scene-census/1"}, "source_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "objects": {"type": "array", "minItems": 1}, "unclassified": {"type": "array"}, "dropped": {"type": "array"}}}},
+      "exit_codes": {"0": "Proposed, no unclassified objects", "1": "Proposed, classification decision needed", "2": "Refused or execution error"}
+    },
+    "stage-sheet": {
+      "argv": ["agr", "stage-sheet"], "mcp_name": "stage_sheet", "access": "agent",
+      "description": "Produce the current review sheet. Use the returned stage; display its exact PNG before asking for a reply.",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["job", "stage", "out"], "properties": {"job": {"type": "string", "minLength": 1}, "stage": {"enum": ["0", "3", "readback"]}, "out": {"type": "string", "minLength": 1}, "plan_only": {"type": "boolean"}}},
+      "bindings": [{"parameter": "job"}, {"parameter": "stage"}, {"parameter": "out", "option": "--out"}, {"parameter": "plan_only", "option": "--plan-only", "kind": "flag"}],
+      "result": {"channel": "stdout", "codes": [0], "schema": {"type": "object", "required": ["schema", "status", "png", "receipt", "sha256", "stage", "requested_stage", "questions"], "properties": {"schema": {"const": "agr-stage-sheet/1"}, "status": {"const": "proposed"}, "png": {"type": "string"}, "receipt": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "stage": {"enum": ["0", "3", "readback"]}, "requested_stage": {"enum": ["0", "3", "readback"]}, "questions": {"type": "array"}}}},
+      "exit_codes": {"0": "Proposed; not accepted", "2": "Refused or execution error"}
+    },
+    "stage-decision": {
+      "argv": ["agr", "stage-decision"], "mcp_name": "stage_decision", "access": "human_reply",
+      "description": "Adapter-only relay of the verbatim authenticated human reply for the exact displayed sheet, job and session (D468). Never grants project Gate 1.",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["job", "stage", "sheet", "text", "who", "session", "source", "receipt"], "properties": {"job": {"type": "string", "minLength": 1}, "stage": {"enum": ["0", "3", "readback"]}, "sheet": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "text": {"type": "string", "minLength": 1}, "who": {"type": "string", "minLength": 1}, "session": {"type": "string", "minLength": 1}, "source": {"enum": ["opencode", "dsh"]}, "receipt": {"type": "string", "minLength": 1}}},
+      "bindings": [{"parameter": "job"}, {"parameter": "stage"}, {"parameter": "sheet", "option": "--sheet"}, {"parameter": "text", "option": "--text"}, {"parameter": "who", "option": "--who"}, {"parameter": "session", "option": "--session"}, {"parameter": "source", "option": "--source"}, {"parameter": "receipt", "option": "--receipt"}],
+      "result": {"channel": "stdout", "codes": [0], "schema": {"type": "object", "oneOf": [{"required": ["clarifying_question"], "properties": {"clarifying_question": {"type": "string"}}, "additionalProperties": false}, {"required": ["schema", "status", "decision", "sheet_sha256"], "properties": {"schema": {"enum": ["agr-gate1-confirmation/1", "agr-stage-review-decision/1", "agr-stage-review-decision/2"]}, "status": {"const": "local"}, "decision": {"type": "string"}, "sheet_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}]}},
+      "exit_codes": {"0": "Local record or clarifying question; not project approval", "2": "Refused, including stale or mismatched sheet"}
+    },
+    "inspect": {
+      "argv": ["agr", "inspect"], "mcp_name": "inspect", "access": "agent",
+      "description": "Summarize a BuildJob manifest without changing the job or confirming Gate 1.",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["manifest"], "properties": {"manifest": {"type": "string", "minLength": 1}}},
+      "bindings": [{"parameter": "manifest", "option": "--manifest"}],
+      "result": {"channel": "stdout", "codes": [0], "schema": {"type": "object", "required": ["project_id", "synthetic", "materials", "surfaces"], "properties": {"project_id": {"type": "string"}, "synthetic": {"type": "boolean"}, "materials": {"type": "integer", "minimum": 0}, "surfaces": {"type": "integer", "minimum": 0}}}},
+      "exit_codes": {"0": "Manifest summarized", "1": "Invalid manifest or read error", "2": "Invalid CLI arguments"}
+    },
+    "scene-apply-decision": {
+      "argv": ["agr", "scene", "apply-decision"], "mcp_name": "scene_apply_decision", "access": "agent",
+      "description": "Read an existing project-authorized decision and apply it to a new scene copy; cannot create approval.",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["job", "split", "decision", "out"], "properties": {"job": {"type": "string", "minLength": 1}, "split": {"type": "string", "minLength": 1}, "decision": {"type": "string", "minLength": 1}, "out": {"type": "string", "minLength": 1}}},
+      "bindings": [{"parameter": "job"}, {"parameter": "split", "option": "--split"}, {"parameter": "decision", "option": "--decision"}, {"parameter": "out", "option": "--out"}],
+      "result": {"channel": "stdout", "codes": [0], "schema": {"type": "object", "required": ["output", "decision_sha256"], "properties": {"output": {"type": "string"}, "decision_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}},
+      "exit_codes": {"0": "Authorized decision applied to a copy", "2": "Refused or execution error"}
+    },
+    "body-plan": {
+      "argv": ["agr", "body-plan"], "mcp_name": "body_plan", "access": "agent",
+      "description": "Measure openings on the confirmed single-band copy; optional contour schedule must be project-confirmed.",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["split", "floor", "out"], "properties": {"split": {"type": "string", "minLength": 1}, "floor": {"type": "string", "description": "LOWER..UPPER in world metres"}, "out": {"type": "string", "minLength": 1}, "contour_schedule": {"type": "string", "minLength": 1}}},
+      "bindings": [{"parameter": "split"}, {"parameter": "floor", "option": "--floor"}, {"parameter": "out", "option": "--out"}, {"parameter": "contour_schedule", "option": "--contour-schedule"}],
+      "result": {"channel": "stdout", "codes": [0], "schema": {"type": "object", "required": ["output", "matched", "window_count"], "properties": {"output": {"type": "string"}, "matched": {"type": "integer", "minimum": 0}, "window_count": {"type": "integer", "minimum": 0}}}},
+      "exit_codes": {"0": "Body plan and measurements written", "2": "Refused or execution error"}
+    },
+    "body": {
+      "argv": ["agr", "body"], "mcp_name": "body", "access": "agent",
+      "description": "Build the stage-1 lattice body in a new directory from BodyPlan.json.",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["plan", "out"], "properties": {"plan": {"type": "string", "minLength": 1}, "out": {"type": "string", "minLength": 1}}},
+      "bindings": [{"parameter": "plan"}, {"parameter": "out"}],
+      "result": {"channel": "json_file", "parameter": "out", "relative_path": "build.json", "codes": [0], "schema": {"type": "object", "required": ["core", "plan", "plan_sha256", "body_blend_sha256"], "properties": {"core": {"const": "tools/methods/body/body_lattice.py"}, "plan": {"type": "string"}, "plan_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "body_blend_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}},
+      "exit_codes": {"0": "Body build finished", "1": "Blender error or invalid plan", "2": "Launch or usage error"}
+    },
+    "body-sheet": {
+      "argv": ["agr", "body-sheet"], "mcp_name": "body_sheet", "access": "agent",
+      "description": "Compare the built band to its measured source and request visual review.",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["split", "plan", "body", "out"], "properties": {"split": {"type": "string", "minLength": 1}, "plan": {"type": "string", "minLength": 1}, "body": {"type": "string", "minLength": 1}, "out": {"type": "string", "minLength": 1}}},
+      "bindings": [{"parameter": "split"}, {"parameter": "plan"}, {"parameter": "body"}, {"parameter": "out", "option": "--out"}],
+      "result": {"channel": "stdout", "codes": [0], "schema": {"type": "object", "required": ["stage", "status", "receipt", "sha256"], "properties": {"stage": {"const": "body"}, "status": {"const": "awaiting_decision"}, "receipt": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}},
+      "exit_codes": {"0": "Review sheet written; not accepted", "2": "Refused or execution error"}
+    },
+    "window-samples": {
+      "argv": ["agr", "window-samples"], "mcp_name": "window_samples", "access": "agent",
+      "description": "Create one review sample per type; does not repeat windows or approve the sample.",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["job", "body", "openings", "source", "catalogue_root", "out"], "properties": {"job": {"type": "string", "minLength": 1}, "body": {"type": "string", "minLength": 1}, "openings": {"type": "string", "minLength": 1}, "source": {"type": "string", "minLength": 1}, "window_types": {"type": "string", "minLength": 1}, "catalogue_root": {"type": "string", "minLength": 1}, "out": {"type": "string", "minLength": 1}}},
+      "bindings": [{"parameter": "job"}, {"parameter": "body", "option": "--body"}, {"parameter": "openings", "option": "--openings"}, {"parameter": "source", "option": "--source"}, {"parameter": "window_types", "option": "--window-types"}, {"parameter": "catalogue_root", "option": "--catalogue-root"}, {"parameter": "out", "option": "--out"}],
+      "result": {"channel": "stdout", "codes": [0], "schema": {"type": "object", "required": ["schema", "status", "image", "repetition", "choices"], "properties": {"schema": {"const": "agr-window-samples/1"}, "status": {"const": "awaiting_decision"}, "image": {"type": "string"}, "repetition": {"const": false}, "choices": {"type": "object", "minProperties": 1}}}},
+      "exit_codes": {"0": "Samples prepared for review", "2": "Refused or execution error"}
+    },
+    "ucx": {
+      "argv": ["agr", "ucx"], "mcp_name": "ucx", "access": "agent",
+      "description": "Build and check OKS Main collision on a new FBX; this binding does not select Ground or resolve mode.",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["model", "out", "target"], "properties": {"model": {"type": "string", "minLength": 1}, "out": {"type": "string", "minLength": 1}, "target": {"const": "Main"}}},
+      "bindings": [{"parameter": "model"}, {"parameter": "out"}, {"parameter": "target"}],
+      "result": {"channel": "json_file", "parameter": "out", "suffix": ".agr_ucx.json", "codes": [0, 1], "schema": {"type": "object", "required": ["command", "decision", "target", "out", "steps"], "properties": {"command": {"const": "agr ucx"}, "decision": {"const": "D330"}, "target": {"const": "Main"}, "out": {"type": "string"}, "steps": {"type": "object", "required": ["build", "readback"]}}}},
+      "exit_codes": {"0": "Checks passed", "1": "One or more checks failed", "2": "Build or readback error; may have a diagnostic report", "4": "Refused before writing"}
+    },
+    "source-intake": {
+      "argv": ["agr", "source-intake"], "mcp_name": "source_intake", "access": "agent",
+      "description": "Run one reviewed, hash-pinned DWG/DXF request (census, plan or schedule; convert only in the AutoCAD lane); never overwrites inputs or outputs.",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["request", "sha256"], "properties": {"request": {"type": "string", "minLength": 1}, "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "out": {"type": "string", "minLength": 1}}},
+      "bindings": [{"parameter": "request"}, {"parameter": "sha256", "option": "--sha256"}, {"parameter": "out", "option": "--out"}],
+      "result": {"channel": "stdout", "codes": [0], "schema": {"type": "object", "required": ["status"], "properties": {"status": {"const": "pass"}}}},
+      "exit_codes": {"0": "Request passed; result JSON on stdout (and in --out when given)", "2": "Request refused or failed (stale hash, missing evidence, unavailable DCC, unsupported input); reason on stdout"}
+    }
+  }
+}

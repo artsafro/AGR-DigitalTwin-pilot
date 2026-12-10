@@ -189,6 +189,13 @@ def h_package_validate(args: dict):
                                 footprint_holes=args.get("footprint_holes")))
 
 
+def h_delivery_export(args: dict):
+    from dt_ai.cli.delivery_export import run
+
+    _, receipt = run(args["scene"], args["out"])
+    return receipt
+
+
 def h_mesh_names(args: dict):
     from twinqa.naming import mesh_name_findings
     return jsonable(mesh_name_findings(list(args["names"]), args["kind"], args["role"], args["fbx_stem"],
@@ -388,10 +395,25 @@ def phase2_specs(max_transport=None) -> list[Spec]:
 
 DEPRECATED = (" Deprecated (tool_schema_version 1 tool, kept for compatibility): use the stage tools, "
               "agr_check_run, agr_op_preview / agr_op_apply.")
+DELIVERY_EXPORT = "agr_delivery_export"
+
+
+def h_source_intake(args: dict) -> dict:
+    from dt_ai.intake import drawing_method
+
+    return drawing_method().run_source_intake(**args)
 
 
 def catalog(unsafe: bool = False, max_transport=None, store=None, gate_job: str | None = None) -> dict[str, Spec]:
     specs = [
+        Spec("agr_oks_source_intake", "Run a reviewed agr source-intake census, plan or schedule request. "
+             "Pass the recorded request SHA-256. Requires the existing DXF and its provenance; no AutoCAD. "
+             "Never overwrites inputs or outputs.",
+             {"type": "object", "required": ["request", "sha256"], "additionalProperties": False,
+              "properties": {"request": STR, "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+                             "out": STR}},
+             {"type": "object", "required": ["status"]}, h_source_intake, _const("offline"),
+             read_only=False, schema=2),
         Spec("agr_xview_check", "AGR Tools runtime.xview in the pinned open 3ds Max (read-only: the selection "
              "before the call is restored; geometry and files untouched).",
              MAX_IN, MAX_OUT, _max_tool("agr_xview_check", max_transport), _const("max-live"),
@@ -416,6 +438,13 @@ def catalog(unsafe: bool = False, max_transport=None, store=None, gate_job: str 
              {"type": "object", "required": ["stages"]}, h_package_validate,
              lambda a: "blender-batch" if a.get("scene") else "offline",
              timeout=_package_validate_timeout),
+        Spec(DELIVERY_EXPORT, "agr delivery-export: VPM OKS pre-export checks and a SHA-256 receipt. "
+             "Without the generic 3ds Max writer, refuses without exporting; never starts Max.",
+             {"type": "object", "required": ["scene", "out"], "additionalProperties": False,
+              "properties": {"scene": STR, "out": STR}},
+             {"type": "object", "required": ["input", "output", "checks", "status", "code", "exit_code", "reason"]},
+             h_delivery_export, _const("blender-batch"),
+             timeout=lambda _a: 1800.0, schema=2),
         Spec("agr_mesh_names", "twinqa.naming.mesh_name_findings: V012 mesh/UCX names of one FBX (offline).",
              {"type": "object", "required": ["names", "kind", "role", "fbx_stem", "limit", "src"],
               "additionalProperties": False,
@@ -504,4 +533,4 @@ def v2_names(plan=None) -> tuple[str, ...]:
 
 PHASE2 = tuple(n for p, a, *_ in PHASE2_TOOLS for n in (p, a))
 PHASE2_PREVIEWS = tuple(p for p, *_ in PHASE2_TOOLS)
-LISTED = PHASE0 + v2_names() + PHASE2  # tools/list without AGR_MCP_UNSAFE (plus whatever ops_d108 registers)
+LISTED = PHASE0 + v2_names() + PHASE2 + (DELIVERY_EXPORT, "agr_oks_source_intake")  # tools/list without AGR_MCP_UNSAFE (plus ops_d108)
