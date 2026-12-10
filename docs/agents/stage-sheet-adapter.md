@@ -12,6 +12,9 @@ receipt. Never ask a question based on a `parts_preview` that only shows walls/w
 question concerns a different group. Before asking, call `validate_sheet` and attach the returned
 PNG **inline in the user's current session**, with the response choices. Do not send just a path or
 an older image. An adapter without image attachment must report that limitation, not claim display.
+In OpenCode the core MCP `stage_sheet` result already carries the inline PNG; end the question message
+with the single line `AGR_STAGE_SHEET_SHA256: <sha256>` and call no other picture tool in that turn,
+or the core reply proof refuses the answer ([core-mcp.md](core-mcp.md#opencode-reply-proof-d468)).
 
 ## Calls
 

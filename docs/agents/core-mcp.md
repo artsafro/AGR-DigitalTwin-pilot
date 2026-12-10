@@ -21,6 +21,22 @@ Each catalogue tool is the same `agr` command: adding a command to
 [`stage-command-bindings.json`](../scenarios/stage-command-bindings.json) and regenerating the catalogue
 publishes it; the server has no per-tool code.
 
+A successful result object carrying `png` and `sha256` is also returned as an inline PNG content
+item, but only if the file still starts with the PNG signature and hashes to `sha256`; otherwise the
+call becomes an error and no picture is attached. That inline picture is what the user answers.
+
+## OpenCode reply proof (D468)
+
+`agr stage-decision ... --source opencode` records nothing unless the core proves the reply itself
+(`dt_ai.intake.opencode_session`, moved from the adapter's `opencode_decision.py`). It reads the
+session with the local `opencode-cli session export <ses_...>` in `AGR_INTAKE_ROOT` (the OpenCode
+project directory; unset is a refusal) and requires: the same top-level session and project; `--text`
+equal to the latest user turn, without attachments; the preceding assistant turn finished with exactly
+`AGR_STAGE_SHEET_SHA256: <sheet>`; exactly one completed `agrcore_stage_sheet` call in that turn for the
+same job and requested stage, whose text result names the same sheet and receipt and whose inline PNG
+hashes to the sheet; no other picture in the turn and no newer sheet after the reply. Any miss exits
+2 with no write. Other sources (`dsh`, ...) keep their own provenance; the adapter keeps no logic.
+
 ## Bootstrap a staged job without opening Blender
 
 The launcher must set `AGR_INTAKE_ROOT` to an absolute operator-staged workspace. The command

@@ -28,7 +28,7 @@
     },
     "stage-sheet": {
       "argv": ["agr", "stage-sheet"], "mcp_name": "stage_sheet", "access": "agent",
-      "description": "Produce the current review sheet. Use the returned stage; display its exact PNG before asking for a reply.",
+      "description": "Produce the current review sheet (returned inline as PNG). Use the returned stage; display that exact PNG, then ask for a reply ending with the single line AGR_STAGE_SHEET_SHA256: <sha256>; no other picture in that turn.",
       "input_schema": {"type": "object", "additionalProperties": false, "required": ["job", "stage", "out"], "properties": {"job": {"type": "string", "minLength": 1}, "stage": {"enum": ["0", "3", "readback"]}, "out": {"type": "string", "minLength": 1}, "plan_only": {"type": "boolean"}}},
       "bindings": [{"parameter": "job"}, {"parameter": "stage"}, {"parameter": "out", "option": "--out"}, {"parameter": "plan_only", "option": "--plan-only", "kind": "flag"}],
       "result": {"channel": "stdout", "codes": [0], "schema": {"type": "object", "required": ["schema", "status", "png", "receipt", "sha256", "stage", "requested_stage", "questions"], "properties": {"schema": {"const": "agr-stage-sheet/1"}, "status": {"const": "proposed"}, "png": {"type": "string"}, "receipt": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "stage": {"enum": ["0", "3", "readback"]}, "requested_stage": {"enum": ["0", "3", "readback"]}, "questions": {"type": "array"}}}},

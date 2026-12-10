@@ -355,7 +355,7 @@
       ],
       "mcp_name": "stage_sheet",
       "access": "agent",
-      "description": "Produce the current review sheet. Use the returned stage; display its exact PNG before asking for a reply.",
+      "description": "Produce the current review sheet (returned inline as PNG). Use the returned stage; display that exact PNG, then ask for a reply ending with the single line AGR_STAGE_SHEET_SHA256: <sha256>; no other picture in that turn.",
       "input_schema": {
         "type": "object",
         "additionalProperties": false,

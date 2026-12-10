@@ -5,6 +5,8 @@ Pattern: n/a | new-case: typed catalogue-to-CLI translation without scenario log
 from __future__ import annotations
 
 import argparse
+import base64
+import hashlib
 import json
 import math
 import os
@@ -203,9 +205,32 @@ def execute(command: Command, request: dict, invoke=_invoke) -> tuple[dict, bool
     return payload, process.returncode != 0 or "error" in payload
 
 
+def _sheet_picture(payload: dict) -> types.ImageContent | None:
+    """Attach a result picture only when its bytes still match the hash the command returned."""
+    result = payload.get("result")
+    if not isinstance(result, dict) or not isinstance(result.get("png"), str) or not isinstance(result.get("sha256"), str):
+        return None
+    try:
+        raw = Path(result["png"]).read_bytes()
+    except OSError as exc:
+        raise ValueError(f"Result picture is unreadable: {exc}") from exc
+    if not raw.startswith(b"\x89PNG\r\n\x1a\n") or hashlib.sha256(raw).hexdigest() != result["sha256"]:
+        raise ValueError("Result picture no longer matches its sha256; request a new one")
+    return types.ImageContent.model_validate(
+        {"type": "image", "mimeType": "image/png", "data": base64.b64encode(raw).decode("ascii")})
+
+
 def _reply(payload: dict, *, failed: bool) -> types.CallToolResult:
+    picture = None
+    if not failed:
+        try:
+            # The operator answers the inline picture; the core OpenCode reply proof needs these exact bytes (D468).
+            picture = _sheet_picture(payload)
+        except ValueError as exc:
+            payload, failed = {**payload, "error": str(exc)}, True
     text = types.TextContent(type="text", text=json.dumps(payload, ensure_ascii=True, allow_nan=False))
-    return types.CallToolResult.model_validate({"content": [text], "structuredContent": payload, "isError": failed})
+    content = [text] if picture is None else [text, picture]
+    return types.CallToolResult.model_validate({"content": content, "structuredContent": payload, "isError": failed})
 
 
 def create_server(catalog: Path) -> Server:

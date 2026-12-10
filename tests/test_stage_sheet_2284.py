@@ -126,7 +126,7 @@ def sheet(job, *args):
 
 def reply(job, receipt, text):
     return cli("stage-decision", job, receipt["stage"], "--sheet", receipt["sha256"], "--text", text,
-               "--who", "reviewer", "--source", "opencode", "--session", "test-session")
+               "--who", "reviewer", "--source", "dsh", "--session", "test-session")
 
 
 @pytest.fixture
@@ -457,7 +457,7 @@ def test_plain_reply(bundle, text, expected):
     else:
         assert json.loads(path.read_text(encoding="utf-8")) == doc
         assert (doc["decision"], doc["text"], doc["source"], doc["who"], doc["session"], doc["sheet_sha256"]) == (
-            expected, text, "opencode", "reviewer", "test-session", data["sha256"])
+            expected, text, "dsh", "reviewer", "test-session", data["sha256"])
 
 
 def test_question_panels(bundle):

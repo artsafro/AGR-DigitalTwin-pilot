@@ -218,7 +218,7 @@ def test_catalog_cli(tmp_path, case, request):
         assert sheet['stage'] == '0' and _digest(Path(sheet['png'])) == sheet['sha256']
         assert commands['stage-decision']['access'] == 'human_reply'
         params = dict(job=tmp_path, stage=sheet['stage'], sheet=sheet['sha256'], text='отклоняю',
-                      who='synthetic fixture only', session='isolated-test', source='opencode', receipt=sheet['receipt'])
+                      who='synthetic fixture only', session='isolated-test', source='dsh', receipt=sheet['receipt'])
         refused = call('stage-decision', code=2, **(params | {'sheet': '0' * 64}))
         assert refused.stderr and not (tmp_path / 'stage-sheets').exists()
         assert call('stage-decision', **params)['status'] == 'local'
