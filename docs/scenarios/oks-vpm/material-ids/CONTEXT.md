@@ -9,6 +9,7 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 ## Working inputs
 
 - `$JOB/TASK.md`, `$JOB/sources.json`, `$JOB/job.yaml`; `$ASSEMBLY`, `$ASSEMBLY_REVIEW`, `$FINISH_SOURCE`: exact saved floor, decision evidence and approved finish sources/sheet region.
+- `$ID_REQUEST`, `$ACCEPTED_ID_RECEIPT`: the exact-scope material-ids request and the accepted ID receipt written from the recorded project decision (never by the command; a local reply is not a receipt).
 
 ## Model-visible working text
 
@@ -31,15 +32,14 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 ## Steps
 
 - Manual: current #2302 working-ID route/AGR Tools material table on a copy. Produce exact face/ID/source accounting, colour-coded whole floor and close-up with legend; assign unknown areas an explicit unresolved disposition. Keep MainGlass distinct from frames and capsules.
-
-Shared command unavailable: `agr material-ids` ([#2375](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2375)). Do not call it.
+- `uv run agr material-ids "$ID_REQUEST" --receipt "$ACCEPTED_ID_RECEIPT"` (MCP `agr_oks_material_ids` with the same `request` and `receipt`) checks the exact scope, native face inventory, ID table, shown sheet and library version against the accepted ID receipt; read-only, no DCC. Fields: `docs/agents/material-id-evidence.md`. Exit 0 only for `status: pass`.
 
 ## Output
 
-- `$NEW_ID_SCENE`, `$NEW_ID_TABLE`, `$NEW_ID_PNG`: bound working scene, coverage table and inline review; record the versioned decision in `$JOB/job.yaml`.
+- `$NEW_ID_SCENE`, `$NEW_ID_TABLE`, `$NEW_ID_PNG`: bound working scene, coverage table and inline review; record the versioned decision in `$JOB/job.yaml`. One `agr-material-ids-result/1` JSON (faces with dispositions, material table, hashes, approval_ref).
 
 ## Check (one verdict)
 
-Require exact scoped face/ID coverage with source references, the matching fresh review and authenticated visual acceptance of the whole working ID set. Unknown in-scope faces or a partial approval stop the dependent texture work.
+Require exact scoped face/ID coverage with source references, the matching fresh review and authenticated visual acceptance of the whole working ID set. Unknown in-scope faces or a partial approval stop the dependent texture work. A missing receipt, a local/pending/partial receipt, stale hashes or an unresolved face is `fail`, never pass.
 
 Return `pass` only when every required check above is satisfied for these exact bytes. Otherwise return `fail: <reason>` (including missing, stale, partial or unmeasured evidence) and stop; do not enter the next dependent stage.

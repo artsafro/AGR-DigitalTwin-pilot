@@ -573,9 +573,15 @@ def _assert_visibility_budget(m):
     # #2367 exposes 15 generated stage contracts, one index and their generator.
     # #2383 adds four visible files: generator, catalog, bindings, and catalog contract.
     # #2370 (PR #2386) adds one visible CLI module, src/dt_ai/cli/delivery_export.py (integration 2026-12-09).
+    # #2375 (PR #2400) adds two visible files: src/dt_ai/intake/material_ids.py and its contract doc (integration 2026-12-10).
+    # #2376 (PR #2403) adds two visible files: src/dt_ai/intake/texture_schedule.py and its contract doc (integration 2026-12-10).
+    # #2377 (PR #2405) adds three visible files: src/dt_ai/intake/vpm_uv_stage.py, its Blender worker and contract doc (integration 2026-12-10).
+    # #2379 (PR #2407) adds one visible CLI module, src/dt_ai/cli/master_qa.py (thin entry over the #2370 core; integration 2026-12-10).
+    # #2378 (PR #2408) adds one visible file: src/dt_ai/intake/vpm_udim_stage.py (its contract doc already existed; integration 2026-12-10).
+    # #2380 (PR #2409) adds one visible file: src/dt_ai/cli/export_readback.py (its contract doc already existed; integration 2026-12-10).
     # #2384 adds five visible files: core MCP server, stage-bootstrap module, OpenCode reply proof (D468), adapter thin check, core-mcp doc.
     # Keep them discoverable without changing the cut or the jobs/docs limits.
-    non_test_growth = growth + 17 + 6 + 17 + 4 + 1 + 5
+    non_test_growth = growth + 17 + 6 + 17 + 4 + 1 + 2 + 2 + 3 + 1 + 1 + 1 + 5
     for metric, limit in (
         ("visible_non_test", BEFORE["visible_non_test"] - 400 + non_test_growth),
         ("jobs_visible", BEFORE["jobs_visible"] - 150 + growth),
@@ -591,7 +597,7 @@ def test_real_repo_measure_dropped_against_the_cut():
 
 
 @pytest.mark.parametrize(("metric", "at_limit"), [
-    ("visible_non_test", 2382),
+    ("visible_non_test", 2392),
     ("jobs_visible", 646),
     ("docs_visible", 575),
 ])

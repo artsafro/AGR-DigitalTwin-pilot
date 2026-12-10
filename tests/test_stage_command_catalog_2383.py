@@ -149,7 +149,10 @@ CLI_CASES = {
     'inspect': 'offline', 'stage-sheet': 'offline', 'stage-decision': 'offline',
     'scene-prepare': 'source', 'ucx': 'source',
     'scene-apply-decision': 'body-chain', 'body-plan': 'body-chain', 'body': 'body-chain', 'body-sheet': 'body-chain',
-    'window-samples': 'windows', 'source-intake': 'drawing', 'stage-bootstrap': 'bootstrap',
+    'window-samples': 'windows', 'source-intake': 'drawing', 'stage-bootstrap': 'bootstrap', 'master-qa': 'master',
+    'mesh-quality': 'oks-vpm-refusal', 'floor-assembly': 'oks-vpm-refusal', 'material-ids': 'oks-vpm-refusal',
+    'texture-schedule': 'oks-vpm-refusal', 'vpm-uv': 'oks-vpm-refusal', 'vpm-udim': 'oks-vpm-refusal',
+    'export-readback': 'oks-vpm-refusal',
 }
 
 
@@ -288,6 +291,42 @@ def test_catalog_cli(tmp_path, case, request):
         assert prepared['config_sha256'] == _digest(job / 'stage-sheet.json') and prepared['source_sha256'] == before[0]
         assert call('stage-bootstrap', code=2, job=job.name, source='inputs/' + source.name).stdout
         assert before == [_digest(p) for p in (source, job / 'stage-sheet-input.json', job / 'stage-sheet-dump.json')]
+    elif case == 'master':
+        native = tmp_path / 'working.max'
+        native.write_bytes(b'synthetic Max master')
+        refused = call('master-qa', code=2, scene=native, scope='oks-vpm')
+        assert refused['code'] == 'max_required' and refused['status'] == 'error'
+        from dt_ai.core.blender_runner import blender_executable
+
+        if not Path(blender_executable()).is_file():
+            pytest.skip('Blender required for synthetic master QA')
+        script = tmp_path / 'master.py'
+        script.write_text(SYNTH_FBX_SCRIPT, encoding='utf-8')
+        master = tmp_path / 'master.fbx'
+        spec = _write(tmp_path / 'master.json', [box('SM_Body_Main', 0, 0, 3, 2, 0, 3)])
+        subprocess.run([str(blender_executable()), '-b', '--factory-startup', '--disable-autoexec', '--python-exit-code',
+                        '1', '--python', str(script), '--', str(spec), str(master)], check=True, capture_output=True,
+                       timeout=60)
+        digest = _digest(master)
+        result = call('master-qa', scene=master, scope='oks-vpm')
+        assert result['status'] == 'pass' and result['input']['sha256'] == digest == _digest(master)
+    elif case == 'oks-vpm-refusal':
+        # Integration 2026-12-10 (#2391 #2394 #2400 #2403 #2405 #2408 #2409): bind each new stage command and
+        # exercise its catalog argv on a missing input; the refusal is a schema-valid result, never a pass.
+        missing = tmp_path / 'missing.json'
+        for key, params in [
+            ('mesh-quality', dict(master=tmp_path / 'missing.blend', scope='oks-vpm', master_sha256='0' * 64,
+                                  out=tmp_path / 'mesh.json')),
+            ('floor-assembly', dict(request=missing)),
+            ('material-ids', dict(request=missing, receipt=tmp_path / 'receipt.json')),
+            ('texture-schedule', dict(request=missing, approval=tmp_path / 'approval.json')),
+            ('vpm-uv', dict(request=missing, out=tmp_path / 'uv')),
+            ('vpm-udim', dict(request=missing)),
+            ('export-readback', dict(request=missing)),
+        ]:
+            result = call(key, code=2, **params)
+            assert result['status'] in ('fail', 'error'), (key, result)
+        assert not any(tmp_path.iterdir())  # refusals write nothing
     assert invoked == {key for key, group in CLI_CASES.items() if case == group}
 
 

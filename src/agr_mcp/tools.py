@@ -196,6 +196,13 @@ def h_delivery_export(args: dict):
     return receipt
 
 
+def h_master_qa(args: dict):
+    from dt_ai.cli.master_qa import run
+
+    _, result = run(args["scene"], args["scope"])
+    return result
+
+
 def h_mesh_names(args: dict):
     from twinqa.naming import mesh_name_findings
     return jsonable(mesh_name_findings(list(args["names"]), args["kind"], args["role"], args["fbx_stem"],
@@ -396,6 +403,7 @@ def phase2_specs(max_transport=None) -> list[Spec]:
 DEPRECATED = (" Deprecated (tool_schema_version 1 tool, kept for compatibility): use the stage tools, "
               "agr_check_run, agr_op_preview / agr_op_apply.")
 DELIVERY_EXPORT = "agr_delivery_export"
+MASTER_QA = "agr_master_qa"
 
 
 def h_source_intake(args: dict) -> dict:
@@ -404,7 +412,108 @@ def h_source_intake(args: dict) -> dict:
     return drawing_method().run_source_intake(**args)
 
 
+def _h_material_ids(args: dict) -> dict:
+    from dt_ai.intake.material_ids import run_material_ids
+
+    return run_material_ids(**args)
+
+
+def material_ids_spec() -> Spec:
+    """#2375: the same core call as `agr material-ids`; read-only, no DCC."""
+    return Spec("agr_oks_material_ids", "Read-only OKS VPM working material ID review (same core as `agr "
+                "material-ids`): request = MaterialIDsRequest JSON path, receipt = accepted ID receipt path. "
+                "Unresolved faces stay unresolved; no receipt, local, pending, partial or stale evidence is fail. "
+                "Writes nothing; no 3ds Max or Blender.",
+                {"type": "object", "required": ["request"], "additionalProperties": False,
+                 "properties": {"request": STR, "receipt": STR}},
+                {"type": "object", "required": ["status"]}, _h_material_ids, _const("offline"),
+                read_only=True, schema=2)
+
+
+def _h_texture_schedule(args: dict) -> dict:
+    from dt_ai.intake.texture_schedule import run_texture_schedule
+
+    return run_texture_schedule(**args)
+
+
+def texture_schedule_spec() -> Spec:
+    """#2376: the same core call as `agr texture-schedule`; read-only, no DCC."""
+    return Spec("agr_oks_texture_schedule", "Read-only OKS VPM texture schedule over the accepted working ID set "
+                "(same core as `agr texture-schedule`): request = TextureScheduleRequest JSON path, approval = "
+                "accepted schedule receipt path. Unresolved rows stop before UV; without an approval the result is "
+                "needs_human (awaiting project approval), never pass. Writes nothing; no 3ds Max or Blender.",
+                {"type": "object", "required": ["request"], "additionalProperties": False,
+                 "properties": {"request": STR, "approval": STR}},
+                {"type": "object", "required": ["status"]}, _h_texture_schedule, _const("offline"),
+                read_only=True, schema=2)
+
+
+def _h_vpm_uv(args: dict) -> dict:
+    from dt_ai.intake.vpm_uv_stage import run_vpm_uv
+
+    return run_vpm_uv(**args)
+
+
+def vpm_uv_spec() -> Spec:
+    """#2377: the same core call as `agr vpm-uv`; writes only a new output directory (local Blender)."""
+    return Spec("agr_oks_vpm_uv", "OKS VPM UV on a new working master (same core as `agr vpm-uv`): request = "
+                "VpmUvRequest JSON path, out = new unused directory. Re-verifies the approved texture schedule and "
+                "the exact accepted ID scene, projects and scales only the faces of the requested working IDs "
+                "(no UDIM numbering), refuses a UV island that crosses the scope, and passes only when the saved "
+                "master's readback proves unchanged out-of-scope parts. Inputs are read-only; a missing Blender is fail "
+                "(dcc=not_found), never pass. No 3ds Max.",
+                {"type": "object", "required": ["request", "out"], "additionalProperties": False,
+                 "properties": {"request": STR, "out": STR}},
+                {"type": "object", "required": ["status"]}, _h_vpm_uv, _const("offline"),
+                read_only=False, destructive=False, timeout=lambda _args: 660.0, schema=2)
+
+
+def _h_export_readback(args: dict) -> dict:
+    from dt_ai.cli.export_readback import run_export_readback
+
+    return run_export_readback(args["request"])
+
+
+def export_readback_spec() -> Spec:
+    """#2380: the same core call as `agr export-readback`; local Blender readback, writes nothing."""
+    return Spec("agr_oks_export_readback", "OKS VPM export readback of the actual delivery FBX (same core as `agr "
+                "export-readback`): request = ExportReadbackRequest JSON path (scope, job, export_meta, delivery_fbx, "
+                "work_fbx, udim_report). Requires the export_meta byte binding and fbx_records transform of these "
+                "bytes plus a passed #2378 UDIM result for them, then reads the FBX back in a fresh Blender "
+                "(tools/blender/fbx_readback.py + VPM OKS scene checks) and runs the VPM-OKS xView gate -> pass. "
+                "Missing Blender is fail (dcc=unavailable), never pass; review findings are needs_human. Writes "
+                "nothing.",
+                {"type": "object", "required": ["request"], "additionalProperties": False,
+                 "properties": {"request": STR}},
+                {"type": "object", "required": ["status"]}, _h_export_readback, _const("blender-batch"),
+                read_only=True, destructive=False, timeout=lambda _args: 2760.0, schema=2)
+
+
+def vpm_udim_spec(max_transport=None, store=None) -> Spec:
+    """#2378: the same core call as `agr vpm-udim`; Max preview only, writes nothing."""
+    def handler(args: dict) -> dict:
+        from dt_ai.intake.vpm_udim_stage import run_vpm_udim
+
+        return run_vpm_udim(args["request"], transport=max_transport, store=store)
+    return Spec("agr_oks_vpm_udim", "OKS VPM UDIM layout/maps over the accepted #2377 UV master (same core as `agr "
+                "vpm-udim`): request = VpmUdimRequest JSON path. Without request.result: the existing AGR Tools "
+                "vpm.build preview in the pinned open 3ds Max keeping the UV (projected_ids=[]) -> needs_human; the "
+                "apply is the button in the AGR Tools panel/dock (D213). With request.result: checks the fresh "
+                "vpm_table.json (UDIM 1001.. per mesh from the master's scoped objects, MainGlass in 1001), its "
+                "maps/ D+ERM+N set, the export's agr.derivation/1 record (bound to the Max copy and the UV master) "
+                "and the V009 report of the export -> pass. "
+                "Missing Max is fail (dcc=unavailable), never pass. Writes nothing.",
+                {"type": "object", "required": ["request"], "additionalProperties": False,
+                 "properties": {"request": STR}},
+                {"type": "object", "required": ["status"]}, handler, _const("max-live"),
+                read_only=True, destructive=False, timeout=_max_timeout, schema=2)
+
+
 def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, Spec]:
+    from dt_ai.core.blender_runner import DEFAULT_BLENDER_TIMEOUT
+    from dt_ai.ops import load_mesh_quality_stage
+    decor = _load("floor_assembly", "tools/methods/body/decor_command.py")
+
     specs = [
         Spec("agr_oks_source_intake", "Run a reviewed agr source-intake census, plan or schedule request. "
              "Pass the recorded request SHA-256. Requires the existing DXF and its provenance; no AutoCAD. "
@@ -414,6 +523,22 @@ def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, S
                              "out": STR}},
              {"type": "object", "required": ["status"]}, h_source_intake, _const("offline"),
              read_only=False, schema=2),
+        Spec("agr_mesh_quality", "Fresh OKS VPM mesh-quality OBSERVE measurement of the pinned master. "
+             "Writes only a new JSON report; findings are diagnostic, not an approval or a gate.",
+             {"type": "object", "required": ["scope", "master", "master_sha256", "out"],
+              "additionalProperties": False,
+              "properties": {"scope": {"const": "oks-vpm"}, "master": STR, "out": STR,
+                             "master_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                             "cell_m": {"type": "number", "exclusiveMinimum": 0}}},
+             {"type": "object", "required": ["status", "scope", "approval", "report"]},
+             lambda args: load_mesh_quality_stage().measure(**args), _const("blender-batch"), schema=2,
+             read_only=False, destructive=False,  # #2393: publishes a new report, never overwrites
+             timeout=_arg_timeout(DEFAULT_BLENDER_TIMEOUT)),
+        Spec("agr_floor_assembly", "OKS VPM floor assembly: scoped DEC-06 measurement or copy-only decor "
+             "application; repeat, capsules and roof report the AGR Tools operator stop [D231].",
+             decor.FLOOR_INPUT, decor.FLOOR_OUTPUT, decor.run_floor_assembly,
+             lambda a: 'blender-batch' if a.get('operation') in ('decor-measure', 'decor-apply') else 'offline',
+             read_only=False, timeout=_arg_timeout(900)),
         Spec("agr_xview_check", "AGR Tools runtime.xview in the pinned open 3ds Max (read-only: the selection "
              "before the call is restored; geometry and files untouched).",
              MAX_IN, MAX_OUT, _max_tool("agr_xview_check", max_transport), _const("max-live"),
@@ -444,6 +569,14 @@ def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, S
               "properties": {"scene": STR, "out": STR}},
              {"type": "object", "required": ["input", "output", "checks", "status", "code", "exit_code", "reason"]},
              h_delivery_export, _const("blender-batch"),
+             timeout=lambda _a: 1800.0, schema=2),
+        Spec(MASTER_QA, "agr master-qa: read-only VPM OKS master_topology + xView on one untriangulated master "
+             "(same core as delivery-export); pass only when both pass. A .max master refuses; never starts Max.",
+             {"type": "object", "required": ["scene", "scope"], "additionalProperties": False,
+              "properties": {"scene": STR, "scope": {"enum": ["oks-vpm"]}}},
+             {"type": "object", "required": ["command", "scope", "input", "checks", "status", "code", "exit_code",
+                                             "reason"]},
+             h_master_qa, _const("blender-batch"),
              timeout=lambda _a: 1800.0, schema=2),
         Spec("agr_mesh_names", "twinqa.naming.mesh_name_findings: V012 mesh/UCX names of one FBX (offline).",
              {"type": "object", "required": ["names", "kind", "role", "fbx_stem", "limit", "src"],
@@ -501,6 +634,11 @@ def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, S
     specs = [dataclasses.replace(s, description=s.description + DEPRECATED) if s.name in PHASE0 else s
              for s in specs]
     specs += phase2_specs(max_transport)
+    specs.append(material_ids_spec())
+    specs.append(texture_schedule_spec())
+    specs.append(vpm_uv_spec())
+    specs.append(vpm_udim_spec(max_transport, store))
+    specs.append(export_readback_spec())
     from . import catalog as v2
     from . import ops_d108
     specs += v2.specs(store=store, transport=max_transport)
@@ -533,4 +671,7 @@ def v2_names(plan=None) -> tuple[str, ...]:
 
 PHASE2 = tuple(n for p, a, *_ in PHASE2_TOOLS for n in (p, a))
 PHASE2_PREVIEWS = tuple(p for p, *_ in PHASE2_TOOLS)
-LISTED = PHASE0 + v2_names() + PHASE2 + (DELIVERY_EXPORT, "agr_oks_source_intake")  # tools/list without AGR_MCP_UNSAFE (plus ops_d108)
+LISTED = PHASE0 + v2_names() + PHASE2 + (DELIVERY_EXPORT, MASTER_QA, "agr_oks_source_intake", "agr_mesh_quality",
+                                         "agr_floor_assembly", "agr_oks_material_ids", "agr_oks_texture_schedule",
+                                         "agr_oks_vpm_uv", "agr_oks_vpm_udim",
+                                         "agr_oks_export_readback")  # tools/list without AGR_MCP_UNSAFE (plus ops_d108)

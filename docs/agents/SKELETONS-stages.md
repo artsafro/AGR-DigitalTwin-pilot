@@ -33,7 +33,7 @@ keep the receipt and console log, and do not escalate sandbox permissions or use
 | 2 | `inspect` паспорт, PartsList, Gate 1 | `agr inspect --manifest JOB.json` |
 | 3 | `body` бадик, окна, капсулы, крыша | Этап 1 (бадик с проёмами): `uv run agr body PLAN NEW_OUT` — общее ядро `tools/methods/body/body_lattice.py` (решётка BM-00, вход `schemas/BodyPlan.schema.json`: Revit `floor_from_dump.py`, DWG `plan_adapter_dwg.py`) [#1736]; этапы 2–4 — AGR Tools (`windowgen_core`, `capsule_core`, `roof_core`) [D250]; разбиение [D336]; Сетка бадика: [правила BM-01…BM-14](../research/body-modelling.md#5-правила) (#1618) |
 | 3a | `body` → вставка ограждения по измеренной оси парапета | [`agr railing`](../procedure/node-r3-fence-railing-gates.md#shared-headless-builder), отдельная геометрия, не приваривать к BODY [D336]; плоскость opacity только в лестнице бюджета НПМ |
-| 4 | `mesh-quality` качество сетки в конце `body` (observe, только запись) | `tools/qa/mesh_quality_observe.py stage` → `mesh_quality.json` [#1739] |
+| 4 | `mesh-quality` качество сетки в конце `body` (observe, только запись) | [Scoped, SHA-pinned OBSERVE contract](../scenarios/oks-vpm/mesh-quality/CONTEXT.md) → `mesh_quality.json` [#2373] |
 | 5 | `udim` материалы и UDIM | AGR Tools этапы 5–6, `udimtile_core` |
 | 6 | `vpm-uv` UV ВПМ | `tools/blender/vpm_uv.py` [D320] |
 | 7 | `ucx-oks` коллизии | `agr ucx MODEL OUT Main` [D330]: сборка `ucx_build`, чтение FBX, проверка зазоров `ucx10_core` + V010; правка зазоров — AGR Tools `ucx.gap` в Max на копии |
@@ -253,8 +253,8 @@ uv run python tools/qa/verifier.py --job jobs/<ID> --renders <dir with the 6 vie
 Artem 2026-11-21, decision 7: the mesh-quality score and the verifier only **record** for one week; he sees their
 output next to each sheet, then sets a threshold from the numbers. Until then nothing returns work to the agent.
 
-- Stage `mesh-quality` at the end of `body` in `oks-vpm` and `oks-npm`:
-  `uv run python tools/qa/mesh_quality_observe.py stage MASTER --out NEW/mesh_quality.json [--cell-m 3.0]`.
+- Stage `mesh-quality` at the end of `body`: for `oks-vpm`, follow the [scoped, SHA-pinned OBSERVE contract](../scenarios/oks-vpm/mesh-quality/CONTEXT.md).
+- For `oks-npm`, keep the legacy call: `uv run python tools/qa/mesh_quality_observe.py stage MASTER --out NEW/mesh_quality.json [--cell-m 3.0]`.
   It writes the unchanged #1616 score plus the per-facade-cell defect signal (#1724: irregular / sliver / n-gon
   faces, and triangles in a quad master, per facade cell `side u z` of `cell_m`), so a local corner defect is not
   averaged away. `returns_work` is always `false`, a `fail` status still exits 0; there is no threshold, return or

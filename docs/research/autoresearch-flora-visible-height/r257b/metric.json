@@ -1,0 +1,27 @@
+{
+ "inputs_sha256": {
+  "engine_report": "46f0eca497c3830452949bf0e6721bd6d0985f6bc5e10b797623a399e4ef160e",
+  "facts": "7f7bc6a5c678e50c15d7276cb96a125b519757a9896a9c730e0cc8e18ec8df7d",
+  "results": "40e2915196f19732e4edbe4f6648c5c5c52bbcc428fb825feb8a7ede7c385b5d",
+  "checks": "dc81929e07cc43b0f8bd7d07e82c677905137623d804e0493e1a987b05b7154e"
+ },
+ "flora_instances": 3170,
+ "M_baseline": [
+  1004,
+  1004,
+  1004
+ ],
+ "M_c1": [
+  0,
+  0,
+  0
+ ],
+ "median_baseline": 1004,
+ "median_c1": 0,
+ "spread": [
+  0,
+  0
+ ],
+ "parity_ok": true,
+ "controls_ok": true
+}
