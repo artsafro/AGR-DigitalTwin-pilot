@@ -405,6 +405,9 @@ def h_source_intake(args: dict) -> dict:
 
 
 def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, Spec]:
+    from dt_ai.core.blender_runner import DEFAULT_BLENDER_TIMEOUT
+    from dt_ai.ops import load_mesh_quality_stage
+
     specs = [
         Spec("agr_oks_source_intake", "Run a reviewed agr source-intake census, plan or schedule request. "
              "Pass the recorded request SHA-256. Requires the existing DXF and its provenance; no AutoCAD. "
@@ -414,6 +417,16 @@ def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, S
                              "out": STR}},
              {"type": "object", "required": ["status"]}, h_source_intake, _const("offline"),
              read_only=False, schema=2),
+        Spec("agr_mesh_quality", "Fresh OKS VPM mesh-quality OBSERVE measurement of the pinned master. "
+             "Writes only a new JSON report; findings are diagnostic, not an approval or a gate.",
+             {"type": "object", "required": ["scope", "master", "master_sha256", "out"],
+              "additionalProperties": False,
+              "properties": {"scope": {"const": "oks-vpm"}, "master": STR, "out": STR,
+                             "master_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                             "cell_m": {"type": "number", "exclusiveMinimum": 0}}},
+             {"type": "object", "required": ["status", "scope", "approval", "report"]},
+             lambda args: load_mesh_quality_stage().measure(**args), _const("blender-batch"), schema=2,
+             timeout=_arg_timeout(DEFAULT_BLENDER_TIMEOUT)),
         Spec("agr_xview_check", "AGR Tools runtime.xview in the pinned open 3ds Max (read-only: the selection "
              "before the call is restored; geometry and files untouched).",
              MAX_IN, MAX_OUT, _max_tool("agr_xview_check", max_transport), _const("max-live"),
@@ -533,4 +546,4 @@ def v2_names(plan=None) -> tuple[str, ...]:
 
 PHASE2 = tuple(n for p, a, *_ in PHASE2_TOOLS for n in (p, a))
 PHASE2_PREVIEWS = tuple(p for p, *_ in PHASE2_TOOLS)
-LISTED = PHASE0 + v2_names() + PHASE2 + (DELIVERY_EXPORT, "agr_oks_source_intake")  # tools/list without AGR_MCP_UNSAFE (plus ops_d108)
+LISTED = PHASE0 + v2_names() + PHASE2 + (DELIVERY_EXPORT, "agr_oks_source_intake", "agr_mesh_quality")  # tools/list without AGR_MCP_UNSAFE (plus ops_d108)

@@ -269,7 +269,7 @@ def cell_block(root, skeletons, cell):
              f"trail: {trail}", f"config keys: {', '.join(spec['config_keys'])}"]
     for i, sid in enumerate(spec["stages"], 1):
         st = skeletons["stages"][sid]
-        what = f"GAP: {st['gap']}" if st["gap"] is not None else st["calls"]
+        what = f"GAP: {st['gap']}" if st["gap"] is not None else st.get("cell_calls", {}).get(cell, st["calls"])
         lines.append(f"{i:>2}. {sid} - {what}")
     lines.append("hooks: before/after on every stage, gap only on a GAP stage; at most "
                  f"{skeletons['job_contract']['max_hooks']} per job [D324]; details docs/agents/SKELETONS-stages.md")
