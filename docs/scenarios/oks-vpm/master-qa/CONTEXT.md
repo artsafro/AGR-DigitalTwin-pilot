@@ -27,13 +27,12 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 
 ## Steps
 
-- `uv run python tools/qa/master_topology.py "$MASTER" --out "$NEW_TOPOLOGY_JSON"` on Blender/work FBX plus `uv run dt qa xview "$MASTER" --profile VPM-OKS --out "$NEW_XVIEW_JSON"`; use the equivalent native `runtime.master_topology` and native xView on the Max master.
-
-Shared command unavailable: `agr master-qa` ([#2379](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2379)). Do not call it.
+- `uv run agr master-qa "$MASTER" --scope oks-vpm` on the Blender/work FBX master: one read-only JSON result binding D312 master_topology and D152 xView (VPM-OKS) to the same input SHA-256; exit 0 only when both pass. Keep its stdout as the stage evidence.
+- Max master: the command refuses `.max` with `max_required` (not a pass); use the equivalent native `runtime.master_topology` and native xView in an authorized Max window, or check the exported non-triangulated work FBX.
 
 ## Output
 
-- `$NEW_TOPOLOGY_JSON` and `$NEW_XVIEW_JSON` bound to the same untriangulated master; record both in `$JOB/job.yaml`.
+- The `agr master-qa` JSON result (or both native Max results) bound to the same untriangulated master SHA-256; record it in `$JOB/job.yaml`.
 
 ## Check (one verdict)
 

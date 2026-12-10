@@ -151,13 +151,14 @@ def test_methods_build_without_crs_evidence(tmp_path, monkeypatch, launch, varia
 
     def blender(command, **kwargs):
         assert Path(command[command.index('--python') + 1]) == EXPORTER
+        assert kwargs['stdin'] == subprocess.DEVNULL
         argv = tuple(command[command.index('--') + 1:])
         calls.append(argv)
         launch(*argv)
         return subprocess.CompletedProcess(command, 0, '', '')
 
-    monkeypatch.setattr(blender_runner, 'subprocess',
-                        SimpleNamespace(run=blender, TimeoutExpired=subprocess.TimeoutExpired))
+    monkeypatch.setattr(blender_runner, 'subprocess', SimpleNamespace(
+        run=blender, TimeoutExpired=subprocess.TimeoutExpired, DEVNULL=subprocess.DEVNULL))
     monkeypatch.setattr(driver, 'build_mesh', lambda *args: (_json(args[-1] / 'mesh.json', MESH), {}))
     assert driver.main([variant, str(adapter), '--cell', '1', '--out', str(out), '--address', 'X']) == 0
     methods_only = variant == 'builder-methods-only'

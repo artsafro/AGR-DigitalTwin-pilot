@@ -9,6 +9,7 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 ## Working inputs
 
 - `$JOB/job.yaml`, `$ID_SCENE`, `$ID_TABLE`, `$TEXTURE_SCHEDULE`: exact accepted ID scene/table and complete authorised schedule for this run.
+- `$UV_REQUEST`: the exact-scope vpm-uv request naming `$SCHEDULE_REQUEST`/`$ACCEPTED_SCHEDULE_RECEIPT`, the native `$ID_SCENE` (.blend), its UV layer and the working IDs to project.
 
 ## Model-visible working text
 
@@ -30,15 +31,14 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 ## Steps
 
 - Manual: use the scoped Max UV workflow or the permitted Blender path with `tools/blender/vpm_uv.py` as the existing module, not a standalone CLI. Keep a fresh working copy and measure actual UV at openings, corners and floor joints.
-
-Shared command unavailable: `agr vpm-uv` ([#2377](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2377)). Do not call it.
+- `uv run agr vpm-uv "$UV_REQUEST" --out "$NEW_UV_DIR"` (MCP `agr_oks_vpm_uv` with the same `request` and `out`) re-verifies the approved schedule through `agr texture-schedule` and the exact accepted ID scene, then projects and scales only the requested working IDs on a new copy in Blender (existing `vpm_uv.project` + `period_local`, no UDIM numbering) and reads the saved master back. An island crossing the scope stops before writing. Fields: `docs/agents/vpm-uv-evidence.md`. Exit 0 only for `status: pass`.
 
 ## Output
 
-- `$NEW_UV_MASTER`, `$NEW_UV_REPORT`: versioned saved UV master and seam/phase/scale evidence tied to its bytes.
+- `$NEW_UV_MASTER`, `$NEW_UV_REPORT`: versioned saved UV master and seam/phase/scale evidence tied to its bytes. One `agr-vpm-uv-result/1` JSON (faces with scale ratio and period shift, scope seams, out_of_scope_unchanged, master path and sha256), also written as `$NEW_UV_DIR/report.json`.
 
 ## Check (one verdict)
 
-Require readback of the saved master proving the required seam/phase/scale evidence and unchanged out-of-scope parts, with no pending texture-source or ID decision. Keep required visual evidence for the actual result, not a trial.
+Require readback of the saved master proving the required seam/phase/scale evidence and unchanged out-of-scope parts, with no pending texture-source or ID decision. Keep required visual evidence for the actual result, not a trial. A schedule that is not pass, a stale or other scene version, an unscheduled or untextured ID, a crossing island, a missing Blender or an unproven readback is `fail`, never pass; UDIM tiles stay with the next stage.
 
 Return `pass` only when every required check above is satisfied for these exact bytes. Otherwise return `fail: <reason>` (including missing, stale, partial or unmeasured evidence) and stop; do not enter the next dependent stage.
