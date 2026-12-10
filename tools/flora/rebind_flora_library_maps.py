@@ -390,8 +390,13 @@ def run_in_max(job_path: str) -> None:
     plan = job["bindings"]
     if conflicts(output, protected) or os.path.exists(output):
         raise RebindError("refusing to write over an input or an existing file")
+    from dt_ai.parts.gate1_host import require_host_write
+
+    require_host_write(job_path, *protected, outputs=(output, report_path))
     from pymxs import runtime as rt
 
+    scene = Path(str(rt.maxFilePath)) / str(rt.maxFileName)
+    require_host_write(scene, outputs=(output, report_path))
     before = _snapshot(rt)
     _apply(rt, plan)
     after = _snapshot(rt)
@@ -512,6 +517,9 @@ def execute(catalogue_path: str, source: str, output: str, report: str) -> dict:
         raise RebindError("refusing to write over an input or an existing file")
     if conflicts(report, protected + [output]) or os.path.exists(report):
         raise RebindError("report path is an input")
+    from dt_ai.parts.gate1 import require_bound_write
+
+    require_bound_write(*protected, outputs=(output, report))
     work = tempfile.mkdtemp(prefix="agr-flora-rebind-")
     copy_path = os.path.join(work, "flora-library-source-copy.max")
     job_path = os.path.join(work, "rebind-job.json")
@@ -571,9 +579,11 @@ def main(argv=None) -> int:
     parser.add_argument("--output", required=True)
     parser.add_argument("--report", required=True)
     args = parser.parse_args(argv)
+    from dt_ai.parts.gate1 import Gate1Refused
+
     try:
         result = execute(args.catalogue, args.source, args.output, args.report)
-    except RebindError as exc:
+    except (RebindError, Gate1Refused) as exc:
         print(str(exc), file=sys.stderr)
         return 1
     print(

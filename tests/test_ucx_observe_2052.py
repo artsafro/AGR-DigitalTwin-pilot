@@ -60,6 +60,7 @@ def test_v010_warns_only_for_disconnected_bodies():
     {"status": "not_measured", "reason": "invalid UCX shells",
      "rejected_ucx": [{"name": "UCX_SM_T_Main_001", "reason": "open"}]},
 ])
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_agr_ucx_serializes_passage_observation_without_gating(tmp_path, monkeypatch, observation):
     from dt_ai.core import blender_runner
 

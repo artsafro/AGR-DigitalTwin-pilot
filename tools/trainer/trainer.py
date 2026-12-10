@@ -885,6 +885,11 @@ def cmd_run(a, bank):
     # archive -> scrub -> git init + one commit: no shared index/history/refs with ROOT, no origin
     scrubbed = practice_tree(ROOT, head, wt, e)
     overlay = apply_overlay(wt, a.overlay, e) if getattr(a, "overlay", None) else None
+    gate_job = None
+    if (wt / "src/dt_ai/parts/gate1.py").is_file():
+        from dt_ai.parts.gate1 import declare_trainer_replay
+
+        gate_job = declare_trainer_replay(wt, e)
     if e.get("prepare_python"):
         prepare_practice_python(wt)
     if use_proxy:
@@ -916,6 +921,9 @@ def cmd_run(a, bank):
             # Preserve file-backed login, not user config, skills or session data. Keep it out of the run evidence.
             shutil.copyfile(auth, codex_home / "auth.json")
         env = {**os.environ, **temp_env, "HOME": str(home), "USERPROFILE": str(home), "CODEX_HOME": str(codex_home)}
+        env.pop("AGR_JOB", None)
+        if gate_job is not None:
+            env["AGR_JOB"] = gate_job
         with (out / "events.jsonl").open("w", encoding="utf-8") as ev, \
                 (out / "stderr.txt").open("w", encoding="utf-8") as er:
             try:

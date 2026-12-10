@@ -475,6 +475,7 @@ def test_resolve_driver_is_a_real_file():
     {"code": "missing_json", "message": "Blender produced no report/output: readback.json",
      "returncode": 0},
 ])
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_resolve_main_readback_blender_error_reports_exit_2_and_preserves_artifacts(envelope, model, tmp_path,
                                                                                     monkeypatch):
     from dt_ai.core import blender_runner as br
@@ -535,6 +536,7 @@ def test_resolve_main_readback_blender_error_reports_exit_2_and_preserves_artifa
     v010_mock.assert_not_called()
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_resolve_main_readback_negative_and_positive_controls(model, tmp_path, monkeypatch):
     from dt_ai.core import blender_runner as br
     from twinqa import scene as sc

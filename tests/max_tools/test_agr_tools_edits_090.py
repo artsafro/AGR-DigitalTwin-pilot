@@ -170,8 +170,9 @@ def _fake_glue(rt, monkeypatch, glue_file, name, fn):
     monkeypatch.setattr(rt, '_load_core', lambda f, mod: glue if f == glue_file else real(f, mod))
 
 
-def test_preview_apply_round_trip_and_ctx(monkeypatch):
+def test_preview_apply_round_trip_and_ctx(monkeypatch, admit_fake_max):
     rt = runtime()
+    admit_fake_max(rt)
     scene = {'state': [{'handle': 9, 'name': 'Bench', 'mesh': 'm1'}]}
     calls = []
 

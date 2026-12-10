@@ -13,12 +13,15 @@ from __future__ import annotations
 import hashlib
 import os
 import time
+from pathlib import Path
 
 import anyio
 import jsonschema
 import mcp.types as types
 from mcp.server.lowlevel import Server
 from mcp.types import LATEST_PROTOCOL_VERSION
+
+from dt_ai.parts.gate1 import Gate1Refused, JOB_ENV, STOP, require_write
 
 from . import SERVER_NAME, SERVER_VERSION, TOOL_SCHEMA_VERSION, audit, envelope, journal, locks, tools
 from .max_side import max_bridge
@@ -30,6 +33,12 @@ INSTRUCTIONS = (f"AGR checkers and AGR Tools rows over MCP. tool_schema_version=
                 f"{LATEST_PROTOCOL_VERSION} (mcp SDK 1.30.0). Max tools need AGR_MCP_MAX_PID. Editing rows: "
                 f"preview only (agr_op_preview / stage tools -> preview_id); agr_op_apply only for 0.8 rows, "
                 f"everything else needs_human (the AGR Tools panel/dock button). v1 tools are deprecated.")
+
+
+_MODE_PREVIEWS = frozenset(name for name, _, _, kind in tools.EDITS_080 if kind != "read")
+# Drawing intake produces the evidence Gate 1 is decided on and never writes a scene or delivery;
+# it matches the ungated `agr source-intake` CLI (#2371).
+_PRE_GATE1 = frozenset({"agr_oks_source_intake"})
 
 
 def unsafe_enabled(env=None) -> bool:
@@ -66,9 +75,32 @@ def _journal_mode(spec, meta: dict, arguments: dict) -> str:
     return "read"
 
 
+def _admit_write(job: str | None, args: dict, store: PreviewStore) -> None:
+    inputs = [args[k] for k in ("scene", "job_dir") if isinstance(args.get(k), str)]
+    target = args.get("target")
+    outputs = [target] if isinstance(target, str) else []
+    pid = args.get("preview_id")
+    if job and pid and store.replay(args.get("idempotency_key"), pid) is None:
+        held = store.get(pid, {})
+        if held.binding.get("gate_job") != job:
+            raise Gate1Refused(f"{STOP} (preview job mismatch)")
+        for path in (held.targets.get("scene"), held.binding.get("doc")):
+            if isinstance(path, str) and path not in {"live", "untitled"}:
+                inputs.append(path)
+        plan = held.report["plan"]
+        options = plan.get("options") or {}
+        for data in (plan, options):
+            inputs.extend(data[k] for k in ("job_dir", "bundle", "fbx", "materials") if isinstance(data.get(k), str))
+            outputs.extend(data[k] for k in ("target", "out", "agent_dir", "materials_next_to_scene")
+                           if isinstance(data.get(k), str))
+        outputs.extend(p for p in plan.get("done", ()) if isinstance(p, str) and Path(p).is_absolute())
+    require_write(job, *inputs, outputs=tuple(outputs), allow_replay=False)
+
+
 def build_server(env=None, max_transport=None, lock_timeout: float = 900, store: PreviewStore | None = None) -> Server:
     store = store or PreviewStore()
-    catalog = tools.catalog(unsafe=unsafe_enabled(env), max_transport=max_transport, store=store)
+    gate_job = (os.environ if env is None else env).get(JOB_ENV)
+    catalog = tools.catalog(unsafe=unsafe_enabled(env), max_transport=max_transport, store=store, gate_job=gate_job)
     server = Server(SERVER_NAME, version=SERVER_VERSION, instructions=INSTRUCTIONS)
 
     @server.list_tools()
@@ -115,6 +147,14 @@ def build_server(env=None, max_transport=None, lock_timeout: float = 900, store:
                 call_timeout = spec.timeout(arguments) if spec.timeout else lock_timeout
                 with locks.hold(host, record["card"] or "agr-mcp", call_timeout) as lock:
                     record["lock"] = str(lock) if lock else None
+                    # Limit exceptions to documented nonmutating preview modes.
+                    preview = (name in _MODE_PREVIEWS and arguments.get("mode") == "preview"
+                               or name in {"agr_handoff_export", "agr_handoff_import"}
+                               and not arguments.get("preview_id"))
+                    # K4 owns its held preview and is also invoked by the dock's HTTP route.
+                    if (not spec.read_only and not preview and name != "agr_agent_op_apply"
+                            and name not in _PRE_GATE1):
+                        await anyio.to_thread.run_sync(_admit_write, gate_job, arguments, store)
                     out = await anyio.to_thread.run_sync(spec.handler, arguments)
             except locks.LockBusy as exc:
                 record["status"] = "busy"
@@ -132,7 +172,7 @@ def build_server(env=None, max_transport=None, lock_timeout: float = 900, store:
                 return env_out
             return [types.TextContent(type="text", text=env_out["summary"])], env_out
         except Exception as exc:
-            record["status"] = record["status"] or "error"
+            record["status"] = record["status"] or ("refused" if isinstance(exc, Gate1Refused) else "error")
             record["error"] = f"{type(exc).__name__}: {exc}"[:2000]
             err = envelope.error_envelope(name, exc)
             record["error_code"] = err["error_code"]

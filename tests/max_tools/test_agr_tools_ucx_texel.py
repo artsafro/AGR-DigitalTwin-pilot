@@ -798,12 +798,14 @@ class _Runtime:
     meshop = None
 
 
-def _bind_runtime():
+def _bind_runtime(admit_fake_max=None):
     rt = _Runtime()
     rt.polyop = rt
     rt.meshop = rt
     agr = _load(RUNTIME, 'agr_runtime_ucx_review')
     agr._rt = lambda: rt
+    if admit_fake_max is not None:
+        admit_fake_max(agr)
     return agr, rt
 
 
@@ -823,8 +825,8 @@ def _bounds(points):
     )
 
 
-def test_runtime_read_world_uses_evaluated_metres_for_mesh_poly_and_modifiers():
-    agr, rt = _bind_runtime()
+def test_runtime_read_world_uses_evaluated_metres_for_mesh_poly_and_modifiers(admit_fake_max):
+    agr, rt = _bind_runtime(admit_fake_max)
     rows = ((2, 0, 0), (0, 2, 0), (0, 0, 2), (20, 30, 40))
     local = _box((-0.5, -0.5, 0.0), (0.5, 0.5, 1.0))
     world = [(20 + 2 * x, 30 + 2 * y, 40 + 2 * z) for x, y, z in local]
@@ -866,8 +868,8 @@ def test_runtime_read_world_uses_evaluated_metres_for_mesh_poly_and_modifiers():
         agr._read_world(partial)
 
 
-def test_runtime_stale_preview_and_occupied_names_create_no_nodes():
-    agr, rt = _bind_runtime()
+def test_runtime_stale_preview_and_occupied_names_create_no_nodes(admit_fake_max):
+    agr, rt = _bind_runtime(admit_fake_max)
     node = _add_box(rt, 'stale', 'poly')
     preview = agr.ucx_preview([node])
     before = len(rt.objects)
@@ -878,7 +880,7 @@ def test_runtime_stale_preview_and_occupied_names_create_no_nodes():
         agr.ucx_apply([node], preview)
     assert len(rt.objects) == before
 
-    agr, rt = _bind_runtime()
+    agr, rt = _bind_runtime(admit_fake_max)
     node = _add_box(rt, 'name_control', 'poly')
     preview = agr.ucx_preview([node])
     first, report = agr.ucx_apply([node], preview)
@@ -892,7 +894,7 @@ def test_runtime_stale_preview_and_occupied_names_create_no_nodes():
     assert sorted(item.name for item in rt.objects if str(item.name).startswith('UCX_name_control')) == [
         'UCX_name_control_AGR_ucx__01']
 
-    agr, rt = _bind_runtime()
+    agr, rt = _bind_runtime(admit_fake_max)
     node = _add_box(rt, 'name_control', 'poly')
     planted = _add_box(rt, 'UCX_name_control_AGR_ucx__01', 'mesh')
     preview = agr.ucx_preview([node])
@@ -902,7 +904,7 @@ def test_runtime_stale_preview_and_occupied_names_create_no_nodes():
     assert len(rt.objects) == before
     assert planted in rt.objects
 
-    agr, rt = _bind_runtime()
+    agr, rt = _bind_runtime(admit_fake_max)
     node = _add_box(rt, 'audit_fail', 'poly')
     real_preview = agr.ucx_preview
 
@@ -926,7 +928,7 @@ def test_runtime_stale_preview_and_occupied_names_create_no_nodes():
         agr.ucx_apply([node], preview)
     assert rt.objects == before
 
-    agr, rt = _bind_runtime()
+    agr, rt = _bind_runtime(admit_fake_max)
     left = _add_box(rt, 'twin', 'poly')
     right = _add_box(rt, 'twin', 'mesh')
     preview = agr.ucx_preview([left, right])

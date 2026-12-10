@@ -50,8 +50,11 @@ class Store:
     """Plans held by the server: preview id -> {plan, request_dir, created, applied, answer}."""
 
     def __init__(self, ttl: float | None = None, clock=time.time):
+        from dt_ai.parts.gate1 import JOB_ENV
+
         self.ttl = float(os.environ.get("AGR_MCP_PREVIEW_TTL", "1800")) if ttl is None else float(ttl)
         self.clock = clock
+        self.gate_job = os.environ.get(JOB_ENV)
         self._held: dict[str, dict] = {}
         self._lock = threading.Lock()
 
@@ -312,7 +315,15 @@ def _journal(op: str, answer: dict, pid: str, duration: float, doc: str | None, 
 
 def apply_preview(pid: str) -> dict:
     """Ask the Max gate to execute a held plan (the dock's «Применить» calls this after confirming in Max)."""
-    held = store().get(pid)
+    from dt_ai.parts.gate1 import require_write
+
+    cache = store()
+    held = cache.get(pid)
+    request_dir, doc = held["request_dir"], held["plan"]["doc"]
+    inputs = tuple(p for p in (request_dir, doc) if p and p != "untitled")
+    outputs = (tuple(os.path.join(request_dir, name) for name in ("journal.jsonl", "questions.md"))
+               if request_dir else ())
+    require_write(cache.gate_job, *inputs, outputs=outputs, allow_replay=False)
     if held["applied"]:
         return dict(held["answer"], replay=True)
     t0 = time.time()
@@ -330,7 +341,7 @@ def apply_preview(pid: str) -> dict:
     if answer.get("status") == "rolled_back" and held["request_dir"]:
         with open(os.path.join(held["request_dir"], "questions.md"), "a", encoding="utf-8") as f:
             f.write("\n## {} {}\n\n{}\n".format(time.strftime("%Y-%m-%d %H:%M:%S"), pid[:12], answer["question"]))
-    store().done(pid, answer)
+    cache.done(pid, answer)
     return answer
 
 

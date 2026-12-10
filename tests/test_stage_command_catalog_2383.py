@@ -146,7 +146,7 @@ def _digest(path):
 
 
 CLI_CASES = {
-    'inspect': 'offline', 'stage-sheet': 'offline', 'stage-decision': 'offline',
+    'inspect': 'offline', 'stage-sheet': 'offline', 'stage-decision': 'offline', 'gate1-check': 'offline',
     'scene-prepare': 'source', 'ucx': 'source',
     'scene-apply-decision': 'body-chain', 'body-plan': 'body-chain', 'body': 'body-chain', 'body-sheet': 'body-chain',
     'window-samples': 'windows', 'source-intake': 'drawing', 'stage-bootstrap': 'bootstrap', 'master-qa': 'master',
@@ -226,6 +226,9 @@ def test_catalog_cli(tmp_path, case, request):
         assert refused.stderr and not (tmp_path / 'stage-sheets').exists()
         assert call('stage-decision', **params)['status'] == 'local'
         assert not (tmp_path / 'gate1/confirmation.json').exists()
+        # #2372: the local reply above is never a project Gate 1 pass.
+        checked = call('gate1-check', code=1, job='no-such-job-2383', scenario='oks-vpm', stage='body')
+        assert checked['status'] == 'fail' and checked['evidence'] is None
     elif case == 'body-chain':
         stage_zero, blender, parts, picture, decision = request.getfixturevalue('admission')
         env.update(AGR_SCENE_BLENDER=blender, TWINQA_BLENDER=blender)
@@ -257,8 +260,9 @@ def test_catalog_cli(tmp_path, case, request):
                 assert call('scene-prepare', source=source, out=tmp_path / 'split')['source_sha256'] == digest
                 assert call('scene-prepare', code=2, source=source, out=source).stderr
             else:
-                result = call('ucx', model=source, out=tmp_path / 'collision.fbx', target='Main')
-                assert result['steps']['readback']['ok'] is True
+                # #2276: UCX writes a delivery FBX, so without a confirmed Gate 1 job it refuses before writing.
+                refused = call('ucx', code=4, model=source, out=tmp_path / 'collision.fbx', target='Main')
+                assert 'Gate 1' in refused.stderr and not (tmp_path / 'collision.fbx').exists()
                 assert call('ucx', code=4, model=source, out=source, target='Main').stderr
             assert _digest(source) == digest
     elif case == 'windows':
@@ -327,7 +331,9 @@ def test_catalog_cli(tmp_path, case, request):
             result = call(key, code=2, **params)
             assert result['status'] in ('fail', 'error'), (key, result)
         assert not any(tmp_path.iterdir())  # refusals write nothing
-    assert invoked == {key for key, group in CLI_CASES.items() if case == group}
+    # #2276: `ucx` is a Gate 1 writer; here it is exercised only as a refusal before writing.
+    gate1_writers = {'ucx'}
+    assert invoked == {key for key, group in CLI_CASES.items() if case == group} - gate1_writers
 
 
 def _gaps():

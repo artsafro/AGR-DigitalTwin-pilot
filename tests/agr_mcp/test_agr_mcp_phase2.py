@@ -13,6 +13,8 @@ from pathlib import Path
 
 import anyio
 import pytest
+
+pytestmark = pytest.mark.usefixtures("admitted_writer_fixture")
 from mcp.shared.memory import create_connected_server_and_client_session as connect
 
 from agr_mcp import TOOL_SCHEMA_VERSION, locks, server, tools
@@ -183,7 +185,7 @@ def audit_lines(tmp_path):
 def session(calls, transport, env=None):
     """calls: list of (name, args) or callables(previous results) -> (name, args); one MCP client session."""
     async def main():
-        srv = server.build_server(env=env, max_transport=transport)
+        srv = server.build_server(env={**(env or {}), "AGR_JOB": "test-writer"}, max_transport=transport)
         out = []
         async with connect(srv) as client:
             for c in calls:

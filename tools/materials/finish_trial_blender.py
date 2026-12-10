@@ -5,6 +5,14 @@ import math
 import sys
 from pathlib import Path
 
+if __name__ == '__main__':
+    _base, _request, _out = (Path(p) for p in sys.argv[sys.argv.index('--') + 1:])
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
+    from dt_ai.parts.gate1_host import require_host_write
+
+    require_host_write(_base, _request, outputs=(_out, *(_out / name for name in (
+        'trial.blend', 'before.png', 'after.png', 'native.json'))))
+
 import bpy
 from mathutils import Vector
 

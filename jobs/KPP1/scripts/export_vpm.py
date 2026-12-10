@@ -18,6 +18,7 @@ fbx_records {SM_<A>.fbx: {bounds_m, fbx_sha256}} (#1342) for validate_package --
 """
 import bpy, bmesh, sys, os, json, math
 from mathutils import Vector, Matrix
+from pathlib import Path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
 from adapters.max.agr_tools.export_meta import fbx_record  # noqa: E402  dependency-free owner (#1342)
 
@@ -30,12 +31,18 @@ def fbx_records(path, objects):
 
 
 master, pkg = sys.argv[sys.argv.index("--") + 1:][:2]
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
+from dt_ai.parts.gate1_host import require_host_write  # noqa: E402
+
+parent = Path(pkg).absolute().parent
+export_outputs = (pkg, parent / "thumbnail_256.jpg", parent / "export_meta.json",
+                  parent / "KPP1_VPM_export_tri.blend", parent / "derivation")
+require_host_write(master, outputs=export_outputs)
 # #1505: hash the master before opening it; the export-time derivation record goes to <pkg>/../derivation/ (outside
 # the package folder, which package_vpm zips whole) and export_meta.json stores master_sha256.
 from adapters.max.agr_tools import build_manifest as _bm  # noqa: E402  stdlib owner
 MASTER_SHA = _bm.sha256_file(master)
 STORE = _bm.derivation_store(pkg)
-os.makedirs(pkg, exist_ok=True)
 bpy.ops.wm.open_mainfile(filepath=master)
 sc = bpy.context.scene
 
@@ -52,6 +59,9 @@ main = next(o for o in sc.objects if o.name.endswith("_Main") and o.name.startsw
 glass = next(o for o in sc.objects if o.name.endswith("_MainGlass"))
 ucx = sorted((o for o in sc.objects if o.name.startswith("UCX_")), key=lambda o: o.name)
 address = main.name[3:-5]
+require_host_write(master, outputs=(*export_outputs, Path(pkg) / f"SM_{address}.fbx",
+                                    parent / "derivation" / f"SM_{address}.fbx.derivation.json"))
+os.makedirs(pkg, exist_ok=True)
 deliver = [main, glass] + ucx
 
 pts = [o.matrix_world @ v.co for o in (main, glass) for v in o.data.vertices]

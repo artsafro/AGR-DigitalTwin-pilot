@@ -85,10 +85,15 @@ def load_done(path):
 
 
 def main():
+    import sys
+
     scene = os.environ.get('AGR_MAF_SCENE', 'C:/x/t_3e6ff1b3/src.max')
     plan = json.load(open(os.environ.get('AGR_MAF_PLAN', 'C:/x/t_3e6ff1b3/plan.json'), encoding='utf-8'))
     lib = os.environ.get('AGR_MAF_LIB', 'C:/x/t_3e6ff1b3/library')
     built = os.environ.get('AGR_MAF_BUILT', os.path.join(lib, 'built.jsonl'))
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'src'))
+    from dt_ai.parts.gate1_host import require_host_write
+    require_host_write(scene, outputs=(lib, built))
     limit = int(os.environ.get('AGR_MAF_LIMIT', '0') or 0)
     px = int(os.environ.get('AGR_MAF_PREVIEW_PX', '256'))
     for sub in ('max', 'fbx', 'preview'):

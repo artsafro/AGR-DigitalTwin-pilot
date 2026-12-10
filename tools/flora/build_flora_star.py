@@ -271,6 +271,11 @@ def main(argv=None):
     parser.add_argument("--out", required=True, help="new output directory (must not exist)")
     parser.add_argument("--fbx", action="store_true", help="write + read back FBX via Blender headless")
     args = parser.parse_args(argv)
+    from dt_ai.parts.gate1 import Gate1Refused, require_bound_write
+    try:
+        require_bound_write(args.spec, outputs=(args.out,))
+    except Gate1Refused as exc:
+        raise SystemExit(str(exc)) from exc
     spec_path, out = Path(args.spec).resolve(), Path(args.out).resolve()
     if out.exists():
         raise SystemExit(f"output exists, refusing to overwrite: {out}")

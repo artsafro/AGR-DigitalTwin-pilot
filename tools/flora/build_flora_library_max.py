@@ -4,6 +4,8 @@ Pattern: n/a | new-case: Flora agent library .max assembly from audited scene co
 import hashlib
 import json
 import os
+import sys
+from pathlib import Path
 
 PIVOT_LIFT_M = 0.10
 GRID_M = 12.0
@@ -257,10 +259,16 @@ def assemble(job):
     target = os.path.join(job["out_dir"], LIBRARY_NAME)
     if os.path.exists(target):
         raise RuntimeError("refusing to overwrite " + target)
-    for path in (target, *(part_path(job["out_dir"], name) for name in job["scenes"])):
+    paths = (target, *(part_path(job["out_dir"], name) for name in job["scenes"]))
+    for path in paths:
         for source in job["scenes"].values():
             if same_path(path, source):
                 raise RuntimeError("refusing to save over source scene " + source)
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+    from dt_ai.parts.gate1_host import require_host_write
+
+    require_host_write(job["catalogue"], job["audit"], *job["scenes"].values(),
+                       outputs=(*paths, job["report"]))
     os.makedirs(os.path.join(job["out_dir"], "parts"), exist_ok=True)
     catalogue, audit = _load(job["catalogue"]), _load(job["audit"])
     expected = work_items(catalogue, audit)

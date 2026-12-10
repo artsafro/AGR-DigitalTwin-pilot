@@ -340,8 +340,10 @@ def main(argv=None) -> int:
     ap.add_argument("--out", required=True, help="NEW output folder (must not exist)")
     ns = ap.parse_args(argv)
     try:
+        from dt_ai.parts.gate1 import require_bound_write
+        require_bound_write(ns.spec, outputs=(ns.out,))
         code, report = run(ns.spec, ns.out)
-    except SpecError as exc:
+    except (SpecError, ValueError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
     for r in report["rows"]:

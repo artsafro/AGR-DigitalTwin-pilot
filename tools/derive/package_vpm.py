@@ -152,6 +152,8 @@ def main(argv=None):
     ap.add_argument("--deferred-note", default=DEFAULT_NOTE, help="delivery report blocker text with --no-geojson")
     a = ap.parse_args(argv)
     pkg, tex = a.package_dir, a.textures_dir
+    from dt_ai.parts.gate1 import require_bound_write
+    require_bound_write(tex, *(p for p in (a.meta, a.object) if p), outputs=(pkg, Path(pkg).resolve().parent))
     if not a.no_geojson and not a.object:
         raise ValueError("GeoJSON needs --object (name, placement); pass --no-geojson to defer it")
     meta_path = address_meta_path(pkg, a.meta, prefer_oks=False)

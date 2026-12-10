@@ -4,7 +4,7 @@
  "job": "4bk-k3",
  "document": {
   "path": "STLB-04_RR_K3_FSD_отсоединено.rvt",
-  "location": "workstation-only Revit 2025 Save As copy, not a durable input; identify it by sha256 (derived_from_sha256 = customer RVT in jobs/4bk-k3/sources.json lineage)",
+  "location": "workstation-only Revit 2025 Save As copy, not a durable input; identify it by sha256 (derived_from_sha256 = customer RVT STLB-04_RR_K3_FSD.rvt, hash recorded in REPORT.md lines 12-14)",
   "evidence": "G:/Мой диск/AGR-evidence/2381-revit-k3/ + SHA256SUMS.txt",
   "sha256": "1b7e7361872c0996389589e21257197e3e5241c46ab250cf7e72cc6b04052b97",
   "bytes": 291647488,

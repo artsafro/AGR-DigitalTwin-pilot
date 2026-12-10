@@ -30,6 +30,10 @@ mss = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(mss)
 
 args = sys.argv[sys.argv.index("--") + 1:]
+sys.path.insert(0, str(ROOT / "src"))
+from dt_ai.parts.gate1_host import require_host_write
+
+require_host_write(*args[:3], outputs=(args[3],))
 cfg = json.loads(Path(args[0]).read_text(encoding="utf-8"))
 atlas = json.loads(Path(args[1]).read_text(encoding="utf-8"))
 atlas_png = Path(args[2])
@@ -291,6 +295,11 @@ if not roles or len(set(roles)) != len(roles) or any(r not in ROLE_RATIO for r i
     print("roles must be distinct names from", sorted(ROLE_RATIO), "got", roles, file=sys.stderr)
     sys.exit(3)
 floor = cfg.get("npm_floor_tris")
+sources = tuple(out_dir / "src" / Path(p["source_fbx"]).name for p in cfg["positions"])
+destinations = tuple(out_dir / role / (p["set_id"] + ".fbx") for p in cfg["positions"] for role in roles)
+dumps = tuple(out_dir / "readback" / role / (p["set_id"] + ".npy")
+              for p in cfg["positions"] for role in roles) if cfg.get("dump_triangles") else ()
+require_host_write(*args[:3], *sources, outputs=(*destinations, *dumps, out_dir / "build-report.json"))
 preflight(cfg["positions"])
 report = {"blender": bpy.app.version_string, "smoothing_deg": cfg["smoothing_deg"], "positions": []}
 for pos in cfg["positions"]:

@@ -15,12 +15,13 @@ dependencies = [
     "numpy==2.5.3",
     "shapely==2.1.2",
     "markdown-it-py>=4,<5",
+    "jsonschema==4.26.0",
 ]
 
 [project.optional-dependencies]
 pdf-review = ["PyMuPDF==1.28.2"]
 cad = ["ezdxf==1.4.3"]
-agr-mcp = ["mcp==1.30.0", "anyio==4.16.0", "jsonschema==4.26.0"]
+agr-mcp = ["mcp==1.30.0", "anyio==4.16.0"]
 
 [dependency-groups]
 dev = [
@@ -29,7 +30,6 @@ dev = [
     "pytest-xdist==3.8.0",
     "mcp==1.30.0",
     "anyio==4.16.0",
-    "jsonschema==4.26.0",
     "pyside6-essentials==6.12.0",
     "pytest-qt==4.5.0",
 ]

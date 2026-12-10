@@ -1,4 +1,9 @@
+import hashlib
+import json
+import os
+import shutil
 import statistics
+import sys
 import time
 from pathlib import Path
 
@@ -50,6 +55,91 @@ def root():
 @pytest.fixture
 def job(root):
     return BuildJob.model_validate(read_json((root / "jobs/SYNTH-001/project.json").read_bytes()))
+
+
+def _writer_evidence(sandbox, root):
+    from PIL import Image
+
+    job = sandbox / "jobs" / "test-writer"
+    gate = job / "gate1"
+    gate.mkdir(parents=True)
+    parts = (root / "jobs/COD-20207/parts.json").read_bytes()
+    request = b'{"scenario":"ground-vpm","stage":"surfaces","goal":"model"}'
+    (job / "parts.json").write_bytes(parts)
+    (gate / "request.json").write_bytes(request)
+    image = gate / "first-fragment.png"
+    Image.new("RGB", (1, 1)).save(image)
+    (sandbox / "schemas").mkdir()
+    for name in ("Gate1Confirmation", "PartsList"):
+        schema = f"schemas/{name}.schema.json"
+        (sandbox / schema).write_bytes((root / schema).read_bytes())
+    parts_sha, sheet_sha = (hashlib.sha256(p).hexdigest() for p in (parts, image.read_bytes()))
+    ref = "https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2276#issuecomment-100"
+    record = dict(schema="agr-gate1-confirmation/1", parts_list_sha256=parts_sha, sheet_sha256=sheet_sha,
+                  stage="gate1", decision="accept", deferred_groups=[], text="Принимаю", who="artsafro",
+                  when="2026-12-04T10:00:00+01:00", source="board", status="project", project_ref=ref)
+    (gate / "confirmation.json").write_text(json.dumps(record), encoding="utf-8")
+    return job
+
+
+@pytest.fixture
+def admitted_writer_fixture(tmp_path_factory, monkeypatch, root):
+    """Provide real Gate 1 evidence in a disposable fixture checkout."""
+    from dt_ai.parts import gate1
+
+    sandbox = tmp_path_factory.mktemp("gate1-evidence")
+    job = _writer_evidence(sandbox, root)
+    monkeypatch.setattr(gate1, "ROOT", sandbox)
+    monkeypatch.setenv("AGR_JOB", job.name)
+    # Child Python entry points consume the same real evidence in the disposable checkout.
+    (sandbox / "sitecustomize.py").write_text(
+        f"from pathlib import Path\nfrom dt_ai.parts import gate1\ngate1.ROOT = Path({str(sandbox)!r})\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("PYTHONPATH", os.pathsep.join(filter(None, [str(sandbox), str(root / "src"), os.environ.get("PYTHONPATH")])))
+    assert gate1.gate1_confirmed(job)
+    return sandbox
+
+
+@pytest.fixture(scope="module")
+def admitted_writer_native(tmp_path_factory):
+    """Real headless DCC admission in a copied checkout, not in repository jobs/."""
+    root = Path(__file__).resolve().parents[1]
+    sandbox = tmp_path_factory.mktemp("gate1-native")
+    job = _writer_evidence(sandbox, root)
+    for directory in ("src/dt_ai", "src/twinqa", "adapters/max/agr_tools"):
+        shutil.copytree(root / directory, sandbox / directory, ignore=shutil.ignore_patterns("__pycache__"))
+
+    def copy(relative):
+        target = sandbox / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(root / relative, target)
+        return target
+
+    for file in ("pyproject.toml", "uv.lock"):
+        copy(file)
+    return copy, {"AGR_JOB": job.name, "UV_PROJECT_ENVIRONMENT": str(Path(sys.executable).parents[1])}
+
+
+@pytest.fixture
+def admitted_writer_inprocess_dcc(admitted_writer_fixture, monkeypatch):
+    """In-process fake DCC tests use the owner directly, without spawning uv."""
+    from dt_ai.parts import gate1, gate1_host
+
+    monkeypatch.setattr(gate1_host, "require_host_write", gate1.require_bound_write)
+    return admitted_writer_fixture
+
+
+@pytest.fixture
+def admit_fake_max(admitted_writer_fixture, monkeypatch):
+    """Use real job admission at the fake Max subprocess seam."""
+    from dt_ai.parts import gate1
+
+    def bind(runtime):
+        monkeypatch.setattr(runtime, "_require_gate1", lambda *p, outputs=(), live_scene=False:
+                            gate1.require_bound_write(*p, outputs=outputs))
+
+    return bind
 
 
 @pytest.fixture

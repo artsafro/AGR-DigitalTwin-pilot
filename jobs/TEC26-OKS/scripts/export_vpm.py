@@ -18,6 +18,7 @@ fbx_records {SM_<A>.fbx: {bounds_m, fbx_sha256}} (#1342) for validate_package --
 """
 import bpy, bmesh, sys, os, json, math
 from mathutils import Vector, Matrix
+from pathlib import Path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
 from adapters.max.agr_tools.export_meta import fbx_record  # noqa: E402  dependency-free owner (#1342)
 
@@ -30,7 +31,12 @@ def fbx_records(path, objects):
 
 
 master, pkg = sys.argv[sys.argv.index("--") + 1:][:2]
-os.makedirs(pkg, exist_ok=True)
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
+from dt_ai.parts.gate1_host import require_host_write  # noqa: E402
+
+parent = Path(pkg).absolute().parent
+export_outputs = (pkg, parent / "thumbnail_256.jpg", parent / "export_meta.json", parent / "VPM_export_tri.blend")
+require_host_write(master, outputs=export_outputs)
 bpy.ops.wm.open_mainfile(filepath=master)
 sc = bpy.context.scene
 
@@ -45,10 +51,12 @@ for c in list(bpy.data.collections):
 
 main = next(o for o in sc.objects if o.name.endswith("_Main") and o.name.startswith("SM_"))
 glass = next((o for o in sc.objects if o.name.endswith("_MainGlass")), None)
-if os.listdir(pkg):
+if os.path.exists(pkg) and os.listdir(pkg):
     raise SystemExit(f"package dir {pkg} is not empty")
 ucx = sorted((o for o in sc.objects if o.name.startswith("UCX_")), key=lambda o: o.name)
 address = main.name[3:-5]
+require_host_write(master, outputs=(*export_outputs, Path(pkg) / f"SM_{address}.fbx"))
+os.makedirs(pkg, exist_ok=True)
 vis = [o for o in (main, glass) if o is not None]
 deliver = vis + ucx
 

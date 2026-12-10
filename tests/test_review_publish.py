@@ -526,7 +526,7 @@ def test_brute_force_escapes_and_protected_names(review, tmp_path):
 
 
 @pytest.mark.max
-def test_max_dependent_merge_skips_when_max_absent(review, tmp_path):
+def test_max_dependent_merge_skips_when_max_absent(review, tmp_path, admitted_writer_fixture):
     adapter_mod = _load("max_adapter")
     if adapter_mod.max_batch_path() is None:
         pytest.skip("3ds Max is not installed")
@@ -552,7 +552,8 @@ def _fake_batch_proc(returncode: int, stdout: str):
     return _Proc()
 
 
-def test_batch_adapter_returns_result_when_wrapper_exits_nonzero_for_startup_script(review, tmp_path, monkeypatch):
+def test_batch_adapter_returns_result_when_wrapper_exits_nonzero_for_startup_script(
+        review, tmp_path, monkeypatch, admitted_writer_fixture):
     """The batch wrapper exits non-zero for the user's Max startup auto-load scripts
     (the _maxUsd USD import) even though the job completed; the job's own result.json is
     authoritative. Regression for the two review tests failing in every merge gate where
@@ -577,7 +578,7 @@ def test_batch_adapter_returns_result_when_wrapper_exits_nonzero_for_startup_scr
     assert info["meshes"] == 1
 
 
-def test_batch_adapter_still_fails_when_result_json_is_not_ok(review, tmp_path, monkeypatch):
+def test_batch_adapter_still_fails_when_result_json_is_not_ok(review, tmp_path, monkeypatch, admitted_writer_fixture):
     adapter = _load("max_adapter")
     out = tmp_path / "scene.max"
 
@@ -594,7 +595,7 @@ def test_batch_adapter_still_fails_when_result_json_is_not_ok(review, tmp_path, 
         adapter.BatchAdapter()._run(tmp_path / "in.fbx", out, None)
 
 
-def test_batch_adapter_fails_when_result_json_is_missing(review, tmp_path, monkeypatch):
+def test_batch_adapter_fails_when_result_json_is_missing(review, tmp_path, monkeypatch, admitted_writer_fixture):
     adapter = _load("max_adapter")
     out = tmp_path / "scene.max"
 

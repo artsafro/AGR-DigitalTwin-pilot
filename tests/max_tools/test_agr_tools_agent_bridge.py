@@ -171,7 +171,7 @@ class Daemon:
 
 
 @pytest.fixture
-def daemon(world, monkeypatch):
+def daemon(world, monkeypatch, admitted_writer_fixture):
     monkeypatch.setenv("AGR_MCP_UNSAFE", "1")  # D6: the bridge profile must still not expose agr_exec_unsafe
     d = Daemon("modeller")
     yield d
@@ -480,6 +480,27 @@ def test_daemon_http_routes_need_the_token_and_list_pending(world, daemon):
     r = httpx.post(base + "/agr/apply", json={"preview_id": pid},
                    headers={"Authorization": "Bearer " + daemon.info["token"]})
     assert r.status_code == 409 and r.json()["error"].startswith("stale_preview")
+
+
+def test_daemon_http_apply_checks_current_gate_before_host(world, daemon, admitted_writer_fixture, monkeypatch):
+    import httpx
+    from agr_mcp import ops_d108
+
+    request_dir = Path(world.request()).parent
+    pid = "a" * 64
+    ops_d108.store().put(pid, {"doc": "untitled", "op": "mark_opening"}, str(request_dir), {})
+    (admitted_writer_fixture / "jobs/test-writer/gate1/confirmation.json").unlink()
+    calls = []
+
+    def host_dispatch(*args):
+        calls.append(args)
+        raise ValueError("host dispatch reached")
+
+    monkeypatch.setattr(ops_d108, "_call", host_dispatch)
+    response = httpx.post(daemon.url.rsplit("/mcp", 1)[0] + "/agr/apply",
+                          headers={"Authorization": "Bearer " + daemon.info["token"]}, json={"preview_id": pid})
+    assert response.status_code == 409 and "Gate 1 не подтверждён" in response.json()["error"]
+    assert not calls and not (request_dir / "journal.jsonl").exists()
 
 
 def test_one_daemon_per_host(tmp_path):

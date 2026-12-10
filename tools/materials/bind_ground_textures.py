@@ -321,6 +321,9 @@ def bind_delivery(npm_readback, vpm_readback, manifest, texture_root, npm_fbx, v
             raise BindError("output would overwrite a #295 FBX folder")
     if output.exists() and any(output.iterdir()):
         raise BindError("output folder already contains files")
+    from dt_ai.parts.gate1 import require_bound_write
+
+    require_bound_write(*inputs, outputs=(output,))
     created = not output.exists()
     output.mkdir(parents=True, exist_ok=not created)
     written = []

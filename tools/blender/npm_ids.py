@@ -11,11 +11,9 @@ import json
 from pathlib import Path
 import sys
 
-import bpy
-
-
-
 def extract(source):
+    import bpy
+
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.fbx(filepath=str(source))
     objects = []
@@ -59,6 +57,8 @@ def extract(source):
 
 
 def apply(doc, output):
+    import bpy
+
     output = Path(output).resolve()
     if output.exists() or output.suffix.lower() != '.blend':
         raise ValueError('native copy output must be a new .blend')
@@ -122,6 +122,13 @@ def main():
     source, output = Path(args.source).resolve(), Path(args.output).resolve()
     if output.exists() or output == source:
         raise ValueError('output must be new and distinct from source')
+    if args.mode == 'apply':
+        if not args.assignments:
+            parser.error('--assignments is required in apply mode')
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
+        from dt_ai.parts.gate1_host import require_host_write
+
+        require_host_write(source, args.assignments, outputs=(output,))
     doc = extract(source)
     if args.mode == 'extract':
         with output.open('x', encoding='utf-8') as stream:

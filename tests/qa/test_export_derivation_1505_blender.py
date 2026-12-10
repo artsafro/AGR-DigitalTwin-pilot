@@ -70,11 +70,11 @@ def blender_exe():
     pytest.skip('Blender not installed (opt-in -m blender test)')
 
 
-def blender(script_args, timeout=300):
+def blender(script_args, timeout=300, env=None):
     cmd = [blender_exe(), '--background', '--factory-startup', '--disable-autoexec', '--python-exit-code', '1',
            *script_args]
     return subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout,
-                          env=dict(os.environ, PYTHONDONTWRITEBYTECODE='1'))
+                          env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1", **(env or {})})
 
 
 def snapshot(root):
@@ -169,11 +169,13 @@ def test_export_npm_refuses_an_atlas_not_bound_to_this_master(inputs, tmp_path, 
     assert not (tmp_path / 'npm-v002').exists()
 
 
-def test_export_vpm_writes_derivation_record_and_master_hash(inputs, tmp_path):
+def test_export_vpm_writes_derivation_record_and_master_hash(inputs, tmp_path, admitted_writer_native):
     master, _, _ = inputs
     before = bm.sha256_file(master)
     pkg = tmp_path / 'vpm-v001' / 'package'
-    r = blender(['--python', str(ROOT / 'jobs/KPP1/scripts/export_vpm.py'), '--', str(master), str(pkg)])
+    copy, env = admitted_writer_native
+    script = copy('jobs/KPP1/scripts/export_vpm.py')
+    r = blender(['--python', str(script), '--', str(master), str(pkg)], env=env)
     assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-3000:]
     fbx = pkg / 'SM_Syn.fbx'
     rec = bm.check_derivation(bm.strict_json(
