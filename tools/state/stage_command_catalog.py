@@ -1,0 +1,182 @@
+"""new-case: compile the scenario registry and explicit CLI bindings into the MCP catalog."""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+from jsonschema import Draft202012Validator
+from jsonschema.exceptions import SchemaError
+
+SCENARIOS = Path(__file__).resolve().parents[2] / 'docs/scenarios'
+REPO = 'artsafro/AGR-DigitalTwin-pilot'
+ISSUES = f'https://github.com/{REPO}/issues/'
+TRACKER = 2369
+ACCESS = {'agent', 'human_reply', 'operator'}
+ID = re.compile(r'[a-z0-9]+(?:-[a-z0-9]+)*')
+GAP = re.compile(r'(agr [a-z0-9-]+(?: [a-z0-9-]+)*) \(#([1-9][0-9]*)\)')
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def _pairs(pairs):
+    result = {}
+    for key, value in pairs:
+        require(key not in result, f'duplicate JSON key: {key}')
+        result[key] = value
+    return result
+
+
+def _nonfinite(token):
+    raise ValueError(f'non-finite JSON: {token}')
+
+
+def read_json(path):
+    return json.loads(path.read_bytes(), object_pairs_hook=_pairs, parse_constant=_nonfinite)
+
+
+def _command(command_id, command):
+    def check(condition, field):
+        require(condition, f'{command_id}: invalid {field}')
+
+    check(set(command) == {'argv', 'access', 'description', 'mcp_name', 'bindings',
+                           'input_schema', 'result', 'exit_codes'}, 'command fields')
+    argv = command['argv']
+    check(isinstance(argv, list) and len(argv) > 1 and argv[0] == 'agr'
+          and all(isinstance(token, str) and ID.fullmatch(token) for token in argv[1:]), 'argv')
+    check(command['access'] in ACCESS, 'access')
+    if argv[:2] == ['agr', 'stage-decision']:
+        check(command['access'] == 'human_reply', 'stage-decision access')
+    check(isinstance(command['description'], str) and command['description'].strip(), 'description')
+    check(re.fullmatch(r'[a-z][a-z0-9_]*', command['mcp_name']), 'mcp_name')
+    schema = command['input_schema']
+    result = command['result']
+    for name, value in [('input_schema', schema), ('result schema', result['schema'])]:
+        try:
+            Draft202012Validator.check_schema(value)
+        except SchemaError as exc:
+            raise ValueError(f'{command_id}: invalid {name}: {exc.message}') from exc
+        check(isinstance(value, dict) and value.get('type') == 'object', name)
+    check(schema.get('additionalProperties') is False and bool(schema.get('properties')), 'input_schema')
+    props = schema['properties']
+    required = set(schema['required'])
+    bindings = command['bindings']
+    names = [item['parameter'] for item in bindings]
+    check(len(names) == len(props) and set(names) == set(props) and required <= set(props), 'bindings')
+    options = set()
+    for item in bindings:
+        check(set(item) <= {'parameter', 'option', 'kind'}, 'binding fields')
+        name = item['parameter']
+        option = item.get('option')
+        kind = item.get('kind', 'value')
+        check(kind in {'value', 'flag', 'repeat'}, f'binding kind for {name}')
+        if 'option' not in item:
+            check(name in required and kind == 'value', f'positional binding for {name}')
+        else:
+            check(isinstance(option, str) and option.startswith('--') and ID.fullmatch(option[2:])
+                  and option not in {'--help', '--blender'} and option not in options, f'option for {name}')
+            options.add(option)
+        if kind in {'flag', 'repeat'}:
+            check(props[name].get('type') == {'flag': 'boolean', 'repeat': 'array'}[kind], f'schema for {name}')
+    exits = command['exit_codes']
+    codes = result['codes']
+    check(isinstance(exits, dict) and '0' in exits and all(re.fullmatch(r'0|[1-9][0-9]*', k)
+          and isinstance(v, str) and v.strip() for k, v in exits.items()), 'exit_codes')
+    check(isinstance(codes, list) and all(type(code) is int and str(code) in exits for code in codes)
+          and len(set(codes)) == len(codes) and 0 in codes, 'result codes')
+    base_fields = {'channel', 'schema', 'codes'}
+    if result['channel'] == 'stdout':
+        check(set(result) == base_fields, 'stdout result fields')
+    else:
+        path_key = 'relative_path' if 'relative_path' in result else 'suffix'
+        check(result['channel'] == 'json_file' and set(result) == base_fields | {'parameter', path_key},
+              'file result fields')
+        parameter = result['parameter']
+        check(parameter in required and props[parameter].get('type') == 'string', 'file result parameter')
+        pattern = r'[a-zA-Z0-9_-]+\.json' if path_key == 'relative_path' else r'\.[a-z0-9_]+\.json'
+        check(re.fullmatch(pattern, result[path_key]), f'result {path_key}')
+
+
+def build(registry, bindings):
+    cells = registry['cells']
+    require(type(registry['version']) is int and registry['version'] == 1 and isinstance(cells, list) and cells,
+            'unsupported or empty scenario registry')
+    stage_bindings = bindings['stages']
+    commands = bindings['commands']
+    scenarios, seen, issues, used = [], set(), set(), set()
+    for cell in cells:
+        key = cell['id']
+        require(ID.fullmatch(key) and key not in seen, f'invalid or duplicate scenario: {key}')
+        seen.add(key)
+        by_stage = stage_bindings.get(key, {})
+        frozen = key == 'oks-npm-lite'
+        stages = []
+        stage_ids = set()
+        if 'stage_contracts' in cell:
+            contracts = cell['stage_contracts']
+            require(not frozen and isinstance(contracts, list) and contracts, f'{key}: unexpected or empty stage_contracts')
+            for contract in contracts:
+                stage_id = contract['id']
+                label = f'{key}/{stage_id}'
+                require(ID.fullmatch(stage_id) and stage_id not in stage_ids, f'{label}: invalid or duplicate stage')
+                stage_ids.add(stage_id)
+                refs = by_stage.get(stage_id, [])
+                require(isinstance(refs, list) and len(set(refs)) == len(refs), f'{label}: invalid command list')
+                for ref in refs:
+                    require(ref in commands, f'{label}: unknown command {ref}')
+                used.update(refs)
+                row = {'id': stage_id, 'status': 'available', 'commands': refs}
+                gap = contract['gap']
+                if gap is not None:
+                    match = GAP.fullmatch(gap)
+                    if match is None:
+                        raise ValueError(f'{label}: invalid command gap {gap!r}')
+                    missing, number = match.groups()
+                    require(int(number) != TRACKER and number not in issues, f'{label}: invalid or reused gap #{number}')
+                    issues.add(number)
+                    row.update(status='missing', issue_url=ISSUES + number, missing_command=missing)
+                else:
+                    require(refs, f'{label}: no command binding and no gap issue')
+                stages.append(row)
+        require(not set(by_stage) - stage_ids, f'{key}: bindings for unknown stages: {sorted(set(by_stage) - stage_ids)}')
+        scenario = {'id': key, 'status': 'contracted' if stages else 'frozen' if frozen else 'uncovered', 'stages': stages}
+        if not stages:
+            scenario['reason'] = ('Frozen by D405; no executable stages defined.' if frozen
+                                  else 'No machine-readable stage contracts in scenarios.json.')
+        scenarios.append(scenario)
+    require(not set(stage_bindings) - seen, f'bindings for unknown scenarios: {sorted(set(stage_bindings) - seen)}')
+    require(set(commands) == used, f'unreferenced commands: {sorted(set(commands) - used)}')
+    mcp_names = set()
+    for name, command in commands.items():
+        require(ID.fullmatch(name), f'invalid command id: {name}')
+        _command(name, command)
+        mcp_name = command['mcp_name']
+        require(mcp_name not in mcp_names, f'duplicate MCP name: {mcp_name}')
+        mcp_names.add(mcp_name)
+    return {'version': 1, 'scenarios': scenarios, 'commands': commands}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--check', action='store_true', help='compare the checked-in file byte for byte; never write')
+    args = parser.parse_args(argv)
+    try:
+        payload = build(read_json(SCENARIOS / 'scenarios.json'), read_json(SCENARIOS / 'stage-command-bindings.json'))
+        rendered = (json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False) + '\n').encode('utf-8')
+        if args.check:
+            require((SCENARIOS / 'stage-command-catalog.json').read_bytes() == rendered, 'stale stage-command-catalog.json')
+        else:
+            sys.stdout.buffer.write(rendered)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        print(f'ERROR: {exc}', file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

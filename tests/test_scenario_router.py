@@ -284,14 +284,18 @@ def test_cell_announced_once_per_session_and_question_repeats(tmp_path):
 
 @pytest.mark.parametrize("length", [1199, 1200, 1201])
 def test_task_length_boundary(length):
-    result = router.check({"prompt": "окна " + "x" * (length - 5)})
-    if length <= 1200:
-        assert router.PROFILE_ASK in result.get("hookSpecificOutput", {}).get("additionalContext", "")
-    else:
-        assert result == {}
+    task = "окна " + "x" * (length - 5)
+    for prompt in (task, f"{task} C:/Мой диск/VPM sample.fbx,"):
+        result = router.check({"prompt": prompt})
+        if length <= 1200:
+            assert router.PROFILE_ASK in result.get("hookSpecificOutput", {}).get("additionalContext", "")
+        else:
+            assert result == {}
 
 
-@pytest.mark.parametrize("prompt", ["", "секц", "окнохранилище", "NaN inf", r'"C:\VPM\ОКС\sample.fbx"'])
+@pytest.mark.parametrize("prompt", [
+    "", "секц", "окнохранилище", "NaN inf", r'"C:\VPM\ОКС\sample.fbx"', "C:/VPM/ОКС sample.fbx)",
+])
 def test_non_task_is_silent(prompt):
     assert router.check({"prompt": prompt}) == {}
 
@@ -325,20 +329,64 @@ def test_prompt_dispatcher_carries_the_scenario(tmp_path):
     assert "ground-npm" in context and "docs/scenarios/ground-npm.md" in context
 
 
-@pytest.mark.parametrize("attachment", [r'"C:\VPM\source models\model.fbx"', r"C:\VPM\source\model.FBX"])
-def test_dispatcher_routes_long_task_with_fbx_attachment(tmp_path, attachment):
+def _dispatch_prompt(tmp_path, prompt):
     env = {k: v for k, v in os.environ.items()
            if not k.startswith("CLAUDE_CODE_") and k not in {"PYTHONUTF8", "PYTHONIOENCODING"}}
     env |= {"AGR_USAGE_LOG": str(tmp_path / "u.jsonl"), "CLAUDE_PROJECT_DIR": str(ROOT)}
+    payload = {"session_id": "s1", "hook_event_name": "UserPromptSubmit", "prompt": prompt}
+    result = subprocess.run([sys.executable, "-X", "utf8=0", str(PROMPT_HOOKS)],
+                            input=json.dumps(payload, ensure_ascii=False).encode("utf-8"), capture_output=True,
+                            env=env, cwd=ROOT, check=True)
+    return json.loads(result.stdout or b"{}")
+
+
+def _assert_profile_question(output):
+    assert output == {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext":
+                      f"Scenario unclear (matched oks). {router.PROFILE_ASK} Then use docs/scenarios/scenarios.json."}}
+
+
+@pytest.mark.parametrize("attachment", [r'"C:\VPM\source models\model.fbx"', r"C:\VPM\source\model.FBX"])
+def test_dispatcher_routes_long_task_with_fbx_attachment(tmp_path, attachment):
     # Put the routing words at the end: cutting the raw prompt at the limit loses the task.
     tail = "вот FBX, начни типовую секцию"
     task = ("Уточни детали перед работой. " * 50)[:1200 - len(tail) - 1]
     prompt = f"{attachment}\n{task} {tail}"
     assert len(prompt) > 1200
-    payload = {"session_id": "s1", "hook_event_name": "UserPromptSubmit", "prompt": prompt}
-    result = subprocess.run([sys.executable, "-X", "utf8=0", str(PROMPT_HOOKS)],
-                            input=json.dumps(payload, ensure_ascii=False).encode("utf-8"), capture_output=True,
-                            env=env, cwd=ROOT, check=True)
-    output = json.loads(result.stdout or b"{}")
-    assert output == {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext":
-                      f"Scenario unclear (matched oks). {router.PROFILE_ASK} Then use docs/scenarios/scenarios.json."}}
+    _assert_profile_question(_dispatch_prompt(tmp_path, prompt))
+
+
+@pytest.mark.parametrize("attachment", [
+    pytest.param("G:/Мой диск/AGR-assets/VPM_x.fbx", id="spaces"),
+    pytest.param("C:/a/VPM_b.fbx,", id="punctuation"),
+])
+def test_dispatcher_ignores_unquoted_fbx_attachment(tmp_path, attachment):
+    task = "вот FBX, начни типовую секцию. " + "x" * 1150
+    _assert_profile_question(_dispatch_prompt(tmp_path, f"{task} {attachment}"))
+
+
+@pytest.mark.parametrize("root", ["C:/", "C:\\", "\\\\server\\share\\"])
+@pytest.mark.parametrize("ext", ["fbx", "FBX"])
+@pytest.mark.parametrize("suffix", ["", ".", ",", ";", ":", ")"])
+def test_unquoted_fbx_attachment_variants(root, ext, suffix):
+    expected = router.check({"prompt": "типовая секция ВПМ"})
+    assert "`oks-vpm`" in expected["hookSpecificOutput"]["additionalContext"]
+    prompt = f"типовая секция {root}Мой диск/NPM sample.{ext}{suffix} ВПМ"
+    assert router.check({"prompt": prompt}) == expected
+
+
+def test_repeated_fbx_attachment_and_session_reset(tmp_path):
+    path = r"\\server\share\source models\NPM sample.fbx,"
+    expected = router.check({"prompt": "ВПМ ОКС"})
+    payload = {"session_id": "s1", "transcript_path": str(tmp_path / "s.jsonl"),
+               "prompt": f"{path} ВПМ ОКС {path}"}
+    assert router.check(payload) == expected
+    assert router.check(payload) == {}
+    assert router.check(payload | {"session_id": "s2"}) == expected
+
+
+@pytest.mark.parametrize("other", [r"C:/backup/extra.fbx.bak", r"C:/backup/extra.fb", r"\\server\share\extra.fbx.zip"])
+@pytest.mark.parametrize("separator", [" ", "\n"])
+def test_non_fbx_path_does_not_swallow_task(other, separator):
+    expected = router.check({"prompt": "ВПМ типовая секция"})
+    prompt = rf"{other}{separator}ВПМ \\server\share\NPM sample.fbx типовая секция"
+    assert router.check({"prompt": prompt}) == expected

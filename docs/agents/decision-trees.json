@@ -104,8 +104,16 @@
       "q": "Is every opening cut in the body closed before NPM derivation?",
       "q_ru": "Все ли проёмы тела закрыты до вывода НПМ?",
       "branches": [
-        {"when": "closure report: 0 through-holes", "when_ru": "отчёт closure: 0 сквозных проёмов", "then": "go on to step 5", "then_ru": "дальше к шагу 5", "decider": "AGENT", "rule": ["fact:routes/npm-oks.md"], "quote": "Closure report with 0 through-holes on the 3i output"},
-        {"when": "any through-hole listed", "when_ru": "есть сквозной проём в списке", "then": "back to 3i: close it with a window / door / curtain plane", "then_ru": "назад к 3i: закрыть плоскостью окна / двери / витража", "decider": "AGENT", "rule": ["fact:routes/npm-oks.md"], "quote": "a fail goes back to 3i, never on to 5"}
+        {"when": "closure report: 0 through-holes, 0 unclassified chains/loops and 0 unsupported components", "when_ru": "отчёт closure: 0 сквозных проёмов, 0 неклассифицированных цепочек/петель и 0 неподдерживаемых компонентов", "then": "continue to the level-contour gate before step 5", "then_ru": "дальше к проверке контуров уровней перед шагом 5", "decider": "AGENT", "rule": ["fact:routes/npm-oks.md"], "quote": "Closure report with 0 through-holes, 0 unclassified chains/loops and 0 unsupported components on the 3i output"},
+        {"when": "closure gate fails", "when_ru": "проверка closure не пройдена", "then": "back to 3i: resolve the reported findings and rerun closure", "then_ru": "назад к 3i: устранить замечания из отчёта и повторить проверку closure", "decider": "AGENT", "rule": ["fact:routes/npm-oks.md"], "quote": "a fail goes back to 3i, never on to 5", "next": "closure-gate"}
+      ]
+    },
+    "level-contour": {
+      "q": "What do the source-matched sections and roof probes show?",
+      "q_ru": "Что показали сечения и точки обмера кровли относительно источника?",
+      "branches": [
+        {"when": "comparison completed", "when_ru": "сравнение выполнено", "then": "record per-level facts for review, independently of closure", "then_ru": "внести факты по отметкам в ревью отдельно от проверки проёмов", "decider": "AGENT", "rule": ["fact:routes/npm-oks.md"], "quote": "Compare every reported setback/roof/typical level, not the mean silhouette."},
+        {"when": "missing or invalid coverage", "when_ru": "покрытие отсутствует или невалидно", "then": "investigate and keep the measured scope explicit", "then_ru": "выяснить причину и не расширять область измерения", "decider": "AGENT", "rule": ["fact:docs/domain/areas/body.md"], "quote": "Unusable geometry or missing coverage must not substitute for a pass"}
       ]
     },
     "id-scheme": {

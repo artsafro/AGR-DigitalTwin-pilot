@@ -15,10 +15,16 @@ TABLE = ("| check | expected | measured | pass/fail |\n|---|---|---|---|\n| bbox
          "| levels | 3 | 2 | fail |")
 
 
-def run(mode, payload, root=ROOT):
+def run(mode, payload, root=ROOT, *, utf8=None):
     raw = payload if isinstance(payload, str) else json.dumps(payload)
     env = {**os.environ, "CLAUDE_PROJECT_DIR": str(root)}
-    result = subprocess.run([sys.executable, str(HOOK), mode], input=raw, capture_output=True, text=True, env=env)
+    options = []
+    if utf8 is not None:
+        env.pop("PYTHONUTF8", None)
+        env.pop("PYTHONIOENCODING", None)
+        options = ["-X", f"utf8={int(utf8)}"]
+    result = subprocess.run([sys.executable, *options, str(HOOK), mode], input=raw,
+                            capture_output=True, encoding="utf-8", env=env)
     assert result.returncode == 0, result.stderr
     return json.loads(result.stdout) if result.stdout.strip() else {}
 
@@ -110,6 +116,125 @@ def test_stop_names_tracked_files_a_subagent_changed(repo):
     retry = {"agent_type": "bench-runner", "agent_id": "t-changed", "stop_hook_active": True}
     assert run("stop", {**retry, "last_assistant_message": "Done."}, root=repo)["decision"] == "block"   # review 2
     assert run("stop", {**retry, "last_assistant_message": "I changed a.txt."}, root=repo) == {}
+
+
+@pytest.fixture
+def worktree(repo):
+    wt = repo.parent / "wt"
+    subprocess.run(["git", "worktree", "add", "-q", "-b", "claude/x-fe12ef", str(wt)], cwd=repo, check=True,
+                   capture_output=True)
+    return wt
+
+
+def test_stop_checks_the_checkout_the_subagent_runs_in(repo, worktree):
+    """Harness audit 2026-12-07 F2: in a worktree session CLAUDE_PROJECT_DIR is the main checkout; payload cwd wins."""
+    ids = {"agent_type": "bench-runner", "agent_id": "t-wt", "cwd": str(worktree)}
+    run("start", ids, root=repo)
+    (repo / "a.txt").write_text("main checkout edit\n", encoding="utf-8")      # another checkout entirely
+    assert run("stop", {**ids, "last_assistant_message": "done"}, root=repo) == {}
+    run("start", ids, root=repo)
+    (worktree / "a.txt").write_text("changed\n", encoding="utf-8")
+    out = run("stop", {**ids, "last_assistant_message": "done"}, root=repo)
+    assert out["decision"] == "block" and "a.txt" in out["reason"]
+
+
+@pytest.mark.parametrize("stop_cwd", ["missing", "main"])
+def test_stop_uses_start_checkout_when_event_cwd_changes(repo, worktree, stop_cwd):
+    ids = {"agent_type": "bench-runner", "agent_id": "t-bound-root"}
+    run("start", {**ids, "cwd": str(worktree)}, root=repo)
+    (worktree / "a.txt").write_text("changed\n", encoding="utf-8")
+    event = {**ids, "last_assistant_message": "done"}
+    if stop_cwd == "main":
+        event["cwd"] = str(repo)
+    out = run("stop", event, root=repo)
+    assert out.get("decision") == "block" and "a.txt" in out["reason"]
+    assert run("stop", {**event, "stop_hook_active": True, "last_assistant_message": "a.txt changed"},
+               root=repo) == {}
+
+
+def test_stop_blocks_if_start_checkout_is_gone(repo, worktree):
+    ids = {"agent_id": "t-removed-root"}
+    run("start", {**ids, "cwd": str(worktree)}, root=repo)
+    subprocess.run(["git", "worktree", "remove", str(worktree)], cwd=repo, check=True)
+    out = run("stop", ids, root=repo)
+    assert out.get("decision") == "block" and "tracked-file check could not run" in out["reason"]
+
+
+def test_stop_blocks_if_inferred_start_checkout_conflicts_with_stop(repo, worktree):
+    ids = {"agent_id": "t-inferred-root"}
+    run("start", ids, root=repo)
+    (worktree / "a.txt").write_text("changed\n", encoding="utf-8")
+    out = run("stop", {**ids, "cwd": str(worktree)}, root=repo)
+    assert out.get("decision") == "block" and "tracked-file check could not run" in out["reason"], out
+
+
+def test_stop_blocks_if_start_worktree_is_replaced_at_same_path(repo, worktree):
+    ids = {"agent_id": "t-replaced-root", "cwd": str(worktree)}
+    run("start", ids, root=repo)
+    (worktree / "a.txt").write_text("changed\n", encoding="utf-8")
+    moved = worktree.with_name("moved")
+    subprocess.run(["git", "worktree", "move", str(worktree), str(moved)], cwd=repo, check=True)
+    subprocess.run(["git", "worktree", "add", "-q", "--detach", str(worktree)], cwd=repo, check=True)
+    assert (moved / "a.txt").read_text(encoding="utf-8") == "changed\n"
+    assert (worktree / "a.txt").read_text(encoding="utf-8") == "a\n"
+    out = run("stop", ids, root=repo)
+    assert out.get("decision") == "block" and "tracked-file check could not run" in out["reason"], out
+
+
+def test_stop_blocks_if_start_checkout_and_git_dir_paths_are_reused(repo):
+    ids = {"agent_id": "t-reused-git-dir", "cwd": str(repo)}
+    run("start", ids, root=repo)
+    (repo / "a.txt").write_text("changed\n", encoding="utf-8")
+    moved = repo.rename(repo.with_name("original"))
+    subprocess.run(["git", "clone", "-q", str(moved), str(repo)], check=True)
+    out = run("stop", ids, root=repo)
+    assert out.get("decision") == "block" and "tracked-file check could not run" in out["reason"], out
+
+
+def test_stop_accepts_inferred_start_when_stop_resolves_same_checkout(repo):
+    ids = {"agent_id": "t-confirmed-fallback"}
+    run("start", ids, root=repo)
+    subdir = repo / "subdir"
+    subdir.mkdir()
+    assert run("stop", {**ids, "cwd": str(subdir)}, root=repo) == {}
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows legacy locale regression")
+@pytest.mark.parametrize("start_utf8, stop_utf8", [(False, True), (True, False), (True, True)])
+def test_non_ascii_checkout_and_status_under_windows_locale(repo, start_utf8, stop_utf8):
+    wt = repo.parent / "Работа"
+    name = "План.txt"
+    (repo / name).write_text("original\n", encoding="utf-8")
+    subprocess.run(["git", "add", "--", name], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-qm", "add tracked file"], cwd=repo, check=True)
+    subprocess.run(["git", "worktree", "add", "-q", "--detach", str(wt)], cwd=repo, check=True)
+    ids = {"agent_id": "t-locale", "cwd": str(wt)}
+    assert run("start", ids, root=repo, utf8=start_utf8)["hookSpecificOutput"]["hookEventName"] == "SubagentStart"
+    (wt / name).write_text("changed\n", encoding="utf-8")
+    event = {**ids, "last_assistant_message": "done"}
+    out = run("stop", event, root=repo, utf8=stop_utf8)
+    assert out.get("decision") == "block" and name in out["reason"]
+    assert run("stop", {**event, "last_assistant_message": f"{name} changed"}, root=repo, utf8=stop_utf8) == {}
+
+
+def test_stop_reason_does_not_claim_the_subagent_changed_the_files(repo):
+    """F2: the main agent keeps working while a background subagent runs; the block must not assert authorship."""
+    run("start", {"agent_id": "t-who"}, root=repo)
+    (repo / "a.txt").write_text("changed by the main agent\n", encoding="utf-8")
+    reason = run("stop", {"agent_type": "bench-runner", "agent_id": "t-who", "last_assistant_message": "done"},
+                 root=repo)["reason"]
+    assert "during your run" not in reason
+    assert "may have changed them" in reason and "whether you changed it" in reason and "a.txt" in reason
+
+
+def test_checker_in_a_worktree_reads_geometry_of_neither_checkout(repo, worktree):
+    """F2 root change must not open the main checkout's geometry to a checker running in a worktree."""
+    for base in (repo, worktree):
+        out = run("deny-geometry", {"tool_name": "Read", "cwd": str(worktree),
+                                    "tool_input": {"file_path": str(base / "src/dt_ai/geometry/x.py")}}, root=repo)
+        assert out["hookSpecificOutput"]["permissionDecision"] == "deny", base
+    out = run("deny-geometry", {"tool_name": "Grep", "cwd": str(worktree), "tool_input": {"pattern": "x"}}, root=repo)
+    assert out["hookSpecificOutput"]["permissionDecision"] == "deny"
 
 
 @pytest.mark.parametrize("raw", ["not json", "[]", "null", '"x"'])

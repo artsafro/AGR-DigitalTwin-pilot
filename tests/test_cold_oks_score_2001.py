@@ -103,6 +103,20 @@ def test_key_itself_passes(keyset):
     assert res["passes"] == 1
 
 
+def test_contour_scorer(keyset):
+    key, ks, xv, tmp = keyset
+    fp = building()
+    for face in fp['faces']:
+        if face['label'] == 'ROOF':
+            for v in face['v']:
+                v[2] += 1
+    row = _body(cos.score(key, ks, _cand(tmp, fp, xv, 'roof-raised')))
+    finding = next(c for c in row['checks'] if c['check'] == 'level_contour')
+    assert finding['status'] == 'fail'
+    assert finding['value']['roof_zones'][0]['abs_dz_m'] == pytest.approx(1)
+    assert row['status'] == 'fail'
+
+
 def test_shift_20cm_fails(keyset):
     key, ks, xv, tmp = keyset
     row = _body(cos.score(key, ks, _cand(tmp, building(dx=0.20), xv, "shift")))

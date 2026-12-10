@@ -1,0 +1,2 @@
+{"type":"user","message":{"content":"открой сцену в максе, посмотрю"}}
+{"type":"assistant","message":{"content":[{"type":"text","text":"Сцена открыта: `C:/synthetic/roof_v005.max`\nЕщё не проверено, не принимай."}]}}

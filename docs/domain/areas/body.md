@@ -58,6 +58,48 @@ manual gates remain required. Partial coverage is explicitly qualified.
 KPP1 NW only [D380]: scope of the selected contour A is a square exterior corner, without a chamfer.
 The selection does not define the back reveals or post seat and is not mesh acceptance.
 
+## Level contour (#2264)
+
+Use two independent, registered, world-metre FBX/BLEND readbacks. Select the same outer BODY scope
+before comparing. Record the source file, object selection and Blender version from each `TRIANGLES`
+receipt (including excluded service objects); retain both receipts beside the metric JSON.
+
+```sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python tools/methods/body/source_sections_blender.py -- SOURCE.fbx SOURCE.npy --triangles
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python tools/methods/body/source_sections_blender.py -- BODY.fbx BODY.npy --triangles
+uv run python tools/qa/level_contour.py SOURCE.npy BODY.npy --out NEW.json
+```
+
+Use `--exclude REGEX` at extraction only for documented scope exclusions (e.g. `^Ось сетки` for K3).
+A candidate must not determine the levels or registration. The automatic level plan uses source horizontal
+patches as event candidates and probes contour changes on both sides, band interiors and below the highest
+source cap. For a reviewed source plan, `--plan PLAN.json` takes `source_readback_sha256`, `section_levels`
+and optionally `roof_points` (XY); `typical_scope` (two Z bounds) means roof **out of scope**, not pass [D462].
+The v006 upper roof target [D467] is a Sokolniki calibration-only exception; it does not replace Revit heights generally or authorize the +13.22 m contour.
+For full BODY, `roof_zones` compares the highest model surface throughout exposed source roof zones
+(minimum connected zone area 0.5 m²). Flat zones use a constant datum; sloped facets use the source
+plane at the same XY (#2290). When the source includes slopes, clip flat and sloped zones at their
+plane crossings and use the same projected triangles for coverage and height cuts. Numerical
+noding uses a 1 nm XY grid with one source-derived origin for both meshes, to avoid stepping
+oblique boundaries at different subdivisions or losing precision at georeferenced coordinates.
+The report restores world XY; no registration or Z datum changes. Round-off slivers do not
+supply heights or count as uncovered roof. The flat-only path keeps
+the 0.1 mm grid. Report maximum and minimum absolute model top, maximum absolute Z deviation
+from the local datum, and uncovered area. For sloped facets,
+`source_top_m` is the maximum source Z on the facet's visible footprint; `abs_dz_m` is not a
+difference of the two maxima. Sub-grid projected widths are not sloped surface evidence.
+The minimum is bracketed by testing complete projected coverage above successive heights; sloped
+deviation uses the same test after subtracting the local source plane. A numerical
+Z margin of 0.1 µm keeps the strict height limit fail-closed. `roof_points` add diagnostic `roof_probes`;
+they cannot replace coverage. `roof_envelope` also flags excess height beyond the strict Z limit or
+projected upper geometry outside the source plan (source top minus 0.02 m, 0.1 mm XY margin).
+This is an upper-envelope comparison, not a surface continuity or topology certificate.
+Coplanar faces at cut height contribute area. Loop counts refer to outer components, not interior voids.
+`--gap-m` is an explicit plan-opening approximation (default zero); it does not certify closed openings.
+Unusable geometry or missing coverage must not substitute for a pass; investigate the flagged Z and keep
+the figure and metric values in the fact-first review. Exit 0 is within the measured scope, 1 is a failed
+comparison, 2 is invalid input. A later export needs its own readback, not reuse of old hashes.
+
 ## Master topology before export [D312]
 
 The editable master prefers quads; unavoidable triangles are allowed and reported
