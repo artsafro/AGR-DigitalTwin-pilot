@@ -1,4 +1,4 @@
-"""Blender side of the #2385 dry pass fixture: build named boxes from a JSON spec and export one FBX.
+"""new-case: Blender side of the #2385 dry pass fixture: build named boxes from a JSON spec and export one FBX.
 
 Run: blender -b --factory-startup --python make_synthetic_fbx.py -- SPEC.json OUT.fbx
 """
