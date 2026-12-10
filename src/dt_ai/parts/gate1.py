@@ -157,13 +157,28 @@ def _refused(exc: Exception) -> Gate1Refused:
     return Gate1Refused(f"{STOP} ({reason[0] if reason else type(exc).__name__})")
 
 
-def _confirmed(job_dir: Path) -> str:
+def read_confirmation(job_dir: Path) -> dict:
+    """The one project Gate 1 reader (#2276): bindings of the current confirmed evidence, or Gate1Refused.
+
+    `coverage` is `pass` only when the #2280 proposal check and the #2284 stage-3 sheet bind these exact
+    PartsList and request bytes; `not_covered` means only the first-fragment hash was checked.
+    """
     try:
         job = Path(job_dir).absolute()
         snapshots = _read_evidence(job)
-        return _check_project(job, _json(snapshots[1][1]), snapshots)
+        record = _json(snapshots[1][1])
+        coverage = _check_project(job, record, snapshots)
+        request = _json(snapshots[2][1])
+        return {"coverage": coverage, "job": job.name, "scenario": request["scenario"], "stage": request["stage"],
+                "parts_list_sha256": record["parts_list_sha256"], "sheet_sha256": record["sheet_sha256"],
+                "request_sha256": hashlib.sha256(snapshots[2][1]).hexdigest(), "who": record["who"],
+                "when": record["when"], "source": record["source"], "project_ref": record["project_ref"]}
     except _EVIDENCE_ERRORS as exc:
         raise _refused(exc) from exc
+
+
+def _confirmed(job_dir: Path) -> str:
+    return read_confirmation(job_dir)["coverage"]
 
 
 def promote_confirmation(job_id: str, project_ref: str) -> dict:

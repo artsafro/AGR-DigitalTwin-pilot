@@ -259,7 +259,7 @@ def test_fresh_process_cli_pass_on_real_stage_sheet(tmp_path):
     sheet = stage_sheet.stage_sheet(job, "3", plan_only=True)
     record = stage_sheet.stage_decision(job, "3", sheet["sha256"], "принимаю", who="artsafro",
                                         session="test-only", source="dsh")
-    for tree in ("src/dt_ai", "schemas"):
+    for tree in ("src/dt_ai", "schemas", "library/scene_layers"):
         shutil.copytree(ROOT / tree, sandbox / tree, ignore=shutil.ignore_patterns("__pycache__"))
     env = {**os.environ, "PYTHONUTF8": "1", "PYTHONPATH": str(sandbox / "src")}
     env.pop("AGR_JOB", None)
@@ -294,3 +294,10 @@ def test_registry_contract_names_the_working_command():
     assert any(step.startswith("`uv run agr gate1-check ") for step in stage["steps"])
     text = (ROOT / "docs/scenarios/oks-vpm/inspect/CONTEXT.md").read_text(encoding="utf-8")
     assert "uv run agr gate1-check" in text and "Shared command unavailable" not in text
+    from dt_ai.cli.gate1_check import INPUT_SCHEMA
+
+    catalog = json.loads((ROOT / "docs/scenarios/stage-command-catalog.json").read_bytes())
+    assert catalog["commands"]["gate1-check"]["input_schema"] == INPUT_SCHEMA  # one scope type, no drift
+    row = next(s for s in catalog["scenarios"] if s["id"] == "oks-vpm")
+    inspect = next(s for s in row["stages"] if s["id"] == "inspect")
+    assert inspect["status"] == "available" and "gate1-check" in inspect["commands"]

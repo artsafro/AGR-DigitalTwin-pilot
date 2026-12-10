@@ -37,9 +37,7 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 
 - `uv run agr inspect --manifest "$MANIFEST_JSON"` and prepare the scoped PartsList with budgets and source coverage.
 - `uv run agr stage-sheet "$JOB" 3 --out "$NEW_SHEET"`; require returned stage 3, verify the fresh panel and request the exact Gate 1 decision through the project channel. Use the existing authenticated adapter to record a reply, not an agent-supplied identity.
-- Manual: verify project authority and record the current parts gate in the job checklist; the local `stage-decision` output alone does not give project authority.
-
-Shared command unavailable: `agr gate1-check` ([#2372](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2372)). Do not call it.
+- `uv run agr gate1-check "$JOB_ID" --scenario oks-vpm --stage "$REQUEST_STAGE" --parts-sha256 "$PARTS_SHA256" --sheet-sha256 "$SHEET_SHA256"` (MCP `agr_gate1_check`, same fields): `$JOB_ID` is the `$JOB` folder name, `$REQUEST_STAGE` the `gate1/request.json` stage, the digests those of `$PARTS_LIST` and the shown stage-3 sheet. It reads the project confirmation through the shared #2276 reader and writes nothing; then record the current parts gate in the job checklist. A local `stage-decision` reply stays `fail`.
 
 ## Output
 
@@ -47,6 +45,6 @@ Shared command unavailable: `agr gate1-check` ([#2372](https://github.com/artsaf
 
 ## Check (one verdict)
 
-Require the consumer-backed exact PartsList/plan and authenticated approval (scope, source, content hash, sheet and project reference). Stop on `awaiting_decision`, local-only or stale approval, mismatch, denied decision, unconfirmed budget or missing reader.
+Require `agr gate1-check` exit 0 with `status: pass` for this exact job, stage, PartsList and sheet (consumer-backed proposal check, project-confirmed actor, scope, content hash, sheet and project reference). Stop on exit 1 or 2: `awaiting_decision`, local-only or stale approval, mismatch, denied decision, unconfirmed budget, uncovered stage or missing evidence.
 
 Return `pass` only when every required check above is satisfied for these exact bytes. Otherwise return `fail: <reason>` (including missing, stale, partial or unmeasured evidence) and stop; do not enter the next dependent stage.
