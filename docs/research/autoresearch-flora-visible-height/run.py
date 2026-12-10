@@ -11,12 +11,13 @@ import json
 import statistics
 from pathlib import Path
 
-ROOT = Path("C:/x/t_5e2eb833")
+# Durable hash-identical copies of the t_5e2eb833 place-v004 / checks-v002 files (SHA256SUMS.txt beside them).
+ROOT = Path("G:/Мой диск/AGR-evidence/257-flora-visible-height/inputs")
 INPUTS = {
-    "engine_report": ROOT / "place-v004/npm/engine_report.json",
-    "facts": ROOT / "place-v004/npm/facts.json",
-    "results": ROOT / "place-v004/results.json",
-    "checks": ROOT / "checks-v002/result.json",
+    "engine_report": ROOT / "engine_report.json",
+    "facts": ROOT / "facts.json",
+    "results": ROOT / "results.json",
+    "checks": ROOT / "checks-v002-result.json",
 }
 SINK = 0.10       # [D095]/[D100], twinqa.flora SINK_M and engine SINK_M
 TOL = 0.20        # [D099] BAND_TOL

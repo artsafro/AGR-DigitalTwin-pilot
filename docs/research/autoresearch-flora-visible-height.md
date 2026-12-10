@@ -116,8 +116,9 @@ Open questions for Artem (not blocking this OBSERVE round):
    for wide bands)? Recommendation: `[lo, hi]` as target, `[0.8 lo, 1.2 hi]` as tolerance.
 2. Accept shrubs up to 0.11 m taller in the next placement (sink-aware sizing)? Recommendation: yes.
 
-Replay (workstation): `PYTHONUTF8=1 uv run --offline python docs/research/autoresearch-flora-visible-height/run.py --out NEW_DIR`.
-Replay (any lane with Drive): add `--inputs-dir "G:/Мой диск/AGR-evidence/257-flora-visible-height/inputs"`
-(4 inputs, `SHA256SUMS.txt` in that folder; verified byte-identical `run.json`).
+Replay (default inputs = Drive copy `G:/Мой диск/AGR-evidence/257-flora-visible-height/inputs`, 4 files,
+`SHA256SUMS.txt` beside them): `PYTHONUTF8=1 uv run --offline python docs/research/autoresearch-flora-visible-height/run.py --out NEW_DIR`.
+The measured run read the workstation originals (`C:/x/t_5e2eb833/place-v004/...`, `checks-v002/result.json`);
+the Drive replay gave a byte-identical `run.json` and identical metrics.
 Inputs SHA-256: engine_report `46f0eca4…f160e`, facts `7f7bc6a5…dd7df7d`, results `40e29151…85b5d`,
 checks `dc81929e…7154e`. Outputs: `autoresearch-flora-visible-height/r257b/{metric,run}.json`.

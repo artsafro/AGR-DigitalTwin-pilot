@@ -431,6 +431,10 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/autoresearch-delivery-package-r249-arm-py | [research/autoresearch-delivery-package-r249/arm.py](../research/autoresearch-delivery-package-r249/arm.py) |  |
 | research/autoresearch-delivery-package-r249-receipt-json | [research/autoresearch-delivery-package-r249/receipt.json](../research/autoresearch-delivery-package-r249/receipt.json) |  |
 | research/autoresearch-delivery-package-r249-run-py | [research/autoresearch-delivery-package-r249/run.py](../research/autoresearch-delivery-package-r249/run.py) |  |
+| research/autoresearch-flora-visible-height | [research/autoresearch-flora-visible-height.md](../research/autoresearch-flora-visible-height.md) |  |
+| research/autoresearch-flora-visible-height-r257b-metric-json | [research/autoresearch-flora-visible-height/r257b/metric.json](../research/autoresearch-flora-visible-height/r257b/metric.json) |  |
+| research/autoresearch-flora-visible-height-r257b-run-json | [research/autoresearch-flora-visible-height/r257b/run.json](../research/autoresearch-flora-visible-height/r257b/run.json) |  |
+| research/autoresearch-flora-visible-height-run-py | [research/autoresearch-flora-visible-height/run.py](../research/autoresearch-flora-visible-height/run.py) |  |
 | research/autoresearch-pdf-dimensions | [research/autoresearch-pdf-dimensions.md](../research/autoresearch-pdf-dimensions.md) |  |
 | research/autoresearch-trainer-artifact-first | [research/autoresearch-trainer-artifact-first.md](../research/autoresearch-trainer-artifact-first.md) |  |
 | research/autoresearch-trainer-g22-adapter | [research/autoresearch-trainer-g22-adapter.md](../research/autoresearch-trainer-g22-adapter.md) |  |
