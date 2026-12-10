@@ -133,6 +133,17 @@ def test_missing_input_stops_with_forward_path_and_writes_nothing(case, missing)
     assert not out.exists() and not out.parent.exists()
 
 
+@pytest.mark.parametrize("missing", ["dwg", "dxf", "rec"])
+def test_missing_input_refuses_before_importing_ezdxf(case, missing, monkeypatch):
+    # Red main 16f4a437: the ~1 s (cold: >10 s under suite load) ezdxf import ran before the
+    # missing-input check, so a missing DXF did not refuse fast.
+    dwg, dxf, rec, _ = case
+    {"dwg": dwg, "dxf": dxf, "rec": rec}[missing].unlink()
+    monkeypatch.setitem(sys.modules, "ezdxf", None)  # any `import ezdxf` now raises ImportError
+    with pytest.raises(di.InputError, match="is missing"):
+        di.verify_dxf_derivative(dwg, dxf, rec)
+
+
 def _fail(case, proc, needle):
     out = case[3]
     assert proc.returncode == 3, proc.stderr

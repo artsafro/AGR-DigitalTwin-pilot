@@ -205,12 +205,11 @@ def _inputs(doc) -> dict:
 
 def verify_dxf_derivative(source: Path, dxf: Path, provenance: Path, *, inspect=None) -> dict:
     """Return the intake record (status pass/fail). Raises InputError for missing/wrong inputs."""
+    source, dxf, provenance = Path(source), Path(dxf), Path(provenance)
+    _check_inputs(source, dxf, provenance)  # refuse missing inputs before the slow ezdxf import
     import ezdxf
     from ezdxf.filemanagement import dxf_stream_info
     from ezdxf.lldxf.validator import is_dxf_stream
-
-    source, dxf, provenance = Path(source), Path(dxf), Path(provenance)
-    _check_inputs(source, dxf, provenance)
     prov, prov_sha = _load_provenance(provenance)
     snapshot = dxf.read_bytes()
     dwg_sha, dxf_sha = _sha256(source), hashlib.sha256(snapshot).hexdigest()
