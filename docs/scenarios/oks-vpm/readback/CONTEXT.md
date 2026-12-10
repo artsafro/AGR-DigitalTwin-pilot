@@ -8,7 +8,7 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 
 ## Working inputs
 
-- `$JOB/job.yaml`, `$EXPORT_DIR/export_meta.json`, `$DELIVERY_FBX`, `$WORK_FBX` and `$UDIM_REPORT`: exact new exported artifacts and measured master/texture expectation; `$LIGHT_FBX` only when scoped.
+- `$JOB/job.yaml`, `$EXPORT_DIR/export_meta.json`, `$DELIVERY_FBX`, `$WORK_FBX` and `$UDIM_REPORT`: exact new exported artifacts and measured master/texture expectation; `$LIGHT_FBX` only when scoped. `$READBACK_REQUEST` names exactly these paths and the scope.
 
 ## Model-visible working text
 
@@ -29,14 +29,11 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 
 ## Steps
 
-- Manual/tool route: `"$BLENDER" --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/blender/fbx_readback.py -- "$DELIVERY_FBX" "$NEW_READBACK_JSON"`; bind artifact paths and SHA-256.
-- `uv run dt qa xview "$DELIVERY_FBX" --profile VPM-OKS --out "$NEW_XVIEW_JSON"`.
-
-Shared command unavailable: `agr export-readback` ([#2380](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2380)). Do not call it.
+- `uv run agr export-readback "$READBACK_REQUEST" > "$NEW_READBACK_JSON"` (MCP `agr_oks_export_readback`, same core): the request names the scope (`job_id`, `run_id`, `object_id`, `selection`, `version`) and the exact `job`, `export_meta`, `delivery_fbx`, `work_fbx` and `udim_report` paths. It runs `agr export-meta check` with the `exported_sha256`/`fbx_records` binding of these bytes, requires the #2378 `agr vpm-udim` pass for the same scope and bytes, reads the FBX back in a fresh Blender (`tools/blender/fbx_readback.py` + VPM OKS scene checks) and runs `dt qa xview --profile VPM-OKS`; it writes nothing. Exit 0 only for `pass`.
 
 ## Output
 
-- `$NEW_READBACK_JSON`, `$NEW_XVIEW_JSON` and the `export_readback` gate evidence in `$JOB/job.yaml`. Packages, separate final visual approval and SINTEZ are downstream, not done by this pilot.
+- `$NEW_READBACK_JSON` (the one JSON result: input SHA-256, applied transform, readback stages, deferred findings with owners, xView) and the `export_readback` gate evidence in `$JOB/job.yaml`. Packages, separate final visual approval and SINTEZ are downstream, not done by this pilot.
 
 ## Check (one verdict)
 

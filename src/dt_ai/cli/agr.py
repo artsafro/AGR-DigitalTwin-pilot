@@ -35,7 +35,6 @@ SCRIPTS = {"openings": "tools/source/openings.py", "validate": "tools/qa/validat
 
 STUBS = {
     "unwrap-atlas": "dt derive atlas --help; tools/materials/npm_atlas_udim.py (job-specific UV work)",
-    "delivery-export": "dt derive npm --help; routes/npm-oks.md (export/readback)",
     "open-in-max": "routes/npm-oks.md step 7; existing Max bridge (confirm ownership first)",
     "contact-renders": "routes/npm-oks.md step 7; existing job review/contact renders, no universal command",
 }
@@ -60,17 +59,30 @@ def _dispatch(args: list[str]) -> int:
         print("  ground site|zero   dt ground site SPEC NEW_OUT (any site, D293 order) | dt ground zero (#1406)")
         print("  brick-seams        tools.materials.brick_seams (shared stdlib core, JSON candidate)")
         print("  finish-trial       local exterior-face tile trial on a new Blender copy (#2300)")
+        print("  floor-assembly     scoped DEC-06 and explicit operator stops for stages 2–4 (#2374)")
+        print("  material-ids       REQUEST.json --receipt RECEIPT.json: read-only OKS VPM working-ID review (#2375)")
+        print("  texture-schedule   REQUEST.json [--approval RECEIPT.json]: read-only OKS VPM texture schedule (#2376)")
+        print("  vpm-uv             REQUEST.json --out NEW_DIR: OKS VPM UV on a new master, no UDIM (#2377)")
+        print("  vpm-udim           REQUEST.json: OKS VPM UDIM via AGR Tools vpm.build; preview -> needs_human, "
+              "fresh result -> pass (#2378)")
         print("  package triangulate --in ZIP --out NEW_ZIP (optional V003 copy-only step)")
+        print("  delivery-export   VPM OKS pre-export checks and JSON receipt (export requires 3ds Max)")
+        print("  master-qa          SCENE --scope oks-vpm: read-only master_topology + xView JSON (#2379)")
+        print("  export-readback    REQUEST.json: OKS VPM readback of the actual delivery FBX (export-meta + UDIM "
+              "binding, fresh Blender readback, xView) (#2380)")
         print("  vpm-to-npm         dt derive atlas + dt derive npm (stop on failure)")
         print("  maf-npm-to-vpm     --plan: inspect the MAF skeleton (no conversion)")
         print("  body               stage-1 body core tools/methods/body/body_lattice.py in Blender (#1736)")
         print("  proposal-check     REQUEST.json PARTS.json [PLAN_DIR]: read-only OKS proposal check (#2280)")
+        print("  source-intake      hash-pinned OKS VPM drawing request: convert, census, plan or schedule (#2371)")
         print("  scene prepare      step 0: split a Revit FBX into layers for Artem's Max correction [D390] (#1867)")
         print("  scene apply-decision  copy Step 0 with the hash-bound floor composition (#2286)")
         print("  body-plan          measure wall openings on a confirmed single-band copy (#2286)")
         print("  body-sheet         compare the newly built wall band with source and wait for review (#2286)")
+        print("  stage-bootstrap    create a new Step 0 config from staged inputs; never approve")
         print("  stage-sheet        current review picture and questions (OKS VPM)")
         print("  stage-decision     record a reply bound to the current review picture")
+        print("  mesh-quality       measure a hash-pinned OKS VPM master (OBSERVE only)")
         print("  ucx                UCX Main/Ground: ucx_build -> readback -> ucx10_core gap + V010 [D330]")
         for name, pointer in STUBS.items():
             print(f"  {name:18} unavailable: {pointer}")
@@ -83,12 +95,24 @@ def _dispatch(args: list[str]) -> int:
         return 0
     if args[:1] == ["maf-npm-to-vpm"]:
         return _maf_plan(args[1:])
+    if args[:1] == ["source-intake"]:
+        from dt_ai.intake import drawing_method
+
+        return drawing_method().source_intake_main(args[1:])
     if args[:1] == ["proposal-check"]:
         from dt_ai.parts.proposal_check import main as proposal_main
         return proposal_main(args[1:])
     if args[:2] == ["package", "triangulate"]:
         from dt_ai.geometry import package_triangulate
         return package_triangulate.main(args[2:])
+    if args[:1] == ["delivery-export"]:
+        from dt_ai.cli.delivery_export import main as delivery_export_main
+
+        return delivery_export_main(args[1:])
+    if args[:1] == ["master-qa"]:
+        from dt_ai.cli.master_qa import main as master_qa_main
+
+        return master_qa_main(args[1:])
     if args and args[0] in STUBS:
         print(f"ERROR: {args[0]} is not implemented; use {STUBS[args[0]]}", file=sys.stderr)
         return 2
@@ -101,6 +125,29 @@ def _dispatch(args: list[str]) -> int:
         return subprocess.run([sys.executable, str(script), *args[1:]], check=False).returncode
     if args[:1] == ["finish-trial"]:
         from dt_ai.intake.finish_trial import main
+
+        return main(args[1:])
+    if args[:1] == ["floor-assembly"]:
+        script = Path(__file__).resolve().parents[3] / SCRIPTS["decor"]
+        return subprocess.run([sys.executable, str(script), *args], check=False).returncode
+    if args[:1] == ["material-ids"]:
+        from dt_ai.intake.material_ids import main
+
+        return main(args[1:])
+    if args[:1] == ["texture-schedule"]:
+        from dt_ai.intake.texture_schedule import main
+
+        return main(args[1:])
+    if args[:1] == ["vpm-uv"]:
+        from dt_ai.intake.vpm_uv_stage import main
+
+        return main(args[1:])
+    if args[:1] == ["export-readback"]:
+        from dt_ai.cli.export_readback import main
+
+        return main(args[1:])
+    if args[:1] == ["vpm-udim"]:
+        from dt_ai.intake.vpm_udim_stage import main
 
         return main(args[1:])
     if args and args[0] in SCRIPTS:
@@ -125,9 +172,15 @@ def _dispatch(args: list[str]) -> int:
         from dt_ai.intake import body_chain
         width = 2 if args[0] == "scene" else 1
         return body_chain.main(" ".join(args[:width]), args[width:])
+    if args[:1] == ["stage-bootstrap"]:
+        from dt_ai.intake.stage_bootstrap import main as bootstrap_main
+        return bootstrap_main(args[1:])
     if args[:1] in (["stage-sheet"], ["stage-decision"]):
         from dt_ai.intake import stage_sheet
         return stage_sheet.main(args[0], args[1:])
+    if args[:1] == ["mesh-quality"]:
+        from dt_ai.ops import load_mesh_quality_stage
+        return load_mesh_quality_stage().agr_main(args[1:])
     if args and args[0] == "scene":
         # #1867 step 0 [D390]: propose the source split into layers; core dt_ai.intake.scene_prepare
         from dt_ai.intake import scene_prepare

@@ -617,6 +617,10 @@
 /docs/research/autoresearch-delivery-package-r249/arm.py
 /docs/research/autoresearch-delivery-package-r249/receipt.json
 /docs/research/autoresearch-delivery-package-r249/run.py
+/docs/research/autoresearch-flora-visible-height.md
+/docs/research/autoresearch-flora-visible-height/r257b/metric.json
+/docs/research/autoresearch-flora-visible-height/r257b/run.json
+/docs/research/autoresearch-flora-visible-height/run.py
 /docs/research/autoresearch-ground-core-localize-r37.json
 /docs/research/autoresearch-ground-core-localize-r37.py
 /docs/research/autoresearch-ground-core-localize.md
@@ -775,6 +779,7 @@
 /docs/research/reveals-training-2230/HOLDOUT-SCOPE-2389.md
 /docs/research/reveals-training-2230/reveals_metric.py
 /docs/research/reveals-training-2230/reveals_scope.py
+/docs/research/reveals-training-2231.md
 /docs/research/roadmap-149-audit.md
 /docs/research/self-queue-duplicates-ready-for-agent-issues.md
 /docs/research/sintez-parity-harness.md

@@ -97,6 +97,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | agents/codex | [agents/codex.md](../agents/codex.md) |  |
 | agents/commands | [agents/COMMANDS.md](../agents/COMMANDS.md) |  |
 | agents/coordination | [agents/COORDINATION.md](../agents/COORDINATION.md) |  |
+| agents/core-mcp | [agents/core-mcp.md](../agents/core-mcp.md) |  |
 | agents/dcc-offline-workflows | [agents/dcc-offline-workflows.md](../agents/dcc-offline-workflows.md) |  |
 | agents/decision-trees | [agents/decision-trees.json](../agents/decision-trees.json) | [agents/decision-trees/ground-npm.md](../agents/decision-trees/ground-npm.md), [agents/decision-trees/ground-vpm.md](../agents/decision-trees/ground-vpm.md), [agents/decision-trees/library-publish.md](../agents/decision-trees/library-publish.md), [agents/decision-trees/maf-npm-to-vpm.md](../agents/decision-trees/maf-npm-to-vpm.md), [agents/decision-trees/npm-to-vpm.md](../agents/decision-trees/npm-to-vpm.md), [agents/decision-trees/oks-npm.md](../agents/decision-trees/oks-npm.md), [agents/decision-trees/oks-npm-lite.md](../agents/decision-trees/oks-npm-lite.md), [agents/decision-trees/oks-vpm.md](../agents/decision-trees/oks-vpm.md), [agents/decision-trees/sintez-fix.md](../agents/decision-trees/sintez-fix.md), [agents/decision-trees/vpm-to-npm.md](../agents/decision-trees/vpm-to-npm.md) |
 | agents/domain | [agents/domain.md](../agents/domain.md) |  |
@@ -107,6 +108,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | agents/issue-tracker | [agents/issue-tracker.md](../agents/issue-tracker.md) |  |
 | agents/job-scripts-baseline-txt | [agents/job_scripts_baseline.txt](../agents/job_scripts_baseline.txt) |  |
 | agents/kanban | [agents/KANBAN.md](../agents/KANBAN.md) |  |
+| agents/material-id-evidence | [agents/material-id-evidence.md](../agents/material-id-evidence.md) |  |
 | agents/merge-policy | [agents/MERGE_POLICY.yaml](../agents/MERGE_POLICY.yaml) | [agents/MERGE_POLICY.md](../agents/MERGE_POLICY.md), [agents/STEWARD_NOTE.md](../agents/STEWARD_NOTE.md) |
 | agents/naming | [agents/NAMING.md](../agents/NAMING.md) |  |
 | agents/review-checklist | [agents/REVIEW_CHECKLIST.md](../agents/REVIEW_CHECKLIST.md) |  |
@@ -119,7 +121,9 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | agents/skeletons-json | [agents/skeletons.json](../agents/skeletons.json) |  |
 | agents/stage-sheet-adapter | [agents/stage-sheet-adapter.md](../agents/stage-sheet-adapter.md) |  |
 | agents/task-intake | [agents/task-intake.md](../agents/task-intake.md) |  |
+| agents/texture-schedule-evidence | [agents/texture-schedule-evidence.md](../agents/texture-schedule-evidence.md) |  |
 | agents/triage-labels | [agents/triage-labels.md](../agents/triage-labels.md) |  |
+| agents/vpm-uv-evidence | [agents/vpm-uv-evidence.md](../agents/vpm-uv-evidence.md) |  |
 | agents/window-samples-adapter | [agents/window-samples-adapter.md](../agents/window-samples-adapter.md) |  |
 | agents/workflow | [agents/WORKFLOW.md](../agents/WORKFLOW.md) |  |
 | agents/working-principles | [agents/working-principles.md](../agents/working-principles.md) |  |
@@ -431,6 +435,10 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/autoresearch-delivery-package-r249-arm-py | [research/autoresearch-delivery-package-r249/arm.py](../research/autoresearch-delivery-package-r249/arm.py) |  |
 | research/autoresearch-delivery-package-r249-receipt-json | [research/autoresearch-delivery-package-r249/receipt.json](../research/autoresearch-delivery-package-r249/receipt.json) |  |
 | research/autoresearch-delivery-package-r249-run-py | [research/autoresearch-delivery-package-r249/run.py](../research/autoresearch-delivery-package-r249/run.py) |  |
+| research/autoresearch-flora-visible-height | [research/autoresearch-flora-visible-height.md](../research/autoresearch-flora-visible-height.md) |  |
+| research/autoresearch-flora-visible-height-r257b-metric-json | [research/autoresearch-flora-visible-height/r257b/metric.json](../research/autoresearch-flora-visible-height/r257b/metric.json) |  |
+| research/autoresearch-flora-visible-height-r257b-run-json | [research/autoresearch-flora-visible-height/r257b/run.json](../research/autoresearch-flora-visible-height/r257b/run.json) |  |
+| research/autoresearch-flora-visible-height-run-py | [research/autoresearch-flora-visible-height/run.py](../research/autoresearch-flora-visible-height/run.py) |  |
 | research/autoresearch-pdf-dimensions | [research/autoresearch-pdf-dimensions.md](../research/autoresearch-pdf-dimensions.md) |  |
 | research/autoresearch-trainer-artifact-first | [research/autoresearch-trainer-artifact-first.md](../research/autoresearch-trainer-artifact-first.md) |  |
 | research/autoresearch-trainer-g22-adapter | [research/autoresearch-trainer-g22-adapter.md](../research/autoresearch-trainer-g22-adapter.md) |  |
@@ -504,6 +512,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/reveals-training-2230/holdout-scope-2389 | [research/reveals-training-2230/HOLDOUT-SCOPE-2389.md](../research/reveals-training-2230/HOLDOUT-SCOPE-2389.md) |  |
 | research/reveals-training-2230/reveals-metric-py | [research/reveals-training-2230/reveals_metric.py](../research/reveals-training-2230/reveals_metric.py) |  |
 | research/reveals-training-2230/reveals-scope-py | [research/reveals-training-2230/reveals_scope.py](../research/reveals-training-2230/reveals_scope.py) |  |
+| research/reveals-training-2231 | [research/reveals-training-2231.md](../research/reveals-training-2231.md) |  |
 | research/decision-authority-2001 | [research/decision-authority-2001.md](../research/decision-authority-2001.md) |  |
 | research/docling-v2-pdf-intake | [research/docling-v2-pdf-intake.md](../research/docling-v2-pdf-intake.md) |  |
 | research/elv-agent-vs-delivered | [research/elv-agent-vs-delivered.md](../research/elv-agent-vs-delivered.md) |  |
@@ -613,6 +622,9 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | scenarios/npm-to-vpm | [scenarios/npm-to-vpm.md](../scenarios/npm-to-vpm.md) |  |
 | scenarios/oks-vpm | [scenarios/oks-vpm.md](../scenarios/oks-vpm.md) |  |
 | scenarios/scenarios-json | [scenarios/scenarios.json](../scenarios/scenarios.json) | [index](../scenarios/INDEX.md), [scene prepare](../scenarios/oks-vpm/scene-prepare/CONTEXT.md), [drawing intake](../scenarios/oks-vpm/sources-dwg/CONTEXT.md), [gate 1](../scenarios/oks-vpm/inspect/CONTEXT.md), [body](../scenarios/oks-vpm/body/CONTEXT.md), [mesh quality](../scenarios/oks-vpm/mesh-quality/CONTEXT.md), [window samples](../scenarios/oks-vpm/window-samples/CONTEXT.md), [floor assembly](../scenarios/oks-vpm/floor-assembly/CONTEXT.md), [material ids](../scenarios/oks-vpm/material-ids/CONTEXT.md), [texture schedule](../scenarios/oks-vpm/texture-schedule/CONTEXT.md), [uv](../scenarios/oks-vpm/vpm-uv/CONTEXT.md), [udim](../scenarios/oks-vpm/udim/CONTEXT.md), [ucx](../scenarios/oks-vpm/ucx-oks/CONTEXT.md), [master qa](../scenarios/oks-vpm/master-qa/CONTEXT.md), [delivery export](../scenarios/oks-vpm/delivery-export/CONTEXT.md), [readback](../scenarios/oks-vpm/readback/CONTEXT.md) |
+| scenarios/stage-command-bindings | [CLI binding source](../scenarios/stage-command-bindings.json) |  |
+| scenarios/stage-command-catalog | [Generated MCP inventory](../scenarios/stage-command-catalog.json) |  |
+| scenarios/stage-command-catalog-contract | [Catalog contract](../scenarios/stage-command-catalog.md) |  |
 | scenarios/vpm-to-npm | [scenarios/vpm-to-npm.md](../scenarios/vpm-to-npm.md) |  |
 | sources/psu275 | [sources/psu275.md](../sources/psu275.md) |  |
 | sources/readme | [sources/README.md](../sources/README.md) |  |

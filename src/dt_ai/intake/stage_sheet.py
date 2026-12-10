@@ -749,6 +749,20 @@ def main(command, argv):
                     parser.error(f"--read does not take --{key}")
             result = read_stage_decision(**args)
         else:
+            if args["source"] == "opencode":
+                # D468 (#2384): the core, not the adapter, proves the reply is the user's own OpenCode turn.
+                from dt_ai.intake.opencode_session import verify_stage_reply
+
+                job = _job(args["job"])
+                data = validate_sheet(job, args["stage"], args["sheet"], receipt=args["receipt"])
+
+                def same_job(value):
+                    try:
+                        return isinstance(value, str) and _job(value) == job
+                    except (OSError, ValueError):
+                        return False
+
+                verify_stage_reply(args["session"], args["text"], data, same_job)
             result = stage_decision(**args)
     except (OSError, ValueError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
