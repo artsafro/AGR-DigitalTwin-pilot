@@ -145,7 +145,7 @@ def _digest(path):
 
 
 CLI_CASES = {
-    'inspect': 'offline', 'stage-sheet': 'offline', 'stage-decision': 'offline',
+    'inspect': 'offline', 'stage-sheet': 'offline', 'stage-decision': 'offline', 'gate1-check': 'offline',
     'scene-prepare': 'source', 'ucx': 'source',
     'scene-apply-decision': 'body-chain', 'body-plan': 'body-chain', 'body': 'body-chain', 'body-sheet': 'body-chain',
     'window-samples': 'windows', 'source-intake': 'drawing', 'master-qa': 'master',
@@ -225,6 +225,9 @@ def test_catalog_cli(tmp_path, case, request):
         assert refused.stderr and not (tmp_path / 'stage-sheets').exists()
         assert call('stage-decision', **params)['status'] == 'local'
         assert not (tmp_path / 'gate1/confirmation.json').exists()
+        # #2372: the local reply above is never a project Gate 1 pass.
+        checked = call('gate1-check', code=1, job='no-such-job-2383', scenario='oks-vpm', stage='body')
+        assert checked['status'] == 'fail' and checked['evidence'] is None
     elif case == 'body-chain':
         stage_zero, blender, parts, picture, decision = request.getfixturevalue('admission')
         env.update(AGR_SCENE_BLENDER=blender, TWINQA_BLENDER=blender)
