@@ -46,4 +46,39 @@
 
 ## Round log
 
-(filled after the measurement)
+Measured head `fc724df3e2c950368c3e66eca9e5b4e63065f672` = `412ae6b5` + this contract, harness and its four
+ownership rows in `docs/architecture/README.md` (no product, test or guard code changed). Candidate script SHA-256
+`28aebbb33df3213acdfeead0c5b0dbc48491a23714e65e740b4e4dee976bf752`. Host load: two other standing autoresearch lanes
+(#255, #257) ran at the same time, so absolute seconds are loaded, not idle numbers; the comparison is paired.
+
+Repair before the series (attempt 1, not a measurement): the first B run was `RED` — `test_real_docs_ownership_guard`
+flagged the four new research files without ownership rows. Fixed by adding the rows (r249 pattern), then
+`search_noise.py --check-docs` → 0 problems; the series was restarted from a clean tree.
+
+| Pair | B wall, s (pytest part) | C wall, s (pytest part) | C − B, s | C faster |
+|---|---:|---:|---:|---|
+| 1 (B,C) | 193.336 (144.14) | 158.644 (156.45) | −34.7 | yes |
+| 2 (C,B) | 170.191 (114.16) | 173.260 (170.68) | +3.1 | **no** |
+| 3 (B,C) | 186.996 (160.91) | 140.416 (137.96) | −46.6 | yes |
+| **median** | **186.996** | **158.644** | ratio **0.848** | 2/3 |
+
+- Warm-up B 132.38 s (untimed for the metric).
+- Parity: all six runs exit 0, `repo_guards: GREEN`, `747 passed`, masked stdout identical (one SHA-256).
+- Known-bad control: B 103.4 s and C 78.7 s, both exit 1, `repo_guards: RED`, the
+  `NEW COPY [udim-tile] jobs/ZZ256/scripts/new_udim.py:1` line printed, identical masked stdout; `jobs/` clean after.
+- What the series shows: in B the serial duplicate_guard step costs 26–56 s (wall − pytest part); in C the wall is
+  pytest + ~2.5 s, so the step is fully hidden, but pytest itself ran 1–56 s slower next to it on this loaded host.
+  Net gain 15 % median, one pair slower.
+
+**Verdict: REJECT at the frozen threshold (0.848 > 0.80, 2/3 pairs). H256 refuted under load; idle-slot effect not
+measured.** Nothing is retained; `hermes_kanban/scripts/repo_guards.sh` is unchanged.
+
+Evidence (outside git): `G:/Мой диск/AGR-evidence/256-repo-guards-overlap/` — `r256_result.json`
+SHA-256 `4916747249d52ff3398a72482dd31eff5235ce647d56b0072abe0a4d16bba99f`, `r256_log.txt`
+`9c63ec3384c1e5a2e86145985b9f6036d0da54306c77b5ea49e7427020d9c661`, `SHA256SUMS.txt`.
+
+Next (not run): (1) the same pairs on an idle night slot (no other suite or lane) — only then can overlap be judged
+on its own; (2) the redundant work is the larger lever: `repo_guards.sh` runs `duplicate_guard.py` standalone and
+`test_guard_fresh_process_cli` runs the identical command again, plus `guard.main([])` in-process — three full scans
+of the same tree per call; a proposal must keep one fresh-process scan and prove identical verdicts on the known-bad
+control.
