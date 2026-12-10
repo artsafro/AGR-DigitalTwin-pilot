@@ -2,7 +2,13 @@
 
 ## Кратко для Артёма
 
-(заполняется после замера — см. «Result»)
+Проверку `repo_guards.sh` запускает каждая карточка, и один её тест (поиск вызовов Blender без
+`--python-exit-code`) занимает 20–35 с. Я проверил, можно ли его ускорить без ослабления проверки:
+сначала искать в файле строку `--background`, а полный разбор запускать только при находке. Не ускоряет:
+медиана 20,0 → 21,8 с, отношение 1,09 при пороге ≤ 0,50. Результат проверки совпал на всех 3035 файлах,
+все 5 нарушений-свидетелей пойманы. Основное время уходит на разбор Python-файлов (`ast.parse`), а не на
+обход дерева. Код не менялся: режим OBSERVE, внедрять нечего. Главный резерв скорости — шесть полных
+сканов `duplicate_guard` в тестах, по 25–41 с каждый.
 
 ## Why this target
 
@@ -51,4 +57,39 @@ nested `_string_constants` walks); `ast.parse` itself ~13 %.
 
 ## Round log
 
-(filled after measurement)
+### Stage 1, C1 `c1_constant_gate`: REFUTED (stop per contract, stage 2 not run)
+
+Replay: `cd C:/x/ar_t_da7be612/wtB && PYTHONUTF8=1 uv run python <branch>/docs/research/autoresearch-repo-guards-blender-harness/bench_scan.py --repo C:/x/ar_t_da7be612/wtB --out <new json>`
+(wtB = detached `92a7cdab`; harness at contract commit `34593999`). Raw record: `C:/x/ar_t_da7be612/stage1.json`
+(scratch on this PC; all numbers are reproduced below).
+
+| pair | B s | C1 s |
+|---|---|---|
+| 1 (B,C) | 19.982 | 27.195 |
+| 2 (C,B) | 22.165 | 21.841 |
+| 3 (B,C) | 20.000 | 19.465 |
+| **median** | **20.000** | **21.841** -> ratio **1.092** (gate <= 0.50 failed; 2/3 pairs faster) |
+
+- Parity: 3035 tracked files, per-file lists identical, sha256 `00165a3425c1f7016585175a88eb270da7f89ef6d9240752d9544a2f19ba864a`
+  both sides, 0 repository violations. Witnesses: argv literal, implicit concatenation, `\x62` escape, f-string part
+  -> `python argv literal` at line 1 in B and C1; `subprocess.run` string -> `python command string` at line 2 in both;
+  clean control -> 0 in both. All five positive triggers exercised; the clean control is the only negative.
+- Why it lost (diagnostics after the stop, not timed for keep): `read` of the 2104 .py files 0.5 s (26 MB);
+  one `ast.walk` over all trees 5.0 s (5.68 M nodes); the gate's walk 4.5 s, and 153 files still pass the gate
+  (they contain a `--background` constant) and run the full original path. Streaming `ast.parse` alone took
+  8.3-12.7 s with GC on and 5.4-9.3 s with GC off, while the full unchanged `_scan_py_source` loop took 17.0-36.4 s
+  in the same process: **parse is about half of the scan, and the PC swings by about 2x between identical runs**.
+  The extra walk that cProfile blamed was profiler overhead (61 s profiled vs 20 s plain).
+- Hypothesis "the bindings/node/constant walks dominate and an exact constant gate halves the scan": **refuted**.
+  No candidate code was written into any worktree; nothing to adopt.
+
+### Next targets (not measured here)
+1. The only lever left in this test is skipping `ast.parse` for files that cannot match. An exact gate needs a parser-free
+   proof (escapes, implicit concatenation); a raw-text pre-filter would be a weakening and is not proposed.
+   Cross-run cache keyed by blob sha (`git ls-files -s`) keeps exactness: measure it only if the guard's 20-35 s becomes
+   the critical path.
+2. The real wall of `repo_guards.sh` is the six full duplicate_guard scans inside tests (25-41 s each under `-n 4`) plus
+   the CLI scan (23 s). #7-#11 proposed reusing one scan of the unchanged tree per pytest worker: still unmeasured, the
+   largest remaining lever.
+3. Noise: identical runs differ by about 2x on this PC under load. Every future wall round here needs interleaved pairs, and
+   one unpaired run is not evidence.
