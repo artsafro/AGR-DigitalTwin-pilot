@@ -74,3 +74,50 @@ with the exact numbers; no second variant in this card.
 
 Editing `src/`, `twinqa`, delivered packages, `C:/x/t_5e2eb833` inputs; changing `SINK_M`, `BAND_TOL`,
 `SCALE_JITTER` or the check's tolerance; deselecting tests; Blender/3ds Max runs (not needed).
+
+## Round log
+
+### R257b (2026-12-10, t_21d757b9) — result: C1 KEEP as a recommendation (OBSERVE, nothing applied)
+
+**Кратко (RU).** Размещение вписывает в полосу D099 полную высоту куста, а затем заглубляет его на 0,10 м; проверка
+меряет высоту над Ground. Поэтому 1 004 из 3 170 экземпляров Flora Ватутино (Cornus 325, Physocarpus 191,
+Sorbaria 470, Pinus 18) оказываются ниже нижней границы `0,8·lo`, которую обещает сам код размещения.
+Кандидат C1 (полоса считается по надземной высоте `H·s − 0,10`) даёт 0 из 3 170 при тех же семенах.
+Побочный эффект: кусты становятся выше до 0,11 м, а у Stephanandra в диапазон спецификации попадает 341
+экземпляр вместо 726 (полоса D099 при этом соблюдена). Поставку не менял; решение за Артёмом.
+
+| | baseline | C1 |
+|---|---|---|
+| `M` = outside `[0.8 lo, 1.2 hi]`, above-ground (3 runs) | 1004, 1004, 1004 (median 1004, spread 0) | 0, 0, 0 (median 0, spread 0) |
+| outside schedule band `[lo, hi]` (secondary) | 2306 | 2691 |
+| fail ±20 % of band midpoint (secondary, the 2,806 in readiness) | 2806 | 2807 |
+
+- Parity: the baseline prediction reproduces all 11 `checks-v002` `flora_table` rows (`n`, `in_band` exact,
+  `h_min`/`h_max` ≤ 0.0015 m); 0 mismatches. So the measured 0.10 m shortfall is the sink, not export or rotation.
+- Controls: Malus at `0.8 lo − 0.01` and `1.2 hi + 0.01` flagged; at `0.8 lo` and `1.2 hi` not flagged (4/4).
+  Positive witness Cornus 325/325 out → 0. Accepted controls Malus 21 and Prunus 11 unchanged (in band, Δh 0).
+- Per species changes (C1): base scale Cornus 1.0284→1.1312, Physocarpus 1.0106→1.1117, Sorbaria 1.0→1.0237,
+  Stephanandra 0.9947→1.0; max height change Cornus/Physocarpus 0.110 m, Sorbaria 0.100, Tilia 0.098,
+  Stephanandra 0.076, Pinus 0.024, Crataegus 0.015, others 0. Crown vs reference ≤ 10 % (jitter only).
+  Instance count unchanged; triangles unchanged (uniform scale only). Visible look changes: shrubs grow up to 0.11 m.
+- Keep threshold (frozen): `M` −100 % ≥ 90 %, crown ≤ 20 %, `n` unchanged → met. Collateral (not in the threshold,
+  reported): Stephanandra in schedule band 726 → 341, because C1's jitter is no longer clipped by the full-height
+  ceiling; band midpoint failures unchanged (+1).
+- Hypothesis "the placement band ignores the 0.10 m sink" — **confirmed**. Review readiness is separate (below).
+
+Recommendation for a shared step (not implemented here; needs Artem's OK since the look changes): in
+`dt_ai.placement.scene.flora_base_scale` / `flora_entry` and `engine.place` (scale-range narrowing) size the
+above-ground height `H·s − SINK_M`, matching `twinqa.flora.plant_size`; regression test = Cornus-like model
+(H 1.0 m, band 1.25–2.0) placed and measured with `plant_size` must be ≥ `0.8 lo`.
+
+Open questions for Artem (not blocking this OBSERVE round):
+1. Which height target applies for a schedule range: the D099 band `[0.8 lo, 1.2 hi]` (what placement does),
+   the schedule range `[lo, hi]`, or ±20 % of the midpoint (what the Vatutino driver checked; 2,806 fail by design
+   for wide bands)? Recommendation: `[lo, hi]` as target, `[0.8 lo, 1.2 hi]` as tolerance.
+2. Accept shrubs up to 0.11 m taller in the next placement (sink-aware sizing)? Recommendation: yes.
+
+Replay (workstation): `PYTHONUTF8=1 uv run --offline python docs/research/autoresearch-flora-visible-height/run.py --out NEW_DIR`.
+Replay (any lane with Drive): add `--inputs-dir "G:/Мой диск/AGR-evidence/257-flora-visible-height/inputs"`
+(4 inputs, `SHA256SUMS.txt` in that folder; verified byte-identical `run.json`).
+Inputs SHA-256: engine_report `46f0eca4…f160e`, facts `7f7bc6a5…dd7df7d`, results `40e29151…85b5d`,
+checks `dc81929e…7154e`. Outputs: `autoresearch-flora-visible-height/r257b/{metric,run}.json`.
