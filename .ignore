@@ -776,7 +776,9 @@
 /docs/research/png-truncation-error-boundary.md
 /docs/research/repo-health.md
 /docs/research/reveals-training-2230.md
+/docs/research/reveals-training-2230/HOLDOUT-SCOPE-2389.md
 /docs/research/reveals-training-2230/reveals_metric.py
+/docs/research/reveals-training-2230/reveals_scope.py
 /docs/research/reveals-training-2231.md
 /docs/research/roadmap-149-audit.md
 /docs/research/self-queue-duplicates-ready-for-agent-issues.md
