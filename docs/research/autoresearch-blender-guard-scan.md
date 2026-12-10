@@ -118,3 +118,80 @@ Expected effect: the guard's real-repo test ~19 s -> ~13 s under `-n 4`; it is o
 
 `tests/test_blender_exit_code_guard.py` has no test that a `--background` string nested inside an inner literal
 is attributed to every enclosing literal; a walk that looks only at direct children passes all 37 tests.
+
+## R261 — current-tree confirmation (OBSERVE)
+
+**Для Артёма.** На свежем `origin/main` тот же однопроходный скан сократил медиану с **18,420 до 13,186 с (−28,4 %)**;
+быстрее во всех трёх парах. Результаты совпали на дереве репозитория и на 3 000 синтетических программах. Проверку не
+меняли; влияние на общее время `repo_guards.sh` не измеряли. Рекомендация: перед внедрением замерить вклад в полный шаг
+guards после #2421 и добавить регрессию на вложенный список.
+
+### Frozen contract and fixture
+
+Card `t_dbdd262a`. Standing #261. No adoption or PR. R260 / #2421 owns other guard tests, not this scanner. Moskovsky
+still has a missing-source blocker (D447); the UCX etalon round is closed (D451). Leave readiness blockers to their
+respective lanes, including the rule-74 red-main repair workflow, #2328 cold entry and #2333 delivery QA. R255b's
+rejected constant-gate variant (backlog, ratio 1.092) is not this candidate. R260's suggestion of an unstudied Blender
+scan overlooked this standing #11 harness.
+
+- One metric: median wall seconds for `repository_violations()`, one process, warm both arms, then B,C / C,B / B,C.
+  B = unchanged guard, C = unchanged standing #11 `r1_one_walk` in memory. H261: C/B <= 0.80 and C faster in 3/3,
+  with exact parity. One confirmation, zero new candidates. No end-to-end speed claim.
+- Fixture: clean tracked tree `1a959e9ef36ded671cc65dd9ce870c3793e6515e` and locked CPython 3.14.7 (`uv`). Existing
+  harness at `c0531fd232693e1a71ee633b8d6ca3c7d8d8a713` (same blobs at measurement base); unchanged file inventory
+  and tracked contents. Contract and receipts untracked during measurement. Original preregistration SHA-256
+  `747aa97ab32315dc9321cf2a8e392bf5ec7c383d5d419ccfeffadf3fbf2b3ca1`.
+- Parity: exact ordered real-tree output and per-file Python/Markdown results; seed 1111, 3,000 generated programs,
+  nonzero violations. All guard tests in B and C. Witness: nested argv missing the flag reports both list lines;
+  flag at inner depth reports neither. Direct-parent mutant must miss the outer line and fail generated parity.
+- Budget: one discarded pilot (one pair, both warm-ups); only start the series if 4 × pilot wall <= 600 s.
+  Stop on parity/control failure or cap (600 s per parity invocation and 600 s for the series); incomplete series
+  inconclusive, complete clean series missing threshold refuted. No rerun for timing. Forbidden: change checks,
+  tests, regex, inventory, tolerances, or accepted output; no DCC operation or full suite.
+
+### Results
+
+| Pair / order | B, s | C, s | C − B, s |
+|---|---:|---:|---:|
+| 1 / B,C | 17.479 | 12.611 | −4.868 |
+| 2 / C,B | 18.420 | 13.186 | −5.234 |
+| 3 / B,C | 20.259 | 14.100 | −6.159 |
+| Median | 18.420 | 13.186 | −5.234 |
+
+- **H261 confirmed**: C/B 0.7158, 3/3 faster; all timed findings exactly equal to baseline. Pilot 54.585 s wall
+  (218.34 s conservative projection); complete timed series exit 0, 128.152 s wall including warm-ups. Host load
+  uncontrolled; only the paired scanner-local comparison was measured.
+- **Clean tree:** ordered findings equal (0); 2,138 Python / 922 Markdown file verdicts equal. Full inventory was
+  scanned unchanged; the harness does not report separate shell file counts. Tracked worktree diff stayed empty.
+- **Injected:** 0 diffs over 3,000 programs (1,882 flagged by baseline). Negative mutation caught (1,069 diffs; the
+  clean tree alone did not catch it). Nested witness: missing flag → B/C `[1,2]`, mutant `[2]`; flag present → all `[]`.
+- **Affected tests:** the two guard-file pytest commands below each returned 37 passed, 1 warning (the shared
+  Windows basetemp normalization); the candidate plugin confirmed substitution. Full suite: deferred to merge batch
+  (rule 68).
+- **Not measured:** wall-time impact on xdist/full `repo_guards.sh`, idle-host timing, DCC execution, any production
+  geometry or acceptance. Repo-wide guards are a handoff check, not a timed third arm.
+- Pre-series troubleshooting: system `python` could not import pytest; used locked `uv` for all subsequent calls.
+  The discarded pilot finished once, but Bash printed its wall with a decimal comma. Normalized the stored pilot
+  value and used `LC_ALL=C` for the first and only three-pair series. Neither repair changed a measurement rule.
+
+### Replay
+
+Use a clean checkout at the measured SHA above. In Git Bash set `H=docs/research/autoresearch-blender-guard-scan-harness`,
+`PYTHONUTF8=1`, `LC_ALL=C`, and create a fresh `tmp/r261/`. Use `timeout 600s` for the series and each parity run.
+
+```bash
+uv run --offline --locked python "$H/bench.py" parity --root . --candidate r1_one_walk
+uv run --offline --locked python "$H/bench.py" parity --root . --candidate r1_one_walk --mutant m0_direct_children_only
+uv run --offline --locked python "$H/bench.py" run --root . --candidate r1_one_walk --pairs 1 --out tmp/r261/pilot.json
+uv run --offline --locked python "$H/bench.py" run --root . --candidate r1_one_walk --pairs 3 --out tmp/r261/timing.json
+uv run --offline --locked pytest -q tests/test_blender_exit_code_guard.py
+PYTHONPATH="$(pwd -W)/$H" BLENDER_GUARD_CANDIDATE=r1_one_walk uv run --offline --locked pytest -q -p pytest_candidate tests/test_blender_exit_code_guard.py
+```
+
+Mutant parity must exit 1. After the pilot, apply the frozen budget check before the series. SHA-256 (measured
+bytes): guard `a5f05c9f35f0b916bd358646e0da2d8d34e55ad933fcaa79f257b7b800d50360`,
+`bench.py` `a5bda54260fe32147e5439c28b5ddb1b2589ea5d691201031bffa9ced4ca93da`,
+`candidates.py` `d0ff46aa891a004caf314cb07551a69962f3e638b5cedf781312226a072205df`,
+`timing.json` `38e2f8d17412761ab7ed2c753c64b0ed41fc80a4145a02207cbef90523e7d53c`,
+`parity.json` `810ee13232819418ee3b78dc2c8da270227e5bb613ed1f1e22fb7c5be40b78cd`,
+`mutant.json` `cf52388eda10683b5c6e52b748035bdab9c369579228513d7dd0f0ca988a3980`.
