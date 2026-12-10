@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
+pytestmark = pytest.mark.usefixtures("admitted_writer_fixture")
 from dt_ai.placement import site  # noqa: E402
 
 

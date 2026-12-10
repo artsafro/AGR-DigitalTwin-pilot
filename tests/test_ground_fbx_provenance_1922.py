@@ -14,6 +14,7 @@ from adapters.max.agr_tools.build_manifest import write_export_derivation
 from adapters.max.agr_tools.export_meta import load_meta, record_export
 
 ROOT = Path(__file__).resolve().parents[1]
+pytestmark = pytest.mark.usefixtures("admitted_writer_inprocess_dcc")
 UCX = ROOT / 'tools/blender/ucx_build.py'
 BIND = ROOT / 'tools/materials/bind_ground_textures_blender.py'
 OFFSET = [1254.25, -362.5, 0.0]

@@ -14,6 +14,10 @@ from tools.derive import vpm_npm_core as core
 
 def prepare(src, config, out):
     out = Path(out)
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+    from dt_ai.parts.gate1_host import require_host_write
+
+    require_host_write(src, config, outputs=(out / "prepare.json", out / "master.blend"))
     cfg = json.loads(Path(config).read_text(encoding="utf-8"))
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.fbx(filepath=src)

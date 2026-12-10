@@ -21,6 +21,8 @@ import shutil
 import subprocess
 import tempfile
 
+from dt_ai.parts.gate1 import require_bound_write
+
 EXECUTABLES = {
     'blender': Path('C:/Program Files/Blender Foundation/Blender 5.1/blender.exe'),
     'max': Path('C:/Program Files/Autodesk/3ds Max 2026/3dsmax.exe'),
@@ -162,11 +164,17 @@ def review(source: Path, *, job: str | None = None, app: str = 'auto', approved:
     chosen, reason = choose_app(source.suffix.lower(), app, exes)
     folder = Path(root) / f'review-{job}'
     output = next_output(folder, source)
+    _admit_copy(chosen, source, output)
     folder.mkdir(parents=True, exist_ok=True)
     result = open_scene(chosen, source, output, approved=approved, executable=exes[chosen],
                         launch=not prepare_only)
     result.update({'original': str(source), 'job': job, 'app_reason': reason})
     return result
+
+
+def _admit_copy(app: str, source: Path, output: Path) -> None:
+    outputs = (output, max_import_script(output)) if (app, source.suffix.lower()) == ('max', '.fbx') else (output,)
+    require_bound_write(source, outputs=outputs)
 
 
 def open_scene(app: str, source: Path, output: Path, *, approved: bool,
@@ -196,6 +204,7 @@ def open_scene(app: str, source: Path, output: Path, *, approved: bool,
     exe = Path(executable or EXECUTABLES[app]).resolve(strict=True)
     if not exe.is_file():
         raise ValueError(f'Executable is not a file: {exe}')
+    _admit_copy(app, source, output)
     before = digest(source)
     # Private staging prevents predictable .partial names from clobbering inputs.
     # Hard-link publication is atomic no-replace, including races after preflight.

@@ -7,6 +7,8 @@ from types import SimpleNamespace
 
 import pytest
 
+pytestmark = pytest.mark.usefixtures("admitted_writer_fixture")
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / 'tools/open_review_scene.py'
 

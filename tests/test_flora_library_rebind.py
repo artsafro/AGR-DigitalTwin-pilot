@@ -391,7 +391,7 @@ def test_production_existing_unrelated_report_is_not_replaced(tmp_path, monkeypa
     assert not output.exists()
 
 
-def test_production_distinct_report_succeeds(tmp_path, monkeypatch, synthetic_library):
+def test_production_distinct_report_succeeds(tmp_path, monkeypatch, synthetic_library, admitted_writer_fixture):
     rebound, catalogue, source, output, report, maps = synthetic_library
     calls = {"dcc": 0}
     _allow_dcc_to_succeed(monkeypatch, rebound, calls)

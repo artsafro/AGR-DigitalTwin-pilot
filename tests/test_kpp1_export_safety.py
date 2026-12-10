@@ -281,7 +281,7 @@ def test_long_safe_version_works_through_real_stage_launcher(shell_run):
     assert (outputs / f"build-{version}/KPP1_VPM_v006_ucx.blend").exists()
 
 
-def test_exporter_stale_atlas_fails_before_scene_or_output_write(tmp_path, monkeypatch):
+def test_exporter_stale_atlas_fails_before_scene_or_output_write(tmp_path, monkeypatch, admitted_writer_inprocess_dcc):
     """Execute actual exporter preflight; no Blender or synthetic scene is used."""
     spec = json.loads((SCRIPTS / "vpm_textures.json").read_text(encoding="utf-8"))
     atlas = {"finishes": {name: {"udim": finish["udim"]} for name, finish in spec["finishes"].items()

@@ -8,6 +8,7 @@ UVs come from the core + post-ops). Quad review copy only; triangulation is the 
 import json
 import os
 import sys
+from pathlib import Path
 
 import bpy
 
@@ -43,6 +44,11 @@ def make(name, data):
 
 def main(argv):
     src, out = argv[0], argv[1]
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
+    from dt_ai.parts.gate1_host import require_host_write
+
+    require_host_write(src, outputs=tuple(Path(out) / name for name in
+                                          ("body.blend", "body_quad.fbx", "blender_write.json")))
     prefix = argv[2] if len(argv) > 2 else "SM_Sokolniki_OKS"
     os.makedirs(out, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)

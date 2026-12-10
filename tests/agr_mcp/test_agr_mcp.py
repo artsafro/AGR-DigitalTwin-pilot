@@ -13,6 +13,8 @@ from pathlib import Path
 
 import anyio
 import pytest
+
+pytestmark = pytest.mark.usefixtures("admitted_writer_fixture")
 from mcp.shared.memory import create_connected_server_and_client_session as connect
 
 from agr_mcp import TOOL_SCHEMA_VERSION, audit, locks, max_pipe, server, tools
@@ -47,7 +49,7 @@ def audit_lines(tmp_path):
 def run_calls(calls, env=None, transport=None, list_only=False):
     """[(name, args)] -> (tool names, [CallToolResult]) through one in-memory MCP client session."""
     async def main():
-        srv = server.build_server(env=env, max_transport=transport)
+        srv = server.build_server(env={**(env or {}), "AGR_JOB": "test-writer"}, max_transport=transport)
         async with connect(srv) as client:
             listed = [t.name for t in (await client.list_tools()).tools]
             results = [] if list_only else [await client.call_tool(n, a) for n, a in calls]
@@ -1720,7 +1722,7 @@ def test_unsafe_with_flag_is_listed_destructive_and_audited(tmp_path):
         return '"2"'
 
     async def main():
-        srv = server.build_server(env={"AGR_MCP_UNSAFE": "1"}, max_transport=transport)
+        srv = server.build_server(env={"AGR_MCP_UNSAFE": "1", "AGR_JOB": "test-writer"}, max_transport=transport)
         async with connect(srv) as client:
             listed = {t.name: t for t in (await client.list_tools()).tools}
             res = await client.call_tool("agr_exec_unsafe", {"code": "1+1"})

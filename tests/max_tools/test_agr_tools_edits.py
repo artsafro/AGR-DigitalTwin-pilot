@@ -229,8 +229,9 @@ def _fake_glue(rt, monkeypatch, fn):
     monkeypatch.setattr(rt, '_load_core', load)
 
 
-def test_preview_apply_round_trip_through_the_dispatcher(monkeypatch):
+def test_preview_apply_round_trip_through_the_dispatcher(monkeypatch, admit_fake_max):
     rt = runtime()
+    admit_fake_max(rt)
     scene = {'state': [{'handle': 9, 'name': 'Wall', 'transform': [0.0] * 12, 'mesh': 'm1'}]}
     calls = []
 
@@ -265,8 +266,9 @@ def test_dispatcher_rejects_glue_answers_for_another_tool_or_mode(monkeypatch):
         rt.edits_080('model.triangulate', 'preview')
 
 
-def test_two_press_ui_keeps_the_preview_per_selection(monkeypatch):
+def test_two_press_ui_keeps_the_preview_per_selection(monkeypatch, admit_fake_max):
     rt = runtime()
+    admit_fake_max(rt)
     scene = {'sel': (1, 2), 'state': [1]}
 
     def model_triangulate(ctx, mode, nodes, preview):

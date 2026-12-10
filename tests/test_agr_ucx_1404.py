@@ -15,6 +15,7 @@ from dt_ai.core.blender_runner import BlenderRunError
 from dt_ai.geometry import ucx_command as uc
 
 ROOT = Path(__file__).resolve().parents[1]
+pytestmark = pytest.mark.usefixtures("admitted_writer_fixture")
 
 
 def box(x0, x1, y0=0.0, y1=1.0, z0=0.0, z1=1.0):

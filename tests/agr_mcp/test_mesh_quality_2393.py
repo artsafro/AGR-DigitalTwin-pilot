@@ -14,6 +14,8 @@ from agr_mcp.max_side import agr_profiles
 from agr_mcp.server import build_server
 from dt_ai.core import blender_runner
 
+# #2276: these MCP calls are non-read-only, so the server admits them only with Gate 1 evidence.
+pytestmark = pytest.mark.usefixtures("admitted_writer_fixture")
 ROOT = Path(__file__).resolve().parents[2]
 QUAD = b"o Wall\nv 0 0 0\nv 2 0 0\nv 2 0 3\nv 0 0 3\nf 1 2 3 4\n"
 

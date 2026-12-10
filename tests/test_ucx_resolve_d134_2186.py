@@ -71,7 +71,12 @@ CASES = {
 
 
 @pytest.fixture(scope="module")
-def runs(tmp_path_factory):
+def runs(tmp_path_factory, admitted_writer_native):
+    import os
+
+    copy, binding = admitted_writer_native
+    driver = copy(DRIVER.relative_to(ROOT))
+
     d = tmp_path_factory.mktemp("d134_2186")
     spec = {str(d / f"{k}.blend"): v for k, v in CASES.items()}
     (d / "spec.json").write_text(json.dumps(spec), encoding="utf-8")
@@ -80,8 +85,9 @@ def runs(tmp_path_factory):
     out = {}
     for k in CASES:
         fbx = d / f"{k}_out.fbx"
-        p = subprocess.run(br.blender_command(DRIVER, [d / f"{k}.blend", fbx]), capture_output=True, text=True,
-                           timeout=300)
+        p = subprocess.run(br.blender_command(driver, [d / f"{k}.blend", fbx]), capture_output=True, text=True,
+                           timeout=300, env={**os.environ, **binding})
+        assert (d / f"{k}_out.fbx.ucx_resolve.json").is_file(), p.stdout + p.stderr
         rep = json.loads((d / f"{k}_out.fbx.ucx_resolve.json").read_text(encoding="utf-8"))
         out[k] = (p.returncode, rep, fbx.is_file())
     return out

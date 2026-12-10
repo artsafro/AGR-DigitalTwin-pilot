@@ -3,7 +3,7 @@
     "oks-vpm": {
       "scene-prepare": ["stage-bootstrap", "scene-prepare", "stage-sheet"],
       "sources-dwg": ["source-intake"],
-      "inspect": ["inspect", "stage-sheet", "stage-decision"],
+      "inspect": ["inspect", "stage-sheet", "stage-decision", "gate1-check"],
       "body": ["scene-apply-decision", "body-plan", "body", "body-sheet"],
       "mesh-quality": ["mesh-quality"],
       "window-samples": ["window-samples"],
@@ -57,6 +57,14 @@
       "bindings": [{"parameter": "manifest", "option": "--manifest"}],
       "result": {"channel": "stdout", "codes": [0], "schema": {"type": "object", "required": ["project_id", "synthetic", "materials", "surfaces"], "properties": {"project_id": {"type": "string"}, "synthetic": {"type": "boolean"}, "materials": {"type": "integer", "minimum": 0}, "surfaces": {"type": "integer", "minimum": 0}}}},
       "exit_codes": {"0": "Manifest summarized", "1": "Invalid manifest or read error", "2": "Invalid CLI arguments"}
+    },
+    "gate1-check": {
+      "argv": ["agr", "gate1-check"], "mcp_name": "gate1_check", "access": "agent",
+      "description": "Read-only project Gate 1 check of one job for an explicit scenario/stage through the shared #2276 reader; never promotes a local reply or writes evidence.",
+      "input_schema": {"type": "object", "required": ["job", "scenario", "stage"], "additionalProperties": false, "properties": {"job": {"type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]*$"}, "scenario": {"enum": ["flora", "ground-npm", "ground-vpm", "maf", "oks-npm", "oks-npm-lite", "oks-vpm", "ucx"]}, "stage": {"type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]*$"}, "parts_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "sheet_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}},
+      "bindings": [{"parameter": "job"}, {"parameter": "scenario", "option": "--scenario"}, {"parameter": "stage", "option": "--stage"}, {"parameter": "parts_sha256", "option": "--parts-sha256"}, {"parameter": "sheet_sha256", "option": "--sheet-sha256"}],
+      "result": {"channel": "stdout", "codes": [0, 1, 2], "schema": {"type": "object", "required": ["schema", "status", "scope", "reason", "evidence"], "properties": {"schema": {"const": "agr-gate1-check/1"}, "status": {"enum": ["pass", "fail", "error"]}, "reason": {"type": ["string", "null"]}, "evidence": {"type": ["object", "null"]}}}},
+      "exit_codes": {"0": "Project Gate 1 confirmed and covered for this exact scope", "1": "Missing, stale, local, mismatched or uncovered evidence; not a pass", "2": "Invalid scope; nothing read"}
     },
     "scene-apply-decision": {
       "argv": ["agr", "scene", "apply-decision"], "mcp_name": "scene_apply_decision", "access": "agent",

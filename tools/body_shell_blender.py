@@ -5,8 +5,13 @@ from pathlib import Path
 import bpy
 
 p = Path(sys.argv[sys.argv.index('--')+1]).resolve()
-data = json.loads((p/'body-shell.json').read_text(encoding='utf-8'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
+from dt_ai.parts.gate1_host import require_host_write
+
 target = p/'BODY_SHELL.blend'
+source = p/'body-shell.json'
+require_host_write(source, outputs=(target, p/'blender-readback.json', p/'blender-evidence.json'))
+data = json.loads(source.read_text(encoding='utf-8'))
 if target.exists():
     raise FileExistsError(target)
 bpy.ops.wm.read_factory_settings(use_empty=True)

@@ -12,6 +12,7 @@ from __future__ import annotations
 import os
 import sys
 import time
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import batch_export_plan as plan
@@ -290,13 +291,24 @@ def _export_one(task: dict, log: dict, fmt: str):
         return row, True
 
 
-def export_nodes(req: dict, log_path) -> list[dict]:
+def export_nodes(req: dict, log_path, *, load_scene=False) -> list[dict]:
     """Export each planned node. One log row per object except confirmed skips."""
-    register_helpers()
     fmt = req["format"]
+    tasks = plan.plan_outputs(list(req["nodes"]), req["out_dir"], fmt)
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+    from dt_ai.parts.gate1_host import require_host_write
+
+    protected = _protected_paths(req)
+    outputs = [req["out_dir"], *(task["output"] for task in tasks), *_write_paths(req)]
+    if log_path is not None:
+        outputs.append(log_path)
+    require_host_write(*protected, outputs=tuple(outputs))
+    scene = req.get("scene")
+    if load_scene and scene and not rt.loadMaxFile(scene, quiet=True, useFileUnits=True):
+        raise RuntimeError("cannot load scene")
+    register_helpers()
     if fmt == "fbx":
         set_fbx_preset()
-    tasks = plan.plan_outputs(list(req["nodes"]), req["out_dir"], fmt)
     plan.preflight(
         tasks, _protected_paths(req), "" if log_path is None else str(log_path),
         writes=_write_paths(req),
@@ -343,12 +355,8 @@ def _run_request() -> None:
     if not path:
         return
     req = plan.load_request(path)
-    scene = req.get("scene")
-    if scene:
-        if not rt.loadMaxFile(scene, quiet=True, useFileUnits=True):
-            raise RuntimeError("cannot load scene")
     # export_nodes records per-object diagnostics in the request's JSONL log.
-    export_nodes(req, req["log_path"])
+    export_nodes(req, req["log_path"], load_scene=True)
 
 
 if __name__ == "__main__" or os.environ.get("AGR_BATCH_EXPORT_REQUEST"):

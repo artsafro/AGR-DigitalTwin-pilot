@@ -17,6 +17,7 @@ Same model as VPM (project decision, conflict #1); NPM-specific changes on an ex
 """
 import bpy, bmesh, sys, os, json, math
 from mathutils import Vector, Matrix
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -25,10 +26,16 @@ from export_safety import require_udim_regions, validate_atlas
 args = sys.argv[sys.argv.index("--") + 1:]
 master, atlas_dir, out = args[:3]
 prefix = args[3] if len(args) > 3 else "0000"
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
+from dt_ai.parts.gate1_host import require_host_write  # noqa: E402
+
+parent = Path(out).absolute().parent
+export_inputs = (master, atlas_dir, Path(HERE) / "vpm_textures.json")
+export_outputs = (out, parent / "export_npm_meta.json", parent / "KPP1_NPM_export_tri.blend")
+require_host_write(*export_inputs, outputs=export_outputs)
 atlas = json.load(open(os.path.join(atlas_dir, "npm_atlas.json"), encoding="utf-8"))
 texture_spec = json.load(open(os.path.join(HERE, "vpm_textures.json"), encoding="utf-8"))
 by_udim = validate_atlas(atlas, texture_spec)
-os.makedirs(out, exist_ok=True)
 bpy.ops.wm.open_mainfile(filepath=master)
 sc = bpy.context.scene
 
@@ -42,6 +49,8 @@ for c in list(bpy.data.collections):
 main = next(o for o in sc.objects if o.name.endswith("_Main"))
 glass = next(o for o in sc.objects if o.name.endswith("_MainGlass"))
 A = main.name[3:-5]
+require_host_write(*export_inputs, outputs=(*export_outputs, Path(out) / f"{prefix}_{A}_01.fbx"))
+os.makedirs(out, exist_ok=True)
 names = main["finish_names"].split(",")
 alpha_ids = {i for i, n in enumerate(names) if "Alpha" in n}
 

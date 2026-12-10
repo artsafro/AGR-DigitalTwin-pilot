@@ -10,9 +10,14 @@ import numpy as np
 from mathutils import Vector
 
 p=Path(sys.argv[sys.argv.index('--')+1]).resolve()
+blend=p/'EXTERIOR_SURFACE.blend'
+if '--check' not in sys.argv:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
+    from dt_ai.parts.gate1_host import require_host_write
+
+    require_host_write(p/'exterior-surface.npz', p/'exterior-surface.json', outputs=(blend,))
 source=np.load(p/'exterior-surface.npz',allow_pickle=False)
 report=json.loads((p/'exterior-surface.json').read_text(encoding='utf-8'))
-blend=p/'EXTERIOR_SURFACE.blend'
 
 if '--check' in sys.argv:
     digest=hashlib.sha256(blend.read_bytes()).hexdigest()

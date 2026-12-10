@@ -192,6 +192,13 @@ def main() -> None:
     colours[catalogue["cap_black"]["id"]] = catalogue["cap_black"]["target"]
     report_in = json.loads(Path(job["set"]).read_text(encoding="utf-8-sig"))
     out_dir = Path(job["out_dir"])
+    sys.path.insert(0, str(ROOT / "src"))
+    from dt_ai.parts.gate1_host import require_host_write
+
+    positions = report_in["positions"]
+    sources = [pos[prof]["fbx"] for pos in positions for prof in ("npm", "vpm")]
+    destinations = [out_dir / prof / f"{pos['set_id']}.fbx" for pos in positions for prof in ("npm", "vpm")]
+    require_host_write(JOB, job["ids"], job["set"], *sources, outputs=(report_path, *destinations))
     applied = {"ok": True, "positions": {}}
     rt.pluginManager.loadClass(rt.FBXIMP)
     rt.pluginManager.loadClass(rt.FBXEXP)

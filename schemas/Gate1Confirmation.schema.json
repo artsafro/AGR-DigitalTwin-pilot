@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:agr:gate1-confirmation:1",
+  "title": "Gate1Confirmation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "parts_list_sha256", "sheet_sha256", "stage", "decision", "deferred_groups", "text", "who", "when", "source", "status", "project_ref"],
+  "$defs": {
+    "digest": {"type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[0-9a-f]+$"},
+    "nonblank": {"type": "string", "minLength": 1, "pattern": "\\S"}
+  },
+  "properties": {
+    "schema": {"const": "agr-gate1-confirmation/1"},
+    "parts_list_sha256": {"$ref": "#/$defs/digest"},
+    "sheet_sha256": {"$ref": "#/$defs/digest"},
+    "stage": {"$ref": "#/$defs/nonblank"},
+    "decision": {"enum": ["accept", "edits", "reject", "defer_disputed"]},
+    "deferred_groups": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/nonblank"}},
+    "text": {"$ref": "#/$defs/nonblank"},
+    "who": {"$ref": "#/$defs/nonblank"},
+    "when": {"type": "string", "format": "date-time"},
+    "source": {"enum": ["board", "telegram", "dsh", "opencode", "chat"]},
+    "status": {"enum": ["local", "project"]},
+    "project_ref": {"type": ["string", "null"]}
+  },
+  "allOf": [
+    {"if": {"properties": {"status": {"const": "project"}}},
+     "then": {"properties": {"project_ref": {"type": "string", "format": "uri", "pattern": "^(?:https://github\\.com/artsafro/AGR-DigitalTwin-pilot/(?:issues|pull)/[1-9][0-9]*#issuecomment-[1-9][0-9]*|https://t\\.me/(?:c/[1-9][0-9]*|[A-Za-z0-9_]{5,})/[1-9][0-9]*|(?:board|telegram|chat|opencode|dsh):[A-Za-z0-9_-]+/[A-Za-z0-9_-]+)(?![\\s\\S])"}}},
+     "else": {"properties": {"project_ref": {"type": "null"}}}},
+    {"if": {"properties": {"decision": {"const": "defer_disputed"}}},
+     "then": {"properties": {"deferred_groups": {"minItems": 1}}},
+     "else": {"properties": {"deferred_groups": {"maxItems": 0}}}}
+  ]
+}

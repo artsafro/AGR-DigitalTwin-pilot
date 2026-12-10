@@ -84,14 +84,22 @@ def _env(tmp_path):
 
 
 def _expected(scenario_id):
-    """What the catalogue promises today: stages before the first unavailable one must pass."""
+    """What the catalogue and the fixture promise today: stages pass until the first unavailable stage
+    or the first agent call the fixture gives no arguments for (#2276 made `inspect` available)."""
     scenario = next(item for item in CATALOG["scenarios"] if item["id"] == scenario_id)
     if scenario["status"] != "contracted":
         return [], {"kind": "scenario", "name": scenario_id}
+    calls = json.loads((FIXTURES / f"{scenario_id}.json").read_text(encoding="utf-8"))["calls"]
     passing = []
     for stage in scenario["stages"]:
         if stage["status"] != "available":
             return passing, {"kind": "command", "name": stage["missing_command"]}
+        for command_id in stage["commands"]:
+            entry = CATALOG["commands"][command_id]
+            if entry["access"] != "human_reply" and entry["mcp_name"] not in calls:
+                required = entry["input_schema"].get("required", [])
+                name = ", ".join(f"{entry['mcp_name']}.{key}" for key in required) or entry["mcp_name"]
+                return passing, {"kind": "input", "name": name}
         passing.append(stage)
     return passing, None
 

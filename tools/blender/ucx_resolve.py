@@ -135,6 +135,10 @@ def main():
     ua = _load("ucx_audit", "src/twinqa/geometry/ucx_audit.py")
     src, out = Path(args[0]), Path(args[1])
     rep_path = out.with_name(out.name + ".ucx_resolve.json")
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+    from dt_ai.parts.gate1_host import require_host_write
+
+    require_host_write(src, outputs=(out, rep_path))
     for dst in (out, rep_path):
         alias = ua.output_alias_reason(src, dst)
         if alias:

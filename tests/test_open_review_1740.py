@@ -49,7 +49,7 @@ def sha(path):
 
 
 @pytest.fixture
-def env(tmp_path, monkeypatch):
+def env(tmp_path, monkeypatch, admitted_writer_fixture):
     locks = tmp_path / 'locks'
     locks.mkdir()
     monkeypatch.setenv('AGR_MCP_LOCK_DIR', str(locks))

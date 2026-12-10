@@ -28,7 +28,8 @@ The separate v2 `agr_oks_source_intake(request, sha256, out?)` tool uses the sam
 `agr source-intake`. It needs the `cad` extra and an existing hash-bound DXF derivative; it never starts
 AutoCAD or Max. See [the request contract](../../docs/scenarios/oks-vpm.md#drawing-intake-request).
 
-Previews (`preview_store.py`): `preview_id = sha256(canonical(report))`; bound to host, Max pid
+Previews (`preview_store.py`): `preview_id = sha256(canonical({report, gate_job}))`; bound to the
+server's launch job, host, Max pid
 (`AGR_MCP_MAX_PID`), document, runtime version, `plan.state_hash`, row and targets; TTL `AGR_MCP_PREVIEW_TTL`
 (1800 s). Unknown, expired, applied or re-bound -> `stale_preview`; the bridge re-checks doc and runtime version in
 Max and the runtime glue re-checks the plan hash and the scene state. In memory; `AGR_MCP_PREVIEW_STORE=file` also

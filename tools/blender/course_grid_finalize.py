@@ -41,6 +41,10 @@ def check_native_metadata(metadata):
 def apply(plan, output):
     import bpy
     if plan.get('schema')!='course-grid-native-finalize/1':raise ValueError('invalid native plan')
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
+    from dt_ai.parts.gate1_host import require_host_write
+
+    require_host_write(plan['source_scene']['path'], outputs=(output,))
     source=Path(plan['source_scene']['path']).resolve();output=Path(output).resolve()
     if Path(bpy.data.filepath).resolve()!=source:raise ValueError('wrong open document')
     if bpy.app.version_string!=plan['blender_version'] or bpy.context.scene.unit_settings.scale_length!=1:

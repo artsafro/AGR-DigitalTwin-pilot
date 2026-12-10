@@ -90,7 +90,8 @@ def _max_adapter(monkeypatch, returncode, stdout):
     (3, ("skip", "DCC session lock is busy, held_by='x'")),
     (1, ("fail", "dcc batch exited 1")),
 ])
-def test_max_adapter_error_carries_exit_code_to_the_busy_skip(monkeypatch, tmp_path, returncode, expected):
+def test_max_adapter_error_carries_exit_code_to_the_busy_skip(monkeypatch, tmp_path, returncode, expected,
+                                                          admitted_writer_fixture):
     module = _max_adapter(monkeypatch, returncode, TOP_BUSY + "\n")
     with pytest.raises(module.MaxAdapterError) as info:
         module.LiveAdapter().selftest(tmp_path / "work", tmp_path / "scene.max", tmp_path / "p.png")

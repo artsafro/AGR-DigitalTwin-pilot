@@ -38,6 +38,7 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 
 from dt_ai.core.max_env import max_child_env  # noqa: E402
+from dt_ai.parts.gate1 import Gate1Refused, require_bound_write  # noqa: E402
 import contours as body_contours  # noqa: E402
 import results_md  # noqa: E402
 import run_variant  # noqa: E402
@@ -115,11 +116,12 @@ def _blender(blender: str, mode: str, src: Path, out: Path) -> tuple[int, str, f
 
 def _max(src: Path, out: Path, rep: Path) -> tuple[int, str, float]:
     copy = out.with_name("source_copy.fbx")
-    shutil.copyfile(src, copy)  # Max reads a copy, never the benchmark source
     job = out.with_name("job.py")
+    require_bound_write(src, outputs=(out, rep, copy, job))
+    shutil.copyfile(src, copy)  # Max reads a copy, never the benchmark source
     cfg = {"src": str(copy), "out": str(out), "report": str(rep)}
-    job.write_text(f"CONFIG = {json.dumps(cfg)}\nexec(open({str(HERE / 'max_cleanup_pymxs.py')!r}, "
-                   f"encoding='utf-8').read())\n", encoding="utf-8")
+    job.write_text(f"import runpy\nrunpy.run_path({str(HERE / 'max_cleanup_pymxs.py')!r}, "
+                   f"init_globals={{'CONFIG': {cfg!r}}})\n", encoding="utf-8")
     t0 = time.perf_counter()
     proc = subprocess.run([sys.executable, str(DCC_BATCH), "max", "--file", str(job), "--timeout", "1800"],
                           capture_output=True, text=True, timeout=3600, env=max_child_env())
@@ -169,7 +171,13 @@ def main(argv=None) -> int:
     try:
         benches = json.loads(a.benchmarks.read_text(encoding="utf-8"))["objects"]
         runs = plan(a, benches)  # every check before the first mkdir / unlink / build
-    except (run_variant.Refused, OSError, KeyError, json.JSONDecodeError) as exc:
+        if not a.measure_only:
+            outputs = [a.results, a.results.with_name("RESULTS.md"), a.logs, a.out]
+            for _, _, _, out, rep in runs:
+                outputs.extend((out, rep, out.with_name("source_copy.fbx"),
+                                out.with_name("kernel_mesh.json"), out.with_name("job.py")))
+            require_bound_write(a.benchmarks, *(src for _, src, _, _, _ in runs), outputs=tuple(outputs))
+    except (Gate1Refused, run_variant.Refused, OSError, KeyError, json.JSONDecodeError) as exc:
         print(f"RUN_BENCHMARKS refused: {exc}", file=sys.stderr)
         return 4
     from dt_ai.core.blender_runner import blender_executable

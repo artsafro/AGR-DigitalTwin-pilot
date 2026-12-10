@@ -758,6 +758,7 @@ def test_existing_output_is_left_unchanged(tmp_path, monkeypatch):
     assert marker.read_text(encoding="utf-8") == "keep"
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_successful_bind_keeps_matching_geometry_and_a_zero_mismatch_readback(tmp_path, monkeypatch):
     scene = _scene(tmp_path)
     out = _use(tmp_path, monkeypatch, scene)
@@ -802,6 +803,7 @@ def test_successful_bind_keeps_matching_geometry_and_a_zero_mismatch_readback(tm
 
 
 @pytest.mark.parametrize("preexisting", [False, True])
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_dcc_failure_never_leaves_a_partial_fbx(tmp_path, monkeypatch, preexisting):
     scene = _scene(tmp_path)
     out = _use(tmp_path, monkeypatch, scene)
@@ -823,6 +825,7 @@ def test_dcc_failure_never_leaves_a_partial_fbx(tmp_path, monkeypatch, preexisti
     assert scene["npm_fbx"].read_bytes() == b"npm-source"
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_geometry_mismatch_after_dcc_removes_the_fbx(tmp_path, monkeypatch):
     scene = _scene(tmp_path)
     out = _use(tmp_path, monkeypatch, scene)

@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+pytestmark = pytest.mark.usefixtures("admitted_writer_fixture")
 sys.path.insert(0, str(ROOT))
 
 OKS, GROUND = '0000_Synthetic_01.fbx', '0000_Synthetic_Ground.fbx'

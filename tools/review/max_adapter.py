@@ -10,6 +10,7 @@ from pathlib import Path
 import max_job
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 from dt_ai.core.max_env import max_child_env  # noqa: E402
+from dt_ai.parts.gate1 import require_bound_write  # noqa: E402
 
 SCRIPTS = Path(os.environ.get("AGR_KANBAN_SCRIPTS", "C:/Users/artsafro/hermes_kanban/scripts"))
 
@@ -61,12 +62,19 @@ class BatchAdapter:
         return self._run(source, max_out, preview_png)
 
     def selftest(self, work: Path, max_out: Path, preview_png: Path) -> dict:
+        require_bound_write(outputs=(work, max_out, preview_png))
         work.mkdir(parents=True, exist_ok=True)
         return self._run(work / "synthetic-box.fbx", max_out, preview_png, selftest=True)
 
     def _run(self, source, max_out, preview_png, selftest=False):
         # Work belongs to staging, never to the source library directory.
         work = Path(max_out).parent / "max-job"
+        outputs = [max_out, work, work / "result.json", work / "review.ms"]
+        if preview_png is not None:
+            outputs.append(preview_png)
+        if selftest:
+            outputs.append(source)
+        require_bound_write(*(() if selftest else (source,)), outputs=tuple(outputs))
         work.mkdir(parents=True, exist_ok=True)
         result = work / "result.json"
         if result.exists():

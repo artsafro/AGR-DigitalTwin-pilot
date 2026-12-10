@@ -18,6 +18,7 @@ import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+pytestmark = pytest.mark.usefixtures("admitted_writer_fixture")
 
 
 def _load(name, rel):
@@ -322,7 +323,7 @@ def test_cli_dt_derive_and_agr_alias_route_to_the_tool(tmp_path):
     assert Path(argv[1]).resolve() == (ROOT / "tools/library/maf_npm_light.py").resolve()
     bad = tmp_path / "bad.json"
     bad.write_text("{}", encoding="utf-8")
-    env = dict(os.environ, PYTHONPATH=str(ROOT / "src"))
+    env = os.environ.copy()  # preserve the fixture's isolated Gate 1 transport in the child
     proc = subprocess.run([sys.executable, "-m", "dt_ai.cli.main", "derive", "maf-npm-light", str(bad),
                            "--out", str(tmp_path / "out")], capture_output=True, text=True, env=env, cwd=str(ROOT))
     assert proc.returncode == 2 and "schema" in proc.stderr
@@ -357,15 +358,21 @@ img.save()
 
 
 @pytest.mark.skipif(not BLENDER or not Path(BLENDER).is_file(), reason="Blender not installed")
-def test_real_blender_one_command_builds_light_npm_on_atlas(tmp_path, monkeypatch):
+def test_real_blender_one_command_builds_light_npm_on_atlas(tmp_path, monkeypatch, admitted_writer_native):
+    copy, binding = admitted_writer_native
+    monkeypatch.setattr(light, "BUILDER", copy("tools/blender/maf_site_set_build.py"))
+    copy("tools/library/maf_site_set.py")
+    copy("tools/materials/maf_uv_remap.py")
+    for key, value in binding.items():
+        monkeypatch.setenv(key, value)
     path = _spec(tmp_path)
     src = tmp_path / "in"
     subprocess.run([BLENDER, "--background", "--factory-startup", "--python-exit-code", "1", "--python-expr", _SYNTH,
                     "--", str(src / "a.fbx"), str(src / "atlas.png")], check=True, capture_output=True, timeout=300)
     monkeypatch.setenv("TWINQA_BLENDER", BLENDER)
     code, rep = light.run(path, tmp_path / "out")
-    row = rep["rows"][0]
     assert code == 0, rep
+    row = rep["rows"][0]
     assert row["light"] == "decimated" and row["tris_npm"] < row["tris_full"] and row["uv_faces_outside"] == 0
     assert row["silhouette_iou"]["min"] >= 0.95 and max(row["dims_dev_m"]) <= mss.DIMENSION_TOL_M
     assert (tmp_path / "out" / "npm" / "SYN_01.fbx").is_file()

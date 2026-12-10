@@ -544,11 +544,15 @@ def _stamp(stat):
     return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns
 
 
+def _require_new_output(output: Path) -> None:
+    if output.exists() or output.is_symlink():
+        raise ValueError(f'{output}: output already exists; choose a new ZIP')
+
+
 def triangulate_package(source: Path, output: Path) -> dict:
     """Write a new ZIP atomically. A report is returned only for the published copy."""
     source, output = Path(source).absolute(), Path(output).absolute()
-    if output.exists() or output.is_symlink():
-        raise ValueError(f'{output}: output already exists; choose a new ZIP')
+    _require_new_output(output)
     if source.suffix.lower() != '.zip' or output.suffix.lower() != '.zip':
         raise ValueError('input and output must be ZIP paths')
     if not source.is_file():
@@ -586,6 +590,9 @@ def main(argv=None) -> int:
     parser.add_argument('--out', type=Path, required=True, help='new ZIP in an existing directory')
     args = parser.parse_args(argv)
     try:
+        from dt_ai.parts.gate1 import require_bound_write
+        _require_new_output(args.out)
+        require_bound_write(args.source, outputs=(args.out,))
         result = triangulate_package(args.source, args.out)
     except (ValueError, OSError, zipfile.BadZipFile, EOFError, zlib.error, struct.error) as exc:
         print(f'ERROR: {exc}', file=sys.stderr)

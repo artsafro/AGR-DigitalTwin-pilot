@@ -16,6 +16,8 @@ from pathlib import Path
 import anyio
 import jsonschema
 import pytest
+
+pytestmark = pytest.mark.usefixtures("admitted_writer_fixture")
 from mcp.shared.memory import create_connected_server_and_client_session as connect
 
 from agr_mcp import (ERROR_CODES, TOOL_SCHEMA_VERSION, catalog, envelope, ops_d108, preview_store, server,
@@ -51,7 +53,7 @@ def journal_lines(tmp_path):
 
 def run_calls(calls, transport=None, store=None, env=None):
     async def main():
-        srv = server.build_server(env=env, max_transport=transport, store=store)
+        srv = server.build_server(env={**(env or {}), "AGR_JOB": "test-writer"}, max_transport=transport, store=store)
         async with connect(srv) as client:
             listed = {t.name: t for t in (await client.list_tools()).tools}
             return listed, [await client.call_tool(n, a) for n, a in calls]
@@ -212,7 +214,7 @@ def test_catalogue_is_generated_from_the_plan():
     assert len(checks) == 38 + 1 and len(ops) == 32 + 3 and len(apply) == 11 + 2  # 1.1: +1 check (handoff.verify), +3 ops, 2 applied over MCP
     hook = {x.name for x in ops_d108.register({})}  # branch U's tools (empty with the stub)
     assert set(tools.LISTED) | hook == set(cat)
-    assert len(cat) == 52 + 15 + 3 + 3 + 10 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + len(hook)  # + phase 2, + delivery export, + offline OKS drawing intake, + mesh OBSERVE (#2373), + floor assembly (#2374), + agr_oks_material_ids (#2375), + agr_oks_texture_schedule (#2376), + agr_oks_vpm_uv (#2377), + master QA (#2379), + agr_oks_vpm_udim (#2378), + agr_oks_export_readback (#2380)
+    assert len(cat) == 52 + 15 + 3 + 3 + 10 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + len(hook)  # + phase 2, + delivery export, + offline OKS drawing intake, + mesh OBSERVE (#2373), + floor assembly (#2374), + agr_oks_material_ids (#2375), + agr_oks_texture_schedule (#2376), + agr_oks_vpm_uv (#2377), + master QA (#2379), + agr_oks_vpm_udim (#2378), + agr_oks_export_readback (#2380), + read-only Gate 1 check (#2372)
     for n in tools.PHASE0:
         assert "Deprecated" in cat[n].description, n
     assert not cat["agr_op_apply"].read_only and set(cat["agr_op_apply"].input["properties"]) == {
@@ -323,10 +325,11 @@ def test_preview_id_is_bound_and_apply_takes_only_it(fake_max, tmp_path):
     sc = ok2(pre)
     report = sc["result"]
     pid = sc["preview_id"]
-    assert pid == envelope.sha256(report) and sc["next_actions"] == ["agr_op_apply(preview_id='{}')".format(pid)]
+    assert pid == envelope.sha256({"report": report, "gate_job": "test-writer"})
+    assert sc["next_actions"] == ["agr_op_apply(preview_id='{}')".format(pid)]
     held = store.get(pid, {})
     assert held.binding == {"host": "max-live", "instance": None, "doc": fake_max.doc, "runtime_version": "1.0.1",
-                            "state_hash": report["plan"]["state_hash"], "op": "model.triangulate"}
+                            "state_hash": report["plan"]["state_hash"], "op": "model.triangulate", "gate_job": "test-writer"}
     assert held.targets == {"scene": "live", "handles": [1]}
     _, (app, again) = run_calls([("agr_op_apply", {"preview_id": pid}), ("agr_op_apply", {"preview_id": pid})],
                                 fake_max.transport, store)

@@ -270,13 +270,17 @@ def gn_union(contours: dict, out: Path, name: str, *, height_domain: str = "face
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:]
     mode, src, out, name = argv[0], Path(argv[1]), Path(argv[2]), argv[3]
-    report = {"ok": False, "mode": mode, "blender": bpy.app.version_string}
     rep = out.with_name(out.name + ".variant.json")
     try:
         guard_cli([src], [out, rep])
     except Refused as exc:
         print(f"BODY_BLENDER refused: {exc}", file=sys.stderr)
         sys.exit(4)
+    sys.path.insert(0, str(HERE.parents[2] / "src"))
+    from dt_ai.parts.gate1_host import require_host_write
+
+    require_host_write(src, outputs=(out, rep))
+    report = {"ok": False, "mode": mode, "blender": bpy.app.version_string}
     try:
         data = json.loads(src.read_text(encoding="utf-8"))
         _clear()

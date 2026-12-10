@@ -6,6 +6,8 @@ from collections import Counter
 
 import pytest
 
+pytestmark = pytest.mark.usefixtures("admitted_writer_fixture")
+
 
 def build(points, kind='glass_posts', profile='vpm', representation='geometry', **extra):
     from adapters.max.agr_tools.railing_core import build_railing

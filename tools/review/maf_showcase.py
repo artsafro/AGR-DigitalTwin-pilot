@@ -19,6 +19,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 from dt_ai.core.max_env import max_child_env  # noqa: E402
+from dt_ai.parts.gate1 import Gate1Refused, require_bound_write  # noqa: E402
 
 GROUPS = ("sport", "kids", "landscaping", "benches", "lighting")
 GROUP_LABELS = {
@@ -474,6 +475,7 @@ def main(argv=None) -> int:
         if args.plan_only:
             print(json.dumps(layout, ensure_ascii=False, indent=1))
             return 0
+        require_bound_write(*inputs, outputs=(out,))
         out.mkdir(parents=True)
         (out / "renders").mkdir()
         (out / "plan.json").write_text(json.dumps(layout, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -504,7 +506,7 @@ def main(argv=None) -> int:
         (out / "showcase.json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
         print(json.dumps(result, ensure_ascii=False, indent=1))
         return 0
-    except ShowcaseError as exc:
+    except (ShowcaseError, Gate1Refused) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 

@@ -13,9 +13,9 @@ otherwise RuntimeError, nothing is written (not even the report), the driver see
 """
 import json
 import os
+import sys
 import time
-
-from pymxs import runtime as rt
+from pathlib import Path
 
 cfg = CONFIG  # noqa: F821 - set by the job file
 
@@ -38,6 +38,12 @@ for _i, (_ka, _a) in enumerate(_paths):
 for _k, _p in _paths[1:]:
     if os.path.islink(_p) or (os.path.exists(_p) and os.stat(_p).st_nlink > 1):
         raise RuntimeError("BODY_MAX refused: %s %s is a symlink or hard link" % (_k, _p))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
+from dt_ai.parts.gate1_host import require_host_write
+
+require_host_write(cfg["src"], outputs=(cfg["out"], cfg["report"]))
+from pymxs import runtime as rt
+
 report = {"ok": False, "max": str(rt.maxVersion()), "objects": {}}
 try:
     rt.resetMaxFile(rt.name("noPrompt"))
