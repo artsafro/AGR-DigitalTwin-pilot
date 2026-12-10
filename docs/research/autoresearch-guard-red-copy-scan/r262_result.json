@@ -1,0 +1,91 @@
+{
+ "base_head": "bfe1db1c76184eca4bd40d3b7fc25065311734e4",
+ "test_blob": "0a0481cca2390607f346cc5de0d437db0dfd59a6",
+ "node": "tests/test_architecture_map_1359.py::test_guard_red_on_synthetic_copy_inside_the_real_repo_tree",
+ "patch_sha256": "4c073a942abbdea2d7fd5b93935c297bf045b38283de58482ec09690f7fbc923",
+ "host": "No_Defender",
+ "started": "2026-12-10T12:36:03",
+ "pairs": [
+  {
+   "B": {
+    "wall_s": 25.819,
+    "rc": 0,
+    "passed": true,
+    "tail": "1 passed, 1 warning in 22.44s"
+   },
+   "C": {
+    "wall_s": 11.315,
+    "rc": 0,
+    "passed": true,
+    "tail": "1 passed, 1 warning in 10.28s"
+   }
+  },
+  {
+   "C": {
+    "wall_s": 11.98,
+    "rc": 0,
+    "passed": true,
+    "tail": "1 passed, 1 warning in 10.90s"
+   },
+   "B": {
+    "wall_s": 25.154,
+    "rc": 0,
+    "passed": true,
+    "tail": "1 passed, 1 warning in 23.96s"
+   }
+  },
+  {
+   "B": {
+    "wall_s": 21.994,
+    "rc": 0,
+    "passed": true,
+    "tail": "1 passed, 1 warning in 20.22s"
+   },
+   "C": {
+    "wall_s": 10.936,
+    "rc": 0,
+    "passed": true,
+    "tail": "1 passed, 1 warning in 9.96s"
+   }
+  }
+ ],
+ "controls": {
+  "K1": {
+   "B": {
+    "wall_s": 12.488,
+    "rc": 1,
+    "passed": false,
+    "tail": "1 failed, 1 warning in 11.45s"
+   },
+   "C": {
+    "wall_s": 11.186,
+    "rc": 1,
+    "passed": false,
+    "tail": "1 failed, 1 warning in 10.15s"
+   }
+  },
+  "K2": {
+   "B": {
+    "wall_s": 13.237,
+    "rc": 1,
+    "passed": false,
+    "tail": "1 failed, 1 warning in 11.68s"
+   },
+   "C": {
+    "wall_s": 11.951,
+    "rc": 1,
+    "passed": false,
+    "tail": "1 failed, 1 warning in 10.95s"
+   }
+  }
+ },
+ "summary": {
+  "median_B": 25.154,
+  "median_C": 11.315,
+  "ratio": 0.4498,
+  "C_faster_pairs": 3,
+  "parity_all_pass": true,
+  "controls_all_fail": true,
+  "keep": true
+ }
+}

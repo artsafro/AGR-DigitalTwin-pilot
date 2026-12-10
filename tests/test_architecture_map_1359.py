@@ -812,10 +812,12 @@ def test_guard_red_on_synthetic_copy_inside_the_real_repo_tree(tmp_path, capsys)
     for top in ("jobs", "adapters", "tools", "src"):
         shutil.copytree(ROOT / top, tmp_path / top, ignore=only_py)
     args = ["--root", str(tmp_path), "--contexts", str(ROOT / route_map.CONTEXTS), "--copies-only"]
-    assert guard.main(args) == 0
     (tmp_path / "jobs/KPP1/scripts/new_udim.py").write_text("t = 1001 + u + 10 * v\n", encoding="utf-8")
     assert guard.main(args) == 1
-    assert "NEW COPY [udim-tile] jobs/KPP1/scripts/new_udim.py:1" in capsys.readouterr().out
+    # One scan (R262): the only printed problem is the injected copy - no other new copy, no stale row.
+    lines = [line for line in capsys.readouterr().out.splitlines() if line.strip()]
+    assert len(lines) == 1, lines
+    assert lines[0].startswith("NEW COPY [udim-tile] jobs/KPP1/scripts/new_udim.py:1 "), lines
 
 
 def _row(at, rule="udim-tile", issue="#1337", digest=None):

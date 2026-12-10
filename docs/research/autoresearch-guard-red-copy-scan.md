@@ -48,3 +48,25 @@ Deselecting or deleting the test; narrowing the copied tree (it would create STA
 at the base above (the harness checks the test file blob before swapping; refuses on mismatch).
 
 ## Round log
+
+### R262 C1 — one red scan (2026-12-10, loaded host; contract frozen at `bfe1db1c7`)
+Command: `PYTHONUTF8=1 uv run --offline python docs/research/autoresearch-guard-red-copy-scan/run.py --out OUT.json`,
+base `1a959e9ef`, test blob `0a0481cc`, `c1.patch` SHA-256 `4c073a94…c923`. Receipt
+`autoresearch-guard-red-copy-scan/r262_result.json` (file SHA-256 `8570bcd8409dccd98bb3320af796fd94f92abb143faf3bc2521a773b680a6769`).
+
+| pair | B wall s | C wall s | C − B |
+|---|---:|---:|---:|
+| 1 (B C) | 25.819 | 11.315 | −14.504 |
+| 2 (C B) | 25.154 | 11.980 | −13.174 |
+| 3 (B C) | 21.994 | 10.936 | −11.058 |
+| median | **25.154** | **11.315** | ratio **0.4498** |
+
+- Gate: ratio 0.4498 <= 0.70 and C faster 3/3 -> **KEEP**. Hypothesis H262 **confirmed**.
+- Parity (clean control): B and C passed in all 6 runs.
+- K1 extra job-local copy in the real tree: B FAIL (rc 1), C FAIL (rc 1).
+  K2 stale allowlist row in `contexts.yaml`: B FAIL (rc 1), C FAIL (rc 1). Both controls reverted (tree clean after).
+  B fails both at the dropped green assert; C fails at the exact-line assert (same verdict, one scan earlier).
+- Not measured: idle-slot wall; `repo_guards.sh` end-to-end under `-n 4` (the saving is one ~11-14 s scan in one
+  xdist worker; whether it shortens the step depends on which worker is on the critical path).
+- Kept change: `tests/test_architecture_map_1359.py` = `c1.patch` (no production code changed). Affected:
+  `uv run --offline pytest -q -p no:cacheprovider -n 4 tests/test_architecture_map_1359.py` -> 260 passed.
