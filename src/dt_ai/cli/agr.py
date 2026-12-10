@@ -63,6 +63,8 @@ def _dispatch(args: list[str]) -> int:
         print("  material-ids       REQUEST.json --receipt RECEIPT.json: read-only OKS VPM working-ID review (#2375)")
         print("  texture-schedule   REQUEST.json [--approval RECEIPT.json]: read-only OKS VPM texture schedule (#2376)")
         print("  vpm-uv             REQUEST.json --out NEW_DIR: OKS VPM UV on a new master, no UDIM (#2377)")
+        print("  vpm-udim           REQUEST.json: OKS VPM UDIM via AGR Tools vpm.build; preview -> needs_human, "
+              "fresh result -> pass (#2378)")
         print("  package triangulate --in ZIP --out NEW_ZIP (optional V003 copy-only step)")
         print("  delivery-export   VPM OKS pre-export checks and JSON receipt (export requires 3ds Max)")
         print("  master-qa          SCENE --scope oks-vpm: read-only master_topology + xView JSON (#2379)")
@@ -135,6 +137,10 @@ def _dispatch(args: list[str]) -> int:
         return main(args[1:])
     if args[:1] == ["vpm-uv"]:
         from dt_ai.intake.vpm_uv_stage import main
+
+        return main(args[1:])
+    if args[:1] == ["vpm-udim"]:
+        from dt_ai.intake.vpm_udim_stage import main
 
         return main(args[1:])
     if args and args[0] in SCRIPTS:

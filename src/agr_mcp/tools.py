@@ -468,6 +468,26 @@ def vpm_uv_spec() -> Spec:
                 read_only=False, destructive=False, timeout=lambda _args: 660.0, schema=2)
 
 
+def vpm_udim_spec(max_transport=None, store=None) -> Spec:
+    """#2378: the same core call as `agr vpm-udim`; Max preview only, writes nothing."""
+    def handler(args: dict) -> dict:
+        from dt_ai.intake.vpm_udim_stage import run_vpm_udim
+
+        return run_vpm_udim(args["request"], transport=max_transport, store=store)
+    return Spec("agr_oks_vpm_udim", "OKS VPM UDIM layout/maps over the accepted #2377 UV master (same core as `agr "
+                "vpm-udim`): request = VpmUdimRequest JSON path. Without request.result: the existing AGR Tools "
+                "vpm.build preview in the pinned open 3ds Max keeping the UV (projected_ids=[]) -> needs_human; the "
+                "apply is the button in the AGR Tools panel/dock (D213). With request.result: checks the fresh "
+                "vpm_table.json (UDIM 1001.. per mesh from the master's scoped objects, MainGlass in 1001), its "
+                "maps/ D+ERM+N set, the export's agr.derivation/1 record (bound to the Max copy and the UV master) "
+                "and the V009 report of the export -> pass. "
+                "Missing Max is fail (dcc=unavailable), never pass. Writes nothing.",
+                {"type": "object", "required": ["request"], "additionalProperties": False,
+                 "properties": {"request": STR}},
+                {"type": "object", "required": ["status"]}, handler, _const("max-live"),
+                read_only=True, destructive=False, timeout=_max_timeout, schema=2)
+
+
 def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, Spec]:
     from dt_ai.core.blender_runner import DEFAULT_BLENDER_TIMEOUT
     from dt_ai.ops import load_mesh_quality_stage
@@ -596,6 +616,7 @@ def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, S
     specs.append(material_ids_spec())
     specs.append(texture_schedule_spec())
     specs.append(vpm_uv_spec())
+    specs.append(vpm_udim_spec(max_transport, store))
     from . import catalog as v2
     from . import ops_d108
     specs += v2.specs(store=store, transport=max_transport)
@@ -630,4 +651,4 @@ PHASE2 = tuple(n for p, a, *_ in PHASE2_TOOLS for n in (p, a))
 PHASE2_PREVIEWS = tuple(p for p, *_ in PHASE2_TOOLS)
 LISTED = PHASE0 + v2_names() + PHASE2 + (DELIVERY_EXPORT, MASTER_QA, "agr_oks_source_intake", "agr_mesh_quality",
                                          "agr_floor_assembly", "agr_oks_material_ids", "agr_oks_texture_schedule",
-                                         "agr_oks_vpm_uv")  # tools/list without AGR_MCP_UNSAFE (plus ops_d108)
+                                         "agr_oks_vpm_uv", "agr_oks_vpm_udim")  # tools/list without AGR_MCP_UNSAFE (plus ops_d108)
