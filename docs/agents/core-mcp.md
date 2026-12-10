@@ -69,3 +69,16 @@ It prints an `agr-stage-bootstrap/1` JSON object to stdout:
 Both results have `step0_accepted: false`. A `prepared` result is not a sheet receipt. The separate
 `stage-sheet` call returns the current proposed PNG and bound receipt. The bounded #2339 diagnostic
 `selection` intake is a separate contract; do not pass its selected measurements off as a full dump.
+
+## Dry pass gate before cold runs (#2385)
+
+`python -m dt_ai.intake.dry_pass FIXTURE.json --workspace STAGED_DIR --out NEW_REPORT.json` starts this
+server over stdio, lists its tools and walks one catalogue scenario stage by stage with the fixture's
+arguments; answers at user stops (a sheet with `png`/`sha256`, or a `human_reply` command) also come
+from the fixture and are recorded with the sheet hash, never sent to `stage-decision`. Each call records
+arguments, exit code, seconds and its result file (`json_file` as declared; `stdout` saved next to the
+report). The pass stops at the first gap and names it: `command` (catalogue `missing_command` or an
+unlisted tool), `input` (absent fixture argument/answer or a CLI refusal with its reason) or `scenario`
+(no contracted stages). Exit 0 = gate green, 1 = stopped, 2 = cannot run. Return to G22/K3 cold runs
+only on exit 0. `tests/test_dry_pass_2385.py` runs it in the default suite on a Blender-built 14-box
+FBX (`tests/fixtures/dry_pass_2385/`); it needs Blender 4.4 (`AGR_SCENE_BLENDER`).
