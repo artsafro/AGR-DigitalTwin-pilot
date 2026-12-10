@@ -1,0 +1,544 @@
+{
+ "baseline": {
+  "M": 1004,
+  "outside_schedule_band": 2306,
+  "fail_mid_20pct": 2806,
+  "species": {
+   "Amelanchier_lamarckii_NPM": {
+    "n": 38,
+    "out_D099_band": 0,
+    "band": [
+     1.25,
+     3.5
+    ],
+    "in_schedule_band": 38,
+    "fail_mid_20pct": 38,
+    "h_min": 1.2994,
+    "h_max": 1.5842
+   },
+   "Cornus_sericea_NPM": {
+    "n": 325,
+    "out_D099_band": 325,
+    "band": [
+     1.25,
+     2.0
+    ],
+    "in_schedule_band": 0,
+    "fail_mid_20pct": 325,
+    "h_min": 0.9016,
+    "h_max": 0.9999
+   },
+   "Crataegus_mollis_NPM": {
+    "n": 29,
+    "out_D099_band": 0,
+    "band": [
+     1.25,
+     3.5
+    ],
+    "in_schedule_band": 1,
+    "fail_mid_20pct": 29,
+    "h_min": 3.4123,
+    "h_max": 4.0998
+   },
+   "Dasiphora_fruticosa_NPM": {
+    "n": 558,
+    "out_D099_band": 0,
+    "band": [
+     0.8,
+     1.0
+    ],
+    "in_schedule_band": 63,
+    "fail_mid_20pct": 244,
+    "h_min": 0.6514,
+    "h_max": 0.8183
+   },
+   "Malus_niedzwetzkyana_NPM": {
+    "n": 21,
+    "out_D099_band": 0,
+    "band": [
+     3.0,
+     5.5
+    ],
+    "in_schedule_band": 21,
+    "fail_mid_20pct": 0,
+    "h_min": 4.0997,
+    "h_max": 4.8999
+   },
+   "Physocarpus_opulifolius_Diabolo_NPM": {
+    "n": 191,
+    "out_D099_band": 191,
+    "band": [
+     1.25,
+     2.0
+    ],
+    "in_schedule_band": 0,
+    "fail_mid_20pct": 191,
+    "h_min": 0.9,
+    "h_max": 0.9996
+   },
+   "Pinus_mugo_NPM": {
+    "n": 106,
+    "out_D099_band": 18,
+    "band": [
+     0.6,
+     1.0
+    ],
+    "in_schedule_band": 0,
+    "fail_mid_20pct": 106,
+    "h_min": 0.456,
+    "h_max": 0.5764
+   },
+   "Prunus_padus_NPM": {
+    "n": 11,
+    "out_D099_band": 0,
+    "band": [
+     3.0,
+     5.5
+    ],
+    "in_schedule_band": 11,
+    "fail_mid_20pct": 0,
+    "h_min": 3.9531,
+    "h_max": 4.7398
+   },
+   "Sorbaria_sorbifolia_NPM": {
+    "n": 866,
+    "out_D099_band": 470,
+    "band": [
+     1.25,
+     2.0
+    ],
+    "in_schedule_band": 0,
+    "fail_mid_20pct": 866,
+    "h_min": 0.9001,
+    "h_max": 1.0816
+   },
+   "Stephanandra_incisa_Crispa_NPM": {
+    "n": 1002,
+    "out_D099_band": 0,
+    "band": [
+     0.2,
+     0.6
+    ],
+    "in_schedule_band": 726,
+    "fail_mid_20pct": 1002,
+    "h_min": 0.548,
+    "h_max": 0.6199
+   },
+   "Tilia_cordata_NPM": {
+    "n": 23,
+    "out_D099_band": 0,
+    "band": [
+     5.0,
+     5.5
+    ],
+    "in_schedule_band": 4,
+    "fail_mid_20pct": 5,
+    "h_min": 5.404,
+    "h_max": 6.4753
+   }
+  }
+ },
+ "c1": {
+  "M": 0,
+  "outside_schedule_band": 2691,
+  "fail_mid_20pct": 2807,
+  "species": {
+   "Amelanchier_lamarckii_NPM": {
+    "n": 38,
+    "out_D099_band": 0,
+    "band": [
+     1.25,
+     3.5
+    ],
+    "in_schedule_band": 38,
+    "fail_mid_20pct": 38,
+    "h_min": 1.2994,
+    "h_max": 1.5842
+   },
+   "Cornus_sericea_NPM": {
+    "n": 325,
+    "out_D099_band": 0,
+    "band": [
+     1.25,
+     2.0
+    ],
+    "in_schedule_band": 0,
+    "fail_mid_20pct": 325,
+    "h_min": 1.0017,
+    "h_max": 1.1099
+   },
+   "Crataegus_mollis_NPM": {
+    "n": 29,
+    "out_D099_band": 0,
+    "band": [
+     1.25,
+     3.5
+    ],
+    "in_schedule_band": 1,
+    "fail_mid_20pct": 29,
+    "h_min": 3.4135,
+    "h_max": 4.1149
+   },
+   "Dasiphora_fruticosa_NPM": {
+    "n": 558,
+    "out_D099_band": 0,
+    "band": [
+     0.8,
+     1.0
+    ],
+    "in_schedule_band": 63,
+    "fail_mid_20pct": 244,
+    "h_min": 0.6514,
+    "h_max": 0.8183
+   },
+   "Malus_niedzwetzkyana_NPM": {
+    "n": 21,
+    "out_D099_band": 0,
+    "band": [
+     3.0,
+     5.5
+    ],
+    "in_schedule_band": 21,
+    "fail_mid_20pct": 0,
+    "h_min": 4.0997,
+    "h_max": 4.8999
+   },
+   "Physocarpus_opulifolius_Diabolo_NPM": {
+    "n": 191,
+    "out_D099_band": 0,
+    "band": [
+     1.25,
+     2.0
+    ],
+    "in_schedule_band": 0,
+    "fail_mid_20pct": 191,
+    "h_min": 1.0,
+    "h_max": 1.1096
+   },
+   "Pinus_mugo_NPM": {
+    "n": 106,
+    "out_D099_band": 0,
+    "band": [
+     0.6,
+     1.0
+    ],
+    "in_schedule_band": 0,
+    "fail_mid_20pct": 106,
+    "h_min": 0.48,
+    "h_max": 0.577
+   },
+   "Prunus_padus_NPM": {
+    "n": 11,
+    "out_D099_band": 0,
+    "band": [
+     3.0,
+     5.5
+    ],
+    "in_schedule_band": 11,
+    "fail_mid_20pct": 0,
+    "h_min": 3.9531,
+    "h_max": 4.7398
+   },
+   "Sorbaria_sorbifolia_NPM": {
+    "n": 866,
+    "out_D099_band": 0,
+    "band": [
+     1.25,
+     2.0
+    ],
+    "in_schedule_band": 0,
+    "fail_mid_20pct": 866,
+    "h_min": 1.0,
+    "h_max": 1.1098
+   },
+   "Stephanandra_incisa_Crispa_NPM": {
+    "n": 1002,
+    "out_D099_band": 0,
+    "band": [
+     0.2,
+     0.6
+    ],
+    "in_schedule_band": 341,
+    "fail_mid_20pct": 1002,
+    "h_min": 0.5514,
+    "h_max": 0.696
+   },
+   "Tilia_cordata_NPM": {
+    "n": 23,
+    "out_D099_band": 0,
+    "band": [
+     5.0,
+     5.5
+    ],
+    "in_schedule_band": 4,
+    "fail_mid_20pct": 6,
+    "h_min": 5.4057,
+    "h_max": 6.5731
+   }
+  }
+ },
+ "per_species_change": {
+  "Amelanchier_lamarckii_NPM": {
+   "base_scale": [
+    1.0,
+    1.0
+   ],
+   "scale_range": [
+    [
+     0.9,
+     1.1
+    ],
+    [
+     0.9,
+     1.1
+    ]
+   ],
+   "max_height_change_m": 0.0,
+   "crown_dev_vs_ref_max": [
+    0.1,
+    0.1
+   ]
+  },
+  "Cornus_sericea_NPM": {
+   "base_scale": [
+    1.028417,
+    1.131249
+   ],
+   "scale_range": [
+    [
+     0.999901,
+     1.1
+    ],
+    [
+     0.999909,
+     1.1
+    ]
+   ],
+   "max_height_change_m": 0.11,
+   "crown_dev_vs_ref_max": [
+    0.1,
+    0.1
+   ]
+  },
+  "Crataegus_mollis_NPM": {
+   "base_scale": [
+    1.0,
+    1.0
+   ],
+   "scale_range": [
+    [
+     0.9,
+     1.096064
+    ],
+    [
+     0.9,
+     1.1
+    ]
+   ],
+   "max_height_change_m": 0.0151,
+   "crown_dev_vs_ref_max": [
+    0.1,
+    0.1
+   ]
+  },
+  "Dasiphora_fruticosa_NPM": {
+   "base_scale": [
+    1.0,
+    1.0
+   ],
+   "scale_range": [
+    [
+     0.9,
+     1.1
+    ],
+    [
+     0.9,
+     1.1
+    ]
+   ],
+   "max_height_change_m": 0.0,
+   "crown_dev_vs_ref_max": [
+    0.1,
+    0.1
+   ]
+  },
+  "Malus_niedzwetzkyana_NPM": {
+   "base_scale": [
+    1.0,
+    1.0
+   ],
+   "scale_range": [
+    [
+     0.9,
+     1.1
+    ],
+    [
+     0.9,
+     1.1
+    ]
+   ],
+   "max_height_change_m": 0.0,
+   "crown_dev_vs_ref_max": [
+    0.1,
+    0.1
+   ]
+  },
+  "Physocarpus_opulifolius_Diabolo_NPM": {
+   "base_scale": [
+    1.010645,
+    1.1117
+   ],
+   "scale_range": [
+    [
+     0.9999,
+     1.1
+    ],
+    [
+     0.999909,
+     1.1
+    ]
+   ],
+   "max_height_change_m": 0.11,
+   "crown_dev_vs_ref_max": [
+    0.1,
+    0.1
+   ]
+  },
+  "Pinus_mugo_NPM": {
+   "base_scale": [
+    1.0,
+    1.0
+   ],
+   "scale_range": [
+    [
+     0.9,
+     1.1
+    ],
+    [
+     0.938934,
+     1.1
+    ]
+   ],
+   "max_height_change_m": 0.024,
+   "crown_dev_vs_ref_max": [
+    0.1,
+    0.1
+   ]
+  },
+  "Prunus_padus_NPM": {
+   "base_scale": [
+    1.0,
+    1.0
+   ],
+   "scale_range": [
+    [
+     0.9,
+     1.1
+    ],
+    [
+     0.9,
+     1.1
+    ]
+   ],
+   "max_height_change_m": 0.0,
+   "crown_dev_vs_ref_max": [
+    0.1,
+    0.1
+   ]
+  },
+  "Sorbaria_sorbifolia_NPM": {
+   "base_scale": [
+    1.0,
+    1.023747
+   ],
+   "scale_range": [
+    [
+     0.930594,
+     1.1
+    ],
+    [
+     0.999909,
+     1.1
+    ]
+   ],
+   "max_height_change_m": 0.1,
+   "crown_dev_vs_ref_max": [
+    0.1,
+    0.1
+   ]
+  },
+  "Stephanandra_incisa_Crispa_NPM": {
+   "base_scale": [
+    0.994707,
+    1.0
+   ],
+   "scale_range": [
+    [
+     0.9,
+     1.0001
+    ],
+    [
+     0.9,
+     1.1
+    ]
+   ],
+   "max_height_change_m": 0.0761,
+   "crown_dev_vs_ref_max": [
+    0.1,
+    0.1
+   ]
+  },
+  "Tilia_cordata_NPM": {
+   "base_scale": [
+    1.0,
+    1.0
+   ],
+   "scale_range": [
+    [
+     0.9,
+     1.08301
+    ],
+    [
+     0.9,
+     1.099419
+    ]
+   ],
+   "max_height_change_m": 0.0978,
+   "crown_dev_vs_ref_max": [
+    0.1,
+    0.1
+   ]
+  }
+ },
+ "parity": {
+  "rows": 11,
+  "mismatches": [],
+  "ok": true
+ },
+ "controls": {
+  "species": "Malus_niedzwetzkyana_NPM",
+  "cases": {
+   "below_floor_-0.01": {
+    "h": 2.3900000000000006,
+    "expected_flag": true,
+    "flagged": true
+   },
+   "above_ceiling_+0.01": {
+    "h": 6.609999999999999,
+    "expected_flag": true,
+    "flagged": true
+   },
+   "at_floor": {
+    "h": 2.4000000000000004,
+    "expected_flag": false,
+    "flagged": false
+   },
+   "at_ceiling": {
+    "h": 6.6,
+    "expected_flag": false,
+    "flagged": false
+   }
+  },
+  "ok": true
+ }
+}
