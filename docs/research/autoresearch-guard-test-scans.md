@@ -77,7 +77,11 @@ allowlist; editing delivered packages or other cards' files; changing `repo_guar
   - K2 live-bypass row without `step`: B 46 failed, C 44 failed; B - C = exactly the two dropped tests, C - B
     empty; C still fails `--table` CLI, `every_row` (row schema), `cli_exit_1`, `report_1424`.
 - Result: H260 **confirmed** (KEEP, observe). Receipt `autoresearch-guard-test-scans/r260_result.json`
-  SHA-256 `b877789bfe0ff6cbca1106e2f406ddde4479b6a76d9f50cc7f7f72870a99c605`, log `r260_log.txt`.
+  SHA-256 of the committed (LF) blob `e8c24f12a5b64cba350736b57ee529d60f503b1bfb958f3e10732d1545ab982a`
+  (`git show HEAD:<path> | sha256sum`; the CRLF scratch original was `b877789b…c605`), log `r260_log.txt`.
+- Post-series `repo_guards.sh` on the branch: 747 passed, 1 failed = the known main RED
+  `test_no_new_scratch_files` (`jobs/4bk-k3/revit-intake-2381/summary.json`, owned by t_80f7f4de); the two
+  search_noise failures are gone after the ownership rows + `.ignore` entries.
 
 ## Кратко для Артёма
 Тесты-сторожа `repo_guards.sh` шесть раз полностью сканировали репозиторий `duplicate_guard`. Три из этих
