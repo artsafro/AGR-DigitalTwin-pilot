@@ -61,6 +61,7 @@ class PMC(ctypes.Structure):
 pmc = PMC(); pmc.cb = ctypes.sizeof(PMC)
 k32 = ctypes.WinDLL("kernel32"); psapi = ctypes.WinDLL("psapi")
 k32.GetCurrentProcess.restype = wintypes.HANDLE
+psapi.GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD]
 psapi.GetProcessMemoryInfo(k32.GetCurrentProcess(), ctypes.byref(pmc), pmc.cb)
 text = buf.getvalue()
 out = {"rc": rc, "stdout_sha": __import__("hashlib").sha256(text.encode("utf-8")).hexdigest(),
