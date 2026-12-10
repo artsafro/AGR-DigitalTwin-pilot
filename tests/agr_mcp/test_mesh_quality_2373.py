@@ -16,6 +16,8 @@ from agr_mcp.server import build_server
 from dt_ai.cli import agr
 from dt_ai.core import blender_runner
 
+# #2276: these MCP calls are non-read-only, so the server admits them only with Gate 1 evidence.
+pytestmark = pytest.mark.usefixtures("admitted_writer_fixture")
 ROOT = Path(__file__).resolve().parents[2]
 
 

@@ -16,6 +16,8 @@ from dt_ai.core.blender_runner import blender_executable, run_blender
 from test_agr_mcp import isolated, run_calls  # noqa: F401 - isolated audit, journal and locks
 
 TOOL = 'agr_floor_assembly'
+# #2276: these MCP calls are non-read-only, so the server admits them only with Gate 1 evidence.
+pytestmark = pytest.mark.usefixtures("admitted_writer_fixture")
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -232,8 +234,35 @@ def test_native_measure(tmp_path, front, native, mixed):
     assert {p: sha(p) for p in before} == before
 
 
+@pytest.fixture
+def admitted_decor(admitted_writer_native, monkeypatch):
+    """#2276: the Blender apply re-checks Gate 1 from its own checkout, so launch it from the admitted copy."""
+    from agr_mcp.tools import _load
+    from tools.methods.body import decor_command as cli
+
+    copy, binding = admitted_writer_native
+    script = copy('tools/methods/body/decor_blender.py')
+    copy('tools/blender/stage2_review.py')  # the script's only repository import
+    for key, value in binding.items():
+        monkeypatch.setenv(key, value)
+    for module in (cli, _load('floor_assembly', 'tools/methods/body/decor_command.py')):
+        monkeypatch.setattr(module, 'NATIVE', script)
+    return cli
+
+
+def invoke_admitted(tmp_path, front, scope, cli, capsys):
+    # The patched launch seam lives in this process, so the CLI front calls the same `agr floor-assembly` main.
+    if front != 'cli':
+        return invoke(tmp_path, front, scope)
+    req = write(tmp_path / 'admitted.json', {k: str(v) if isinstance(v, Path) else v for k, v in scope.items()})
+    exitcode = cli.floor_assembly_main([str(req)])
+    result = json.loads(capsys.readouterr().out)
+    assert (exitcode == 0) is (result['status'] == 'pass')
+    return result
+
+
 @pytest.mark.parametrize('front', ['cli', 'mcp'])
-def test_native_apply_pending(tmp_path, front, native):
+def test_native_apply_pending(tmp_path, front, native, admitted_decor, capsys):
     args, body = native(mixed=True)
     assert invoke(tmp_path, front, args)['code'] == 'unresolved_decor'
     report = args['out'] / 'sections.json'
@@ -241,7 +270,7 @@ def test_native_apply_pending(tmp_path, front, native):
                      report_sha256=sha(report), approved_ids=['strip'], deferred_ids=['edge']))
     args.update(operation='decor-apply', body=body, report=report, decision=decision, out=tmp_path / 'v003')
     before = {p: sha(p) for p in (args['source'], args['scope'], args['plan'], body, decision, report)}
-    result = invoke(tmp_path, front, args)
+    result = invoke_admitted(tmp_path, front, args, admitted_decor, capsys)
     assert result['status'] == 'fail' and result['code'] == 'awaiting_visual_review', result
     receipt = json.loads((args['out'] / 'receipt.json').read_bytes())
     assert result['artifact']['sha256'] == sha(args['out'] / 'receipt.json')
@@ -328,7 +357,7 @@ def test_native_source_swap(tmp_path, front, native, monkeypatch, capsys):
 
 
 @pytest.mark.parametrize('front', ['cli', 'mcp'])
-def test_native_apply_swaps(tmp_path, front, native, monkeypatch, capsys):
+def test_native_apply_swaps(tmp_path, front, native, admitted_decor, monkeypatch, capsys):
     _, body = native(profile='alternate-body')
     alternate = body.read_bytes()
     args, body = native()
