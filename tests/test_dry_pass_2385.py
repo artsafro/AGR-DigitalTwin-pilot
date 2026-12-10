@@ -89,7 +89,8 @@ def _expected(scenario_id):
     scenario = next(item for item in CATALOG["scenarios"] if item["id"] == scenario_id)
     if scenario["status"] != "contracted":
         return [], {"kind": "scenario", "name": scenario_id}
-    calls = json.loads((FIXTURES / f"{scenario_id}.json").read_text(encoding="utf-8"))["calls"]
+    fixture = json.loads((FIXTURES / f"{scenario_id}.json").read_text(encoding="utf-8"))
+    calls, answers = fixture["calls"], fixture.get("answers", {})
     passing = []
     for stage in scenario["stages"]:
         if stage["status"] != "available":
@@ -100,6 +101,9 @@ def _expected(scenario_id):
                 required = entry["input_schema"].get("required", [])
                 name = ", ".join(f"{entry['mcp_name']}.{key}" for key in required) or entry["mcp_name"]
                 return passing, {"kind": "input", "name": name}
+        human = any(CATALOG["commands"][c]["access"] == "human_reply" for c in stage["commands"])
+        if human and stage["id"] not in answers:  # #2423: e.g. delivery-export (3ds Max export stays human)
+            return passing, {"kind": "input", "name": f"answer:{stage['id']}"}
         passing.append(stage)
     return passing, None
 
@@ -233,6 +237,33 @@ def test_walk_stops_at_first_gap_and_names_it(tmp_path, case):
     if case == "cli_refusal":
         assert "stale hash" in walk["missing"]["reason"] and walk["stages"][0]["calls"][0]["exit_code"] == 2
         assert session.calls == [("one", {"x": "1"})]  # no call after the failed one
+
+
+@pytest.mark.parametrize("answered", [False, True])
+def test_real_delivery_export_stage_is_a_named_human_stop(tmp_path, answered):
+    """#2423: on the checked-in catalogue `delivery-export` stops on the operator's answer, not a missing command."""
+    from dt_ai.cli.core_mcp import load_commands
+
+    listed = load_commands(dry_pass.CATALOG)
+    assert "delivery_export" not in listed and "export_readback" in listed  # human_reply is never an MCP tool
+    oks = next(item for item in CATALOG["scenarios"] if item["id"] == "oks-vpm")
+    tail = [stage for stage in oks["stages"] if stage["id"] in ("delivery-export", "readback")]
+    assert [s["id"] for s in tail] == ["delivery-export", "readback"] and tail[0]["status"] == "available"
+    session = _Session({name: c.tool.inputSchema.get("required", []) for name, c in listed.items()}, {})
+    fixture = {"calls": {}, "answers": {"delivery-export": {"text": "Экспорт в 3ds Max выполнен"}} if answered else {}}
+    results = tmp_path / "results"
+    results.mkdir()
+    walk = anyio.run(dry_pass._walk, session, CATALOG, {**oks, "stages": tail}, fixture, tmp_path, results)
+    assert session.calls == []  # the stage never calls a tool
+    if answered:
+        assert walk["stages"][0] == {"id": "delivery-export", "status": "pass", "calls": [],
+                                     "answer": {"text": "Экспорт в 3ds Max выполнен", "sheet_sha256": None}}
+        assert (walk["failed_stage"], walk["missing"]["kind"], walk["missing"]["name"]) == \
+            ("readback", "input", "export_readback.request")
+    else:
+        assert (walk["failed_stage"], walk["missing"]["kind"], walk["missing"]["name"]) == \
+            ("delivery-export", "input", "answer:delivery-export")
+        assert [s["id"] for s in walk["not_reached"]] == ["readback"]
 
 
 def test_generated_probe_stops_exactly_at_the_first_gap(tmp_path):

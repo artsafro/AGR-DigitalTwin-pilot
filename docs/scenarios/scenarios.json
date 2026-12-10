@@ -196,10 +196,10 @@
           "context": {"$JOB/job.yaml": ["job_id", "run_id", "gates.operations", "gates.budgets"], "$JOB/TASK.md": ["task-headings"], "$JOB/sources.json": ["job", "files[].path", "files[].sha256", "files[].kind"], "$TOPOLOGY_JSON": ["whole"], "$XVIEW_JSON": ["whole"], "$UDIM_REPORT": ["whole"]},
           "rules": ["docs/domain/npm-vpm.md::VPM (Appendix 2)", "docs/domain/areas/package.md::VPM working copy [D349]"],
           "avoid": ["Do not copy `export_meta.json` from another build, use the NPM exporter as VPM, overwrite the approved master or run packaging/release."],
-          "steps": ["Manual: use the job's existing versioned VPM export route (Max preferred, Blender only where the job route permits). Preserve the non-triangulated work FBX; require both checks on the frozen master before taking the triangulated delivery snapshot. If no authorised host/route is available, stop."],
+          "steps": ["`uv run agr delivery-export \"$MASTER\" --out \"$NEW_EXPORT_DIR\"` (operator, `human_reply`; not an MCP tool): pins the master SHA-256, reruns master_topology + xView and returns a JSON receipt. It never writes the delivery and never exits 0: `max_required` after green checks means the export itself is the operator's 3ds Max step; a `.max` master or an existing `--out` is refused without contacting Max.", "Manual: use the job's existing versioned VPM export route (Max preferred, Blender only where the job route permits). Preserve the non-triangulated work FBX; require both checks on the frozen master before taking the triangulated delivery snapshot. If no authorised host/route is available, stop. Answer the stage with the new export directory; only readback can pass the files."],
           "outputs": ["`$NEW_EXPORT_DIR/export_meta.json`, `$WORK_FBX` and `$DELIVERY_FBX` in the new export directory (exact basenames from the approved job stem); optional `$LIGHT_FBX` only when scoped."],
           "check": "Require both current pre-export receipts, completed export to fresh paths, and `uv run agr export-meta check \"$NEW_EXPORT_DIR/export_meta.json\"` plus explicit binding to the new files and source. No pass from metadata alone, and no delivery status before fresh readback.",
-          "gap": "agr delivery-export (#2370)"
+          "gap": null
         },
         {
           "id": "readback",

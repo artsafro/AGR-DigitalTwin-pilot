@@ -52,6 +52,9 @@ def _command(command_id, command):
     check(command['access'] in ACCESS, 'access')
     if argv[:2] == ['agr', 'stage-decision']:
         check(command['access'] == 'human_reply', 'stage-decision access')
+    if argv[:2] == ['agr', 'delivery-export']:
+        # #2423: the CLI never exits 0 (export needs 3ds Max), so it is an operator stop, never an MCP tool.
+        check(command['access'] == 'human_reply', 'delivery-export access')
     check(isinstance(command['description'], str) and command['description'].strip(), 'description')
     check(re.fullmatch(r'[a-z][a-z0-9_]*', command['mcp_name']), 'mcp_name')
     schema = command['input_schema']

@@ -21,6 +21,8 @@ explicit product choice for a fresh FBX. A command can succeed while awaiting a 
   and `operator` are not agent tools. In particular `stage_decision` is an authenticated adapter relay
   under [D468](../agents/stage-sheet-adapter.md), bound to the displayed sheet bytes, returned stage,
   selected job, real user's verbatim reply and current session. It cannot create project approval.
+  `delivery-export` is `human_reply` too (#2423): its CLI never exits 0 because the delivery export
+  needs 3ds Max, so the stage is a named operator stop (`answer:delivery-export`), not a missing command.
 - `exit_codes` maps decimal strings to outcomes. Keep the actual exit code, including nonzero outcomes
   that produce a diagnostic proposal. `result.codes` identifies which exits guarantee a JSON result
   accepted by `result.schema`. For `stdout`, parse exactly one JSON value. For `json_file`, resolve
