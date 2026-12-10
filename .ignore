@@ -617,6 +617,10 @@
 /docs/research/autoresearch-delivery-package-r249/arm.py
 /docs/research/autoresearch-delivery-package-r249/receipt.json
 /docs/research/autoresearch-delivery-package-r249/run.py
+/docs/research/autoresearch-flora-visible-height.md
+/docs/research/autoresearch-flora-visible-height/r257b/metric.json
+/docs/research/autoresearch-flora-visible-height/r257b/run.json
+/docs/research/autoresearch-flora-visible-height/run.py
 /docs/research/autoresearch-ground-core-localize-r37.json
 /docs/research/autoresearch-ground-core-localize-r37.py
 /docs/research/autoresearch-ground-core-localize.md
@@ -801,10 +805,6 @@
 /docs/research/ucx-variants-2053.md
 /docs/research/v004-piece-split-2172.md
 /docs/research/v004-piece-split-2172/run.py
-/docs/research/autoresearch-flora-visible-height.md
-/docs/research/autoresearch-flora-visible-height/run.py
-/docs/research/autoresearch-flora-visible-height/r257b/metric.json
-/docs/research/autoresearch-flora-visible-height/r257b/run.json
 /docs/research/vatutino-ground-footprint-overshoot-6m2.md
 /docs/research/xview-fast-core-production-handoff.md
 /docs/research/zip-member-error-report-boundary.md
