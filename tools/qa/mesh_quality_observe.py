@@ -28,9 +28,11 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
+from typing import Literal, TypedDict
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'src'))
@@ -196,11 +198,15 @@ def validate_stage_report(doc):
     return doc
 
 
-def stage(source, out, cell_m=3.0, params=None, blender=None):
-    src, out = Path(source).resolve(), Path(out).resolve()
+def stage(source, out, cell_m=3.0, params=None, blender=None, *, expected_sha256=None):
+    from dt_ai.ops.xview_gate import publish
+
+    src, out = Path(source).resolve(), Path(out)
+    out = out.parent.resolve() / out.name
+    reserved = Path(str(out) + '.partial')
     if src == out or (out.exists() and src.exists() and src.samefile(out)):
         raise ValueError('report aliases input')
-    if out.exists() or Path(str(out) + '.partial').exists():
+    if os.path.lexists(out) or os.path.lexists(reserved):
         raise ValueError(f'report {out} exists; use a new versioned path')
     if not out.parent.is_dir():
         raise ValueError(f'output folder {out.parent} does not exist')
@@ -208,24 +214,69 @@ def stage(source, out, cell_m=3.0, params=None, blender=None):
     got = {}
     with tempfile.TemporaryDirectory(prefix='mq-stage-', dir=out.parent) as td:
         rep = mqs.run(src, Path(td) / 'score.json', params=params, blender=blender,
-                      on_dump=lambda objs: got.__setitem__('cells', cell_defects(objs, params, cell_m)))
+                      on_dump=lambda objs: got.__setitem__('cells', cell_defects(objs, params, cell_m)),
+                      expected_sha256=expected_sha256)
     cells = got['cells']
     cells.pop('cells_all')
     doc = {'schema': STAGE_SCHEMA, 'stage': 'mesh-quality', 'mode': 'observe', 'returns_work': False,
            'input': rep['input'], 'score': rep['score'], 'status': rep['status'], 'components': rep['components'],
            'dropped': rep['dropped'], 'cells': cells, 'signal': signal_line(rep['score'], rep['status'], cells)}
     validate_stage_report(doc)
-    if out.exists() or Path(str(out) + '.partial').exists():         # state may have changed during the measure
+    data = json.dumps(doc, ensure_ascii=False, allow_nan=False, indent=1).encode('utf-8')
+    if mqs.sha(src) != doc['input']['sha256']:
+        raise ValueError('master input changed before report publication')
+    if os.path.lexists(out) or os.path.lexists(reserved):
         raise ValueError(f'report {out} appeared during the measure; not overwritten')
-    tmp = Path(str(out) + '.partial')
-    try:
-        with open(tmp, 'x', encoding='utf-8') as fh:
-            fh.write(json.dumps(doc, ensure_ascii=False, allow_nan=False, indent=1))
-        os.replace(tmp, out)
-    finally:
-        if tmp.exists():
-            tmp.unlink()
+    publish(data, out)
     return doc
+
+
+Scope = Literal['oks-vpm']
+
+
+class Measurement(TypedDict):
+    status: Literal['measured']
+    scope: Scope
+    approval: Literal['not_evaluated']
+    report: dict
+
+
+def measure(*, scope: Scope, master: str | Path, master_sha256: str, out: str | Path,
+            cell_m: float = 3.0) -> Measurement:
+    """Public CLI/MCP OBSERVE call: measure exact master bytes, not a cached dump or an approval."""
+    if scope != 'oks-vpm':
+        raise ValueError(f'unsupported mesh-quality scope {scope!r}; expected oks-vpm')
+    if not re.fullmatch(r'[0-9a-f]{64}', master_sha256):
+        raise ValueError('master_sha256 must be 64 lowercase hexadecimal digits')
+    source, output = Path(master).resolve(), Path(out)
+    if output.suffix.lower() != '.json':
+        raise ValueError('mesh-quality output must be a new .json report')
+    report = stage(source, output, cell_m=cell_m, expected_sha256=master_sha256)
+    # Legacy score status=fail is a diagnostic finding, not a failed measurement.
+    return {'status': 'measured', 'scope': scope, 'approval': 'not_evaluated', 'report': report}
+
+
+class _JsonParser(argparse.ArgumentParser):
+    def error(self, message):
+        raise ValueError(message)
+
+
+def agr_main(argv: list[str]) -> int:
+    parser = _JsonParser(prog='agr mesh-quality', allow_abbrev=False, description=(
+        'Measure the exact OKS VPM wall/master in OBSERVE mode, not an approval or a model gate. '
+        'Uses the configured Blender (TWINQA_BLENDER).'))
+    parser.add_argument('master', type=Path, help='current self-contained metre-scale .blend or polygon .obj master')
+    parser.add_argument('--scope', required=True, choices=['oks-vpm'])
+    parser.add_argument('--master-sha256', required=True, help='pinned SHA-256 of the selected master version')
+    parser.add_argument('--out', type=Path, required=True, help='unused JSON path in the versioned work directory')
+    parser.add_argument('--cell-m', type=float, default=3.0, help='positive finite facade cell size in metres')
+    try:
+        result = measure(**vars(parser.parse_args(argv)))
+    except (ValueError, OSError, RuntimeError, OverflowError) as exc:
+        print(json.dumps({'status': 'error', 'error': str(exc)}))
+        return 2
+    print(json.dumps(result, allow_nan=False))
+    return 0
 
 
 def stage_main(argv):

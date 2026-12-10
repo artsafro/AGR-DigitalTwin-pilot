@@ -9,6 +9,7 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 ## Working inputs
 
 - `$JOB/TASK.md`, `$JOB/sources.json`, `$JOB/job.yaml`; `$ID_SCENE`, `$ID_TABLE`, `$ID_APPROVAL`: exact current floor and accepted face/finish mapping; read only finish references bound to that table.
+- `$SCHEDULE_REQUEST`, `$ACCEPTED_SCHEDULE_RECEIPT`: the exact-scope texture-schedule request (naming `$ID_REQUEST`/`$ACCEPTED_ID_RECEIPT`, `$JOB/sources.json` and one row per accepted working ID) and the accepted schedule receipt written from the recorded project decision (never by the command).
 
 ## Model-visible working text
 
@@ -34,15 +35,14 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 ## Steps
 
 - Manual: existing #2302 schedule route on the accepted ID set. Record the source and status of each map, missing inputs, physical tile sizes, joints and phase for the selected facade; distinguish a local trial from an approved scale.
-
-Shared command unavailable: `agr texture-schedule` ([#2376](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2376)). Do not call it.
+- `uv run agr texture-schedule "$SCHEDULE_REQUEST" --approval "$ACCEPTED_SCHEDULE_RECEIPT"` (MCP `agr_oks_texture_schedule` with the same `request` and `approval`) re-verifies the accepted ID set through `agr material-ids`, binds each listed map to `$JOB/sources.json` by hash, derives course scale and records phase; read-only, no DCC. Without the approval a complete schedule is `needs_human`. Fields: `docs/agents/texture-schedule-evidence.md`. Exit 0 only for `status: pass`.
 
 ## Output
 
-- `$NEW_TEXTURE_SCHEDULE`: versioned ID-to-map/scale/phase evidence, including named unresolved rows; bind it in `$JOB/job.yaml`.
+- `$NEW_TEXTURE_SCHEDULE`: versioned ID-to-map/scale/phase evidence, including named unresolved rows; bind it in `$JOB/job.yaml`. One `agr-texture-schedule-result/1` JSON (rows with maps, tile scale, phase, disposition and reasons; schedule_sha256; approval_ref).
 
 ## Check (one verdict)
 
-Review exact coverage of all in-scope accepted IDs and each map/material's applicable source, dimensions/phase and disposition (including untextured glass). Missing or undecided required rows stop before UV.
+Review exact coverage of all in-scope accepted IDs and each map/material's applicable source, dimensions/phase and disposition (including untextured glass). Missing or undecided required rows stop before UV. A failed ID review, missing/unlisted/stale map, missing tile or phase, local trial scale, or a missing/local/pending/partial/stale schedule receipt is `fail` or `needs_human`, never pass.
 
 Return `pass` only when every required check above is satisfied for these exact bytes. Otherwise return `fail: <reason>` (including missing, stale, partial or unmeasured evidence) and stop; do not enter the next dependent stage.

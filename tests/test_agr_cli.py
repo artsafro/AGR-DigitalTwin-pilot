@@ -123,7 +123,7 @@ def test_help_lists_all_eleven_commands(capsys):
     assert agr.main(["--help"]) == 0
     out = capsys.readouterr().out
     for command in ["inspect", "vpm-to-npm", "package-vpm", "validate", "ground", "unwrap-atlas",
-                    "delivery-export", "open-in-max", "contact-renders", "brick-seams", "ucx"]:
+                    "delivery-export", "master-qa", "open-in-max", "contact-renders", "brick-seams", "ucx"]:
         assert command in out
 
 

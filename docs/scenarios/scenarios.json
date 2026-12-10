@@ -84,14 +84,14 @@
         {
           "id": "mesh-quality",
           "title": "Mesh quality — OBSERVE on the wall/master",
-          "working": ["`$JOB/job.yaml`; `$MASTER`: exact version of the wall/master from the current run, not a prior delivery."],
+          "working": ["`$JOB/job.yaml`; `$MASTER`: exact wall/master from the current run, not a prior delivery. Use a self-contained `.blend` (`scale_length=1`, one unit per metre) or a self-contained polygon `.obj` authored in metres without a material library. Bind `$MASTER_SHA256` to the SHA-256 of that selected version, not of a substitute or old report."],
           "context": {"$JOB/job.yaml": ["job_id", "run_id", "gates.operations", "gates.budgets"]},
           "rules": ["docs/domain/areas/body.md::Clean body grid research [D337] [D338]", "docs/domain/areas/body.md::Image verification and review evidence"],
           "avoid": ["Do not read sibling test scenes or treat the diagnostic score as an acceptance gate or a repair command."],
-          "steps": ["`uv run python tools/qa/mesh_quality_observe.py stage \"$MASTER\" --out \"$NEW_MESH_QUALITY_JSON\"` (observe only)."],
+          "steps": ["`uv run agr mesh-quality \"$MASTER\" --scope oks-vpm --master-sha256 \"$MASTER_SHA256\" --out \"$NEW_MESH_QUALITY_JSON\"` (observe only; new report in the versioned work directory).", "MCP equivalent: `agr_mesh_quality` with `scope=oks-vpm`, `master`, `master_sha256` and `out` bound to the same values; use one entry point per destination."],
           "outputs": ["`$NEW_MESH_QUALITY_JSON` with per-cell measurements and findings."],
-          "check": "Inspect the fresh report for an actual measurement on the selected master; retain warnings with their observed values. Failure stops this measurement from being used as evidence, not the production route on a mesh-score warning.",
-          "gap": "agr mesh-quality (#2373)"
+          "check": "Require `status=measured` and a fresh OBSERVE report matching the selected master SHA-256. Missing Blender, unverified FBX import coverage, unsupported units or dependencies, and unreadable, stale or partial evidence are technical failures. Retain warnings and the diagnostic score status (even `report.status=fail`); findings do not request rework or block the model. `approval=not_evaluated` does not close any pending approval.",
+          "gap": null
         },
         {
           "id": "window-samples",
@@ -108,62 +108,62 @@
         {
           "id": "floor-assembly",
           "title": "Floor assembly — accepted windows, decor and capsules; roof only if scoped",
-          "working": ["`$JOB/TASK.md`, `$JOB/sources.json`, `$JOB/job.yaml`; `$BODY_DIR/body.blend`, `$SAMPLES/decision.json`, `$WINDOW_APPROVAL` and `$ASSEMBLY_SCOPE`: exact current wall, samples, associated approvals and named role/placement scope, including capsule source IDs and separately deferred items.", "`$ASSEMBLY_SOURCE`: exact authorized versioned working copy; original decor/roof/capsule assets only from the manifest or explicitly approved etalon links."],
+          "working": ["`$JOB/TASK.md`, `$JOB/sources.json`, `$JOB/job.yaml`; `$BODY_DIR/body.blend`, `$SAMPLES/decision.json`, `$WINDOW_APPROVAL` and `$ASSEMBLY_SCOPE`: exact current wall, samples, associated approvals and named role/placement scope, including capsule source IDs and separately deferred items.", "`$ASSEMBLY_SOURCE`: exact authorized versioned working copy; original decor/roof/capsule assets only from the manifest or explicitly approved etalon links.", "`$ASSEMBLY_REQUEST`: the JSON request for the selected operation; bind its paths to exact inputs and an unused output version, never derive approval from the request itself."],
           "context": {"$JOB/job.yaml": ["job_id", "run_id", "gates.operations"], "$JOB/TASK.md": ["task-headings"], "$JOB/sources.json": ["job", "files[].path", "files[].sha256", "files[].kind"], "$SAMPLES/decision.json": ["whole"], "$WINDOW_APPROVAL": ["whole"], "$ASSEMBLY_SCOPE": ["whole"]},
           "rules": ["docs/scenarios/oks-vpm.md::Route by stage", "docs/agents/stage-sheet-adapter.md::Partial visual decisions and restart (#2297)"],
           "avoid": ["Do not read unrelated etalon build scripts as a fallback, hide deferred samples or assume a partial assembly report authorizes repetition. No UV work here."],
-          "steps": ["Manual: existing AGR Tools stages 2–4 on the authorized Max copy, or the documented scoped Blender deviation; confirm a capsule source and measure its seat behind glass. Use the detached-strip path on approved IDs only (scenario card). Prepare same-view and section evidence for the complete requested assembly."],
-          "outputs": ["`$NEW_ASSEMBLY`, `$NEW_ASSEMBLY_REPORT`, `$NEW_ASSEMBLY_PNG`: versioned saved floor copy, scene-bound membership/disposition evidence and review. Record roof applicability and any deferred groups in `$JOB/job.yaml`."],
-          "check": "Require approved types/seating, snapshot membership and before/after invariants, xView on the saved work scene (`uv run dt qa xview \"$NEW_ASSEMBLY\" --profile VPM-OKS --out \"$NEW_XVIEW_JSON\"` for Blender/FBX or the native Max check), and exact inline visual acceptance of the requested assembled groups. Do not extend scoped subset approvals or waive missing source/sections.",
-          "gap": "agr floor-assembly (#2374)"
+          "steps": ["`uv run agr floor-assembly \"$ASSEMBLY_REQUEST\"` or `agr_floor_assembly` through MCP with the same request object. See the scenario card for `decor-measure` and `decor-apply`; only use the DEC-06 route where applicable. A measurement pass is not an assembly pass.", "`repeat`, `capsules` and `roof` report `needs_human`: apply of the AGR Tools stages 2–4 remains a panel/dock operation [D231] on the authorized Max copy. Do not call private tools or use an etalon script to bypass it. Confirm a capsule source and measure its seat behind glass. Prepare same-view and section evidence for the complete requested assembly."],
+          "outputs": ["One `agr-floor-assembly/1` result; when available, the hash-bound DEC-06 measurement or copy/review receipt. Keep the requested floor copy, scene-bound membership/disposition evidence and review separate. Record roof applicability and any deferred groups in `$JOB/job.yaml`."],
+          "check": "Command failure, an operator stop or pending visual review never advances the stage. Require approved types/seating, snapshot membership and before/after invariants, xView on the saved work scene (`uv run dt qa xview \"$NEW_ASSEMBLY\" --profile VPM-OKS --out \"$NEW_XVIEW_JSON\"` for Blender/FBX or the native Max check), and exact inline visual acceptance of the requested assembled groups. Do not extend scoped subset approvals or waive missing source/sections.",
+          "gap": null
         },
         {
           "id": "material-ids",
           "title": "Working material IDs — whole scoped review before textures",
-          "working": ["`$JOB/TASK.md`, `$JOB/sources.json`, `$JOB/job.yaml`; `$ASSEMBLY`, `$ASSEMBLY_REVIEW`, `$FINISH_SOURCE`: exact saved floor, decision evidence and approved finish sources/sheet region."],
+          "working": ["`$JOB/TASK.md`, `$JOB/sources.json`, `$JOB/job.yaml`; `$ASSEMBLY`, `$ASSEMBLY_REVIEW`, `$FINISH_SOURCE`: exact saved floor, decision evidence and approved finish sources/sheet region.", "`$ID_REQUEST`, `$ACCEPTED_ID_RECEIPT`: the exact-scope material-ids request and the accepted ID receipt written from the recorded project decision (never by the command; a local reply is not a receipt)."],
           "context": {"$JOB/job.yaml": ["job_id", "run_id", "gates.operations"], "$JOB/TASK.md": ["task-headings"], "$JOB/sources.json": ["job", "files[].path", "files[].sha256", "files[].kind"], "$ASSEMBLY_REVIEW": ["whole"]},
           "rules": ["docs/procedure/node-r1-colouring.md", "docs/domain/areas/textures.md::Source-image evidence"],
           "avoid": ["Do not read another object's ID tables as defaults, or treat K3's reveal, frame, glass and capsule IDs as G22's. Do not start finish trials, texture schedules or UV as a substitute for unresolved IDs."],
-          "steps": ["Manual: current #2302 working-ID route/AGR Tools material table on a copy. Produce exact face/ID/source accounting, colour-coded whole floor and close-up with legend; assign unknown areas an explicit unresolved disposition. Keep MainGlass distinct from frames and capsules."],
-          "outputs": ["`$NEW_ID_SCENE`, `$NEW_ID_TABLE`, `$NEW_ID_PNG`: bound working scene, coverage table and inline review; record the versioned decision in `$JOB/job.yaml`."],
-          "check": "Require exact scoped face/ID coverage with source references, the matching fresh review and authenticated visual acceptance of the whole working ID set. Unknown in-scope faces or a partial approval stop the dependent texture work.",
-          "gap": "agr material-ids (#2375)"
+          "steps": ["Manual: current #2302 working-ID route/AGR Tools material table on a copy. Produce exact face/ID/source accounting, colour-coded whole floor and close-up with legend; assign unknown areas an explicit unresolved disposition. Keep MainGlass distinct from frames and capsules.", "`uv run agr material-ids \"$ID_REQUEST\" --receipt \"$ACCEPTED_ID_RECEIPT\"` (MCP `agr_oks_material_ids` with the same `request` and `receipt`) checks the exact scope, native face inventory, ID table, shown sheet and library version against the accepted ID receipt; read-only, no DCC. Fields: `docs/agents/material-id-evidence.md`. Exit 0 only for `status: pass`."],
+          "outputs": ["`$NEW_ID_SCENE`, `$NEW_ID_TABLE`, `$NEW_ID_PNG`: bound working scene, coverage table and inline review; record the versioned decision in `$JOB/job.yaml`. One `agr-material-ids-result/1` JSON (faces with dispositions, material table, hashes, approval_ref)."],
+          "check": "Require exact scoped face/ID coverage with source references, the matching fresh review and authenticated visual acceptance of the whole working ID set. Unknown in-scope faces or a partial approval stop the dependent texture work. A missing receipt, a local/pending/partial receipt, stale hashes or an unresolved face is `fail`, never pass.",
+          "gap": null
         },
         {
           "id": "texture-schedule",
           "title": "Texture schedule — approved ID to source map, scale and phase",
-          "working": ["`$JOB/TASK.md`, `$JOB/sources.json`, `$JOB/job.yaml`; `$ID_SCENE`, `$ID_TABLE`, `$ID_APPROVAL`: exact current floor and accepted face/finish mapping; read only finish references bound to that table."],
+          "working": ["`$JOB/TASK.md`, `$JOB/sources.json`, `$JOB/job.yaml`; `$ID_SCENE`, `$ID_TABLE`, `$ID_APPROVAL`: exact current floor and accepted face/finish mapping; read only finish references bound to that table.", "`$SCHEDULE_REQUEST`, `$ACCEPTED_SCHEDULE_RECEIPT`: the exact-scope texture-schedule request (naming `$ID_REQUEST`/`$ACCEPTED_ID_RECEIPT`, `$JOB/sources.json` and one row per accepted working ID) and the accepted schedule receipt written from the recorded project decision (never by the command)."],
           "context": {"$JOB/job.yaml": ["job_id", "run_id", "gates.operations"], "$JOB/TASK.md": ["task-headings"], "$JOB/sources.json": ["job", "files[].path", "files[].sha256", "files[].kind"], "$ID_TABLE": ["whole"], "$ID_APPROVAL": ["whole"]},
           "rules": ["docs/domain/uv-textures.md::VPM textures (App.2)", "docs/domain/uv-textures.md::Project UV rules (user decisions)", "docs/domain/materials.md::VPM", "docs/domain/areas/uv-atlas.md::Source-image evidence"],
           "avoid": ["Do not import G22/K3 or #1326 dimensions, ID numbers or trial tiles as a rule; do not read atlas conversion recipes or start UV before this schedule."],
-          "steps": ["Manual: existing #2302 schedule route on the accepted ID set. Record the source and status of each map, missing inputs, physical tile sizes, joints and phase for the selected facade; distinguish a local trial from an approved scale."],
-          "outputs": ["`$NEW_TEXTURE_SCHEDULE`: versioned ID-to-map/scale/phase evidence, including named unresolved rows; bind it in `$JOB/job.yaml`."],
-          "check": "Review exact coverage of all in-scope accepted IDs and each map/material's applicable source, dimensions/phase and disposition (including untextured glass). Missing or undecided required rows stop before UV.",
-          "gap": "agr texture-schedule (#2376)"
+          "steps": ["Manual: existing #2302 schedule route on the accepted ID set. Record the source and status of each map, missing inputs, physical tile sizes, joints and phase for the selected facade; distinguish a local trial from an approved scale.", "`uv run agr texture-schedule \"$SCHEDULE_REQUEST\" --approval \"$ACCEPTED_SCHEDULE_RECEIPT\"` (MCP `agr_oks_texture_schedule` with the same `request` and `approval`) re-verifies the accepted ID set through `agr material-ids`, binds each listed map to `$JOB/sources.json` by hash, derives course scale and records phase; read-only, no DCC. Without the approval a complete schedule is `needs_human`. Fields: `docs/agents/texture-schedule-evidence.md`. Exit 0 only for `status: pass`."],
+          "outputs": ["`$NEW_TEXTURE_SCHEDULE`: versioned ID-to-map/scale/phase evidence, including named unresolved rows; bind it in `$JOB/job.yaml`. One `agr-texture-schedule-result/1` JSON (rows with maps, tile scale, phase, disposition and reasons; schedule_sha256; approval_ref)."],
+          "check": "Review exact coverage of all in-scope accepted IDs and each map/material's applicable source, dimensions/phase and disposition (including untextured glass). Missing or undecided required rows stop before UV. A failed ID review, missing/unlisted/stale map, missing tile or phase, local trial scale, or a missing/local/pending/partial/stale schedule receipt is `fail` or `needs_human`, never pass.",
+          "gap": null
         },
         {
           "id": "vpm-uv",
           "title": "VPM UV — seams, scale and continuity on the working master",
-          "working": ["`$JOB/job.yaml`, `$ID_SCENE`, `$ID_TABLE`, `$TEXTURE_SCHEDULE`: exact accepted ID scene/table and complete authorised schedule for this run."],
+          "working": ["`$JOB/job.yaml`, `$ID_SCENE`, `$ID_TABLE`, `$TEXTURE_SCHEDULE`: exact accepted ID scene/table and complete authorised schedule for this run.", "`$UV_REQUEST`: the exact-scope vpm-uv request naming `$SCHEDULE_REQUEST`/`$ACCEPTED_SCHEDULE_RECEIPT`, the native `$ID_SCENE` (.blend), its UV layer and the working IDs to project."],
           "context": {"$JOB/job.yaml": ["job_id", "run_id", "gates.operations"], "$ID_TABLE": ["whole"], "$TEXTURE_SCHEDULE": ["whole"]},
           "rules": ["docs/domain/uv-textures.md::VPM UV / UDIM", "docs/domain/uv-textures.md::Project UV rules (user decisions)"],
           "avoid": ["Do not read NPM atlas/UV recipes or replace the accepted materials/geometry; do not infer layout from a local finish trial."],
-          "steps": ["Manual: use the scoped Max UV workflow or the permitted Blender path with `tools/blender/vpm_uv.py` as the existing module, not a standalone CLI. Keep a fresh working copy and measure actual UV at openings, corners and floor joints."],
-          "outputs": ["`$NEW_UV_MASTER`, `$NEW_UV_REPORT`: versioned saved UV master and seam/phase/scale evidence tied to its bytes."],
-          "check": "Require readback of the saved master proving the required seam/phase/scale evidence and unchanged out-of-scope parts, with no pending texture-source or ID decision. Keep required visual evidence for the actual result, not a trial.",
-          "gap": "agr vpm-uv (#2377)"
+          "steps": ["Manual: use the scoped Max UV workflow or the permitted Blender path with `tools/blender/vpm_uv.py` as the existing module, not a standalone CLI. Keep a fresh working copy and measure actual UV at openings, corners and floor joints.", "`uv run agr vpm-uv \"$UV_REQUEST\" --out \"$NEW_UV_DIR\"` (MCP `agr_oks_vpm_uv` with the same `request` and `out`) re-verifies the approved schedule through `agr texture-schedule` and the exact accepted ID scene, then projects and scales only the requested working IDs on a new copy in Blender (existing `vpm_uv.project` + `period_local`, no UDIM numbering) and reads the saved master back. An island crossing the scope stops before writing. Fields: `docs/agents/vpm-uv-evidence.md`. Exit 0 only for `status: pass`."],
+          "outputs": ["`$NEW_UV_MASTER`, `$NEW_UV_REPORT`: versioned saved UV master and seam/phase/scale evidence tied to its bytes. One `agr-vpm-uv-result/1` JSON (faces with scale ratio and period shift, scope seams, out_of_scope_unchanged, master path and sha256), also written as `$NEW_UV_DIR/report.json`."],
+          "check": "Require readback of the saved master proving the required seam/phase/scale evidence and unchanged out-of-scope parts, with no pending texture-source or ID decision. Keep required visual evidence for the actual result, not a trial. A schedule that is not pass, a stale or other scene version, an unscheduled or untextured ID, a crossing island, a missing Blender or an unproven readback is `fail`, never pass; UDIM tiles stay with the next stage.",
+          "gap": null
         },
         {
           "id": "udim",
           "title": "UDIM and PNG sets — VPM layout, external maps and texel evidence",
-          "working": ["`$JOB/job.yaml`, `$UV_MASTER`, `$UV_REPORT`, `$TEXTURE_SCHEDULE`: exact UV master, accepted inputs and their scoped map bindings."],
+          "working": ["`$JOB/job.yaml`, `$UV_MASTER`, `$UV_REPORT`, `$TEXTURE_SCHEDULE`: exact UV master, accepted inputs and their scoped map bindings.", "`$UDIM_REQUEST`: the exact-scope vpm-udim request naming `$SCHEDULE_REQUEST`/`$ACCEPTED_SCHEDULE_RECEIPT`, `$UV_REPORT`, the saved Max copy with its node handles, the address and the MainGlass ids."],
           "context": {"$JOB/job.yaml": ["job_id", "run_id", "gates.operations"], "$UV_REPORT": ["whole"], "$TEXTURE_SCHEDULE": ["whole"]},
           "rules": ["docs/agr-tools/OVERVIEW.md", "docs/domain/areas/uv-atlas.md::V009 current coverage and limits"],
           "avoid": ["No NPM atlas bake or embedded maps, no map allocation by raw MatID, no package on a partial texture set."],
-          "steps": ["Manual: AGR Tools 5–6, the existing VPM Max route on a copy. Lay out tiles per mesh and build the map sets; read back the written scene/tiles and keep V009 evidence (on a scoped export when required by the validator)."],
-          "outputs": ["`$NEW_UDIM_MASTER`, `$NEW_MAP_DIR`, `$NEW_UDIM_REPORT`: versioned work scene, external PNGs and mesh/tile/map manifest with measured density evidence."],
+          "steps": ["Manual: AGR Tools 5–6, the existing VPM Max route on a copy. Lay out tiles per mesh and build the map sets; read back the written scene/tiles and keep V009 evidence (on a scoped export when required by the validator).", "`uv run agr vpm-udim \"$UDIM_REQUEST\"` (MCP `agr_oks_vpm_udim` with the same `request`) re-verifies the approved schedule and the exact #2377 UV master bytes, then asks the pinned open Max for the existing `vpm.build` preview keeping the UV (`projected_ids: []`, glass ids to MainGlass 1001): a clean preview is `needs_human`, the apply is the vpm.build button in AGR Tools (D213); missing Max is `fail` with `dcc: unavailable`. Rerun with `result {table, export, v009, derivation}` (the button's new `vpm_table.json` with its `maps/`, the scoped FBX, its twinqa VPM report and its export-time `agr.derivation/1` record): `pass` only for the previewed options, UDIM 1001.. per body mesh built from exactly the master's scoped objects, MainGlass only in 1001, a D+ERM+N PNG per body mesh x UDIM, the FBX bound by hash to the saved Max copy and per SM part to the accepted UV master, and V009 measured pass on the export's current bytes. Writes nothing; exit 0 only for `status: pass`."],
+          "outputs": ["`$NEW_UDIM_MASTER`, `$NEW_MAP_DIR`, `$NEW_UDIM_REPORT`: versioned work scene, external PNGs and mesh/tile/map manifest with measured density evidence. One `agr-vpm-udim-result/1` JSON (phase, dcc, uv_master, options, preview or result with table/export/derivation sha256, map sha256 and V009 status)."],
           "check": "Require matching scene/tile/map inventories, all scheduled external sets and required padding/density/UDIM checks including MainGlass. Keep unmeasured or unsupported results explicit; missing Max or missing required V009 measurement is not success.",
-          "gap": "agr vpm-udim (#2378)"
+          "gap": null
         },
         {
           "id": "ucx-oks",
@@ -184,10 +184,10 @@
           "context": {"$JOB/job.yaml": ["job_id", "run_id", "gates.operations", "gates.budgets"]},
           "rules": ["docs/domain/areas/body.md::Master topology before export [D312]", "docs/procedure/TASK_TO_MODEL.md::GATES (same for every path)"],
           "avoid": ["Do not read a triangulated FBX, stale polygon inventory, etalon, or later package report as proof of current master topology."],
-          "steps": ["`uv run python tools/qa/master_topology.py \"$MASTER\" --out \"$NEW_TOPOLOGY_JSON\"` on Blender/work FBX plus `uv run dt qa xview \"$MASTER\" --profile VPM-OKS --out \"$NEW_XVIEW_JSON\"`; use the equivalent native `runtime.master_topology` and native xView on the Max master."],
-          "outputs": ["`$NEW_TOPOLOGY_JSON` and `$NEW_XVIEW_JSON` bound to the same untriangulated master; record both in `$JOB/job.yaml`."],
+          "steps": ["`uv run agr master-qa \"$MASTER\" --scope oks-vpm` on the Blender/work FBX master: one read-only JSON result binding D312 master_topology and D152 xView (VPM-OKS) to the same input SHA-256; exit 0 only when both pass. Keep its stdout as the stage evidence.", "Max master: the command refuses `.max` with `max_required` (not a pass); use the equivalent native `runtime.master_topology` and native xView in an authorized Max window, or check the exported non-triangulated work FBX."],
+          "outputs": ["The `agr master-qa` JSON result (or both native Max results) bound to the same untriangulated master SHA-256; record it in `$JOB/job.yaml`."],
           "check": "Require both D312 topology (report triangles, reject n-gons) and D152 xView results plus applicable budget evidence on the exact export candidate before triangulation. No export if either check fails or was not measured.",
-          "gap": "agr master-qa (#2379)"
+          "gap": null
         },
         {
           "id": "delivery-export",
@@ -204,14 +204,14 @@
         {
           "id": "readback",
           "title": "Export readback — reopen the actual exported FBX",
-          "working": ["`$JOB/job.yaml`, `$EXPORT_DIR/export_meta.json`, `$DELIVERY_FBX`, `$WORK_FBX` and `$UDIM_REPORT`: exact new exported artifacts and measured master/texture expectation; `$LIGHT_FBX` only when scoped."],
+          "working": ["`$JOB/job.yaml`, `$EXPORT_DIR/export_meta.json`, `$DELIVERY_FBX`, `$WORK_FBX` and `$UDIM_REPORT`: exact new exported artifacts and measured master/texture expectation; `$LIGHT_FBX` only when scoped. `$READBACK_REQUEST` names exactly these paths and the scope."],
           "context": {"$JOB/job.yaml": ["job_id", "run_id", "gates.operations", "gates.budgets", "gates.export_readback"], "$EXPORT_DIR/export_meta.json": ["whole"], "$UDIM_REPORT": ["whole"]},
           "rules": ["docs/agents/dcc-offline-workflows.md::Blender", "docs/domain/areas/package.md::Delivered-file identity (#1645)"],
           "avoid": ["Do not open a live scene, read back the working master instead of the exported FBX, infer release approval or substitute a different export with the same name."],
-          "steps": ["Manual/tool route: `\"$BLENDER\" --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/blender/fbx_readback.py -- \"$DELIVERY_FBX\" \"$NEW_READBACK_JSON\"`; bind artifact paths and SHA-256.", "`uv run dt qa xview \"$DELIVERY_FBX\" --profile VPM-OKS --out \"$NEW_XVIEW_JSON\"`."],
-          "outputs": ["`$NEW_READBACK_JSON`, `$NEW_XVIEW_JSON` and the `export_readback` gate evidence in `$JOB/job.yaml`. Packages, separate final visual approval and SINTEZ are downstream, not done by this pilot."],
+          "steps": ["`uv run agr export-readback \"$READBACK_REQUEST\" > \"$NEW_READBACK_JSON\"` (MCP `agr_oks_export_readback`, same core): the request names the scope (`job_id`, `run_id`, `object_id`, `selection`, `version`) and the exact `job`, `export_meta`, `delivery_fbx`, `work_fbx` and `udim_report` paths. It runs `agr export-meta check` with the `exported_sha256`/`fbx_records` binding of these bytes, requires the #2378 `agr vpm-udim` pass for the same scope and bytes, reads the FBX back in a fresh Blender (`tools/blender/fbx_readback.py` + VPM OKS scene checks) and runs `dt qa xview --profile VPM-OKS`; it writes nothing. Exit 0 only for `pass`."],
+          "outputs": ["`$NEW_READBACK_JSON` (the one JSON result: input SHA-256, applied transform, readback stages, deferred findings with owners, xView) and the `export_readback` gate evidence in `$JOB/job.yaml`. Packages, separate final visual approval and SINTEZ are downstream, not done by this pilot."],
           "check": "Require matching `uv run agr export-meta check \"$EXPORT_DIR/export_meta.json\"`, actual exported geometry/topology, budget, unit/transform, naming and UV/material readback, required xView result and binding to this FBX. A work-scene check or pending result cannot pass the export_readback gate.",
-          "gap": "agr export-readback (#2380)"
+          "gap": null
         }
       ]
     },

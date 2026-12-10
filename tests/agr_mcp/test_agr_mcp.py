@@ -87,6 +87,43 @@ def test_delivery_export_mcp_matches_cli(tmp_path, capsys):
     assert not out.exists()
 
 
+@pytest.mark.parametrize("case", ["max", "missing", "pass", "fail"])
+def test_master_qa_mcp_matches_cli(tmp_path, capsys, monkeypatch, case):
+    from dt_ai.cli import agr, delivery_export
+
+    folder = tmp_path / "master"
+    folder.mkdir()
+    scene = folder / ("working.max" if case == "max" else "working.blend")
+    if case != "missing":
+        scene.write_bytes(b"synthetic master")
+    if case in {"pass", "fail"}:  # the shared core is the only stand-in; both entry points must reach it
+        monkeypatch.setattr(delivery_export, "pre_export_checks", lambda src, digest: (
+            (0, "pass", "both passed", {"master_topology": {"status": "pass"}, "xview": {"status": "pass"}})
+            if case == "pass" else
+            (1, "check_failed", "xview=fail", {"master_topology": {"status": "pass"}, "xview": {"status": "fail"}})))
+    code = agr.main(["master-qa", str(scene), "--scope", "oks-vpm"])
+    expected = json.loads(capsys.readouterr().out)
+    assert code == {"max": 2, "missing": 2, "pass": 0, "fail": 1}[case] == expected["exit_code"]
+    before = {p.name: p.read_bytes() for p in folder.iterdir()}
+
+    def unexpected_transport(*_):
+        pytest.fail("master-qa must not send anything to live Max")
+
+    name = "agr_master_qa"
+    listed, (reply,) = run_calls([(name, {"scene": str(scene), "scope": "oks-vpm"})], transport=unexpected_transport)
+    assert name in listed and reply.structuredContent["result"] == expected
+    assert reply.structuredContent["status"] == {"max": "error", "missing": "error", "pass": "pass", "fail": "fail"}[case]
+    assert tools.catalog()[name].read_only and tools.catalog()[name].host({}) == "blender-batch"
+    assert {p.name: p.read_bytes() for p in folder.iterdir()} == before
+
+
+def test_master_qa_mcp_refuses_untyped_scope(tmp_path):
+    scene = tmp_path / "working.blend"
+    scene.write_bytes(b"synthetic master")
+    _, (reply,) = run_calls([("agr_master_qa", {"scene": str(scene), "scope": "oks-npm"})])
+    assert reply.isError or reply.structuredContent["status"] != "pass"
+
+
 # ---- synthetic Max: fake pymxs + fake installed runtime, executed by an in-process "pipe" ----------------
 FAKE_RUNTIME = '''
 VERSION = "0.5.0"
@@ -199,8 +236,11 @@ def test_tools_list_is_the_phase0_eight_without_code_argument():
     assert sorted(listed) == sorted(tools.LISTED + HOOK) and set(tools.PHASE0) < set(listed)
     editing = {n for n, _row, _what, kind in tools.EDITS_080 if kind != "read"}  # 0.8 preview -> apply (#908)
     editing.add("agr_op_apply")  # v2: applies a held 0.8 preview
+    editing.add("agr_floor_assembly")  # DEC-06 writes new measurement or review artifacts only
     editing |= {"agr_handoff_export", "agr_handoff_import"}  # 1.1: preview -> apply by preview_id (verify stays read)
     editing.add("agr_oks_source_intake")  # offline evidence can write one new receipt
+    editing.add("agr_mesh_quality")  # #2393: publishes a new report file (non-destructive write)
+    editing.add("agr_oks_vpm_uv")  # #2377: writes a new UV master directory (never the inputs)
     for spec in tools.catalog().values():
         assert "code" not in json.dumps(spec.input), spec.name
         if spec.name in HOOK:
@@ -1718,6 +1758,9 @@ def test_fresh_stdio_process_lists_tools(unsafe, tmp_path):
     assert t["serverInfo"]["name"] == "agr-mcp"
     editing = {n for n, _row, _what, kind in tools.EDITS_080 if kind != "read"} | {"agr_op_apply"} | set(HOOK_EDITING)         | {"agr_handoff_export", "agr_handoff_import"}  # 1.1 handoff tools that apply; agr_handoff_verify is read
     editing.add("agr_oks_source_intake")
+    editing.add("agr_mesh_quality")  # #2393: new-report write, readOnlyHint false, destructiveHint false
+    editing.add("agr_floor_assembly")
+    editing.add("agr_oks_vpm_uv")  # #2377
     assert all(x["readOnlyHint"] for x in t["tools"] if x["name"] != "agr_exec_unsafe" and x["name"] not in editing)
     assert not any(x["readOnlyHint"] for x in t["tools"] if x["name"] in editing)
 
