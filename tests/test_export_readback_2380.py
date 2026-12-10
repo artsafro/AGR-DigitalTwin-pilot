@@ -56,14 +56,16 @@ def case(tmp_path, monkeypatch):
                           "V009": [_finding("not_run", "texel density")],
                           "V008": [_finding(), _finding("not_run", "UV outside UDIM tile")], "V010": [_finding()],
                           "V013": [_finding()]},
-             "xview_passed": True, "readback_ok": True, "mutate": None}
+             "xview_passed": True, "readback_ok": True, "mutate": None, "render_bounds": [BOUNDS]}
 
     def readback(path, blender):
         calls["readback"].append((str(path), blender))
         if state["mutate"]:
             state["mutate"](Path(path))
-        return {"source": str(path), "readback_ok": state["readback_ok"], "fbx_units": {"unit_scale_factor": 1.0},
-                "meshes": [{"name": "SM_Test", "polygons": 12, "triangles": 12, "bounds_m": BOUNDS},
+        return {"source": state.get("source") or str(path), "readback_ok": state["readback_ok"],
+                "fbx_units": {"unit_scale_factor": 1.0},
+                "meshes": [{"name": "SM_Test", "polygons": 12, "triangles": 12, "bounds_m": b}
+                           for b in state["render_bounds"]] + [
                            {"name": "UCX_SM_Test_01", "polygons": 12, "triangles": 12, "bounds_m": BOUNDS}],
                 "other_objects": []}
 
@@ -319,7 +321,7 @@ bpy.ops.export_scene.fbx(filepath=out, use_selection=False, apply_unit_scale=Tru
 REAL_BOUNDS = [[-1.5, -1.0, 0.0], [6.0, 3.1, 5.0]]
 
 
-def real_case(root: Path, top: float = 5.0) -> Path:
+def real_case(root: Path, top: float = 5.0, bounds=None) -> Path:
     """Synthetic SM_Test delivery exported by a real Blender plus its bound evidence; returns the request path."""
     from dt_ai.core.blender_runner import blender_executable
 
@@ -336,7 +338,7 @@ def real_case(root: Path, top: float = 5.0) -> Path:
     (export / "SM_Test_work.fbx").write_bytes(b"synthetic non-triangulated work FBX stand-in")
     (root / "job.yaml").write_text("job_id: TEST-OKS\nrun_id: run-001\n", encoding="utf-8")
     digest = _sha(delivery)
-    bounds = [REAL_BOUNDS[0], REAL_BOUNDS[1][:2] + [top]]
+    bounds = bounds or [REAL_BOUNDS[0], REAL_BOUNDS[1][:2] + [top]]
     _write(export / "export_meta.json", {
         "address": "Test", "h_otn_model_max_z_m": top, "thumbnail": "unknown", "profile": "vpm",
         "exported_files": ["SM_Test.fbx"], "exported_sha256": {"SM_Test.fbx": digest},
@@ -372,6 +374,65 @@ def test_real_blender_readback_fresh_process(tmp_path, top, code):
         assert result["status"] == "fail" and any("V013 Z bounds vs export_meta: fail" in e for e in result["errors"])
     assert sorted(p for p in tmp_path.rglob("*") if p.is_file()) == files
     assert {p: _sha(p) for p in files} == before
+
+
+@pytest.mark.parametrize("bounds, axis", [
+    (REAL_BOUNDS, None),  # unchanged record: the pass control
+    ([[98.5, 99.0, 0.0], [106.0, 103.1, 5.0]], "x"),  # XY shifted +100 m
+    ([[-6.0, -1.0, 0.0], [1.5, 3.1, 5.0]], "x"),  # mirrored in X
+    ([[-1.5, -1.0, 0.0], [6.001, 3.1, 5.0]], "x"),  # X max +0.001 m: exactly at the exclusive threshold
+    ([[-1.5, -1.001, 0.0], [6.0, 3.1, 5.0]], "y"),  # Y min -0.001 m: exactly at the exclusive threshold
+], ids=["unchanged", "xy+100m", "x-mirror", "x+1mm", "y-1mm"])
+def test_real_blender_transform_all_six_coordinates(tmp_path, bounds, axis):
+    """#2409 round 1 P1-1: the applied transform is bound on all 6 coordinates, not only Z (fresh process)."""
+    import sysconfig
+
+    request = real_case(tmp_path, bounds=bounds)
+    exe = Path(sysconfig.get_path("scripts")) / ("agr.exe" if os.name == "nt" else "agr")
+    run = subprocess.run([str(exe), "export-readback", str(request)], capture_output=True, text=True, cwd=tmp_path,
+                         env={**os.environ, "PYTHONUTF8": "1"}, timeout=600)
+    result = json.loads(run.stdout.strip().splitlines()[-1])
+    if axis is None:
+        assert run.returncode == 0 and result["status"] == "pass" and not result["errors"], result["errors"]
+        assert result["checks"]["readback"] == "pass"
+    else:
+        assert run.returncode == 1 and result["status"] == "fail", run.stdout[-2000:]
+        assert result["checks"]["readback"] == "fail"
+        assert any(f"transform {axis}" in e for e in result["errors"]), result["errors"]
+
+
+@pytest.mark.parametrize("render", [
+    [],  # only UCX meshes: no render bound was read back
+    [[[0.0, 0.0, 0.0], [3.0, 2.0, float("nan")]]],
+    [[[0.0, 0.0, 0.0], [3.0, float("inf"), 3.0]]],
+    [[[0.0, 0.0], [3.0, 2.0, 3.0]]],
+    [None],
+], ids=["missing", "nan", "inf", "short", "none"])
+def test_missing_or_nonfinite_readback_bounds_fail(case, capsys, render):
+    case["state"]["render_bounds"] = render
+    code, result = _cli(case, capsys)
+    assert code == 1 and result["status"] == "fail" and result["checks"]["readback"] == "fail"
+    assert any("bounds" in e for e in result["errors"]), result["errors"]
+
+
+@pytest.mark.parametrize("axis, delta", [("x", 0.0009), ("y", -0.0009), ("z", 0.0009), ("x", 0.001), ("z", -0.002)])
+def test_mocked_transform_tolerance_is_exclusive(case, capsys, axis, delta):
+    i = "xyz".index(axis)
+    moved = [list(BOUNDS[0]), list(BOUNDS[1])]
+    moved[1][i] += delta
+    case["state"]["render_bounds"] = [moved]
+    code, result = _cli(case, capsys)
+    if abs(delta) < 0.001:
+        assert code == 0 and result["checks"]["readback"] == "pass", result["errors"]
+    else:
+        assert code == 1 and result["checks"]["readback"] == "fail"
+        assert any(f"transform {axis} max" in e for e in result["errors"]), result["errors"]
+
+
+def test_source_mismatch_marks_readback_fail(case, capsys):
+    case["state"]["source"] = str(case["work"])
+    code, result = _cli(case, capsys)
+    assert code == 1 and result["checks"]["readback"] == "fail"
 
 
 def test_fresh_process_cli(tmp_path):
