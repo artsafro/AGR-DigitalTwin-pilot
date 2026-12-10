@@ -138,15 +138,23 @@ Root: `C:\Users\artsafro\Desktop\!3D viz\!А101\63_4BK_vlad\`.
   geometry, IDs, all UV loops and the ID2 Diffuse bytes are unchanged. `faces-id3.csv` binds source and indices;
   three close-ups have a native centre-ray hit on the labelled reveal face. This is a Diffuse-only review of the
   existing reveal geometry, not approval of a full VPM map set. ERM/Normal remain open. No export.
-- **Current stop — assembly/export readiness v018:** `G:/Мой диск/AGR-evidence/2302-k3-post-body/v018-export-readiness/`,
+- **Assembly/export readiness accepted [D491] on v018:** `G:/Мой диск/AGR-evidence/2302-k3-post-body/v018-export-readiness/`,
   `2302-k3-export-readiness-v018-ru.png` SHA-256 `eaf6361abdc6da3adf2906e570bde1547a7f523e957d77d272dc1d7688fa9ab2`.
   Read-only Blender 5.1.2 audit of v017 (`readiness.json`): one `SM_Body_Main`, identity transform, 1724 faces
   with 65 n-gons (2804 triangles), one UV layer `UV_TRIAL`, sequential 1001–1004, no mirrored or degenerate UV
   triangles, D160 density holds, 32 px minimum tile margin, 0 non-manifold and 854 boundary edges (D482 openings
   and module cuts). Open before export: ERM/Normal for 1002/1003, ACP colour, Bricks1 Normal convention, ID1 map
   binding, #547 cleanup and triangulation on an export copy, address names, rotation, pivot, GeoJSON, windows with
-  ID4/ID9/MainGlass, ID10 capsules (no verified source) and 66 deferred strips. Proposed order 1–5 on the sheet
-  awaits Artem; no new maps or export before that decision.
+  ID4/ID9/MainGlass, ID10 capsules (no verified source) and 66 deferred strips. Artem accepted the list and
+  order 1–5 as shown; step 3 still waits for him, steps 4–5 follow 1–3.
+- **Current stop — step 2 ERM/Normal v019:** `G:/Мой диск/AGR-evidence/2302-k3-post-body/v019-erm-normal/`,
+  `2302-k3-erm-normal-v019-ru.png` SHA-256 `d0fd41875dbcefd1d168d2a9f5ccb4f88a3de92ad3cd13afa5b32a549fb75477`;
+  `K3-typical-ERM-NORMAL-v019.blend` SHA-256 `410cebeac5800be96ab5ef9b15fcacd68c894d85aab170097e707e209a1bbd2c`.
+  New 4096² RGB 8-bit maps without alpha: ACP ERM 1002 (R 0, G 0.40 panel / 0.90 joint, B 0), ACP Normal 1002
+  (DirectX, 10 mm joint as a 4 mm groove), reveal ERM 1003 (R 0, G 0.70, B 0) and flat reveal Normal 1003. The
+  values are proposals. Bricks1_Normal is DirectX (G vs upward tilt −0.772); ID1 maps unchanged. Blender 5.1.2
+  readback: geometry, IDs, UVs and transform equal to v017; tiles 766/790/132/36. Lit before/after sheet awaits
+  Artem; ACP colour stays a probe. No export.
 - The body has 33 accepted open apertures. Five window samples were shown; W-e1d68591 is deferred and series
   placement is not accepted. The separate 36/102 strip assembly is accepted only for continuation; its finish is
   open and the remaining 66 strips are deferred. ID10 render capsules stay deferred until windows are seated;

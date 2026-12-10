@@ -66,7 +66,8 @@ circularly shift all three Bricks1 maps 2048 px in U and preserve repeat phase a
 demonstration shift at edge 1699 / face 1359. [D488] accepts the v015 ACP stations, including both close
 vertical pairs, without a fold or floor-line seam. [D489] accepts the appearance of the 124 baked 10 mm joints
 in v016, not the ACP colour or export. [D490] accepts the flat ID3 reveal Diffuse on v017; ERM/Normal stay open and a
-separate assembly/export-readiness sheet precedes any export. The exact stations and visual gates are in the
+separate assembly/export-readiness sheet precedes any export. [D491] accepts that v018 list and order 1–5; step 2
+makes ID2/ID3 ERM and DirectX Normal on a copy for a visual stop. The exact stations and visual gates are in the
 [K3 state](../../jobs/4bk-k3/STATE.md#typical-floor-111-m--working-id-review-2302).
 
 ## Project UV rules (user decisions)
