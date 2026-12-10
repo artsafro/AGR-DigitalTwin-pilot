@@ -203,6 +203,7 @@ def test_tools_list_is_the_phase0_eight_without_code_argument():
     editing |= {"agr_handoff_export", "agr_handoff_import"}  # 1.1: preview -> apply by preview_id (verify stays read)
     editing.add("agr_oks_source_intake")  # offline evidence can write one new receipt
     editing.add("agr_mesh_quality")  # #2393: publishes a new report file (non-destructive write)
+    editing.add("agr_oks_vpm_uv")  # #2377: writes a new UV master directory (never the inputs)
     for spec in tools.catalog().values():
         assert "code" not in json.dumps(spec.input), spec.name
         if spec.name in HOOK:
@@ -1722,6 +1723,7 @@ def test_fresh_stdio_process_lists_tools(unsafe, tmp_path):
     editing.add("agr_oks_source_intake")
     editing.add("agr_mesh_quality")  # #2393: new-report write, readOnlyHint false, destructiveHint false
     editing.add("agr_floor_assembly")
+    editing.add("agr_oks_vpm_uv")  # #2377
     assert all(x["readOnlyHint"] for x in t["tools"] if x["name"] != "agr_exec_unsafe" and x["name"] not in editing)
     assert not any(x["readOnlyHint"] for x in t["tools"] if x["name"] in editing)
 

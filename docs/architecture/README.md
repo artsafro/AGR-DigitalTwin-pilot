@@ -122,6 +122,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | agents/task-intake | [agents/task-intake.md](../agents/task-intake.md) |  |
 | agents/texture-schedule-evidence | [agents/texture-schedule-evidence.md](../agents/texture-schedule-evidence.md) |  |
 | agents/triage-labels | [agents/triage-labels.md](../agents/triage-labels.md) |  |
+| agents/vpm-uv-evidence | [agents/vpm-uv-evidence.md](../agents/vpm-uv-evidence.md) |  |
 | agents/window-samples-adapter | [agents/window-samples-adapter.md](../agents/window-samples-adapter.md) |  |
 | agents/workflow | [agents/WORKFLOW.md](../agents/WORKFLOW.md) |  |
 | agents/working-principles | [agents/working-principles.md](../agents/working-principles.md) |  |

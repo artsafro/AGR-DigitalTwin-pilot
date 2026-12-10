@@ -21,6 +21,7 @@ is in every result and in the audit.
 | `ops_d108.register(catalog)` | branch U's D108 operations (empty stub now) | appended without editing `tools.py` |
 | `agr_oks_material_ids(request, receipt?)` (#2375) | `dt_ai.intake.material_ids.run_material_ids`, the core of `agr material-ids` | read-only, offline (no Max); [contract](../../docs/agents/material-id-evidence.md) |
 | `agr_oks_texture_schedule(request, approval?)` (#2376) | `dt_ai.intake.texture_schedule.run_texture_schedule`, the core of `agr texture-schedule` | read-only, offline (no Max); [contract](../../docs/agents/texture-schedule-evidence.md) |
+| `agr_oks_vpm_uv(request, out)` (#2377) | `dt_ai.intake.vpm_uv_stage.run_vpm_uv`, the core of `agr vpm-uv` | writes only the new `out` directory (local Blender, no Max); [contract](../../docs/agents/vpm-uv-evidence.md) |
 
 The separate v2 `agr_oks_source_intake(request, sha256, out?)` tool uses the same bounded drawing core as
 `agr source-intake`. It needs the `cad` extra and an existing hash-bound DXF derivative; it never starts

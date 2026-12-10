@@ -62,6 +62,7 @@ def _dispatch(args: list[str]) -> int:
         print("  floor-assembly     scoped DEC-06 and explicit operator stops for stages 2–4 (#2374)")
         print("  material-ids       REQUEST.json --receipt RECEIPT.json: read-only OKS VPM working-ID review (#2375)")
         print("  texture-schedule   REQUEST.json [--approval RECEIPT.json]: read-only OKS VPM texture schedule (#2376)")
+        print("  vpm-uv             REQUEST.json --out NEW_DIR: OKS VPM UV on a new master, no UDIM (#2377)")
         print("  package triangulate --in ZIP --out NEW_ZIP (optional V003 copy-only step)")
         print("  delivery-export   VPM OKS pre-export checks and JSON receipt (export requires 3ds Max)")
         print("  vpm-to-npm         dt derive atlas + dt derive npm (stop on failure)")
@@ -125,6 +126,10 @@ def _dispatch(args: list[str]) -> int:
         return main(args[1:])
     if args[:1] == ["texture-schedule"]:
         from dt_ai.intake.texture_schedule import main
+
+        return main(args[1:])
+    if args[:1] == ["vpm-uv"]:
+        from dt_ai.intake.vpm_uv_stage import main
 
         return main(args[1:])
     if args and args[0] in SCRIPTS:
