@@ -147,14 +147,15 @@ Root: `C:\Users\artsafro\Desktop\!3D viz\!А101\63_4BK_vlad\`.
   binding, #547 cleanup and triangulation on an export copy, address names, rotation, pivot, GeoJSON, windows with
   ID4/ID9/MainGlass, ID10 capsules (no verified source) and 66 deferred strips. Artem accepted the list and
   order 1–5 as shown; step 3 still waits for him, steps 4–5 follow 1–3.
-- **Current stop — step 2 ERM/Normal v019:** `G:/Мой диск/AGR-evidence/2302-k3-post-body/v019-erm-normal/`,
+- **Step 2 ERM/Normal accepted [D492] on v019:** `G:/Мой диск/AGR-evidence/2302-k3-post-body/v019-erm-normal/`,
   `2302-k3-erm-normal-v019-ru.png` SHA-256 `d0fd41875dbcefd1d168d2a9f5ccb4f88a3de92ad3cd13afa5b32a549fb75477`;
   `K3-typical-ERM-NORMAL-v019.blend` SHA-256 `410cebeac5800be96ab5ef9b15fcacd68c894d85aab170097e707e209a1bbd2c`.
   New 4096² RGB 8-bit maps without alpha: ACP ERM 1002 (R 0, G 0.40 panel / 0.90 joint, B 0), ACP Normal 1002
   (DirectX, 10 mm joint as a 4 mm groove), reveal ERM 1003 (R 0, G 0.70, B 0) and flat reveal Normal 1003. The
-  values are proposals. Bricks1_Normal is DirectX (G vs upward tilt −0.772); ID1 maps unchanged. Blender 5.1.2
-  readback: geometry, IDs, UVs and transform equal to v017; tiles 766/790/132/36. Lit before/after sheet awaits
-  Artem; ACP colour stays a probe. No export.
+  values were accepted as proposed. Bricks1_Normal is DirectX (G vs upward tilt −0.772); ID1 maps unchanged.
+  Blender 5.1.2 readback: geometry, IDs, UVs and transform equal to v017; tiles 766/790/132/36. ACP colour stays a
+  probe. Current stop: step 1 (windows, frames, sills) waits for the #2297–#2301 owners and step 3 for Artem's
+  address, names, rotation, pivot and GeoJSON. No export.
 - The body has 33 accepted open apertures. Five window samples were shown; W-e1d68591 is deferred and series
   placement is not accepted. The separate 36/102 strip assembly is accepted only for continuation; its finish is
   open and the remaining 66 strips are deferred. ID10 render capsules stay deferred until windows are seated;
