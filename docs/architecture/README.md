@@ -426,6 +426,10 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/autoresearch-delivery-package-r249-arm-py | [research/autoresearch-delivery-package-r249/arm.py](../research/autoresearch-delivery-package-r249/arm.py) |  |
 | research/autoresearch-delivery-package-r249-receipt-json | [research/autoresearch-delivery-package-r249/receipt.json](../research/autoresearch-delivery-package-r249/receipt.json) |  |
 | research/autoresearch-delivery-package-r249-run-py | [research/autoresearch-delivery-package-r249/run.py](../research/autoresearch-delivery-package-r249/run.py) |  |
+| research/autoresearch-repo-guards-overlap | [research/autoresearch-repo-guards-overlap.md](../research/autoresearch-repo-guards-overlap.md) |  |
+| research/autoresearch-repo-guards-overlap-r256-baseline-sh | [research/autoresearch-repo-guards-overlap-r256/baseline_repo_guards.sh](../research/autoresearch-repo-guards-overlap-r256/baseline_repo_guards.sh) |  |
+| research/autoresearch-repo-guards-overlap-r256-candidate-sh | [research/autoresearch-repo-guards-overlap-r256/candidate_repo_guards.sh](../research/autoresearch-repo-guards-overlap-r256/candidate_repo_guards.sh) |  |
+| research/autoresearch-repo-guards-overlap-r256-run-py | [research/autoresearch-repo-guards-overlap-r256/run.py](../research/autoresearch-repo-guards-overlap-r256/run.py) |  |
 | research/autoresearch-pdf-dimensions | [research/autoresearch-pdf-dimensions.md](../research/autoresearch-pdf-dimensions.md) |  |
 | research/autoresearch-trainer-artifact-first | [research/autoresearch-trainer-artifact-first.md](../research/autoresearch-trainer-artifact-first.md) |  |
 | research/autoresearch-trainer-g22-adapter | [research/autoresearch-trainer-g22-adapter.md](../research/autoresearch-trainer-g22-adapter.md) |  |
