@@ -1,0 +1,555 @@
+{
+ "schema": "revit-intake-probe/1",
+ "issue": 2381,
+ "job": "4bk-k3",
+ "document": {
+  "path": "C:/x/k3-rvt/run2/STLB-04_RR_K3_FSD_отсоединено.rvt",
+  "sha256": "1b7e7361872c0996389589e21257197e3e5241c46ab250cf7e72cc6b04052b97",
+  "bytes": 291647488,
+  "derived_from_sha256": "68785c71725f802182812c4440b200d335c85df0811ca8c89c446316f72968fc",
+  "revit": "2025.2 (25.2.0.38)",
+  "upgrade_s": 2532
+ },
+ "gates": {
+  "count": 8,
+  "all_unmodified": true,
+  "paths": [
+   "C:\\x\\k3-rvt\\run2\\STLB-04_RR_K3_FSD_отсоединено.rvt"
+  ]
+ },
+ "calls": {
+  "count": 30,
+  "all_http_200": true,
+  "total_seconds": 4.463,
+  "list": [
+   {
+    "file": "01-ping",
+    "command": "ping",
+    "params": {},
+    "http": 200,
+    "ok": true,
+    "seconds": 0.0092,
+    "started": "2026-12-10T05:54:45.115993+01:00"
+   },
+   {
+    "file": "02-revit_version",
+    "command": "get_revit_version",
+    "params": {},
+    "http": 200,
+    "ok": true,
+    "seconds": 0.0227,
+    "started": "2026-12-10T05:54:45.129367+01:00"
+   },
+   {
+    "file": "03-levels",
+    "command": "list_levels",
+    "params": {},
+    "http": 200,
+    "ok": true,
+    "seconds": 0.0702,
+    "started": "2026-12-10T05:54:45.156674+01:00"
+   },
+   {
+    "file": "04-categories",
+    "command": "list_categories",
+    "params": {},
+    "http": 200,
+    "ok": true,
+    "seconds": 0.1359,
+    "started": "2026-12-10T05:54:45.232613+01:00"
+   },
+   {
+    "file": "05-families",
+    "command": "list_families",
+    "params": {
+     "limit": 5000
+    },
+    "http": 200,
+    "ok": true,
+    "seconds": 0.1816,
+    "started": "2026-12-10T05:54:45.372787+01:00"
+   },
+   {
+    "file": "06-family_types",
+    "command": "list_family_types",
+    "params": {
+     "limit": 5000
+    },
+    "http": 200,
+    "ok": true,
+    "seconds": 0.1613,
+    "started": "2026-12-10T05:54:45.565823+01:00"
+   },
+   {
+    "file": "07-materials",
+    "command": "list_materials",
+    "params": {},
+    "http": 200,
+    "ok": true,
+    "seconds": 0.0752,
+    "started": "2026-12-10T05:54:45.755701+01:00"
+   },
+   {
+    "file": "08-linked_files",
+    "command": "get_linked_files",
+    "params": {},
+    "http": 200,
+    "ok": true,
+    "seconds": 0.0546,
+    "started": "2026-12-10T05:54:45.845147+01:00"
+   },
+   {
+    "file": "09-worksets",
+    "command": "get_worksets",
+    "params": {},
+    "http": 200,
+    "ok": true,
+    "seconds": 1.0464,
+    "started": "2026-12-10T05:54:45.905530+01:00"
+   },
+   {
+    "file": "10-phases",
+    "command": "list_phases",
+    "params": {},
+    "http": 200,
+    "ok": true,
+    "seconds": 0.0215,
+    "started": "2026-12-10T05:54:46.955852+01:00"
+   },
+   {
+    "file": "11-base_point",
+    "command": "list_elements",
+    "params": {
+     "category": "OST_ProjectBasePoint",
+     "limit": 50
+    },
+    "http": 200,
+    "ok": true,
+    "seconds": 0.0603,
+    "started": "2026-12-10T05:54:46.981044+01:00"
+   },
+   {
+    "file": "12-survey_point",
+    "command": "list_elements",
+    "params": {
+     "category": "OST_SharedBasePoint",
+     "limit": 50
+    },
+    "http": 200,
+    "ok": true,
+    "seconds": 0.0375,
+    "started": "2026-12-10T05:54:47.045816+01:00"
+   },
+   {
+    "file": "13-model_health",
+    "command": "get_model_health",
+    "params": {
+     "topN": 20
+    },
+    "http": 200,
+    "ok": true,
+    "seconds": 1.0302,
+    "started": "2026-12-10T05:54:47.087140+01:00"
+   },
+   {
+    "file": "20-generic_instances",
+    "command": "list_elements",
+    "params": {
+     "category": "OST_GenericModel",
+     "onlyInstances": true,
+     "limit": 5000
+    },
+    "http": 200,
+    "ok": true,
+    "seconds": 0.1263,
+    "started": "2026-12-10T05:55:25.524523+01:00"
+   },
+   {
+    "file": "21-window_instances",
+    "command": "list_elements",
+    "params": {
+     "category": "OST_Windows",
+     "onlyInstances": true,
+     "limit": 5000
+    },
+    "http": 200,
+    "ok": true,
+    "seconds": 0.1121,
+    "started": "2026-12-10T05:55:25.659915+01:00"
+   },
+   {
+    "file": "22-base_point_info",
+    "command": "get_element_info",
+    "params": {
+     "id": 1288
+    },
+    "http": 200,
+    "ok": true,
+    "seconds": 0.0419,
+    "started": "2026-12-10T05:55:25.783407+01:00"
+   },
+   {
+    "file": "23-survey_point_info",
+    "command": "get_element_info",
+    "params": {
+     "id": 1285
+    },
+    "http": 200,
+    "ok": true,
+    "seconds": 0.0071,
+    "started": "2026-12-10T05:55:25.831793+01:00"
+   },
+   {
+    "file": "24-link_info",
+    "command": "get_element_info",
+    "params": {
+     "id": 22297485
+    },
+    "http": 200,
+    "ok": true,
+    "seconds": 0.0063,
+    "started": "2026-12-10T05:55:25.843312+01:00"
+   },
+   {
+    "file": "30-windows_L02",
+    "command": "find_elements",
+    "params": {
+     "category": "OST_Windows",
+     "filters": [
+      {
+       "parameterName": "Уровень",
+       "operator": "equals",
+       "value": "02 этаж"
+      }
+     ],
+     "fields": [
+      "Семейство",
+      "Тип",
+      "Высота нижнего бруса",
+      "Высота верхнего бруса",
+      "Ширина",
+      "Высота",
+      "Марка"
+     ],
+     "limit": 500
+    },
+    "http": 200,
+    "ok": true,
+    "seconds": 0.4665,
+    "started": "2026-12-10T05:55:37.287214+01:00"
+   },
+   {
+    "file": "31-generic_L02",
+    "command": "find_elements",
+    "params": {
+     "category": "OST_GenericModel",
+     "filters": [
+      {
+       "parameterName": "Уровень",
+       "operator": "equals",
+       "value": "02 этаж"
+      }
+     ],
+     "fields": [
+      "Семейство",
+      "Тип",
+      "Смещение от уровня",
+      "Смещение",
+      "Отметка от уровня"
+     ],
+     "limit": 500
+    },
+    "http": 200,
+    "ok": true,
+    "seconds": 0.0682,
+    "started": "2026-12-10T05:55:37.758497+01:00"
+   },
+   {
+    "file": "32-family2_all",
+    "command": "find_elements",
+    "params": {
+     "category": "OST_GenericModel",
+     "filters": [
+      {
+       "parameterName": "Имя типа",
+       "operator": "equals",
+       "value": "Семейство2"
+      }
+     ],
+     "fields": [
+      "Уровень",
+      "Отметка от уровня",
+      "Уровень спецификации",
+      "Основа",
+      "Смещение"
+     ],
+     "limit": 500
+    },
+    "http": 200,
+    "ok": true,
+    "seconds": 0.1827,
+    "started": "2026-12-10T05:55:54.800026+01:00"
+   },
+   {
+    "file": "33-family1_all",
+    "command": "find_elements",
+    "params": {
+     "category": "OST_GenericModel",
+     "filters": [
+      {
+       "parameterName": "Имя типа",
+       "operator": "equals",
+       "value": "Семейство1"
+      }
+     ],
+     "fields": [
+      "Уровень",
+      "Отметка от уровня"
+     ],
+     "limit": 500
+    },
+    "http": 200,
+    "ok": true,
+    "seconds": 0.1276,
+    "started": "2026-12-10T05:55:54.989065+01:00"
+   },
+   {
+    "file": "gate-after-14",
+    "command": "get_document_info",
+    "params": {},
+    "http": 200,
+    "ok": true,
+    "seconds": 0.0041,
+    "started": "2026-12-10T05:54:48.121895+01:00"
+   },
+   {
+    "file": "gate-after-21",
+    "command": "get_document_info",
+    "params": {},
+    "http": 200,
+    "ok": true,
+    "seconds": 0.0067,
+    "started": "2026-12-10T05:55:25.854534+01:00"
+   },
+   {
+    "file": "gate-after-25",
+    "command": "get_document_info",
+    "params": {},
+    "http": 200,
+    "ok": true,
+    "seconds": 0.004,
+    "started": "2026-12-10T05:55:37.830351+01:00"
+   },
+   {
+    "file": "gate-after-29",
+    "command": "get_document_info",
+    "params": {},
+    "http": 200,
+    "ok": true,
+    "seconds": 0.0071,
+    "started": "2026-12-10T05:55:55.124308+01:00"
+   },
+   {
+    "file": "gate-before-0",
+    "command": "get_document_info",
+    "params": {},
+    "http": 200,
+    "ok": true,
+    "seconds": 0.0966,
+    "started": "2026-12-10T05:54:45.015282+01:00"
+   },
+   {
+    "file": "gate-before-15",
+    "command": "get_document_info",
+    "params": {},
+    "http": 200,
+    "ok": true,
+    "seconds": 0.0929,
+    "started": "2026-12-10T05:55:25.427844+01:00"
+   },
+   {
+    "file": "gate-before-22",
+    "command": "get_document_info",
+    "params": {},
+    "http": 200,
+    "ok": true,
+    "seconds": 0.0916,
+    "started": "2026-12-10T05:55:37.191559+01:00"
+   },
+   {
+    "file": "gate-before-26",
+    "command": "get_document_info",
+    "params": {},
+    "http": 200,
+    "ok": true,
+    "seconds": 0.1147,
+    "started": "2026-12-10T05:55:54.681783+01:00"
+   }
+  ]
+ },
+ "levels": [
+  {
+   "name": "П01 этаж",
+   "m": -4.05,
+   "id": 3991984
+  },
+  {
+   "name": "01 этаж",
+   "m": 0,
+   "id": 1526
+  },
+  {
+   "name": "02 этаж",
+   "m": 4.8,
+   "id": 3991953
+  },
+  {
+   "name": "03 этаж",
+   "m": 7.95,
+   "id": 5398171
+  },
+  {
+   "name": "04 этаж",
+   "m": 11.1,
+   "id": 5398217
+  },
+  {
+   "name": "05 этаж",
+   "m": 14.25,
+   "id": 12210664
+  },
+  {
+   "name": "06 этаж",
+   "m": 17.4,
+   "id": 12210988
+  },
+  {
+   "name": "07 этаж",
+   "m": 20.55,
+   "id": 13506880
+  },
+  {
+   "name": "08 этаж",
+   "m": 23.7,
+   "id": 13506881
+  },
+  {
+   "name": "09 этаж",
+   "m": 26.85,
+   "id": 13506882
+  },
+  {
+   "name": "10 этаж",
+   "m": 30.0,
+   "id": 13506883
+  },
+  {
+   "name": "11 этаж",
+   "m": 33.15,
+   "id": 13506999
+  },
+  {
+   "name": "12 этаж",
+   "m": 36.3,
+   "id": 13507000
+  },
+  {
+   "name": "13 этаж",
+   "m": 39.45,
+   "id": 13507001
+  },
+  {
+   "name": "14 этаж",
+   "m": 42.6,
+   "id": 13507002
+  },
+  {
+   "name": "15 этаж",
+   "m": 45.75,
+   "id": 13507003
+  },
+  {
+   "name": "16 этаж",
+   "m": 48.9,
+   "id": 13507004
+  },
+  {
+   "name": "17 этаж",
+   "m": 52.05,
+   "id": 13507005
+  },
+  {
+   "name": "18 этаж",
+   "m": 55.2,
+   "id": 13507006
+  },
+  {
+   "name": "19 этаж",
+   "m": 58.35,
+   "id": 13507216
+  }
+ ],
+ "categories_count": 75,
+ "families": 554,
+ "family_types": 1400,
+ "materials": 448,
+ "fbx_compare": {
+  "windows_L02": {
+   "revit": 33,
+   "in_fbx": 33,
+   "missing_in_fbx": []
+  },
+  "family1_L02": {
+   "revit": 10,
+   "in_fbx": 10,
+   "missing_in_fbx": []
+  },
+  "family2_L03_host": {
+   "revit": 10,
+   "in_fbx": 10,
+   "missing_in_fbx": []
+  },
+  "family1_all": {
+   "revit": 158,
+   "in_fbx": 158,
+   "missing_in_fbx": []
+  },
+  "family2_all": {
+   "revit": 158,
+   "in_fbx": 158,
+   "missing_in_fbx": []
+  },
+  "windows_all": {
+   "revit": 557,
+   "in_fbx": 557,
+   "missing_in_fbx": []
+  },
+  "generic_all": {
+   "revit": 394,
+   "in_fbx": 368,
+   "missing_in_fbx": [
+    13269175,
+    13269178,
+    13269181,
+    13269184,
+    13269187,
+    13269190,
+    13297018,
+    13297021,
+    13297024,
+    13297027,
+    13297030,
+    13297033,
+    22339160,
+    22351502,
+    22351503,
+    22351504,
+    22351505,
+    22351506,
+    22351507,
+    22351508
+   ]
+  }
+ },
+ "evidence": "G:/Мой диск/AGR-evidence/2381-revit-k3/"
+}
