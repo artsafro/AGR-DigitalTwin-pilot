@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -48,14 +49,57 @@ def _strip_jsonc(text: str) -> str:
     return "".join(out)
 
 
-def _module(command) -> str | None:
-    if not isinstance(command, list) or not all(isinstance(token, str) for token in command):
-        return None
-    for index, token in enumerate(command[:-1]):
-        if token == "-m":
-            module = command[index + 1]
-            return module if module in CORE_MODULES and index + 2 == len(command) else None
-    return None
+# Only ``[python, flags..., "-m", core module]`` is a thin launch: anything else runs adapter code.
+PYTHON_EXE = re.compile(r"^pythonw?(\d+(\.\d+)?)?(\.exe)?$", re.IGNORECASE)
+PYTHON_FLAGS = {"-B", "-I", "-P", "-E", "-s", "-S", "-u", "-O", "-OO", "-q", "-b", "-bb"}
+# PYTHON* variables that only change I/O or bytecode writing; every other one can load code.
+SAFE_PYTHON_ENV = {"PYTHONUNBUFFERED", "PYTHONDONTWRITEBYTECODE", "PYTHONIOENCODING", "PYTHONUTF8",
+                   "PYTHONSAFEPATH"}
+
+
+def _inside(path: str, root: Path) -> bool:
+    candidate = Path(path)
+    candidate = candidate if candidate.is_absolute() else root / candidate
+    try:
+        candidate.resolve().relative_to(root.resolve())
+    except ValueError:
+        return False
+    return True
+
+
+def _launch(name: str, server, root: Path) -> tuple[str | None, list[str]]:
+    """Return (core module, findings) for one MCP server entry; any finding means not thin."""
+    if not isinstance(server, dict) or server.get("type") != "local":
+        return None, [f"MCP server '{name}' is not a local launch of a repository module {sorted(CORE_MODULES)}"]
+    command = server.get("command")
+    if not isinstance(command, list) or len(command) < 3 or not all(isinstance(t, str) for t in command):
+        return None, [f"MCP server '{name}' command is not an argv list [python, flags, -m, module]"]
+    findings = []
+    exe, flags, tail = command[0], command[1:-2], command[-2:]
+    if not PYTHON_EXE.match(Path(exe.replace("\\", "/")).name):
+        findings.append(f"MCP server '{name}' executable is not Python: {exe}")
+    elif ("/" in exe or "\\" in exe) and _inside(exe, root):  # a bare name is a PATH lookup
+        findings.append(f"MCP server '{name}' runs a Python inside the adapter: {exe}")
+    extra = [token for token in flags if token not in PYTHON_FLAGS]
+    if extra:
+        findings.append(f"MCP server '{name}' passes tokens before -m that are not plain interpreter flags: {extra}")
+    if tail[0] != "-m" or tail[1] not in CORE_MODULES:
+        findings.append(f"MCP server '{name}' does not end with -m <repository module {sorted(CORE_MODULES)}>")
+    environment = server.get("environment", {})
+    if not isinstance(environment, dict):
+        findings.append(f"MCP server '{name}' environment is not an object")
+        environment = {}
+    unsafe = sorted(str(key) for key in environment
+                    if str(key).upper().startswith("PYTHON") and str(key).upper() not in SAFE_PYTHON_ENV)
+    if unsafe:
+        findings.append(f"MCP server '{name}' sets interpreter variables that can load adapter code: {unsafe}")
+    if not {"-I", "-P"} & set(flags):
+        cwd = server.get("cwd")
+        if not isinstance(cwd, str) or not cwd:
+            findings.append(f"MCP server '{name}' has no cwd (defaults to the adapter) and no -I/-P")
+        elif _inside(cwd, root):
+            findings.append(f"MCP server '{name}' cwd is inside the adapter without -I/-P: {cwd}")
+    return (None if findings else tail[1]), findings
 
 
 def check(root: Path) -> dict:
@@ -82,10 +126,9 @@ def check(root: Path) -> dict:
         if isinstance(config, dict) and key in config:
             findings.append(f"opencode.jsonc loads adapter code through '{key}'")
     for name, server in configured.items():
-        module = _module(server.get("command")) if isinstance(server, dict) and server.get("type") == "local" else None
-        if module is None:
-            findings.append(f"MCP server '{name}' does not start a repository module {sorted(CORE_MODULES)}")
-        else:
+        module, problems = _launch(name, server, root)
+        findings.extend(problems)
+        if module is not None:
             servers[name] = module
     if "dt_ai.cli.core_mcp" not in servers.values():
         findings.append("no MCP server starts the core catalogue server dt_ai.cli.core_mcp")
