@@ -1,0 +1,278 @@
+{
+ "base": "c7495ce2c",
+ "cand": "707da9446eab929fdf91eea3b9f0c99a9b1a01a8",
+ "pairs": [
+  {
+   "order": [
+    "B",
+    "C"
+   ],
+   "B": {
+    "wall_s": 265.053,
+    "rc": 1,
+    "counts": {
+     "failed": 3,
+     "passed": 747
+    },
+    "failed": [
+     "tests/test_scratch_input_guard.py::test_no_new_scratch_files",
+     "tests/test_search_noise_1614.py::test_real_docs_ownership_guard",
+     "tests/test_search_noise_1614.py::test_real_repo_measure_dropped_against_the_cut"
+    ],
+    "tail": "3 failed, 747 passed, 1 warning in 260.73s (0:04:20)"
+   },
+   "C": {
+    "wall_s": 151.435,
+    "rc": 1,
+    "counts": {
+     "failed": 3,
+     "passed": 745
+    },
+    "failed": [
+     "tests/test_scratch_input_guard.py::test_no_new_scratch_files",
+     "tests/test_search_noise_1614.py::test_real_docs_ownership_guard",
+     "tests/test_search_noise_1614.py::test_real_repo_measure_dropped_against_the_cut"
+    ],
+    "tail": "3 failed, 745 passed, 1 warning in 148.24s (0:02:28)"
+   }
+  },
+  {
+   "order": [
+    "C",
+    "B"
+   ],
+   "C": {
+    "wall_s": 122.449,
+    "rc": 1,
+    "counts": {
+     "failed": 3,
+     "passed": 745
+    },
+    "failed": [
+     "tests/test_scratch_input_guard.py::test_no_new_scratch_files",
+     "tests/test_search_noise_1614.py::test_real_docs_ownership_guard",
+     "tests/test_search_noise_1614.py::test_real_repo_measure_dropped_against_the_cut"
+    ],
+    "tail": "3 failed, 745 passed, 1 warning in 119.61s (0:01:59)"
+   },
+   "B": {
+    "wall_s": 179.781,
+    "rc": 1,
+    "counts": {
+     "failed": 3,
+     "passed": 747
+    },
+    "failed": [
+     "tests/test_scratch_input_guard.py::test_no_new_scratch_files",
+     "tests/test_search_noise_1614.py::test_real_docs_ownership_guard",
+     "tests/test_search_noise_1614.py::test_real_repo_measure_dropped_against_the_cut"
+    ],
+    "tail": "3 failed, 747 passed, 1 warning in 177.25s (0:02:57)"
+   }
+  },
+  {
+   "order": [
+    "B",
+    "C"
+   ],
+   "B": {
+    "wall_s": 156.12,
+    "rc": 1,
+    "counts": {
+     "failed": 3,
+     "passed": 747
+    },
+    "failed": [
+     "tests/test_scratch_input_guard.py::test_no_new_scratch_files",
+     "tests/test_search_noise_1614.py::test_real_docs_ownership_guard",
+     "tests/test_search_noise_1614.py::test_real_repo_measure_dropped_against_the_cut"
+    ],
+    "tail": "3 failed, 747 passed, 1 warning in 154.16s (0:02:34)"
+   },
+   "C": {
+    "wall_s": 124.145,
+    "rc": 1,
+    "counts": {
+     "failed": 3,
+     "passed": 745
+    },
+    "failed": [
+     "tests/test_scratch_input_guard.py::test_no_new_scratch_files",
+     "tests/test_search_noise_1614.py::test_real_docs_ownership_guard",
+     "tests/test_search_noise_1614.py::test_real_repo_measure_dropped_against_the_cut"
+    ],
+    "tail": "3 failed, 745 passed, 1 warning in 122.01s (0:02:02)"
+   }
+  }
+ ],
+ "controls": {
+  "clean": {
+   "B": {
+    "wall_s": 179.818,
+    "rc": 0,
+    "counts": {
+     "passed": 298
+    },
+    "failed": [],
+    "tail": "298 passed, 1 warning in 177.52s (0:02:57)"
+   },
+   "C": {
+    "wall_s": 130.914,
+    "rc": 0,
+    "counts": {
+     "passed": 296
+    },
+    "failed": [],
+    "tail": "296 passed, 1 warning in 128.18s (0:02:08)"
+   }
+  },
+  "K1": {
+   "B": {
+    "wall_s": 159.585,
+    "rc": 1,
+    "counts": {
+     "failed": 4,
+     "passed": 294
+    },
+    "failed": [
+     "tests/test_architecture_map_1359.py::test_guard_fresh_process_cli",
+     "tests/test_architecture_map_1359.py::test_guard_green_on_repo_with_allowlist",
+     "tests/test_architecture_map_1359.py::test_guard_red_on_synthetic_copy_inside_the_real_repo_tree",
+     "tests/test_duplicate_status_1424.py::test_repo_guard_cli_fresh_process_exit_0_and_prints_the_russian_table"
+    ],
+    "tail": "4 failed, 294 passed, 1 warning in 155.69s (0:02:35)"
+   },
+   "C": {
+    "wall_s": 296.65,
+    "rc": 1,
+    "counts": {
+     "failed": 2,
+     "passed": 294
+    },
+    "failed": [
+     "tests/test_architecture_map_1359.py::test_guard_red_on_synthetic_copy_inside_the_real_repo_tree",
+     "tests/test_duplicate_status_1424.py::test_repo_guard_cli_fresh_process_exit_0_and_prints_the_russian_table"
+    ],
+    "tail": "2 failed, 294 passed, 1 warning in 270.39s (0:04:30)"
+   }
+  },
+  "K2": {
+   "B": {
+    "wall_s": 132.879,
+    "rc": 1,
+    "counts": {
+     "failed": 46,
+     "passed": 252
+    },
+    "failed": [
+     "tests/test_architecture_map_1359.py::test_1652_vatutino_history_does_not_claim_delivery_acceptance[blender-launch-main.dcc]",
+     "tests/test_architecture_map_1359.py::test_1652_vatutino_history_does_not_claim_delivery_acceptance[blender-launch-main]",
+     "tests/test_architecture_map_1359.py::test_1652_vatutino_history_does_not_claim_delivery_acceptance[delivery-zip-main]",
+     "tests/test_architecture_map_1359.py::test_1664_cli_refuses_without_writes[foreign",
+     "tests/test_architecture_map_1359.py::test_1664_cli_refuses_without_writes[hardlink",
+     "tests/test_architecture_map_1359.py::test_1664_cli_refuses_without_writes[source",
+     "tests/test_architecture_map_1359.py::test_1664_closed_hotspot_registry",
+     "tests/test_architecture_map_1359.py::test_1664_decided_caption",
+     "tests/test_architecture_map_1359.py::test_1664_hotspot_references[fields0-typo]",
+     "tests/test_architecture_map_1359.py::test_1664_hotspot_references[fields1-typo]",
+     "tests/test_architecture_map_1359.py::test_check_cli_passes_on_repo",
+     "tests/test_architecture_map_1359.py::test_check_detects_hand_edited_drift",
+     "tests/test_architecture_map_1359.py::test_check_detects_missing_output",
+     "tests/test_architecture_map_1359.py::test_committed_files_equal_generator_output",
+     "tests/test_architecture_map_1359.py::test_every_named_command_d_row_path_and_function_exists",
+     "tests/test_architecture_map_1359.py::test_generator_is_deterministic_and_ids_unique",
+     "tests/test_architecture_map_1359.py::test_guard_fresh_process_cli",
+     "tests/test_architecture_map_1359.py::test_guard_green_on_repo_with_allowlist",
+     "tests/test_architecture_map_1359.py::test_npm_v2_rules_reach_rendered_view[50k",
+     "tests/test_architecture_map_1359.py::test_npm_v2_rules_reach_rendered_view[<original>__<job>]",
+     "tests/test_architecture_map_1359.py::test_npm_v2_rules_reach_rendered_view[Diffuse",
+     "tests/test_architecture_map_1359.py::test_npm_v2_rules_reach_rendered_view[UCX",
+     "tests/test_architecture_map_1359.py::test_npm_v2_rules_reach_rendered_view[\\u0412\\u041f\\u041c:",
+     "tests/test_architecture_map_1359.py::test_npm_v2_rules_reach_rendered_view[\\u0412\\u0421\\u0415\\u0413\\u0414\\u0410",
+     "tests/test_architecture_map_1359.py::test_npm_v2_rules_reach_rendered_view[\\u041c\\u0410\\u0424-\\u043e\\u0433\\u0440\\u0430\\u0434\\u044b/\\u043d\\u0430\\u0432\\u0435\\u0441\\u044b",
+     "tests/test_architecture_map_1359.py::test_npm_v2_rules_reach_rendered_view[\\u043e\\u0440\\u0438\\u0433\\u0438\\u043d\\u0430\\u043b",
+     "tests/test_architecture_map_1359.py::test_npm_v2_rules_reach_rendered_view[\\u043e\\u0442\\u0434\\u0435\\u043b\\u044c\\u043d\\u0430\\u044f",
+     "tests/test_architecture_map_1359.py::test_npm_v2_rules_reach_rendered_view[\\u043f\\u043e\\u0447\\u0435\\u043c\\u0443",
+     "tests/test_architecture_map_1359.py::test_npm_v2_rules_reach_rendered_view[\\u0442\\u0430\\u0439\\u043b\\u043e\\u0432\\u044b\\u0435",
+     "tests/test_architecture_map_1359.py::test_npm_v2_rules_reach_rendered_view[\\u0443\\u0434\\u0430\\u043b\\u044f\\u0435\\u043c",
+     "tests/test_architecture_map_1359.py::test_npm_v2_rules_reach_rendered_view[n-gon",
+     "tests/test_architecture_map_1359.py::test_unknown_reference_is_reported[<lambda>-D24",
+     "tests/test_architecture_map_1359.py::test_unknown_reference_is_reported[<lambda>-D999]",
+     "tests/test_architecture_map_1359.py::test_unknown_reference_is_reported[<lambda>-agr",
+     "tests/test_architecture_map_1359.py::test_unknown_reference_is_reported[<lambda>-does",
+     "tests/test_architecture_map_1359.py::test_unknown_reference_is_reported[<lambda>-jobs/KPP1/nope.md]",
+     "tests/test_architecture_map_1359.py::test_unknown_reference_is_reported[<lambda>-no_such_fn]",
+     "tests/test_architecture_map_1359.py::test_unknown_reference_is_reported[<lambda>-nope.py]",
+     "tests/test_architecture_map_1359.py::test_unknown_reference_is_reported[<lambda>-owner",
+     "tests/test_architecture_map_1359.py::test_unknown_reference_is_reported[<lambda>-past",
+     "tests/test_architecture_map_1359.py::test_write_mode_is_idempotent_and_leaves_no_partial",
+     "tests/test_duplicate_status_1424.py::test_cli_exit_1_on_a_new_live_bypass",
+     "tests/test_duplicate_status_1424.py::test_repo_every_row_has_a_status_and_agrees_with_call_chains",
+     "tests/test_duplicate_status_1424.py::test_repo_guard_cli_fresh_process_exit_0_and_prints_the_russian_table",
+     "tests/test_duplicate_status_1424.py::test_report_1424_holds_the_generated_table"
+    ],
+    "tail": "46 failed, 252 passed, 1 warning in 115.73s (0:01:55)"
+   },
+   "C": {
+    "wall_s": 149.101,
+    "rc": 1,
+    "counts": {
+     "failed": 44,
+     "passed": 252
+    },
+    "failed": [
+     "tests/test_architecture_map_1359.py::test_1652_vatutino_history_does_not_claim_delivery_acceptance[blender-launch-main.dcc]",
+     "tests/test_architecture_map_1359.py::test_1652_vatutino_history_does_not_claim_delivery_acceptance[blender-launch-main]",
+     "tests/test_architecture_map_1359.py::test_1652_vatutino_history_does_not_claim_delivery_acceptance[delivery-zip-main]",
+     "tests/test_architecture_map_1359.py::test_1664_cli_refuses_without_writes[foreign",
+     "tests/test_architecture_map_1359.py::test_1664_cli_refuses_without_writes[hardlink",
+     "tests/test_architecture_map_1359.py::test_1664_cli_refuses_without_writes[source",
+     "tests/test_architecture_map_1359.py::test_1664_closed_hotspot_registry",
+     "tests/test_architecture_map_1359.py::test_1664_decided_caption",
+     "tests/test_architecture_map_1359.py::test_1664_hotspot_references[fields0-typo]",
+     "tests/test_architecture_map_1359.py::test_1664_hotspot_references[fields1-typo]",
+     "tests/test_architecture_map_1359.py::test_check_cli_passes_on_repo",
+     "tests/test_architecture_map_1359.py::test_check_detects_hand_edited_drift",
+     "tests/test_architecture_map_1359.py::test_check_detects_missing_output",
+     "tests/test_architecture_map_1359.py::test_committed_files_equal_generator_output",
+     "tests/test_architecture_map_1359.py::test_every_named_command_d_row_path_and_function_exists",
+     "tests/test_architecture_map_1359.py::test_generator_is_deterministic_and_ids_unique",
+     "tests/test_architecture_map_1359.py::test_npm_v2_rules_reach_rendered_view[50k",
+     "tests/test_architecture_map_1359.py::test_npm_v2_rules_reach_rendered_view[<original>__<job>]",
+     "tests/test_architecture_map_1359.py::test_npm_v2_rules_reach_rendered_view[Diffuse",
+     "tests/test_architecture_map_1359.py::test_npm_v2_rules_reach_rendered_view[UCX",
+     "tests/test_architecture_map_1359.py::test_npm_v2_rules_reach_rendered_view[\\u0412\\u041f\\u041c:",
+     "tests/test_architecture_map_1359.py::test_npm_v2_rules_reach_rendered_view[\\u0412\\u0421\\u0415\\u0413\\u0414\\u0410",
+     "tests/test_architecture_map_1359.py::test_npm_v2_rules_reach_rendered_view[\\u041c\\u0410\\u0424-\\u043e\\u0433\\u0440\\u0430\\u0434\\u044b/\\u043d\\u0430\\u0432\\u0435\\u0441\\u044b",
+     "tests/test_architecture_map_1359.py::test_npm_v2_rules_reach_rendered_view[\\u043e\\u0440\\u0438\\u0433\\u0438\\u043d\\u0430\\u043b",
+     "tests/test_architecture_map_1359.py::test_npm_v2_rules_reach_rendered_view[\\u043e\\u0442\\u0434\\u0435\\u043b\\u044c\\u043d\\u0430\\u044f",
+     "tests/test_architecture_map_1359.py::test_npm_v2_rules_reach_rendered_view[\\u043f\\u043e\\u0447\\u0435\\u043c\\u0443",
+     "tests/test_architecture_map_1359.py::test_npm_v2_rules_reach_rendered_view[\\u0442\\u0430\\u0439\\u043b\\u043e\\u0432\\u044b\\u0435",
+     "tests/test_architecture_map_1359.py::test_npm_v2_rules_reach_rendered_view[\\u0443\\u0434\\u0430\\u043b\\u044f\\u0435\\u043c",
+     "tests/test_architecture_map_1359.py::test_npm_v2_rules_reach_rendered_view[n-gon",
+     "tests/test_architecture_map_1359.py::test_unknown_reference_is_reported[<lambda>-D24",
+     "tests/test_architecture_map_1359.py::test_unknown_reference_is_reported[<lambda>-D999]",
+     "tests/test_architecture_map_1359.py::test_unknown_reference_is_reported[<lambda>-agr",
+     "tests/test_architecture_map_1359.py::test_unknown_reference_is_reported[<lambda>-does",
+     "tests/test_architecture_map_1359.py::test_unknown_reference_is_reported[<lambda>-jobs/KPP1/nope.md]",
+     "tests/test_architecture_map_1359.py::test_unknown_reference_is_reported[<lambda>-no_such_fn]",
+     "tests/test_architecture_map_1359.py::test_unknown_reference_is_reported[<lambda>-nope.py]",
+     "tests/test_architecture_map_1359.py::test_unknown_reference_is_reported[<lambda>-owner",
+     "tests/test_architecture_map_1359.py::test_unknown_reference_is_reported[<lambda>-past",
+     "tests/test_architecture_map_1359.py::test_write_mode_is_idempotent_and_leaves_no_partial",
+     "tests/test_duplicate_status_1424.py::test_cli_exit_1_on_a_new_live_bypass",
+     "tests/test_duplicate_status_1424.py::test_repo_every_row_has_a_status_and_agrees_with_call_chains",
+     "tests/test_duplicate_status_1424.py::test_repo_guard_cli_fresh_process_exit_0_and_prints_the_russian_table",
+     "tests/test_duplicate_status_1424.py::test_report_1424_holds_the_generated_table"
+    ],
+    "tail": "44 failed, 252 passed, 1 warning in 141.07s (0:02:21)"
+   }
+  }
+ },
+ "median": {
+  "B": 179.781,
+  "C": 124.145
+ },
+ "ratio_c_over_b": 0.6905,
+ "c_faster_pairs": 3
+}

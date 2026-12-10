@@ -57,4 +57,32 @@ allowlist; editing delivered packages or other cards' files; changing `repo_guar
 `PYTHONUTF8=1 uv run --offline python docs/research/autoresearch-guard-test-scans/run.py --base c7495ce2c --cand <C1 sha> --out OUT.json`
 
 ## Round log
-(filled after the series)
+
+| arm | pair 1 (B,C) | pair 2 (C,B) | pair 3 (B,C) | median | passed | failed |
+|---|---:|---:|---:|---:|---:|---:|
+| B `c7495ce2c` | 265.053 | 179.781 | 156.120 | **179.781** | 747 | 3 |
+| C1 `707da944` | 151.435 | 122.449 | 124.145 | **124.145** | 745 | 3 |
+
+- M: C/B = **0.6905** (gate <= 0.85 PASS), C faster 3/3 pairs (-113.6, -57.3, -32.0 s). Loaded host
+  (other lanes running), so absolute seconds are context; the deterministic part is 6 -> 3 real-repo scans.
+- Parity: passed B - C = 2 in every pair (exactly C1a + C1b); failed sets identical in all 6 runs:
+  `test_scratch_input_guard::test_no_new_scratch_files` (known main RED, owned by t_80f7f4de) and two
+  `test_search_noise_1614` failures caused by this card's own new research files (missing ownership rows /
+  `.ignore`; fixed after the series in the same branch, identical in both arms during the series).
+- Controls (the two changed files only):
+  - clean: B 298 passed, C 296 passed, 0 failed in both.
+  - K1 new copy `jobs/ZZ260/scripts/new_udim.py`: B 4 failed (`test_guard_fresh_process_cli`,
+    `test_guard_green_on_repo_with_allowlist`, `test_guard_red_on_synthetic_copy_inside_the_real_repo_tree`,
+    `--table` CLI); C 2 failed (synthetic copy, `--table` CLI). B - C = exactly the two dropped tests -> caught.
+  - K2 live-bypass row without `step`: B 46 failed, C 44 failed; B - C = exactly the two dropped tests, C - B
+    empty; C still fails `--table` CLI, `every_row` (row schema), `cli_exit_1`, `report_1424`.
+- Result: H260 **confirmed** (KEEP, observe). Receipt `autoresearch-guard-test-scans/r260_result.json`
+  SHA-256 `b877789bfe0ff6cbca1106e2f406ddde4479b6a76d9f50cc7f7f72870a99c605`, log `r260_log.txt`.
+
+## Кратко для Артёма
+Тесты-сторожа `repo_guards.sh` шесть раз полностью сканировали репозиторий `duplicate_guard`. Три из этих
+проверок — точные повторы одного запуска `duplicate_guard.py --table` (тот же путь проверки, то же правило
+кода выхода). Убрали эти три повтора (2 теста, 1 тест укорочен). Время шага тестов-сторожей: медиана
+180 -> 124 с (−31 %), быстрее в 3 из 3 пар. Ни одна проверка не ослаблена: на двух намеренно сломанных
+копиях (новая копия UDIM-формулы, строка live-bypass без `step`) оставшиеся тесты краснеют, разница с
+базой — ровно два удалённых теста.

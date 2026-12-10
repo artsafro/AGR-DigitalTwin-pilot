@@ -440,6 +440,10 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/autoresearch-flora-visible-height-r257b-metric-json | [research/autoresearch-flora-visible-height/r257b/metric.json](../research/autoresearch-flora-visible-height/r257b/metric.json) |  |
 | research/autoresearch-flora-visible-height-r257b-run-json | [research/autoresearch-flora-visible-height/r257b/run.json](../research/autoresearch-flora-visible-height/r257b/run.json) |  |
 | research/autoresearch-flora-visible-height-run-py | [research/autoresearch-flora-visible-height/run.py](../research/autoresearch-flora-visible-height/run.py) |  |
+| research/autoresearch-guard-test-scans | [research/autoresearch-guard-test-scans.md](../research/autoresearch-guard-test-scans.md) |  |
+| research/autoresearch-guard-test-scans-r260-log-txt | [research/autoresearch-guard-test-scans/r260_log.txt](../research/autoresearch-guard-test-scans/r260_log.txt) |  |
+| research/autoresearch-guard-test-scans-r260-result-json | [research/autoresearch-guard-test-scans/r260_result.json](../research/autoresearch-guard-test-scans/r260_result.json) |  |
+| research/autoresearch-guard-test-scans-run-py | [research/autoresearch-guard-test-scans/run.py](../research/autoresearch-guard-test-scans/run.py) |  |
 | research/autoresearch-pdf-dimensions | [research/autoresearch-pdf-dimensions.md](../research/autoresearch-pdf-dimensions.md) |  |
 | research/autoresearch-trainer-artifact-first | [research/autoresearch-trainer-artifact-first.md](../research/autoresearch-trainer-artifact-first.md) |  |
 | research/autoresearch-trainer-g22-adapter | [research/autoresearch-trainer-g22-adapter.md](../research/autoresearch-trainer-g22-adapter.md) |  |
