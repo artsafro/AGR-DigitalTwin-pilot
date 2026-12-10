@@ -3,7 +3,9 @@
  "issue": 2381,
  "job": "4bk-k3",
  "document": {
-  "path": "C:/x/k3-rvt/run2/STLB-04_RR_K3_FSD_отсоединено.rvt",
+  "path": "STLB-04_RR_K3_FSD_отсоединено.rvt",
+  "location": "workstation-only Revit 2025 Save As copy, not a durable input; identify it by sha256 (derived_from_sha256 = customer RVT STLB-04_RR_K3_FSD.rvt, hash recorded in REPORT.md lines 12-14)",
+  "evidence": "G:/Мой диск/AGR-evidence/2381-revit-k3/ + SHA256SUMS.txt",
   "sha256": "1b7e7361872c0996389589e21257197e3e5241c46ab250cf7e72cc6b04052b97",
   "bytes": 291647488,
   "derived_from_sha256": "68785c71725f802182812c4440b200d335c85df0811ca8c89c446316f72968fc",
@@ -14,7 +16,7 @@
   "count": 8,
   "all_unmodified": true,
   "paths": [
-   "C:\\x\\k3-rvt\\run2\\STLB-04_RR_K3_FSD_отсоединено.rvt"
+   "STLB-04_RR_K3_FSD_отсоединено.rvt"
   ]
  },
  "calls": {
