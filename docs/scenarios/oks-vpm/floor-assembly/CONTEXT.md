@@ -10,6 +10,7 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 
 - `$JOB/TASK.md`, `$JOB/sources.json`, `$JOB/job.yaml`; `$BODY_DIR/body.blend`, `$SAMPLES/decision.json`, `$WINDOW_APPROVAL` and `$ASSEMBLY_SCOPE`: exact current wall, samples, associated approvals and named role/placement scope, including capsule source IDs and separately deferred items.
 - `$ASSEMBLY_SOURCE`: exact authorized versioned working copy; original decor/roof/capsule assets only from the manifest or explicitly approved etalon links.
+- `$ASSEMBLY_REQUEST`: the JSON request for the selected operation; bind its paths to exact inputs and an unused output version, never derive approval from the request itself.
 
 ## Model-visible working text
 
@@ -33,16 +34,15 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 
 ## Steps
 
-- Manual: existing AGR Tools stages 2–4 on the authorized Max copy, or the documented scoped Blender deviation; confirm a capsule source and measure its seat behind glass. Use the detached-strip path on approved IDs only (scenario card). Prepare same-view and section evidence for the complete requested assembly.
-
-Shared command unavailable: `agr floor-assembly` ([#2374](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2374)). Do not call it.
+- `uv run agr floor-assembly "$ASSEMBLY_REQUEST"` or `agr_floor_assembly` through MCP with the same request object. See the scenario card for `decor-measure` and `decor-apply`; only use the DEC-06 route where applicable. A measurement pass is not an assembly pass.
+- `repeat`, `capsules` and `roof` report `needs_human`: apply of the AGR Tools stages 2–4 remains a panel/dock operation [D231] on the authorized Max copy. Do not call private tools or use an etalon script to bypass it. Confirm a capsule source and measure its seat behind glass. Prepare same-view and section evidence for the complete requested assembly.
 
 ## Output
 
-- `$NEW_ASSEMBLY`, `$NEW_ASSEMBLY_REPORT`, `$NEW_ASSEMBLY_PNG`: versioned saved floor copy, scene-bound membership/disposition evidence and review. Record roof applicability and any deferred groups in `$JOB/job.yaml`.
+- One `agr-floor-assembly/1` result; when available, the hash-bound DEC-06 measurement or copy/review receipt. Keep the requested floor copy, scene-bound membership/disposition evidence and review separate. Record roof applicability and any deferred groups in `$JOB/job.yaml`.
 
 ## Check (one verdict)
 
-Require approved types/seating, snapshot membership and before/after invariants, xView on the saved work scene (`uv run dt qa xview "$NEW_ASSEMBLY" --profile VPM-OKS --out "$NEW_XVIEW_JSON"` for Blender/FBX or the native Max check), and exact inline visual acceptance of the requested assembled groups. Do not extend scoped subset approvals or waive missing source/sections.
+Command failure, an operator stop or pending visual review never advances the stage. Require approved types/seating, snapshot membership and before/after invariants, xView on the saved work scene (`uv run dt qa xview "$NEW_ASSEMBLY" --profile VPM-OKS --out "$NEW_XVIEW_JSON"` for Blender/FBX or the native Max check), and exact inline visual acceptance of the requested assembled groups. Do not extend scoped subset approvals or waive missing source/sections.
 
 Return `pass` only when every required check above is satisfied for these exact bytes. Otherwise return `fail: <reason>` (including missing, stale, partial or unmeasured evidence) and stop; do not enter the next dependent stage.

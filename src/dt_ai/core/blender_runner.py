@@ -94,7 +94,7 @@ def run_blender(script, args=(), *, executable=None, output_json=None, outputs=(
 
     No existing output is removed. Unchanged pre-existing files, timestamps older
     than launch, empty files and malformed JSON cannot count as current evidence.
-    A stdio protocol host can isolate its input stream with stdin=subprocess.DEVNULL.
+    stdin defaults to subprocess.DEVNULL (#2374); a caller may pass another stream explicitly (#2373).
     """
     command = blender_command(script, args, executable=executable)
     log = Path(log_path or Path.cwd() / 'logs' / 'blender' / (uuid.uuid4().hex + '.log')).resolve()
@@ -132,8 +132,11 @@ def run_blender(script, args=(), *, executable=None, output_json=None, outputs=(
             marker.write_bytes(b'launch')
             started = marker.stat().st_mtime_ns
             try:
-                result = subprocess.run(command, stdin=stdin, capture_output=True, text=True, encoding='utf-8',
-                                        errors='replace', timeout=timeout, env=env, cwd=cwd)
+                # Headless scripts get their arguments above, never a caller's stdin.
+                # On Windows Blender can wait on an inherited MCP request pipe.
+                result = subprocess.run(command, stdin=subprocess.DEVNULL if stdin is None else stdin,
+                                        capture_output=True, text=True, encoding='utf-8', errors='replace',
+                                        timeout=timeout, env=env, cwd=cwd)
             except subprocess.TimeoutExpired as exc:
                 with log.open('a', encoding='utf-8') as stream:
                     stream.write(_text(exc.stdout) + _text(exc.stderr))

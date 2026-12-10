@@ -407,6 +407,7 @@ def h_source_intake(args: dict) -> dict:
 def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, Spec]:
     from dt_ai.core.blender_runner import DEFAULT_BLENDER_TIMEOUT
     from dt_ai.ops import load_mesh_quality_stage
+    decor = _load("floor_assembly", "tools/methods/body/decor_command.py")
 
     specs = [
         Spec("agr_oks_source_intake", "Run a reviewed agr source-intake census, plan or schedule request. "
@@ -428,6 +429,11 @@ def catalog(unsafe: bool = False, max_transport=None, store=None) -> dict[str, S
              lambda args: load_mesh_quality_stage().measure(**args), _const("blender-batch"), schema=2,
              read_only=False, destructive=False,  # #2393: publishes a new report, never overwrites
              timeout=_arg_timeout(DEFAULT_BLENDER_TIMEOUT)),
+        Spec("agr_floor_assembly", "OKS VPM floor assembly: scoped DEC-06 measurement or copy-only decor "
+             "application; repeat, capsules and roof report the AGR Tools operator stop [D231].",
+             decor.FLOOR_INPUT, decor.FLOOR_OUTPUT, decor.run_floor_assembly,
+             lambda a: 'blender-batch' if a.get('operation') in ('decor-measure', 'decor-apply') else 'offline',
+             read_only=False, timeout=_arg_timeout(900)),
         Spec("agr_xview_check", "AGR Tools runtime.xview in the pinned open 3ds Max (read-only: the selection "
              "before the call is restored; geometry and files untouched).",
              MAX_IN, MAX_OUT, _max_tool("agr_xview_check", max_transport), _const("max-live"),
@@ -547,4 +553,5 @@ def v2_names(plan=None) -> tuple[str, ...]:
 
 PHASE2 = tuple(n for p, a, *_ in PHASE2_TOOLS for n in (p, a))
 PHASE2_PREVIEWS = tuple(p for p, *_ in PHASE2_TOOLS)
-LISTED = PHASE0 + v2_names() + PHASE2 + (DELIVERY_EXPORT, "agr_oks_source_intake", "agr_mesh_quality")  # tools/list without AGR_MCP_UNSAFE (plus ops_d108)
+LISTED = PHASE0 + v2_names() + PHASE2 + (DELIVERY_EXPORT, "agr_oks_source_intake", "agr_mesh_quality",
+                                         "agr_floor_assembly")  # tools/list without AGR_MCP_UNSAFE (plus ops_d108)
