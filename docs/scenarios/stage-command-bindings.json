@@ -6,7 +6,8 @@
       "inspect": ["inspect", "stage-sheet", "stage-decision"],
       "body": ["scene-apply-decision", "body-plan", "body", "body-sheet"],
       "window-samples": ["window-samples"],
-      "ucx-oks": ["ucx"]
+      "ucx-oks": ["ucx"],
+      "master-qa": ["master-qa"]
     }
   },
   "commands": {
@@ -97,6 +98,14 @@
       "bindings": [{"parameter": "request"}, {"parameter": "sha256", "option": "--sha256"}, {"parameter": "out", "option": "--out"}],
       "result": {"channel": "stdout", "codes": [0], "schema": {"type": "object", "required": ["status"], "properties": {"status": {"const": "pass"}}}},
       "exit_codes": {"0": "Request passed; result JSON on stdout (and in --out when given)", "2": "Request refused or failed (stale hash, missing evidence, unavailable DCC, unsupported input); reason on stdout"}
+    },
+    "master-qa": {
+      "argv": ["agr", "master-qa"], "mcp_name": "master_qa", "access": "agent",
+      "description": "Read-only D312 master_topology + D152 xView on one untriangulated Blender/work-FBX master (shared delivery-export core); one JSON result, pass only when both pass on unchanged bytes. A .max master refuses without contacting Max; writes nothing.",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["scene", "scope"], "properties": {"scene": {"type": "string", "minLength": 1}, "scope": {"const": "oks-vpm"}}},
+      "bindings": [{"parameter": "scene"}, {"parameter": "scope", "option": "--scope"}],
+      "result": {"channel": "stdout", "codes": [0, 1, 2], "schema": {"type": "object", "required": ["command", "scope", "input", "checks", "status", "code", "reason", "exit_code"], "properties": {"command": {"const": "agr master-qa"}, "status": {"enum": ["pass", "fail", "error"]}, "exit_code": {"enum": [0, 1, 2]}, "checks": {"type": "object", "required": ["master_topology", "xview"]}}, "if": {"properties": {"status": {"const": "pass"}}}, "then": {"properties": {"exit_code": {"const": 0}, "checks": {"properties": {"master_topology": {"properties": {"status": {"const": "pass"}}}, "xview": {"properties": {"status": {"const": "pass"}}}}}}}, "else": {"properties": {"exit_code": {"enum": [1, 2]}}}}},
+      "exit_codes": {"0": "Both checks passed on the same input SHA-256", "1": "A check measured and failed", "2": "Refused or not measured (invalid scope/input, .max needs native Max, stale or missing evidence, source changed); reason on stdout"}
     }
   }
 }

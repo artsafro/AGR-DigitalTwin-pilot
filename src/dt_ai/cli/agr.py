@@ -65,6 +65,7 @@ def _dispatch(args: list[str]) -> int:
         print("  vpm-uv             REQUEST.json --out NEW_DIR: OKS VPM UV on a new master, no UDIM (#2377)")
         print("  package triangulate --in ZIP --out NEW_ZIP (optional V003 copy-only step)")
         print("  delivery-export   VPM OKS pre-export checks and JSON receipt (export requires 3ds Max)")
+        print("  master-qa          SCENE --scope oks-vpm: read-only master_topology + xView JSON (#2379)")
         print("  vpm-to-npm         dt derive atlas + dt derive npm (stop on failure)")
         print("  maf-npm-to-vpm     --plan: inspect the MAF skeleton (no conversion)")
         print("  body               stage-1 body core tools/methods/body/body_lattice.py in Blender (#1736)")
@@ -103,6 +104,10 @@ def _dispatch(args: list[str]) -> int:
         from dt_ai.cli.delivery_export import main as delivery_export_main
 
         return delivery_export_main(args[1:])
+    if args[:1] == ["master-qa"]:
+        from dt_ai.cli.master_qa import main as master_qa_main
+
+        return master_qa_main(args[1:])
     if args and args[0] in STUBS:
         print(f"ERROR: {args[0]} is not implemented; use {STUBS[args[0]]}", file=sys.stderr)
         return 2

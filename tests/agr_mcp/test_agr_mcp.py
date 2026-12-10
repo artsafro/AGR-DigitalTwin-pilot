@@ -87,6 +87,43 @@ def test_delivery_export_mcp_matches_cli(tmp_path, capsys):
     assert not out.exists()
 
 
+@pytest.mark.parametrize("case", ["max", "missing", "pass", "fail"])
+def test_master_qa_mcp_matches_cli(tmp_path, capsys, monkeypatch, case):
+    from dt_ai.cli import agr, delivery_export
+
+    folder = tmp_path / "master"
+    folder.mkdir()
+    scene = folder / ("working.max" if case == "max" else "working.blend")
+    if case != "missing":
+        scene.write_bytes(b"synthetic master")
+    if case in {"pass", "fail"}:  # the shared core is the only stand-in; both entry points must reach it
+        monkeypatch.setattr(delivery_export, "pre_export_checks", lambda src, digest: (
+            (0, "pass", "both passed", {"master_topology": {"status": "pass"}, "xview": {"status": "pass"}})
+            if case == "pass" else
+            (1, "check_failed", "xview=fail", {"master_topology": {"status": "pass"}, "xview": {"status": "fail"}})))
+    code = agr.main(["master-qa", str(scene), "--scope", "oks-vpm"])
+    expected = json.loads(capsys.readouterr().out)
+    assert code == {"max": 2, "missing": 2, "pass": 0, "fail": 1}[case] == expected["exit_code"]
+    before = {p.name: p.read_bytes() for p in folder.iterdir()}
+
+    def unexpected_transport(*_):
+        pytest.fail("master-qa must not send anything to live Max")
+
+    name = "agr_master_qa"
+    listed, (reply,) = run_calls([(name, {"scene": str(scene), "scope": "oks-vpm"})], transport=unexpected_transport)
+    assert name in listed and reply.structuredContent["result"] == expected
+    assert reply.structuredContent["status"] == {"max": "error", "missing": "error", "pass": "pass", "fail": "fail"}[case]
+    assert tools.catalog()[name].read_only and tools.catalog()[name].host({}) == "blender-batch"
+    assert {p.name: p.read_bytes() for p in folder.iterdir()} == before
+
+
+def test_master_qa_mcp_refuses_untyped_scope(tmp_path):
+    scene = tmp_path / "working.blend"
+    scene.write_bytes(b"synthetic master")
+    _, (reply,) = run_calls([("agr_master_qa", {"scene": str(scene), "scope": "oks-npm"})])
+    assert reply.isError or reply.structuredContent["status"] != "pass"
+
+
 # ---- synthetic Max: fake pymxs + fake installed runtime, executed by an in-process "pipe" ----------------
 FAKE_RUNTIME = '''
 VERSION = "0.5.0"

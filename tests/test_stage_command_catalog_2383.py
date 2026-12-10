@@ -148,7 +148,7 @@ CLI_CASES = {
     'inspect': 'offline', 'stage-sheet': 'offline', 'stage-decision': 'offline',
     'scene-prepare': 'source', 'ucx': 'source',
     'scene-apply-decision': 'body-chain', 'body-plan': 'body-chain', 'body': 'body-chain', 'body-sheet': 'body-chain',
-    'window-samples': 'windows', 'source-intake': 'drawing',
+    'window-samples': 'windows', 'source-intake': 'drawing', 'master-qa': 'master',
 }
 
 
@@ -276,6 +276,25 @@ def test_catalog_cli(tmp_path, case, request):
         assert result['evidence']['model_entities'] == 1 and result['scope']['sheet'] == 'L03'
         assert read_json(tmp_path / 'intake.json') == result
         assert before == [_digest(p) for p in [*inputs, path]]
+    elif case == 'master':
+        native = tmp_path / 'working.max'
+        native.write_bytes(b'synthetic Max master')
+        refused = call('master-qa', code=2, scene=native, scope='oks-vpm')
+        assert refused['code'] == 'max_required' and refused['status'] == 'error'
+        from dt_ai.core.blender_runner import blender_executable
+
+        if not Path(blender_executable()).is_file():
+            pytest.skip('Blender required for synthetic master QA')
+        script = tmp_path / 'master.py'
+        script.write_text(SYNTH_FBX_SCRIPT, encoding='utf-8')
+        master = tmp_path / 'master.fbx'
+        spec = _write(tmp_path / 'master.json', [box('SM_Body_Main', 0, 0, 3, 2, 0, 3)])
+        subprocess.run([str(blender_executable()), '-b', '--factory-startup', '--disable-autoexec', '--python-exit-code',
+                        '1', '--python', str(script), '--', str(spec), str(master)], check=True, capture_output=True,
+                       timeout=60)
+        digest = _digest(master)
+        result = call('master-qa', scene=master, scope='oks-vpm')
+        assert result['status'] == 'pass' and result['input']['sha256'] == digest == _digest(master)
     assert invoked == {key for key, group in CLI_CASES.items() if case == group}
 
 
