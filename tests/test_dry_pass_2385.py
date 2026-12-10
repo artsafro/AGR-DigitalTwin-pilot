@@ -1,0 +1,273 @@
+"""new-case: dry pass of catalogue scenarios over the core stdio MCP on a synthetic FBX (#2385).
+
+The OKS VPM pass runs the real core MCP server, the real ``agr`` commands and Blender 4.4 on a
+14-box FBX built here (seconds, not G22). Blender is required, not optional: without it the gate
+cannot be green, so the test fails naming the missing executable instead of skipping.
+"""
+import hashlib
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import anyio
+import ezdxf
+import pytest
+
+from dt_ai.core.blender_runner import blender_command
+from dt_ai.intake import dry_pass, scene_prepare as sp
+from test_scene_prepare_1867 import synthetic_dump
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURES = ROOT / "tests/fixtures/dry_pass_2385"
+CATALOG = json.loads(dry_pass.CATALOG.read_text(encoding="utf-8"))
+
+
+def sha(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def write(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    return path
+
+
+def stage_workspace(ws: Path) -> Path:
+    """Operator stand-in: a Blender-built synthetic FBX, its real dump and a census DWG request."""
+    exe = os.environ.get("AGR_SCENE_BLENDER") or sp.REVIT_BLENDER
+    assert Path(exe).is_file(), f"missing input: Blender executable {exe} (set AGR_SCENE_BLENDER)"
+    spec = write(ws / "spec.json", synthetic_dump()["objects"])
+    fbx = ws / "inputs/synthetic.fbx"
+    fbx.parent.mkdir(parents=True)
+    made = subprocess.run(blender_command(FIXTURES / "make_synthetic_fbx.py", [spec, fbx], executable=exe),
+                          capture_output=True, encoding="utf-8", errors="replace", timeout=300)
+    assert made.returncode == 0 and fbx.is_file(), made.stdout[-800:] + made.stderr[-800:]
+    job = ws / "jobs/dry-pass"
+    job.mkdir(parents=True)
+    dump_path = job / "stage-sheet-dump.json"
+    sp._prepare_blender(sp.DUMP_SCRIPT, [fbx, job / "dump-report.json"], None, job / "dump-report.json", 300)
+    (job / "dump-report.json").replace(dump_path)
+    for extra in job.glob("dump-report.*"):
+        extra.unlink()
+    write(job / "stage-sheet-input.json", {
+        "schema": "opencode-stage-sheet-input/1", "source_sha256": sha(fbx), "dump_sha256": sha(dump_path),
+        "section": "synthetic 10 x 10 m box", "floor_z_m": [-1.0, 7.0],
+        "coverage": "complete-section-at-floor-z", "scope_evidence": "dry pass #2385 synthetic datum"})
+    dwg = ws / "inputs/dwg"
+    dwg.mkdir()
+    source, dxf, receipt = dwg / "source.dwg", dwg / "derived.dxf", dwg / "receipt.json"
+    source.write_bytes(b"AC1032 synthetic source identity (not an AutoCAD conversion)")
+    doc = ezdxf.new("R2018", units=4)
+    doc.layouts.new("L03").add_text("Selected")
+    handle = doc.modelspace().add_lwpolyline([(0, 0), (2000, 0), (2000, 1000), (0, 1000)], close=True).dxf.handle
+    doc.saveas(dxf)
+    size = dxf.stat().st_size
+    write(receipt, {"receipt": "dwg-to-dxf/1", "status": "pass", "returncode": 0, "console_outcome": "exited",
+                    "source_sha256_after": sha(source), "source": {"sha256": sha(source)},
+                    "copy": {"sha256": sha(source), "sha256_after": sha(source)},
+                    "dxf_bytes_observed": size, "dxf": {"sha256": sha(dxf), "bytes": size}})
+    write(dwg / "scope.json", {"route": "census", "approval_status": "approved", "approval_ref": "dry pass fixture",
+                               "source": source.name, "source_sha256": sha(source), "dxf": dxf.name,
+                               "dxf_sha256": sha(dxf), "provenance": receipt.name, "sheet": "L03",
+                               "region": "West", "handles": [handle], "datum_m": 0.0})
+    (ws / "sheets").mkdir()
+    return ws
+
+
+def _env(tmp_path):
+    env = {**os.environ, "PYTHONUTF8": "1", "AGR_JOURNAL_DIR": str(tmp_path / "journal")}
+    for key in ("LOCK_DIR", "DATA_DIR", "AUDIT"):
+        env[f"AGR_MCP_{key}"] = str(tmp_path / key)
+    return env
+
+
+def _expected(scenario_id):
+    """What the catalogue promises today: stages before the first unavailable one must pass."""
+    scenario = next(item for item in CATALOG["scenarios"] if item["id"] == scenario_id)
+    if scenario["status"] != "contracted":
+        return [], {"kind": "scenario", "name": scenario_id}
+    passing = []
+    for stage in scenario["stages"]:
+        if stage["status"] != "available":
+            return passing, {"kind": "command", "name": stage["missing_command"]}
+        passing.append(stage)
+    return passing, None
+
+
+@pytest.mark.parametrize("scenario", ["oks-vpm", "oks-npm"])
+def test_dry_pass_walks_the_catalogue_over_core_mcp(tmp_path, scenario):
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    if scenario == "oks-vpm":
+        stage_workspace(ws)
+    inputs_before = {p: sha(p) for p in ws.rglob("*") if p.is_file()}
+    out = tmp_path / "report.json"
+    report = dry_pass.run(FIXTURES / f"{scenario}.json", ws, out, env=_env(tmp_path))
+    assert json.loads(out.read_text(encoding="utf-8")) == report
+    print(f"DRY_PASS {scenario} status={report['status']} seconds={report['seconds']} "
+          f"failed_stage={report['failed_stage']} missing={report['missing']}")
+    passing, missing = _expected(scenario)
+    assert report["status"] == ("pass" if missing is None else "fail")
+    assert {k: report["missing"][k] for k in ("kind", "name")} == missing if missing else report["missing"] is None
+    assert report["seconds"] < 180  # seconds, not a G22 cold run
+    assert [stage["id"] for stage in report["stages"] if stage["status"] == "pass"] == [s["id"] for s in passing]
+    for stage, contract in zip(report["stages"], passing):
+        tools = [CATALOG["commands"][c]["mcp_name"] for c in contract["commands"]
+                 if CATALOG["commands"][c]["access"] == "agent"]
+        assert [call["tool"] for call in stage["calls"]] == tools  # catalogue order, one call each
+        for call in stage["calls"]:
+            assert call["exit_code"] == 0 and not call["is_error"] and call["seconds"] >= 0
+            assert sha(call["result_file"]) == call["result_sha256"]
+    if scenario == "oks-vpm":
+        step0 = report["stages"][0]
+        assert step0["answer"]["text"] == "Принять" and len(step0["answer"]["sheet_sha256"]) == 64
+        failed = report["stages"][-1]
+        assert failed["status"] == "fail" and failed["id"] == report["failed_stage"]
+        reached = [s["id"] for s in report["stages"]] + [s["id"] for s in report["not_reached"]]
+        assert reached == [s["id"] for s in next(i for i in CATALOG["scenarios"] if i["id"] == scenario)["stages"]]
+        assert all(sha(p) == digest for p, digest in inputs_before.items())  # nothing rewrote an input
+    else:
+        assert report["stages"] == [] and not os.path.lexists(str(out) + ".results")
+
+
+# --- Blender-free fail-closed checks of the walk ---------------------------------------------------
+
+class _Tool:
+    def __init__(self, name, required):
+        self.name, self.inputSchema = name, {"required": required}
+
+
+class _Reply:
+    def __init__(self, payload, error):
+        self.payload, self.error = payload, error
+
+    def model_dump(self):
+        return {"structuredContent": self.payload, "isError": self.error}
+
+
+class _Session:
+    """Stands in for the MCP session; replies are scripted per tool."""
+
+    def __init__(self, tools, replies):
+        self.tools, self.replies, self.calls = tools, replies, []
+
+    async def list_tools(self):
+        return type("Listed", (), {"tools": [_Tool(n, r) for n, r in self.tools.items()]})()
+
+    async def call_tool(self, name, arguments):
+        self.calls.append((name, arguments))
+        payload = self.replies[name]
+        return _Reply(payload, payload.get("exit_code") != 0 or "error" in payload)
+
+
+def _catalog(stages, commands):
+    entries = {cid: {"access": access, "mcp_name": cid.replace("-", "_"), "argv": ["agr", cid],
+                     "result": {"channel": "stdout"}} for cid, access in commands.items()}
+    return {"commands": entries}, {"id": "s", "status": "contracted", "stages": stages}
+
+
+def _walk(tmp_path, stages, commands, tools, replies, fixture):
+    catalog, scenario = _catalog(stages, commands)
+    session = _Session(tools, replies)
+    results = tmp_path / "results"
+    results.mkdir(exist_ok=True)
+    walk = anyio.run(dry_pass._walk, session, catalog, scenario, fixture, tmp_path, results)
+    return walk, session
+
+
+OK = {"exit_code": 0, "result": {"status": "pass"}}
+SHEET = {"exit_code": 0, "result": {"png": "x.png", "sha256": "a" * 64}}
+A = {"id": "a", "status": "available", "commands": ["one"]}
+B = {"id": "b", "status": "available", "commands": ["two"]}
+GAP = {"id": "gap", "status": "missing", "commands": [], "missing_command": "agr gap"}
+
+
+@pytest.mark.parametrize("case", ["no_args", "missing_param", "unlisted", "cli_refusal", "sheet_unanswered",
+                                  "blank_answer", "human_reply_unanswered", "empty_stage", "absent_placeholder",
+                                  "missing_stage"])
+def test_walk_stops_at_first_gap_and_names_it(tmp_path, case):
+    stages, commands = [A, B], {"one": "agent", "two": "agent"}
+    tools, replies = {"one": ["x"], "two": []}, {"one": OK, "two": OK}
+    fixture = {"calls": {"one": {"x": "1"}, "two": {}}, "answers": {}}
+    want = ("a", "input", "one.x")
+    if case == "no_args":
+        del fixture["calls"]["one"]
+    elif case == "missing_param":
+        fixture["calls"]["one"] = {"y": "1"}
+    elif case == "unlisted":
+        del tools["one"]
+        want = ("a", "command", "agr one")
+    elif case == "cli_refusal":
+        replies["one"] = {"exit_code": 2, "result": None, "stdout": "refused: stale hash"}
+        want = ("a", "input", "one")
+    elif case in ("sheet_unanswered", "blank_answer"):
+        replies["one"] = SHEET
+        fixture["answers"] = {"a": {"text": " "}} if case == "blank_answer" else {"b": {"text": "Да"}}
+        want = ("a", "input", "answer:a")
+    elif case == "human_reply_unanswered":
+        commands["two"] = "human_reply"
+        want = ("b", "input", "answer:b")
+    elif case == "empty_stage":
+        stages = [A, {**B, "commands": []}]
+        want = ("b", "command", "b")
+    elif case == "absent_placeholder":
+        fixture["calls"]["one"] = {"x": "{sha256:nope.json}"}
+        want = ("a", "input", "one: nope.json (fixture hash placeholder)")
+    elif case == "missing_stage":
+        stages = [A, GAP, B]
+        want = ("gap", "command", "agr gap")
+    walk, session = _walk(tmp_path, stages, commands, tools, replies, fixture)
+    assert (walk["failed_stage"], walk["missing"]["kind"], walk["missing"]["name"]) == want
+    assert walk["stages"][-1]["status"] == "fail" and walk["stages"][-1]["id"] == want[0]
+    assert [s["id"] for s in walk["stages"]] + [s["id"] for s in walk["not_reached"]] == [s["id"] for s in stages]
+    if case == "cli_refusal":
+        assert "stale hash" in walk["missing"]["reason"] and walk["stages"][0]["calls"][0]["exit_code"] == 2
+        assert session.calls == [("one", {"x": "1"})]  # no call after the failed one
+
+
+def test_walk_records_each_call_and_answer_when_everything_is_supplied(tmp_path):
+    walk, session = _walk(tmp_path, [A, {**B, "commands": ["two", "reply"]}],
+                          {"one": "agent", "two": "agent", "reply": "human_reply"},
+                          {"one": ["x"], "two": []}, {"one": SHEET, "two": OK},
+                          {"calls": {"one": {"x": "{workspace}/f"}, "two": {}},
+                           "answers": {"a": {"text": "Принять"}, "b": {"text": "Да"}}})
+    assert walk["missing"] is None and walk["failed_stage"] is None and walk["not_reached"] == []
+    assert session.calls == [("one", {"x": f"{tmp_path.as_posix()}/f"}), ("two", {})]
+    assert walk["stages"][0]["answer"] == {"text": "Принять", "sheet_sha256": "a" * 64}
+    assert walk["stages"][1]["answer"] == {"text": "Да", "sheet_sha256": None}
+    files = [call["result_file"] for stage in walk["stages"] for call in stage["calls"]]
+    assert len(set(files)) == 2 and all(sha(f) == c["result_sha256"] for s in walk["stages"] for f, c in
+                                         zip([c["result_file"] for c in s["calls"]], s["calls"]))
+
+
+def test_report_refuses_existing_or_input_paths_and_bad_fixtures(tmp_path):
+    fixture = FIXTURES / "oks-npm.json"
+    taken = tmp_path / "taken.json"
+    taken.write_text("{}", encoding="utf-8")
+    for out in (taken, fixture, dry_pass.CATALOG):
+        before = Path(out).read_bytes()
+        with pytest.raises(dry_pass.DryPassError):
+            dry_pass.run(fixture, tmp_path, out)
+        assert Path(out).read_bytes() == before
+    for bad in ({}, {"schema": "agr-dry-pass-fixture/1"}, {"schema": "agr-dry-pass-fixture/1", "scenario": "nope"},
+                {"schema": "agr-dry-pass-fixture/1", "scenario": "oks-vpm", "calls": []},
+                {"schema": "agr-dry-pass-fixture/1", "scenario": "oks-vpm", "calls": {"ghost_tool": {}}},
+                {"schema": "agr-dry-pass-fixture/1", "scenario": "oks-vpm", "answers": {"ghost-stage": {"text": "Да"}}},
+                '{"schema": "agr-dry-pass-fixture/1", "scenario": "oks-vpm", "calls": {"stage_sheet": {"stage": NaN}}}'):
+        path = tmp_path / "bad.json"
+        path.write_text(bad, encoding="utf-8") if isinstance(bad, str) else write(path, bad)
+        with pytest.raises(dry_pass.DryPassError):
+            dry_pass.run(path, tmp_path, tmp_path / "never.json")
+        assert not (tmp_path / "never.json").exists()
+
+
+def test_fresh_process_cli_exit_codes(tmp_path):
+    def cli(*args):
+        return subprocess.run([sys.executable, "-m", "dt_ai.intake.dry_pass", *map(str, args)], cwd=ROOT,
+                              capture_output=True, encoding="utf-8", env={**os.environ, "PYTHONUTF8": "1"})
+    red = cli(FIXTURES / "oks-npm.json", "--workspace", tmp_path, "--out", tmp_path / "r.json")
+    assert red.returncode == 1 and json.loads(red.stdout)["missing"]["kind"] == "scenario"
+    again = cli(FIXTURES / "oks-npm.json", "--workspace", tmp_path, "--out", tmp_path / "r.json")
+    assert again.returncode == 2 and json.loads(again.stdout)["status"] == "error"
