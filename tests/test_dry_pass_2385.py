@@ -227,6 +227,35 @@ def test_walk_stops_at_first_gap_and_names_it(tmp_path, case):
         assert session.calls == [("one", {"x": "1"})]  # no call after the failed one
 
 
+def test_generated_probe_stops_exactly_at_the_first_gap(tmp_path):
+    """Seeded brute force: any mix of passing stages, gaps and refusals stops at the first failure only."""
+    import random
+    rng = random.Random(2385)
+    for case in range(300):
+        stages, commands, tools, replies, calls, first = [], {}, {}, {}, {}, None
+        for i in range(rng.randint(1, 7)):
+            kind = rng.choice(["ok", "ok", "ok", "gap", "refuse", "noargs"])
+            sid, cid = f"s{i}", f"c{i}"
+            if kind == "gap":
+                stages.append({"id": sid, "status": "missing", "commands": [], "missing_command": f"agr gap{i}"})
+            else:
+                stages.append({"id": sid, "status": "available", "commands": [cid]})
+                commands[cid], tools[cid] = "agent", ["x"]
+                replies[cid] = OK if kind != "refuse" else {"exit_code": 2, "result": None, "stdout": "no"}
+                if kind != "noargs":
+                    calls[cid] = {"x": "1"}
+            if kind != "ok" and first is None:
+                first = (sid, f"agr gap{i}" if kind == "gap" else (cid if kind == "refuse" else f"{cid}.x"))
+        root = tmp_path / str(case)
+        root.mkdir()
+        walk, session = _walk(root, stages, commands, tools, replies, {"calls": calls, "answers": {}})
+        got = None if walk["missing"] is None else (walk["failed_stage"], walk["missing"]["name"])
+        assert got == first, (case, stages)
+        assert [s["id"] for s in walk["stages"]] + [s["id"] for s in walk["not_reached"]] == [s["id"] for s in stages]
+        assert all(s["status"] == "pass" for s in walk["stages"][:-1])
+        assert len(session.calls) == sum(len(s["calls"]) for s in walk["stages"])
+
+
 def test_walk_records_each_call_and_answer_when_everything_is_supplied(tmp_path):
     walk, session = _walk(tmp_path, [A, {**B, "commands": ["two", "reply"]}],
                           {"one": "agent", "two": "agent", "reply": "human_reply"},
