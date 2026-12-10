@@ -439,6 +439,11 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/autoresearch-flora-visible-height-r257b-metric-json | [research/autoresearch-flora-visible-height/r257b/metric.json](../research/autoresearch-flora-visible-height/r257b/metric.json) |  |
 | research/autoresearch-flora-visible-height-r257b-run-json | [research/autoresearch-flora-visible-height/r257b/run.json](../research/autoresearch-flora-visible-height/r257b/run.json) |  |
 | research/autoresearch-flora-visible-height-run-py | [research/autoresearch-flora-visible-height/run.py](../research/autoresearch-flora-visible-height/run.py) |  |
+| research/autoresearch-guard-shared-parse | [research/autoresearch-guard-shared-parse.md](../research/autoresearch-guard-shared-parse.md) |  |
+| research/autoresearch-guard-shared-parse-c-shared-parse-patch | [research/autoresearch-guard-shared-parse/c_shared_parse.patch](../research/autoresearch-guard-shared-parse/c_shared_parse.patch) |  |
+| research/autoresearch-guard-shared-parse-r259-log-txt | [research/autoresearch-guard-shared-parse/r259_log.txt](../research/autoresearch-guard-shared-parse/r259_log.txt) |  |
+| research/autoresearch-guard-shared-parse-r259-result-json | [research/autoresearch-guard-shared-parse/r259_result.json](../research/autoresearch-guard-shared-parse/r259_result.json) |  |
+| research/autoresearch-guard-shared-parse-run-py | [research/autoresearch-guard-shared-parse/run.py](../research/autoresearch-guard-shared-parse/run.py) |  |
 | research/autoresearch-pdf-dimensions | [research/autoresearch-pdf-dimensions.md](../research/autoresearch-pdf-dimensions.md) |  |
 | research/autoresearch-trainer-artifact-first | [research/autoresearch-trainer-artifact-first.md](../research/autoresearch-trainer-artifact-first.md) |  |
 | research/autoresearch-trainer-g22-adapter | [research/autoresearch-trainer-g22-adapter.md](../research/autoresearch-trainer-g22-adapter.md) |  |
