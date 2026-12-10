@@ -427,6 +427,8 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | research/autoresearch-delivery-package-r249-receipt-json | [research/autoresearch-delivery-package-r249/receipt.json](../research/autoresearch-delivery-package-r249/receipt.json) |  |
 | research/autoresearch-delivery-package-r249-run-py | [research/autoresearch-delivery-package-r249/run.py](../research/autoresearch-delivery-package-r249/run.py) |  |
 | research/autoresearch-pdf-dimensions | [research/autoresearch-pdf-dimensions.md](../research/autoresearch-pdf-dimensions.md) |  |
+| research/autoresearch-repo-guards-blender | [research/autoresearch-repo-guards-blender.md](../research/autoresearch-repo-guards-blender.md) |  |
+| research/autoresearch-repo-guards-blender-harness-bench-scan-py | [research/autoresearch-repo-guards-blender-harness/bench_scan.py](../research/autoresearch-repo-guards-blender-harness/bench_scan.py) |  |
 | research/autoresearch-trainer-artifact-first | [research/autoresearch-trainer-artifact-first.md](../research/autoresearch-trainer-artifact-first.md) |  |
 | research/autoresearch-trainer-g22-adapter | [research/autoresearch-trainer-g22-adapter.md](../research/autoresearch-trainer-g22-adapter.md) |  |
 | research/autoresearch-trainer-gate1 | [research/autoresearch-trainer-gate1.md](../research/autoresearch-trainer-gate1.md) |  |

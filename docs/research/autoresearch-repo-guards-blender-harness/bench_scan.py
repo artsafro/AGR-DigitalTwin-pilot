@@ -4,7 +4,7 @@ In-process bench + exact parity for the Blender exit-code repository scan
 (tests/test_blender_exit_code_guard.py::repository_violations), the single slowest
 non-duplicate_guard test of repo_guards.sh.
 
-  uv run python <this> --repo C:/x/ar_t_da7be612/wtB --out <json>
+  uv run python <this> --repo <detached worktree of the base commit> --out <json>
 
 Variants (same process, interleaved B,C / C,B / B,C, median of 3):
   B  = the module unchanged.
