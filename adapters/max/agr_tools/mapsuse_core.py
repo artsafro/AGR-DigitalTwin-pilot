@@ -22,6 +22,7 @@ Extra files go to `plan.ambiguous`: a person decides (the maps folder may be sha
 """
 import os
 import re
+from pathlib import PureWindowsPath
 
 TOOL = 'scene.maps_usage'
 IMAGE_EXTS = ('.png', '.jpg', '.jpeg', '.tga', '.tif', '.tiff', '.bmp', '.exr', '.hdr', '.psd', '.dds', '.gif')
@@ -32,7 +33,7 @@ _TILE = re.compile(r'<udim>|<uvtile>|<uv>', re.I)
 
 def norm(path):
     """Comparable key of a path: absolute, normalised separators and `..`, case-folded (Windows)."""
-    return os.path.abspath(str(path).replace("\\", "/")).casefold()
+    return os.path.abspath(PureWindowsPath(path).as_posix()).casefold()
 
 
 def maps_options(options):

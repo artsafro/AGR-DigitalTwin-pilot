@@ -12,8 +12,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-if __name__ == "__main__":
-    sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "src"))
 from dt_ai.core.publication import rename_new  # noqa: E402
 
 sys.path.insert(0, str(ROOT / 'adapters/max/agr_tools'))
