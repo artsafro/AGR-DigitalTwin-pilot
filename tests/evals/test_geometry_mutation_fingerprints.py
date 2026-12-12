@@ -18,7 +18,8 @@ SELF = "tools/evals_geometry_mutation.py"
 
 # Committed baseline: the measurement outputs must not move when only the input
 # hash receipt field is expanded. Source: docs/evals/geometry_mutation_2026-10-21.md
-CORPUS_SHA256 = "ccf5f56dbce411b1757f4002ae9adf6c3affdaf68e1e3300013847c5306e4fae"
+PRIOR_CORPUS_SHA256 = "ccf5f56dbce411b1757f4002ae9adf6c3affdaf68e1e3300013847c5306e4fae"
+CORPUS_SHA256 = "07940af4cab40231fa7504577d6bf77ca37449c86bacb41fa0d98f828eb9e387"
 
 # The exact prior entries the source binding must preserve (order-independent).
 PRIOR_INPUTS = (
@@ -139,7 +140,11 @@ def test_source_binding_only_expands_receipt_field():
     # to the committed baseline: same corpus hash, detection rows and counts.
     stripped = {k: v for k, v in report.items() if k != "input_sha256"}
     assert stripped["corpus_sha256"] == CORPUS_SHA256
-    assert stripped["summary"] == {"caught": 7, "total": 8}
+    # The only corpus change is the new expected diagnostic, never the geometry.
+    base, mutants = ev.corpus()
+    mutants["sliver_triangle"]["expected"].remove("triangle_quality")
+    assert ev.fingerprint({"base": base, "mutants": mutants}) == PRIOR_CORPUS_SHA256
+    assert stripped["summary"] == {"caught": 8, "total": 8}
     assert stripped["false_positives"] == 0
     assert len(stripped["defects"]) == 8
     assert [row["defect"] for row in stripped["defects"]] == sorted(ev.CASES)

@@ -60,13 +60,9 @@ def prepare(repo, types_doc=None):
 
 
 def main(argv=None):
-    import sys
-    if __name__ == "__main__":
-        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
-    from dt_ai.core.blender_runner import blender_executable
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True, help='new version directory, outside the repository')
-    parser.add_argument('--blender', default=blender_executable())
+    parser.add_argument('--blender', default='C:/Program Files/Blender Foundation/Blender 5.1/blender.exe')
     args = parser.parse_args(argv)
     repo = Path(__file__).resolve().parents[2]
     output = args.output.resolve()
