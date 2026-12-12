@@ -248,3 +248,63 @@ def test_empty_projection(n, nr):
     result = checks._first_back_hits(np.zeros((n, 3)), np.zeros((n, 3)), np.zeros((n, 3)),
                                      np.ones(n), np.zeros(nr), np.zeros(nr))
     assert all(a.shape == (0,) and a.dtype == np.int64 for a in result)
+
+
+def test_optional_orientation_backend(monkeypatch):
+    import os
+    if os.getenv("AGR_RUST_ORIENTATION") != "1" or os.getenv("FAST_ANYTHING_DISABLE"):
+        assert checks._rust_orientation is None
+        return
+    pytest.importorskip("_agr_orientation")
+    native = checks._rust_orientation
+    assert native is not None
+    # Compare every intermediate array, including index order and signed zero.
+    calls = dict(enumerate_bins=0, pair_hits=0)
+    def compare(name):
+        implementation = getattr(native, name)
+        def run(*args):
+            calls[name] += 1
+            result = implementation(*args)
+            with monkeypatch.context() as patch:
+                patch.setattr(checks, "_rust_orientation", None)
+                if name == "pair_hits":
+                    expected = checks._orientation_pair_hits(*args[:-1])
+                else:
+                    expected = checks._enumerate_bins(*args)
+            assert (result is None) == (expected is None)
+            if result is not None:
+                for got, want in zip(result, expected, strict=True):
+                    assert (got.dtype, got.shape) == (want.dtype, want.shape)
+                    assert got.tobytes() == want.tobytes()
+            return result
+        return run
+    for key in calls:
+        monkeypatch.setattr(native, key, compare(key))
+    for model in (box(3), bipyramid(128)):
+        _assert_clean_orientation_result(checks.check_orientation(model, {"weld_m": .003}))
+    assert all(calls.values())
+    # Hold the threshold and the indices constant while testing the empty case.
+    zero = np.zeros((2, 3))
+    i = np.arange(2)
+    assert checks._orientation_pair_hits(zero, zero, zero, i.astype(float),
+                                         i.astype(float), i.astype(float), i, i) is None
+
+
+def test_orientation_layout_fallback(monkeypatch):
+    # An unusable native object must never be called for these input layouts.
+    monkeypatch.setattr(checks, "_rust_orientation", object())
+    idx = np.arange(2)
+    values = idx.astype(float)
+    for a in (np.zeros((2, 3), dtype=np.float32), np.zeros((2, 6))[:, ::2]):
+        assert checks._orientation_pair_hits(a, a, a, values, values, values, idx, idx) is None
+
+
+def test_native_rejects_out_of_bounds_indices():
+    native = pytest.importorskip("_agr_orientation")
+    idx = np.arange(2)
+    values = idx.astype(float)
+    a = np.zeros((2, 3))
+    with pytest.raises(ValueError, match="invalid orientation batch"):
+        native.pair_hits(a, a, a, values, values, values, idx + 1, idx, -1e-9)
+    with pytest.raises(ValueError, match="invalid orientation batch"):
+        native.enumerate_bins(idx, idx + 1, a, a, 0., 1., 2, values, values, idx)

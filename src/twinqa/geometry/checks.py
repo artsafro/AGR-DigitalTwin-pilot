@@ -6,6 +6,7 @@ benchmark's tolerances.json; every threshold comes from there. Each check return
 when every check passes (an unmeasured check is an open gate, never a pass). These checks compare
 geometry before UV and textures; they do not replace the delivery validator V001-V017.
 """
+import os
 from pathlib import Path
 
 import numpy as np
@@ -934,6 +935,22 @@ def _proj_bins(coord, origin, extent, bins):
     return np.clip(np.floor(x).astype(np.int64), 0, bins - 1)
 
 
+# Optional experiment. Keep the Python path independent of Cargo and the wheel.
+_rust_orientation = None
+if os.environ.get("AGR_RUST_ORIENTATION") == "1" and not os.environ.get("FAST_ANYTHING_DISABLE"):
+    try:
+        import _agr_orientation as _rust_orientation
+    except ImportError:
+        pass
+
+
+def _native_arrays(floats, indices):
+    return (all(type(a) is np.ndarray and a.dtype == np.float64 and a.flags.c_contiguous
+                and a.flags.aligned for a in floats)
+            and all(type(a) is np.ndarray and a.dtype == np.int64 and a.flags.c_contiguous
+                    and a.flags.aligned for a in indices))
+
+
 def _enumerate_bins(lo, hi, s, t, origin_s, extent_s, bins, grow_s, grow_t, occupied):
     """Projected triangle row spans, conservatively padded for the legacy narrow phase.
 
@@ -941,6 +958,8 @@ def _enumerate_bins(lo, hi, s, t, origin_s, extent_s, bins, grow_s, grow_t, occu
     The caller bounds the number of rows before calling. Horizontal edges and
     vertices in a strip contribute too; padding retains tolerance/roundoff hits.
     """
+    if _rust_orientation is not None and _native_arrays((s, t, grow_s, grow_t), (lo, hi, occupied)):
+        return _rust_orientation.enumerate_bins(lo, hi, s, t, origin_s, extent_s, bins, grow_s, grow_t, occupied)
     # lo and hi index the occupied rows only. Restore original bin coordinates
     # before clipping so padding, strip boundaries and triangle order stay exact.
     counts = hi - lo + 1
@@ -990,6 +1009,8 @@ def _enumerate_cells(lo_s, hi_s, lo_t, hi_t):
 
 def _orientation_pair_hits(s, t, depth, unit_dot, ray_s, ray_t, tri_idx, ray_idx):
     """Unchanged barycentric/depth narrow phase on one bounded pair batch."""
+    if _rust_orientation is not None and _native_arrays((s, t, depth, unit_dot, ray_s, ray_t), (tri_idx, ray_idx)):
+        return _rust_orientation.pair_hits(s, t, depth, unit_dot, ray_s, ray_t, tri_idx, ray_idx, _ORI_BARY)
     ps = ray_s[ray_idx] - s[tri_idx, 0]
     pt = ray_t[ray_idx] - t[tri_idx, 0]
     e1s, e1t = s[tri_idx, 1] - s[tri_idx, 0], t[tri_idx, 1] - t[tri_idx, 0]

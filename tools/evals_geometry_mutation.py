@@ -253,7 +253,8 @@ def fingerprint(value):
                                       separators=(",", ":")).encode()).hexdigest()
 
 
-INPUTS = ("tools/evals_geometry_mutation.py", "tests/fixtures/spec-b01-v0.3.json",
+INPUTS = ("experiments/orientation-rust/Cargo.toml", "experiments/orientation-rust/Cargo.lock",
+          "experiments/orientation-rust/src/lib.rs", "tools/evals_geometry_mutation.py", "tests/fixtures/spec-b01-v0.3.json",
           "benchmark/bench-b01-box/tolerances.json",
           "standards/material_id_ranges.yaml", "src/twinqa/geometry/checks.py",
           "src/twinqa/geometry/mesh.py", "src/twinqa/geometry/topology.py", "src/twinqa/geometry/ucx_seams.py",

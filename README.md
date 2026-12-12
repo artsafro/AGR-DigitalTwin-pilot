@@ -65,3 +65,25 @@ Revit intake uses `AGR_SCENE_BLENDER` pointing to Blender 4.4. SINTEZ requires t
 For the optional Blender vs bpy matrix set `DT_BPY_PYTHON` to an isolated Python 3.13
 interpreter with `bpy==5.1.2`. Leave the legacy Flora override `BLENDER_EXE` unset.
 Never use live job approvals for the synthetic tests.
+
+## Optional orientation experiment
+
+Python and NumPy remain the default. The Rust extension accelerates only row
+clipping and barycentric hits in `twinqa.geometry.checks`. Install it outside
+the checkout with Rust and the Python interpreter used by the audit.
+
+```sh
+uvx maturin build --release --locked -i .venv/bin/python -m experiments/orientation-rust/Cargo.toml --out ../orientation-wheels
+uv pip install --python .venv/bin/python --target ../orientation-native ../orientation-wheels/agr_orientation-*.whl
+export PYTHONPATH="$(cd ../orientation-native && pwd)"
+export AGR_RUST_ORIENTATION=1
+uv run --no-sync python scripts/audit.py ../orientation-results --workers 3
+```
+
+On Windows use the environment's Scripts/python.exe and the wheel built for that host.
+The Linux wheel requires CPython 3.13 x86-64. Build for each target interpreter.
+Set the environment before starting Python. Unset `AGR_RUST_ORIENTATION` or set
+`FAST_ANYTHING_DISABLE=1` and restart to revert. A missing wheel falls back to
+NumPy in the application and fails the explicit native audit preflight. Noncontiguous,
+unaligned or unsupported dtypes use NumPy. The two Rust functions consume bounded
+batches with the original operation order. Do not enable fast-math optimizations.

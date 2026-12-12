@@ -85,6 +85,14 @@ def main():
         (out / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
         print(name, rc, info.get("counts", ""), flush=True)
 
+    if env.get("AGR_RUST_ORIENTATION") == "1" and not env.get("FAST_ANYTHING_DISABLE"):
+        # A requested native audit must not silently measure the NumPy fallback.
+        run("orientation_backend", [py, "-c", (
+            "from twinqa.geometry.checks import _rust_orientation as backend\n"
+            "if backend is None: raise SystemExit('optional orientation wheel missing')\n"
+            "print(backend.__file__)"
+        )])
+
     if args.lane in ("all", "ci", "blender", "sintez"):
         from dt_ai.core.blender_runner import blender_executable, BLENDER_VERSION
         binary = blender_executable()
