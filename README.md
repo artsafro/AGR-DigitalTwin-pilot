@@ -62,4 +62,6 @@ Use Blender 5.1.2. The common runner resolves an explicit executable, then `TWIN
 `DT_BLENDER`, then the pinned Windows path. Set both variables to the same binary for older scripts.
 For opt-in tests set `AGR_TEST_BLENDER` to that binary and `RUN_BLENDER_SMOKE=1`.
 Revit intake uses `AGR_SCENE_BLENDER` pointing to Blender 4.4. SINTEZ requires the 1.6.1 extension.
+For the optional Blender vs bpy matrix set `DT_BPY_PYTHON` to an isolated Python 3.13
+interpreter with `bpy==5.1.2`. Leave the legacy Flora override `BLENDER_EXE` unset.
 Never use live job approvals for the synthetic tests.
