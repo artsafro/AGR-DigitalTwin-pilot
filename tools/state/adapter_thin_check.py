@@ -60,7 +60,9 @@ SAFE_PYTHON_ENV = {"PYTHONUNBUFFERED", "PYTHONDONTWRITEBYTECODE", "PYTHONIOENCOD
 def _inside(path: str, root: Path) -> bool:
     candidate = Path(path)
     if not candidate.is_absolute() and PureWindowsPath(path).is_absolute():
-        return False  # Windows adapter metadata examined on a non-Windows host
+        # A drive-qualified string can still name an actual local POSIX entry.
+        local = root / candidate
+        return local.exists() or local.is_symlink()
     candidate = candidate if candidate.is_absolute() else root / candidate
     try:
         candidate.resolve().relative_to(root.resolve())

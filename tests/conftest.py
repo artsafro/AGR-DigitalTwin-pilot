@@ -183,3 +183,9 @@ def native_writer(native_checkout, monkeypatch):
         monkeypatch.setenv(key, value)
     monkeypatch.setenv("PYTHONPATH", os.pathsep.join([str(sandbox / "src"), str(sandbox)]))
     return sandbox
+
+
+@pytest.fixture
+def staged_writer_root(native_writer, monkeypatch, request):
+    """Run an opted-in module's repository-relative scripts in the admitted checkout."""
+    monkeypatch.setattr(request.module, "ROOT", native_writer)

@@ -200,7 +200,7 @@ def test_blender_tool_fbx_roundtrip(tmp_path):
 
 
 @pytest.mark.blender
-@pytest.mark.usefixtures("staged_writer")
+@pytest.mark.usefixtures("staged_writer_root")
 def test_blender_cli_fail_closed(tmp_path):
     """Existing output, output == input, unknown parameter: nonzero exit and nothing written."""
     import subprocess
@@ -602,9 +602,3 @@ def test_round5_truthmap_assigns_faces_and_reports_drops():
                                                                         "object without truth faces": 1}
     m = ss.prepare(rows[0])
     assert len(m["truth"]) == 12 and ss.prepare(rows[1])["truth"] == set()  # B carries no hard marks
-
-
-@pytest.fixture
-def staged_writer(native_writer, monkeypatch):
-    import sys
-    monkeypatch.setattr(sys.modules[__name__], "ROOT", native_writer)

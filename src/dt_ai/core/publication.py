@@ -1,4 +1,4 @@
-"""Atomic no-replace rename for staged outputs on the same filesystem."""
+"""new-case: Atomic no-replace rename for staged outputs on the same filesystem."""
 import ctypes
 import errno
 import os

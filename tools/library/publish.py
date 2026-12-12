@@ -45,10 +45,13 @@ import shutil
 import sys
 import tempfile
 import zipfile
-from dt_ai.core.publication import rename_new
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+if __name__ == "__main__":
+    sys.path.insert(0, str(ROOT / "src"))
+from dt_ai.core.publication import rename_new  # noqa: E402
+
 SCHEMA = "agr-library-publish/1"
 CATALOGUE = ROOT / "library/published/catalogue.json"
 KINDS = ("maf", "flora", "windows", "roof_equipment")  # [D372]; materials later

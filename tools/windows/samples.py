@@ -7,7 +7,6 @@ from hashlib import file_digest, sha256
 import json
 from math import hypot, isfinite
 import os
-from dt_ai.core.publication import rename_new
 from pathlib import Path
 import re
 import shutil
@@ -15,6 +14,10 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
+if __name__ == "__main__":
+    sys.path.insert(0, str(ROOT / "src"))
+from dt_ai.core.publication import rename_new  # noqa: E402
+
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 

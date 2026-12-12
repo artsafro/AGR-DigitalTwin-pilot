@@ -1,4 +1,4 @@
-"""Run independent audit lanes from a synced checkout. Write receipts outside the repo."""
+"""new-case: Run independent audit lanes from a synced checkout. Write receipts outside the repo."""
 import argparse
 import json
 import os
@@ -42,16 +42,16 @@ def main():
 
     def run(name, cmd, junit=None):
         start = time.monotonic()
-        with (out / f"{name}.log").open("xb") as log:
+        with (out / f"{name}.log").open("xb") as log, (out / f"{name}.err").open("xb") as errors:
             try:
-                rc = subprocess.run(cmd, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT).returncode
+                rc = subprocess.run(cmd, cwd=ROOT, env=env, stdout=log, stderr=errors).returncode
             except OSError as exc:
                 log.write(str(exc).encode())
                 rc = 127
         info = {"argv": cmd, "exit": rc, "seconds": round(time.monotonic() - start, 2)}
         if not rc and name in ("evals_geometry_mutation", "evals_mutation"):
             try:
-                data, _ = json.JSONDecoder().raw_decode((out / f"{name}.log").read_text(encoding="utf-8"))
+                data = json.loads((out / f"{name}.log").read_text(encoding="utf-8"))
                 if name == "evals_geometry_mutation":
                     stats = data["summary"]
                     info["counts"] = stats
@@ -72,9 +72,9 @@ def main():
                 info["counts"] = {key: sum(int(s.get(key, "0")) for s in suites)
                                   for key in ("tests", "failures", "errors", "skipped")}
                 c = info["counts"]
-                if lane == "blender":
+                if name == "blender":
                     sentinel = "test_export_npm_writes_derivation_record_and_master_hash"
-                    if not any(t.get("name") == sentinel and not len(t)
+                    if not any(t.get("name") == sentinel and not any(t.find(tag) is not None for tag in ("failure", "error", "skipped"))
                                for suite in suites for t in suite.iter("testcase")):
                         info["incomplete"] = "real FBX export did not pass"
                 if c["errors"] or c["failures"] or c["tests"] <= c["skipped"]:
@@ -90,7 +90,7 @@ def main():
         binary = blender_executable()
         if args.lane != "ci" or Path(binary).is_file():
             env["DT_BLENDER"] = env["TWINQA_BLENDER"] = binary
-            env.setdefault("AGR_TEST_BLENDER", binary)
+            env["AGR_TEST_BLENDER"] = binary
             env.setdefault("RUN_BLENDER_SMOKE", "1")
             run("blender_version", [binary, "--version"])
             version = (out / "blender_version.log").read_text(errors="replace").splitlines()
@@ -101,7 +101,8 @@ def main():
     if args.lane in ("all", "core"):
         run("dependencies", ["uv", "pip", "check", "--python", py])
         for name, flags in (("profiles", ["profiles", "check"]), ("schemas", ["schemas", "--check"]),
-                            ("regression", ["evals", "--suite", "regression", "--references",
+                            ("regression", ["evals", "--suite", "regression", "--output", str(out / "actual")]),
+                            ("references", ["evals", "--suite", "regression", "--references",
                                             "--output", str(out / "evals")])):
             run(name, [py, "-m", "dt_ai.cli.main", *flags])
         for name, flags in (("architecture/skeleton_guard", []), ("architecture/search_noise", ["--check-docs"]),
@@ -111,6 +112,12 @@ def main():
     for lane, (markers, flags) in LANES.items():
         if args.lane not in ("all", lane):
             continue
+        if lane == "sintez":
+            from dt_ai.core.blender_runner import blender_command
+            run("sintez_probe", blender_command(ROOT / "tools/blender/sintez_parity_fixture.py", ["--probe"]))
+            if checks["sintez_probe"]["exit"]:
+                print("SINTEZ comparison blocked. See sintez_probe.log and sintez_probe.err.")
+                continue
         junit = out / f"{lane}.xml"
         parallel = ["-n", str(args.workers)] if lane == "ci" and args.workers > 1 else []
         with tempfile.TemporaryDirectory(prefix="agr-") as temp:

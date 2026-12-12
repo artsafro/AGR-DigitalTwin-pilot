@@ -19,7 +19,6 @@ import hashlib
 import io
 import logging
 import os
-from dt_ai.core.publication import rename_new
 import re
 import sys
 import time
@@ -28,6 +27,10 @@ from collections import Counter, defaultdict
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from datetime import datetime, timezone
 from pathlib import Path
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
+from dt_ai.core.publication import rename_new  # noqa: E402
+
 
 MEASURED_TOKENS = 225420
 MEASURED_PAGES = 5

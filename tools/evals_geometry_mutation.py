@@ -24,7 +24,6 @@ sys.path.insert(0, str(ROOT / "src"))
 from dt_ai.spec.model import Spec
 from twinqa.geometry import checks
 from twinqa.geometry.mesh import from_dump
-from twinqa.geometry.ucx_seams import sliver_report
 from twinqa.geometry.topology import count_defects
 from twinqa.geometry.complexity import check_complexity
 from twinqa.clearance import near_parallel_overlaps
@@ -203,7 +202,7 @@ def run_checker(name, scene):
     if name == "triangle_quality":
         # Diagnostic thresholds only. Keep V004 and the mesh verdict independent.
         soup = scoped(scene, ["normal_target"])
-        report = sliver_report(soup.vertices, soup.triangles)
+        report = checks.check_mesh(soup, tol, ranges)["details"]["triangle_quality"]
         return checks.result(name, not report["flag"], report, None, {"scope": "synthetic triangle quality"})
     if name == "topology":
         soup = scoped(scene, ["normal_target"])

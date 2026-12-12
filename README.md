@@ -51,8 +51,12 @@ The Max and AutoCAD lanes require Windows and installed applications.
 Run `uv run --no-sync python scripts/audit.py ../audit-results --workers 3` from the repository root.
 The output directory must be new. Use `--lane core|ci|extra|blender|sintez` for one lane at a time.
 The runner records command lines, durations, exit codes and JUnit counts. Review skipped cases,
-mutation misses and missing external inputs before accepting a result. Keep runs sequential in one checkout
-because pytest uses a per-worktree temporary directory.
+mutation misses and missing external inputs before accepting a result. The regression run reads actual branch evidence. Exit 2 for missing
+transcripts is unmeasured. The separate references run checks the graders on known examples.
+Each pytest lane has its own temporary directory.
+Run performance budgets separately from other CPU-intensive work. An unavailable SINTEZ
+extension fails the preflight before comparing results. Set `POLY63C_V002` to the published
+v002 FBX for both seam tests. Without it those tests are reported as skipped.
 
 Use Blender 5.1.2. The common runner resolves an explicit executable, then `TWINQA_BLENDER`,
 `DT_BLENDER`, then the pinned Windows path. Set both variables to the same binary for older scripts.

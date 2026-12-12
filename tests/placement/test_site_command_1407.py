@@ -251,7 +251,7 @@ def _box(lo, hi):
 
 
 @pytest.mark.blender
-@pytest.mark.usefixtures("staged_writer")
+@pytest.mark.usefixtures("staged_writer_root")
 def test_real_blender_cli_places_both_versions_at_the_same_points(tmp_path):
     from dt_ai.core.blender_runner import blender_executable
     if not Path(blender_executable()).is_file():
@@ -278,9 +278,3 @@ def test_real_blender_cli_places_both_versions_at_the_same_points(tmp_path):
     rb = {v: json.loads((tmp_path / "out" / v / "readback.json").read_text(encoding="utf-8")) for v in ("npm", "vpm")}
     assert sorted(i["handle"] for i in rb["npm"]["instances"]) == sorted(i["handle"] for i in rb["vpm"]["instances"])
     assert len(rb["npm"]["instances"]) == 6 and res(tmp_path / "out")["parity"]["identical"] is True
-
-
-@pytest.fixture
-def staged_writer(native_writer, monkeypatch):
-    import sys
-    monkeypatch.setattr(sys.modules[__name__], "ROOT", native_writer)

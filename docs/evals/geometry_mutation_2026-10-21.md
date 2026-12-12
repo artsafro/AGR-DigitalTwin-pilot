@@ -73,13 +73,14 @@ Corpus SHA256: `07940af4cab40231fa7504577d6bf77ca37449c86bacb41fa0d98f828eb9e387
   against the issue's explicit 512 px/m diagnostic threshold (base 1024, mutant 256).
   It is **not** a newly implemented V009 checker or a resolution of C10/C36.
   Without this explicitly named eval adapter, native verdict-checker coverage is
-  6/8 defects, plus one measured metric-helper detection. No general UV claim is made.
+  6/8 defects, plus one triangle-quality diagnostic and one UV metric-helper detection in the full run. No general UV claim is made.
 - Topology uses its existing 2 mm clustering and V004 policy: <=100 combined
   duplicates/self-intersections; zero isolated vertices/edges/polygons or zero edges.
   Clearance uses its existing 5 mm lower-band gate. Complexity uses an explicit
   synthetic group budget and the existing npm_min 150000 total triangle cap.
   The polycount mutant has a conforming 275x275 grid, not duplicated triangles.
-- The scoped triangle_quality diagnostic uses the existing sliver_report thresholds and catches the sliver. This does not change V004.
+- The check_mesh triangle_quality diagnostic uses sliver_report on raw triangles
+  (10 mm minimum edge, 5 mm minimum altitude) and catches the sliver. This does not change V004.
 - Two applicable checker-defect pairs miss the same sliver (strictly positive area,
   almost collinear split inside an existing cube face). It keeps every edge well
   above the zero-edge threshold: a long thin triangle is not a zero-length edge.
@@ -94,5 +95,5 @@ Corpus SHA256: `07940af4cab40231fa7504577d6bf77ca37449c86bacb41fa0d98f828eb9e387
 ## Proposed follow-ups (not implemented)
 
 - sliver_triangle / topology gap -> Detect positive-area high-aspect sliver triangles independently of zero-edge and duplicate ceilings.
-- sliver_triangle / mesh_target gap -> Add a scoped geometric sliver/triangle-quality signal to check_mesh.
+- sliver_triangle / mesh_target gap -> The diagnostic is reported separately. Its thresholds are not delivery gates.
 - native UV verdict gap -> Wire measured per-material edge density into V009 with explicit applicability and policy.

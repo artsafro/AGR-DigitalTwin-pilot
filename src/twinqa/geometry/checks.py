@@ -421,6 +421,13 @@ def check_mesh(model: Soup, tol: dict, ranges: dict, slabs=None, plate=None, str
                "open_parts_allowed": len(open_ok), "ngons": ngons, "collision_meshes_left_out": model.collisions,
                "triangles_in_polygons": None if model.polygon_sizes is None else int((model.polygon_sizes == 3).sum()),
                "overlap_pairs": len(overlaps), "overlaps": overlaps[:20], "decor_triangles_left_out": left_out}
+    # Raw geometry diagnostic only. Short edges may collapse during a UCX weld.
+    if len(model.triangles):
+        from .ucx_seams import sliver_report, EDGE_MIN_M, HEIGHT_MIN_M
+        details["triangle_quality"] = {
+            **sliver_report(model.vertices, model.triangles, weld_first=False),
+            "edge_min_m": EDGE_MIN_M, "height_min_m": HEIGHT_MIN_M, "diagnostic_only": True,
+        }
     if unmeasurable:
         details.update(unmeasurable_overlap_pairs=len(unmeasurable), unmeasurable_overlaps=unmeasurable[:20])
     if unmeasurable_faces:

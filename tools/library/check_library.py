@@ -189,6 +189,9 @@ def native_inspect(paths, blender):
 
 
 def main(argv=None):
+    import sys
+    if __name__ == "__main__":
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
     from dt_ai.core.blender_runner import blender_executable
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('catalogue', type=Path)

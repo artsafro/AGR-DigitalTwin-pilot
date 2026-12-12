@@ -26,6 +26,9 @@ jobs:
         python-version: "3.13"
     - name: Install locked dependencies
       run: uv sync --frozen
+    - name: Report resolved Blender for optional native tests
+      run: |
+        uv run python -c "from pathlib import Path; import subprocess; from dt_ai.core.blender_runner import blender_executable; exe = blender_executable(); print(exe, flush=True); subprocess.run([exe, '--version'], check=True) if Path(exe).is_file() else print('Blender unavailable')"
     - name: Test with pytest (non-DCC suite)
       # A command-line -m replaces the pyproject addopts -m (which lacks `not native_max`);
       # the explicit list below is the same 8-marker exclusion the merge gate uses.

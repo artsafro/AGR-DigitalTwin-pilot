@@ -732,7 +732,7 @@ def run(work: Path, evidence: Path, blender: bool = True):
                                    "no material id may be defaulted")
             continue
         payload[label], payload_notes[label] = export_payload(st)
-    result = {"issue": 752, "source": {"path": SOURCE.relative_to(ROOT).as_posix(), "sha256": src_before},
+    result = {"metrics_version": 2, "issue": 752, "source": {"path": SOURCE.relative_to(ROOT).as_posix(), "sha256": src_before},
               "profile": PROFILE, "parts": {k: {"faces": len(p["faces"]), "vertices": len(p["v"]),
                                                 "source_faces": p["source_faces"]} for k, p in source.items()},
               "drops": drops, "before": before, "before_visibility": visibility(source, ctx), "ops": rows,
