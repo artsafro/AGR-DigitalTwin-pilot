@@ -173,10 +173,13 @@ def dwg_to_dxf(source: str | Path, workdir: str | Path, *, timeout: float = 900)
 def make_dwg_from_dxf(dxf: str | Path, dwg: str | Path, *, timeout: float = 300) -> Path:
     """Test helper: DXFIN a (synthetic) DXF into a blank core-console drawing and SAVEAS DWG 2018."""
     dxf, dwg = Path(dxf), Path(dwg)
+    batch = dcc_batch_path()
+    if not batch.is_file():
+        raise ConversionError(f"dcc_batch wrapper not found: {batch} (set DT_DCC_BATCH)")
     scr = dwg.with_suffix(".dxfin.scr")
     scr.write_text(dxfin_script(dxf, dwg, filedia=user_filedia()), encoding="utf-8")
     log = dwg.with_suffix(".acad.json")
-    cmd = [sys.executable, str(dcc_batch_path()), "acad", "--file", str(scr), "--out", str(log), "--timeout", str(timeout)]
+    cmd = [sys.executable, str(batch), "acad", "--file", str(scr), "--out", str(log), "--timeout", str(timeout)]
     proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if proc.returncode != 0 or not dwg.exists():
         raise ConversionError(f"DXFIN/SAVEAS failed (exit {proc.returncode}): {proc.stdout[-2000:]}")

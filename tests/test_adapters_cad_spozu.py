@@ -438,6 +438,14 @@ def _captured_scripts(tmp_path, monkeypatch):
     return scripts
 
 
+def test_dxfin_requires_batch_before_writing(tmp_path, monkeypatch):
+    from adapters.cad.dwg import ConversionError, make_dwg_from_dxf
+    monkeypatch.setenv("DT_DCC_BATCH", str(tmp_path / "missing.py"))
+    with pytest.raises(ConversionError, match="DT_DCC_BATCH"):
+        make_dwg_from_dxf(tmp_path / "in.dxf", tmp_path / "out.dwg")
+    assert not list(tmp_path.iterdir())
+
+
 def test_generated_scripts_restore_filedia(tmp_path, monkeypatch):
     """#1026: every .scr the adapter writes that sets FILEDIA 0 restores the saved value."""
     scripts = _captured_scripts(tmp_path, monkeypatch)
