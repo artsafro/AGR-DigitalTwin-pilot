@@ -137,7 +137,8 @@ def test_review_paths_never_pass_a_brute_force_probe():
     assert seen == 400
 
 
-def test_output_that_resolves_to_an_input_writes_nothing():
+def test_output_that_resolves_to_an_input_writes_nothing(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
     rebound = _rebind()
     source = Path(r"C:\x\flora-library\v002\flora-library-v002.max")
     protected = [

@@ -46,7 +46,7 @@ def test_catalogue_match_requires_a_real_passing_asset():
     assert rejected['candidates'][0]['reasons'] == ['physical D322 readback']
 
 
-@pytest.mark.skipif(os.name != 'nt', reason='atomic version publication requires Windows')
+@pytest.mark.skipif(sys.platform not in ('win32', 'linux'), reason='requires atomic no-replace rename')
 @pytest.mark.parametrize('root_kind', ['missing', 'directory', 'nonfile', 'empty-catalogue', 'env', 'flag',
                                        'explicit-missing', 'explicit-empty', 'bad-inventory', 'unmapped'])
 def test_catalogue_check_agrees_in_cli_receipt_and_sheet(tmp_path, monkeypatch, capsys, root_kind):

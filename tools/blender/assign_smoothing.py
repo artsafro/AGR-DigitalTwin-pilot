@@ -248,7 +248,7 @@ def preflight(args):
             return f"input must be .blend or .fbx: {paths['input']}"
     seen = {}
     for k, v in paths.items():
-        key = os.path.normcase(str(v))
+        key = os.path.normcase(str(v)).casefold()
         if key in seen:
             return f"{k} and {seen[key]} are the same file: {v}"
         seen[key] = k

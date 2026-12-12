@@ -15,6 +15,7 @@ def test_v015_driver_exposes_a_real_fresh_process_cli():
 
 
 @pytest.mark.parametrize('alias',['direct','relative','report','hardlink'])
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_v015_output_alias_refuses_before_any_write(tmp_path,alias):
     assert SCRIPT.exists(),'v015 producer missing'
     source=tmp_path/'source.json';source.write_text('{}')
@@ -64,6 +65,7 @@ def test_pair_hints_are_geometry_bound_and_never_a_pass_receipt():
     with pytest.raises(ValueError):module.validate_pair_hints(m,hints)
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_distinct_input_spellings_of_one_hardlink_are_rejected_before_parsing(tmp_path):
     source=tmp_path/'adapter.json';source.write_text('{}')
     alias=tmp_path/'master.json';alias.hardlink_to(source)
@@ -88,6 +90,7 @@ def test_changed_head_or_input_never_publishes_a_stale_run(tmp_path,monkeypatch)
     with pytest.raises(ValueError,match='inputs changed'):module.assert_unchanged(snapshot,'head-a')
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_unmapped_texture_slot_is_named_even_before_source_hash_rejection(tmp_path):
     adapter=tmp_path/'adapter.json';adapter.write_text('{}')
     master=tmp_path/'master.json';master.write_text('{"slots":["UnknownPaving"]}')

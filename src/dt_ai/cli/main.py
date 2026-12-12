@@ -24,7 +24,7 @@ def _native_path(text, nt=os.name == "nt"):
     if nt:
         m = re.match(r"^[/\x5c]([A-Za-z])(?:[/\x5c](.*))?$", text, re.S)
         if m:
-            return Path(f"{m.group(1).upper()}:/{m.group(2) or ''}")
+            return Path(f"{m.group(1).upper()}:/{m.group(2) or ''}".replace("\\", "/"))
     return Path(text)
 
 

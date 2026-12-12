@@ -35,6 +35,7 @@ def run(packet, *args):
 
 @pytest.mark.parametrize('args,cell,pad,cols', [([],409,16,5),(['--cell','512','--pad','8'],512,8,4),
     (['--cell','512','--pad','4'],512,4,4)])
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_layout(packet, args, cell, pad, cols):
     result = run(packet, *args)
     assert result.returncode == 0, result.stderr
@@ -58,6 +59,7 @@ def test_bad_layout_refused_before_output(packet,args):
 
 
 @pytest.mark.parametrize('pad', [4, 8])
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_custom_layout_readback_matches_declared_padding(packet, pad):
     result = run(packet, '--cell', '512', '--pad', str(pad))
     assert result.returncode == 0, result.stderr
@@ -80,6 +82,7 @@ def test_custom_layout_readback_matches_declared_padding(packet, pad):
 
 
 @pytest.mark.parametrize('pad', range(4))
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_regulatory_floor_refused_before_output(packet, pad):
     result = run(packet, '--cell', '512', '--pad', str(pad))
     assert result.returncode != 0
@@ -103,6 +106,7 @@ def test_output_alias_input_not_written(packet):
 
 
 @pytest.mark.parametrize('usable', [True, False], ids=['complete', 'missing-make-full'])
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_external_replay_painter_is_loaded_without_writing_to_packet(packet, usable):
     from PIL import Image
 

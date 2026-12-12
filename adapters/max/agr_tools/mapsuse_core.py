@@ -32,7 +32,7 @@ _TILE = re.compile(r'<udim>|<uvtile>|<uv>', re.I)
 
 def norm(path):
     """Comparable key of a path: absolute, normalised separators and `..`, case-folded (Windows)."""
-    return os.path.normcase(os.path.normpath(os.path.abspath(str(path))))
+    return os.path.abspath(str(path).replace("\\", "/")).casefold()
 
 
 def maps_options(options):

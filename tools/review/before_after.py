@@ -192,7 +192,10 @@ def sha256(path):
 
 def _inside_git(path):
     for parent in (path, *path.parents):
-        if (parent / '.git').exists():
+        marker = parent / '.git'
+        # Some sandboxes reserve an empty .git mount even outside a checkout.
+        # Keep worktree pointers, nonempty directories and unreadable markers protected.
+        if marker.is_symlink() or (marker.exists() and (not marker.is_mount() or not marker.is_dir() or any(marker.iterdir()))):
             return parent
     return None
 

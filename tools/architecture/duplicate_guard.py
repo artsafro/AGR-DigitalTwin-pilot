@@ -975,6 +975,10 @@ def status_problems(root, rows, chains, roots, finished, baseline=LIVE_BYPASS_BA
     live_keys, own_keys = set(), set()
     for r in rows:
         where = f"{r.map}: {r.at}" + (f" hash {r.hash}" if r.hash else "")
+        if "\\" in r.rel:
+            canonical = Path(r.rel.replace("\\", "/")).as_posix()
+            problems.append(f"{where}: path is an alias of {canonical}")
+            continue
         if not (Path(root) / r.rel).is_file():
             problems.append(f"{where}: file does not exist")
             continue

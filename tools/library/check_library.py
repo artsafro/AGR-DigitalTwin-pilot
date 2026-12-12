@@ -189,11 +189,12 @@ def native_inspect(paths, blender):
 
 
 def main(argv=None):
+    from dt_ai.core.blender_runner import blender_executable
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('catalogue', type=Path)
     parser.add_argument('--root', type=Path, required=True)
     parser.add_argument('--repo', type=Path, default=Path(__file__).resolve().parents[2])
-    parser.add_argument('--blender', type=Path, default=Path('C:/Program Files/Blender Foundation/Blender 5.1/blender.exe'))
+    parser.add_argument('--blender', type=Path, default=Path(blender_executable()))
     args = parser.parse_args(argv)
     try:
         result = check(args.catalogue, args.root, args.repo, lambda paths: native_inspect(paths, args.blender))

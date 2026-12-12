@@ -1,8 +1,8 @@
 # Synthetic geometry mutation recall
 
 Seed: 461. Synthetic data only.
-Caught 7 of 8 planted defects; clean-base false positives: 0.
-Corpus SHA256: `ccf5f56dbce411b1757f4002ae9adf6c3affdaf68e1e3300013847c5306e4fae`.
+Caught 8 of 8 planted defects; clean-base false positives: 0.
+Corpus SHA256: `07940af4cab40231fa7504577d6bf77ca37449c86bacb41fa0d98f828eb9e387`.
 
 | Defect | Expected checker / adapter | Verdict | Caught |
 |---|---|---|---|
@@ -18,6 +18,7 @@ Corpus SHA256: `ccf5f56dbce411b1757f4002ae9adf6c3affdaf68e1e3300013847c5306e4fae
 | polycount | complexity | fail | yes |
 | sliver_triangle | topology | pass | MISSED |
 | sliver_triangle | mesh_target | pass | MISSED |
+| sliver_triangle | triangle_quality | fail | yes |
 | wall_slab_gap | mesh_joint | fail | yes |
 
 | Checker / adapter | Caught | Applicable defects |
@@ -32,6 +33,7 @@ Corpus SHA256: `ccf5f56dbce411b1757f4002ae9adf6c3affdaf68e1e3300013847c5306e4fae
 | orientation | 1 | 1 |
 | topology | 1 | 2 |
 | triangle_budget | 1 | 1 |
+| triangle_quality | 1 | 1 |
 | uv_density_adapter | 1 | 1 |
 
 | Function | Caught | Applicable defects |
@@ -44,6 +46,7 @@ Corpus SHA256: `ccf5f56dbce411b1757f4002ae9adf6c3affdaf68e1e3300013847c5306e4fae
 | twinqa.geometry.checks.check_orientation | 1 | 1 |
 | twinqa.geometry.complexity.check_complexity | 1 | 1 |
 | twinqa.geometry.topology.count_defects | 1 | 2 |
+| twinqa.geometry.ucx_seams.sliver_report | 1 | 1 |
 | twinqa.uv.edge_densities | 1 | 1 |
 
 ## Measurement boundary and reproduction
@@ -76,6 +79,7 @@ Corpus SHA256: `ccf5f56dbce411b1757f4002ae9adf6c3affdaf68e1e3300013847c5306e4fae
   Clearance uses its existing 5 mm lower-band gate. Complexity uses an explicit
   synthetic group budget and the existing npm_min 150000 total triangle cap.
   The polycount mutant has a conforming 275x275 grid, not duplicated triangles.
+- The scoped triangle_quality diagnostic uses the existing sliver_report thresholds and catches the sliver. This does not change V004.
 - Two applicable checker-defect pairs miss the same sliver (strictly positive area,
   almost collinear split inside an existing cube face). It keeps every edge well
   above the zero-edge threshold: a long thin triangle is not a zero-length edge.

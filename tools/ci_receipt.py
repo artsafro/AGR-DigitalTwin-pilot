@@ -461,7 +461,7 @@ def _same_path(left, right):
     try:
         if left_path.resolve() == right_path.resolve():
             return True
-    except OSError:
+    except (OSError, ValueError):
         return False
     try:
         return left_path.exists() and right_path.exists() and os.path.samefile(left_path, right_path)

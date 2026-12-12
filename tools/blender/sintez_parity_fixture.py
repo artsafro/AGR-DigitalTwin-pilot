@@ -19,6 +19,8 @@ def main():
     if bpy.app.version_string != "5.1.2":
         raise ValueError("Blender 5.1.2 required")
     spec = importlib.util.find_spec("bl_ext.user_default.sintez_agr_checker")
+    if spec is None or not spec.origin:
+        raise RuntimeError("SINTEZ 1.6.1 extension missing from the Blender user profile")
     manifest = Path(spec.origin).with_name("blender_manifest.toml")
     version = tomllib.loads(manifest.read_text(encoding="utf-8"))["version"]
     if version != "1.6.1":

@@ -473,7 +473,7 @@ def check_uv_dump(uv_dump: dict, required: dict) -> dict:
 
 
 def check_paths(inputs: list[str], outputs: list[str]) -> None:
-    norm = lambda p: os.path.normcase(os.path.realpath(p))  # noqa: E731
+    norm = lambda p: os.path.normcase(os.path.realpath(p)).casefold()  # noqa: E731
     ins = {norm(p) for p in inputs}
     seen = set()
     for o in outputs:

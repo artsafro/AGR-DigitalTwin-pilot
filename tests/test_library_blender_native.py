@@ -4,9 +4,10 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from dt_ai.core.blender_runner import blender_executable
 
 ROOT = Path(__file__).resolve().parents[1]
-BLENDER = Path('C:/Program Files/Blender Foundation/Blender 5.1/blender.exe')
+BLENDER = Path(blender_executable())
 pytestmark = pytest.mark.blender
 
 

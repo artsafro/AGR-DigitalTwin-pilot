@@ -41,3 +41,21 @@ Created on 2026-10-06 from two projects, without their Git history:
 DigitalTwinProject (Claude; harness, domain rules, validator, MCP routes) and AGR_Project
 (Codex; pipeline code, operation library, accepted cases). Full histories:
 `data/archive/*.bundle` (local).
+
+## Audit from a checkout
+
+Use a full Git clone with `uv sync --locked --extra pdf-review`. The supported runtime is the checkout.
+Standalone wheels omit the repository-relative tools, adapters, schemas, standards and job scripts.
+The Max and AutoCAD lanes require Windows and installed applications.
+
+Run `uv run --no-sync python scripts/audit.py ../audit-results --workers 3` from the repository root.
+The output directory must be new. Use `--lane core|ci|extra|blender|sintez` for one lane at a time.
+The runner records command lines, durations, exit codes and JUnit counts. Review skipped cases,
+mutation misses and missing external inputs before accepting a result. Keep runs sequential in one checkout
+because pytest uses a per-worktree temporary directory.
+
+Use Blender 5.1.2. The common runner resolves an explicit executable, then `TWINQA_BLENDER`,
+`DT_BLENDER`, then the pinned Windows path. Set both variables to the same binary for older scripts.
+For opt-in tests set `AGR_TEST_BLENDER` to that binary and `RUN_BLENDER_SMOKE=1`.
+Revit intake uses `AGR_SCENE_BLENDER` pointing to Blender 4.4. SINTEZ requires the 1.6.1 extension.
+Never use live job approvals for the synthetic tests.

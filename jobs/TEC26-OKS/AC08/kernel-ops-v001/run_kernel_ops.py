@@ -123,7 +123,18 @@ def fan(faces):
 
 
 def tri_scene(state):
-    return {k: Mesh(p["v"], fan(p["faces"])) for k, p in state.items()}
+    # The repaired body cap has collinear boundary vertices. A naive fan
+    # introduces a zero-area last triangle and invalidates the overlap check.
+    from dt_ai.ops.inv_xview import _polygon_triangles
+
+    def triangles(part):
+        faces = part["faces"]
+        if all(len(f) <= 4 for f in faces):
+            return fan(faces)
+        return np.asarray([tri for i, f in enumerate(faces)
+                           for tri in (_polygon_triangles(i, f, part["v"]) if len(f) > 4 else fan([f]))], dtype=int)
+
+    return {k: Mesh(p["v"], triangles(p)) for k, p in state.items()}
 
 
 def poly_scene(state):

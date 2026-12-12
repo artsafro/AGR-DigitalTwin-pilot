@@ -792,7 +792,14 @@ def test_blender_false_negative_crossings(tmp_path, variant):
         assert statuses(found, "V004")["topology defects"] == "pass"
     else:
         assert topo["self_intersections"] >= 101
-        assert statuses(found, "V004")["topology defects"] == "fail"
+        # D443 reports crossings between separate pieces without charging V004.
+        if variant == "subdivided":
+            assert topo["inter_piece_self_intersections"] == topo["self_intersections"]
+            assert topo["intra_piece_self_intersections"] == 0
+            assert statuses(found, "V004")["topology defects"] == "pass"
+        else:
+            assert topo["intra_piece_self_intersections"] >= 101
+            assert statuses(found, "V004")["topology defects"] == "fail"
 
 
 @pytest.mark.blender

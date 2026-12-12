@@ -157,6 +157,7 @@ def test_invalid_reconstruction_schedule_refused(levels, closures):
         })
 
 
+@pytest.mark.usefixtures("native_writer")
 def test_native_body_contains_only_new_wall_mesh(tmp_path):
     blender = os.environ.get("AGR_TEST_BLENDER")
     if not blender:

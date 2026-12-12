@@ -109,6 +109,7 @@ def export_npm(master, spec, atlas, out):
                     str(out)])
 
 
+@pytest.mark.usefixtures("staged_writer")
 def test_export_npm_writes_derivation_record_and_master_hash(inputs, tmp_path):
     master, spec, atlas = inputs
     before = bm.sha256_file(master)
@@ -149,6 +150,7 @@ def test_export_npm_writes_derivation_record_and_master_hash(inputs, tmp_path):
 
 @pytest.mark.parametrize('case,reason', [('other_master', 'atlas_master_mismatch'), ('unbound', 'atlas_unbound'),
                                          ('udims', 'atlas_udim_mismatch')])
+@pytest.mark.usefixtures("staged_writer")
 def test_export_npm_refuses_an_atlas_not_bound_to_this_master(inputs, tmp_path, case, reason):
     master, spec, atlas = inputs
     data = json.loads((atlas / 'npm_atlas.json').read_text())
@@ -186,3 +188,9 @@ def test_export_vpm_writes_derivation_record_and_master_hash(inputs, tmp_path, a
     assert meta['master_sha256'] == before
     em.validate_meta(meta)
     assert sorted(p.name for p in pkg.iterdir()) == ['SM_Syn.fbx']  # package_vpm zips this folder
+
+
+@pytest.fixture
+def staged_writer(native_writer, monkeypatch):
+    import sys
+    monkeypatch.setattr(sys.modules[__name__], "ROOT", native_writer)

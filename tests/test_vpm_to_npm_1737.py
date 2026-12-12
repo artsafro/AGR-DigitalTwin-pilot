@@ -207,6 +207,7 @@ def test_budget_ladder_fail_closed():
 
 
 @pytest.mark.blender
+@pytest.mark.usefixtures("staged_writer")
 def test_shared_route_packages_interior_free_white_glass_fixture(tmp_path):
     exe = blender_executable()
     if not Path(exe).is_file():
@@ -244,7 +245,7 @@ bpy.ops.export_scene.fbx(filepath={str(fbx)!r})
     }}))
     out = tmp_path / "out"
     before = {p.name: p.read_bytes() for p in src.iterdir()}
-    result = subprocess.run([sys.executable, "tools/derive/vpm_to_npm.py", "--job", str(job), "--out", str(out),
+    result = subprocess.run([sys.executable, str(ROOT / "tools/derive/vpm_to_npm.py"), "--job", str(job), "--out", str(out),
                              "--blender", exe], capture_output=True, text=True, encoding="utf-8", errors="replace")
     assert result.returncode == 0, result.stdout + result.stderr
     report = json.loads((out / "vpm_to_npm_report.json").read_text())
@@ -271,3 +272,10 @@ bpy.ops.export_scene.fbx(filepath={str(fbx)!r})
     assert validated.returncode != 0 and verdict["passed"] is False
     assert next(s for s in verdict["stages"] if s["id"] == "V001")["status"] == "fail"
     assert {p.name: p.read_bytes() for p in src.iterdir()} == before
+
+
+@pytest.fixture
+def staged_writer(native_writer, monkeypatch):
+    import sys
+    monkeypatch.chdir(native_writer)
+    monkeypatch.setattr(sys.modules[__name__], "ROOT", native_writer)

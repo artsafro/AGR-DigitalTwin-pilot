@@ -5,7 +5,7 @@ new-case: tests/test_merge_policy_2038.py - tests of the merge-policy classifier
 import hashlib
 import json
 import subprocess
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import pytest
 
@@ -322,7 +322,9 @@ def test_policy_file_cites_consents_and_buckets():
             assert rule["consent"] in pol["consents"]
     assert {p["id"] for p in pol["preconditions"]} >= {"main_green", "base_is_main", "mergeable",
                                                        "review_clean_on_head", "reviewer_not_author"}
-    assert not Path(pol["observe_log"]).resolve().is_relative_to(ROOT)
+    log = PureWindowsPath(pol["observe_log"])
+    assert log.is_absolute() and ".." not in log.parts
+    assert not log.is_relative_to(PureWindowsPath(ROOT))
 
 
 # ---- #2071 (review r1 of PR #2070): D432 'unmeasured process change -> artem' must be classified ----

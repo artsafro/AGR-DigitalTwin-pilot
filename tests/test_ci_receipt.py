@@ -683,6 +683,7 @@ def test_receipt_scrubbed_lists_pythonhome(tmp_path, monkeypatch):
 
 def test_windows_default_basetemp_is_unique_under_commit(tmp_path, monkeypatch):
     mod = load()
+    monkeypatch.setattr(mod, "_platform_name", lambda: "nt")
     repo = tmp_path / "repo"
     sha, _branch = init_repo(repo)
     prefix = f"C:/x/ci-receipt-{sha}/"

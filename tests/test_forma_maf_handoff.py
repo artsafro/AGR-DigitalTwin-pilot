@@ -161,6 +161,7 @@ def test_stage_publication_refuses_failed_receipt_drift_and_race(tmp_path, monke
 
 
 @pytest.mark.skipif(not Path(blender_executable()).is_file(), reason='Blender not installed')
+@pytest.mark.usefixtures("staged_writer")
 def test_headless_glb_roundtrip(tmp_path):
     glb = split_cube(tmp_path / 'split.glb')
     mapping = tmp_path / 'map.json'
@@ -206,3 +207,9 @@ def test_headless_glb_roundtrip(tmp_path):
     mask_path.write_bytes(mask_path.read_bytes()+b'stale')
     refused = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, encoding='utf8', timeout=30)
     assert refused.returncode == 2 and 'stale or unbound evidence' in refused.stderr
+
+
+@pytest.fixture
+def staged_writer(native_writer, monkeypatch):
+    import sys
+    monkeypatch.setattr(sys.modules[__name__], "ROOT", native_writer)

@@ -145,7 +145,8 @@ def test_job_preflight_refuses_result_scene_and_catalogue_aliases(tmp_path):
             assert not scene_out.exists()
 
 
-def test_job_preflight_refuses_existing_scene_out(tmp_path):
+def test_job_preflight_refuses_existing_scene_out(tmp_path, native_writer, monkeypatch):
+    monkeypatch.setitem(globals(), "JOB", native_writer / JOB.relative_to(ROOT))
     env = _job_env(tmp_path)
     scene_out = Path(env["AGR_FLORA_SCENE_OUT"])
     scene_out.write_bytes(b"EXISTING-SCENE-OUT")

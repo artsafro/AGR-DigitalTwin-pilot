@@ -46,8 +46,11 @@ def _child_header(*extra, addopts=None):
 
 @pytest.mark.parametrize("windows", [True, False])
 def test_default_is_outside_repo_and_short(windows):
-    path = default_basetemp(ROOT, windows=windows)
-    assert not _inside(path, ROOT)
+    # A Windows drive string is relative on POSIX. Resolve the simulated checkout
+    # outside the working directory so the two roots are distinct on both hosts.
+    root = ROOT if not windows or os.name == "nt" else Path("/tmp/simulated-checkout")
+    path = default_basetemp(root, windows=windows)
+    assert not _inside(path, root)
     assert len(str(path)) <= MAX_BASETEMP_LEN
     assert "pytest-of-" not in str(path)
     if windows:

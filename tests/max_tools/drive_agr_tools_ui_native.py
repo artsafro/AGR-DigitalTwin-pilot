@@ -19,7 +19,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 from dt_ai.core.max_env import max_child_env  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-LOCK = Path(os.environ['LOCALAPPDATA']) / 'Temp' / 'agr-3dsmax-live.lock'
 
 
 def snapshot(folder):
@@ -52,6 +51,7 @@ def main():
     a = ap.parse_args()
     if a.no_bundle == (a.bundle is not None):
         ap.error('give exactly one of --bundle and --no-bundle')
+    LOCK = Path(os.environ['LOCALAPPDATA']) / 'Temp' / 'agr-3dsmax-live.lock'
     a.out.mkdir(parents=True, exist_ok=False)
     running = subprocess.run(['tasklist', '/FI', 'IMAGENAME eq 3dsmax.exe'], capture_output=True).stdout.decode('ascii', 'replace')
     if '3dsmax.exe' in running:

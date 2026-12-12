@@ -1106,6 +1106,8 @@ def _same_ntfs(a, b):
         return True
     if not (os.path.exists(a) and os.path.exists(b)):
         return False
+    if os.name != "nt":
+        return os.path.samefile(a, b)
     return _ntfs_id(a) == _ntfs_id(b)
 
 

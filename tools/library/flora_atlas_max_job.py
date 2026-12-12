@@ -144,7 +144,7 @@ def preflight_job(env):
     protected = [catalogue, uv]
     if not synth or os.path.lexists(scene):
         protected.append(scene)
-    if os.path.lexists(scene_out):
+    if os.path.lexists(scene_out) or os.path.lexists(os.path.normpath(scene_out)):
         protected.append(scene_out)
     protected.extend(catalogue_library_inputs(catalogue))
     _refuse_aliased_writes(writes, protected)

@@ -351,6 +351,10 @@ def run(source, index_path, output, ids, *, index_facts, stamp, publish):
         "objects": rows, "measurement_seconds_before_publish": perf_counter() - started,
     }
     payload = json.dumps(facts, ensure_ascii=False, allow_nan=False, separators=(",", ": ")).encode("utf-8")
+    # A competing hard link also changes the input ctime on POSIX. Report the
+    # destination collision first. The final publish still uses exclusive creation.
+    if output.exists() or output.is_symlink():
+        raise FileExistsError(output)
     verify_snapshot(source, source_stamp, source_sha, stamp)
     verify_snapshot(index_path, index_stamp, index_sha, stamp)
     publish(output, payload, replace=False)

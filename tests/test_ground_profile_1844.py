@@ -11,6 +11,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
+from dt_ai.core.blender_runner import blender_executable
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -19,7 +20,7 @@ from adapters.max.agr_tools import export_meta as em  # noqa: E402
 
 OKS, GROUND = '0000_Synthetic_01.fbx', '0000_Synthetic_Ground.fbx'
 CMD = [sys.executable, '-m', 'dt_ai.cli.agr', 'package-npm']
-BLENDER = Path('C:/Program Files/Blender Foundation/Blender 5.1/blender.exe')
+BLENDER = Path(blender_executable())
 EXPORTER = ROOT / 'tools/blender/ground_json_to_fbx.py'
 
 
@@ -135,6 +136,7 @@ def _pkg(tmp, ground_profile, *, oks_profile='npm', ground_data=b'synthetic Grou
     return pkg
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_vpm_ground_record_with_matching_hash_is_refused(tmp_path):
     pkg = _pkg(tmp_path, 'vpm')
     r = _run(pkg)
@@ -144,6 +146,7 @@ def test_vpm_ground_record_with_matching_hash_is_refused(tmp_path):
 
 
 @pytest.mark.parametrize('selected', ['canonical', 'sidecar'])
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_vpm_ground_record_selected_as_address_sidecar_is_refused(tmp_path, selected):
     """The VPM Ground record is the address record package_npm selects (canonical, or the sidecar via --meta)."""
     pkg = tmp_path / 'fbx'
@@ -160,6 +163,7 @@ def test_vpm_ground_record_selected_as_address_sidecar_is_refused(tmp_path, sele
     assert _outputs(tmp_path) == []
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_vpm_ground_diagnostic_zip_is_incomplete_not_promoted(tmp_path):
     pkg = _pkg(tmp_path, 'vpm')
     r = _run(pkg, '--allow-incomplete')
@@ -175,6 +179,7 @@ def test_vpm_ground_diagnostic_zip_is_incomplete_not_promoted(tmp_path):
         assert sorted(z.namelist()) == [OKS, GROUND]
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_vpm_record_claiming_a_member_beside_an_npm_record_is_refused(tmp_path):
     """Contradictory profiles for one archived FBX: refused, not resolved by picking the NPM record."""
     pkg = _pkg(tmp_path, 'npm')
@@ -186,6 +191,7 @@ def test_vpm_record_claiming_a_member_beside_an_npm_record_is_refused(tmp_path):
 
 
 @pytest.mark.parametrize('ground_profile', ['npm', 'unknown', 'absent'])
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_npm_and_legacy_unprofiled_ground_records_still_bind(tmp_path, ground_profile):
     pkg = _pkg(tmp_path, ground_profile)
     r = _run(pkg)
@@ -196,6 +202,7 @@ def test_npm_and_legacy_unprofiled_ground_records_still_bind(tmp_path, ground_pr
     assert report['export_binding'].get('excluded_records', []) == []
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_npm_ground_record_with_changed_bytes_is_still_refused(tmp_path):
     pkg = _pkg(tmp_path, 'npm')
     (pkg / GROUND).write_bytes(b'edited after export')
@@ -203,6 +210,7 @@ def test_npm_ground_record_with_changed_bytes_is_still_refused(tmp_path):
     assert r.returncode == 1 and GROUND in r.stderr and 'SHA-256' in r.stderr
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_random_profile_mixes_bind_only_with_npm_or_unprofiled(tmp_path):
     """Probe: for every OKS/Ground profile pair the ZIP binds iff neither record declares another profile."""
     import itertools
@@ -238,6 +246,7 @@ def _build(tmp, *extra):
 
 
 @pytest.mark.parametrize('profile', ['npm', 'vpm'])
+@pytest.mark.usefixtures("staged_writer")
 def test_blender_exporter_records_the_explicit_profile(tmp_path, profile):
     run, out = _build(tmp_path, '--profile', profile)
     assert run.returncode == 0, run.stdout[-2000:] + run.stderr[-2000:]
@@ -246,6 +255,7 @@ def test_blender_exporter_records_the_explicit_profile(tmp_path, profile):
     assert meta['exported_sha256'] == {GROUND: _sha(out.read_bytes())}
 
 
+@pytest.mark.usefixtures("staged_writer")
 def test_blender_exporter_legacy_call_records_vpm_as_legacy_default(tmp_path):
     run, out = _build(tmp_path)
     assert run.returncode == 0, run.stdout[-2000:] + run.stderr[-2000:]
@@ -253,8 +263,15 @@ def test_blender_exporter_legacy_call_records_vpm_as_legacy_default(tmp_path):
     assert meta['profile'] == 'vpm' and 'legacy default' in meta['provenance']['profile']
 
 
+@pytest.mark.usefixtures("staged_writer")
 def test_blender_exporter_refuses_profile_contradicting_package_record(tmp_path):
     _canonical(tmp_path, 'npm')
     run, out = _build(tmp_path, '--profile', 'vpm')
     assert run.returncode != 0 and "'npm'" in run.stderr + run.stdout
     assert _outputs(tmp_path) == ['export_meta.json', 'mesh.json']
+
+
+@pytest.fixture
+def staged_writer(native_writer, monkeypatch):
+    import sys
+    monkeypatch.setattr(sys.modules[__name__], "EXPORTER", native_writer / "tools/blender/ground_json_to_fbx.py")

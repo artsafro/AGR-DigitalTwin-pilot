@@ -331,7 +331,7 @@ def test_agr_body_help_and_usage():
     assert agr.main(["body"]) == 2
 
 
-BLENDER = Path("C:/Program Files/Blender Foundation/Blender 4.4/blender.exe")
+BLENDER = Path(os.environ.get("AGR_SCENE_BLENDER", "C:/Program Files/Blender Foundation/Blender 4.4/blender.exe"))
 
 
 @pytest.mark.skipif(not BLENDER.exists(), reason="Blender 4.4 not installed")

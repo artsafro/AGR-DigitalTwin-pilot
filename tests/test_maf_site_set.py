@@ -336,6 +336,7 @@ def _materials(report, role):
 
 @pytest.mark.blender
 @pytest.mark.skipif(BLENDER is None, reason="Blender not installed")
+@pytest.mark.usefixtures("staged_writer")
 def test_builder_rejects_missing_material_map_before_export(tmp_path):
     png = _synthetic(tmp_path)
     proc, out = _run_builder(tmp_path, png, {"not_present_in_source": "wood"})
@@ -347,6 +348,7 @@ def test_builder_rejects_missing_material_map_before_export(tmp_path):
 
 @pytest.mark.blender
 @pytest.mark.skipif(BLENDER is None, reason="Blender not installed")
+@pytest.mark.usefixtures("staged_writer")
 def test_builder_complete_map_keeps_identities_and_slots(tmp_path):
     png = _synthetic(tmp_path)
     proc, out = _run_builder(tmp_path, png, {"src_wood": "wood", "src_steel": "steel"})
@@ -360,6 +362,7 @@ def test_builder_complete_map_keeps_identities_and_slots(tmp_path):
 
 @pytest.mark.blender
 @pytest.mark.skipif(BLENDER is None, reason="Blender not installed")
+@pytest.mark.usefixtures("staged_writer")
 def test_builder_explicit_wildcard_maps_the_rest_on_purpose(tmp_path):
     png = _synthetic(tmp_path)
     proc, out = _run_builder(tmp_path, png, {"src_wood": "wood", "*": "wood"})
@@ -368,3 +371,9 @@ def test_builder_explicit_wildcard_maps_the_rest_on_purpose(tmp_path):
     for role in ("npm", "vpm"):
         assert _materials(report, role) == {"wood": 12}
         assert report["positions"][0][role]["wildcard_faces"] == 10
+
+
+@pytest.fixture
+def staged_writer(native_writer, monkeypatch):
+    import sys
+    monkeypatch.setattr(sys.modules[__name__], "BUILDER", native_writer / "tools/blender/maf_site_set_build.py")

@@ -24,6 +24,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from dt_ai.spec.model import Spec
 from twinqa.geometry import checks
 from twinqa.geometry.mesh import from_dump
+from twinqa.geometry.ucx_seams import sliver_report
 from twinqa.geometry.topology import count_defects
 from twinqa.geometry.complexity import check_complexity
 from twinqa.clearance import near_parallel_overlaps
@@ -72,7 +73,7 @@ CASES = {
     "wall_slab_gap": ("wall", ("mesh_joint",), "wall lifted 0.005 m off its supporting slab"),
     "false_contact": ("contact_b", ("clearance",), "two separate panels touch; expected separation 0.01 m"),
     "flipped_normals": ("normal_target", ("orientation", "horizontal_faces"), "top face group winding reversed"),
-    "sliver_triangle": ("normal_target", ("topology", "mesh_target"), "positive-area sliver, altitude 1e-10 m"),
+    "sliver_triangle": ("normal_target", ("topology", "mesh_target", "triangle_quality"), "positive-area sliver, altitude 1e-10 m"),
     "duplicate_faces": ("normal_target", ("topology", "clearance_target", "mesh_target"), "duplicate top triangle offset 0.001 m (<2 mm D098 band)"),
     "low_density": ("density", ("uv_density_adapter",), "one material UV scale reduced to 256 px/m"),
     "polycount": ("budget", ("triangle_budget", "complexity"), "275x275 subdivided plane exceeds npm_min 150000 triangles"),
@@ -85,6 +86,7 @@ ADAPTERS = {
     "mesh_target": ("twinqa.geometry.checks.check_mesh", ["normal_target"]),
     "orientation": ("twinqa.geometry.checks.check_orientation", ["normal_target"]),
     "horizontal_faces": ("twinqa.geometry.checks.check_horizontal_faces", ["normal_target"]),
+    "triangle_quality": ("twinqa.geometry.ucx_seams.sliver_report", ["normal_target"]),
     "topology": ("twinqa.geometry.topology.count_defects", ["normal_target"]),
     "clearance": ("twinqa.clearance.near_parallel_overlaps", ["contact_a", "contact_b"]),
     "clearance_target": ("twinqa.clearance.near_parallel_overlaps", ["normal_target"]),
@@ -198,6 +200,11 @@ def run_checker(name, scene):
         return checks.check_horizontal_faces(scoped(scene, ["normal_target"]), tol)
     if name == "mesh_target":
         return checks.check_mesh(scoped(scene, ["normal_target"]), tol, ranges)
+    if name == "triangle_quality":
+        # Diagnostic thresholds only. Keep V004 and the mesh verdict independent.
+        soup = scoped(scene, ["normal_target"])
+        report = sliver_report(soup.vertices, soup.triangles)
+        return checks.result(name, not report["flag"], report, None, {"scope": "synthetic triangle quality"})
     if name == "topology":
         soup = scoped(scene, ["normal_target"])
         counts = count_defects(soup.vertices, soup.triangles)
@@ -250,7 +257,7 @@ def fingerprint(value):
 INPUTS = ("tools/evals_geometry_mutation.py", "tests/fixtures/spec-b01-v0.3.json",
           "benchmark/bench-b01-box/tolerances.json",
           "standards/material_id_ranges.yaml", "src/twinqa/geometry/checks.py",
-          "src/twinqa/geometry/mesh.py", "src/twinqa/geometry/topology.py",
+          "src/twinqa/geometry/mesh.py", "src/twinqa/geometry/topology.py", "src/twinqa/geometry/ucx_seams.py",
           "src/twinqa/geometry/complexity.py", "src/twinqa/clearance.py", "src/twinqa/uv.py")
 
 

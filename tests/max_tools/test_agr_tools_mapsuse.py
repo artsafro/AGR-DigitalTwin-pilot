@@ -132,9 +132,12 @@ def test_red_full_path_compare_marks_a_relinked_or_moved_file_extra(t08):
         ('i_moved.png', next(r['path'] for r in records if r['path'].endswith('i_moved.png')))]
 
 
-def test_paths_are_compared_normalised(tmp_path):
+def test_paths_are_compared_normalised(tmp_path, monkeypatch):
     maps = tmp_path / 'Maps'
     real = write(maps / 'T_A_d_1.png')
+    # Model the host's case-insensitive filesystem separately from mc.norm.
+    monkeypatch.setattr(sys.modules[__name__], 'exists',
+                        lambda p: os.path.normpath(p).casefold() == os.path.normpath(real).casefold())
     odd = str(tmp_path / 'x' / '..' / 'MAPS' / 'T_A_D_1.PNG').replace('\\', '/')
     rec = [{'path': odd, 'owners': [{'handle': 5, 'node': 'SM_A_Main', 'material': 'M', 'map': 'm', 'hidden': False}],
             'source': 'class_instance'}]

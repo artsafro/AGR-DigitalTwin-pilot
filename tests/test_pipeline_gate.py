@@ -316,6 +316,7 @@ def test_pre_commit_blocks_when_root_lookup_fails_with_output(tmp_path):
     fake = tmp_path / "bin"
     fake.mkdir()
     (fake / "git").write_text(f'#!/bin/sh\necho "{tmp_path.as_posix()}"\nexit 128\n', encoding="utf-8")
+    (fake / "git").chmod(0o755)
     hook = (ROOT / "tools/git-hooks/pre-commit").as_posix()
     bin_dir = fake.as_posix()
     if fake.drive:                                   # C:/x -> /c/x: a drive colon would split bash's PATH

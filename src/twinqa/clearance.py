@@ -33,7 +33,7 @@ def _normal(points: np.ndarray) -> np.ndarray:
     # Whole-polygon area vector: robust to collinear leading vertices on welded borders.
     q = points - points.mean(0)
     n = np.cross(q, np.roll(q, -1, axis=0)).sum(0)
-    length = np.linalg.norm(n)
+    length = np.linalg.norm(n, axis=0)
     return n / length if length > 1e-12 else np.zeros(3)
 
 

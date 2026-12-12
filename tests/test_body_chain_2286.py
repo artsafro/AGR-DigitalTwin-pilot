@@ -89,6 +89,7 @@ def apply(admission, out, *, ok=True):
                "--blender", blender, ok=ok)
 
 
+@pytest.mark.usefixtures("native_writer")
 def test_public_body_chain(admission, tmp_path):
     split, blender, parts, png, record = admission
     protected = [parts, png, record, *split.glob("*")]

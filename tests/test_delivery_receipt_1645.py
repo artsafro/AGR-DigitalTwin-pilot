@@ -56,6 +56,7 @@ def test_legacy_zip_without_receipt_has_note_only(tmp_path, code):
     assert not target.with_suffix('.zip.delivery.json').exists()
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_npm_cli_records_final_zip(tmp_path):
     pkg = tmp_path / 'fbx'
     pkg.mkdir()
@@ -70,6 +71,7 @@ def test_npm_cli_records_final_zip(tmp_path):
     assert_package_recheck(tmp_path / '0000_Synthetic.zip')
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_vpm_cli_records_final_zip(tmp_path):
     pkg, tex = tmp_path / 'fbx', tmp_path / 'textures'
     pkg.mkdir()

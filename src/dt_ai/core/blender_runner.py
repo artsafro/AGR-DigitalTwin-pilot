@@ -1,6 +1,6 @@
 """Single isolated headless Blender boundary (default installation: Blender 5.1.2).
 
-Explicit executable > TWINQA_BLENDER > pinned installation; never search PATH or
+Explicit executable > TWINQA_BLENDER > DT_BLENDER > pinned installation; never search PATH or
 silently select a newer install. Logs survive temporary report/config cleanup.
 Scripts without a JSON protocol must declare their native output artifacts.
 The CLI lets RunRecord retain its locking, signatures and evidence verification.
@@ -59,7 +59,7 @@ def temporary_workspace(prefix, *, directory=None, cleanup_log=None):
 
 
 def blender_executable(executable=None) -> str:
-    return str(executable or os.environ.get('TWINQA_BLENDER') or DEFAULT_BLENDER)
+    return str(executable or os.environ.get('TWINQA_BLENDER') or os.environ.get('DT_BLENDER') or DEFAULT_BLENDER)
 
 
 def blender_command(script, args=(), *, executable=None) -> list:

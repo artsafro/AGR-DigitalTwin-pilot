@@ -359,12 +359,12 @@ def test_existing_or_partial_version_folder_is_skipped_never_written(tmp_path):
 def test_version_appearing_during_the_run_is_refused(tmp_path, monkeypatch):
     b, cat = make_batch(tmp_path, folder=False), pub.empty_catalogue()
     final = tmp_path / "assets" / "maf" / ZIP / "v001"
-    real = os.rename
+    real = pub.rename_new
 
     def racing(src, dst):
         Path(dst).mkdir(parents=True)
         return real(src, dst)
-    monkeypatch.setattr(pub.os, "rename", racing)
+    monkeypatch.setattr(pub, "rename_new", racing)
     with pytest.raises(pub.PublishError, match="appeared during the run|already exists"):
         publish(tmp_path, b, cat)
     assert not cat["records"] and final.is_dir() and not any(final.iterdir())

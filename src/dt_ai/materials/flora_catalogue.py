@@ -11,7 +11,7 @@ import json
 import math
 import re
 import unicodedata
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 RANGES = {
     "tree": (101, 199),
@@ -1224,7 +1224,8 @@ def _check_maps(value, where: str) -> list[str]:
 def _inside_repo(path: str) -> bool:
     candidate = Path(path)
     if not candidate.is_absolute():
-        return True
+        # Catalogue metadata can describe an external Windows drive on a POSIX reader.
+        return not PureWindowsPath(path).is_absolute()
     try:
         candidate.resolve().relative_to(REPO.resolve())
     except ValueError:

@@ -6,7 +6,7 @@ This is a routing guard, not a shell sandbox or an execution/launch transaction.
 import argparse
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import re
 import tempfile
 
@@ -119,6 +119,8 @@ def write_warning(tool, args, root_value, cwd):
             if not isinstance(target, str) or not target:
                 raise ValueError('missing write destination')
             path = Path(target)
+            if not path.is_absolute() and PureWindowsPath(target).drive:
+                raise ValueError("foreign drive outside local build root")
             if not path.is_absolute():
                 path = Path(cwd or os.getcwd()) / path
             path.resolve().relative_to(root)

@@ -245,7 +245,7 @@ bpy.ops.wm.save_as_mainfile(filepath=out)
 
 @pytest.mark.blender
 @pytest.mark.parametrize('script', EXPORTERS)
-def test_real_export_feeds_v013(tmp_path, capsys, script):
+def test_real_export_feeds_v013(tmp_path, capsys, script, native_writer, admitted_writer_native):
     """Synthetic master (not a real object) -> real exporter -> validate_package with the produced meta."""
     from twinqa.scene import find_blender
     blender = find_blender()
@@ -258,7 +258,7 @@ def test_real_export_feeds_v013(tmp_path, capsys, script):
                     str(builder), '--', str(master), '0'], check=True, capture_output=True, timeout=600)
     pkg = tmp_path / 'out' / 'pkg'
     proc = subprocess.run([blender, '--background', '--factory-startup', '--python-exit-code', '1', '--python',
-                           str(ROOT / script), '--', str(master), str(pkg)], capture_output=True, text=True,
+                           str(admitted_writer_native[0](script)), '--', str(master), str(pkg)], capture_output=True, text=True,
                           encoding='utf-8', errors='replace', timeout=900)
     assert proc.returncode == 0, proc.stdout[-2000:] + proc.stderr[-2000:]
     meta_path = tmp_path / 'out' / 'export_meta.json'

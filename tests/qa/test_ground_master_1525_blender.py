@@ -50,6 +50,7 @@ def stub_rb(path):
          'materials': [], 'uv_channels': 0, 'triangles': 12}]}
 
 
+@pytest.mark.usefixtures("staged_writer")
 def test_real_ground_producer_record_and_oks_record_give_manifest_ok(tmp_path):
     src = tmp_path / 'in' / 'ground_mesh.json'
     src.parent.mkdir()
@@ -108,3 +109,9 @@ def test_real_ground_producer_record_and_oks_record_give_manifest_ok(tmp_path):
                          '--master', 'oks=' + str(oks_master), '--master', 'ground=' + str(src)],
                         capture_output=True, text=True, timeout=300, cwd=str(ROOT))
     assert 'manifest_master' not in vp.stdout and 'build manifest' in vp.stdout, vp.stdout[-2000:] + vp.stderr
+
+
+@pytest.fixture
+def staged_writer(native_writer, monkeypatch):
+    import sys
+    monkeypatch.setattr(sys.modules[__name__], "ROOT", native_writer)

@@ -585,7 +585,8 @@ def _assert_visibility_budget(m):
     # #2384 adds five visible files: core MCP server, stage-bootstrap module, OpenCode reply proof (D468), adapter thin check, core-mcp doc.
     # #2385 (PR #2413, stacked on #2384) adds one visible file: src/dt_ai/intake/dry_pass.py.
     # Keep them discoverable without changing the cut or the jobs/docs limits.
-    non_test_growth = growth + 17 + 6 + 17 + 4 + 1 + 2 + 2 + 3 + 1 + 1 + 1 + 4 + 1 + 2 + 5 + 1
+    # Audit runner and shared no-replace publication helper, two new visible files.
+    non_test_growth = 2 + growth + 17 + 6 + 17 + 4 + 1 + 2 + 2 + 3 + 1 + 1 + 1 + 4 + 1 + 2 + 5 + 1
     for metric, limit in (
         ("visible_non_test", BEFORE["visible_non_test"] - 400 + non_test_growth),
         ("jobs_visible", BEFORE["jobs_visible"] - 150 + growth),
@@ -601,7 +602,7 @@ def test_real_repo_measure_dropped_against_the_cut():
 
 
 @pytest.mark.parametrize(("metric", "at_limit"), [
-    ("visible_non_test", 2400),
+    ("visible_non_test", 2402),
     ("jobs_visible", 646),
     ("docs_visible", 575),
 ])

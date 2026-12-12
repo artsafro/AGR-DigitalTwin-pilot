@@ -6,6 +6,7 @@ not deliveries; the same build_type/to_obj functions are used by the Max button.
 import argparse
 import json
 import os
+from dt_ai.core.publication import rename_new
 import shutil
 import sys
 import tempfile
@@ -140,10 +141,7 @@ def generate(ids, library, out, *, drafts=(), run=None, inputs=(), snapshots=Non
         if (core.load_library(str(library))['sha256'] != source_hashes
                 or any(p.read_bytes() != b for p, b in snapshots.items())):
             raise ValueError('input/library changed during generation')
-        # Windows rename is atomic and refuses existing targets, including empty directories.
-        if os.name != 'nt':
-            raise ValueError('atomic no-replace directory publication currently requires Windows')
-        os.rename(stage, out)
+        rename_new(stage, out)
     finally:
         if stage.exists():
             shutil.rmtree(stage)

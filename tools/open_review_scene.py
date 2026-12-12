@@ -22,9 +22,10 @@ import subprocess
 import tempfile
 
 from dt_ai.parts.gate1 import require_bound_write
+from dt_ai.core.blender_runner import blender_executable
 
 EXECUTABLES = {
-    'blender': Path('C:/Program Files/Blender Foundation/Blender 5.1/blender.exe'),
+    'blender': Path(blender_executable()),
     'max': Path('C:/Program Files/Autodesk/3ds Max 2026/3dsmax.exe'),
 }
 SUFFIXES = {'blender': ('.blend', '.fbx'), 'max': ('.max', '.fbx')}

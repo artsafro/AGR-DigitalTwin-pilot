@@ -15,6 +15,7 @@ cards with preview_id, result, session), and the per-document session file for `
 """
 import json
 import os
+import ntpath
 import re
 import tempfile
 
@@ -92,7 +93,7 @@ def load_session(doc, folder=None):
     try:
         with open(_sessions_path(folder), encoding='utf-8') as f:
             data = json.load(f)
-        return data.get(os.path.normcase(doc or 'untitled')) if isinstance(data, dict) else None
+        return data.get(ntpath.normcase(doc or 'untitled')) if isinstance(data, dict) else None
     except (OSError, ValueError):
         return None
 
@@ -107,7 +108,7 @@ def save_session(doc, session, folder=None):
             data = {}
     except (OSError, ValueError):
         data = {}
-    data[os.path.normcase(doc or 'untitled')] = session
+    data[ntpath.normcase(doc or 'untitled')] = session
     tmp = path + '.partial'
     with open(tmp, 'w', encoding='utf-8') as f:
         json.dump(data, f, sort_keys=True)

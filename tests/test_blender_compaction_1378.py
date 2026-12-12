@@ -183,6 +183,7 @@ def test_existing_rules_still_fire_next_to_the_new_one(tmp_path, capsys):
 # ---------------------------------------------------------------- owner command line
 def test_blender_command_is_the_pinned_headless_line(monkeypatch):
     monkeypatch.delenv("TWINQA_BLENDER", raising=False)
+    monkeypatch.delenv("DT_BLENDER", raising=False)
     cmd = blender_runner.blender_command("s.py", ["a", 1])
     assert cmd == [blender_runner.DEFAULT_BLENDER, "--background", "--factory-startup", "--disable-autoexec",
                    "--python-exit-code", "1", "--python", "s.py", "--", "a", "1"]

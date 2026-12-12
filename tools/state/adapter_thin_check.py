@@ -10,7 +10,7 @@ import json
 import re
 import subprocess
 import sys
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 # Repository-owned MCP entry points; the adapter may start these but not implement tools itself.
 CORE_MODULES = {"dt_ai.cli.core_mcp", "agr_mcp.server"}
@@ -59,6 +59,8 @@ SAFE_PYTHON_ENV = {"PYTHONUNBUFFERED", "PYTHONDONTWRITEBYTECODE", "PYTHONIOENCOD
 
 def _inside(path: str, root: Path) -> bool:
     candidate = Path(path)
+    if not candidate.is_absolute() and PureWindowsPath(path).is_absolute():
+        return False  # Windows adapter metadata examined on a non-Windows host
     candidate = candidate if candidate.is_absolute() else root / candidate
     try:
         candidate.resolve().relative_to(root.resolve())

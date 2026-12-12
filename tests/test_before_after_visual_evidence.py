@@ -29,6 +29,19 @@ def load():
     return module
 
 
+def test_only_empty_reserved_mount_is_ignored(tmp_path, monkeypatch):
+    inside = load()._inside_git
+    marker = tmp_path / '.git'
+    marker.mkdir()
+    child = tmp_path / 'review'
+    assert inside(child) == tmp_path
+    is_mount = Path.is_mount
+    monkeypatch.setattr(Path, 'is_mount', lambda path: path == marker or is_mount(path))
+    assert inside(child) != tmp_path
+    (marker / 'HEAD').touch()
+    assert inside(child) == tmp_path
+
+
 def section(text, heading):
     start = text.index(heading)
     rest = text[start + len(heading):]

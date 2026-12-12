@@ -67,7 +67,7 @@ def test_detection_table():
     assert report["summary"]["total"] == 8
     assert set(report["by_checker"]) == {"opening_planes", "mesh_joint", "clearance", "orientation",
         "horizontal_faces", "topology", "mesh_target", "clearance_target", "uv_density_adapter",
-        "triangle_budget", "complexity"}
+        "triangle_budget", "complexity", "triangle_quality"}
     for row in report["defects"]:
         assert row["expected"] == list(ev.CASES[row["defect"]][1])
         assert [r["checker"] for r in row["checks"]] == row["expected"]
@@ -75,7 +75,7 @@ def test_detection_table():
         assert all(r["status"] in ("pass", "fail", "not_measured") for r in row["checks"])
     # Required known positive controls cannot become no-op/mocked checkers.
     by = {r["defect"]: r for r in report["defects"]}
-    for name in ("moved_opening", "false_contact", "flipped_normals", "polycount"):
+    for name in ("moved_opening", "false_contact", "flipped_normals", "polycount", "sliver_triangle"):
         assert by[name]["caught"]
     assert report["summary"]["caught"] == sum(r["caught"] for r in report["defects"])
 

@@ -81,6 +81,7 @@ def test_cli_rejects_missing_practice_scratch(runner, tmp_path, monkeypatch, cap
 @pytest.mark.parametrize('override', [None, 'explicit blender.exe', Path('custom/blender.exe')])
 @pytest.mark.parametrize('environment', [None, 'environment/blender.exe'])
 def test_executable_policy(runner, monkeypatch, override, environment):
+    monkeypatch.delenv('DT_BLENDER', raising=False)
     monkeypatch.delenv('TWINQA_BLENDER', raising=False)
     monkeypatch.setenv('PATH', 'untrusted-blender')
     if environment:
@@ -427,3 +428,11 @@ def test_timeout_diagnostic_edge_coverage(runner, monkeypatch, tmp_path, stderr,
         assert '\ufffd' in log_content
         assert ('а' * 50) in log_content
         assert ('б' * 399) in log_content
+
+def test_lab_blender_fallback(runner, monkeypatch):
+    monkeypatch.delenv("TWINQA_BLENDER", raising=False)
+    monkeypatch.setenv("DT_BLENDER", "/lab/blender")
+    assert runner.blender_executable() == "/lab/blender"
+    monkeypatch.setenv("TWINQA_BLENDER", "/local/blender")
+    assert runner.blender_executable() == "/local/blender"
+    assert runner.blender_executable("/explicit") == "/explicit"

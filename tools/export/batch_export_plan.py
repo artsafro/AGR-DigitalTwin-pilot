@@ -123,7 +123,7 @@ def plan_outputs(nodes: list[str], out_dir: str, fmt: str) -> list[dict]:
 
 def path_key(path) -> str:
     """Absolute, slash-separated, case-folded key. Windows aliases share one key."""
-    text = os.path.normcase(os.path.abspath(str(path))).replace("\\", "/")
+    text = os.path.abspath(str(path).replace("\\", "/")).replace("\\", "/")
     return text.casefold()
 
 

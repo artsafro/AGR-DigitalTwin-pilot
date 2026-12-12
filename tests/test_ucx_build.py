@@ -312,6 +312,7 @@ DRIVER = __import__("pathlib").Path(__file__).resolve().parents[1] / "tools" / "
 @pytest.mark.parametrize("variant_driver", [False, True], ids=["builder", "variant"])
 @pytest.mark.parametrize("target,overlong", [("Main", 239), ("Ground", 237)])
 @pytest.mark.parametrize("bad_length", [False, True], ids=["newline", "255-chars"])
+@pytest.mark.usefixtures("admitted_writer_inprocess_dcc")
 def test_r08_driver_reports_error_before_fbx(tmp_path, monkeypatch, variant_driver, target, overlong, bad_length):
     import json
     import runpy

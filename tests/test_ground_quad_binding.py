@@ -11,6 +11,7 @@ BLENDER = Path(os.environ.get('DT_BLENDER', 'C:/Program Files/Blender Foundation
 
 @pytest.mark.blender
 @pytest.mark.parametrize('shape', ['triangle', 'quad', 'nonplanar', 'concave'])
+@pytest.mark.usefixtures("staged_writer")
 def test_real_fingerprint_preserves_polygon_and_measures_loop_triangles(tmp_path, shape):
     if not BLENDER.is_file():
         pytest.skip('Blender executable unavailable')
@@ -67,3 +68,9 @@ print('POLYGON_FINGERPRINT_PASS')
     result = subprocess.run([str(BLENDER), '--background', '--factory-startup', '--python-exit-code', '1', '--python', str(script), '--', str(tmp_path), shape], capture_output=True, text=True, timeout=90)
     assert result.returncode == 0, (result.stdout + result.stderr)[-3000:]
     assert 'POLYGON_FINGERPRINT_PASS' in result.stdout
+
+
+@pytest.fixture
+def staged_writer(native_writer, monkeypatch):
+    import sys
+    monkeypatch.setattr(sys.modules[__name__], "ROOT", native_writer)

@@ -161,3 +161,25 @@ def measure_process_time():
         return statistics.median(cpu), time.perf_counter() - wall_start
 
     return _measure
+
+
+@pytest.fixture(scope="module")
+def native_checkout(admitted_writer_native):
+    """Stage the real tools beside module-local Gate 1 evidence, outside the user's checkout."""
+    copy, env = admitted_writer_native
+    root = Path(__file__).resolve().parents[1]
+    sandbox = copy("schemas/ExportMeta.schema.json").parents[1]
+    for directory in ("tools", "standards", "schemas", "adapters/blender", "library/scene_layers"):
+        shutil.copytree(root / directory, sandbox / directory, dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".venv"))
+    return sandbox, env
+
+
+@pytest.fixture
+def native_writer(native_checkout, monkeypatch):
+    """Bind only the requesting synthetic test and its child processes."""
+    sandbox, env = native_checkout
+    for key, value in env.items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.setenv("PYTHONPATH", os.pathsep.join([str(sandbox / "src"), str(sandbox)]))
+    return sandbox

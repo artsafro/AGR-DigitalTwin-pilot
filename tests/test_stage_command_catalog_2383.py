@@ -158,6 +158,8 @@ CLI_CASES = {
 
 @pytest.mark.parametrize('case', sorted(set(CLI_CASES.values())))
 def test_catalog_cli(tmp_path, case, request):
+    if case in ('body-chain', 'windows'):
+        request.getfixturevalue('native_writer')
     # Read the checked-in artifact. Neither CLI nor output is mocked.
     commands = read_json(CATALOG)['commands']
     invoked = set()

@@ -1,7 +1,7 @@
 """new-case: synthetic swarm ownership and output-root hook contracts (#1450)."""
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import subprocess
 import sys
 
@@ -204,7 +204,7 @@ def test_documented_sample():
     text = (ROOT / 'docs/agents/WORKFLOW.md').read_text(encoding='utf-8')
     assert '## Swarm coordination' in text
     sample = json.loads((ROOT / 'docs/agents/examples/swarm/writers.json').read_text())
-    assert Path(sample['output_root']).is_absolute()
+    assert PureWindowsPath(sample['output_root']).is_absolute()
     assert sample['writers'][0]['kind'] in ('workflow', 'background')
 
 
@@ -259,7 +259,8 @@ def test_registration_no_clobber_and_reset(build):
 def test_windows_path_aliases(build):
     target = str(build / 'folder/../x.txt').replace('\\', '/').upper()
     out = invoke(build, 'Edit', {'file_path': target})
-    assert 'swarm warning' not in json.dumps(out).lower()
+    # On a case-sensitive filesystem an uppercased root can be a different directory.
+    assert ('swarm warning' in json.dumps(out).lower()) == (os.name != 'nt')
 
 
 def test_symlink_outside_write_warns(build, tmp_path):

@@ -7,6 +7,7 @@ from hashlib import file_digest, sha256
 import json
 from math import hypot, isfinite
 import os
+from dt_ai.core.publication import rename_new
 from pathlib import Path
 import re
 import shutil
@@ -428,14 +429,12 @@ def _publish(out, hashes, work):
     out = Path(out).absolute()
     if out.exists() or out.is_symlink() or out.resolve() != out:
         raise ValueError('out must be a new, unaliased version directory')
-    if os.name != 'nt':
-        raise ValueError('atomic no-replace directory publication currently requires Windows')
     out.parent.mkdir(parents=True, exist_ok=True)
     stage = Path(tempfile.mkdtemp(prefix='.window-samples-', dir=out.parent))
     try:
         result = work(stage)
         verify(hashes)
-        os.rename(stage,out)
+        rename_new(stage,out)
     finally:
         if stage.exists():
             shutil.rmtree(stage)
