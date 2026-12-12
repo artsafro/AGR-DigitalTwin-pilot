@@ -308,3 +308,17 @@ def test_native_rejects_out_of_bounds_indices():
         native.pair_hits(a, a, a, values, values, values, idx + 1, idx, -1e-9)
     with pytest.raises(ValueError, match="invalid orientation batch"):
         native.enumerate_bins(idx, idx + 1, a, a, 0., 1., 2, values, values, idx)
+
+
+def test_orientation_shared_upper_bound(monkeypatch):
+    # fast-anything generated a single upper bound. NumPy broadcasts it.
+    # The public caller chunks rows, but direct kernel probes can exceed one chunk.
+    native = pytest.importorskip("_agr_orientation")
+    n = 257
+    xy = np.tile([0., 0.5, 1.], (n, 1))
+    args = (np.zeros(n, dtype=np.int64), np.array([255], dtype=np.int64),
+            xy, xy, 0., 1., 256, np.zeros(n), np.zeros(n), np.arange(256, dtype=np.int64))
+    monkeypatch.setattr(checks, "_rust_orientation", None)
+    expected = checks._enumerate_bins(*args)
+    for a, b in zip(native.enumerate_bins(*args), expected, strict=True):
+        assert a.dtype == b.dtype and a.shape == b.shape and a.tobytes() == b.tobytes()

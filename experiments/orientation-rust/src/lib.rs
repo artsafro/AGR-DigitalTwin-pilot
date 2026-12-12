@@ -21,6 +21,13 @@ fn require(ok: bool) -> PyResult<()> {
     }
 }
 
+fn output_buffer<T>(len: usize) -> PyResult<Vec<T>> {
+    let mut v = Vec::new();
+    v.try_reserve_exact(len)
+        .map_err(|_| pyo3::exceptions::PyMemoryError::new_err("orientation output too large"))?;
+    Ok(v)
+}
+
 fn triangles<'a>(a: &'a A2<'_, f64>, n: usize) -> PyResult<&'a [f64]> {
     require(a.is_c_contiguous() && a.shape() == [n, 3])?;
     Ok(a.as_slice()?)
@@ -56,19 +63,24 @@ fn enumerate_bins<'py>(
     let n = lo.len();
     let (s, t) = (triangles(&s, n)?, triangles(&t, n)?);
     let (gs, gt) = (grow_s.as_slice()?, grow_t.as_slice()?);
-    require(hi.len() == n && gs.len() == n && gt.len() == n && bins > 0.)?;
-    let mut total = 0;
-    for (&a, &b) in lo.iter().zip(hi) {
+    require((hi.len() == n || hi.len() == 1) && gs.len() == n && gt.len() == n && bins > 0.)?;
+    // _first_back_hits bounds its chunks. Direct calls can use one upper
+    // bound for all triangles, just like NumPy's hi - lo + 1.
+    let last = |k: usize| if hi.len() == 1 { hi[0] } else { hi[k] };
+    let mut total = 0usize;
+    for (k, &a) in lo.iter().enumerate() {
+        let b = last(k);
         require(a >= 0 && b >= -1 && b < occupied.len() as i64 && a <= b + 1)?;
-        total += (b + 1 - a) as usize;
-        require(total <= 65536)?;
+        total = total
+            .checked_add((b + 1 - a) as usize)
+            .ok_or_else(|| PyValueError::new_err("orientation row count overflow"))?;
     }
-    let mut rows = Vec::with_capacity(total);
-    let mut lower = Vec::with_capacity(total);
-    let mut upper = Vec::with_capacity(total);
-    let mut chosen = Vec::with_capacity(total);
+    let mut rows = output_buffer(total)?;
+    let mut lower = output_buffer(total)?;
+    let mut upper = output_buffer(total)?;
+    let mut chosen = output_buffer(total)?;
     for k in 0..n {
-        for &row in &occupied[lo[k] as usize..(hi[k] + 1) as usize] {
+        for &row in &occupied[lo[k] as usize..(last(k) + 1) as usize] {
             let left = origin + row as f64 / bins * extent - gs[k];
             let right = origin + (row as f64 + 1.) / bins * extent + gs[k];
             let (mut low, mut high) = (f64::INFINITY, f64::NEG_INFINITY);
