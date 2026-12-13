@@ -2,7 +2,7 @@
 pilot validator, fixed for qa.package in AGR Tools 0.8 (#908 branch D). Each test is RED on main 6c7a04c3.
 
 1. Blender 5.1.2 cannot import a FBX with lights (`lamp.cycles.cast_shadow`); reproduced in lab job
-   20261105-015046-6f7cf91b, fixed in tools/blender/fbx_readback.py (static test here; measured in a Blender job).
+   20261105-015046-6f7cf91b, fixed in tools/blender/fbx_readback.py (importer contract test here; measured in a Blender job).
 2. add_scene stopped at the first unreadable FBX, so the other FBX of the archive were never checked.
 3. V004 'applied transforms' was inverted on Blender-exported FBX (baked export failed, default passed).
 4. V010 UCX shape (open / concave pieces) stayed not_run.
@@ -220,11 +220,31 @@ def test_readback_log_goes_to_twinqa_log_dir_not_cwd(monkeypatch, tmp_path):
     assert "twinqa" in str(got['log']) and not Path(got['log']).is_relative_to(tmp_path)
 
 
-# ---- 1. light FBX import (static; the import itself is measured in a Blender-slot job) ---------------------
-def test_readback_restores_the_cycles_flag_and_accepts_lights_only_fbx():
-    src = (ROOT / "tools/blender/fbx_readback.py").read_text(encoding="utf-8")
-    assert "def light_import_compat" in src and "cast_shadow" in src
-    assert src.index("light_import_compat()", src.index('report = {"source"')) < src.index(
-        "bpy.ops.import_scene.fbx(filepath=str(source)"
-    )
-    assert "lights_only" in src
+# ---- 1. light FBX import (behavior checked using the importer interface) ---------------------
+def test_readback_restores_the_cycles_flag_and_accepts_lights_only_fbx(monkeypatch):
+    from types import SimpleNamespace as NS
+    from tools.blender import fbx_readback as reader
+
+    class CyclesSettings:
+        pass
+
+    removed = []
+    probe = NS(cycles=CyclesSettings())
+    objects = []
+
+    def import_fbx(filepath, use_image_search):
+        assert probe.cycles.cast_shadow and removed == [probe]
+        objects.append(NS(name="Lamp", type="LIGHT"))
+
+    api = NS(data=NS(lights=NS(new=lambda *_: probe, remove=removed.append)),
+             props=NS(BoolProperty=lambda default: default),
+             context=NS(scene=NS(objects=objects)),
+             ops=NS(wm=NS(read_factory_settings=lambda **_: None), import_scene=NS(fbx=import_fbx)))
+    monkeypatch.setattr(reader, "bpy", api, raising=False)
+    monkeypatch.setattr(reader, "source", "light.fbx", raising=False)
+    monkeypatch.setattr(reader, "args", ["light.fbx", "out.json"], raising=False)
+    monkeypatch.setattr(reader, "image_facts", lambda: [])
+    monkeypatch.setattr(reader, "material_facts", lambda: [])
+    report = {"meshes": [], "other_objects": []}
+    reader.structural_readback(report)
+    assert report["readback_ok"] and report["other_objects"] == [{"name": "Lamp", "type": "LIGHT"}]
