@@ -369,3 +369,37 @@ def test_zip_object_switch(tmp_path):
     result = cli(old, new, '--expect-changed', 'Main:uv')
     assert result.returncode == 1
     assert 'moved:Main' in json.loads(result.stdout)['errors']
+
+
+def _light_file(name="Spot", target=1):
+    def replace(trees):
+        trees[:] = [node("Objects", children=[
+            node("Model", [1, "Root", "Null"]), node("NodeAttribute", [2, "", "Null"]),
+            node("Model", [3, name, "Light"]), node("NodeAttribute", [4, "", "Light"])]),
+            node("Connections", children=[node("C", ["OO", i, p])
+                                           for i, p in [(1, 0), (2, 1), (3, target), (4, 3)]])]
+    return fbx(mutate=replace)
+
+
+@pytest.mark.parametrize("case", ["same", "renamed", "dangling", "collision", "suffix", "missing"])
+def test_zip_light_must_be_identical_and_well_formed(tmp_path, case):
+    import zipfile
+    import archive_diff
+
+    a, b = tmp_path / 'a.zip', tmp_path / 'b.zip'
+    for path in (a, b):
+        with zipfile.ZipFile(path, "w") as z:
+            z.writestr("Main.fbx", fbx())
+            if case == "missing" and path == b:
+                continue
+            name = {"collision": "Main", "suffix": "Light.001"}.get(case, "Spot")
+            if case == "renamed" and path == b:
+                name = "Spot2"
+            z.writestr("Main_Light.fbx", _light_file(name, 8 if case == "dangling" else 1))
+    if case == "same":
+        result = archive_diff.compare_paths(a, b)
+        assert result["status"] == "pass"
+        assert result["unchanged_light_companions"] == {"Main_Light.fbx": ["Root", "Spot"]}
+    else:
+        with pytest.raises(ValueError):
+            archive_diff.compare_paths(a, b)

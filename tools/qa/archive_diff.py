@@ -258,6 +258,43 @@ def load(path):
     return fbxs, members
 
 
+def _light_inventory(data):
+    """Only a byte-identical Light companion with a single Null root and direct lights."""
+    top = ('FBX', [], read_tree(data))
+    json.dumps(top, allow_nan=False)
+    objects = child(top, 'Objects')[2]
+    models, attrs = {}, {}
+    names = set()
+    for kind, values, _ in objects:
+        if (kind not in ('Model', 'NodeAttribute') or len(values) != 3
+                or values[2] not in ('Light', 'Null') or not isinstance(values[1], str)
+                or type(values[0]) is not int or not values[0] or values[0] in models or values[0] in attrs):
+            raise ValueError('unsupported Light companion object')
+        if kind == 'Model':
+            name = values[1].split('\x00', 1)[0].removeprefix('Model::')
+            if not name or name in names or re.search(r'\.\d{3,}$', name):
+                raise ValueError('invalid or duplicate Light object name')
+            names.add(name)
+            models[values[0]] = values[2]
+        else:
+            attrs[values[0]] = values[2]
+    roots = [i for i in models if models[i] == 'Null']
+    if len(roots) != 1 or len(models) < 2:
+        raise ValueError('expected one Light root and at least one light')
+    parents = {}
+    for kind, values, _ in child(top, 'Connections')[2]:
+        if (kind != 'C' or len(values) != 3 or values[0] != 'OO'
+                or any(type(i) is not int for i in values[1:]) or values[1] in parents):
+            raise ValueError('invalid Light connection')
+        parents[values[1]] = values[2]
+    if (parents.keys() != models.keys() | attrs.keys()
+            or any(parents[i] != (0 if i == roots[0] else roots[0]) for i in models)
+            or len(attrs) != len(models) or {parents[i] for i in attrs} != models.keys()
+            or any(models[parents[i]] != attrs[i] for i in attrs)):
+        raise ValueError('invalid Light companion hierarchy')
+    return sorted(names)
+
+
 def compare_paths(previous, new, tolerance=1e-6, expected=()):
     previous, new = Path(previous), Path(new)
     if previous.resolve() == new.resolve() or previous.samefile(new):
@@ -265,15 +302,29 @@ def compare_paths(previous, new, tolerance=1e-6, expected=()):
     hashes = [digest(p) for p in (previous, new)]
     old, old_members = load(previous)
     fresh, new_members = load(new)
+    lights = {}
+    if previous.suffix.lower() == new.suffix.lower() == '.zip':
+        for member in old.keys() & fresh.keys():
+            if (member.endswith('_Light.fbx') and member[:-10] + '.fbx' in old.keys() & fresh.keys()
+                    and old[member] == fresh[member]):
+                lights[member] = _light_inventory(old[member])
     # Combine scenes without losing any object or silently selecting one FBX.
     def collect(files):
         result, owners = {}, {}
+        protected = set()
         for member, data in files.items():
+            if member in lights:
+                if protected.intersection(lights[member]):
+                    raise ValueError('duplicate object across Light companions')
+                protected.update(lights[member])
+                continue
             for name, m in scene(data).items():
                 if name in result:
                     raise ValueError(f'duplicate object across FBXs: {name} in {member}')
                 result[name] = m
                 owners[name] = member
+        if protected.intersection(result):
+            raise ValueError('duplicate object across FBXs')
         return result, owners
     before, origins = collect(old)
     after, destinations = collect(fresh)
@@ -287,6 +338,8 @@ def compare_paths(previous, new, tolerance=1e-6, expected=()):
             if (member not in old_members or member not in new_members or
                     (not member.lower().endswith('.fbx') and old_members[member] != new_members[member])):
                 r['errors'].append(f'member:{member}')
+    if lights:
+        r['unchanged_light_companions'] = lights
     r['members'] = {'before': old_members, 'after': new_members}
     if hashes != [digest(p) for p in (previous, new)]:
         raise ValueError('input changed during comparison')
