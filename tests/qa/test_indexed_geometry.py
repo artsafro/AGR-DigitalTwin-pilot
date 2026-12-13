@@ -73,3 +73,18 @@ def test_local_mirror_diagnostic_does_not_change_world_geometry():
     assert not local["world_only"]["counts"]
     assert not finding.data.pop("diffuse_alpha")["without_alpha"]["counts"]
     assert result == ref
+
+
+@pytest.mark.parametrize("bad", [[1, 0], [1, float("nan"), 0], None])
+def test_invalid_local_observation_does_not_replace_world_verdict(bad):
+    mesh = {"name": "Ground", "face_geometry": {
+        "vertices": [[0, 0, 0], [1, 0, 0], [0, 1, 0]],
+        "local_vertices": [[0, 0, 0], bad, [0, 1, 0]],
+        "polygons": [[0, 1, 2]], "polygon_uv": [[[.1, .1], [.8, .1], [.1, .8]]],
+        "polygon_material": ["stone"]}}
+    ref = uv_findings([mesh], "vpm", "test", side_of=lambda *_: 1024)
+    result = uv_findings([mesh], "vpm", "test", side_of=lambda *_: 1024, alpha_of=lambda *_: False)
+    data = result["V008"][0].data
+    assert "polygon 0" in data.pop("local_mirrors_error")
+    data.pop("diffuse_alpha")
+    assert result == ref

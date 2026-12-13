@@ -334,7 +334,7 @@ def check_fbx_headers(stage: Stage, fbx: dict[str, bytes]):
 
 
 def validate_vpm_zip(stem: str, files: dict[str, bytes], profile: dict, st: dict[str, Stage], *,
-                     ground_diffuse: dict | None = None, strategy="serial", prefetch=None) -> dict | None:
+                     ground_diffuse: dict | None = None, strategy="serial", prefetch=None, decode_diffuse=False) -> dict | None:
     """Return V009 Diffuse sides; optionally collect V005 Ground facts from the same archive parse."""
     ground = stem.endswith("_Ground")
     address = stem[3:-len("_Ground")] if ground else stem[3:]
@@ -389,7 +389,7 @@ def validate_vpm_zip(stem: str, files: dict[str, bytes], profile: dict, st: dict
     prefix = f"T_{address}_Ground" if ground else f"T_{address}"
     ambiguous = set() if ground and ground_diffuse is not None else None
     findings, sets = vpm_texture_findings(pngs, profile, prefix, ambiguous_diffuse=ambiguous,
-                                          memoize=strategy != "serial")
+                                          memoize=strategy != "serial", decode_diffuse=decode_diffuse)
     if ambiguous is not None and ground_diffuse is not None:
         ground_diffuse.update({key: maps["Diffuse"] for key, maps in sets.items() if "Diffuse" in maps})
         ground_diffuse.update(dict.fromkeys(ambiguous))
@@ -816,7 +816,7 @@ def validate(target: Path, kind: str | None, profiles, scene: bool = False,
              master: Path | dict | None = None, ground_materials: list[str] | None = None, export_meta=None,
              manifest: Path | None = None, npm_atlas: dict | list | None = None,
              require_ucx_geojson: bool = False, *, site_layout: Path | None = None,
-             strategy: str = "serial") -> ValidationReport:
+             strategy: str = "serial", decode_diffuse: bool = False) -> ValidationReport:
     """npm_atlas {FBX name | None: npm_atlas.json path} or [(name | None, path)] (#1580): None = the single FBX
     target / the only OKS FBX of the ZIP; a name that is not an FBX of the target, a name given twice, or an unusable
     layout raises ValueError."""
@@ -829,6 +829,8 @@ def validate(target: Path, kind: str | None, profiles, scene: bool = False,
     if strategy not in ("serial", "scheduled", "indexed", "first-failure"):
         raise ValueError("unknown validation strategy")
     suffix = target.suffix.lower()
+    if decode_diffuse and (suffix != ".zip" or kind != "vpm"):
+        raise ValueError("--decode-diffuse requires explicit --profile vpm and a ZIP")
     if strategy != "serial" and (suffix != ".zip" or kind != "vpm"):
         raise ValueError("non-serial strategies require explicit --profile vpm and a ZIP")
     if strategy == "indexed" and not scene:
@@ -923,7 +925,7 @@ def validate(target: Path, kind: str | None, profiles, scene: bool = False,
 
                 diffuse_px = validate_vpm_zip(
                     target.stem, files, profile, st, ground_diffuse=vpm_ground_diffuse,
-                    strategy=strategy, prefetch=prefetch if scene and strategy != "serial" else None)
+                    strategy=strategy, decode_diffuse=decode_diffuse, prefetch=prefetch if scene and strategy != "serial" else None)
             if diffuse_px is None:
                 notes.append("partial: first-failure stopped before texture and scene checks")
                 return report(target, data, kind, profiles, st, notes)
@@ -1142,6 +1144,7 @@ def main(argv=None) -> int:
     ap.add_argument("--profile", choices=["npm", "vpm"])
     ap.add_argument("--json", action="store_true", help="machine-readable report")
     ap.add_argument("--standards", type=Path, help="standards folder (default: <repo>/standards)")
+    ap.add_argument("--decode-diffuse", action="store_true", help="VPM ZIP: decode full-size Diffuse pixels in V007")
     ap.add_argument("--strategy", choices=("serial", "scheduled", "indexed", "first-failure"), default="serial",
                     help="VPM ZIP: reuse map measurements and overlap Blender; indexed adds adaptive geometry and UV diagnostics with --scene; first-failure stops at a blocking precheck")
     ap.add_argument("--scene", action="store_true", help="read every FBX back in background Blender")
@@ -1181,7 +1184,7 @@ def main(argv=None) -> int:
                 or args.ground_area_m2 is not None or args.footprint_holes is not None or args.master is not None
                 or args.ground_materials is not None or args.export_meta is not None
                 or args.build_manifest is not None or args.npm_atlas is not None or args.npm_require_ucx_geojson
-                or args.site_layout is not None or args.strategy != "serial"):
+                or args.site_layout is not None or args.strategy != "serial" or args.decode_diffuse):
             ap.error("--recheck takes only --recheck-target, --output, --standards and --json")
         return run_recheck(args.recheck, args.output, args.standards or DEFAULT_STANDARDS, args.json,
                            args.recheck_target)
@@ -1225,7 +1228,7 @@ def main(argv=None) -> int:
                           args.footprint_holes, args.master, ground_materials=args.ground_materials,
                           export_meta=export_meta, manifest=args.build_manifest, npm_atlas=npm_atlas,
                           require_ucx_geojson=args.npm_require_ucx_geojson, site_layout=args.site_layout,
-                          strategy=args.strategy)
+                          strategy=args.strategy, decode_diffuse=args.decode_diffuse)
     except ValueError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 2

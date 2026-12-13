@@ -114,7 +114,8 @@ def _f(status, name, observed, expected, pages, evidence, conflicts=()) -> "Find
 
 
 def vpm_texture_findings(pngs: dict[str, bytes], profile: dict, prefix: str | None, *,
-                         memoize: bool = False, ambiguous_diffuse: set[tuple[int, int]] | None = None):
+                         memoize: bool = False, decode_diffuse: bool = False,
+                         ambiguous_diffuse: set[tuple[int, int]] | None = None):
     """V007 findings for VPM maps in the ZIP root. Returns (findings, sets) where
     sets = {(slot, udim): {map: PngFacts}} for the UDIM/UV stages, scoped to the
     full texture stem (e.g. T_Address_Ground) when a prefix is supplied. Other
@@ -163,7 +164,7 @@ def vpm_texture_findings(pngs: dict[str, bytes], profile: dict, prefix: str | No
         if kind in ("ERM", "Normal") and facts.has_alpha:
             out.append(_f("fail", "no alpha in ERM/Normal", f"{name}: alpha present", "RGB without alpha", [30], name))
         operation = "placeholder" if facts.width == placeholder else kind
-        if operation == "Diffuse":
+        if operation == "Diffuse" and not decode_diffuse:
             continue
         key = (operation, data)
         if memoize and key in measurements:
@@ -175,7 +176,9 @@ def vpm_texture_findings(pngs: dict[str, bytes], profile: dict, prefix: str | No
                 out.append(_f("fail", "PNG readable", f"{name}: {exc}", "valid PNG", [30], name))
                 maps.pop(kind)
                 continue
-            if operation == "placeholder":
+            if operation == "Diffuse":
+                value = True  # decoding was requested, only readability is measured
+            elif operation == "placeholder":
                 value = bool((px != px[0, 0]).any())
             elif operation == "ERM":
                 value = float((px[..., 0] > 0).mean())

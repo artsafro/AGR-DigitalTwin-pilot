@@ -298,8 +298,13 @@ def _scan(meshes: list[dict], want_flipped: bool, side_of: Callable | None, texe
                     if compare_local:
                         shape = mesh["face_geometry"]
                         coords = [shape["local_vertices"][j] for j in shape["polygons"][index]]
-                        local = "mirrored" in polygon_uv_issues(coords, uv)
-                        if local != world:
+                        try:
+                            local = "mirrored" in polygon_uv_issues(coords, uv)
+                        except (ValueError, OverflowError):
+                            # Optional mesh-space observations cannot invalidate world-space evidence.
+                            compare_local = False
+                            hits["local_error"] = f"{name} polygon {index}: invalid local coordinates"
+                        if compare_local and local != world:
                             add("local_only" if local else "world_only", name, index)
                     if local or world:
                         group = _alpha_group(uv, material, name, untextured, alpha_of)
@@ -427,7 +432,9 @@ def uv_findings(meshes: list[dict], kind: str, src: str, side_of: Callable | Non
         mirrored.data["diffuse_alpha"] = {
             k: {"counts": _counts(hits[k]), "faces": _faces(hits[k])}
             for k in _ALPHA_GROUPS}
-        if "local_only" in hits and not blocked:
+        if "local_error" in hits:
+            mirrored.data["local_mirrors_error"] = hits["local_error"]
+        elif "local_only" in hits and not blocked:
             local = {k: hits["local_" + k] for k in _ALPHA_GROUPS}
             local.update(local_only=hits["local_only"], world_only=hits["world_only"])
             mirrored.data["local_mirrors"] = {

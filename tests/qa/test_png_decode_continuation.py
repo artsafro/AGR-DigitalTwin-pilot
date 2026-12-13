@@ -161,3 +161,16 @@ def test_heuristic_oserror_propagates(monkeypatch):
     monkeypatch.setattr(png, 'normal_convention', fail)
     with pytest.raises(OSError, match='heuristic, not pixel decode'):
         run('Normal', {filename('Normal'): image(2048)})
+
+
+@pytest.mark.parametrize('strategy', ['serial', 'scheduled'])
+def test_opt_in_diffuse_readback_rejects_header_only(tmp_path, strategy):
+    path = tmp_path / 'SM_Probe.zip'
+    with zipfile.ZipFile(path, 'w') as archive:
+        archive.writestr(filename('Diffuse'), image(2048, variant='ihdr-only'))
+        for role in ('ERM', 'Normal'):
+            archive.writestr(filename(role), image(256))
+    report = vp.validate(path, 'vpm', PROFILES, strategy=strategy, decode_diffuse=True)
+    stage = next(s for s in report.stages if s.id == 'V007')
+    assert stage.status == 'fail'
+    assert_unreadable(stage.findings, filename('Diffuse'))
