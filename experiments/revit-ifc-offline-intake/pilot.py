@@ -18,7 +18,6 @@ frame.to_object is the map from raw IFC file coordinates (file length unit) into
 import argparse
 import hashlib
 import importlib.util
-import io
 import json
 import math
 import sys
@@ -846,6 +845,8 @@ def run(inputs, out):
 
 def _check_ids(model, path):
     """Optional, offline subset of IDS. No schema fetches or vacuous successes."""
+    import io
+
     try:
         from ifctester import ids
         from xmlschema import XMLSchema
