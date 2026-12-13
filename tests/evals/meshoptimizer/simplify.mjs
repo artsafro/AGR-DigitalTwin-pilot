@@ -1,3 +1,4 @@
+// Pattern: new-case. Optional synthetic AGR LOD evaluation, no master writes.
 import { MeshoptSimplifier as opt } from 'meshoptimizer'
 
 // One indexed material patch at a time. Reuse all vertex streams unchanged.

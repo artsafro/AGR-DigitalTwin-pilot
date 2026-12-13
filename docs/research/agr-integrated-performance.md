@@ -43,3 +43,33 @@ These are upstream reference implementations, not installed dependencies. Check 
 Start with [Anthropic exercises](https://github.com/anthropics/prompt-eng-interactive-tutorial), [evaluation and tool-use courses](https://github.com/anthropics/courses), [Claude Cookbooks](https://github.com/anthropics/claude-cookbooks), [structured outputs](https://github.com/openai/openai-cookbook/blob/main/examples/Structured_Outputs_Intro.ipynb) and [OpenAI evaluations](https://github.com/openai/openai-cookbook/blob/main/examples/evaluation/Getting_Started_with_OpenAI_Evals.ipynb). Apply schemas to receipts and test conflicting fields, missing facts, task ownership and deterministic grading. Preserve separate not_run, not_measured and error states.
 
 [Hugging Face Agents](https://huggingface.co/learn/agents-course/en/unit0/introduction), [MCP SDK](https://github.com/modelcontextprotocol/python-sdk) and [Claude Code](https://github.com/anthropics/claude-code) inform tracing, tool contracts and scope boundaries. Use [Microsoft's 21 lessons](https://github.com/microsoft/generative-ai-for-beginners) and [Google Cloud notebooks](https://github.com/GoogleCloudPlatform/generative-ai) for onboarding. [Karpathy's neural networks](https://github.com/karpathy/nn-zero-to-hero) is optional background. [DAIR.AI](https://github.com/dair-ai/Prompt-Engineering-Guide) and the Andrew Ng / Isa Fulford short course are plausible matches only. The screenshots do not identify the exact guide, short course or course editions. Hosted API and compute costs may apply.
+
+## Source extraction and envelope generation
+
+Baseline 2779c60a. [Reproduction and limitations](../../experiments/revit-ifc-offline-intake/README.md).
+All trials used generated fixtures. The three benchmark envelopes in metres and
+millimetres survived AGR reconstruction, Blender 5.1.2 FBX export and readback.
+The pilot reads strict synthetic IFC4 only. The two stepped fixtures have the
+same envelope once the unsupported roof details are removed. This is a small
+development set. No real project or native importer was certified.
+
+| Candidate | Control and result | Decision |
+|---|---|---|
+| IfcTester 0.9.0 | 18 offline controls, including empty coverage, version mismatch and blank values. An explicit whitespace check was necessary. | Optional IDS assertions before generation. Use the same parsed IFC for geometry. |
+| Building Tools 1.0.13, 02165346 | Six Blender 5.1.2 runs. On a 6 × 3 m single face the default operator tagged 8.14 m² as window. Creating the walls group first gave 0.64 m² with identical geometry. | Keep out of automatic window generation. Test closed walls and verify face groups before reuse. |
+| BlenderProc 2.8.0 | Blender 4.4.3 CPU. All 18 master vs LOD views had identical material masks. Maximum depth change 0.0191 mm. Removing one B01 opening changed 328 pixels over two views. | Optional differential check in a separate process. |
+| meshoptimizer 1.3.0 | The indexed test wall went from 3,584 to 360 triangles with all 288 border edges. Unlocked simplification left nine unmatched seam nodes. The three envelopes went from 114 to 90 and from 258 to 184 twice, in both unit systems. | Triangle derivatives only, locked patch borders with material separation and independent area checks. |
+| CoACD 1.0.14 | At 1.95 m height the reference passage was 1,000 mm wide. Threshold 0.05 left 974.49 mm, a two-piece limit blocked the centre. Threshold 0.01 left 999.53 mm using four pieces. | Prefer the three exact boxes for this geometry. Engine physics remains untested. |
+| Inspect AI 0.3.297 | Local mock classified eight cases correctly and detected seven false positives in the unconditional control. | Keep the existing trainer. These cases do not measure resumption or LLM quality. |
+| Promptfoo 0.128.0 | All 16 outcomes agreed with Inspect AI, using the same local providers. | No demonstrated coverage gain over local assertions. |
+
+The shared opening matcher now uses an interval search on the widest axis
+and an explicit augmenting path stack. The original selection order agreed
+on 250 seeded synthetic contrasts. The old recursion failed on a chain of
+1,200 ambiguous openings. On 512 separated, shuffled boxes the median time
+for matching alone fell from 2.397 s to 4.95 ms across five alternating
+pairs under concurrent load. At four boxes the difference was noise.
+Dense candidates can still require quadratic space. These numbers exclude
+IFC parsing, geometry, Blender and I/O. The pilot separately measures the
+minimum worst-pair displacement and does not apply its 1 mm reconstruction
+limit to historical benchmark verdicts.

@@ -300,6 +300,10 @@ def test_checker_wants_the_plane_at_the_profiles_seat():
 # The chain from an etalon FBX to the checker report (tools/qa/run_benchmark.py), synthetic etalon
 
 
+def _blender_command():
+    return [find_blender(), "--background", "--factory-startup", "--disable-autoexec", "--python-exit-code", "1"]
+
+
 @pytest.fixture
 def admitted_mesh_export(admitted_writer_fixture, monkeypatch):
     import shutil
@@ -322,7 +326,7 @@ def admitted_mesh_export(admitted_writer_fixture, monkeypatch):
 def test_chain_from_a_synthetic_etalon_fbx_to_a_green_report(tmp_path, admitted_mesh_export):
     src = tmp_path / "etalon-src.json"
     src.write_text(json.dumps({**box_dump(), "source": "etalon.fbx"}), encoding="utf-8")
-    base = [find_blender(), "--background", "--factory-startup", "--disable-autoexec", "--python-exit-code", "1"]
+    base = _blender_command()
     subprocess.run(base + ["--python", str(admitted_mesh_export), "--", str(src),
                            str(tmp_path / "etalon.blend"), str(tmp_path / "etalon.fbx")], check=True, capture_output=True)
     bench = ROOT / "benchmark/bench-b01-box"
@@ -352,7 +356,7 @@ def test_build_inputs_come_from_object_json_and_are_never_defaulted():
 def export(tmp_path, script, mesh, name="x"):
     src = tmp_path / f"{name}.json"
     src.write_text(json.dumps({"meshes": [mesh], "helpers": []}), encoding="utf-8")
-    base = [find_blender(), "--background", "--factory-startup", "--disable-autoexec", "--python-exit-code", "1"]
+    base = _blender_command()
     done = subprocess.run(base + ["--python", str(script), "--", str(src),
                                   str(tmp_path / f"{name}.blend"), str(tmp_path / f"{name}.fbx")],
                           capture_output=True, text=True)
@@ -376,8 +380,7 @@ def test_exporter_rebuilds_polygons_exactly_or_refuses(tmp_path, admitted_mesh_e
     assert message in log
     if ok:                                                     # a non-fan quad stays two triangles, none lost
         dump = tmp_path / "x-dump.json"
-        subprocess.run([find_blender(), "--background", "--factory-startup", "--disable-autoexec", "--python-exit-code",
-                        "1", "--python", str(ROOT / "tools/source/measure_spec_blender.py"), "--",
+        subprocess.run(_blender_command() + ["--python", str(ROOT / "tools/source/measure_spec_blender.py"), "--",
                         str(tmp_path / "x.fbx"), str(dump)], check=True, capture_output=True)
         assert sum(len(m["triangles"]) for m in json.loads(dump.read_text(encoding="utf-8"))["meshes"]) == 2
 
@@ -1728,7 +1731,7 @@ def test_synthetic_ifc_envelope_survives_fbx(tmp_path, admitted_mesh_export, cas
     spec = Spec.model_validate_json((output / "spec.json").read_bytes())
     assert max(pilot.independent_devs(original, spec)) < 1e-6
     fbx, dump = tmp_path / "body.fbx", tmp_path / "readback.json"
-    base = [find_blender(), "--background", "--factory-startup", "--disable-autoexec", "--python-exit-code", "1"]
+    base = _blender_command()
     subprocess.run(base + ["--python", str(admitted_mesh_export), "--", str(output / "mesh.json"),
                            str(tmp_path / "body.blend"), str(fbx)], check=True)
     subprocess.run(base + ["--python", str(ROOT / "tools/source/measure_spec_blender.py"), "--",

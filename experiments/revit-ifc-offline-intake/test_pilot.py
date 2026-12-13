@@ -279,3 +279,43 @@ def test_invalid_rules_are_an_intake_failure(tmp_path, bad):
     other.write_text(bad)
     with pytest.raises(pilot.IntakeError, match="invalid IDS"):
         pilot.reconstruct(path, _config(), ids_path=other)
+
+
+def test_opening_measurement_is_independent_of_reconstruction_limit():
+    before, after = pilot.mini_spec(), pilot.mini_spec()
+    for data in (before, after):
+        ops = data["floors"][0]["openings"]
+        ops.append(dict(ops[0], x_m=6.0))
+    ops.reverse()
+    ops[1]["x_m"] += 0.002
+    assert pilot.independent_devs(before, after)[2] == pytest.approx(0.002)
+
+
+@pytest.mark.parametrize("case", pilot.CASES)
+def test_meshoptimizer_derivative_preserves_envelope(tmp_path, case):
+    """Use the checked-in adapter and optional scratch installation of meshoptimizer."""
+    import json
+    import os
+    import shutil
+    import subprocess
+
+    modules = os.getenv("AGR_MESHOPT_MODULES")
+    if not modules:
+        pytest.skip("set AGR_MESHOPT_MODULES to the npm ci node_modules directory")
+    root = Path(__file__).resolve().parents[2]
+    bench = root / "benchmark" / case
+    spec = Spec.model_validate_json((bench / "spec.json").read_bytes())
+    cfg = json.loads((bench / "object.json").read_bytes())
+    path = tmp_path / "input.ifc"
+    pilot.generate(spec, "MILLI", path)
+    extracted, mesh, _ = pilot.reconstruct(path, cfg)
+    for name in ("lod.mjs", "simplify.mjs"):
+        shutil.copyfile(root / "tests/evals/meshoptimizer" / name, tmp_path / name)
+    shutil.copytree(Path(modules) / "meshoptimizer", tmp_path / "node_modules/meshoptimizer")
+    (tmp_path / "mesh.json").write_text(json.dumps(mesh))
+    cmd = ["node", "lod.mjs", "mesh.json", "lod.json", "0.1"]
+    subprocess.run(cmd, cwd=tmp_path, check=True)
+    lod = json.loads((tmp_path / "lod.json").read_bytes())
+    readback = pilot.verify_mesh(extracted, lod)
+    assert readback["body_triangles"] < pilot.verify_mesh(extracted, mesh)["body_triangles"]
+    assert subprocess.run(cmd, cwd=tmp_path, capture_output=True).returncode != 0

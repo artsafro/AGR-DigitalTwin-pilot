@@ -155,3 +155,34 @@ spec = pilot.Spec.model_validate_json((out / "spec.json").read_bytes())
 print(pilot.verify_mesh(spec, json.loads((out / "lod.json").read_bytes())))
 PY
 ```
+
+With the scratch install above, run all three IFC envelope LOD regressions
+using `AGR_MESHOPT_MODULES="$D/node_modules" python -m pytest -q "$P" -k meshoptimizer`.
+
+### Six-view differential check
+
+[agr_views.py](../../tests/evals/agr_views.py) uses BlenderProc in a separate
+process. Keep the reference fixed when rendering both dumps. It sets the
+camera locations from the master bounds and compares face material masks
+and foreground depth in metres for four side views and two obliques.
+A change of any material pixel or a depth difference over 1 mm flags the
+trial. The 256 × 192 views sample visible surfaces only. They cannot certify
+hidden geometry or replace the Spec measurement.
+
+The tested host for this optional check is Blender 4.4.3 Linux x86-64.
+Install the isolated [dependencies](../../tests/evals/agr_views_requirements.txt)
+for its bundled Python. Use fresh output directories and a local copy
+of the previous example.
+
+```sh
+B=/path/to/blender-4.4.3-linux-x64
+A=/tmp/agr-build-01
+uv pip install --python "$B/4.4/python/bin/python3.11" --target "$D/deps" \
+  --no-deps -r tests/evals/agr_views_requirements.txt
+for variant in mesh lod; do
+  "$B/blender" --background --factory-startup --disable-autoexec -t 2 \
+    --python-exit-code 1 --python tests/evals/agr_views.py -- \
+    "$D/deps" "$A/mesh.json" "$A/$variant.json" "$D/$variant"
+done
+python tests/evals/agr_views.py "$D/mesh/views.npz" "$D/lod/views.npz"
+```

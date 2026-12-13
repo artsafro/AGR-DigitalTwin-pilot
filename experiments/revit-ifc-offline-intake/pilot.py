@@ -33,7 +33,7 @@ import ifcopenshell.util.placement
 import ifcopenshell.util.unit
 import numpy as np
 import shapely
-from dt_ai.spec.compare import _box_diff, _match, _opening_boxes, compare_specs
+from dt_ai.spec.compare import _box_diff, _candidates, _match, _opening_boxes, compare_specs
 from dt_ai.spec.model import Spec
 
 CASES = ("bench-b01-box", "bench-b02-corner-niche", "bench-b02t-terrace")
@@ -475,7 +475,7 @@ def extract(path, *, binding="strict"):
     return _extract(path, binding)
 
 
-def _extract(path, binding, f=None):
+def _extract(path, binding, f=None, *, reconstructing=False):
     if binding == "strict":
         binder = bind_walls
     elif binding == "geometric":
@@ -517,6 +517,8 @@ def _extract(path, binding, f=None):
         require_upright(solid, slab.ObjectPlacement, bld_place)
         ring = to_building(profile_ring(solid), solid.Position, slab.ObjectPlacement, bld_place, scale)
         rings[st.GlobalId] = ring
+        if reconstructing and not np.allclose(ring[:, 2], z_of[st.GlobalId], atol=WALL_DEV_M, rtol=0):
+            raise IntakeError(f"slab does not start at its storey: #{slab.id()}")
         slab_rows.append((st, ring))
     walls_by_storey = {}
     devs = []
@@ -582,6 +584,8 @@ def _extract(path, binding, f=None):
         },
         "wall_profile_vs_geom_m": max(devs) if devs else 0.0,
     }
+    if reconstructing:
+        _check_structure(f, spec, report, index_of)
     return spec, report
 
 
@@ -627,6 +631,32 @@ def ring_dev(a, b):
     return best
 
 
+def _opening_deviation(a, b):
+    """Measure corresponding boxes without imposing a regulatory acceptance threshold."""
+    if len(a) != len(b):
+        return math.inf
+    if not a:
+        return 0.0
+    # Find an upper bound before collecting distances. A sparse facade rarely
+    # needs all n² edges. The radii only prune the search, never decide a verdict.
+    for radius in (1e-8, 0.001, 0.05, math.inf):
+        if len(_match(a, b, radius)) == len(a):
+            break
+    # The minimum possible worst-pair error is one of the eligible edge costs.
+    adjacent = _candidates(a, b, radius)
+    distances = sorted({_box_diff(p, b[j]) for p, js in zip(a, adjacent) for j in js})
+    if all(len(js) == 1 for js in adjacent):
+        return distances[-1]
+    lo, hi = 0, len(distances) - 1
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if len(_match(a, b, distances[mid])) == len(a):
+            hi = mid
+        else:
+            lo = mid + 1
+    return distances[lo]
+
+
 def independent_devs(original, extracted):
     sa, sb = Spec.model_validate(original), Spec.model_validate(extracted)
     ea = {lv.name: lv.elev_m for lv in sa.levels}
@@ -643,12 +673,7 @@ def independent_devs(original, extracted):
         coord = max(coord, ring_dev(fl.contour, other.contour))
         ba = _opening_boxes(fl, ea[fl.level], sa.opening_depth_default_m)
         bb = _opening_boxes(other, eb[fl.level], sb.opening_depth_default_m)
-        # Unlimited matching can reverse even identical ordered sets of openings.
-        paired = _match(ba, bb, WALL_DEV_M)
-        if len(ba) != len(bb) or len(paired) != len(ba):
-            boxes = float("inf")
-        else:
-            boxes = max([boxes, *(_box_diff(ba[i], bb[j]) for i, j in paired.items())])
+        boxes = max(boxes, _opening_deviation(ba, bb))
     return level, coord, boxes
 
 
@@ -770,6 +795,8 @@ def run(inputs, out):
                 dump(out / "extracted" / f"{spec.id}-{unit}.json", payload)
                 result = compare_specs(compared, payload, {}, {}, tolerances)
                 level_m, coord_m, box_m = independent_devs(compared, payload)
+                if not all(math.isfinite(d) for d in (level_m, coord_m, box_m)):
+                    raise IntakeError("incompatible geometry counts for deviation measurement")
                 failing = [r for r in result["rows"] if not r["within"]]
                 counts_ok = report["counts"] == expected
                 wall_m = float(report["wall_profile_vs_geom_m"])
@@ -877,7 +904,7 @@ def _rectangle(product, frame, scale):
     return lo, hi
 
 
-def _check_structure(model, spec, report):
+def _check_structure(model, spec, report, index_of):
     """Reject source facts the envelope generator would silently replace."""
     scale = report["unit_scale"]
     identities = report["global_ids"]
@@ -890,16 +917,10 @@ def _check_structure(model, spec, report):
     heights = {a.name: b.elev_m - a.elev_m for a, b in zip(spec.levels, spec.levels[1:])}
     if set(frames) != set(heights):
         raise IntakeError("expected one slab per occupied storey and a top level")
-    for slab in model.by_type("IfcSlab"):
-        solid = body_solid(slab)
-        ring = to_building(profile_ring(solid), solid.Position, slab.ObjectPlacement,
-                           storey_of(slab).ObjectPlacement, scale)
-        if not np.allclose(ring[:, 2], 0, atol=WALL_DEV_M, rtol=0):
-            raise IntakeError(f"slab does not start at its storey: #{slab.id()}")
     bounds = {}
     for wall in model.by_type("IfcWall"):
         level = storey_of(wall).Name
-        _, _, length, side = frames[level][int(wall.Name[1:])]
+        _, _, length, side = frames[level][index_of[wall.GlobalId]]
         lo, hi = _rectangle(wall, wall.ObjectPlacement, scale)
         if not np.allclose([lo[0], hi[0], lo[1] if side > 0 else hi[1], lo[2], hi[2]],
                            [0, length, 0, 0, heights[level]], atol=WALL_DEV_M, rtol=0):
@@ -924,13 +945,12 @@ def reconstruct(path, cfg, *, ids_path=None):
     source_hash = hashlib.sha256(path.read_bytes()).hexdigest()
     model = ifcopenshell.open(str(path))
     ids_result = _check_ids(model, ids_path) if ids_path is not None else None
-    spec, report = _extract(path, "strict", model)
+    spec, report = _extract(path, "strict", model, reconstructing=True)
     if report["source_sha256"] != source_hash:
         raise IntakeError("IFC changed during intake")
     report["ids"] = ids_result
     if report["schema"] != "IFC4" or not isinstance(cfg, dict) or cfg.get("id") != spec.id:
         raise IntakeError("expected synthetic IFC4 and matching object id")
-    _check_structure(model, spec, report)
     mesh = build(spec, BuildInputs.from_object(cfg))
     report["readback"] = verify_mesh(spec, mesh)
     report["delivery_passed"] = False

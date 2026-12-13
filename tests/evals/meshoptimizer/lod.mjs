@@ -1,3 +1,4 @@
+// Pattern: new-case. Optional synthetic AGR LOD evaluation, no master writes.
 // Synthetic from_spec mesh dumps only. Keep the master, derive a separate triangle LOD.
 import { readFile, writeFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'

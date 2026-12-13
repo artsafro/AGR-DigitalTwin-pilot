@@ -1,20 +1,25 @@
+// Pattern: new-case. Optional synthetic AGR LOD evaluation, no master writes.
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { simplifyPatch } from './simplify.mjs'
 
 // Two independently indexed 4 m panels with one shared 2 x 2 m opening.
+const cellsPerMetre = 8
+const panelCells = 4 * cellsPerMetre
+const opening = {left:3, right:5, bottom:1, top:3}
 function panel(start) {
   const xyz = [], faces = [], ids = new Map()
   function vertex(x, y) {
-    const key = x + 65 * y
+    const key = x + (2 * panelCells + 1) * y
     if (!ids.has(key)) {
       ids.set(key, xyz.length / 3)
-      xyz.push(x / 8, y / 8, 0)
+      xyz.push(x / cellsPerMetre, y / cellsPerMetre, 0)
     }
     return ids.get(key)
   }
-  for (let y = 0; y < 32; y++) for (let x = start; x < start + 32; x++) {
-    if (x >= 24 && x < 40 && y >= 8 && y < 24) continue
+  for (let y = 0; y < panelCells; y++) for (let x = start; x < start + panelCells; x++) {
+    if (x >= opening.left*cellsPerMetre && x < opening.right*cellsPerMetre &&
+        y >= opening.bottom*cellsPerMetre && y < opening.top*cellsPerMetre) continue
     const a = vertex(x,y), b = vertex(x+1,y), c = vertex(x+1,y+1), d = vertex(x,y+1)
     faces.push(a,b,c, a,c,d)
   }
@@ -50,7 +55,7 @@ function inspect(p, ids) {
   return { border, area, bad, boundsXY: [Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)] }
 }
 
-const patches = [panel(0),panel(32)]
+const patches = [panel(0),panel(panelCells)]
 const before = patches.map(p => inspect(p.positions,p.indices))
 const results = []
 for (const [fraction, lock] of [[0.1,false],[0.1,true],[0.01,true]]) {
