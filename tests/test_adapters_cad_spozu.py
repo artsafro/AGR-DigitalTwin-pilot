@@ -10,6 +10,7 @@ import json
 import math
 import os
 import random
+import subprocess
 import re
 from pathlib import Path
 
@@ -340,21 +341,70 @@ def test_probe_overlap_finding_matches_brute_force(seed):
         assert found == []
 
 
-# ---------------------------------------------------------------- AutoCAD (core console)
+# ---------------------------------------------------------------- DWG interchange
+
+
+def test_solid_coverings_require_opt_in():
+    doc = clean_doc()
+    msp = doc.modelspace()
+    msp.add_solid([(0, 80), (2, 80), (0, 82), (2, 82)], dxfattribs={"layer": "COV_DECK"})
+    cfg = base_config()
+    assert read_spozu_dxf(doc, SpozuConfig.from_dict(cfg)).coverings["deck"].area == 0
+    cfg["coverings"][2]["sources"] = ["solid"]
+    assert read_spozu_dxf(doc, SpozuConfig.from_dict(cfg)).coverings["deck"].area == 4
+
+
+def test_solid_contours_preserve_triangle_and_reject_crossing():
+    doc = clean_doc()
+    msp = doc.modelspace()
+    good = msp.add_solid([(2, 4), (4, 4), (2, 6)], dxfattribs={"layer": "COV_DECK"})
+    bad = msp.add_solid([(2, 4), (4, 6), (4, 4), (2, 6)], dxfattribs={"layer": "COV_DECK"})
+    cfg = base_config()
+    cfg["coverings"][2]["sources"] = ["solid"]
+    res = read_spozu_dxf(doc, SpozuConfig.from_dict(cfg))
+    assert res.coverings["deck"].area == pytest.approx(2)
+    assert res.coverings["deck"].sources == [good.dxf.handle]
+    assert any(f.code == "self_intersecting_contour" and f.handle == bad.dxf.handle for f in res.findings)
 
 
 @pytest.mark.acad
-def test_acad_dwg_roundtrip_through_core_console(tmp_path):
-    """Synthetic DXF -> DWG (core console DXFIN + SAVEAS) -> adapter DWG path -> same result."""
+@pytest.mark.parametrize("engine", ["cadcraft" if os.environ.get("DT_CADCRAFT") else "core-console"])
+def test_spozu_dwg_roundtrip(tmp_path, engine):
+    """Run a real DXF -> DWG -> DXF exchange using the explicitly selected engine."""
     from adapters.cad.dwg import dwg_to_dxf, make_dwg_from_dxf
 
-    src = tmp_path / "clean.dxf"
+    src, dwg = tmp_path / "clean.dxf", tmp_path / "clean.dwg"
     clean_doc().saveas(src)
-    dwg = make_dwg_from_dxf(src, tmp_path / "clean.dwg")
-    before = spozu.sha256_file(dwg)
-    conv = dwg_to_dxf(dwg, tmp_path / "conv")
+    cfg = base_config()
+    if engine == "cadcraft":
+        root = Path(os.environ["DT_CADCRAFT"]).resolve(strict=True)
+        apps = tmp_path / "apps"
+        apps.mkdir()
+        (apps / "cadcraft").symlink_to(root / "app", target_is_directory=True)
+        module = root / "tests/tools/cli/headless/cad.mjs"
+
+        def convert(source, target, fmt):
+            subprocess.run(["node", Path(__file__).with_name("cadcraft_convert.mjs"), module,
+                            source, target, fmt], env=dict(os.environ, CADCRAFT_APPS=str(apps)),
+                           check=True, timeout=90)
+
+        convert(src, dwg, "dwg")
+        assert dwg.read_bytes()[:6] == b"AC1032"
+        before = spozu.sha256_file(dwg)
+        back = tmp_path / "roundtrip.dxf"
+        convert(dwg, back, "dxf2018")
+        for covering in cfg["coverings"][:2]:
+            covering["sources"] = ["hatch", "solid"]
+    else:
+        dwg = make_dwg_from_dxf(src, dwg)
+        before = spozu.sha256_file(dwg)
+        back = dwg_to_dxf(dwg, tmp_path / "conv").dxf
     assert spozu.sha256_file(dwg) == before
-    res = read_spozu_dxf(conv.dxf, SpozuConfig.from_dict(base_config()))
+    res = read_spozu_dxf(back, SpozuConfig.from_dict(cfg))
+    assert res.coverings["lawn"].area == pytest.approx(4400)
+    original = read_spozu_dxf(src, SpozuConfig.from_dict(base_config()))
+    for kind in ("tile", "lawn"):
+        assert union_all(res.coverings[kind].polygons).equals(union_all(original.coverings[kind].polygons))
     assert res.boundary.area == pytest.approx(10000)
     assert res.coverings["tile"].area == pytest.approx(5600)
     assert res.base_covering == "tile"

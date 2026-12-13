@@ -32,6 +32,7 @@ from pathlib import Path
 import yaml
 from shapely import affinity, union_all
 from shapely.geometry import MultiPolygon, Point, Polygon, mapping
+from shapely.validation import explain_validity
 
 ROOT = Path(__file__).resolve().parents[2]
 _INSPECT = ROOT / "tools/source/inspect_ground_dxf.py"
@@ -106,7 +107,7 @@ class SpozuConfig:
             covs = []
             for c in d.get("coverings") or []:
                 src = tuple(c.get("sources") or ("hatch",))
-                bad = set(src) - {"hatch", "polyline"}
+                bad = set(src) - {"hatch", "polyline", "solid"}
                 if bad:
                     raise SpozuConfigError(f"covering {c['type']}: unknown sources {sorted(bad)}")
                 rep = c.get("repair") or None
@@ -663,6 +664,19 @@ def read_spozu_dxf(source, cfg: SpozuConfig, tol: float = 0.001) -> SpozuResult:
                     problems = []
             for code, detail in problems:
                 findings.append(Finding(code, x.layer, x.handle, detail, ref=x.ref))
+        elif kind == "SOLID" and "solid" in spec.sources:
+            # CadCraft can store simple fills as DXF SOLID. ezdxf restores the
+            # perimeter order (0, 1, 3, 2) and converts OCS coordinates to WCS.
+            vertices = e.wcs_vertices()
+            if not all(math.isfinite(v) for pt in vertices for v in pt):
+                findings.append(Finding("degenerate_contour", x.layer, x.handle,
+                                        "non-finite SOLID vertex", ref=x.ref))
+                continue
+            region = Polygon([(pt.x, pt.y) for pt in vertices])
+            if not region.is_valid or not region.area:
+                reason = explain_validity(region)
+                findings.append(Finding(_classify(reason), x.layer, x.handle, reason, ref=x.ref))
+                continue
         elif kind in ("LWPOLYLINE", "POLYLINE") and "polyline" in spec.sources:
             region, err = _polyline_polygon(e, m, tol)
             if err:

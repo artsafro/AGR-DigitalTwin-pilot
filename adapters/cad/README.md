@@ -43,3 +43,21 @@ Tests: `tests/test_adapters_cad_spozu.py` (synthetic fixtures). `-m acad` runs t
 
 Not implemented yet: Placement (UCS/МСК-77, zero mark, control points) with evidence and reversible
 transforms; the Ground mesh, relief, MAF/Flora models, IFC.
+
+## Synthetic round trip with CadCraft
+
+The `acad` test uses Core Console by default. Set `DT_CADCRAFT` to the absolute path of a trusted
+[CadCraft checkout](https://github.com/getcadcraft/cadcraft/tree/cadcraft-v0.14.2)
+(tag `cadcraft-v0.14.2`, commit `01717f7f13e85b54893699b755cf07883e564517`) to exercise its
+headless modules with Node.js 24 instead. The test requires directory symlinks in the pytest
+temporary directory. Each conversion uses a fresh process and the test ID identifies the engine.
+
+```sh
+DT_CADCRAFT=/path/to/cadcraft uv run --locked pytest -m acad -q tests/test_adapters_cad_spozu.py::test_spozu_dwg_roundtrip
+```
+
+The writer can encode triangular and quadrilateral fills as DXF SOLID. Use
+`sources: [hatch, solid]` only on verified covering layers. The reader uses the WCS
+perimeter in plan view and reports invalid contours. The default source remains `hatch`.
+The synthetic test compares both covering footprints, including the lawn inside the tile hole.
+It does not validate production AutoCAD automation or real project files.
