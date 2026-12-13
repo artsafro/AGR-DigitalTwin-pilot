@@ -4,6 +4,8 @@ One coordinator publishes snapshots atomically; a lock refuses overlapping updat
 This is a routing guard, not a shell sandbox or an execution/launch transaction.
 """
 import argparse
+from fractions import Fraction
+from graphlib import TopologicalSorter
 import hashlib
 import json
 import os
@@ -242,9 +244,92 @@ def collect(root):
     return {'complete': all(row['received'] for row in results), 'parts': results}
 
 
+def _unique_keys(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("duplicate key in plan")
+    return result
+
+
+def _natural(value, minimum=0):
+    if type(value) is not int or value < minimum:
+        raise ValueError(f"expected integer >= {minimum}")
+    return value
+
+
+def _names(names):
+    if (not isinstance(names, list) or not all(isinstance(n, str) and n.strip() for n in names)
+            or len(set(names)) != len(names)):
+        raise ValueError("expected distinct nonempty names")
+    return set(names)
+
+
+def ready_tasks(tasks, completed, workers, policy):
+    """Plan one dispatch round between batches of verified successes."""
+    _natural(workers, 1)
+    if not isinstance(tasks, dict) or policy not in ("screen", "throughput"):
+        raise ValueError("expected tasks and screen or throughput policy")
+    names, done = _names(list(tasks)), _names(completed)
+    if not done <= names:
+        raise ValueError("unknown completion")
+    deps, priority, critical = {}, {}, {}
+    for name, row in tasks.items():
+        if not isinstance(row, list) or len(row) != 3:
+            raise ValueError("expected [seconds, failure percent, prerequisites]")
+        seconds, failure, parents = row
+        critical[name] = _natural(seconds, 1)
+        if _natural(failure) > 100:
+            raise ValueError("invalid failure probability")
+        priority[name] = Fraction(failure, seconds)
+        deps[name] = _names(parents)
+        if not deps[name] <= (done if name in done else names):
+            raise ValueError(f"missing prerequisite for {name}")
+    for child in reversed(list(TopologicalSorter(deps).static_order())):
+        for parent in deps[child]:
+            critical[parent] = max(critical[parent], tasks[parent][0] + critical[child])
+    scores = priority if policy == "screen" else critical
+    queue = sorted((n for n in names - done if deps[n] <= done), key=lambda n: (-scores[n], n))
+    return dict(ready=queue[:workers], queue=queue, critical_seconds=critical, complete=names == done)
+
+
+def next_trial(best, trials):
+    """Weitzman reservation values for independent optional trials with equal-weight samples."""
+    _natural(best)
+    if not isinstance(trials, dict):
+        raise ValueError("expected optional trials")
+    _names(list(trials))
+    values = {}
+    for name, trial in trials.items():
+        if not isinstance(trial, dict) or set(trial) != {"samples", "cost"}:
+            raise ValueError("expected samples and cost")
+        samples = trial["samples"]
+        if not isinstance(samples, list) or not samples:
+            raise ValueError("missing samples")
+        outcomes = sorted((_natural(x) for x in samples), reverse=True)
+        total = -len(outcomes) * _natural(trial["cost"], 1)
+        for i, value in enumerate(outcomes, 1):
+            total += value
+            threshold = Fraction(total, i)
+            if i == len(outcomes) or threshold >= outcomes[i]:
+                values[name] = threshold
+                break
+    choice = min(values, key=lambda n: (-values[n], n), default=None)
+    return {"next": choice if choice and values[choice] > best else None,
+            "reservation": {n: str(v) for n, v in values.items()}}
+
+
+def forecast(request):
+    if not isinstance(request, dict) or set(request) != {"tasks", "completed", "workers", "policy", "best", "trials"}:
+        raise ValueError("expected tasks, completed, workers, policy, best and trials")
+    plan = ready_tasks(request["tasks"], request["completed"], request["workers"], request["policy"])
+    plan["optional"] = next_trial(request["best"], request["trials"])
+    return plan
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest='action', required=True)
+    actions.add_parser("plan").add_argument("request", type=Path)
     for name in ('register', 'receipt', 'collect'):
         action = actions.add_parser(name)
         action.add_argument('--root', required=True)
@@ -258,6 +343,9 @@ def main():
             action.add_argument('--artifact', required=True)
     args = parser.parse_args()
     try:
+        if args.action == "plan":
+            print(json.dumps(forecast(json.loads(args.request.read_text(encoding="utf-8"), object_pairs_hook=_unique_keys))))
+            return 0
         root = absolute_root(args.root)
         if args.action == 'collect':
             summary = collect(root)

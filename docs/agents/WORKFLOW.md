@@ -691,3 +691,50 @@ manual DCC skill/reviewer gate, not a generic MCP sandbox.
 - Permissions for publication, merge, deletion and history are defined only in the
   [Permission matrix](#permission-matrix); apply its named gates before executing.
 - Remove a worktree only after its ignored outputs that matter are saved.
+
+## Optional planning and VPM validation experiments
+
+Run these commands from the checkout. Forecasts are local advisory output. A coordinator
+still verifies evidence, ownership, Gate 1 and all required reads and checks.
+
+* Run `uv run --no-project --with tiktoken python tools/state/entry_budget.py --plan context.json`
+  for the existing entry path plus task-specific required files. Include every mandatory
+  reference in `required` unless already on that path. Use repository-relative paths.
+  The budget limits pinned tokens. Reserve space separately for work and on-demand reads.
+  Example input
+
+  ```json
+  {"cell":"ground-vpm","stage":"ground","turns":8,"budget":40000,"cached_pct":25,
+   "load_overhead":150,"required":["docs/scenarios/ground-vpm.md"],
+   "uses":{"docs/domain/areas/textures.md":5,"docs/domain/areas/uv-atlas.md":4}}
+  ```
+
+  For a document of T tokens, compare the cost of independent loads
+  `uses * (T + load_overhead)` with `T * (1 + (turns - 1) * cached_pct / 100)`.
+  The latter assumes one fresh read followed by cached reads at the stated percentage
+  of fresh cost. Exact 0/1 knapsack maximizes positive forecast savings in fresh-token
+  equivalents. Recalculate when context persists between requests or forecasts change.
+* Run `python tools/hooks/swarm.py plan plan.json` between batches. Example input
+
+  ```json
+  {"tasks":{"inventory":[2,30,[]],"maps":[8,5,["inventory"]],"scene":[200,10,["inventory"]]},
+   "completed":[],"workers":2,"policy":"screen","best":6,
+   "trials":{"alternate":{"samples":[0,10],"cost":2}}}
+  ```
+
+  Each task gives positive integer seconds, failure percentage and prerequisites.
+  List only verified successes as completed. Stop dependent work on failure.
+  `screen` ranks ready work by failure probability per second for early rejection.
+  `throughput` prioritizes longest remaining dependency paths. Both are heuristics
+  for constrained schedules. No workers are launched. Optional independent searches
+  use nonnegative integer sample rewards, positive integer costs and best observed
+  reward in the same units. A reservation z solves mean(max(reward - z, 0)) = cost.
+  When the largest z is at most best, optional.next is null. Remove opened trials
+  before replanning. Required tasks stay separate.
+* For VPM ZIPs, use `agr validate file.zip --profile vpm --scene --strategy scheduled --json`
+  to overlap the main FBX readback with texture analysis. Scalar measurements are reused
+  only for identical bytes and operations within the archive. Allow memory for both
+  branches. Use `--strategy first-failure` for triage. A blocking inventory, header or
+  naming error can end the run before textures and Blender. A partial failure requires
+  a full rerun for complete diagnostics. Omitting the strategy keeps serial execution.
+  Compare the full reports and holdout timings before changing defaults.

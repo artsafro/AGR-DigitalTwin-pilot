@@ -590,9 +590,74 @@ def _cells_main(args):
     return 0
 
 
+def _unique_keys(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("duplicate key in plan")
+    return result
+
+
+def pack(items, budget):
+    """Exact 0/1 selection. Keep the earlier subset on equal gains."""
+    if type(budget) is not int or budget < 0:
+        raise ValueError("invalid token budget")
+    if any(type(w) is not int or w <= 0 or type(v) is not int for w, v in items):
+        raise ValueError("invalid candidate")
+    limit = min(budget, sum(w for w, _ in items))
+    if limit > 500_000 or len(items) > 512 or limit * len(items) > 20_000_000:
+        raise ValueError("context plan too large")
+    scores = [(0, 0)] * (limit + 1)
+    for i, (weight, gain) in enumerate(items):
+        if gain <= 0:
+            continue
+        for cap in range(limit, weight - 1, -1):
+            value, mask = scores[cap - weight]
+            if value + gain > scores[cap][0]:
+                scores[cap] = value + gain, mask | (1 << i)
+    return [i for i in range(len(items)) if scores[limit][1] & (1 << i)]
+
+
+def plan_context(root, request, counter):
+    """Budget only optional reads. Costs are hundredths of a fresh input token."""
+    fields = {"cell", "stage", "turns", "budget", "cached_pct", "load_overhead", "required", "uses"}
+    if not isinstance(request, dict) or set(request) != fields:
+        raise ValueError(f"expected {sorted(fields)}")
+    turns, budget, pct, overhead = (request[k] for k in ("turns", "budget", "cached_pct", "load_overhead"))
+    uses, required = request["uses"], request["required"]
+    if (any(type(x) is not int or x < 0 for x in (turns, budget, pct, overhead))
+            or not turns or pct > 100 or not isinstance(required, list) or not isinstance(uses, dict)
+            or not isinstance(request["cell"], str)
+            or any(type(n) is not int or not 0 <= n <= turns for n in uses.values())):
+        raise ValueError("invalid context forecast")
+    seen = set()
+    try:
+        rows = door_path(root, request["cell"], request["stage"])
+        for rel, _ in rows:
+            _resolve(root, rel, seen)
+        for rel in required + sorted(uses):
+            rows.append((rel, _text(_resolve(root, rel, seen), rel)))
+    except FailClosed as exc:
+        raise ValueError(str(exc)) from exc
+    sizes = {rel: counter(body) for rel, body in rows}
+    pinned = [rel for rel in sizes if rel not in uses]
+    remaining = budget - sum(sizes[p] for p in pinned)
+    if remaining < 0:
+        raise ValueError(f"required context exceeds budget by {-remaining} tokens")
+    gains = {p: 100 * (sizes[p] + overhead) * uses[p] - sizes[p] * (100 + (turns - 1) * pct)
+             for p in sorted(uses)}
+    options = list(gains)
+    chosen = pack([(sizes[p], gains[p]) for p in options], remaining)
+    pinned.extend(options[i] for i in chosen)
+    return dict(pinned=pinned, on_demand=[p for p in options if p not in pinned],
+                tokens=sum(sizes[p] for p in pinned), budget=budget, sizes=sizes,
+                gains_units={p: g / 100 for p, g in gains.items()},
+                savings_units=sum(gains[options[i]] for i in chosen) / 100)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Cold-entry token budget (tiktoken o200k_base, <= 10000).")
     mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--plan", type=Path, help="forecast optional context from a JSON request")
     mode.add_argument("--check", action="store_true", help="offline check against the receipt")
     mode.add_argument("--write", action="store_true", help="measure with tiktoken and rewrite the receipt")
     mode.add_argument("--cells", action="store_true", help="measure every scenario cell's entry path (#1886)")
@@ -607,6 +672,13 @@ def main(argv=None):
         return 2
     if args.cells:
         return _cells_main(args)
+    if args.plan:
+        try:
+            request = json.loads(args.plan.read_text(encoding="utf-8"), object_pairs_hook=_unique_keys)
+            print(json.dumps(plan_context(args.root or ROOT, request, _tiktoken_counter())))
+            return 0
+        except (FailClosed, OSError, ValueError) as exc:
+            parser.error(str(exc))
     try:
         if args.write:
             data = write_receipt(ROOT, list(ENTRY), CARD, args.receipt)

@@ -28,6 +28,8 @@ evidence_missing (target gone or changed; exit 4). The result is written to a NE
 (never over an existing file, the old report or the target); bad input exits 2 and writes nothing.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 import io
 import json
 import math
@@ -332,7 +334,7 @@ def check_fbx_headers(stage: Stage, fbx: dict[str, bytes]):
 
 
 def validate_vpm_zip(stem: str, files: dict[str, bytes], profile: dict, st: dict[str, Stage], *,
-                     ground_diffuse: dict | None = None) -> dict:
+                     ground_diffuse: dict | None = None, strategy="serial", prefetch=None) -> dict | None:
     """Return V009 Diffuse sides; optionally collect V005 Ground facts from the same archive parse."""
     ground = stem.endswith("_Ground")
     address = stem[3:-len("_Ground")] if ground else stem[3:]
@@ -360,6 +362,10 @@ def validate_vpm_zip(stem: str, files: dict[str, bytes], profile: dict, st: dict
     if not lo <= len(pngs) <= hi:
         v1.findings.append(finding("fail", "PNG count", str(len(pngs)), f"{lo}..{hi}", pages))
 
+    # A negative inventory decision is final. A clean inventory never implies acceptance.
+    if strategy == "first-failure" and v1.status == "fail":
+        return None
+
     v12, npages = st["V012"], st["V012"].source_pdf_pages
     if not VPM_ARCHIVE.match(stem) or len(stem) > profile["naming"]["max_characters"]:
         v12.findings.append(finding("fail", "archive name", stem,
@@ -376,9 +382,14 @@ def validate_vpm_zip(stem: str, files: dict[str, bytes], profile: dict, st: dict
         check_fbx_headers(st["V002"], {k: v for k, v in fbx.items() if k in (main, light)})
     if light in fbx:
         v12.findings.extend(light_findings(light, fbx[light], stem, npages))
+    if strategy == "first-failure" and any(st[k].status == "fail" for k in ("V002", "V012")):
+        return None
+    if prefetch and main in fbx and st["V002"].status != "fail":
+        prefetch(main, fbx[main])
     prefix = f"T_{address}_Ground" if ground else f"T_{address}"
     ambiguous = set() if ground and ground_diffuse is not None else None
-    findings, sets = vpm_texture_findings(pngs, profile, prefix, ambiguous_diffuse=ambiguous)
+    findings, sets = vpm_texture_findings(pngs, profile, prefix, ambiguous_diffuse=ambiguous,
+                                          memoize=strategy != "serial")
     if ambiguous is not None and ground_diffuse is not None:
         ground_diffuse.update({key: maps["Diffuse"] for key, maps in sets.items() if "Diffuse" in maps})
         ground_diffuse.update(dict.fromkeys(ambiguous))
@@ -468,7 +479,8 @@ def add_scene(st: dict[str, Stage], kind: str, profile: dict, fbx: dict[str, byt
               ground_area_m2: float | None = None, footprint_holes=None, diffuse_px: dict | None = None,
               ground_materials: list[str] | None = None, export_meta=None, npm_atlas: dict | None = None,
               require_ucx_geojson: bool = False, *, target: Path | None = None, npm_master: Path | dict | None = None,
-              site_layout: Path | None = None, vpm_ground_diffuse: dict | None = None):
+              site_layout: Path | None = None, vpm_ground_diffuse: dict | None = None,
+              prefetched=None):
     """Blender readback of each FBX; replaces the scene not_run placeholders it covers.
     npm_atlas {FBX name: npm_atlas.json dict} feeds the NPM V006 "UV atlas padding" readback (#1580); an NPM
     OKS FBX without one keeps that finding not_run. Ground requires its own FBX-bound `site_layout` (#2295).
@@ -511,9 +523,11 @@ def add_scene(st: dict[str, Stage], kind: str, profile: dict, fbx: dict[str, byt
                                             st[stage_id].source_pdf_pages, name)
                 st[stage_id].findings.append(pending[stage_id])
             path = Path(tmp) / Path(name).name
-            path.write_bytes(data)
+            future = prefetched.get(name) if prefetched else None
+            if future is None:
+                path.write_bytes(data)
             try:
-                rb = readback(path)
+                rb = future.result() if future is not None else readback(path)
             except (OSError, RuntimeError) as exc:
                 # one unreadable FBX must not hide the others (team audit T04: a _Light import error ended the loop)
                 notes.append(f"scene readback skipped for {name}: {exc}")
@@ -801,7 +815,8 @@ def validate(target: Path, kind: str | None, profiles, scene: bool = False,
              ground_area_m2: float | None = None, footprint_holes=None,
              master: Path | dict | None = None, ground_materials: list[str] | None = None, export_meta=None,
              manifest: Path | None = None, npm_atlas: dict | list | None = None,
-             require_ucx_geojson: bool = False, *, site_layout: Path | None = None) -> ValidationReport:
+             require_ucx_geojson: bool = False, *, site_layout: Path | None = None,
+             strategy: str = "serial") -> ValidationReport:
     """npm_atlas {FBX name | None: npm_atlas.json path} or [(name | None, path)] (#1580): None = the single FBX
     target / the only OKS FBX of the ZIP; a name that is not an FBX of the target, a name given twice, or an unusable
     layout raises ValueError."""
@@ -811,8 +826,12 @@ def validate(target: Path, kind: str | None, profiles, scene: bool = False,
         check_ground_area(ground_area_m2)
     if ground_materials is not None:
         ground_materials = check_ground_materials(ground_materials)
-    data = target.read_bytes()
+    if strategy not in ("serial", "scheduled", "first-failure"):
+        raise ValueError("unknown validation strategy")
     suffix = target.suffix.lower()
+    if strategy != "serial" and (suffix != ".zip" or kind != "vpm"):
+        raise ValueError("scheduled and first-failure require explicit --profile vpm and a ZIP")
+    data = target.read_bytes()
     if require_ucx_geojson and suffix != ".zip":
         raise ValueError("customer UCX/GeoJSON presence checks require an NPM ZIP")
     files, notes = {}, []
@@ -884,9 +903,27 @@ def validate(target: Path, kind: str | None, profiles, scene: bool = False,
         fbx = {n: d for n, d in files.items() if n.lower().endswith(".fbx")}
         diffuse_px = None
         vpm_ground_diffuse = None
+        prefetched = {}
         if kind == "vpm":
             vpm_ground_diffuse = {} if scene and target.stem.endswith("_Ground") else None
-            diffuse_px = validate_vpm_zip(target.stem, files, profile, st, ground_diffuse=vpm_ground_diffuse)
+            # Fork one immutable input into two independent tasks: Blender on the
+            # primary FBX and package checks on this thread. Join before scene
+            # findings, which require texture facts. No concurrent stage writes.
+            with ExitStack() as stack:
+                def prefetch(name, raw):
+                    import tempfile
+                    folder = stack.enter_context(tempfile.TemporaryDirectory())
+                    path = Path(folder) / Path(name).name
+                    path.write_bytes(raw)
+                    pool = stack.enter_context(ThreadPoolExecutor(max_workers=1))
+                    prefetched[name] = pool.submit(readback, path)
+
+                diffuse_px = validate_vpm_zip(
+                    target.stem, files, profile, st, ground_diffuse=vpm_ground_diffuse,
+                    strategy=strategy, prefetch=prefetch if scene and strategy != "serial" else None)
+            if diffuse_px is None:
+                notes.append("partial: first-failure stopped before texture and scene checks")
+                return report(target, data, kind, profiles, st, notes)
         else:
             validate_npm_zip(target.stem, files, profile, st, require_ucx_geojson)
         if require_ucx_geojson:
@@ -898,7 +935,7 @@ def validate(target: Path, kind: str | None, profiles, scene: bool = False,
         if scene:
             add_scene(st, kind, profile, fbx, notes, ground_area_m2, footprint_holes, diffuse_px,
                       ground_materials, export_meta, atlases, require_ucx_geojson, target=target, npm_master=master,
-                      site_layout=site_layout, vpm_ground_diffuse=vpm_ground_diffuse)
+                      site_layout=site_layout, vpm_ground_diffuse=vpm_ground_diffuse, prefetched=prefetched)
     elif suffix == ".fbx":
         check_fbx_headers(st["V002"], {target.name: data})
         if scene:
@@ -1101,6 +1138,8 @@ def main(argv=None) -> int:
     ap.add_argument("--profile", choices=["npm", "vpm"])
     ap.add_argument("--json", action="store_true", help="machine-readable report")
     ap.add_argument("--standards", type=Path, help="standards folder (default: <repo>/standards)")
+    ap.add_argument("--strategy", choices=("serial", "scheduled", "first-failure"), default="serial",
+                    help="VPM ZIP: reuse map measurements and overlap Blender; first-failure stops at a blocking precheck")
     ap.add_argument("--scene", action="store_true", help="read every FBX back in background Blender")
     ap.add_argument("--npm-require-ucx-geojson", action="store_true",
                     help="NPM ZIP: opt into customer presence checks for UCX (needs --scene) and GeoJSON")
@@ -1138,7 +1177,7 @@ def main(argv=None) -> int:
                 or args.ground_area_m2 is not None or args.footprint_holes is not None or args.master is not None
                 or args.ground_materials is not None or args.export_meta is not None
                 or args.build_manifest is not None or args.npm_atlas is not None or args.npm_require_ucx_geojson
-                or args.site_layout is not None):
+                or args.site_layout is not None or args.strategy != "serial"):
             ap.error("--recheck takes only --recheck-target, --output, --standards and --json")
         return run_recheck(args.recheck, args.output, args.standards or DEFAULT_STANDARDS, args.json,
                            args.recheck_target)
@@ -1181,7 +1220,8 @@ def main(argv=None) -> int:
         result = validate(args.target, args.profile, profiles, args.scene, args.ground_area_m2,
                           args.footprint_holes, args.master, ground_materials=args.ground_materials,
                           export_meta=export_meta, manifest=args.build_manifest, npm_atlas=npm_atlas,
-                          require_ucx_geojson=args.npm_require_ucx_geojson, site_layout=args.site_layout)
+                          require_ucx_geojson=args.npm_require_ucx_geojson, site_layout=args.site_layout,
+                          strategy=args.strategy)
     except ValueError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 2
