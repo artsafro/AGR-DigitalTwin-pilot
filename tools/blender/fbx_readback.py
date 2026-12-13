@@ -12,6 +12,8 @@
 Readback facts only; it does not judge the delivery (twinqa.scene does). The report path
 must be new and cannot alias the input. Exit 2 when the file imports but holds no non-empty mesh.
 
+Development only: append --dev-topology-cache <private folder> to a structural
+readback to reuse topology counts. Never consume this cache for delivery.
 Append --observe-uv-input with an FBX or a saved .blend to export base-mesh loop
 triangles in world metres for vpm_uv_policy.py instead of the structural report.
 """
@@ -56,9 +58,24 @@ def _ucx_module():
 surface_facts = _load_module("maf_surface", "src/twinqa/geometry/maf_surface.py").surface_facts
 
 args = sys.argv[sys.argv.index("--") + 1:]
+cache_dir = None
+if len(args) >= 4 and args[-2] == "--dev-topology-cache":
+    cache_dir = Path(args[-1]).resolve()
+    args = args[:-2]
 if len(args) < 2 or args[2:] not in ([], ["--observe-passages"], ["--observe-uv-input"], ["--local-uv"]):
-    raise SystemExit("usage: ... -- <model.fbx|blend> <report.json> [--observe-passages|--observe-uv-input|--local-uv]")
+    raise SystemExit("usage: ... -- <model.fbx|blend> <report.json> [--observe-passages|--observe-uv-input|--local-uv] [--dev-topology-cache DIR]")
 source, out = Path(args[0]).resolve(), Path(args[1])
+if cache_dir is not None:
+    if args[2:] not in ([], ["--local-uv"]) or cache_dir in (source, out.resolve()):
+        raise ValueError("development cache requires a separate folder and structural readback")
+    import numpy as np
+
+    cache = _load_module("topology_cache", "tools/blender/topology_cache.py")
+    topology = _topology_module()
+    cache_seed = cache.namespace(
+        [__file__, topology.__file__, cache.__file__],
+        (bpy.app.version_string, str(bpy.app.build_hash)), np.__version__, topology.TOL_M,
+        args[2:] == ["--local-uv"])
 uv_input = args[2:] == ["--observe-uv-input"]
 if out.resolve() == source or out.exists() or out.is_symlink():
     raise FileExistsError(f"readback report path must be new and distinct from the input: {out}")
@@ -174,11 +191,20 @@ def mesh_facts(obj):
         coords = [[float(p.x), float(p.y), float(p.z)] for p in world]
         polys = [list(p.vertices) for p in mesh.polygons]
         edge_ix = [tuple(int(i) for i in e.vertices) for e in mesh.edges]
-        tree = BVHTree.FromPolygons(world, polys, epsilon=0.0)
-        overlaps = tree.overlap(tree) or []
-        pairs = [(int(a), int(b)) for a, b in overlaps if a != b]
-        facts["topology"] = _topology_module().count_defects(
-            coords, polys, edge_ix, candidate_pairs=pairs, batch_triangles=args[2:] == ["--local-uv"])
+
+        def compute():
+            tree = BVHTree.FromPolygons(world, polys, epsilon=0.0)
+            overlaps = tree.overlap(tree) or []
+            pairs = [(int(a), int(b)) for a, b in overlaps if a != b]
+            return _topology_module().count_defects(
+                coords, polys, edge_ix, candidate_pairs=pairs, batch_triangles=args[2:] == ["--local-uv"])
+
+        if cache_dir is None:
+            facts["topology"] = compute()
+        else:
+            key = cache.mesh_key(cache_seed, coords, polys, edge_ix)
+            facts["topology"], hit = cache.cached_counts(cache_dir, key, topology.TOL_M, compute)
+            print("AGR_DEV_TOPOLOGY", "hit" if hit else "miss", obj.name)
     except Exception as exc:  # record, never hide, never crash the readback
         facts["topology"] = {"error": f"{type(exc).__name__}: {exc}"}
     if obj.name.endswith("_GroundEl"):
