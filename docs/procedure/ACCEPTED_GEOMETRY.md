@@ -123,3 +123,30 @@ versioned files rehashed during this card, not proof of their bytes at the histo
 instant and not a new current production approval. No `jobs/4bk-k3/accepted.json` is manufactured
 from history: the current job owner must record the current accepted finals at the next handoff.
 [Dry-run evidence](evidence/1445/dry-run.md) checks real v004 and rejects real v008e with those hashes.
+
+## Pinned task
+
+For binary FBX 7400/7500 mesh exports compare both the exported scenes and the packed
+ZIPs. Preserve object names and the member containing each object. A change to a
+non-FBX member or a move across FBX members fails this check. Use file units for
+displacement tolerance. The comparison follows raw vertex indices, so reindexing
+can require manual review. Always inspect the current process exit code.
+
+For an exact UV or geometry change the coordinator retains the SHA-256 of this UTF-8
+task file **before** work starts. Replace the sample baseline digest with the actual digest
+of the accepted export. The output path is absolute or relative to the task file.
+
+```json
+{
+  "schema": "archive-task/1", "task": "UV-1", "goal": "Change only Main UV",
+  "previous_sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "output": "v002.fbx", "required": ["Main:uv"], "tolerance": 0.000001, "budget_minutes": 10
+}
+```
+
+Run `uv run python tools/qa/archive_diff.py v001.fbx v002.fbx --task task.json --task-sha256 <original-digest> --report v002-check.json`
+in an independent process. Each listed change must occur. Everything else stays protected.
+Only explicit `:geometry` and `:uv` categories are supported. The goal and time budget are
+recorded for review. This check does not measure elapsed time, authenticate the digest,
+judge visual quality, authorize overwrites or replace the delivery validator. Preserve
+accepted inputs separately. Re-run if any bytes change.

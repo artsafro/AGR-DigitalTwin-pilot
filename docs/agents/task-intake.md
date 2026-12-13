@@ -33,7 +33,7 @@ and project evidence. Clarify only material ambiguities before expensive or irre
 Flag unsupported operations early. Approval of a plan does not accept a result or authorize publication.
 
 Before showing a version, independently reopen the actual artifact and compare it with the accepted
-baseline. For FBX and ZIP use the [scoped comparison](../qa/archive-diff-1536.md#pinned-task).
+baseline. For FBX and ZIP use the [scoped comparison](../procedure/ACCEPTED_GEOMETRY.md#pinned-task).
 List created objects and changed settings, restore temporary settings and check the result.
 Give the absolute path, version, verification method, differences, unchecked items and Git state in
 Russian. Keep visual acceptance separate. Preserve [accepted geometry](../procedure/ACCEPTED_GEOMETRY.md).

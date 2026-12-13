@@ -307,7 +307,7 @@ that those tools have been tested. No generic MCP sandbox is implemented by guar
 ## Harness
 
 **IN BRANCH** — Codex, `task/agent-handoff-review`, 2026-12-13.
-[Scoped FBX/ZIP check](../qa/archive-diff-1536.md#pinned-task) and
+[Scoped FBX/ZIP check](../procedure/ACCEPTED_GEOMETRY.md#pinned-task) and
 [swarm receipt collection](WORKFLOW.md#swarm-coordination) are opt-in local checks.
 Neither grants user acceptance. Rotation commands require a checkout and stop safely outside Git.
 

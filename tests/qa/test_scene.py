@@ -2238,4 +2238,5 @@ def test_npm_pivot_local_all_references(role, reference, ignored):
     assert result(good, dict(bad, name=ignored)) == "pass"
     assert result(good, bad) == "review"
     assert result(dict(good, local_bounds_xy=[[0, -1], [0, 1]])) == "not_run"
+    assert result(dict(good, local_bounds_xy=[[1e308, -1], [1.5e308, 1]])) == "not_run"
     assert result(mesh(reference)) == "not_run"
