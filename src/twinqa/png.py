@@ -127,21 +127,6 @@ def vpm_texture_findings(pngs: dict[str, bytes], profile: dict, prefix: str | No
     # map identities, validation decisions or failures. Bytes keys compare exactly.
     measurements = {}
 
-    def measure(raw, operation):
-        key = (operation, raw)
-        if memoize and key in measurements:
-            return measurements[key]
-        px = pixels(raw)
-        if operation == "placeholder":
-            value = bool((px != px[0, 0]).any())
-        elif operation == "ERM":
-            value = float((px[..., 0] > 0).mean())
-        else:
-            value = normal_convention(px)
-        if memoize:
-            measurements[key] = value
-        return value
-
     for name, data in sorted(pngs.items()):
         m = VPM_NAME.match(name)
         if not m:
@@ -180,12 +165,25 @@ def vpm_texture_findings(pngs: dict[str, bytes], profile: dict, prefix: str | No
         operation = "placeholder" if facts.width == placeholder else kind
         if operation == "Diffuse":
             continue
-        try:
-            value = measure(data, operation)
-        except OSError as exc:
-            out.append(_f("fail", "PNG readable", f"{name}: {exc}", "valid PNG", [30], name))
-            maps.pop(kind)
-            continue
+        key = (operation, data)
+        if memoize and key in measurements:
+            value = measurements[key]
+        else:
+            try:
+                px = pixels(data)
+            except OSError as exc:
+                out.append(_f("fail", "PNG readable", f"{name}: {exc}", "valid PNG", [30], name))
+                maps.pop(kind)
+                continue
+            if operation == "placeholder":
+                value = bool((px != px[0, 0]).any())
+            elif operation == "ERM":
+                value = float((px[..., 0] > 0).mean())
+            else:
+                value = normal_convention(px)
+            del px
+            if memoize:
+                measurements[key] = value
         if operation == "placeholder":
             if facts.has_alpha or value:
                 out.append(_f("fail", "flat placeholder", f"{name}: alpha or more than one colour",

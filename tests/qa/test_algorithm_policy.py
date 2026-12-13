@@ -106,3 +106,14 @@ def test_header_blocker_and_profile_guards(tmp_path):
     for kind in (None, "npm"):
         with pytest.raises(ValueError):
             vp.validate(path, kind, PROFILES, strategy="scheduled")
+
+
+def test_memo_does_not_label_analysis_error_as_corrupt_png(monkeypatch):
+    from test_png_decode_continuation import filename, image
+
+    def fail(rgb):
+        raise OSError("analysis failure")
+
+    monkeypatch.setattr(png, "normal_convention", fail)
+    with pytest.raises(OSError, match="analysis failure"):
+        png.vpm_texture_findings({filename("Normal"): image(512)}, PROFILES.vpm, "T_Probe", memoize=True)
