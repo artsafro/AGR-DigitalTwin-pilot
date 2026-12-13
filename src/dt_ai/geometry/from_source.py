@@ -33,6 +33,7 @@ from shapely.geometry import LineString, Polygon, box
 from shapely.geometry.polygon import orient
 
 from dt_ai.geometry.from_spec import BuildError, _Mesh
+from dt_ai.spec.model import DECOR_INSET_M
 from twinqa.geometry.complexity import geometry_key
 
 WALL_CLOSE_M = 0.7       # gaps of the wall line behind a pier up to twice this are closed (OBJ03 piers 1.2 m)
@@ -41,7 +42,6 @@ EDGE_TOL_M = 0.15        # glass within this of a wall line belongs to that wall
 WALL_END_M = 0.05        # an opening keeps this frame at a wall end (no corner openings)
 FILL_STEP_M = 3.0        # the quad grid of a slab's fill
 DECOR_SEAM_M = 0.06      # pattern facade-decor-inset: split pieces merged across seams up to this (plate_gap_m x 12)
-DECOR_INSET_M = 0.02     # the decor box's back set into the wall
 SLAB_LEVEL_TOL_M = 0.25  # a slab belongs to the level its top lies within this of
 SIMPLIFY_M = 0.005
 ROW_SNAP_M = 0.05        # sills / heads within this are one row of the storey

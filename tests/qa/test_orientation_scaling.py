@@ -322,3 +322,15 @@ def test_orientation_shared_upper_bound(monkeypatch):
     expected = checks._enumerate_bins(*args)
     for a, b in zip(native.enumerate_bins(*args), expected, strict=True):
         assert a.dtype == b.dtype and a.shape == b.shape and a.tobytes() == b.tobytes()
+
+
+def test_requested_backend_missing_uses_python(monkeypatch):
+    """Exercise the import fallback even when the native wheel is installed."""
+    import runpy
+    import sys
+
+    monkeypatch.setenv("AGR_RUST_ORIENTATION", "1")
+    monkeypatch.delenv("FAST_ANYTHING_DISABLE", raising=False)
+    monkeypatch.setitem(sys.modules, "_agr_orientation", None)
+    isolated = runpy.run_path(checks.__file__)
+    _assert_clean_orientation_result(isolated["check_orientation"](box(3), {"weld_m": .003}))

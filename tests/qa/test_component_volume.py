@@ -550,3 +550,23 @@ def test_benchmark_synthetic_bipyramid_component_signed_volumes(n: int):
     analytical_volume = (n / 3.0) * math.sin(2.0 * math.pi / n)
     assert math.isclose(row["signed_volume"], analytical_volume, rel_tol=1e-7)
 
+
+
+@pytest.mark.parametrize("variant", ["outward", "inverted", "open", "inconsistent"])
+@pytest.mark.parametrize("transform", ["identity", "Rz37_translation"])
+def test_trimesh_reference(variant, transform):
+    """Independent cross-check. Keep the raw indices and never heal the mesh."""
+    trimesh = pytest.importorskip("trimesh")
+    meshes = _build_outer_inner(variant, "two_meshes", transform)
+    rows = _get_helper()(meshes)
+    for mesh in meshes:
+        row = next(r for r in rows if r["mesh"] == mesh["name"])
+        vertices = np.asarray(mesh["vertices"])
+        # Local origin reduces cancellation for survey coordinates.
+        reference = trimesh.Trimesh(vertices - vertices[0], mesh["triangles"], process=False)
+        eligible = reference.is_watertight and reference.is_winding_consistent
+        assert row["eligible"] == eligible
+        if eligible:
+            assert row["signed_volume"] == pytest.approx(reference.volume, rel=1e-6)
+        else:
+            assert row["signed_volume"] is None

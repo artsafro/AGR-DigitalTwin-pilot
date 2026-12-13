@@ -58,6 +58,26 @@ Run performance budgets separately from other CPU-intensive work. An unavailable
 extension fails the preflight before comparing results. Set `POLY63C_V002` to the published
 v002 FBX for both seam tests. Without it those tests are reported as skipped.
 
+### Optional quality reports
+
+Install [Lychee 0.24.2](https://github.com/lycheeverse/lychee/releases/tag/lychee-v0.24.2)
+on PATH. Run the following from a full checkout with a local comparison ref.
+Use the commit before your change in place of `origin/main` for a narrower comparison.
+
+```powershell
+uv run --locked --group quality python scripts/audit.py ../quality-results --lane quality --base origin/main
+```
+
+This separate lane checks local Markdown links and anchors offline, enforces the TwinQA
+import boundary and compares component eligibility and signed volumes against Trimesh
+without repairing input. Diff Cover reports changed Python lines exercised by the selected
+geometry tests. An empty denominator is unmeasured. Inspect `diff.log`, `orientation.txt`
+(PyInstrument call tree), and `summary.json` in the fresh output directory. A missing tool or
+failed check makes this command fail. No coverage threshold applies. The default audit and
+delivery gates run independently. Use a separate environment for concurrent runs.
+
+### DCC setup
+
 Use Blender 5.1.2. The common runner resolves an explicit executable, then `TWINQA_BLENDER`,
 `DT_BLENDER`, then the pinned Windows path. Set both variables to the same binary for older scripts.
 For opt-in tests set `AGR_TEST_BLENDER` to that binary and `RUN_BLENDER_SMOKE=1`.

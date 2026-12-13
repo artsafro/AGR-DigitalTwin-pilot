@@ -13,8 +13,7 @@ import numpy as np
 import shapely
 import yaml
 
-from dt_ai.geometry.from_spec import DECOR_INSET_M, SEAT_SHARE
-from dt_ai.spec.model import Spec
+from dt_ai.spec.model import DECOR_INSET_M, SEAT_SHARE, Spec
 from twinqa.clearance import near_parallel_overlaps
 from twinqa.geometry import measure
 from shapely.ops import polygonize

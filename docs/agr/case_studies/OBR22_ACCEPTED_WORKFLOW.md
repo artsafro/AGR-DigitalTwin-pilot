@@ -34,50 +34,50 @@
 ## Рабочая технология и скрипты
 
 1. **Источник и координаты.** Revit/FBX использовали как измеряемую подложку с
-   Revit ID, типами и преобразованием координат. [extract_floor_contours.py](../../tools/extract_floor_contours.py)
+   Revit ID, типами и преобразованием координат. [extract_floor_contours.py](../../../jobs/OBR22-K02/scripts/extract_floor_contours.py)
    сохраняет геометрию/метаданные в `contour-source.json` из импортированной сцены.
-   [build_floor_body_contours.py](../../tools/build_floor_body_contours.py) и промежуточная
+   [build_floor_body_contours.py](../../../jobs/OBR22-K02/scripts/build_floor_body_contours.py) и промежуточная
    сетка дали материал для выделения периметра; их полный BODY не является финалом.
    Дальнейшие операции выполнялись локально в NumPy/Shapely и фоновом Blender4.4.
    После недоступности Revit MCP использовали сохранённое извлечение, не заявляя новый live-тест.
 
-2. **Только наружная поверхность.** [build_exterior_surface.py](../../tools/build_exterior_surface.py)
+2. **Только наружная поверхность.** [build_exterior_surface.py](../../../jobs/OBR22-K02/scripts/build_exterior_surface.py)
    выделяет внешнюю границу объединённого пятна, восстанавливает вертикальные профили
    и вычитает измеренные проёмы. Квады строятся между координатами углов/проёмов;
    согласованные высотные резы дают общие вершины на стыках.
-   [exterior_surface_blender.py](../../tools/exterior_surface_blender.py) сохраняет сцену,
-   [check_exterior_surface.py](../../tools/check_exterior_surface.py) проверяет её данные.
+   [exterior_surface_blender.py](../../../jobs/OBR22-K02/scripts/exterior_surface_blender.py) сохраняет сцену,
+   [check_exterior_surface.py](../../../tools/check_exterior_surface.py) проверяет её данные.
 
 3. **Shell и окна без лишних лупов.** [build_shell_windows.py](../../../jobs/OBR22-K02/scripts/build_shell_windows.py) (historical [D327])
    с `--clean` строит откосы и торцы без внутренних стенок. Рама — область внешнего
    прямоугольника минус измеренные панели; вокруг каждой панели четыре выпуклых
    квада, соседние участки имеют общие границы. Так убрали1569 квадов окон
    (3351→1782, −46.82%), сохранив BODY821 квад и форму.
-   [shell_windows_blender.py](../../tools/shell_windows_blender.py) сохраняет/читает модель;
-   [check_shell_windows.py](../../tools/check_shell_windows.py) проверяет топологию и стыки.
+   [shell_windows_blender.py](../../../jobs/OBR22-K02/scripts/shell_windows_blender.py) сохраняет/читает модель;
+   [check_shell_windows.py](../../../tools/check_shell_windows.py) проверяет топологию и стыки.
 
-4. **Инстансы.** [prepare_floor_uv.py](../../tools/prepare_floor_uv.py) переводит окна
+4. **Инстансы.** [prepare_floor_uv.py](../../../jobs/OBR22-K02/scripts/prepare_floor_uv.py) переводит окна
    в локальную систему типа и создаёт три эталона:12 лоджийных,30 двухстворчатых,
-   3 одностворчатых экземпляра. [floor_uv_blender.py](../../tools/floor_uv_blender.py)
+   3 одностворчатых экземпляра. [floor_uv_blender.py](../../../jobs/OBR22-K02/scripts/floor_uv_blender.py)
    создаёт Blender-объекты, ссылающиеся на общие mesh. Наружные размеры и посадка
    сохранены матрицами; нормализация внутренних деталей по эталону дала до0.534мм
    отличия — это зафиксированное ограничение, не универсальный допуск.
 
-5. **Разрезы ВПМ и общие UV.** [quad_connect.py](../../tools/quad_connect.py)
+5. **Разрезы ВПМ и общие UV.** [quad_connect.py](../../../jobs/OBR22-K02/scripts/quad_connect.py)
    делит длинные участки с согласованием противоположных и общих рёбер.
    Добавлено30 квадов: НПМ2603, ВПМ2633; максимальное ребро ВПМ около3.475м.
-   [prepare_floor_shared_uv.py](../../tools/prepare_floor_shared_uv.py) группирует UV
+   [prepare_floor_shared_uv.py](../../../jobs/OBR22-K02/scripts/prepare_floor_shared_uv.py) группирует UV
    по отделке, сохраняет масштаб/фазу и укладывает повторения в общие области.
-   [floor_shared_uv_blender.py](../../tools/floor_shared_uv_blender.py) создаёт версии
+   [floor_shared_uv_blender.py](../../../jobs/OBR22-K02/scripts/floor_shared_uv_blender.py) создаёт версии
    и проверяет сохранённые UV, группы, изображения, геометрию и инстансы.
 
 6. **Материалы и совпадение НПМ/ВПМ.** Тот же `prepare_floor_shared_uv.py`
    пересобирает рисунок из образцов пользователя с заданными размерами элементов
-   и швов. [prepare_npm_scale_v012.py](../../tools/prepare_npm_scale_v012.py) согласует
-   атлас/UV НПМ с принятой ВПМ; [check_npm_vpm_scale.py](../../tools/check_npm_vpm_scale.py)
+   и швов. [prepare_npm_scale_v012.py](../../../jobs/OBR22-K02/scripts/prepare_npm_scale_v012.py) согласует
+   атлас/UV НПМ с принятой ВПМ; [check_npm_vpm_scale.py](../../../jobs/OBR22-K02/scripts/check_npm_vpm_scale.py)
    сравнивает реальные сохранённые UV в одинаковых физических точках.
-   [check_shared_texture_pixels.py](../../tools/check_shared_texture_pixels.py) проверяет
-   PNG и исходные хеши; [check_shared_uv_agr.py](../../tools/check_shared_uv_agr.py)
+   [check_shared_texture_pixels.py](../../../jobs/OBR22-K02/scripts/check_shared_texture_pixels.py) проверяет
+   PNG и исходные хеши; [check_shared_uv_agr.py](../../../jobs/OBR22-K02/scripts/check_shared_uv_agr.py)
    использует TD-функцию установленного AGR Checker для BODY ВПМ. Для НПМ-ОКС
    эта проверка теперь `not_applicable`, а не фиктивный PASS по диапазону Ground.
 
@@ -136,7 +136,7 @@ DCC development=True,delivery=False. Новый отчёт не является
 
 ## Как продолжать
 
-Начать с [состояния объекта](../../jobs/OBR22-K02/STATE.md) и утверждённых хешей;
+Начать с [состояния объекта](../../../jobs/OBR22-K02/STATE.md) и утверждённых хешей;
 подробные команды: [геометрия/инстансы](../decisions/OBR22_FACADE_PDF_UV_TRIAL.md),
 [общие UV](../decisions/OBR22_SHARED_UV_V011.md), [масштаб НПМ](../decisions/OBR22_NPM_SCALE_V012.md).
 Скрипты пока привязаны к Обр22, входным JSON/NPZ и именам версий. Не запускать их

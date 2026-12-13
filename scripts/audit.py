@@ -24,9 +24,12 @@ LANES = {
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
-    parser.add_argument("--lane", choices=["core", *LANES, "all"], default="all")
+    parser.add_argument("--lane", choices=["quality", "core", *LANES, "all"], default="all")
     parser.add_argument("--workers", type=int, default=1, help="CI only")
+    parser.add_argument("--base", help="Git baseline for the optional quality lane")
     args = parser.parse_args()
+    if (args.lane == "quality") != bool(args.base):
+        parser.error("--lane quality requires --base and only that lane accepts it")
     out = args.out.resolve()
     if out.is_relative_to(ROOT) or out.exists() or args.workers < 1:
         parser.error("use a fresh output directory outside the checkout and a positive worker count")
@@ -92,6 +95,36 @@ def main():
             "if backend is None: raise SystemExit('optional orientation wheel missing')\n"
             "print(backend.__file__)"
         )])
+
+    if args.lane == "quality":
+        # Advisory, with its own environment and output. Never instrument the timed lanes.
+        base = subprocess.check_output(
+            ["git", "rev-parse", "--verify", "--end-of-options", args.base + "^{commit}"],
+            cwd=ROOT, text=True,
+        ).strip()
+        summary["base"] = base
+        run("links", ["lychee", "--offline", "--include-fragments=anchor-only", "--no-progress",
+                      "README.md", "AGENTS.md", "docs/**/*.md", "routes/**/*.md"])
+        run("imports", ["lint-imports", "--no-cache"])
+        junit = out / "trimesh.xml"
+        run("trimesh", [py, "-m", "pytest", "-q", "tests/qa/test_component_volume.py::test_trimesh_reference",
+                        f"--junitxml={junit}"], junit)
+        env["COVERAGE_FILE"] = str(out / ".coverage")
+        junit = out / "coverage.xml"
+        run("coverage", [py, "-m", "coverage", "run", "--branch", "--source=src", "-m", "pytest", "-q",
+                         "tests/qa/test_orientation.py", "tests/qa/test_orientation_scaling.py",
+                         "tests/qa/test_component_volume.py", "tests/qa/test_from_spec.py",
+                         "tests/qa/test_from_spec_decor.py", "tests/qa/test_from_source.py",
+                         f"--junitxml={junit}"], junit)
+        xml = out / "lines.xml"
+        run("lines", [py, "-m", "coverage", "xml", "-o", str(xml)])
+        run("diff", ["diff-cover", str(xml), "--compare-branch", base])
+        profile = out / "orientation.txt"
+        run("profile", [py, "-m", "pyinstrument", "--use-timing-thread", "-r", "text", "-o", str(profile),
+                        "-m", "pytest", "-q", "tests/qa/test_orientation.py"])
+        if not profile.is_file() or not profile.stat().st_size:
+            checks["profile"]["incomplete"] = "missing profile"
+            (out / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
     if args.lane in ("all", "ci", "blender", "sintez"):
         from dt_ai.core.blender_runner import blender_executable, BLENDER_VERSION

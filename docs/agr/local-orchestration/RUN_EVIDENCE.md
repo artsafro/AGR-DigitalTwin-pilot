@@ -44,7 +44,7 @@ Exit1: найдено расхождение evidence; exit2: непригодн
 Собственная реализация перенесена из зафиксированного AGR source commit,
 CLI сохранён; в inspector исправлен отказ на status-массив/объект,
 добавлены два regression-теста; в skill исправлена ссылка на этот документ.
-[Компактный QA и происхождение](RUN_EVIDENCE_QA.json) фиксирует версии и проверки.
+Компактный QA и происхождение (`RUN_EVIDENCE_QA.json`) фиксирует версии и проверки.
 Адресные tests используют синтетические временные файлы: produced/verified,
 tamper/missing, running/interrupted, fingerprint, report binding и manual gates.
 Они не доказывают DCC readback или полную сдачу модели. Существующий проектный

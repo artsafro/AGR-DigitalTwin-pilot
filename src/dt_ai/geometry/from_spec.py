@@ -57,7 +57,7 @@ import shapely
 from shapely.geometry import Point, Polygon
 from shapely.geometry.polygon import orient
 
-from dt_ai.spec.model import Spec
+from dt_ai.spec.model import DECOR_INSET_M, SEAT_SHARE, Spec
 from twinqa.geometry.mesh import weld as _checker_weld   # the checkers' distance weld (issue #101)
 
 KEY_M = 1e-6          # vertices on one 1 µm grid are one vertex
@@ -66,7 +66,6 @@ FEATURE_TOL = 1e-9    # exactly 0.1 mm passes despite floating-point arithmetic 
 BUILT_KINDS = ("window", "door", None)
 SLAB_GAP_M = (0.002, 0.010)    # inset slab plate above its level (pattern roof-inset-plane, checker roof_inset_gap_m)
 SLAB_EMBED_M = (0.010, 0.050)  # its outline beyond the hole (checker roof_inset_embed_m)
-SEAT_SHARE = {"npm_min": 1.0, "mid": 0.5}   # plane seat as a share of the opening depth (C24 final, user 2026-10-10 [D037])
 
 
 class BuildError(ValueError):
@@ -645,9 +644,6 @@ def _cap(out, poly, z, mid, up):
     """A flat face over the polygon (holes kept) at z, triangulated on its own vertices, facing up or down."""
     for tri in shapely.get_parts(shapely.constrained_delaunay_triangles(poly)):
         out.tri([[x, y, z] for x, y in list(tri.exterior.coords)[:3]], mid, [0.0, 0.0, 1.0 if up else -1.0])
-
-
-DECOR_INSET_M = 0.02   # pattern facade-decor-inset: a wall element runs this far into the body (user 2026-10-11 [D051])
 
 
 def _decor(spec, floors, contours, openings, inputs, elev, polys, top):
