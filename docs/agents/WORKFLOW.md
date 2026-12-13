@@ -738,3 +738,12 @@ still verifies evidence, ownership, Gate 1 and all required reads and checks.
   naming error can end the run before textures and Blender. A partial failure requires
   a full rerun for complete diagnostics. Omitting the strategy keeps serial execution.
   Compare the full reports and holdout timings before changing defaults.
+
+For VPM geometry comparisons, run the same ZIP with `--scene --strategy scheduled`
+and `--scene --strategy indexed`. The latter batches face normals and tests small
+triangle cell pairs directly. Dense cells still use STRtree. Compare all clearance
+pairs including areas, distances and IDs. Ground V008 additionally records
+`diffuse_alpha` on the mirrored polygon finding. This groups measured mirrors
+by the bound Diffuse PNG alpha channel, with unresolved bindings kept separate.
+It does not infer actual opacity usage or change the acceptance rule. Compare
+with SINTEZ 2.5.2.1.4 and 2.5.2.1.4б separately before editing UVs.

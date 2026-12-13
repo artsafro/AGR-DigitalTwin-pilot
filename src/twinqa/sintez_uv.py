@@ -243,10 +243,12 @@ def _sf(status, name, observed, expected, pages, src, req, group, severity, data
 
 
 def _scan(meshes: list[dict], want_flipped: bool, side_of: Callable | None, texel: tuple[int, int] | None,
-          untextured: tuple[str, ...] = (), archive_tiles: set[int] | None = None):
+          untextured: tuple[str, ...] = (), archive_tiles: set[int] | None = None, alpha_of=None):
     """One pass over every polygon; counts and sampled indices per mesh and per issue."""
     hits = {key: {} for key in ("mirrored", "uv_zero", "geo_zero", "out_of_tile", "td_less", "td_greater",
                                "diffuse_unbound")}
+    if alpha_of is not None:
+        hits.update({k: {} for k in ("with_alpha", "without_alpha", "unknown")})
     blocked, polygons, measured, exempt = [], 0, 0, 0
     worst = {"less": None, "greater": None}
 
@@ -263,6 +265,19 @@ def _scan(meshes: list[dict], want_flipped: bool, side_of: Callable | None, texe
                 polygons += 1
                 for issue in polygon_uv_issues(xyz, uv, want_flipped):
                     add(issue, name, index)
+                    if issue == "mirrored" and alpha_of is not None:
+                        tiles = {sintez_tile(u, v) for u, v in uv}
+                        flag = None
+                        if len(tiles) == 1 and isinstance(material, str) and not name.endswith(untextured):
+                            tile = next(iter(tiles))
+                            try:
+                                confined = confined_udim(uv) == tile
+                            except ValueError:
+                                confined = False
+                            if confined:
+                                flag = alpha_of(tile, material)
+                        group = "with_alpha" if flag is True else "without_alpha" if flag is False else "unknown"
+                        add(group, name, index)
                 if not want_flipped or name.endswith(untextured):
                     continue  # NPM (single atlas, no UDIM) or glass (no texture maps)
                 corners = {sintez_tile(u, v) for u, v in uv}
@@ -340,7 +355,8 @@ def _issue_finding(hits, keys, name, expected, pages, src, req, group, severity,
 
 
 def uv_findings(meshes: list[dict], kind: str, src: str, side_of: Callable | None = None,
-                untextured: tuple[str, ...] = (), *, archive_tiles: set[int] | None = None) -> dict[str, list[Finding]]:
+                untextured: tuple[str, ...] = (), *, archive_tiles: set[int] | None = None,
+                alpha_of: Callable | None = None) -> dict[str, list[Finding]]:
     """{stage: findings} for the non-UCX render meshes of one FBX.
 
     VPM: V008 mirrored (fail), out of tile (fail), unwrapped (review); V009 per-polygon density (fail).
@@ -357,7 +373,7 @@ def uv_findings(meshes: list[dict], kind: str, src: str, side_of: Callable | Non
                           "(SINTEZ 4.1.3 recommendation; fix it)")
     try:
         hits, blocked, polygons, measured, exempt, worst = _scan(
-            render, vpm, side_of if vpm else None, VPM_TEXEL_PX_PER_M if vpm else None, tuple(untextured), archive_tiles)
+            render, vpm, side_of if vpm else None, VPM_TEXEL_PX_PER_M if vpm else None, tuple(untextured), archive_tiles, alpha_of)
     except ValueError as exc:
         names = ["unwrapped UV polygons"] + (["mirrored UV polygons", "UV outside UDIM tile"] if vpm else [])
         out = {("V008" if vpm else "V004"): [
@@ -377,6 +393,11 @@ def uv_findings(meshes: list[dict], kind: str, src: str, side_of: Callable | Non
     mirrored = _issue_finding(hits, ("mirrored",), "mirrored UV polygons",
                               "no polygon whose UV winding is opposite to its 3D winding (SINTEZ 2.5.2.1.4)",
                               pages_uv, src, "2.5.2.1.4", "hp_uv", "error", "fail", blocked)
+    if alpha_of is not None:
+        # Diagnostic proxy only. A PNG alpha channel does not prove opacity use.
+        mirrored.data["diffuse_alpha"] = {
+            k: {"counts": _counts(hits[k]), "faces": _faces(hits[k])}
+            for k in ("with_alpha", "without_alpha", "unknown")}
     no_side = blocked + (["no archive Diffuse sides"] if side_of is None else [])
     out_of_tile = _issue_finding(hits, ("out_of_tile",), "UV outside UDIM tile",
                                  "every polygon inside one textured UDIM tile (SINTEZ 2.5.2.1.2)", pages_uv, src,

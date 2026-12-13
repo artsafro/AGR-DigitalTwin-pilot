@@ -480,7 +480,7 @@ def add_scene(st: dict[str, Stage], kind: str, profile: dict, fbx: dict[str, byt
               ground_materials: list[str] | None = None, export_meta=None, npm_atlas: dict | None = None,
               require_ucx_geojson: bool = False, *, target: Path | None = None, npm_master: Path | dict | None = None,
               site_layout: Path | None = None, vpm_ground_diffuse: dict | None = None,
-              prefetched=None):
+              prefetched=None, indexed=False):
     """Blender readback of each FBX; replaces the scene not_run placeholders it covers.
     npm_atlas {FBX name: npm_atlas.json dict} feeds the NPM V006 "UV atlas padding" readback (#1580); an NPM
     OKS FBX without one keeps that finding not_run. Ground requires its own FBX-bound `site_layout` (#2295).
@@ -571,7 +571,7 @@ def add_scene(st: dict[str, Stage], kind: str, profile: dict, fbx: dict[str, byt
             found = scene_findings(rb, kind, fbx_role(name), profile, ground_area_m2=ground_area_m2,
                                    footprint_holes=footprint_holes, diffuse_px=diffuse_px,
                                    ground_materials=ground_materials,
-                                   export_meta=height_meta,
+                                   export_meta=height_meta, indexed=indexed,
                                    vpm_diffuse=(vpm_ground_diffuse if target is not None and role == "ground"
                                                 and name == f"{target.stem}.fbx" else None))
             if rb.get("readback_ok") and isinstance(rb.get("meshes"), list):
@@ -826,11 +826,13 @@ def validate(target: Path, kind: str | None, profiles, scene: bool = False,
         check_ground_area(ground_area_m2)
     if ground_materials is not None:
         ground_materials = check_ground_materials(ground_materials)
-    if strategy not in ("serial", "scheduled", "first-failure"):
+    if strategy not in ("serial", "scheduled", "indexed", "first-failure"):
         raise ValueError("unknown validation strategy")
     suffix = target.suffix.lower()
     if strategy != "serial" and (suffix != ".zip" or kind != "vpm"):
-        raise ValueError("scheduled and first-failure require explicit --profile vpm and a ZIP")
+        raise ValueError("non-serial strategies require explicit --profile vpm and a ZIP")
+    if strategy == "indexed" and not scene:
+        raise ValueError("indexed requires --scene")
     data = target.read_bytes()
     if require_ucx_geojson and suffix != ".zip":
         raise ValueError("customer UCX/GeoJSON presence checks require an NPM ZIP")
@@ -935,7 +937,8 @@ def validate(target: Path, kind: str | None, profiles, scene: bool = False,
         if scene:
             add_scene(st, kind, profile, fbx, notes, ground_area_m2, footprint_holes, diffuse_px,
                       ground_materials, export_meta, atlases, require_ucx_geojson, target=target, npm_master=master,
-                      site_layout=site_layout, vpm_ground_diffuse=vpm_ground_diffuse, prefetched=prefetched)
+                      site_layout=site_layout, vpm_ground_diffuse=vpm_ground_diffuse, prefetched=prefetched,
+                      indexed=strategy == "indexed")
     elif suffix == ".fbx":
         check_fbx_headers(st["V002"], {target.name: data})
         if scene:
@@ -1138,8 +1141,8 @@ def main(argv=None) -> int:
     ap.add_argument("--profile", choices=["npm", "vpm"])
     ap.add_argument("--json", action="store_true", help="machine-readable report")
     ap.add_argument("--standards", type=Path, help="standards folder (default: <repo>/standards)")
-    ap.add_argument("--strategy", choices=("serial", "scheduled", "first-failure"), default="serial",
-                    help="VPM ZIP: reuse map measurements and overlap Blender; first-failure stops at a blocking precheck")
+    ap.add_argument("--strategy", choices=("serial", "scheduled", "indexed", "first-failure"), default="serial",
+                    help="VPM ZIP: reuse map measurements and overlap Blender; indexed adds adaptive geometry and UV diagnostics with --scene; first-failure stops at a blocking precheck")
     ap.add_argument("--scene", action="store_true", help="read every FBX back in background Blender")
     ap.add_argument("--npm-require-ucx-geojson", action="store_true",
                     help="NPM ZIP: opt into customer presence checks for UCX (needs --scene) and GeoJSON")

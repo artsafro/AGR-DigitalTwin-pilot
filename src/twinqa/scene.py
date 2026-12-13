@@ -257,7 +257,7 @@ def _mm_text(value) -> str:
     return f"{value:.4f}".rstrip("0").rstrip(".")
 
 
-def _clearance_finding(meshes: list[dict], ucx: list[dict], src: str, profile: dict) -> Finding:
+def _clearance_finding(meshes: list[dict], ucx: list[dict], src: str, profile: dict, *, indexed=False) -> Finding:
     """One V004 co-directional clearance finding for every non-light readback."""
     band = profile["geometry"]["near_coplanar_spacing_m"]
     band_min, band_max = float(band["min"]), float(band["max"])
@@ -295,7 +295,7 @@ def _clearance_finding(meshes: list[dict], ucx: list[dict], src: str, profile: d
                   f"{src}: malformed face geometry, {len(malformed)} face(s) cannot be measured: "
                   f"{malformed[:5]}", expected, [8, 29], src, [30])
     try:
-        pairs = co_directional_pairs(faces)
+        pairs = co_directional_pairs(faces, indexed=True) if indexed else co_directional_pairs(faces)
     except ClearanceMeasurementError as exc:
         return _f("fail", "co-directional clearance", f"{src}: projected overlap unmeasurable: {exc}",
                   expected, [8, 29], src, [30])
@@ -1926,7 +1926,7 @@ def color_attribute_finding(meshes: list[dict], src: str) -> Finding:
 def scene_findings(rb: dict, kind: str, role: str, profile: dict, flora_schedule: dict | None = None,
                    flora_share: int = FLORA_SHARE, *, maf_sizes=None, smoothing_angle_deg=None,
                    ground_area_m2=None, footprint_holes=None, diffuse_px=None,
-                   ground_materials=None, export_meta=None, vpm_diffuse=None) -> dict[str, list[Finding]]:
+                   ground_materials=None, export_meta=None, vpm_diffuse=None, indexed=False) -> dict[str, list[Finding]]:
     """role: 'oks' | 'ground' | 'light'. Returns {stage_id: findings}. Ground FBX: Flora checks
     (twinqa.flora; flora_schedule = {mesh name: {"height_m", "crown_m"}}, flora_share default 70 000).
     ground_area_m2: VPM Ground area basis = site minus OKS footprint, m2; selects the reg p.29 band for the
@@ -2061,7 +2061,7 @@ def scene_findings(rb: dict, kind: str, role: str, profile: dict, flora_schedule
     angle = SMOOTHING_ANGLE_DEG if smoothing_angle_deg is None else smoothing_angle_deg
     out["V004"].extend(maf_findings(meshes, role, src, smoothing_angle_deg=angle, maf_sizes=maf_sizes))
     if role != "light":
-        out["V004"].append(_clearance_finding(meshes, ucx, src, profile))
+        out["V004"].append(_clearance_finding(meshes, ucx, src, profile, indexed=indexed))
 
     if kind == "vpm" and role != "light":
         # V010: own UCX in each non-lighting geometry FBX (reg p.36 §13.3), no material slots on UCX
@@ -2111,6 +2111,7 @@ def scene_findings(rb: dict, kind: str, role: str, profile: dict, flora_schedule
                                     "1001..1100 sequential without gaps", [31], src))
         # V008/V009 per polygon with SINTEZ 1.6.1 rules (#1732): mirrored, out of tile, unwrapped, density
         archive_tiles = None
+        alpha_of = None
         side_of = None
         if role == "ground":
             if vpm_diffuse is not None:
@@ -2126,10 +2127,18 @@ def scene_findings(rb: dict, kind: str, role: str, profile: dict, flora_schedule
                     return png.width if png.width == png.height and png.width > 0 else None
 
                 side_of = ground_side
+                if indexed:
+                    @lru_cache(maxsize=1024)
+                    def alpha_of(tile, material):
+                        try:
+                            png, _ = resolve(material, tile)
+                        except ValueError:
+                            return None
+                        return png.has_alpha if png.color_type in (2, 6) else None
         elif diffuse_px:
             side_of = lambda tile, material: _tile_side(diffuse_px, tile, material)
         for stage_id, found in sintez_uv_findings([m for m in meshes if m not in ucx], "vpm", src, side_of,
-                                                  GLASS_SUFFIXES, archive_tiles=archive_tiles).items():
+                                                  GLASS_SUFFIXES, archive_tiles=archive_tiles, alpha_of=alpha_of).items():
             out[stage_id].extend(found)
         # V009: texel density 512..1706 px/m (reg p.31-32 §6, [D160]); diffuse side per tile from the archive
         placeholder = profile.get("textures", {}).get("flat_placeholder", {}).get("size_px")

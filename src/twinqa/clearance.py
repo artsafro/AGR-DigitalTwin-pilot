@@ -565,14 +565,19 @@ def _query_cell_pair(prepared, packed, slot, widths, normals, centroids, bases, 
                        window_m, found)
 
 
-def co_directional_pairs(faces: list[dict], window_m: float | None = None) -> list[dict]:
-    """Same-direction overlapping faces.
+def _prepare_indexed(faces):
+    """Use the existing ring-width batches, preserving the input order and face IDs."""
+    rows = [(face, np.asarray(face["points"], dtype=float)) for face in faces]
+    rows = [(face, points) for face, points in rows if points.shape[0] >= 3]
+    if not rows:
+        return []
+    normals, centers, *_ = _face_arrays([points for _, points in rows])
+    return [(face, points, normal, center)
+            for (face, points), normal, center in zip(rows, normals, centers)
+            if np.linalg.norm(normal) >= 0.9]
 
-    `window_m` limits the plane distance; None keeps every overlap (no distance cutoff).
-    Opposite-facing pairs are not co-directional. Faces are bucketed by quantised normal;
-    each unordered pair of a cell and one of its 26 neighbours is searched with expanded
-    bounding boxes in the first cell's plane, then the exact per-face test.
-    """
+
+def _prepare_scalar(faces):
     prepared = []
     for face in faces:
         points = np.asarray(face["points"], dtype=float)
@@ -582,6 +587,20 @@ def co_directional_pairs(faces: list[dict], window_m: float | None = None) -> li
         if np.linalg.norm(normal) < 0.9:
             continue
         prepared.append((face, points, normal, points.mean(0)))
+    return prepared
+
+
+def co_directional_pairs(faces: list[dict], window_m: float | None = None, *, indexed=False) -> list[dict]:
+    """Same-direction overlapping faces.
+
+    `window_m` limits the plane distance; None keeps every overlap (no distance cutoff).
+    Opposite-facing pairs are not co-directional. Faces are bucketed by quantised normal;
+    each unordered pair of a cell and one of its 26 neighbours is searched with expanded
+    bounding boxes in the first cell's plane, then the exact per-face test.
+    With indexed=True, small triangle groups bypass tree construction and use
+    the same exact tests on a superset of candidates in bounded batches.
+    """
+    prepared = _prepare_indexed(faces) if indexed else _prepare_scalar(faces)
     if not prepared:
         return []
     normals = np.stack([item[2] for item in prepared])
@@ -589,8 +608,22 @@ def co_directional_pairs(faces: list[dict], window_m: float | None = None) -> li
     bases = _plane_bases(normals)
     widths, packed, slot = _pack_faces(prepared)
     cells: dict[tuple[int, int, int], list[int]] = defaultdict(list)
-    for index, item in enumerate(prepared):
-        cells[_normal_cell(item[2])].append(index)
+    if indexed:
+        for index, cell in enumerate(np.round(normals / _NORMAL_CELL).astype(np.int64).tolist()):
+            cells[tuple(cell)].append(index)
+    else:
+        for index, item in enumerate(prepared):
+            cells[_normal_cell(item[2])].append(index)
+    sparse = []
+    triangles = indexed and len(packed) == 1 and 3 in packed
+
+    def flush():
+        if sparse:
+            gi, gj = np.asarray(sparse, dtype=np.int64).T
+            _record_candidates(prepared, packed, slot, widths, bases, normals, centroids,
+                               gi, gj, window_m, found)
+            sparse.clear()
+
     found: dict[tuple[int, int], dict] = {}
     seen: set[tuple] = set()
     for cell in cells:
@@ -605,8 +638,20 @@ def co_directional_pairs(faces: list[dict], window_m: float | None = None) -> li
                     if key in seen:
                         continue
                     seen.add(key)
+                    left, right = cells[key[0]], cells[key[1]]
+                    if triangles and len(left) * len(right) <= 256:
+                        # A cell pair is visited once. Always project on the earlier
+                        # face's plane, including neighbours visited in reverse order.
+                        if left is right:
+                            sparse.extend((i, j) for i in left for j in right if i < j)
+                        else:
+                            sparse.extend((i, j) if i < j else (j, i) for i in left for j in right)
+                        if len(sparse) >= _CANDIDATE_CHUNK:
+                            flush()
+                        continue
                     _query_cell_pair(prepared, packed, slot, widths, normals, centroids, bases,
                                      cells[key[0]], cells[key[1]], key[0], key[1], window_m, found)
+    flush()
     pairs = list(found.values())
     pairs.sort(key=lambda pair: (pair["distance_m"], pair["a"], pair["b"]))
     return pairs
