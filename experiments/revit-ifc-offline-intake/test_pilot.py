@@ -153,7 +153,17 @@ def test_requires_one_host_per_opening(tmp_path, copies):
 
 
 def test_one_relationship_scan_for_all_openings(tmp_path, monkeypatch):
-    _, path = _generate(tmp_path, None, "indexed.ifc")
+    data = pilot.mini_spec()
+    openings = data["floors"][0]["openings"]
+    openings.append({**openings[0], "x_m": 5.0})
+    path = tmp_path / "indexed.ifc"
+    pilot.generate(Spec.model_validate(data), None, path)
+
+    def reuse_guid(handle):
+        a, b = handle.by_type("IfcOpeningElement")
+        b.GlobalId = a.GlobalId
+
+    _save(path, reuse_guid)
     real = ifcopenshell.file.by_type
     calls = []
 
@@ -163,5 +173,6 @@ def test_one_relationship_scan_for_all_openings(tmp_path, monkeypatch):
         return real(self, name, *args, **kwargs)
 
     monkeypatch.setattr(ifcopenshell.file, "by_type", tracked)
-    pilot.extract(path)
+    _, report = pilot.extract(path)
+    assert report["counts"]["openings"] == 2
     assert len(calls) == 1
