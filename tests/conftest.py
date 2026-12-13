@@ -4,6 +4,7 @@ import os
 import shutil
 import statistics
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -34,6 +35,11 @@ def pytest_configure(config):
         return
     path = default_basetemp(config.rootpath)
     path.parent.mkdir(parents=True, exist_ok=True)  # pytest creates only the leaf
+    # pytest empties an explicit basetemp on first use. Two invocations in one
+    # checkout must never erase each other's xdist worker directories.
+    session = tempfile.TemporaryDirectory(dir=path.parent, prefix=path.name + "-", ignore_cleanup_errors=True)
+    config.add_cleanup(session.cleanup)
+    path = Path(session.name) / "p"
     config.option.basetemp = str(path)
     config.stash[_BASETEMP_SOURCE] = "default"
     if given:

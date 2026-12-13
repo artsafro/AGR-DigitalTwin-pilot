@@ -33,7 +33,7 @@ SCOPES = ("INVARIANT", "DOMAIN")
 STEP_STATUSES = {"pass", "fail", "not_run", "not_measured", "error", "not_applicable"}
 DOMAIN_HINT = re.compile(r"(^|[/_.-])(oks|ground|maf|flora|npm|vpm|ucx|site|facade|body)([/_.-]|$)", re.I)
 HIDDEN = ("docs/trainer", "tools/qa/form_check/pairs_v1.json")
-STEP_ORDER = ("artifact", "readback", "bounds", "topology", "form", "form_v2", "vlm", "package")
+STEP_ORDER = ("artifact", "readback", "bounds", "topology", "form", "form_v2", "ucx", "vlm", "package")
 
 
 class AbError(ValueError):

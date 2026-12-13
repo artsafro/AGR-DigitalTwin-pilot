@@ -371,3 +371,27 @@ def test_concurrent_parts_and_restart(build):
     result = cli('collect', '--root', build)
     assert result.returncode == 1
     assert [p['part'] for p in json.loads(result.stdout)['parts'] if not p['received']] == ['L3']
+
+
+@pytest.mark.parametrize('key', ['writers', 'status', 'invalid-status'])
+def test_collect_rejects_ambiguous_registry(build, key):
+    save(build, status=[] if key == 'invalid-status' else 'completed')
+    path = build / '_swarm/writers.json'
+    if key != 'invalid-status':
+        text = path.read_text(encoding='utf-8')
+        path.write_text(text.replace(f'"{key}":', f'"{key}": [], "{key}":'), encoding='utf-8')
+    result = cli('collect', '--root', build)
+    assert result.returncode == 2 and 'Traceback' not in result.stderr
+    assert ('unsupported kind/status' if key == 'invalid-status' else 'duplicate key') in result.stderr
+
+
+def test_collect_rejects_conflicting_receipt_hash(build):
+    model = build / 'model.fbx'
+    model.write_bytes(b'synthetic')
+    assert cli('receipt', '--root', build, '--part', 'L2', '--artifact', model, '--agent-id', 'l2').returncode == 0
+    save(build, status='completed')
+    path = build / '_swarm/result-L2.json'
+    path.write_text('{"sha256":"wrong",' + path.read_text(encoding='utf-8').lstrip()[1:], encoding='utf-8')
+    result = cli('collect', '--root', build)
+    assert result.returncode == 1
+    assert 'duplicate key' in json.loads(result.stdout)['parts'][0]['reason']

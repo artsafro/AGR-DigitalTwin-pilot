@@ -50,7 +50,7 @@ def validate(data, root):
         if not isinstance(row, dict) or set(row) != {'part', 'agent_id', 'kind', 'status'}:
             raise ValueError('partial/unsupported writer entry')
         part, agent = token(row['part'], 'part'), token(row['agent_id'], 'agent id')
-        if row['kind'] not in ('workflow', 'background') or row['status'] not in STATUSES:
+        if row['kind'] not in ('workflow', 'background') or not isinstance(row['status'], str) or row['status'] not in STATUSES:
             raise ValueError(f'unsupported kind/status for {part}')
         if part.casefold() in parts or agent in agents:
             raise ValueError(f'duplicate part or agent: {part}/{agent}')
@@ -70,7 +70,7 @@ def load(root):
     path = registry_dir(root) / 'writers.json'
     if path.is_symlink():
         raise ValueError('redirected registry')
-    return validate(json.loads(path.read_text(encoding='utf-8')), root)
+    return validate(json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=_unique_keys), root)
 
 
 def check_message(args, root_value):
@@ -223,7 +223,7 @@ def collect(root):
             continue
         try:
             path = _receipt(root, row['part'])
-            data = json.loads(path.read_text(encoding='utf-8'))
+            data = json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=_unique_keys)
             if not isinstance(data, dict) or set(data) != {'part', 'agent_id', 'path', 'sha256'}:
                 raise ValueError('invalid receipt')
             if any(data[k] != row[k] for k in ('part', 'agent_id')):
@@ -247,7 +247,7 @@ def collect(root):
 def _unique_keys(pairs):
     result = dict(pairs)
     if len(result) != len(pairs):
-        raise ValueError("duplicate key in plan")
+        raise ValueError("duplicate key in JSON")
     return result
 
 

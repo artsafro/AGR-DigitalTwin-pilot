@@ -364,3 +364,10 @@ def test_d415_row_recorded_once():
     rows = [ln for ln in (ROOT / "docs/decisions.md").read_text(encoding="utf-8").splitlines()
             if ln.startswith("| D415 |")]
     assert len(rows) == 1 and "A/B" in rows[0] and "LESSONS" in rows[0]
+
+
+def test_collision_step_precedes_visual_and_package_checks(tmp_path):
+    report = _pair(tmp_path / "steps", _score(ucx="fail"), _score(ucx="pass"))
+    order = list(report["steps"])
+    assert order.index("form_v2") < order.index("ucx") < order.index("vlm") < order.index("package")
+    assert report["steps"]["ucx"]["verdict"] == "fixed"
