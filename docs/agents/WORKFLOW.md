@@ -753,3 +753,10 @@ and `world_only` counts and sample polygon indices (zero-based). A thin face may
 collapse after Blender applies a float32 transform. World-space measurements and
 the original verdict remain authoritative for AGR. Missing observations do not
 establish parity with the external checker.
+
+In this indexed Ground path, Blender evaluates topology in batches of up to
+8192 candidate pairs for all-triangle meshes. The general fan path remains
+the reference for mixed polygons and the default for other readbacks.
+Keep both on-plane directions even after a pierce, since that test may report
+a neighbouring polygon. Compare the complete counts on the same input before
+assessing any repair. A lower intersection count alone cannot prove a repair.

@@ -114,7 +114,7 @@ _PLANE_EPS = 1e-9
 _LINK_EPS = 1e-9
 
 
-def count_defects(vertices, polygons, edges=None, tol=TOL_M, candidate_pairs=None) -> dict:
+def count_defects(vertices, polygons, edges=None, tol=TOL_M, candidate_pairs=None, *, batch_triangles=False) -> dict:
     """vertices: (n,3) floats; polygons: sequence of vertex-index sequences (len >= 3);
     edges: optional (m,2) vertex-index pairs = ALL edges of the mesh incl. loose ones (Blender mesh.edges);
     when None, edges = the unique polygon sides. candidate_pairs: optional iterable of (p, q) polygon index
@@ -139,7 +139,7 @@ def count_defects(vertices, polygons, edges=None, tol=TOL_M, candidate_pairs=Non
     duplicate_vertices = int(len(verts) - (0 if len(verts) == 0 else len(np.unique(clusters))))
     duplicate_edges = _duplicate_edges(edge_arr, clusters)
     duplicate_polygons = _duplicate_polygons(polys, clusters)
-    pair_set = _self_intersections(verts, polys, clusters, candidate_pairs, tol)
+    pair_set = _self_intersections(verts, polys, clusters, candidate_pairs, tol, batch_triangles=batch_triangles)
     self_intersections = len(pair_set)
     piece = _piece_ids(polys, clusters)
     inter_pairs = {tuple(sorted((int(piece[a]), int(piece[b])))) for a, b in pair_set if piece[a] != piece[b]}
@@ -373,7 +373,7 @@ def _zero_length(vertices: np.ndarray, edge_arr: np.ndarray) -> int:
     return int(np.count_nonzero(length <= ZERO_EDGE_M))
 
 
-def _self_intersections(vertices, polys, clusters, candidate_pairs, tol: float) -> set[tuple[int, int]]:
+def _self_intersections(vertices, polys, clusters, candidate_pairs, tol: float, *, batch_triangles=False) -> set[tuple[int, int]]:
     n_poly = len(polys)
     if n_poly < 2 or len(vertices) == 0:
         return set()
@@ -403,6 +403,9 @@ def _self_intersections(vertices, polys, clusters, candidate_pairs, tol: float) 
         fans.append(np.asarray([(p0, int(poly[i]), int(poly[i + 1])) for i in range(1, len(poly) - 1)], dtype=np.int64))
     edge_map, fan_ids, fan_verts = _fan_edge_map(fans, clusters)
     cluster_fans = _fans_by_cluster(fan_verts, clusters)
+    if batch_triangles and all(len(poly) == 3 for poly in polys):
+        return _triangle_intersections(vertices, polys, clusters, pairs, tol, edge_map,
+                                       fan_ids, fan_verts, cluster_fans, poly_clusters)
     usable: list[tuple[int, int, set[int]]] = []
     for p, q in pairs:
         shared = poly_clusters[p] & poly_clusters[q]
@@ -416,6 +419,50 @@ def _self_intersections(vertices, polys, clusters, candidate_pairs, tol: float) 
     )
     on_plane = _edge_on_plane_pairs(vertices, fans, fan_ids, usable, edge_map, clusters, tol, fan_verts, cluster_fans)
     return pierced | on_plane
+
+
+def _triangle_intersections(vertices, polys, clusters, pairs, tol, edge_map,
+                            fan_ids, fan_verts, cluster_fans, poly_clusters):
+    """One fan per triangle, so fan IDs are polygon IDs. Bound scratch space per batch.
+
+    Use exactly the same predicates and shared-simplex positions as the fan path.
+    A successful pierce needs no reverse pierce, but the on-plane test can
+    also report a different neighbour. Always run it in both directions.
+    """
+    triangles = np.stack(polys)
+    hits = set()
+    plane_tol = _plane_tol(tol)
+    for start in range(0, len(pairs), 8192):
+        batch = pairs[start:start + 8192]
+        slots = np.zeros((len(batch), 2, 3), dtype=np.float64)
+        counts = np.zeros(len(batch), dtype=np.int64)
+        for i, (a, b) in enumerate(batch):
+            shared = poly_clusters[a] & poly_clusters[b]
+            if len(shared) >= 3:
+                counts[i] = 3
+            elif shared:
+                counts[i], slots[i] = _shared_simplex(polys[a], clusters, shared, vertices)
+        left, right = np.asarray(batch, dtype=np.int64).T
+        pending = np.flatnonzero(counts < 3)
+        for src, dst in ((left, right), (right, left)):
+            if not pending.size:
+                break
+            a, b = src[pending], dst[pending]
+            pierced = _edges_pierce(vertices, triangles[a], triangles[b], tol, counts[pending], slots[pending],
+                                    b, edge_map, fan_verts, clusters, cluster_fans)
+            hits.update(batch[i] for i in pending[pierced].tolist())
+            pending = pending[~pierced]
+        pending = np.flatnonzero(counts < 3)
+        if not pending.size:
+            continue
+        for plane, other in ((left, right), (right, left)):
+            a, b = plane[pending], other[pending]
+            t, s = triangles[a], triangles[b]
+            mask, unit = _exactly_two_on_plane(vertices, t, s, plane_tol)
+            if np.any(mask):
+                _accept_on_plane_rows(hits, np.flatnonzero(mask), vertices, clusters, edge_map,
+                                      plane_tol, tol, t, s, b, a, b, unit, fan_ids, fan_verts, cluster_fans)
+    return hits
 
 
 def _aabb_pairs(vertices: np.ndarray, polys: list[np.ndarray]) -> list[tuple[int, int]]:

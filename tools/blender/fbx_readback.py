@@ -177,7 +177,8 @@ def mesh_facts(obj):
         tree = BVHTree.FromPolygons(world, polys, epsilon=0.0)
         overlaps = tree.overlap(tree) or []
         pairs = [(int(a), int(b)) for a, b in overlaps if a != b]
-        facts["topology"] = _topology_module().count_defects(coords, polys, edge_ix, candidate_pairs=pairs)
+        facts["topology"] = _topology_module().count_defects(
+            coords, polys, edge_ix, candidate_pairs=pairs, batch_triangles=args[2:] == ["--local-uv"])
     except Exception as exc:  # record, never hide, never crash the readback
         facts["topology"] = {"error": f"{type(exc).__name__}: {exc}"}
     if obj.name.endswith("_GroundEl"):
