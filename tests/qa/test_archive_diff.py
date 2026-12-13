@@ -356,3 +356,16 @@ def test_task_scope_receipt(tmp_path, case):
         assert data['inputs']['new']['path'] == str(new.resolve())
         assert result.returncode == (0 if case == 'ok' else 1)
         assert data['errors'] == {'ok': [], 'missing': ['missing:Main:uv'], 'extra': ['Main:geometry']}[case]
+
+def test_zip_object_switch(tmp_path):
+    import zipfile
+
+    old, new = tmp_path / 'before.zip', tmp_path / 'after.zip'
+    roof = fbx().replace(b'Main', b'Roof')
+    for path, a, b in [(old, fbx(), roof), (new, roof, fbx(uv=True))]:
+        with zipfile.ZipFile(path, 'w') as z:
+            z.writestr('A.fbx', a)
+            z.writestr('B.fbx', b)
+    result = cli(old, new, '--expect-changed', 'Main:uv')
+    assert result.returncode == 1
+    assert 'moved:Main' in json.loads(result.stdout)['errors']

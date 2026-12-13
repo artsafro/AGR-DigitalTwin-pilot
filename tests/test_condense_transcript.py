@@ -98,3 +98,8 @@ def test_current_finds_session_file(tmp_path, monkeypatch):
     monkeypatch.delenv("CLAUDE_CODE_SESSION_ID")
     monkeypatch.delenv("CLAUDE_SESSION_ID", raising=False)
     assert ct.current() == []
+
+
+def test_plan_approval_is_not_delivery():
+    assert ct.signal("Принимаю рекомендации") == " "
+    assert ct.signal("Принимаю план. Принимаю модель") == "+"

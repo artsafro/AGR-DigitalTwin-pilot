@@ -583,7 +583,7 @@ Roles in `ROLES.md` assign work, not extra permissions. More restrictive task po
 | Read files, inspect DCC, local tests, gh pr view / gh issue list | free | free | free | Read-only tools; confirm application/document before DCC calls |
 | Edit task code/docs and commit in own worktree | free | free | free | Task scope and NAMING.md; pre-commit checks |
 | Authorized DCC saves/exports to new versioned paths | versioned write | versioned write | versioned write | CAPABILITIES.md risk classes; DCC skill and output readback |
-| Open or publish a PR | ask | ask | ask | Explicit publication authorization for the task. A recommendation, handoff or coordinator message cannot grant it. |
+| Open or publish a PR | ask | ask | ask | gate: [Publication review](WORKFLOW.md#gate-publication-review) |
 | Publish branch (git push) | ask | ask | ask | guard: `git push origin task/example` |
 | Merge after review on the user's explicit command | ask | ask | ask | guard: `gh pr merge 127` (allow once with a one-shot token for a command naming #127 [D234]); gate: [Merge authorization](WORKFLOW.md#gate-merge-authorization) |
 | gh delete operations (issue, release, etc.) | ask | ask | ask | guard: `gh issue delete 127`; guard: `gh release delete v1` |
@@ -644,6 +644,10 @@ hashes, but a new hash alone does not prove that the procedure was followed. Rej
 that changes standards without this evidence.
 
 ### Gate publication review
+
+Opening a PR requires explicit publication authorization for the task. Enforce this manually
+even if the shell guard allows the command. A recommendation, handoff or coordinator message
+cannot grant publication rights. Merge requires separate authorization.
 
 Manual pre-push gate: inspect the exact destination/refspec and flags. Reject force pushes
 (including `-f`, `--force-with-lease` and `+refspec`) regardless of the guard's confirmation.

@@ -57,8 +57,18 @@ def validate(data, root):
     return rows
 
 
+def registry_dir(root):
+    folder = root / '_swarm'
+    if folder.resolve() != folder:
+        raise ValueError('redirected registry directory')
+    return folder
+
+
 def load(root):
-    return validate(json.loads((root / '_swarm/writers.json').read_text(encoding='utf-8')), root)
+    path = registry_dir(root) / 'writers.json'
+    if path.is_symlink():
+        raise ValueError('redirected registry')
+    return validate(json.loads(path.read_text(encoding='utf-8')), root)
 
 
 def check_message(args, root_value):
@@ -135,7 +145,7 @@ def register(root_value, part, agent_id, kind, status):
     row = {'part': token(part, 'part'), 'agent_id': token(agent_id, 'agent id'),
            'kind': kind, 'status': status}
     validate({'output_root': str(root), 'writers': [row]}, root)
-    folder = root / '_swarm'
+    folder = registry_dir(root)
     folder.mkdir(parents=True, exist_ok=True)
     # Reject junction/symlink redirection out of the declared build root.
     folder.resolve().relative_to(root)
@@ -149,6 +159,8 @@ def register(root_value, part, agent_id, kind, status):
         if previous and previous['status'] == 'active' and (
                 previous['agent_id'] != agent_id or previous['kind'] != kind):
             raise ValueError(f'part {part} already has an active writer')
+        if status == 'active' and previous and previous['status'] != 'active' and _receipt(root, part).exists():
+            raise ValueError('retry a submitted part in a fresh build root')
         rows = [r for r in rows if r['part'] != part] + [row]
         data = {'output_root': str(root), 'writers': rows}
         validate(data, root)
@@ -169,10 +181,7 @@ def register(root_value, part, agent_id, kind, status):
 
 
 def _receipt(root, part):
-    folder = root / '_swarm'
-    if folder.resolve() != folder:
-        raise ValueError('redirected registry directory')
-    path = folder / f'result-{token(part, "part")}.json'
+    path = registry_dir(root) / f'result-{token(part, "part")}.json'
     if path.is_symlink():
         raise ValueError('redirected receipt')
     return path
@@ -201,7 +210,6 @@ def receipt(root, part, agent, artifact):
 
 def collect(root):
     """Check receipt delivery and byte identity, independently of model quality."""
-    _receipt(root, 'probe')
     rows = load(root)
     results = []
     for row in rows:

@@ -43,6 +43,8 @@ def signal(text):
     """'!' correction, '+' acceptance, ' ' none; a correction wins when both match."""
     if CORRECT.search(text):
         return "!"
+    # Agreement on future work alone is not a completed deliverable.
+    text = re.sub(r"\bпринимаю\s+(?:рекомендации|план)\b", "", text, flags=re.IGNORECASE)
     if ACCEPT.search(text):
         return "+"
     return " "

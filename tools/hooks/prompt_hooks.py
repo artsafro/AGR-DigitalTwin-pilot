@@ -10,7 +10,6 @@ any failure of one part is silent and never hides the others. The scripts keep w
 also has post / stats / backfill and is imported by skill_gate.py).
 """
 import json
-import re
 import sys
 from pathlib import Path
 
@@ -27,8 +26,6 @@ ACCEPT_NUDGE = ("The user's message reads as accepting a result. Before this sta
 def accept_nudge(payload):
     import condense_transcript
     prompt = payload.get("prompt") or ""
-    # Agreement on future work alone is not a completed deliverable.
-    prompt = re.sub(r"\bпринимаю\s+(?:рекомендации|план)\b", "", prompt, flags=re.IGNORECASE)
     return ACCEPT_NUDGE if condense_transcript.signal(prompt) == "+" else ""
 
 

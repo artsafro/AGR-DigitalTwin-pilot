@@ -421,6 +421,7 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | procedure/task-to-model | [procedure/TASK_TO_MODEL.md](../procedure/TASK_TO_MODEL.md) |  |
 | procedure/task-to-model-dry-run | [procedure/task-to-model-dry-run.md](../procedure/task-to-model-dry-run.md) |  |
 | project-state-milestones | [PROJECT_STATE.milestones.md](../PROJECT_STATE.milestones.md) |  |
+| qa/archive-diff-1536 | [qa/archive-diff-1536.md](../qa/archive-diff-1536.md) |  |
 | qa/component-volume | [qa/component-volume.md](../qa/component-volume.md) |  |
 | qa/evidence/issue-111/regression/report-json | [qa/evidence/issue-111/regression/report.json](../qa/evidence/issue-111/regression/report.json) |  |
 | qa/evidence/issue-111/verification-json | [qa/evidence/issue-111/verification.json](../qa/evidence/issue-111/verification.json) |  |

@@ -689,6 +689,7 @@ def test_same_branch_wrong_worktree_not_injected(repo):
     git(repo, "commit", "-qam", "copied checkpoint")
     ctx = start(repo, "startup")
     assert "Do X." not in ctx and "Handoff: current" not in ctx
+    assert "then do that step" not in ctx
     assert "worktree" in ctx.lower()
 
 

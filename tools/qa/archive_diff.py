@@ -267,14 +267,21 @@ def compare_paths(previous, new, tolerance=1e-6, expected=()):
     fresh, new_members = load(new)
     # Combine scenes without losing any object or silently selecting one FBX.
     def collect(files):
-        result = {}
+        result, owners = {}, {}
         for member, data in files.items():
             for name, m in scene(data).items():
                 if name in result:
                     raise ValueError(f'duplicate object across FBXs: {name} in {member}')
                 result[name] = m
-        return result
-    r = compare(collect(old), collect(fresh), tolerance, expected)
+                owners[name] = member
+        return result, owners
+    before, origins = collect(old)
+    after, destinations = collect(fresh)
+    r = compare(before, after, tolerance, expected)
+    if previous.suffix.lower() == new.suffix.lower() == '.zip':
+        for name in sorted(origins.keys() & destinations.keys()):
+            if origins[name] != destinations[name]:
+                r['errors'].append(f'moved:{name}')
     if previous.suffix.lower() == '.zip' or new.suffix.lower() == '.zip':
         for member in sorted(old_members.keys() | new_members.keys()):
             if (member not in old_members or member not in new_members or

@@ -311,3 +311,5 @@ def test_worker_one_receipt_per_build(build):
     assert cli('register', '--root', build, '--part', 'L2', '--agent-id', 'l2',
                '--kind', 'background', '--status', 'completed').returncode == 0
     assert cli('collect', '--root', build).returncode == 0
+    assert cli('register', '--root', build, '--part', 'L2', '--agent-id', 'l2',
+               '--kind', 'background', '--status', 'active').returncode == 2
