@@ -50,23 +50,48 @@ def _box_diff(p, q):
     return float(max(np.abs(p[0] - q[0]).max(), np.abs(p[1] - q[1]).max()))
 
 
+def _candidates(boxes_a, boxes_b, tol):
+    """Filter by the widest axis, retain the reference order for ambiguous matches."""
+    if len(boxes_a) * len(boxes_b) < 64 or not np.isfinite(tol) or tol < 0:
+        return [[j for j, q in enumerate(boxes_b) if _box_diff(p, q) <= tol] for p in boxes_a]
+
+    lower = np.asarray([box[0] for box in boxes_b])
+    axis = np.ptp(lower, axis=0).argmax()
+    order = lower[:, axis].argsort()
+    values = lower[order, axis]
+    centers = np.asarray([box[0][axis] for box in boxes_a])
+    # Enlarge only the search interval to cover rounding of the raw subtraction.
+    radius = np.nextafter(float(tol), np.inf)
+    left = values.searchsorted(centers - radius)
+    right = values.searchsorted(centers + radius, side="right")
+    return [[j for j in sorted(order[lo:hi].tolist()) if _box_diff(p, boxes_b[j]) <= tol]
+            for p, lo, hi in zip(boxes_a, left, right)]
+
+
 def _match(boxes_a, boxes_b, tol):
-    """Largest set of pairs whose box difference is within tol (augmenting paths), so a valid
-    correspondence is never missed by a greedy order (PR #32 review 1). Returns {i: j}."""
-    ok = [[j for j, q in enumerate(boxes_b) if _box_diff(p, q) <= tol] for p in boxes_a]
+    """Maximum one-to-one matching, with the original depth-first tie order (#32)."""
+    ok = _candidates(boxes_a, boxes_b, tol)
     owner = {}
-
-    def augment(i, seen):
-        for j in ok[i]:
-            if j not in seen:
+    for start in range(len(boxes_a)):
+        # Frames hold the source, remaining targets and the occupied edge followed
+        # to reach it. A facade can require a path longer than Python's call stack.
+        stack = [(start, iter(ok[start]), None)]
+        seen = set()
+        while stack:
+            i, edges, _ = stack[-1]
+            j = next(edges, None)
+            if j is None:
+                stack.pop()
+            elif j not in seen:
                 seen.add(j)
-                if j not in owner or augment(owner[j], seen):
-                    owner[j] = i
-                    return True
-        return False
-
-    for i in range(len(boxes_a)):
-        augment(i, set())
+                if j in owner:
+                    child = owner[j]
+                    stack.append((child, iter(ok[child]), j))
+                    continue
+                for source, _, previous in reversed(stack):
+                    owner[j] = source
+                    j = previous
+                break
     return {i: j for j, i in owner.items()}
 
 

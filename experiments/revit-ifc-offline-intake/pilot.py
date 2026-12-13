@@ -18,6 +18,7 @@ frame.to_object is the map from raw IFC file coordinates (file length unit) into
 import argparse
 import hashlib
 import importlib.util
+import io
 import json
 import math
 import sys
@@ -471,6 +472,10 @@ def extract(path, *, binding="strict"):
     IFC file coordinate (file length unit) into that frame: inverse of the raw building
     placement, with its first three rows multiplied by the length scale (metres per file unit).
     """
+    return _extract(path, binding)
+
+
+def _extract(path, binding, f=None):
     if binding == "strict":
         binder = bind_walls
     elif binding == "geometric":
@@ -478,7 +483,8 @@ def extract(path, *, binding="strict"):
     else:
         raise IntakeError(f"unknown binding mode: {binding!r}")
 
-    f = ifcopenshell.open(str(path))
+    if f is None:
+        f = ifcopenshell.open(str(path))
     scale = length_scale(f)
     buildings = f.by_type("IfcBuilding")
     if len(buildings) != 1 or buildings[0].ObjectPlacement is None:
@@ -637,7 +643,8 @@ def independent_devs(original, extracted):
         coord = max(coord, ring_dev(fl.contour, other.contour))
         ba = _opening_boxes(fl, ea[fl.level], sa.opening_depth_default_m)
         bb = _opening_boxes(other, eb[fl.level], sb.opening_depth_default_m)
-        paired = _match(ba, bb, 1e9)
+        # Unlimited matching can reverse even identical ordered sets of openings.
+        paired = _match(ba, bb, WALL_DEV_M)
         if len(ba) != len(bb) or len(paired) != len(ba):
             boxes = float("inf")
         else:
@@ -810,12 +817,171 @@ def run(inputs, out):
     return 0 if results["ok"] else 1
 
 
+def _check_ids(model, path):
+    """Optional, offline subset of IDS. No schema fetches or vacuous successes."""
+    try:
+        from ifctester import ids
+        from xmlschema import XMLSchema
+        from xmlschema.exceptions import XMLSchemaException
+    except ImportError as exc:
+        raise IntakeError("install ifctester and xmlschema for --ids") from exc
+
+    raw = Path(path).read_bytes()
+    schema = XMLSchema(Path(ids.__file__).with_name("ids.xsd"), allow="local", defuse="always")
+    try:
+        # Passing bytes directly lets the decoder interpret malformed XML as a path.
+        data = schema.decode(io.BytesIO(raw), validation="strict", strip_namespaces=True,
+                             namespaces={"": "http://standards.buildingsmart.org/IDS"})
+        doc = ids.Ids().parse(data)
+    except (XMLSchemaException, ValueError, KeyError) as exc:
+        raise IntakeError(f"invalid IDS: {type(exc).__name__}") from exc
+    if not doc.specifications:
+        raise IntakeError("empty IDS")
+    for rule in doc.specifications:
+        if (rule.get_usage() != "required" or not rule.requirements
+                or len(rule.applicability) != 1 or not isinstance(rule.applicability[0], ids.Entity)
+                or not all(isinstance(f, ids.Attribute) and f.cardinality == "required"
+                           and isinstance(f.name, str) for f in rule.requirements)):
+            raise IntakeError(f"unsupported IDS rule: {rule.name}")
+    doc.validate(model, should_filter_version=True)
+    checks = []
+    for rule in doc.specifications:
+        if rule.is_ifc_version is not True:
+            raise IntakeError(f"IDS schema mismatch: {rule.name}")
+        if not rule.applicable_entities:
+            raise IntakeError(f"IDS no_match: {rule.name}")
+        for facet in rule.requirements:
+            if facet.failures:
+                raise IntakeError(f"IDS failed {rule.name}.{facet.name} at #{facet.failures[0]['element'].id()}")
+            for item in facet.passed_entities:
+                value = getattr(item, facet.name)
+                if isinstance(value, str) and not value.strip():
+                    raise IntakeError(f"IDS blank {rule.name}.{facet.name} at #{item.id()}")
+        if rule.status is not True:
+            raise IntakeError(f"IDS failed: {rule.name}")
+        checks.append({"rule": rule.name, "matched": len(rule.applicable_entities)})
+    return {"sha256": hashlib.sha256(raw).hexdigest(), "checks": checks}
+
+
+def _rectangle(product, frame, scale):
+    """Axis-aligned footprint and vertical interval in the host's local frame."""
+    solid = body_solid(product)
+    require_upright(solid, product.ObjectPlacement, frame)
+    pts = np.asarray(to_building(profile_ring(solid), solid.Position, product.ObjectPlacement, frame, scale))
+    lo, hi = pts.min(axis=0), pts.max(axis=0)
+    footprint = shapely.Polygon(pts[:, :2].round(9))
+    if (not np.isfinite(pts).all() or hi[2] - lo[2] > 1e-6
+            or not footprint.equals(footprint.envelope)):
+        raise IntakeError(f"expected rectangular footprint at #{product.id()}")
+    hi[2] += float(solid.Depth) * scale
+    return lo, hi
+
+
+def _check_structure(model, spec, report):
+    """Reject source facts the envelope generator would silently replace."""
+    scale = report["unit_scale"]
+    identities = report["global_ids"]
+    gids = [identities["building"], *(gid for k, group in identities.items() if k != "building" for gid in group)]
+    if len(set(gids)) != len(gids) or any(not gid or not gid.strip() for gid in gids):
+        raise IntakeError("missing or reused GlobalId")
+    if report["counts"] != expect_counts(spec) or report["wall_profile_vs_geom_m"] > WALL_DEV_M:
+        raise IntakeError("incomplete or inconsistent wall coverage")
+    frames = {fl.level: edge_frames(*contour_xy(fl.contour)) for fl in spec.expanded_floors()}
+    heights = {a.name: b.elev_m - a.elev_m for a, b in zip(spec.levels, spec.levels[1:])}
+    if set(frames) != set(heights):
+        raise IntakeError("expected one slab per occupied storey and a top level")
+    for slab in model.by_type("IfcSlab"):
+        solid = body_solid(slab)
+        ring = to_building(profile_ring(solid), solid.Position, slab.ObjectPlacement,
+                           storey_of(slab).ObjectPlacement, scale)
+        if not np.allclose(ring[:, 2], 0, atol=WALL_DEV_M, rtol=0):
+            raise IntakeError(f"slab does not start at its storey: #{slab.id()}")
+    bounds = {}
+    for wall in model.by_type("IfcWall"):
+        level = storey_of(wall).Name
+        _, _, length, side = frames[level][int(wall.Name[1:])]
+        lo, hi = _rectangle(wall, wall.ObjectPlacement, scale)
+        if not np.allclose([lo[0], hi[0], lo[1] if side > 0 else hi[1], lo[2], hi[2]],
+                           [0, length, 0, 0, heights[level]], atol=WALL_DEV_M, rtol=0):
+            raise IntakeError(f"wall does not span its storey edge: #{wall.id()}")
+        bounds[wall.id()] = lo, hi
+    for rel in model.by_type("IfcRelVoidsElement"):
+        host = rel.RelatingBuildingElement
+        lo, hi = _rectangle(rel.RelatedOpeningElement, host.ObjectPlacement, scale)
+        bottom, top = bounds[host.id()]
+        if (not np.all(lo >= bottom - WALL_DEV_M) or not np.all(hi <= top + WALL_DEV_M)
+                or min(abs(lo[1]), abs(hi[1])) > WALL_DEV_M):
+            raise IntakeError(f"opening outside host wall: #{rel.id()}")
+
+
+def reconstruct(path, cfg, *, ids_path=None):
+    """Strict IFC4 fixture -> AGR building-local mesh -> independent mesh measurement."""
+    from dt_ai.geometry.from_spec import BuildInputs, build
+
+    path = Path(path)
+    if path.suffix.lower() != ".ifc":
+        raise IntakeError("expected a local STEP .ifc")
+    source_hash = hashlib.sha256(path.read_bytes()).hexdigest()
+    model = ifcopenshell.open(str(path))
+    ids_result = _check_ids(model, ids_path) if ids_path is not None else None
+    spec, report = _extract(path, "strict", model)
+    if report["source_sha256"] != source_hash:
+        raise IntakeError("IFC changed during intake")
+    report["ids"] = ids_result
+    if report["schema"] != "IFC4" or not isinstance(cfg, dict) or cfg.get("id") != spec.id:
+        raise IntakeError("expected synthetic IFC4 and matching object id")
+    _check_structure(model, spec, report)
+    mesh = build(spec, BuildInputs.from_object(cfg))
+    report["readback"] = verify_mesh(spec, mesh)
+    report["delivery_passed"] = False
+    return spec, mesh, report
+
+
+def verify_mesh(spec, mesh):
+    """Measure an AGR dump in object coordinates, including reimported FBX."""
+    from dt_ai.spec import extract_spec
+
+    # The IFC transform has already been applied. Applying it again shifts the building.
+    measured, evidence = extract_spec(mesh, {"id": spec.id, "frame": {"to_object": IDENT}})
+    errors = dict(zip(("level", "contour", "opening"), independent_devs(spec, measured), strict=True))
+    counts = expect_counts(measured)
+    if (counts != expect_counts(spec) or evidence["questions"]
+            or any(not math.isfinite(d) or d > WALL_DEV_M for d in errors.values())):
+        raise IntakeError(f"mesh readback mismatch: {counts}, {errors}, questions={evidence['questions']}")
+    return {"counts": counts, "errors_m": errors, "body_triangles": evidence["body_triangles"]}
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--inputs", type=Path, required=True)
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--inputs", type=Path, help="run the existing fixture benchmark")
+    mode.add_argument("--ifc", type=Path, help="reconstruct a strict synthetic IFC4 envelope")
+    parser.add_argument("--object", type=Path, help="matching object.json with explicit build inputs")
+    parser.add_argument("--ids", type=Path, help="optional mandatory IDS attribute rules")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
-    return run(args.inputs, args.out)
+    if args.inputs is not None:
+        if args.object or args.ids:
+            parser.error("--object and --ids require --ifc")
+        return run(args.inputs, args.out)
+    if args.object is None:
+        parser.error("--ifc requires --object")
+    try:
+        if args.out.exists():
+            parser.error("choose a fresh output directory")
+        raw = args.object.read_bytes()
+        spec, mesh, report = reconstruct(args.ifc, json.loads(raw), ids_path=args.ids)
+        report["object_sha256"] = hashlib.sha256(raw).hexdigest()
+        outputs = {"spec": spec.model_dump(mode="json"), "mesh": mesh, "report": report}
+        encoded = {k: json.dumps(v, indent=2, allow_nan=False) for k, v in outputs.items()}
+        args.out.mkdir(parents=True)
+        # Write the report last. A partial run cannot appear complete.
+        for name, text in encoded.items():
+            with (args.out / f"{name}.json").open("x", encoding="utf-8") as stream:
+                stream.write(text)
+    except (OSError, ValueError, RuntimeError) as exc:
+        parser.error(str(exc))
+    return 0
 
 
 if __name__ == "__main__":

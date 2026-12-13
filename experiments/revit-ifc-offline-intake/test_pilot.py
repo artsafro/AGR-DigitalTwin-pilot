@@ -176,3 +176,106 @@ def test_one_relationship_scan_for_all_openings(tmp_path, monkeypatch):
     _, report = pilot.extract(path)
     assert report["counts"]["openings"] == 2
     assert len(calls) == 1
+
+
+def _config():
+    return {"id": "bench-mini-ctrl", "build": {
+        "parapet_thickness_m": 0.3, "ids": {"facade": 1, "reveal": 6, "roof": 21, "opening": 11}}}
+
+
+@pytest.mark.parametrize("prefix", [None, "MILLI"])
+def test_reconstruct_reads_generated_mesh_in_local_metres(tmp_path, prefix):
+    _, path = _generate(tmp_path, prefix, "building.ifc")
+    source = path.read_bytes()
+    spec, mesh, report = pilot.reconstruct(path, _config())
+    assert path.read_bytes() == source
+    assert spec.id == "bench-mini-ctrl" and mesh["meshes"]
+    assert report["delivery_passed"] is False
+    assert report["readback"]["counts"] == {"storeys": 3, "slabs": 2, "walls": 8, "openings": 1}
+    assert max(report["readback"]["errors_m"].values()) < 1e-6
+
+
+def test_reconstruct_distinct_openings_on_one_storey(tmp_path):
+    data = pilot.mini_spec()
+    items = data["floors"][0]["openings"]
+    items.append(dict(items[0], x_m=6.0))
+    path = tmp_path / "two.ifc"
+    pilot.generate(Spec.model_validate(data), "MILLI", path)
+    _, _, report = pilot.reconstruct(path, _config())
+    assert report["readback"]["errors_m"]["opening"] < 1e-6
+
+
+@pytest.mark.parametrize("fault", ["short", "detached", "duplicate", "lowered", "missing"])
+def test_reconstruction_refuses_unsupported_source(tmp_path, fault):
+    _, path = _generate(tmp_path, None, "bad.ifc")
+
+    def change(model):
+        wall = model.by_type("IfcWall")[0]
+        if fault == "short":
+            pilot.body_solid(wall).Depth = 2.7
+        elif fault == "lowered":
+            wall.ObjectPlacement.RelativePlacement.Location.Coordinates = (0., 0., -0.5)
+        elif fault == "detached":
+            opening = model.by_type("IfcOpeningElement")[0]
+            opening.ObjectPlacement.RelativePlacement.Location.Coordinates = (1., 2., 0.9)
+        elif fault == "duplicate":
+            model.by_type("IfcWall")[-1].GlobalId = wall.GlobalId
+        else:
+            for row in list(model.by_type("IfcWall"))[4:]:
+                model.remove(row)
+
+    with pytest.raises(pilot.IntakeError):
+        pilot.reconstruct(_save(path, change), _config())
+
+
+IDS = Path(__file__).resolve().parents[2] / "tests/evals/identity.ids"
+
+
+def test_ids_checks_required_coverage_and_whitespace(tmp_path):
+    pytest.importorskip("ifctester")
+    _, path = _generate(tmp_path, None, "ids.ifc")
+    _, _, report = pilot.reconstruct(path, _config(), ids_path=IDS)
+    assert [row["matched"] for row in report["ids"]["checks"]] == [8, 1]
+    other = tmp_path / "other.ids"
+    other.write_text(IDS.read_text().replace("IFCWALL", "IFCDOOR"))
+    with pytest.raises(pilot.IntakeError, match="no_match"):
+        pilot.reconstruct(path, _config(), ids_path=other)
+    _save(path, lambda m: setattr(m.by_type("IfcOpeningElement")[0], "Name", "  "))
+    with pytest.raises(pilot.IntakeError, match="blank"):
+        pilot.reconstruct(path, _config(), ids_path=IDS)
+
+
+def test_cli_requires_build_inputs_and_fresh_output(tmp_path):
+    import json
+
+    _, path = _generate(tmp_path, "MILLI", "box.ifc")
+    cfg, out = tmp_path / "object.json", tmp_path / "result"
+    cfg.write_text(json.dumps(dict(_config(), id="unrelated")))
+    argv = ["--ifc", str(path), "--object", str(cfg), "--out", str(out)]
+    with pytest.raises(SystemExit):
+        pilot.main(argv)
+    assert not out.exists()
+    cfg.write_text(json.dumps(_config()))
+    assert pilot.main(argv) == 0
+    assert {x.name for x in out.iterdir()} == {"spec.json", "mesh.json", "report.json"}
+    assert json.loads((out / "report.json").read_text())["delivery_passed"] is False
+    with pytest.raises(SystemExit):
+        pilot.main(argv)
+
+
+def test_reconstruction_does_not_flatten_displaced_slabs(tmp_path):
+    _, path = _generate(tmp_path, "MILLI", "displaced.ifc")
+    _save(path, lambda model: setattr(model.by_type("IfcSlab")[0].ObjectPlacement.RelativePlacement.Location,
+                                      "Coordinates", (0., 0., 150.)))
+    with pytest.raises(pilot.IntakeError, match="slab"):
+        pilot.reconstruct(path, _config())
+
+
+@pytest.mark.parametrize("bad", ["<ids/>", "not an IDS"])
+def test_invalid_rules_are_an_intake_failure(tmp_path, bad):
+    pytest.importorskip("ifctester")
+    _, path = _generate(tmp_path, None, "ids.ifc")
+    other = tmp_path / "bad.ids"
+    other.write_text(bad)
+    with pytest.raises(pilot.IntakeError, match="invalid IDS"):
+        pilot.reconstruct(path, _config(), ids_path=other)
