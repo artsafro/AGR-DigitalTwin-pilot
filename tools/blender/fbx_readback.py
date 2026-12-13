@@ -56,8 +56,8 @@ def _ucx_module():
 surface_facts = _load_module("maf_surface", "src/twinqa/geometry/maf_surface.py").surface_facts
 
 args = sys.argv[sys.argv.index("--") + 1:]
-if len(args) < 2 or args[2:] not in ([], ["--observe-passages"], ["--observe-uv-input"]):
-    raise SystemExit("usage: ... -- <model.fbx|blend> <report.json> [--observe-passages|--observe-uv-input]")
+if len(args) < 2 or args[2:] not in ([], ["--observe-passages"], ["--observe-uv-input"], ["--local-uv"]):
+    raise SystemExit("usage: ... -- <model.fbx|blend> <report.json> [--observe-passages|--observe-uv-input|--local-uv]")
 source, out = Path(args[0]).resolve(), Path(args[1])
 uv_input = args[2:] == ["--observe-uv-input"]
 if out.resolve() == source or out.exists() or out.is_symlink():
@@ -156,6 +156,9 @@ def mesh_facts(obj):
             polygon_uv.append(corners)
         facts["face_geometry"]["uv"] = per_vertex
         facts["face_geometry"]["polygon_uv"] = polygon_uv
+        if args[2:] == ["--local-uv"] and not obj.name.upper().startswith("UCX_"):
+            # Float32 world transforms can collapse a sliver that is valid in mesh space.
+            facts["face_geometry"]["local_vertices"] = [list(v.co) for v in mesh.vertices]
         tiles, mirrored = set(), 0
         for tri in mesh.loop_triangles:
             a, b, c = (uv.data[i].uv for i in tri.loops)
@@ -305,7 +308,7 @@ def structural_readback(report):
             report["other_objects"].append({"name": obj.name, "type": obj.type})
     report["images"] = image_facts()
     report["materials"] = material_facts()
-    if args[2:]:
+    if args[2:] == ["--observe-passages"]:
         try:
             passages = _load_module("ucx_passages", "tools/blender/ucx_passages.py")
             report["passages"] = passages.observe([o for o in bpy.context.scene.objects if o.type == "MESH"],

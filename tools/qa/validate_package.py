@@ -918,7 +918,8 @@ def validate(target: Path, kind: str | None, profiles, scene: bool = False,
                     path = Path(folder) / Path(name).name
                     path.write_bytes(raw)
                     pool = stack.enter_context(ThreadPoolExecutor(max_workers=1))
-                    prefetched[name] = pool.submit(readback, path)
+                    options = {"local_uv": True} if strategy == "indexed" and fbx_role(name) == "ground" else {}
+                    prefetched[name] = pool.submit(readback, path, **options)
 
                 diffuse_px = validate_vpm_zip(
                     target.stem, files, profile, st, ground_diffuse=vpm_ground_diffuse,

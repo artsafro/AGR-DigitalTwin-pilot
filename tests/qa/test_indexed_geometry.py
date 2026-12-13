@@ -55,3 +55,21 @@ def test_no_indexed_without_scene(tmp_path):
 
     with pytest.raises(ValueError, match="requires --scene"):
         vp.validate(tmp_path / "test.zip", "vpm", PROFILES, strategy="indexed")
+
+
+def test_local_mirror_diagnostic_does_not_change_world_geometry():
+    # A small triangle collapses to a line after applying a large translation in float32.
+    mesh = {"name": "Ground", "face_geometry": {
+        "vertices": [[1e8, 0, 0], [1e8, 0, 0], [1e8, 1, 0]],
+        "local_vertices": [[0, 0, 0], [1, 0, 0], [0, 1, 0]],
+        "polygons": [[0, 1, 2]], "polygon_uv": [[[.1, .1], [.1, .8], [.8, .1]]],
+        "polygon_material": ["stone"]}}
+    ref = uv_findings([mesh], "vpm", "test")
+    result = uv_findings([mesh], "vpm", "test", alpha_of=lambda tile, mat: False)
+    finding = result["V008"][0]
+    local = finding.data.pop("local_mirrors")
+    assert local["without_alpha"]["counts"] == {"Ground": 1}
+    assert local["local_only"]["faces"] == {"Ground": [0]}
+    assert not local["world_only"]["counts"]
+    assert not finding.data.pop("diffuse_alpha")["without_alpha"]["counts"]
+    assert result == ref

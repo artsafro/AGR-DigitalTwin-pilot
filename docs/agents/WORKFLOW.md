@@ -747,3 +747,9 @@ pairs including areas, distances and IDs. Ground V008 additionally records
 by the bound Diffuse PNG alpha channel, with unresolved bindings kept separate.
 It does not infer actual opacity usage or change the acceptance rule. Compare
 with SINTEZ 2.5.2.1.4 and 2.5.2.1.4б separately before editing UVs.
+The indexed Ground readback also records mesh-local coordinates for UV comparison.
+When complete, `local_mirrors` reports the split in mesh space plus `local_only`
+and `world_only` counts and sample polygon indices (zero-based). A thin face may
+collapse after Blender applies a float32 transform. World-space measurements and
+the original verdict remain authoritative for AGR. Missing observations do not
+establish parity with the external checker.

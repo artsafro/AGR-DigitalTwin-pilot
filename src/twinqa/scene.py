@@ -70,13 +70,18 @@ def readback_log_dir() -> Path:
     return Path(os.environ.get("TWINQA_LOG_DIR") or Path(tempfile.gettempdir()) / "twinqa" / "blender_logs")
 
 
-def readback(fbx_path: Path, blender: str | None = None, timeout: int = 600, *, observe_passages: bool = False) -> dict:
+def readback(fbx_path: Path, blender: str | None = None, timeout: int = 600, *,
+             observe_passages: bool = False, local_uv: bool = False) -> dict:
     log = readback_log_dir() / f"readback-{uuid.uuid4().hex}.log"
     with temporary_workspace('readback-', cleanup_log=log) as tmp:
         out = Path(tmp) / "readback.json"
         args = [str(fbx_path), str(out)]
+        if observe_passages and local_uv:
+            raise ValueError("choose one readback observation")
         if observe_passages:
             args.append("--observe-passages")
+        if local_uv:
+            args.append("--local-uv")
         rb = run_blender(READBACK, args, executable=blender,
                          output_json=out, timeout=timeout, log_path=log)
     try:
