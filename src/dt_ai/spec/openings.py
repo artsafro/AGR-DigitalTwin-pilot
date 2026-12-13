@@ -167,9 +167,61 @@ def _mouth(adj, p, gap):
     return None
 
 
-def close_section(segments):
+def _neighbours(pts, radius):
+    # Search only a square enclosing the radius, then apply the exact original metric.
+    tree = shapely.STRtree(shapely.points(pts))
+
+    def row(i):
+        p = pts[i]
+        lo = np.nextafter(p - np.nextafter(radius, np.inf), -np.inf)
+        hi = np.nextafter(p + np.nextafter(radius, np.inf), np.inf)
+        idx = tree.query(shapely.box(*lo, *hi))
+        dist = np.linalg.norm(pts[idx] - p, axis=1)
+        order = np.argsort(dist)
+        for k, a in enumerate(order):
+            if dist[a] > radius:
+                break
+            if dist[a] <= 1e-6:
+                continue
+            if k + 1 < len(order) and dist[a] == dist[order[k + 1]]:
+                # Preserve NumPy's tie ordering on the full original array.
+                for j, distance in _full_row(pts, i, radius):
+                    if distance >= dist[a]:
+                        yield j, distance
+                return
+            yield idx[a], dist[a]
+
+    return row
+
+
+def _use_index(pts, radius):
+    if len(pts) < 900:
+        return False
+    # Sample the endpoint distribution to avoid dense rows and frequent tie fallbacks.
+    tied = 0
+    for p in pts[np.linspace(0, len(pts) - 1, 16, dtype=int)]:
+        d = np.linalg.norm(pts - p, axis=1)
+        local = d[(d > 1e-6) & (d <= radius)]
+        if len(local) > 32:
+            return False
+        if len(local) and np.count_nonzero(local == local.min()) > 1:
+            tied += 1
+    return tied < 4
+
+
+
+def _full_row(pts, i, radius):
+    d = np.linalg.norm(pts - pts[i], axis=1)
+    for j in np.argsort(d):
+        if 1e-6 < d[j] <= radius:
+            yield j, d[j]
+
+
+def close_section(segments, *, search="reference"):
     """Polygonize a section, bridging wall breaks. Returns (outer polygon or None, mouths, unresolved):
     a mouth is (point, point, depth); unresolved breaks are (point, point) pairs left open."""
+    if search not in ("reference", "adaptive", "indexed"):
+        raise ValueError("unsupported section search")
     if not segments:
         return None, [], []
     noded = shapely.unary_union(shapely.set_precision(MultiLineString(segments), SNAP_M))
@@ -186,14 +238,14 @@ def close_section(segments):
                 trees[i] = _paths_from(adj, dangles[i], OPENING_MAX_M + 2 * REVEAL_PATH_MAX_M)
             return trees[i]
 
+        indexed = search == "indexed" or (search == "adaptive" and _use_index(pts, OPENING_MAX_M))
+        nearby = _neighbours(pts, OPENING_MAX_M) if indexed else None
         for i, p in enumerate(dangles):
-            d = np.linalg.norm(pts - pts[i], axis=1)
-            for j in np.argsort(d):
-                if j == i or not 1e-6 < d[j] <= OPENING_MAX_M:
-                    continue
+            row = nearby(i) if nearby is not None else _full_row(pts, i, OPENING_MAX_M)
+            for j, distance in row:
                 # a pier joins the two ends along the gap line (its width plus two reveals at most);
                 # the way round the building leaves the gap line and does not make a pier (#21)
-                if comp[dangles[j]] != comp[p] or not _is_pier(tree(i), p, dangles[j], d[j]):
+                if comp[dangles[j]] != comp[p] or not _is_pier(tree(i), p, dangles[j], distance):
                     best[i] = int(j)
                     break
                 rejected.setdefault(i, int(j))

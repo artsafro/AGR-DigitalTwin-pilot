@@ -133,3 +133,35 @@ def test_contour_area_and_hausdorff_margins():
 def test_negative_returns_nine_booleans(tmp_path):
     flags = [value for value in pilot.negative(tmp_path, TOL).values() if isinstance(value, bool)]
     assert len(flags) == 9 and all(flags)
+
+
+@pytest.mark.parametrize("copies", [0, 2])
+def test_requires_one_host_per_opening(tmp_path, copies):
+    _, path = _generate(tmp_path, None, "hosts.ifc")
+
+    def edit(handle):
+        rel = handle.by_type("IfcRelVoidsElement")[0]
+        if not copies:
+            handle.remove(rel)
+        else:
+            handle.create_entity("IfcRelVoidsElement", GlobalId=ifcopenshell.guid.new(),
+                                 RelatingBuildingElement=rel.RelatingBuildingElement,
+                                 RelatedOpeningElement=rel.RelatedOpeningElement)
+
+    with pytest.raises(pilot.IntakeError, match="orphan opening host"):
+        pilot.extract(_save(path, edit))
+
+
+def test_one_relationship_scan_for_all_openings(tmp_path, monkeypatch):
+    _, path = _generate(tmp_path, None, "indexed.ifc")
+    real = ifcopenshell.file.by_type
+    calls = []
+
+    def tracked(self, name, *args, **kwargs):
+        if name == "IfcRelVoidsElement":
+            calls.append(name)
+        return real(self, name, *args, **kwargs)
+
+    monkeypatch.setattr(ifcopenshell.file, "by_type", tracked)
+    pilot.extract(path)
+    assert len(calls) == 1

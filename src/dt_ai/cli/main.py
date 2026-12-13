@@ -51,6 +51,8 @@ def parser():
     spec.add_argument("--object", type=Path, help="extract: object.json with id and frame")
     spec.add_argument("--output", type=Path, help="extract: new spec.json; report and questions beside it")
     spec.add_argument("--profile", choices=["npm_min", "mid"], default="npm_min")
+    spec.add_argument("--section-search", choices=["reference", "adaptive"], default="reference",
+                      help="extract: opt in to spatial indexing on large, sparse sections")
     spec.add_argument("--collect-stops", action="store_true",
                       help="extract: list every stop of one pass in <spec>.report.json (no spec written, exit 3); "
                            "nothing is substituted")
@@ -273,7 +275,7 @@ def main(argv=None):
             thresholds = read_json(args.tolerances.read_bytes()).get("spec_extract") if args.tolerances else None
             try:
                 result, report = extract_spec(dump, read_json(args.object.read_bytes()), args.profile, thresholds,
-                                              collect_stops=args.collect_stops)
+                                              collect_stops=args.collect_stops, section_search=args.section_search)
             except SpecStops as exc:                     # rule 5: every stop listed, no spec written
                 write_json(outputs[1], {**(exc.report or {}), "stops": exc.stops})
                 for s in exc.stops:

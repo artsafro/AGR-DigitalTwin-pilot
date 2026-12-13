@@ -754,7 +754,7 @@ def _slab_candidates(v, tris, owners, levels):
     return [f"{k} ({n} levels)" for k, n in sorted(hits.items(), key=lambda kv: -kv[1])[:10]] or "none found"
 
 
-def _panel_hint(v, tris, parts, owners, levels):
+def _panel_hint(v, tris, parts, owners, levels, section_search):
     """Rule 1 (user 2026-10-13 [D066]): when more than PANEL_HINT_SHARE of all surface (body and other parts) is other
     parts outside the body's plan (its sections at mid storey), the source is likely a panel facade without a
     shell; the extractor stops and asks for source_class and slabs, it never decides itself."""
@@ -763,7 +763,7 @@ def _panel_hint(v, tris, parts, owners, levels):
     body = tris[parts[0]]
     faces = []
     for lv, nxt in zip(levels, levels[1:]):                # closed as the contour is: openings bridged
-        poly = op.close_section(_section(v, body, (lv["elev_m"] + nxt["elev_m"]) / 2))[0]
+        poly = op.close_section(_section(v, body, (lv["elev_m"] + nxt["elev_m"]) / 2), search=section_search)[0]
         if poly is not None:
             faces.append(poly)
     plan = shapely.union_all(faces).buffer(SHARE_TOL_M) if faces else Polygon()
@@ -1137,7 +1137,7 @@ def _mid_storey_shape(groups, closed, z0, z1):
     return base, ("mid storey" if edge is None else f"mid storey, slab edge from {edge:.3f} m")
 
 
-def _level_contour(v, tris, z0, z1, name, at_m=None, below=None, extra=None):
+def _level_contour(v, tris, z0, z1, name, at_m=None, below=None, extra=None, section_search="reference"):
     """Level contour = walls over the full storey height (user decisions 2026-10-08 [D022]). Accepted only
     when one section shape is at both storey ends and is also the tallest; otherwise the exterior
     shell cannot tell the wall from a plinth, cornice or belt, so the extractor stops with the
@@ -1152,7 +1152,7 @@ def _level_contour(v, tris, z0, z1, name, at_m=None, below=None, extra=None):
             bins[k].append(i)
     closed, mouth_spans = [], []
     for a, b, z in spans:          # wall breaks are bridged as openings, so they do not open the section
-        poly, mouths, unresolved = op.close_section(_section(None, None, z, p[bins[int(np.floor(z / BIN_M))]]))
+        poly, mouths, unresolved = op.close_section(_section(None, None, z, p[bins[int(np.floor(z / BIN_M))]]), search=section_search)
         mouth_spans.append((a, b, mouths, unresolved))
         if poly is not None:
             closed.append((a, b, poly))
@@ -1941,17 +1941,17 @@ class SpecStops(SpecError):
         self.stops, self.report = stops, report
 
 
-def extract_spec(dump, obj_cfg, profile="npm_min", thresholds=None, collect_stops=False):
+def extract_spec(dump, obj_cfg, profile="npm_min", thresholds=None, collect_stops=False, *, section_search="reference"):
     """Return (Spec, report) for one building. dump: measure_spec_blender output; obj_cfg: object.json;
     thresholds: the `spec_extract` section of a benchmark's tolerances.json (defaults in openings.py).
     collect_stops: instead of the first stop, raise SpecStops with every stop one pass finds - each storey's
     contour is read on its own (a stopped storey is left out, never given a value); the stages after the
     contours need them all and run only when no storey stopped."""
     if not collect_stops:
-        return _extract(dump, obj_cfg, profile, thresholds, None)
+        return _extract(dump, obj_cfg, profile, thresholds, None, section_search)
     found = {"stops": [], "report": None}
     try:
-        return _extract(dump, obj_cfg, profile, thresholds, found)
+        return _extract(dump, obj_cfg, profile, thresholds, found, section_search)
     except SpecStops:
         raise
     except SpecError as exc:
@@ -1966,7 +1966,7 @@ def _stage(found, name):
         found["stage"] = name
 
 
-def _extract(dump, obj_cfg, profile, thresholds, found):
+def _extract(dump, obj_cfg, profile, thresholds, found, section_search):
     m = _matrix(obj_cfg, dump.get("source"))
     # pattern markup-helpers, MH2: a Revit source's level helpers come from its Levels and roof through the
     # object.json table; object.json `levels` (for sources without helpers) must then agree with them
@@ -2014,7 +2014,7 @@ def _extract(dump, obj_cfg, profile, thresholds, found):
         parts = _parts(v, tris)
     body = tris[parts[0]]
     if not panelised:
-        _panel_hint(v, tris, parts, owners, levels)
+        _panel_hint(v, tris, parts, owners, levels, section_search)
     report = {"parts": len(parts), "body_triangles": int(len(body)),
               "body_area_m2": round(float(_areas(v, body).sum()), 3),
               "attachment_parts_ignored": len(parts) - 1, "floors": {},
@@ -2038,7 +2038,7 @@ def _extract(dump, obj_cfg, profile, thresholds, found):
             else:
                 outline = None
                 poly, rep, dev, ms, dr, parapet, raw = _level_contour(
-                    v, body, lv["elev_m"], nxt["elev_m"], lv["name"], at_m.get(lv["name"]), below=prev,
+                    v, body, lv["elev_m"], nxt["elev_m"], lv["name"], at_m.get(lv["name"]), below=prev, section_search=section_search,
                     extra=np.vstack([tris[pt] for pt in parts[1:]]) if len(parts) > 1 else None)
             points = _contour_points(poly, obj_cfg.get("weld_m", WELD_DEFAULT_M))   # its own check too, inside
                                                          # the storey (review 1 of #80)

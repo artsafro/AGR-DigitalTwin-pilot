@@ -529,8 +529,14 @@ def extract(path, *, binding="strict"):
         for i, wall in binder(group, ring, z_of[gid], bld_place, scale).items():
             index_of[wall.GlobalId] = i
     openings_by_storey = {}
+    # STEP entity ids distinguish different openings even in a file with reused GUIDs.
+    voids = {}
+    for rel in f.by_type("IfcRelVoidsElement"):
+        target = rel.RelatedOpeningElement
+        if target is not None:
+            voids.setdefault(target.id(), []).append(rel)
     for opening in f.by_type("IfcOpeningElement"):
-        rels = [r for r in f.by_type("IfcRelVoidsElement") if r.RelatedOpeningElement == opening]
+        rels = voids.get(opening.id(), [])
         if len(rels) != 1 or rels[0].RelatingBuildingElement is None or not rels[0].RelatingBuildingElement.is_a("IfcWall"):
             raise IntakeError("orphan opening host")
         host = rels[0].RelatingBuildingElement
