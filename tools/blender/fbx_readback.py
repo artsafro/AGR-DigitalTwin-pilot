@@ -21,14 +21,111 @@ import hashlib
 import importlib.util
 import json
 import math
+import os
 import sys
+import tempfile
+from array import array
+from itertools import chain
 from pathlib import Path
-
-import bpy
 
 ROOT = Path(__file__).resolve().parents[2]
 _TOPOLOGY = None
 _UCX = None
+
+
+# Private development readback only. Keep the cache out of the regulatory counter.
+_FIELDS = frozenset(
+    [
+        "duplicate_vertices",
+        "duplicate_edges",
+        "duplicate_polygons",
+        "self_intersections",
+        "isolated_vertices",
+        "isolated_edges",
+        "isolated_polygons",
+        "zero_length_edges",
+        "duplicates_and_self_intersections",
+        "pieces",
+        "intra_piece_self_intersections",
+        "inter_piece_self_intersections",
+        "inter_piece_piece_pairs",
+        "duplicates_and_intra_piece_self_intersections",
+    ]
+)
+
+
+def cache_namespace(paths, blender, numpy, tolerance, indexed):
+    """Bind the key to all code, runtime and mode inputs to the narrow phase."""
+    versions = (
+        blender,
+        numpy,
+        sys.version,
+        sys.platform,
+        sys.byteorder,
+        tolerance,
+        indexed,
+    )
+    h = hashlib.sha256(json.dumps(versions, allow_nan=False).encode())
+    for path in paths:
+        h.update(hashlib.sha256(Path(path).read_bytes()).digest())
+    return h.digest()
+
+
+def mesh_key(seed, vertices, polygons, edges):
+    """Ordered binary coordinates and connectivity, including loose edges and face boundaries."""
+    h = hashlib.sha256(seed)
+    for kind, rows in (("d", vertices), ("q", polygons), ("q", edges)):
+        h.update(len(rows).to_bytes(8, "little"))
+        h.update(array("q", map(len, rows)))
+        h.update(array(kind, chain.from_iterable(rows)))
+    return h.hexdigest()
+
+
+def _valid(counts, tolerance):
+    return (
+        isinstance(counts, dict)
+        and counts.keys() == _FIELDS | {"tol_m"}
+        and counts["tol_m"] == tolerance
+        and all(type(counts[k]) is int and counts[k] >= 0 for k in _FIELDS)
+    )
+
+
+def _payload(key, counts):
+    return json.dumps([key, counts], sort_keys=True, allow_nan=False).encode()
+
+
+def cached_counts(folder, key, tolerance, compute):
+    """Return counts and hit flag. A missing or damaged entry always takes the fresh path."""
+    path = folder / (key + ".json")
+    try:
+        with path.open("rb") as stream:
+            raw = stream.read(8193)
+        if len(raw) <= 8192:
+            digest, data = raw.split(b"\n", 1)
+            if hashlib.sha256(data).hexdigest().encode() == digest:
+                stored, counts = json.loads(data)
+                if stored == key and _valid(counts, tolerance):
+                    return counts, True
+    except (OSError, ValueError, TypeError, RecursionError):
+        pass
+    counts = compute()
+    if _valid(counts, tolerance):
+        data = _payload(key, counts)
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(dir=folder, delete=False) as stream:
+                temp = Path(stream.name)
+                try:
+                    stream.write(
+                        hashlib.sha256(data).hexdigest().encode() + b"\n" + data
+                    )
+                    stream.close()
+                    os.replace(temp, path)
+                finally:
+                    temp.unlink(missing_ok=True)
+        except OSError:
+            pass
+    return counts, False
 
 
 def _load_module(name, path):
@@ -55,32 +152,6 @@ def _ucx_module():
     return _UCX
 
 
-surface_facts = _load_module("maf_surface", "src/twinqa/geometry/maf_surface.py").surface_facts
-
-args = sys.argv[sys.argv.index("--") + 1:]
-cache_dir = None
-if len(args) >= 4 and args[-2] == "--dev-topology-cache":
-    cache_dir = Path(args[-1]).resolve()
-    args = args[:-2]
-if len(args) < 2 or args[2:] not in ([], ["--observe-passages"], ["--observe-uv-input"], ["--local-uv"]):
-    raise SystemExit("usage: ... -- <model.fbx|blend> <report.json> [--observe-passages|--observe-uv-input|--local-uv] [--dev-topology-cache DIR]")
-source, out = Path(args[0]).resolve(), Path(args[1])
-if cache_dir is not None:
-    if args[2:] not in ([], ["--local-uv"]) or cache_dir in (source, out.resolve()):
-        raise ValueError("development cache requires a separate folder and structural readback")
-    import numpy as np
-
-    cache = _load_module("topology_cache", "tools/blender/topology_cache.py")
-    topology = _topology_module()
-    cache_seed = cache.namespace(
-        [__file__, topology.__file__, cache.__file__],
-        (bpy.app.version_string, str(bpy.app.build_hash)), np.__version__, topology.TOL_M,
-        args[2:] == ["--local-uv"])
-uv_input = args[2:] == ["--observe-uv-input"]
-if out.resolve() == source or out.exists() or out.is_symlink():
-    raise FileExistsError(f"readback report path must be new and distinct from the input: {out}")
-
-
 def _loop_normals(mesh):
     """Per-loop normals: corner_normals on Blender 4.1+, split normals on older builds."""
     count = len(mesh.loops)
@@ -92,12 +163,6 @@ def _loop_normals(mesh):
     except (AttributeError, RuntimeError, TypeError):
         mesh.calc_normals_split()
         return [mesh.loops[i].normal.copy() for i in range(count)]
-
-
-_ownspec = importlib.util.spec_from_file_location("udimtile_core_readback",
-                                                  ROOT / "adapters/max/agr_tools/udimtile_core.py")
-_udimtile = importlib.util.module_from_spec(_ownspec)
-_ownspec.loader.exec_module(_udimtile)
 
 
 def udim(u, v):
@@ -202,8 +267,8 @@ def mesh_facts(obj):
         if cache_dir is None:
             facts["topology"] = compute()
         else:
-            key = cache.mesh_key(cache_seed, coords, polys, edge_ix)
-            facts["topology"], hit = cache.cached_counts(cache_dir, key, topology.TOL_M, compute)
+            key = mesh_key(cache_seed, coords, polys, edge_ix)
+            facts["topology"], hit = cached_counts(cache_dir, key, topology.TOL_M, compute)
             print("AGR_DEV_TOPOLOGY", "hit" if hit else "miss", obj.name)
     except Exception as exc:  # record, never hide, never crash the readback
         facts["topology"] = {"error": f"{type(exc).__name__}: {exc}"}
@@ -320,10 +385,6 @@ def baked_transforms(meshes, path):
             m["baked_scale"] = list(o.scale)
 
 
-report = {"source": str(source), "readback_ok": False, "blender": bpy.app.version_string,
-          "scope": "structural readback only; not a delivery verdict", "meshes": [], "other_objects": []}
-
-
 def structural_readback(report):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     report["compat"] = light_import_compat()
@@ -401,15 +462,48 @@ def uv_input_readback(report):
     report["readback_ok"] = True
 
 
-try:
-    (uv_input_readback if uv_input else structural_readback)(report)
-except Exception as exc:  # report, never hide
-    report["error"] = f"{type(exc).__name__}: {exc}"
-out.parent.mkdir(parents=True, exist_ok=True)
-payload = json.dumps(report, ensure_ascii=False)
-# Refuse a report or input hardlink created after the preflight as well.
-with out.open("x", encoding="utf-8") as report_file:
-    report_file.write(payload)
-print("TWINQA_READBACK", report["readback_ok"])
-if not report["readback_ok"]:
-    sys.exit(2)
+if __name__ == "__main__":
+    import bpy
+
+    surface_facts = _load_module("maf_surface", "src/twinqa/geometry/maf_surface.py").surface_facts
+
+    args = sys.argv[sys.argv.index("--") + 1:]
+    cache_dir = None
+    if len(args) >= 4 and args[-2] == "--dev-topology-cache":
+        cache_dir = Path(args[-1]).resolve()
+        args = args[:-2]
+    if len(args) < 2 or args[2:] not in ([], ["--observe-passages"], ["--observe-uv-input"], ["--local-uv"]):
+        raise SystemExit("usage: ... -- <model.fbx|blend> <report.json> [--observe-passages|--observe-uv-input|--local-uv] [--dev-topology-cache DIR]")
+    source, out = Path(args[0]).resolve(), Path(args[1])
+    if cache_dir is not None:
+        if args[2:] not in ([], ["--local-uv"]) or cache_dir in (source, out.resolve()):
+            raise ValueError("development cache requires a separate folder and structural readback")
+        import numpy as np
+
+        topology = _topology_module()
+        cache_seed = cache_namespace(
+            [__file__, topology.__file__],
+            (bpy.app.version_string, str(bpy.app.build_hash)), np.__version__, topology.TOL_M,
+            args[2:] == ["--local-uv"])
+    uv_input = args[2:] == ["--observe-uv-input"]
+    if out.resolve() == source or out.exists() or out.is_symlink():
+        raise FileExistsError(f"readback report path must be new and distinct from the input: {out}")
+    _ownspec = importlib.util.spec_from_file_location("udimtile_core_readback",
+                                                      ROOT / "adapters/max/agr_tools/udimtile_core.py")
+    _udimtile = importlib.util.module_from_spec(_ownspec)
+    _ownspec.loader.exec_module(_udimtile)
+    report = {"source": str(source), "readback_ok": False, "blender": bpy.app.version_string,
+              "scope": "structural readback only; not a delivery verdict", "meshes": [], "other_objects": []}
+
+    try:
+        (uv_input_readback if uv_input else structural_readback)(report)
+    except Exception as exc:  # report, never hide
+        report["error"] = f"{type(exc).__name__}: {exc}"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    payload = json.dumps(report, ensure_ascii=False)
+    # Refuse a report or input hardlink created after the preflight as well.
+    with out.open("x", encoding="utf-8") as report_file:
+        report_file.write(payload)
+    print("TWINQA_READBACK", report["readback_ok"])
+    if not report["readback_ok"]:
+        sys.exit(2)

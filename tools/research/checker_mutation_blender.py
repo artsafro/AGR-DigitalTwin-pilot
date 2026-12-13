@@ -149,7 +149,7 @@ def main():
     # Use production fact extraction, not a second checker implementation.
     baseline = args.output / 'clean.json'
     sys.argv = ['fbx_readback.py', '--', str(args.source), str(baseline)]
-    ns = runpy.run_path(str(ROOT / 'tools/blender/fbx_readback.py'))
+    ns = runpy.run_path(str(ROOT / 'tools/blender/fbx_readback.py'), run_name='__main__')
     operations = []
     for case in args.cases:
         bpy.ops.wm.read_factory_settings(use_empty=True)

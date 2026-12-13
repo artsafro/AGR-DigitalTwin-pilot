@@ -4,16 +4,16 @@ Research snapshot, 2026-12-13. Check level standard. Scope is developer feedback
 
 ## Section openings
 
-[close_section](../../src/dt_ai/spec/openings.py) computes and sorts all distances for each dangling endpoint even though the search radius is 8 m. [Shapely STRtree.query](https://github.com/shapely/shapely/blob/2.1.2/shapely/strtree.py#L108-L138) returns bounding-box candidates. Shapely 2.1.2 is already pinned ([BSD-3-Clause](https://github.com/shapely/shapely/blob/2.1.2/LICENSE.txt)). The [experiment](../../experiments/opening-search/study.py) keeps the exact metric, pier rejection, mouth pairing, winding and unresolved-break behavior. An equal distance triggers the original full ordering for that suffix. Selecting only the nearest neighbour would lose the next valid candidate after a pier.
+[close_section](../../src/dt_ai/spec/openings.py) computes and sorts all distances for each dangling endpoint even though the search radius is 8 m. [Shapely STRtree.query](https://github.com/shapely/shapely/blob/2.1.2/shapely/strtree.py#L108-L138) returns bounding-box candidates. Shapely 2.1.2 is already pinned ([BSD-3-Clause](https://github.com/shapely/shapely/blob/2.1.2/LICENSE.txt)). The [experiment](../../tests/evals/opening_search_benchmark.py) keeps the exact metric, pier rejection, mouth pairing, winding and unresolved-break behavior. An equal distance triggers the original full ordering for that suffix. Selecting only the nearest neighbour would lose the next valid candidate after a pier.
 
 Run in the locked project environment from the checkout root.
 
 ```bash
-uv run --frozen python experiments/opening-search/study.py > adaptive.jsonl
-uv run --frozen python experiments/opening-search/study.py --force-index > indexed.jsonl
+uv run --frozen python tests/evals/opening_search_benchmark.py > adaptive.jsonl
+uv run --frozen python tests/evals/opening_search_benchmark.py --force-index > indexed.jsonl
 ```
 
-The runner verifies the pinned local source digest and builds the experimental function in memory. Each row contains raw durations, the index invocation count, tie fallback count and SHA-256 over the polygon WKB, ordered opening mouths including depths and unresolved pairs. Any mismatch stops the run. A changed reference requires manual review.
+The original runner built a pinned candidate in memory. The [integrated runner](agr-integrated-performance.md) now calls both implementations directly. Each row contains raw durations, the index invocation count, tie fallback count and SHA-256 over the polygon WKB, ordered opening mouths including depths and unresolved pairs. Any mismatch stops the run. A changed reference requires manual review.
 
 Python 3.13.5, Linux. There are 18 repeated cases with five alternating pairs and 32 seeded rotations with one correctness pair each. The adaptive run on 8a228eac used the index on 10 of 50 cases. Forced indexing on main 1a959e9e exercised all 50 cases in 122 pairs. All 50 output hashes agreed across both runs and their references. The same fixtures were reused, so these are development results only.
 

@@ -424,6 +424,8 @@ One owner per planning responsibility (#1868, #1869, #1870); the others are hist
 | qa/component-volume | [qa/component-volume.md](../qa/component-volume.md) |  |
 | qa/evidence/issue-111/regression/report-json | [qa/evidence/issue-111/regression/report.json](../qa/evidence/issue-111/regression/report.json) |  |
 | qa/evidence/issue-111/verification-json | [qa/evidence/issue-111/verification.json](../qa/evidence/issue-111/verification.json) |  |
+| research/agr-integrated-performance | [agr-integrated-performance.md](../research/agr-integrated-performance.md) |  |
+| research/twin-development-performance | [twin-development-performance.md](../research/twin-development-performance.md) |  |
 | research/3dsmax-scripting | [research/3dsmax-scripting.md](../research/3dsmax-scripting.md) |  |
 | research/ac08-kernel-ops-752 | [research/ac08-kernel-ops-752.md](../research/ac08-kernel-ops-752.md) |  |
 | research/agent-first-audit-2068 | [research/agent-first-audit-2068.md](../research/agent-first-audit-2068.md) |  |

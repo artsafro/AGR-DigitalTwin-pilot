@@ -578,6 +578,7 @@
 /docs/research/agent-harness-sources-2026-10-14.md
 /docs/research/agent-step-waste-1273/data/board.csv
 /docs/research/agent-step-waste-1273/data/summary.json
+/docs/research/agr-integrated-performance.md
 /docs/research/agr-mcp-flaky-unhandled-thread-exception.md
 /docs/research/agr-tools-090-base-tests-fragment-brittleness.md
 /docs/research/agr-tools-atlas-npm-fixed-point-probe.py
@@ -803,6 +804,7 @@
 /docs/research/trainer-tower-id-r87/result.json
 /docs/research/trainer-tower-id-r87/score.py
 /docs/research/trainer-tower-id-r87/series.sh
+/docs/research/twin-development-performance.md
 /docs/research/ucx-distance-endpoint-cancellation.md
 /docs/research/ucx-variants-2053.md
 /docs/research/v004-piece-split-2172.md

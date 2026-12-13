@@ -2,7 +2,7 @@
 
 import pytest
 
-from tools.blender.topology_cache import cached_counts, mesh_key, namespace
+from tools.blender.fbx_readback import cache_namespace, cached_counts, mesh_key
 from twinqa.geometry.topology import count_defects
 
 V = [[0, 0, 0], [0, 1, 0], [1, 0, 0], [1, 1, 0]]
@@ -15,7 +15,7 @@ def test_counts_only_reuse_matching_inputs(tmp_path):
     code.write_bytes(b"one")
 
     def seed(runtime="5.1", tol=0.002, indexed=False):
-        return namespace([code], runtime, "2", tol, indexed)
+        return cache_namespace([code], runtime, "2", tol, indexed)
 
     def key():
         return mesh_key(seed(), V, P, E)
