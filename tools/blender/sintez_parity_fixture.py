@@ -103,6 +103,13 @@ def main():
         measured["topology"] = module.count_defects(
             [list(obj.matrix_world @ v.co) for v in mesh.vertices],
             [list(p.vertices) for p in mesh.polygons], [list(e.vertices) for e in mesh.edges])
+    if case["group"] == "lp_uv":
+        measured["face_geometry"] = {
+            "vertices": [list(obj.matrix_world @ v.co) for v in mesh.vertices],
+            "polygons": [list(p.vertices) for p in mesh.polygons],
+            "polygon_uv": [[list(mesh.uv_layers.active.data[i].uv) for i in p.loop_indices]
+                           for p in mesh.polygons],
+        }
     rb["meshes"] = [measured]
     first = mesh.polygons[0]
     read_uv = [list(mesh.uv_layers.active.data[i].uv) for i in first.loop_indices]

@@ -64,7 +64,7 @@ def test_twinqa_fixture(case):
     expected = "fail" if "transforms" in case["group"] else case["variant"]
     if case["group"] == "hp_polycount" and case["variant"] == "pass":
         expected = "review"
-    if case["group"] == "lp_pivot":
+    if case["group"] in ("lp_pivot", "lp_uv"):
         expected = "pass" if case["variant"] == "pass" else "review"
     assert result["status"] == expected
     assert result["req_num"] == case["req_num"]
@@ -245,3 +245,17 @@ def test_symbol_failure_is_not_length_failure():
     rows.pop()
     with pytest.raises(ValueError, match="missing"):
         compare(case, report, ours)
+
+
+def test_uv_parity_uses_every_polygon_and_rejects_partial_evidence():
+    from tools.sintez_parity import evaluate, payload
+    case = next(c for c in fixtures() if c["id"] == "lp_uv-pass")
+    data = payload(case)
+    charts = data["readback"]["meshes"][0]["face_geometry"]["polygon_uv"]
+    charts[-1] = [[0.1, 0.1]] * 3
+    result = evaluate(case, data)
+    assert result["status"] == "review"
+    assert result["observed"]["first_face_issue"] is None
+    charts.pop()
+    with pytest.raises(ValueError, match="incomplete"):
+        evaluate(case, data)

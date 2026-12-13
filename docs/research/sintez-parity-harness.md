@@ -109,3 +109,18 @@ The raw evidence bundle accompanies the PR review handoff.
 No checker or shared threshold was changed to erase these differences. Missing
 checks and UCX gap logic remain outside this harness. Synthetic FBX generation
 uses one mesh; this is not evidence about arbitrary real package compositions.
+
+## Integrated rerun on synthetic fixtures
+
+Local Blender 5.1.2 and SINTEZ 1.6.1 on Linux with the extension manifest platform
+adapted for this test. The original table above is historical. In the integrated
+rerun both local pivot controls and the corrected symbol requirement agree.
+Requirement 4.1.3 now uses the NPM scene finding for every polygon after FBX
+reimport. A valid first face cannot clear a collapsed later face. The separate
+generic atlas observation for the first triangle remains in first_face_issue.
+Partial synthetic UV evidence is an error. The delivery rules are unchanged.
+
+The final live rerun recorded **27 agreements and 3 disagreements** out of 30.
+Both near-limit rotations pass SINTEZ and fail the stricter applied-transform
+check. The 1,000,000-triangle VPM case passes the hard limit but receives a
+project-target review. The live suite still exits 1 for those three differences.

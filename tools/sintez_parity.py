@@ -97,9 +97,16 @@ def payload(case):
         props["developer"] = value
     geo = dict(type="FeatureCollection", features=[dict(type="ObjectFeature", properties=props,
                geometry=dict(type="Point", coordinates=[12345.678,6789.012]), Glasses=[])])
+    uv = [[0.1,0.1],[0.9,0.1],[0.1,0.9]] if g != "lp_uv" or value else [[0.1,0.1]]*3
+    if g == "lp_uv":
+        mesh["face_geometry"] = {
+            "vertices": [[-1,-1,120],[1,-1,120],[0,1,120],[0,0,122]],
+            "polygons": [[0,2,1],[0,1,3],[1,2,3],[2,0,3]],
+            "polygon_uv": [[list(point) for point in uv] for _ in range(4)],
+        }
     return dict(readback=rb, images=images, geojson=json.dumps(geo).encode(),
                 header=b"Kaydara FBX Binary  \x00\x1a\x00" + struct.pack("<I", value if g == "lp_fbx_format" else 7400),
-                uv=[[0.1,0.1],[0.9,0.1],[0.1,0.9]] if g != "lp_uv" or value else [[0.1,0.1]]*3)
+                uv=uv)
 
 
 def validate_data(data):
@@ -185,8 +192,23 @@ def evaluate(case, data):
         ok, observed = check_fbx_header(data["header"])
         status = "pass" if ok else "fail"
     elif g == "lp_uv":
-        observed = face_issue(data["uv"], 1001, 2048, 0)
-        status = "fail" if observed else "pass"
+        # 4.1.3 is the production NPM unwrapped-polygon recommendation.
+        # Generic atlas validity on one triangle is a separate observation.
+        rb = data["readback"]
+        mesh = rb["meshes"][0]
+        shape = mesh.get("face_geometry") or {}
+        charts = shape.get("polygon_uv")
+        if (len(rb["meshes"]) != 1 or not isinstance(charts, list) or len(charts) != mesh["triangles"]
+                or charts[0] != data["uv"] or not isinstance(shape.get("polygons"), list)
+                or len(shape["polygons"]) != len(charts)
+                or any(not isinstance(p, list) or len(p) != 3 for p in shape["polygons"])):
+            raise ValueError("incomplete synthetic UV readback")
+        rows = [f for f in scene_findings(rb, kind, "oks", profile)["V004"]
+                if (f.data or {}).get("sintez_req") == case["req_num"]]
+        if len(rows) != 1 or rows[0].status not in ("pass", "review"):
+            raise ValueError("missing or invalid 4.1.3 evidence")
+        status = rows[0].status
+        observed = {"unwrapped": rows[0].observed, "first_face_issue": face_issue(data["uv"], 1001, 2048, 0)}
     elif g == "hp_naming_symbols":
         name = data["readback"]["meshes"][0]["name"]
         observed = mesh_name_violation(name, "vpm", "oks", name[3:-5], 254)
