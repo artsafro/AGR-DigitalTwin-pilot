@@ -76,8 +76,8 @@ def start(repo, source):
 @pytest.mark.parametrize("subdir", ["tools/max", ".claude/commands", "tools/hooks"])
 def test_rotation_command_from_subdirectory(name, shell, subdir, repo):
     """Execute the Markdown injection verbatim, not a reconstructed Python call."""
-    executable = shutil.which(shell)
-    if not executable or (shell == "powershell" and os.name != "nt"):
+    executable = shutil.which(shell) or (shutil.which("pwsh") if shell == "powershell" else None)
+    if not executable:
         pytest.skip(f"{shell} is not available on this host")
     text = (ROOT / f".claude/commands/{name}.md").read_text(encoding="utf-8")
     command, = [line[2:-1] for line in text.splitlines()
@@ -705,3 +705,12 @@ def test_rotation_outside_checkout_stops_cleanly(name, tmp_path):
         r = subprocess.run(["bash", "-c", cmd], cwd=tmp_path, env=env, capture_output=True, text=True)
         assert r.returncode == 0 and "NO_CHECKOUT" in r.stdout and "Branch:" not in r.stdout
     assert not (tmp_path / "docs").exists()
+
+
+@pytest.mark.parametrize("source", ["startup", "clear", "compact"])
+def test_resume_reconciles_interrupted_changes(repo, source):
+    assert "then do that step" in start(repo, source)
+    (repo / "partial.dxf").write_bytes(b"interrupted")
+    ctx = start(repo, source)
+    assert "partial.dxf" in ctx and "then do that step" not in ctx
+    assert "reconcile" in ctx

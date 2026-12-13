@@ -310,8 +310,8 @@ def context(source):
     head += [t for t in [transcript_line(text) if own else None] if t]
     if source in ("startup", "clear", "compact"):
         head += ["If the user says «продолжай»: first name the branch, the HEAD commit and the next step from the "
-                 "handoff (and any warning above), then do that step. /takeover is the full reconciliation." if own else
-                 "On «продолжай» reconcile this checkout and task before acting. No matching handoff."]
+                 "handoff (and any warning above), then do that step. /takeover is the full reconciliation." if own and not warnings else
+                 "On «продолжай» reconcile this checkout and task before acting. No verified current handoff."]
     body = "\n".join(_line(h) for h in head)
     if len(body) > LIMIT - 1000:                     # metadata never crowds the handoff out (review 1), and a cut
         body = body[:LIMIT - 1100] + "\n" + METADATA_CUT       # says so (harness audit 2026-12-07 F4a)

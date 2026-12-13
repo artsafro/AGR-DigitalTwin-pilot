@@ -61,3 +61,15 @@ The writer can encode triangular and quadrilateral fills as DXF SOLID. Use
 perimeter in plan view and reports invalid contours. The default source remains `hatch`.
 The synthetic test compares both covering footprints, including the lawn inside the tile hole.
 It does not validate production AutoCAD automation or real project files.
+
+For direct, non-associative XY hatches on a named metre plan layer, call
+`spozu.prepare_exchange_hatches(copy_doc, layer)` on a disposable copy before writing
+a DXF for CadCraft. The adapter uses the inventory reader's 1 mm curve flattening
+distance. It rejects invalid loops and checks each filled region before replacing
+paths. This changes the curve representation. Retain the original drawing and
+compare the returned regions after DWG editing and DXF 2018 export. R12 loses hatch
+semantics. Blocks, elevated hatches and other drawing units are outside this helper.
+
+Run `DT_CADCRAFT=/path/to/cadcraft uv run --locked pytest -m acad -q tests/test_adapters_cad_spozu.py::test_cadcraft_vatutino_exchange`
+for the anonymised Vatutino plot and three hatches with islands. This verifies area
+of symmetric difference and boundary distance. It does not certify the full plan.

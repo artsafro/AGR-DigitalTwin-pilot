@@ -189,6 +189,40 @@ def z_bounds_finding(meshes, export_meta, src):
     return result("fail" if bad else "pass", f"{src}: readback Z {observed}, export_meta Z {target}")
 
 
+def _npm_pivot_finding(meshes, role, src):
+    """SINTEZ 4.1.5 is advisory. Measure each reference in its own local axes."""
+    offsets, missing = {}, []
+    for mesh in meshes:
+        name = mesh["name"].lower()
+        reference = ("ground" in name and "groundel" not in name) if role == "ground" else "main" in name
+        if not reference or "glass" in name or name.startswith("ucx_"):
+            continue
+        bounds = mesh.get("local_bounds_xy")
+        if (not isinstance(bounds, list) or len(bounds) != 2
+                or any(not isinstance(v, list) or len(v) != 2 for v in bounds)
+                or any(not _finite_number(x) for v in bounds for x in v)):
+            missing.append(mesh["name"])
+            continue
+        values = []
+        for lo, hi in zip(*bounds):
+            span = hi - lo
+            if span <= 0 or not math.isfinite(span):
+                break
+            pct = abs((lo + hi) / 2) / span * 100
+            if not math.isfinite(pct):
+                break
+            values.append(round(pct, 2))
+        if len(values) == 2:
+            offsets[mesh["name"]] = values
+        else:
+            missing.append(mesh["name"])
+    outside = any(max(pair) > PIVOT_CENTRE_TOL_PCT for pair in offsets.values())
+    status = "review" if outside else "not_run" if missing or not offsets else "pass"
+    return _f(status, "pivot at geometric centre", f"{src}: local X/Y offset {offsets} %, missing {missing}",
+              f"SINTEZ 4.1.5 recommendation: <= {PIVOT_CENTRE_TOL_PCT} % per axis", [], src,
+              data={"offsets_pct": offsets, "missing": missing})
+
+
 def _pivot_findings(meshes: list[dict], ucx: list[dict], src: str) -> list[Finding]:
     """Main mesh origin at FBX zero; its bbox centre within 10 % of the X/Y size from the origin;
     every non-UCX mesh shares that origin within 1 mm (UCX origins are not regulated)."""
@@ -2108,6 +2142,8 @@ def scene_findings(rb: dict, kind: str, role: str, profile: dict, flora_schedule
                               "reg p.32-33, p.55", [32, 33, 55], src))
 
     if kind == "npm":
+        if role in ("oks", "ground"):
+            out["V013"].append(_npm_pivot_finding(meshes, role, src))
         if meshes or role != "light":
             # SINTEZ 4.1.6 exempts names containing UCX, case-insensitively.
             # This is specific to UV applicability, not the UCX naming grammar.

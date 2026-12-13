@@ -415,6 +415,45 @@ def _hatch_polygons(hatch, tol: float, close_tol: float) -> tuple[object | None,
     return region, []
 
 
+def prepare_exchange_hatches(doc, layer: str) -> int:
+    """Linearize one mapped plan layer in a disposable, metre-based DXF copy for CadCraft.
+
+    Never use on the accepted document. CadCraft otherwise resamples DXF edge arcs
+    at a different tolerance. Keep the loop grouping, pattern and hatch style.
+    """
+    from ezdxf import path as ezpath
+
+    if doc.units != 6 or not layer:
+        raise ValueError("expected a metre drawing and a named hatch layer")
+    inspector = _inspect_module()
+    prepared = []
+    for hatch in doc.modelspace().query("HATCH"):
+        if hatch.dxf.layer != layer:
+            continue
+        if (hatch.dxf.associative or tuple(hatch.dxf.extrusion) != (0, 0, 1)
+                or tuple(hatch.dxf.elevation) != (0, 0, 0)):
+            raise ValueError("expected a non-associative XY hatch at zero elevation")
+        region, issues = _hatch_polygons(hatch, inspector.DEFAULT_TOL, CLOSE_TOL_M)
+        if issues:
+            raise ValueError(f"invalid source hatch {hatch.dxf.handle}: {issues}")
+        replacement = hatch.copy()
+        replacement.paths.clear()
+        for path, original in zip(ezpath.from_hatch(hatch), hatch.paths, strict=True):
+            xy = [(v.x, v.y) for v in path.flattening(inspector.DEFAULT_TOL)]
+            if xy[0] == xy[-1]:
+                xy.pop()
+            replacement.paths.add_polyline_path(xy, is_closed=True, flags=original.path_type_flags)
+        result, issues = _hatch_polygons(replacement, inspector.DEFAULT_TOL, CLOSE_TOL_M)
+        if issues or result.symmetric_difference(region).area > 1e-6:
+            raise ValueError(f"changed exchange region {hatch.dxf.handle}")
+        prepared.append((hatch, replacement.paths))
+    if not prepared:
+        raise ValueError(f"no modelspace hatches on {layer}")
+    for hatch, paths in prepared:
+        hatch.paths = paths
+    return len(prepared)
+
+
 def _repair_hatch(hatch, tol: float):
     """make_valid repair of a hatch whose loops self-intersect: loops combined even-odd.
 

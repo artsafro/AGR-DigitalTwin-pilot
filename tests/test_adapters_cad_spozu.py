@@ -367,6 +367,21 @@ def test_solid_contours_preserve_triangle_and_reject_crossing():
     assert any(f.code == "self_intersecting_contour" and f.handle == bad.dxf.handle for f in res.findings)
 
 
+def cadcraft_converter(tmp_path):
+    root = Path(os.environ["DT_CADCRAFT"]).resolve(strict=True)
+    apps = tmp_path / "apps"
+    apps.mkdir()
+    (apps / "cadcraft").symlink_to(root / "app", target_is_directory=True)
+    module = root / "tests/tools/cli/headless/cad.mjs"
+
+    def convert(source, target, fmt):
+        subprocess.run(["node", Path(__file__).with_name("cadcraft_convert.mjs"), module,
+                        source, target, fmt], env=dict(os.environ, CADCRAFT_APPS=str(apps)),
+                       check=True, timeout=90)
+
+    return convert
+
+
 @pytest.mark.acad
 @pytest.mark.parametrize("engine", ["cadcraft" if os.environ.get("DT_CADCRAFT") else "core-console"])
 def test_spozu_dwg_roundtrip(tmp_path, engine):
@@ -377,17 +392,7 @@ def test_spozu_dwg_roundtrip(tmp_path, engine):
     clean_doc().saveas(src)
     cfg = base_config()
     if engine == "cadcraft":
-        root = Path(os.environ["DT_CADCRAFT"]).resolve(strict=True)
-        apps = tmp_path / "apps"
-        apps.mkdir()
-        (apps / "cadcraft").symlink_to(root / "app", target_is_directory=True)
-        module = root / "tests/tools/cli/headless/cad.mjs"
-
-        def convert(source, target, fmt):
-            subprocess.run(["node", Path(__file__).with_name("cadcraft_convert.mjs"), module,
-                            source, target, fmt], env=dict(os.environ, CADCRAFT_APPS=str(apps)),
-                           check=True, timeout=90)
-
+        convert = cadcraft_converter(tmp_path)
         convert(src, dwg, "dwg")
         assert dwg.read_bytes()[:6] == b"AC1032"
         before = spozu.sha256_file(dwg)
@@ -1099,3 +1104,57 @@ def test_unknown_repair_mode_is_config_error():
     cfg["coverings"][2]["repair"] = "buffer0"
     with pytest.raises(SpozuConfigError):
         SpozuConfig.from_dict(cfg)
+
+
+def test_exchange_guards():
+    doc = ezdxf.new(units=6)
+    hatch = doc.modelspace().add_hatch()
+    hatch.paths.add_polyline_path([(0, 0), (3, 0), (2, 4)], is_closed=True)
+    with pytest.raises(ValueError, match="no modelspace"):
+        spozu.prepare_exchange_hatches(doc, "absent")
+    doc.units = 4
+    with pytest.raises(ValueError, match="metre"):
+        spozu.prepare_exchange_hatches(doc, "0")
+    doc.units = 6
+    hatch.dxf.associative = 1
+    with pytest.raises(ValueError, match="non-associative"):
+        spozu.prepare_exchange_hatches(doc, "0")
+    hatch.dxf.associative = 0
+    hatch.paths[0].is_closed = False
+    with pytest.raises(ValueError, match="invalid source"):
+        spozu.prepare_exchange_hatches(doc, "0")
+
+
+@pytest.mark.acad
+def test_cadcraft_vatutino_exchange(tmp_path):
+    """Real anonymised three-hatch plan. Compare actual regions including every island."""
+    if not os.environ.get("DT_CADCRAFT"):
+        pytest.skip("set DT_CADCRAFT to the CadCraft checkout")
+    original = ROOT / "tests/fixtures/spozu/vatutino_hatch_excerpt.dxf"
+    before = spozu.sha256_file(original)
+    doc = ezdxf.readfile(original)
+    inspector = spozu._inspect_module()
+
+    def shapes(drawing):
+        assert drawing.units == 6
+        msp = drawing.modelspace()
+        boundary, = msp.query('LWPOLYLINE[layer=="boundary"]')
+        hatches = list(msp.query('HATCH[layer=="hatch"]'))
+        assert sorted(len(h.paths) for h in hatches) == [2, 8, 11]
+        regions = [inspector.hatch_region(h)[0] for h in hatches]
+        return [inspector.polyline_polygon(boundary), *sorted(regions, key=lambda p: p.area)]
+
+    expected = shapes(doc)
+    assert spozu.prepare_exchange_hatches(doc, "hatch") == 3
+    src, dwg, back = (tmp_path / n for n in ("exchange.dxf", "copy.dwg", "back.dxf"))
+    doc.saveas(src)
+    convert = cadcraft_converter(tmp_path)
+    convert(src, dwg, "dwg")
+    assert dwg.read_bytes()[:6] == b"AC1032"
+    digest = spozu.sha256_file(dwg)
+    convert(dwg, back, "dxf2018")
+    assert spozu.sha256_file(dwg) == digest
+    assert spozu.sha256_file(original) == before
+    for a, b in zip(expected, shapes(ezdxf.readfile(back)), strict=True):
+        assert a.symmetric_difference(b).area < 1e-6
+        assert a.boundary.hausdorff_distance(b.boundary) < 1e-6

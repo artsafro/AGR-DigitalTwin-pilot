@@ -65,7 +65,7 @@ def test_twinqa_fixture(case):
     if case["group"] == "hp_polycount" and case["variant"] == "pass":
         expected = "review"
     if case["group"] == "lp_pivot":
-        expected = "not_measured"
+        expected = "pass" if case["variant"] == "pass" else "review"
     assert result["status"] == expected
     assert result["req_num"] == case["req_num"]
 
@@ -216,7 +216,7 @@ def test_symbol_fixture_survives_blender_name_limit():
     assert all(len(n.encode("utf-8")) <= 63 for n in names)
     assert all(ord(char) < 128 for char in names[0])
     assert any(ord(char) >= 128 for char in names[1])
-    assert {c["req_num"] for c in cases} == {"2.10.1"}
+    assert {c["req_num"] for c in cases} == {"2.10.2"}
 
 
 def test_inventory_coverage():
@@ -231,3 +231,17 @@ def test_inventory_coverage():
     for group in groups:
         assert {c["variant"] for c in cases if c["group"] == group} == {"pass", "fail"}
         assert all(c["synthetic"] is True for c in cases if c["group"] == group)
+
+
+def test_symbol_failure_is_not_length_failure():
+    from tools.sintez_parity import compare
+
+    case = next(c for c in fixtures() if c["id"] == "hp_naming_symbols-fail")
+    rows = [dict(req_num="2.10.1", auto=True, state="verified", errors_count=0, recommendations_count=0),
+            dict(req_num="2.10.2", auto=True, state="failed", errors_count=1, recommendations_count=0)]
+    report = dict(error=None, hp=rows)
+    ours = dict(req_num="2.10.2", status="fail")
+    assert compare(case, report, ours)["agreement"]
+    rows.pop()
+    with pytest.raises(ValueError, match="missing"):
+        compare(case, report, ours)

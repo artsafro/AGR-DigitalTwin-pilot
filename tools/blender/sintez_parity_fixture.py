@@ -90,6 +90,7 @@ def main():
     measured = dict(name=obj.name, triangles=sum(len(p.vertices)-2 for p in mesh.polygons),
         polygon_degrees={str(d):sum(len(p.vertices)==d for p in mesh.polygons)
                          for d in set(len(p.vertices) for p in mesh.polygons)},
+        local_bounds_xy=[[fn(p[i] for p in obj.bound_box) for i in (0, 1)] for fn in (min, max)],
         location=list(obj.location), scale=list(obj.scale),
         rotation_euler_deg=[math.degrees(v) for v in obj.rotation_euler],
         uv_channels=len(mesh.uv_layers), udim_tiles=[1001], mirrored_uv_triangles=0,

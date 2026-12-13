@@ -392,6 +392,9 @@ conservative lexical advisories, not a sandbox: use absolute literal destination
 and review dynamically constructed paths. Missing root binding on a swarm writer also warns.
 A busy coordinator lock refuses updates; recover an orphan lock only after verifying its owner stopped.
 Optional handback for a fresh, single-use build root. Agree the roster before launch.
+Use distinct part names even on case-insensitive filesystems. Give each part its own
+file. Collection rejects multiple claims on one file. An interrupted submission
+requires a fresh build root. Retain the old one for diagnosis.
 The active worker sends one artifact path and digest to the coordinator through the shared directory:
 
 ```text
@@ -438,7 +441,8 @@ A long session loses detail when it is compacted. Rotate instead, in the same wo
 3. **`/clear`** in the same worktree. The SessionStart hook (`tools/hooks/session_context.py`) puts the branch,
    `git status --short`, the last 5 commits, open PRs and the handoff into the new context, with a warning when
    the handoff is behind HEAD, belongs to another branch or has the old format.
-4. **«продолжай»** - the agent names the branch, commit and next step, then does it. **`/takeover`**
+4. **«продолжай»** - with a verified current handoff the agent names the branch, commit and next step,
+   then does it. Reconcile stale checkpoints and interrupted writes before resuming. **`/takeover`**
    (`.claude/commands/takeover.md`) - the full reconciliation of handoff, git and GitHub, a list of open items and
    a proposal; it waits for «да». The names avoid the built-ins `/checkpoint` (alias of `/rewind`) and
    `/resume` (session picker), and the `handoff` skills.

@@ -108,6 +108,8 @@ def mesh_facts(obj):
         "polygon_degrees": {str(k): v for k, v in sorted(degrees.items())},
         "bounds_m": [[min(p[i] for p in world) for i in range(3)],
                      [max(p[i] for p in world) for i in range(3)]] if world else None,
+        "local_bounds_xy": [[fn(p[i] for p in obj.bound_box) for i in (0, 1)]
+                            for fn in (min, max)] if world else None,
         "location": list(obj.location),
         "rotation_euler_deg": [math.degrees(a) for a in obj.rotation_euler],
         "scale": list(obj.scale),

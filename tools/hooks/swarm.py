@@ -50,9 +50,9 @@ def validate(data, root):
         part, agent = token(row['part'], 'part'), token(row['agent_id'], 'agent id')
         if row['kind'] not in ('workflow', 'background') or row['status'] not in STATUSES:
             raise ValueError(f'unsupported kind/status for {part}')
-        if part in parts or agent in agents:
+        if part.casefold() in parts or agent in agents:
             raise ValueError(f'duplicate part or agent: {part}/{agent}')
-        parts.add(part)
+        parts.add(part.casefold())
         agents.add(agent)
     return rows
 
@@ -159,7 +159,8 @@ def register(root_value, part, agent_id, kind, status):
         if previous and previous['status'] == 'active' and (
                 previous['agent_id'] != agent_id or previous['kind'] != kind):
             raise ValueError(f'part {part} already has an active writer')
-        if status == 'active' and previous and previous['status'] != 'active' and _receipt(root, part).exists():
+        if (_receipt(root, part).exists() and
+                (not previous or (previous['status'] != 'active' and row != previous))):
             raise ValueError('retry a submitted part in a fresh build root')
         rows = [r for r in rows if r['part'] != part] + [row]
         data = {'output_root': str(root), 'writers': rows}
@@ -211,7 +212,7 @@ def receipt(root, part, agent, artifact):
 def collect(root):
     """Check receipt delivery and byte identity, independently of model quality."""
     rows = load(root)
-    results = []
+    results, owners = [], {}
     for row in rows:
         item = dict(row, received=False)
         results.append(item)
@@ -227,6 +228,12 @@ def collect(root):
                 raise ValueError('receipt owner mismatch')
             if _artifact(root, data['path']) != data['sha256']:
                 raise ValueError('artifact digest mismatch')
+            stat = Path(data['path']).stat()
+            identity = (stat.st_dev, stat.st_ino) if stat.st_ino else Path(data['path'])
+            if identity in owners:
+                owners[identity].update(received=False, reason='artifact claimed by multiple parts')
+                raise ValueError('artifact claimed by multiple parts')
+            owners[identity] = item
             item.update(received=True, path=data['path'], sha256=data['sha256'])
         except (OSError, ValueError, TypeError, RuntimeError) as exc:
             item['reason'] = str(exc)
