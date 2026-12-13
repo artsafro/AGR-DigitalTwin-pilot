@@ -73,3 +73,13 @@ Dense candidates can still require quadratic space. These numbers exclude
 IFC parsing, geometry, Blender and I/O. The pilot separately measures the
 minimum worst-pair displacement and does not apply its 1 mm reconstruction
 limit to historical benchmark verdicts.
+
+The optional building-body distance test exposed excessive grid allocation for
+a few broad triangles. For at most 16,384 point-triangle pairs, direct batched
+measurement avoids grid construction. Larger inputs estimate bucket entries
+before allocation and enlarge cells while keeping the same search radius.
+On 200 points and 20 triangles the median CPU time of three alternating
+runs fell from 138.4 to 4.12 ms. The 1,200 × 45 and 1,024 × 64 controls were
+within 2% of baseline. All three agreed with exhaustive evaluation to 1e-12 m.
+An independent unit-box test covers grid coarsening. Invalid search radii
+are rejected before the retry loop.
