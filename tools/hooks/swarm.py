@@ -4,6 +4,7 @@ One coordinator publishes snapshots atomically; a lock refuses overlapping updat
 This is a routing guard, not a shell sandbox or an execution/launch transaction.
 """
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path, PureWindowsPath
@@ -167,20 +168,93 @@ def register(root_value, part, agent_id, kind, status):
             'Write only under this output root. Do not create drive-root scratch folders.')
 
 
+def _receipt(root, part):
+    folder = root / '_swarm'
+    if folder.resolve() != folder:
+        raise ValueError('redirected registry directory')
+    path = folder / f'result-{token(part, "part")}.json'
+    if path.is_symlink():
+        raise ValueError('redirected receipt')
+    return path
+
+
+def _artifact(root, path):
+    path = Path(path)
+    if not path.is_absolute() or path.resolve(strict=True) != path or not path.is_relative_to(root):
+        raise ValueError('expected absolute artifact under the build root without links')
+    if path.is_relative_to(root / '_swarm') or not path.is_file() or not path.stat().st_size:
+        raise ValueError('expected a nonempty output file outside the registry')
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def receipt(root, part, agent, artifact):
+    """One result per part in a fresh build. Only the coordinator changes writer state."""
+    path = _receipt(root, part)
+    if not any(r['part'] == part and r['agent_id'] == agent and r['status'] == 'active' for r in load(root)):
+        raise ValueError('only the active owner can submit a result')
+    data = dict(part=part, agent_id=agent, path=artifact, sha256=_artifact(root, artifact))
+    with path.open('x', encoding='utf-8') as stream:
+        json.dump(data, stream)
+    return data
+
+
+def collect(root):
+    """Check receipt delivery and byte identity, independently of model quality."""
+    _receipt(root, 'probe')
+    rows = load(root)
+    results = []
+    for row in rows:
+        item = dict(row, received=False)
+        results.append(item)
+        if row['status'] != 'completed':
+            item['reason'] = row['status']
+            continue
+        try:
+            path = _receipt(root, row['part'])
+            data = json.loads(path.read_text(encoding='utf-8'))
+            if not isinstance(data, dict) or set(data) != {'part', 'agent_id', 'path', 'sha256'}:
+                raise ValueError('invalid receipt')
+            if any(data[k] != row[k] for k in ('part', 'agent_id')):
+                raise ValueError('receipt owner mismatch')
+            if _artifact(root, data['path']) != data['sha256']:
+                raise ValueError('artifact digest mismatch')
+            item.update(received=True, path=data['path'], sha256=data['sha256'])
+        except (OSError, ValueError, TypeError, RuntimeError) as exc:
+            item['reason'] = str(exc)
+    if load(root) != rows:
+        raise ValueError('registry changed during collection')
+    return {'complete': all(row['received'] for row in results), 'parts': results}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['register'])
-    parser.add_argument('--root', required=True)
-    parser.add_argument('--part', required=True)
-    parser.add_argument('--agent-id', required=True)
-    parser.add_argument('--kind', required=True, choices=['workflow', 'background'])
-    parser.add_argument('--status', default='active', choices=sorted(STATUSES))
+    actions = parser.add_subparsers(dest='action', required=True)
+    for name in ('register', 'receipt', 'collect'):
+        action = actions.add_parser(name)
+        action.add_argument('--root', required=True)
+        if name != 'collect':
+            action.add_argument('--part', required=True)
+            action.add_argument('--agent-id', required=True)
+        if name == 'register':
+            action.add_argument('--kind', required=True, choices=['workflow', 'background'])
+            action.add_argument('--status', default='active', choices=sorted(STATUSES))
+        if name == 'receipt':
+            action.add_argument('--artifact', required=True)
     args = parser.parse_args()
     try:
-        print(register(args.root, args.part, args.agent_id, args.kind, args.status))
+        root = absolute_root(args.root)
+        if args.action == 'collect':
+            summary = collect(root)
+            print(json.dumps(summary))
+            return 0 if summary['complete'] else 1
+        if args.action == 'receipt':
+            print(json.dumps(receipt(root, args.part, args.agent_id, args.artifact)))
+        else:
+            print(register(args.root, args.part, args.agent_id, args.kind, args.status))
     except (OSError, ValueError, RuntimeError) as exc:
         parser.exit(2, f'swarm: {exc}\n')
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())

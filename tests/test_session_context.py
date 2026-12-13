@@ -57,7 +57,7 @@ def repo(tmp_path):
 def run(mode, payload, repo):
     env = {**os.environ, "CLAUDE_PROJECT_DIR": str(repo),
            "PATH": os.path.dirname(shutil.which("git"))}          # no gh: the test stays offline
-    r = subprocess.run([sys.executable, str(HOOK), mode], input=json.dumps(payload), capture_output=True,
+    r = subprocess.run([sys.executable, str(HOOK), mode], cwd=repo, input=json.dumps(payload), capture_output=True,
                        text=True, encoding="utf-8", env=env)
     assert r.returncode == 0, r.stderr
     return r.stdout
@@ -90,18 +90,21 @@ def test_rotation_command_from_subdirectory(name, shell, subdir, repo):
     result = subprocess.run(args, cwd=ROOT / subdir, env=env, capture_output=True,
                             text=True, encoding="utf-8", errors="replace", timeout=60)
     assert result.returncode == 0, result.stderr
-    assert "Branch: task/a" in result.stdout
+    assert f"Branch: {git_out(ROOT, 'branch', '--show-current') or '(detached)'}  Worktree: {ROOT}" in result.stdout
 
 
 def test_slash_command_script_paths():
     """Audit all current injections, including the usage and reuse reports."""
     commands = [(path.name, line) for path in (ROOT / ".claude/commands").glob("*.md")
                 for line in path.read_text(encoding="utf-8").splitlines()
-                if line.startswith("!`") and "tools/" in line]
+                if line.startswith("!`") and ("tools/" in line or "session_context.py" in line or "usage_log.py" in line)]
     assert commands, "No script injections found; check the command extraction"
     for name, line in commands:
         assert not re.search(r'(?:\s|[\"\x27])(?:\./)?tools/', line), (name, line)
-        assert '"$(git rev-parse --show-toplevel)/tools/' in line, (name, line)
+        if name in ("handover.md", "takeover.md"):
+            assert "rev-parse" in line and "--show-toplevel" in line and "NO_CHECKOUT" in line
+        else:
+            assert '"$(git rev-parse --show-toplevel)/tools/' in line, (name, line)
 
 
 def test_hooks_are_wired():
@@ -668,3 +671,36 @@ def test_cut_metadata_says_it_was_cut(repo):
     ctx = start(repo, "startup")
     assert "[... session metadata cut here: run git / gh yourself for the rest]" in ctx
     assert len(ctx) < 10_000 and "--- docs/HANDOFF.md ---" in ctx and "Do X." in ctx
+
+
+def test_report_follows_linked_worktree(repo, tmp_path_factory):
+    wt = tmp_path_factory.mktemp("linked checkout")
+    git(repo, "worktree", "add", "-q", "-b", "task/second", str(wt))
+    env = {**os.environ, "CLAUDE_PROJECT_DIR": str(repo), "PATH": os.path.dirname(shutil.which("git"))}
+    r = subprocess.run([sys.executable, str(HOOK), "report"], cwd=wt / "docs",
+                       env=env, capture_output=True, text=True, encoding="utf-8", check=True)
+    assert "Branch: task/second" in r.stdout
+    assert "Do X." not in r.stdout
+
+
+def test_same_branch_wrong_worktree_not_injected(repo):
+    text = handoff("task/a").replace(" · Job:", f" · Worktree: `{repo / 'old'}` · Job:")
+    (repo / "docs/HANDOFF.md").write_text(text, encoding="utf-8")
+    git(repo, "commit", "-qam", "copied checkpoint")
+    ctx = start(repo, "startup")
+    assert "Do X." not in ctx and "Handoff: current" not in ctx
+    assert "worktree" in ctx.lower()
+
+
+@pytest.mark.parametrize("name", ["handover", "takeover"])
+def test_rotation_outside_checkout_stops_cleanly(name, tmp_path):
+    if not shutil.which("bash"):
+        pytest.skip("requires bash")
+    lines = (ROOT / f".claude/commands/{name}.md").read_text(encoding="utf-8").splitlines()
+    commands = [line[2:-1] for line in lines if line.startswith("!`")]
+    assert commands
+    env = dict(os.environ, CLAUDE_PROJECT_DIR=str(ROOT), GIT_CEILING_DIRECTORIES=str(tmp_path.parent))
+    for cmd in commands:
+        r = subprocess.run(["bash", "-c", cmd], cwd=tmp_path, env=env, capture_output=True, text=True)
+        assert r.returncode == 0 and "NO_CHECKOUT" in r.stdout and "Branch:" not in r.stdout
+    assert not (tmp_path / "docs").exists()

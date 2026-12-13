@@ -300,7 +300,7 @@ def test_reuse_scan_command_and_helper():
                        text=True, encoding="utf-8")
     assert r.returncode == 0 and r.stdout.startswith("Job scripts: ")
     takeover = (ROOT / ".claude/commands/takeover.md").read_text(encoding="utf-8")
-    assert '!`uv run --offline --no-project python "$(git rev-parse --show-toplevel)/tools/hooks/usage_log.py" stats --days 7`' in takeover
+    assert '"usage_log.py" stats --days 7`' in takeover and "NO_CHECKOUT" in takeover
     assert "Repeats" in (ROOT / ".claude/commands/handover.md").read_text(encoding="utf-8")
 
 

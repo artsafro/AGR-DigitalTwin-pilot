@@ -35,6 +35,7 @@ METADATA_CUT = "[... session metadata cut here: run git / gh yourself for the re
 RELEVANT_PATHS = ("src/", "tools/", "standards/", "docs/domain/", "docs/decisions.md",
                   "docs/procedure/", "docs/agents/CAPABILITIES.md")
 BRANCH_LINE = re.compile(r"^Branch:\s*`([^`]+)`", re.M)
+WORKTREE_LINE = re.compile(r"^Branch:.*?Worktree:[ \t]*`([^`\n]+)`", re.M)
 COMMIT_LINE = re.compile(r"Commit:\s*`([0-9a-f]{7,40})`")
 TRANSCRIPT_LINE = re.compile(r"^Transcript:[ \t]*`([^`\n]+)`", re.M)
 
@@ -90,6 +91,17 @@ def open_prs():
             + ("  <- this branch" if p["headRefName"] == branch else "") for p in prs] or ["(none)"]
 
 
+def _foreign_worktree(text):
+    """Old handoffs did not record a checkout. Never replay a recorded different one."""
+    match = WORKTREE_LINE.search(text)
+    if not match:
+        return False
+    try:
+        return not Path(match[1]).samefile(_root())
+    except (OSError, ValueError):
+        return True
+
+
 def handoff_state():
     """(text, warnings) of docs/HANDOFF.md against the current branch, HEAD and the working tree."""
     path = _root() / HANDOFF
@@ -110,6 +122,8 @@ def handoff_state():
     elif m.group(1) != branch:
         warnings.append(f"{HANDOFF} belongs to branch `{m.group(1)}`, this session is on `{branch}`: it is not "
                         "this task's handoff")
+    if _foreign_worktree(text):
+        warnings.append(f"{HANDOFF} records a different or missing worktree: reconcile it manually")
     last = _git("log", "-1", "--format=%H", "--", HANDOFF)
     behind = _git("rev-list", "--count", f"{last}..HEAD") if last else None
     if behind and behind != "0":
@@ -290,6 +304,9 @@ def context(source):
     if text and not own:
         head += [f"{HANDOFF} not injected: its `Branch:` is " + (f"`{m.group(1)}`" if m else "missing")
                  + f", this session is on `{branch}`. Read the file only if this task continues that work."]
+    if own and _foreign_worktree(text):
+        own = False
+        head.append(f"{HANDOFF} not injected: worktree mismatch")
     head += [t for t in [transcript_line(text) if own else None] if t]
     if source in ("startup", "clear", "compact"):
         head += ["If the user says «продолжай»: first name the branch, the HEAD commit and the next step from the "
@@ -341,7 +358,7 @@ def main(mode):
         payload = {}
     if not isinstance(payload, dict):
         payload = {}
-    _use_session_cwd(payload)
+    _use_session_cwd({"cwd": str(Path.cwd())} if mode == "report" else payload)
     if mode == "start":
         try:
             text = context(payload.get("source") or "startup")

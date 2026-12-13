@@ -306,3 +306,25 @@ def test_same_bytes_copy_and_relative_record(tmp_path):
     result = cli(tmp_path, '--part', 'body_A', '--inputs', copied, '--brief', brief)
     assert result.returncode == 1
     assert json.loads(result.stdout)['passed'] is False
+
+
+@pytest.mark.parametrize('stage', ['textures', 'export', 'review'])
+def test_brief_rechecks_frozen_source_bytes(tmp_path, stage):
+    record, accepted, _ = setup_job(tmp_path)
+    brief = make_brief(tmp_path, record, stage=stage, version='v004')
+    accepted.write_bytes(b'edited behind an unchanged version label')
+    result = cli(tmp_path, '--brief', brief)
+    assert result.returncode == 1
+    assert not json.loads(result.stdout)['passed']
+
+
+@pytest.mark.parametrize('other', ['same', 'different'])
+def test_combined_plan_requires_exact_input_parts(tmp_path, other):
+    record, accepted, later = setup_job(tmp_path)
+    payload = json.loads(record.read_text())
+    payload['accepted'].append(dict(part='body_B', version='v004', path=str(later), sha256=digest(later)))
+    store(record, payload)
+    brief = make_brief(tmp_path, record, stage='uv', version='v004')
+    selected = f'body_A={accepted}' if other == 'same' else f'body_B={later}'
+    result = cli(tmp_path, '--inputs', selected, '--brief', brief)
+    assert result.returncode == (0 if other == 'same' else 1)

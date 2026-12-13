@@ -60,3 +60,24 @@ slots/layers, unsupported objects, unsafe ZIP members, input aliases, racing rep
 hardlinks, input mutation, stale report reuse and fresh-process exit statuses.
 
 Full suite: deferred to merge batch (rule 68). Exact affected-test receipts are in the PR.
+
+## Pinned task
+
+For an exact UV or geometry change the coordinator retains the SHA-256 of this UTF-8
+task file **before** work starts. Replace the sample baseline digest with the actual digest
+of the accepted export. The output path is absolute or relative to the task file.
+
+```json
+{
+  "schema": "archive-task/1", "task": "UV-1", "goal": "Change only Main UV",
+  "previous_sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "output": "v002.fbx", "required": ["Main:uv"], "tolerance": 0.000001, "budget_minutes": 10
+}
+```
+
+Run `uv run python tools/qa/archive_diff.py v001.fbx v002.fbx --task task.json --task-sha256 <original-digest> --report v002-check.json`
+in an independent process. Each listed change must occur. Everything else stays protected.
+Only explicit `:geometry` and `:uv` categories are supported. The goal and time budget are
+recorded for review. This check does not measure elapsed time, authenticate the digest,
+judge visual quality, authorize overwrites or replace the delivery validator. Preserve
+accepted inputs separately. Re-run if any bytes change.

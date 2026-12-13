@@ -276,3 +276,38 @@ def test_symlink_outside_write_warns(build, tmp_path):
         assert 'swarm warning' in json.dumps(out).lower()
     finally:
         (build / 'escape').rmdir() if os.name == 'nt' else (build / 'escape').unlink()
+
+
+@pytest.mark.parametrize('case', ['complete', 'missing', 'stale', 'failed', 'active', 'other-agent', 'escape'])
+def test_coordinator_collects_bound_results(build, tmp_path, case):
+    import hashlib
+
+    save(build, status=case if case in ('active', 'failed') else 'completed')
+    model = (tmp_path if case == 'escape' else build) / 'result.fbx'
+    model.write_bytes(b'synthetic')
+    receipt = dict(agent_id='l2' if case != 'other-agent' else 'other', part='L2',
+                   path=str(model), sha256=hashlib.sha256(model.read_bytes()).hexdigest())
+    if case != 'missing':
+        (build / '_swarm/result-L2.json').write_text(json.dumps(receipt))
+    if case == 'stale':
+        model.write_bytes(b'new')
+    result = subprocess.run([sys.executable, str(HELPER), 'collect', '--root', str(build)],
+                            capture_output=True, text=True)
+    assert result.returncode == (0 if case == 'complete' else 1), result.stderr
+    summary = json.loads(result.stdout)
+    assert summary['complete'] is (case == 'complete')
+    assert summary['parts'][0]['part'] == 'L2'
+    assert summary['parts'][0]['agent_id'] == 'l2'
+
+
+def test_worker_one_receipt_per_build(build):
+    model = build / 'Фасад.fbx'
+    model.write_bytes(b'synthetic')
+    cmd = ('receipt', '--root', build, '--part', 'L2', '--artifact', model, '--agent-id')
+    assert cli(*cmd, 'other').returncode == 2
+    assert cli(*cmd, 'l2').returncode == 0
+    assert cli(*cmd, 'l2').returncode == 2
+    assert cli('collect', '--root', build).returncode == 1
+    assert cli('register', '--root', build, '--part', 'L2', '--agent-id', 'l2',
+               '--kind', 'background', '--status', 'completed').returncode == 0
+    assert cli('collect', '--root', build).returncode == 0

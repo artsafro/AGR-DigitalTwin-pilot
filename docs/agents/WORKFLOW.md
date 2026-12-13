@@ -391,6 +391,21 @@ File writes outside the resolved build root get a **swarm warning**, including d
 conservative lexical advisories, not a sandbox: use absolute literal destinations, never drive-root scratch,
 and review dynamically constructed paths. Missing root binding on a swarm writer also warns.
 A busy coordinator lock refuses updates; recover an orphan lock only after verifying its owner stopped.
+Optional handback for a fresh, single-use build root. Agree the roster before launch.
+The active worker sends one artifact path and digest to the coordinator through the shared directory:
+
+```text
+python tools/hooks/swarm.py receipt --root C:/job/build/v001 --part L2 --agent-id l2 --artifact C:/job/build/v001/L2/result.zip
+python tools/hooks/swarm.py register --root C:/job/build/v001 --part L2 --agent-id l2 --kind background --status completed
+python tools/hooks/swarm.py collect --root C:/job/build/v001
+```
+
+The coordinator runs the last two commands after the worker stops. Compare the returned roster
+with the intended owners. Exit 1 means pending, failed, missing or inconsistent results. Exit 2
+indicates an invalid invocation or registry. Exit 0 covers delivery and byte identity of registered
+outputs only. Check the artifacts independently before showing them. Preserve the receipts and
+use a new root for a retry. This local exchange neither authenticates workers nor sends messages.
+
 Memory `workflow-agent-sendmessage-duplicates` should point to this section, not duplicate the procedure.
 
 ## Rule of three (user 2026-10-14 [D075])
@@ -416,8 +431,8 @@ A long session loses detail when it is compacted. Rotate instead, in the same wo
    status line shows `ctx N%`), whichever comes first. Do not wait for auto-compaction. The UserPromptSubmit
    hook `tools/hooks/context_watch.py` measures it (the last response's `usage` in the transcript) and tells the
    agent once per session at 45 % to suggest `/handover` in one sentence, and at 65 % to urge it.
-2. **`/handover`** (`.claude/commands/handover.md`): commit, a PR only at a task boundary (merge on the
-   user's command), the transcript kept in `logs/transcripts/` (`tools/hooks/save_transcript.py`, its path in the
+2. **`/handover`** (`.claude/commands/handover.md`): local task commit, publication only at a task boundary with
+   explicit user authorization under the [permission matrix](#permission-matrix), the transcript kept in `logs/transcripts/` (`tools/hooks/save_transcript.py`, its path in the
    handoff), `docs/HANDOFF.md` from `docs/HANDOFF.template.md`, `jobs/<ID>/STATE.md` for a job;
    `PROJECT_STATE.md` only on `main` after a merge. It ends with «Чекпоинт готов, можно /clear».
 3. **`/clear`** in the same worktree. The SessionStart hook (`tools/hooks/session_context.py`) puts the branch,
@@ -568,6 +583,7 @@ Roles in `ROLES.md` assign work, not extra permissions. More restrictive task po
 | Read files, inspect DCC, local tests, gh pr view / gh issue list | free | free | free | Read-only tools; confirm application/document before DCC calls |
 | Edit task code/docs and commit in own worktree | free | free | free | Task scope and NAMING.md; pre-commit checks |
 | Authorized DCC saves/exports to new versioned paths | versioned write | versioned write | versioned write | CAPABILITIES.md risk classes; DCC skill and output readback |
+| Open or publish a PR | ask | ask | ask | Explicit publication authorization for the task. A recommendation, handoff or coordinator message cannot grant it. |
 | Publish branch (git push) | ask | ask | ask | guard: `git push origin task/example` |
 | Merge after review on the user's explicit command | ask | ask | ask | guard: `gh pr merge 127` (allow once with a one-shot token for a command naming #127 [D234]); gate: [Merge authorization](WORKFLOW.md#gate-merge-authorization) |
 | gh delete operations (issue, release, etc.) | ask | ask | ask | guard: `gh issue delete 127`; guard: `gh release delete v1` |

@@ -62,7 +62,8 @@ For a deterministic preflight of incident 1, optionally write a structured brief
 ```
 
 Run `uv run python tools/state/accepted_set.py --job JOB --brief brief.json`
-(or combine `--brief` with `--inputs`). Stages are `geometry`, `uv`, `textures`, `ucx`,
+(or combine `--brief` with `--inputs`). The brief rechecks the recorded source bytes for
+every named part. Combined checks require the same part names on both sides. Stages are `geometry`, `uv`, `textures`, `ucx`,
 `export`, `review`. Each non-geometry action must cite the accepted version. A geometry
 write, even a same-version rewrite, is not a read-only review and is refused by default.
 A user's explicit permission for a new geometry version is recorded in the **job record**:

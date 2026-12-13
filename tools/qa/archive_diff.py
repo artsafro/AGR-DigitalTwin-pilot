@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'src'))
 from adapters.max.agr_tools import export_core
 from twinqa import fbx_header as header
+from twinqa.io import read_json
 
 
 def read_tree(data):
@@ -288,19 +289,66 @@ def compare_paths(previous, new, tolerance=1e-6, expected=()):
     return r
 
 
+def compare_task(previous, new, task, pin):
+    """Check the scoped edits agreed *before* production against the exported bytes."""
+    raw = task.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != pin:
+        raise ValueError('task hash mismatch')
+    plan = read_json(raw)
+    fields = {'schema', 'task', 'goal', 'previous_sha256', 'output', 'required', 'tolerance', 'budget_minutes'}
+    if not isinstance(plan, dict) or set(plan) != fields or plan['schema'] != 'archive-task/1':
+        raise ValueError('invalid archive task')
+    for field in ('task', 'goal', 'output'):
+        if not isinstance(plan[field], str) or not plan[field].strip():
+            raise ValueError(f'invalid {field}')
+    if type(plan['budget_minutes']) is not int or plan['budget_minutes'] <= 0:
+        raise ValueError('invalid time budget')
+    if type(plan['tolerance']) not in (int, float):
+        raise ValueError('invalid tolerance')
+    target = (task.parent / plan['output']).absolute()
+    if new.absolute() != target or new.is_symlink():
+        raise ValueError('output path differs from task or is a symlink')
+    required = plan['required']
+    if (not isinstance(required, list) or not required or
+            any(not isinstance(t, str) or not re.fullmatch(r'.+:(geometry|uv)', t) for t in required)
+            or len(set(required)) != len(required)):
+        raise ValueError('require distinct object:geometry or object:uv declarations')
+    result = compare_paths(previous, new, plan['tolerance'], required)
+    if result['inputs']['previous']['sha256'] != plan['previous_sha256']:
+        raise ValueError('previous artifact differs from the agreed baseline')
+    if task.read_bytes() != raw:
+        raise ValueError('task changed during comparison')
+    for token in required:
+        name, _, category = token.rpartition(':')
+        if category not in result['objects'][name]['changes']:
+            result['errors'].append(f'missing:{token}')
+    result['status'] = 'fail' if result['errors'] else 'pass'
+    result['task'] = {'id': plan['task'], 'sha256': pin, 'goal': plan['goal'],
+                      'budget_minutes': plan['budget_minutes']}
+    return result
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('previous', type=Path)
     parser.add_argument('new', type=Path)
     parser.add_argument('--expect-changed', action='append', default=[])
-    parser.add_argument('--tolerance', type=float, default=1e-6)
+    parser.add_argument('--tolerance', type=float)
+    parser.add_argument('--task', type=Path, help='Predeclared archive-task/1 JSON')
+    parser.add_argument('--task-sha256', help='Original task digest retained by the coordinator')
     parser.add_argument('--report', type=Path, help='New JSON report; never overwrite an existing path')
     args = parser.parse_args(argv)
     try:
         if args.report and (args.report.exists() or args.report.is_symlink() or
                             args.report.resolve() in (args.previous.resolve(), args.new.resolve())):
             raise ValueError('report exists or aliases an input')
-        r = compare_paths(args.previous, args.new, args.tolerance, args.expect_changed)
+        if args.task is not None or args.task_sha256 is not None:
+            if not args.task or not args.task_sha256 or not args.report or args.expect_changed or args.tolerance is not None:
+                raise ValueError('use --task, --task-sha256 and --report together without overrides')
+            r = compare_task(args.previous, args.new, args.task, args.task_sha256)
+        else:
+            tolerance = 1e-6 if args.tolerance is None else args.tolerance
+            r = compare_paths(args.previous, args.new, tolerance, args.expect_changed)
         text = json.dumps(r, allow_nan=False)
         if args.report:
             with args.report.open('x', encoding='utf-8') as stream:
