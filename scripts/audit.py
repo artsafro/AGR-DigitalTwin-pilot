@@ -33,6 +33,14 @@ def main():
     out = args.out.resolve()
     if out.is_relative_to(ROOT) or out.exists() or args.workers < 1:
         parser.error("use a fresh output directory outside the checkout and a positive worker count")
+    if args.lane == "quality":
+        try:
+            base = subprocess.check_output(
+                ["git", "rev-parse", "--verify", "--quiet", "--end-of-options", args.base + "^{commit}"],
+                cwd=ROOT, text=True,
+            ).strip()
+        except subprocess.CalledProcessError:
+            parser.error("--base must resolve to a local commit")
     out.mkdir(parents=True)
     env = dict(os.environ)
     env.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -43,7 +51,7 @@ def main():
 
     summary["dirty"] = bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT))
 
-    def run(name, cmd, junit=None):
+    def run(name, cmd, junit=None, artifact=None):
         start = time.monotonic()
         with (out / f"{name}.log").open("xb") as log, (out / f"{name}.err").open("xb") as errors:
             try:
@@ -84,6 +92,8 @@ def main():
                     info["incomplete"] = True
             except (OSError, ValueError, ElementTree.ParseError) as exc:
                 info["incomplete"] = str(exc)
+        if artifact and (not artifact.is_file() or not artifact.stat().st_size):
+            info["incomplete"] = f"missing {artifact.name}"
         checks[name] = info
         (out / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
         print(name, rc, info.get("counts", ""), flush=True)
@@ -98,10 +108,6 @@ def main():
 
     if args.lane == "quality":
         # Advisory, with its own environment and output. Never instrument the timed lanes.
-        base = subprocess.check_output(
-            ["git", "rev-parse", "--verify", "--end-of-options", args.base + "^{commit}"],
-            cwd=ROOT, text=True,
-        ).strip()
         summary["base"] = base
         run("links", ["lychee", "--offline", "--include-fragments=anchor-only", "--no-progress",
                       "README.md", "AGENTS.md", "docs/**/*.md", "routes/**/*.md"])
@@ -118,13 +124,20 @@ def main():
                          f"--junitxml={junit}"], junit)
         xml = out / "lines.xml"
         run("lines", [py, "-m", "coverage", "xml", "-o", str(xml)])
-        run("diff", ["diff-cover", str(xml), "--compare-branch", base])
+        diff_report = out / "diff.json"
+        run("diff", ["diff-cover", str(xml), "--compare-branch", base, "--format", f"json:{diff_report}"])
+        if not checks["diff"]["exit"]:
+            try:
+                data = json.loads(diff_report.read_text(encoding="utf-8"))
+                counts = {"lines": data["total_num_lines"], "missed": data["total_num_violations"]}
+                checks["diff"]["counts"] = counts
+                if not counts["lines"]:
+                    checks["diff"]["measurement"] = "unmeasured"
+            except (OSError, KeyError, TypeError, ValueError) as exc:
+                checks["diff"]["incomplete"] = f"invalid coverage report: {exc}"
         profile = out / "orientation.txt"
         run("profile", [py, "-m", "pyinstrument", "--use-timing-thread", "-r", "text", "-o", str(profile),
-                        "-m", "pytest", "-q", "tests/qa/test_orientation.py"])
-        if not profile.is_file() or not profile.stat().st_size:
-            checks["profile"]["incomplete"] = "missing profile"
-            (out / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+                        "-m", "pytest", "-q", "tests/qa/test_orientation.py"], artifact=profile)
 
     if args.lane in ("all", "ci", "blender", "sintez"):
         from dt_ai.core.blender_runner import blender_executable, BLENDER_VERSION

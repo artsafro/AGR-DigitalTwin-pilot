@@ -309,6 +309,13 @@ guard, context-rotation hooks, subagents and pipeline gate, re-examination rules
 `docs/agents/harness-inventory.md`. The guard is CONFIGURED for Claude Code, Antigravity and Codex; Codex payload
 and "ask" support are not validated (backlog H1).
 
+### Optional quality audit
+
+**IN BRANCH** — Codex, `task/agr-quality-tools`, 2026-12-13. See
+[setup and command](../../README.md#optional-quality-reports) for the `quality` group and external Lychee.
+Offline Markdown links, Import Linter, Trimesh, Diff Cover and Pyinstrument run on demand.
+The coverage sample covers selected Python geometry tests. It cannot certify a delivery or DCC run.
+
 ### Kanban board — GitHub Projects `artsafro/projects/1`
 - Status: WORKING (2026-10-14): Status and Agent fields; `gh` needs the `project` token scope. Rules:
   `docs/agents/KANBAN.md`. Vibe Kanban: REJECTED (2026-10-14 trial, 0.1.44), reasons in the same file.
