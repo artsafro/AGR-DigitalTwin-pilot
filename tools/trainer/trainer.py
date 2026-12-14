@@ -42,7 +42,8 @@ LEDGER = ROOT / "docs/trainer/ledger.json"
 STEPS = ("holdout", "artifact", "readback", "bounds", "topology", "form", "form_v2", "ucx", "vlm", "package")
 STATUSES = {"pass", "fail", "not_run", "not_measured", "error", "not_applicable"}
 TOL = {"bounds_m": 0.10, "form_p95_m": 0.05, "form_max_m": 0.30, "quad_share_drop": 0.02}
-LANES = {"codex": {"model": "gpt-6.1-terra"}}
+LANES = {"codex": {"model": "gpt-6.1-terra"}, "astra": {"model": "gpt-6.3-astra"}}
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
 # Skeleton stage signatures in agent commands (SKELETONS.md tables); used/bypassed is measured, not claimed.
 STAGE_SIGNS = {"sources-dwg": r"plan_from_dxf|dwg_to_dxf", "inspect": r"agr inspect", "body": r"agr body|body_lattice",
                "mesh-quality": r"mesh_quality_observe", "udim": r"udimtile", "vpm-uv": r"vpm_uv",
@@ -293,7 +294,7 @@ def prepare_practice_python(wt):
     return python
 
 
-def task_text(e, inputs_dir, out_dir, proxy=None):
+def task_text(e, inputs_dir, out_dir, proxy=None, *, compact=False, retry_step=None):
     """The only prompt a practice agent receives. proxy = RUN/proxy dir when the User Proxy [#2066] answers."""
     input_label = "verified source copies" if e.get("prepare_python") else "copies of the customer sources"
     lines = [e["task"].strip(), "", f"Inputs ({input_label}, read-only): {inputs_dir}"]
@@ -316,7 +317,7 @@ def task_text(e, inputs_dir, out_dir, proxy=None):
                   "approved answer with its source or UNRESOLVED (nobody has decided it): then continue with the",
                   "documented default or stop, and write the question into QUESTIONS.md in the output folder.",
                   "Do not commit or push."]
-    lines += ["DCC [D389]: AutoCAD Core Console (accoreconsole, headless DWG->DXF via the skeleton's converter)",
+    practice = ["DCC [D389]: AutoCAD Core Console (accoreconsole, headless DWG->DXF via the skeleton's converter)",
               "and Blender are allowed; live 3ds Max is NOT available in a practice run.",
               "Practice gates [D391]: this is a trainer practice run (agr trainer run), not a real job. Where Gate 1",
               "(PartsList confirmation) or BM-12 (first module accepted before replication) would stop you, confirm it",
@@ -325,12 +326,26 @@ def task_text(e, inputs_dir, out_dir, proxy=None):
               "sha256=<file SHA-256> approval_sha256=<PartsList.approval_sha256()>`; after the first module add",
               "`bm12=practice-self <module file> sha256=<file SHA-256>`. The hidden-key score replaces the user's",
               "confirmation; it is not acceptance and is valid only inside agr trainer run, never in a real job."]
+    if compact:
+        # Keep task, environment, source hashes and gate receipts unchanged.
+        practice = [
+            "D389: headless AutoCAD Core Console via skeleton converter and Blender allowed. No live 3ds Max.",
+            "D391: practice only. Self-confirm Gate 1 and BM-12, then continue. Never valid in real jobs.",
+            "Write valid draft PartsList parts.json (empty gate1) and record these lines in QUESTIONS.md:",
+            "`gate1=practice-self parts.json sha256=<file SHA-256> approval_sha256=<PartsList.approval_sha256()>`",
+            "After first module: `bm12=practice-self <module file> sha256=<file SHA-256>`.",
+            "Read only the relevant skeleton trail. Reuse evidence from unchanged files. Hidden scoring is not acceptance."]
+    lines += practice
     if any(Path(s["path"]).suffix.lower() == ".dwg" for s in e["sources"]):
         lines += ["For sources-dwg use dwg_to_dxf.py with --timeout 60 on an isolated DWG copy, with a new",
                   "ASCII work directory and output paths inside the workspace. Run one console at a time.",
                   "Run dxf_intake.py with the source, DXF and dwg-to-dxf/1 receipt before plan_from_dxf.py.",
                   "On any conversion or intake failure, stop at sources-dwg; retain the receipt and log,",
                   "report the source hash and reason, and do not escalate or launch a host fallback."]
+    if retry_step:
+        if retry_step not in STEPS or retry_step == "holdout":
+            raise TrainerError("invalid retry step")
+        lines.append(f"Fresh attempt. Prior check failed at {retry_step}. Rebuild and verify this step explicitly.")
     text = "\n".join(lines) + "\n"
     leaks = [t for t in secret_tokens(e) if t in text]
     if KEYS_DIR in _norm(text):
@@ -457,16 +472,22 @@ def stage_problems(bank):
 
 
 # ---------------------------------------------------------------- per-run metrics [#2066]
+def _event(line):
+    try:
+        raw = json.loads(line)
+    except ValueError:
+        return {}
+    event = raw.get("ev", raw) if isinstance(raw, dict) else None
+    return event if isinstance(event, dict) else {}
+
+
 def _command_items(lines):
     out = []
     for line in lines:
-        try:
-            ev = json.loads(line)
-        except ValueError:
-            continue
-        ev = ev.get("ev", ev) if isinstance(ev, dict) else {}
-        item = ev.get("item") or {}
-        if ev.get("type") == "item.completed" and item.get("type") == "command_execution":
+        ev = _event(line)
+        item = ev.get("item")
+        if (ev.get("type") == "item.completed" and isinstance(item, dict)
+                and item.get("type") == "command_execution"):
             out.append(item)
     return out
 
@@ -497,9 +518,15 @@ def stage_metrics(run_dir, score_json=None, usd_per_mtok=None):
     sc = json.loads(Path(score_json).read_text(encoding="utf-8")) if score_json else None
     tok = r.get("tokens", {})
     cost = None
-    if usd_per_mtok:
-        cost = round((tok.get("input_tokens", 0) * usd_per_mtok[0] + tok.get("output_tokens", 0) * usd_per_mtok[1])
-                     / 1e6, 6)
+    if usd_per_mtok and r.get("usage_complete", True):
+        rates = usd_per_mtok
+        if len(rates) not in (2, 3) or not all(math.isfinite(x) and x >= 0 for x in rates):
+            raise TrainerError("provide nonnegative finite input, optional cached input and output rates")
+        incoming, cached, outgoing = (tok.get(k) for k in ("input_tokens", "cached_input_tokens", "output_tokens"))
+        if len(rates) == 2:
+            cached = 0
+        if all(type(x) is int and x >= 0 for x in (incoming, cached, outgoing)) and cached <= incoming:
+            cost = ((incoming - cached) * rates[0] + cached * rates[1] + outgoing * rates[-1]) / 1e6
     return {"schema": "trainer-stage-metrics/1", "etalon": r.get("etalon"), "exit": r.get("exit"),
             "success": sc["passed"] if sc else None, "quality_score": sc["score"] if sc else None,
             "first_failing_step": sc["first_failing_step"] if sc else None,
@@ -600,26 +627,48 @@ def holdout_step(built):
     return step("fail" if reads else "pass", key_dir_reads=len(reads), commands=reads[:5])
 
 
-def parse_events(lines):
-    """codex exec --json events (optionally wrapped as {"t", "ev"}) -> metrics."""
+def _transcript(lines):
+    """Return partial activity for diagnostics, plus independent usage and turn completeness."""
     tok = {"input_tokens": 0, "cached_input_tokens": 0, "output_tokens": 0}
     cmds, msgs = [], []
+    valid = measured = True
+    completed = 0
     for line in lines:
-        try:
-            ev = json.loads(line)
-        except ValueError:
-            continue
-        ev = ev.get("ev", ev) if isinstance(ev, dict) else {}
-        if ev.get("type") == "turn.completed":
+        ev = _event(line)
+        kind = ev.get("type")
+        if not kind or kind == "turn.failed":
+            valid = False
+        if kind == "turn.completed":
+            completed += 1
+            usage = ev.get("usage")
+            if not isinstance(usage, dict):
+                measured = False
+                continue
             for k in tok:
-                tok[k] += int(ev.get("usage", {}).get(k, 0) or 0)
-        item = ev.get("item") or {}
-        if ev.get("type") == "item.completed":
-            if item.get("type") == "command_execution":
+                if type(usage.get(k)) is int and usage[k] >= 0:
+                    tok[k] += usage[k]
+                else:
+                    measured = False
+            if measured and usage["cached_input_tokens"] > usage["input_tokens"]:
+                measured = False
+        if kind == "item.completed":
+            item = ev.get("item")
+            if not isinstance(item, dict):
+                valid = False
+            elif item.get("type") == "command_execution":
                 cmds.append(str(item.get("command", "")))
             elif item.get("type") == "agent_message":
                 msgs.append(str(item.get("text", "")))
-    return tok, cmds, msgs
+    return tok, cmds, msgs, valid and completed > 0, valid and measured and completed > 0
+
+
+def usage_complete(lines):
+    return _transcript(lines)[4]
+
+
+def parse_events(lines):
+    """codex exec --json events (optionally wrapped as {"t", "ev"}) -> metrics."""
+    return _transcript(lines)[:3]
 
 
 def count_questions(text):
@@ -867,7 +916,11 @@ def cmd_run(a, bank):
             raise TrainerError(f"source missing: {s['path']}")
     inputs, built, wt = out / "inputs", out / "built", out / "wt"
     use_proxy = bool(getattr(a, "proxy", False))
-    text = task_text(e, inputs, built, proxy=out / "proxy" if use_proxy else None)
+    effort = getattr(a, "effort", "high")
+    compact = getattr(a, "compact", False)
+    retry_step = getattr(a, "retry_step", None)
+    text = task_text(e, inputs, built, proxy=out / "proxy" if use_proxy else None,
+                     compact=compact, retry_step=retry_step)
     if a.dry_run:
         if use_proxy:
             n = len(proxy_pack(e)["answers"])  # built and leak-checked, not written
@@ -905,7 +958,9 @@ def cmd_run(a, bank):
         print(json.dumps({k: rec[k] for k in ("etalon", "exit", "stop")}))
         return 1
     cmd = ["codex", "exec", "--ephemeral", "--ignore-user-config", "--disable", "memories", "-m",
-           LANES[a.lane]["model"], "-c", "model_reasoning_effort=high", "--dangerously-bypass-approvals-and-sandbox",
+           LANES[a.lane]["model"], "-c", f"model_reasoning_effort={effort}",
+           *(["--sandbox", "workspace-write"] if getattr(a, "comparison", False)
+             else ["--dangerously-bypass-approvals-and-sandbox"]),
            "--skip-git-repo-check", "-C", str(wt), "--add-dir", str(out), "--json", "-o", str(out / "last.txt"),
            *_windows_skill_config(), "-"]
     t0 = time.time()
@@ -942,7 +997,8 @@ def cmd_run(a, bank):
         if rc != "timeout":
             raise TrainerError(message)
     wall = round(time.time() - t0, 1)
-    tok, cmds, msgs = parse_events((out / "events.jsonl").read_text(encoding="utf-8", errors="replace").splitlines())
+    events = (out / "events.jsonl").read_text(encoding="utf-8", errors="replace").splitlines()
+    tok, cmds, msgs, turn_ok, measured = _transcript(events)
     scen = json.loads((ROOT / "docs/agents/skeletons.json").read_text(encoding="utf-8"))["cells"].get(
         e["scenario"], {}).get("stages", [])
     used, bypassed = stages_used(cmds, scen)
@@ -950,6 +1006,8 @@ def cmd_run(a, bank):
     qfile = built / "QUESTIONS.md"
     questions = count_questions(qfile.read_text(encoding="utf-8")) if qfile.exists() else 0
     rec = {"schema": "trainer-run/1", "etalon": e["id"], "lane": a.lane, "model": LANES[a.lane]["model"],
+           "effort": effort, "compact": compact, "retry_step": retry_step, "prompt_bytes": len(text.encode()),
+           "usage_complete": rc == 0 and measured, "turn_complete": turn_ok,
            "origin_main": head, "proxy": use_proxy, "exit": rc, "wall_s": wall, "tokens": tok, "commands": len(cmds),
            "questions": questions, "stages_used": used, "stages_bypassed": bypassed,
            "new_code_lines_outside_hooks": code, "new_code_files": code_files,
@@ -1416,6 +1474,20 @@ def main(argv=None):
     r = sub.add_parser("run")
     r.add_argument("etalon")
     r.add_argument("--lane", default="codex")
+    r.add_argument("--effort", choices=EFFORTS, default="high")
+    r.add_argument("--compact", action="store_true")
+    cp = sub.add_parser("compare", help="paired dev runs varying one of model, effort or prompt")
+    cp.add_argument("etalon")
+    cp.add_argument("--out", required=True)
+    cp.add_argument("--base", default="codex:high:full")
+    cp.add_argument("--candidate", default="astra:high:full")
+    for arm in ("base", "candidate"):
+        cp.add_argument(f"--{arm}-rates", nargs=3, type=float, metavar=("IN", "CACHED", "OUT"))
+    cp.add_argument("--repeats", type=int, default=1)
+    cp.add_argument("--repairs", type=int, default=0)
+    cp.add_argument("--timeout-s", type=int, default=1800)
+    cp.add_argument("--dry-run", action="store_true")
+    cp.add_argument("--vlm", action="store_true", help="also require independent cross-family visual judgment")
     r.add_argument("--out", required=True)
     r.add_argument("--timeout-s", type=int, default=1800)
     r.add_argument("--dry-run", action="store_true")
@@ -1423,7 +1495,7 @@ def main(argv=None):
     mt = sub.add_parser("metrics", help="[#2066] per-run metrics: success, quality, stops by class, cost, repeats")
     mt.add_argument("run")
     mt.add_argument("--score")
-    mt.add_argument("--usd-per-mtok", nargs=2, type=float, metavar=("IN", "OUT"))
+    mt.add_argument("--usd-per-mtok", nargs="+", type=float, metavar="RATE")
     s = sub.add_parser("score")
     s.add_argument("etalon")
     s.add_argument("--built", required=True)
@@ -1462,6 +1534,9 @@ def main(argv=None):
                 raise TrainerError(f"{a.run}: no run.json (not a trainer run dir)")
             print(json.dumps(stage_metrics(a.run, a.score, a.usd_per_mtok), ensure_ascii=False, indent=1))
             return 0
+        if a.cmd == "compare":
+            import trainer_ab
+            return trainer_ab.compare(a, bank, sys.modules[__name__])
         if a.cmd == "ab":
             import trainer_ab
             if a.lane not in LANES:
