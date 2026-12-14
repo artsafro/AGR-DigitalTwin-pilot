@@ -213,7 +213,7 @@ def test_1968_stage_unknown_key_is_rejected():
 
 def test_1968_supported_stage_keys_still_pass():
     events, contexts = _loaded()
-    stage = next(s for s in events["stages"] if s.get("commands") and s.get("branches"))
+    assert any(s.get("commands") and s.get("branches") for s in events["stages"])
     route_map.check_schema(events, contexts)   # optional commands/branches stay accepted
 
 
