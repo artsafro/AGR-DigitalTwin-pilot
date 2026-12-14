@@ -588,11 +588,14 @@ def _assert_visibility_budget(m):
     # Audit runner and shared no-replace publication helper, two new visible files.
     # Optional orientation crate: Cargo.toml, Cargo.lock and src/lib.rs.
     non_test_growth = 3 + 2 + growth + 17 + 6 + 17 + 4 + 1 + 2 + 2 + 3 + 1 + 1 + 1 + 4 + 1 + 2 + 5 + 1
-    # Four visible facade entry points, no pending archive entries. Only account
-    # for these paths while present; the allowance for other files stays unchanged.
+    # Four facade entry points and five UV / transfer diagnostics. No archive entries pending.
+    # Count only these active paths while present. Keep the allowance for other files unchanged.
     non_test_growth += sum((ROOT / rel).is_file() for rel in (
         "src/dt_ai/intake/facade.py", "src/dt_ai/intake/facade_ifc.py",
         "src/dt_ai/geometry/facade.py", "tools/source/cadcraft_convert.mjs",
+        "src/dt_ai/cli/uv_phase.py", "src/dt_ai/geometry/uv_phase.py",
+        "src/dt_ai/intake/facade_capture.py", "src/dt_ai/intake/transfer_review.py",
+        "src/twinqa/glass_uv.py",
     ))
     for metric, limit in (
         ("visible_non_test", BEFORE["visible_non_test"] - 400 + non_test_growth),
@@ -609,7 +612,7 @@ def test_real_repo_measure_dropped_against_the_cut():
 
 
 @pytest.mark.parametrize(("metric", "at_limit"), [
-    ("visible_non_test", 2409),
+    ("visible_non_test", 2414),
     ("jobs_visible", 646),
     ("docs_visible", 575),
 ])
