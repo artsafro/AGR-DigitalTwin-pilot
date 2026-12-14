@@ -204,3 +204,60 @@ def test_incremental_material_channels_are_independent_of_publication(root, tmp_
     write_json(copy, config)
     with pytest.raises(ValueError, match="approved"):
         build(root, copy, tmp_path / "blocked", cache_dir=cache)
+
+
+@pytest.mark.parametrize("input_kind", ["job", "source", "unrelated"])
+def test_profile_never_overwrites_inputs(root, tmp_path, input_kind):
+    source = root / "jobs/SYNTH-001/project.json"
+    profile = tmp_path / "build-profile.json"
+    profile.write_text("keep this file")
+    job = profile if input_kind == "job" else tmp_path / "job.json"
+    config = read_json(source.read_bytes())
+    fixture = profile if input_kind == "source" else tmp_path / "fixture-definition.json"
+    shutil.copyfile(source.parent / "fixture-definition.json", fixture)
+    if input_kind == "source":
+        config["project"]["inputs"] = {fixture.name: digest(fixture.read_bytes())}
+    write_json(job, config)
+    original = profile.read_bytes()
+    with pytest.raises(ValueError, match="build-profile.json"):
+        build(root, job, tmp_path, profile_run=True)
+    assert profile.read_bytes() == original
+    assert not (tmp_path / "development_bundle.zip").exists()
+
+
+def test_cli_build_profiles_validation_and_reuses_output(root, tmp_path, monkeypatch):
+    from dt_ai.cli.main import main
+
+    monkeypatch.chdir(root)
+    monkeypatch.delenv("DT_BLENDER", raising=False)
+    args = ["build", "--job", "jobs/SYNTH-001/project.json", "--output", str(tmp_path / "output"),
+            "--cache-dir", str(tmp_path / "cache")]
+    for i in range(2):
+        assert main(args) == 0
+        data = read_json((tmp_path / "output/build-profile.json").read_bytes())
+        assert data["stages"][-1]["stage"] == "validate"
+        if i:
+            assert data["counts"]["hit"] == 7
+
+
+def test_cache_on_separate_windows_drive_is_outside_jobs(monkeypatch):
+    import ntpath
+    from pathlib import PureWindowsPath
+    from types import SimpleNamespace
+    from dt_ai.cli import main as cli
+
+    monkeypatch.setattr(cli, "Path", PureWindowsPath)
+    monkeypatch.setattr(cli, "os", SimpleNamespace(path=ntpath))
+    assert cli._attempts_gate(PureWindowsPath("G:/AGR"), PureWindowsPath("C:/Temp/cache")) == 0
+
+
+def test_incremental_channels_match_material_maps(root):
+    from dt_ai.core.models import BuildJob
+    from dt_ai.materials.textures import material_maps, padded_content
+
+    job = BuildJob.model_validate_json((root / "jobs/SYNTH-001/project.json").read_bytes())
+    assets, layout = prepare_assets(job, load_profiles(root))
+    for material in job.registry.materials:
+        spec = layout["materials"][material.id]
+        for kind, image in material_maps(material, spec["vpm_size"]).items():
+            assert png(padded_content(image, spec["vpm_padding"])) == assets[spec["textures"][kind]]

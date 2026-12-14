@@ -68,15 +68,18 @@ def _peak_bytes():
 
 
 def _stamp():
-    return time.perf_counter_ns(), time.process_time_ns()
+    return time.perf_counter_ns(), time.process_time_ns(), _peak_bytes()
 
 
 def _elapsed(start):
-    wall, cpu = _stamp()
+    wall, cpu, peak = _stamp()
     return dict(
         wall_ms=(wall - start[0]) / 1e6,
         cpu_ms=(cpu - start[1]) / 1e6,
-        process_peak_rss_bytes=_peak_bytes(),
+        process_peak_rss_bytes=peak,
+        peak_growth_bytes=peak - start[2]
+        if peak is not None and start[2] is not None
+        else None,
     )
 
 
@@ -90,9 +93,9 @@ class BuildRun:
     """A run owns measurements, never an approval or a cached delivery verdict."""
 
     def __init__(self, command, target, cache_dir=None, profile_run=False):
-        self.start = _stamp()
         self.command = command
         self.active = profile_run or cache_dir is not None
+        self.start = _stamp() if self.active else None
         self.stages = []
         self.outputs = (target,)
         self.cache = None
@@ -116,6 +119,29 @@ class BuildRun:
             if cache_dir.is_symlink() or self.cache.is_symlink():
                 raise ValueError("cache must be a local directory without links")
             self.outputs = (target, cache_dir)
+
+    def check_inputs(self, paths):
+        """dt build can reuse an output directory. Only replace its own previous profile."""
+        if not self.active:
+            return
+        profile = self.outputs[0] / "build-profile.json"
+        inputs = {p.resolve() for p in paths}
+        if self.cache and any(p.is_relative_to(self.cache) for p in inputs):
+            raise ValueError("cache contains build inputs")
+        if profile.is_symlink() or profile.resolve() in inputs:
+            raise ValueError("build-profile.json conflicts with a link or input")
+        if profile.exists():
+            try:
+                old = read_json(profile.read_bytes())
+            except ValueError:
+                old = None
+            if not (
+                isinstance(old, dict)
+                and old.get("schema") == "agr-build-profile/1"
+                and old.get("command") == self.command
+                and profile.stat().st_nlink == 1
+            ):
+                raise ValueError("refusing to replace unrelated build-profile.json")
 
     @contextmanager
     def stage(self, name, item=None):

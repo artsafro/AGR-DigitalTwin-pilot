@@ -353,7 +353,8 @@ def build(panels, cfg, standard, *, run=None):
     offset = np.asarray(list(map(number, offset)))
     types = {}
 
-    def make_panel(i, panel, layout, items):
+    def make_panel(panel, layout, items):
+        # Keep the cached part names independent of the current panel ordering.
         meshes = []
         cols, rows, inset = layout
         basis = axes(panel["outward"])
@@ -362,7 +363,7 @@ def build(panels, cfg, standard, *, run=None):
             raise ValueError("expected XYZ origin")
         verts, faces, ids, area = _wall(panel, mat, compact)
         pos = pos - offset
-        wall = _mesh(f"wall_{i}", verts, faces, ids, basis, pos)
+        wall = _mesh("wall_{index}", verts, faces, ids, basis, pos)
         meshes.append(wall)
         # Verify the actual transformed output triangles against the analytic cut area.
         a, b, c = (np.asarray(wall["vertices"]) - pos)[wall["triangles"]].transpose(1, 0, 2)
@@ -384,7 +385,7 @@ def build(panels, cfg, standard, *, run=None):
             panes += len(frame["parts"]["glass"])
             meshes.append(
                 _mesh(
-                    f"window_{i}_{j}",
+                    f"window_{{index}}_{j}",
                     frame["verts"],
                     frame["faces"],
                     frame["mat_ids"],
@@ -392,7 +393,7 @@ def build(panels, cfg, standard, *, run=None):
                     pos + np.array([x, inset, z]) @ basis,
                 )
             )
-        meshes.extend(_projections(items, panel, i, basis, pos))
+        meshes.extend(_projections(items, panel, "{index}", basis, pos))
         return meshes, dict(id=panel["id"], net_area_m2=area, volume_m3=float(volume), panes=panes)
 
     meshes, checks = [], []
@@ -401,11 +402,13 @@ def build(panels, cfg, standard, *, run=None):
         layout = _layout(overrides[name]) if name in overrides else defaults
         items = projections.get(name, [])
         if run is None or not run.active:
-            parts, check = make_panel(i, panel, layout, items)
+            parts, check = make_panel(panel, layout, items)
         else:
-            inputs = [i, panel, layout, items, mat, offset.tolist(), variant, compact, standard]
+            inputs = [panel, layout, items, mat, offset.tolist(), variant, compact, standard]
             parts, check = run.cached("panel", name, inputs, (__file__, core.__file__),
-                                      partial(make_panel, i, panel, layout, items))
+                                      partial(make_panel, panel, layout, items))
+        for part in parts:
+            part["name"] = part["name"].format(index=i)
         meshes.extend(parts)
         checks.append(check)
     return dict(source="facade-review", units="m", meshes=meshes, helpers=[]), checks

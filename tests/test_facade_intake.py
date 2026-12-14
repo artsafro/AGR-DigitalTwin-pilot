@@ -718,6 +718,19 @@ def test_incremental_panel_edit_invalidates_just_its_projection(tmp_path):
         return folder, views
 
     render("original", cache)
+    south = cfg["panels"].pop("south_wall")
+    projections = cfg.pop("projections", None)
+    cfg["drop_layers"] = {layer: "remove south panel" for layer in south["layers"].values()}
+    reduced = render("reduced", cache)
+    for stored, expected in zip(reduced, render("one-panel", [])):
+        rows = json.loads((stored / "build-profile.json").read_bytes())["stages"]
+        assert all(s["state"] == "hit" for s in rows if s["stage"] in ("panel", "projection"))
+        for file in expected.iterdir():
+            assert (stored / file.name).read_bytes() == file.read_bytes()
+    del cfg["drop_layers"]
+    cfg["panels"] = {"south_wall": south, **cfg["panels"]}
+    if projections is not None:
+        cfg["projections"] = projections
     cfg["panel_windows"]["east_wall"]["columns"] = 2
     partial = render("partial", cache)
     clean = render("clean", [])

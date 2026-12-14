@@ -84,7 +84,9 @@ def _projection(run, panel, meshes, index, offset, ppm):
         with run.stage("projection", panel["id"]):
             return _render(panel, meshes, index, offset, ppm)
     w, h = _canvas(panel, ppm)
-    inputs = [panel, ppm, offset.tolist(), [meshes[n] for n in _parts(panel, index)]]
+    # The first mesh is the wall. Names reflect export order, not the projection.
+    parts = [[meshes[n][k] for k in ("vertices", "triangles", "material_ids")] for n in _parts(panel, index)]
+    inputs = [panel, ppm, offset.tolist(), parts]
     owners = (__file__, facade.__file__, transfer_review.__file__)
     raw = run.cached("projection", panel["id"], inputs, owners, render, binary=True)
     return np.frombuffer(raw, dtype=np.uint8).reshape(h, w)

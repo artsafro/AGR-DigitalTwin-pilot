@@ -30,7 +30,8 @@ keeps its stdout and exit status. For stage detail, put `--profile-run` **after*
 `facade`, `facade-capture`, `facade-texture` or `dt build`. Each successful build
 then writes `build-profile.json` beside the results. Wall time includes waits.
 CPU time and peak resident memory refer to the calling process only, excluding
-Blender and other child processes. The peak is cumulative. Nested stages overlap.
+Blender and other child processes. Each stage records the cumulative peak and its increase during that stage.
+Nested stages overlap.
 
 Pass `--cache-dir PATH` instead of the stage flag to also reuse intermediates.
 Use the same private, trusted local cache for successive runs and a fresh output
@@ -39,13 +40,14 @@ project evidence. Example with the development fixture in PowerShell
 
 ```powershell
 $cache = Join-Path $env:TEMP agr-synth-cache
-uv run dt build --job jobs/SYNTH-001/project.json --output build/one --cache-dir $cache
-uv run dt build --job jobs/SYNTH-001/project.json --output build/two --cache-dir $cache
+uv run dt build --job jobs/SYNTH-001/project.json --output outputs/build-v001 --cache-dir $cache
+uv run dt build --job jobs/SYNTH-001/project.json --output outputs/build-v002 --cache-dir $cache
 ```
 
 Facade generation caches individual panels and capture caches their projections.
 Texture preparation still evaluates the recipe, UVs, masks and padding. It reuses
-PNG encoding for identical channel pixels. Baking, atlas assignment, mixed recipes
+baked panels from verified views and finishes, and PNG encoding for identical
+channel pixels. Baking, atlas assignment, mixed recipes
 and ready-made maps retain their existing behavior. Synthetic builds reuse VPM
 maps by channel and the NPM atlas by ordered diffuse recipes.
 

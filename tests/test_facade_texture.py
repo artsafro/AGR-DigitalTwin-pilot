@@ -619,3 +619,16 @@ def test_texture_cache_is_bound_to_pixels_and_never_skips_mesh_checks(tmp_path, 
     save(mesh, data)
     assert main([*args(tmp_path, facade, "rejected"), *cache]) == 2
     assert not (tmp_path / "rejected").exists()
+
+
+def test_bake_cache_tracks_finish_bytes(tmp_path, facade):
+    plan = bake_plan(tmp_path)
+    plan["finishes"] = {"south": dict(image="tile.png", repeat_m=[0.5, 0.5])}
+    for name, red, state in (("cold", 50, "miss"), ("warm", 50, "hit"), ("edit", 180, "miss")):
+        Image.new("RGB", (2, 1), (red, 10, 90)).save(tmp_path / "tile.png")
+        assert main([*args(tmp_path, plan, name), "--cache-dir", str(tmp_path / "cache")]) == 0
+        rows = read(tmp_path / name / "build-profile.json")["stages"]
+        assert [s["state"] for s in rows if s["stage"] == "bake-panel"] == [state]
+    assert main(args(tmp_path, plan, "clean")) == 0
+    assert (tmp_path / "edit/diffuse.png").read_bytes() == (tmp_path / "clean/diffuse.png").read_bytes()
+    assert (tmp_path / "warm/diffuse.png").read_bytes() != (tmp_path / "edit/diffuse.png").read_bytes()

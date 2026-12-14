@@ -1,15 +1,15 @@
 """Pattern: new-case. Pixel-edge rectangles in a single top-down NPM facade atlas."""
 
+from contextlib import nullcontext
+import hashlib
 from io import BytesIO
 from itertools import combinations
-
-import hashlib
 
 import numpy as np
 from PIL import Image
 
 from dt_ai.geometry.facade import axes, number
-from dt_ai.intake.facade import ROOT, _read
+from dt_ai.intake.facade import ROOT, _digest, _read
 from dt_ai.intake.transfer_review import (
     _bounds,
     _building,
@@ -383,19 +383,65 @@ def _crops(plan, source, panels, baked):
                 yield key, rgb, mask
 
 
-def _bake(plan, source, panels):
+def _bake_patch(panel, view, finish, trim, ppm, source, path, run):
+    # Always verify the reference images, hashes, camera, coverage and glass.
+    rgba, glass, support, holes = _projection(source, path, view, panel, ppm)
+    h, w = glass.shape
+
+    def paint():
+        rgb = rgba[::-1, :, :3].copy()
+        if finish is not None:
+            wall = (support & ~holes)[::-1]
+            rgb[wall] = _finish(finish, source, w, h, ppm)[wall]
+        rgb[glass[::-1]] = 255
+        rgb[~support[::-1]] = trim
+        return rgb, glass[::-1].astype(np.uint8) * 255
+
+    if run is None or run.cache is None:
+        with run.stage("bake-panel", panel["id"]) if run else nullcontext():
+            return paint()
+
+    def pack():
+        rgb, mask = paint()
+        return rgb.tobytes() + mask.tobytes()
+
+    from dt_ai.intake import transfer_review
+
+    tile = _digest(source(finish["image"])) if finish is not None else None
+    inputs = (panel, view, finish, tile, trim, ppm)
+    raw = run.cached(
+        "bake-panel",
+        panel["id"],
+        inputs,
+        (__file__, transfer_review.__file__),
+        pack,
+        binary=True,
+    )
+    data = np.frombuffer(raw, dtype=np.uint8)
+    return data[: w * h * 3].reshape(h, w, 3), data[w * h * 3 :].reshape(h, w)
+
+
+def _bake(plan, source, panels, run):
     """Orthographic diffuse bake onto planar front skins. Keep frame occlusion from the VPM."""
     if set(plan) - {"finishes"} != {"size", "method", "building", "views", "trim"}:
         raise ValueError("invalid bake recipe")
     path, views, ppm = _references(plan, source, panels)
     finishes = plan.get("finishes", {})
+    if not isinstance(finishes, dict):
+        raise ValueError("expected panel finish recipes")
     trim = plan["trim"]
-    if not isinstance(trim, list) or len(trim) != 3 or any(type(c) != int or not 0 <= c <= 255 for c in trim):
+    if (
+        not isinstance(trim, list)
+        or len(trim) != 3
+        or any(type(c) != int or not 0 <= c <= 255 for c in trim)
+    ):
         raise ValueError("expected trim RGB")
     key = "_trim"
     while key in panels:
         key += "_"
-    patches = {key: (np.full((8, 8, 3), trim, dtype=np.uint8), np.zeros((8, 8), np.uint8))}
+    patches = {
+        key: (np.full((8, 8, 3), trim, dtype=np.uint8), np.zeros((8, 8), np.uint8))
+    }
     area = 16**2
     for name, panel in panels.items():
         view = views[name]
@@ -403,14 +449,11 @@ def _bake(plan, source, panels):
         area += (w + 8) * (h + 8)
         if area > plan["size"] ** 2:
             raise ValueError("bake exceeds atlas capacity")
-        rgba, glass, support, holes = _projection(source, path, view, panel, ppm)
-        rgb = rgba[::-1, :, :3].copy()
-        if name in finishes:
-            wall = (support & ~holes)[::-1]
-            rgb[wall] = _finish(finishes[name], source, w, h, ppm)[wall]
-        rgb[glass[::-1]] = 255
-        rgb[~support[::-1]] = trim
-        patches[name] = (rgb, glass[::-1].astype(np.uint8) * 255)
+        if name in finishes and not isinstance(finishes[name], dict):
+            raise ValueError("expected a finish recipe")
+        patches[name] = _bake_patch(
+            panel, view, finishes.get(name), trim, ppm, source, path, run
+        )
     rgb, mask, rects, _ = _pack(patches, plan["size"])
     slots = {}
     for i, (name, panel) in enumerate(panels.items()):
@@ -432,7 +475,12 @@ def _channel_png(name, values, run):
 
     # Key the actual validated post-padding pixels. Changes in a mask need not
     # invalidate the diffuse channel and recipe paths alone cannot prove equality.
-    key = [name, values.shape, values.dtype.str, hashlib.sha256(np.ascontiguousarray(values)).hexdigest()]
+    key = [
+        name,
+        values.shape,
+        values.dtype.str,
+        hashlib.sha256(np.ascontiguousarray(values)).hexdigest(),
+    ]
     return run.cached("texture", name, key, (__file__,), encode, binary=True)
 
 
@@ -455,10 +503,12 @@ def map_facade(model, panels, mesh, plan, source, folder, *, run=None):
         else:
             packed, scales, library, baked = _compose(plan, source, panels)
             rgb, mask, rects, original = packed
-        slots = _assign(panels, plan, rects, rgb, mask, scales, library.get("swatches", {}))
+        slots = _assign(
+            panels, plan, rects, rgb, mask, scales, library.get("swatches", {})
+        )
         trim = rects[plan["trim"]]
     elif plan["method"] == "bake":
-        rgb, mask, rects, slots, trim = _bake(plan, source, panels)
+        rgb, mask, rects, slots, trim = _bake(plan, source, panels, run)
         original = None
     else:
         raise ValueError("choose method bake or atlas with its own recipe")
@@ -485,11 +535,9 @@ def map_facade(model, panels, mesh, plan, source, folder, *, run=None):
             out.write_bytes(original.read_bytes())
         elif run is not None and run.cache is not None:
             out.write_bytes(_channel_png(name, values, run))
-        elif run is not None and run.active:
-            with run.stage("texture", name):
-                Image.fromarray(values).convert("RGB").save(out)
         else:
-            Image.fromarray(values).convert("RGB").save(out)
+            with run.stage("texture", name) if run else nullcontext():
+                Image.fromarray(values).convert("RGB").save(out)
         if out.stat().st_size > 3 * 1024**2:
             raise ValueError(f"{name} exceeds 3 MiB")
         paths[name] = out

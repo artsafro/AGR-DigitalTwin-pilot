@@ -102,13 +102,22 @@ def prepare_assets(job: BuildJob, profiles, *, run=None):
 def build(root: Path, job_path: Path, output: Path, blender: str | None = None, *,
           cache_dir=None, profile_run=False):
     run = BuildRun("dt build", output, cache_dir, profile_run)
+    archive = build_bundle(root, job_path, output, blender, run=run)
+    run.finish(output)
+    return archive
+
+
+def build_bundle(root, job_path, output, blender, *, run):
     job = BuildJob.model_validate(read_json(job_path.read_bytes()))
     # Input hashes are relative to the job file, and must be supplied, not invented.
     from dt_ai.core.io import inside
+    inputs = [job_path]
     for name, expected in job.project.inputs.items():
         source = inside(job_path.parent, name)
+        inputs.append(source)
         if not source.is_file() or digest(source.read_bytes()) != expected:
             raise ValueError(f"Input hash mismatch: {name}")
+    run.check_inputs(inputs)
     profiles = load_profiles(root)
     assets, layout = prepare_assets(job, profiles, run=run)
     output.mkdir(parents=True, exist_ok=True)
@@ -147,5 +156,4 @@ def build(root: Path, job_path: Path, output: Path, blender: str | None = None, 
     write_json(previous_path, manifest)
     write_json(output / "changes.json", changes)
     write_json(output / "layout.json", layout)
-    run.finish(output)
     return output / "development_bundle.zip"

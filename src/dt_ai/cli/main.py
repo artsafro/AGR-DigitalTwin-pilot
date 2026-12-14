@@ -5,8 +5,8 @@ import re
 import sys
 from pathlib import Path
 
-from dt_ai.core.build import build
-from dt_ai.core.incremental import add_options
+from dt_ai.core.build import build_bundle
+from dt_ai.core.incremental import BuildRun, add_options
 from dt_ai.core.io import json_bytes, read_json, repo_root, write_json
 from dt_ai.core.models import BuildJob, MaterialRegistry, SCHEMAS
 from dt_ai.core.profiles import load_profiles
@@ -120,9 +120,12 @@ def parser():
 def _attempts_gate(root, path):
     """#128: a runner whose path lies inside a locked jobs/<JOB>/ does not start. Prints the blocking reasons
     and returns their number; the rule itself lives in tools/git-hooks/pipeline_gate.py (hooks share it)."""
-    rel = Path(os.path.relpath(os.path.abspath(path), os.path.abspath(root / "jobs"))).parts
-    if not rel or rel[0] in (".", ".."):              # outside jobs/: nothing to gate
+    jobs = Path(os.path.abspath(root / "jobs"))
+    supplied = Path(os.path.abspath(path))
+    # A local cache can be on another Windows drive.
+    if not supplied.is_relative_to(jobs) or supplied == jobs:
         return 0
+    rel = supplied.relative_to(jobs).parts
     gate_path = root / "tools" / "git-hooks" / "pipeline_gate.py"
     if not gate_path.is_file():
         return 0
@@ -336,11 +339,13 @@ def main(argv=None):
             if args.command == "build":
                 if args.cache_dir and _attempts_gate(root, args.cache_dir.resolve()):
                     return 2
-                archive = build(root, args.job, output, args.blender,
-                                cache_dir=args.cache_dir, profile_run=args.profile_run)
+                run = BuildRun("dt build", output, args.cache_dir, args.profile_run)
+                archive = build_bundle(root, args.job, output, args.blender, run=run)
+                with run.stage("validate"):
+                    report = validate(root, archive, output, args.blender)
+                run.finish(output)
             else:
-                archive = args.archive
-            report = validate(root, archive, output, args.blender)
+                report = validate(root, args.archive, output, args.blender)
             print(f"Report: {output / 'report.json'}; development_checks_passed={report.development_checks_passed}; delivery_passed=False")
             if any(c.status == "fail" for c in report.checks):
                 return 1
