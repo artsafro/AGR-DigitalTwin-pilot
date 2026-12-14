@@ -8,6 +8,7 @@ from PIL import Image, ImageDraw
 from test_facade_intake import drawing, request, run
 
 from dt_ai.cli.agr import main
+from dt_ai.core.blender_runner import blender_command
 
 pytestmark = pytest.mark.usefixtures("admitted_writer_fixture")
 
@@ -166,18 +167,7 @@ def test_native_embedded_fbx_roundtrip(method, tmp_path, facade, admitted_writer
     if method == "atlas":
         worker = copy("tests/fixtures/npm_texture_variants.py")
         subprocess.run(
-            [
-                blender,
-                "--background",
-                "--factory-startup",
-                "--disable-autoexec",
-                "--python-exit-code",
-                "1",
-                "--python",
-                worker,
-                "--",
-                out / "npm.blend",
-            ],
+            blender_command(worker, [out / "npm.blend"], executable=blender),
             env={**os.environ, **env},
             capture_output=True,
             check=True,
@@ -327,21 +317,9 @@ def test_detect_uv_shift_on_one_window_and_report_recovery(tmp_path, facade, adm
     shifted = tmp_path / "shifted"
     fbx = shifted / "test.fbx"
     subprocess.run(
-        [
-            blender,
-            "--background",
-            "--factory-startup",
-            "--disable-autoexec",
-            "--python-exit-code",
-            "1",
-            "--python",
-            exporter,
-            "--",
-            "--facade",
-            shifted / "mesh.json",
-            shifted / "test.blend",
-            fbx,
-        ],
+        blender_command(
+            exporter, ["--facade", shifted / "mesh.json", shifted / "test.blend", fbx], executable=blender
+        ),
         env={**os.environ, **env},
         capture_output=True,
         check=True,

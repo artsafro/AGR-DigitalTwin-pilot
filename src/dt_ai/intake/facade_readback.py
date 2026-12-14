@@ -14,28 +14,14 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from dt_ai.core.blender_runner import blender_command
 from dt_ai.intake.facade import ROOT, _digest, _read
 
 
 def blender(exe, script, *args):
-    proc = subprocess.run(
-        [
-            exe,
-            "--background",
-            "--factory-startup",
-            "--disable-autoexec",
-            "-t",
-            "2",
-            "--python-exit-code",
-            "1",
-            "--python",
-            ROOT / script,
-            "--",
-            *args,
-        ],
-        capture_output=True,
-        timeout=240,
-    )
+    # The probe streams packed PNGs and polygon evidence on stdout, without a report file.
+    command = blender_command(ROOT / script, args, executable=exe)
+    proc = subprocess.run(command, capture_output=True, timeout=240)
     if proc.returncode:
         raise ValueError((proc.stdout + proc.stderr).decode(errors="replace")[-1500:])
     return proc.stdout
