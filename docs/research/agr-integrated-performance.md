@@ -301,7 +301,8 @@ The two methods preserve measured geometry and working material IDs. Review the
 physical repeat and aspect ratio of supplied artwork. One atlas per build, 256,
 512, 1024 or 2048 square, RGB PNGs without alpha, 3 MiB per output map. Opaque
 glass only. White diffuse and metallic, black roughness on glass. Other samples use
-metallic 0 and a diagnostic roughness of 160. The flat trim swatch covers backs,
+metallic 0 and a diagnostic roughness of 160. On an atlas without glass the uniform
+roughness and metallic maps are paired 128 by 128 placeholders. The flat trim swatch covers backs,
 reveals and additional projections. See [NPM textures](../domain/uv-textures.md#npm-textures-app1).
 Single UV channel. The program records source hashes, atlas rectangles, image hashes
 and mesh binding in layout.json. Keep the reference directory immutable.
@@ -311,7 +312,10 @@ With Blender, the existing mesh exporter embeds the three PNGs. A fresh process
 imports an isolated FBX with image search disabled. The checker compares the object
 set, polygon indices and winding, per-face material names, world geometry (0.1 mm
 per axis), per-corner UVs (0.01 texel per axis) and packed bytes connected to the
-corresponding shader sockets. The tolerances are experiment settings. Reordering
+corresponding shader sockets. An additional texture coordinate transform requires
+inspection. A visible difference triggers review even below the numeric tolerances.
+An incompatible material binding can make the preview unavailable. The tolerances
+are experiment settings. Reordering
 vertices or polygons can cause a discrepancy even on equivalent geometry.
 The HTML shows the reference, FBX and changed samples in the isolated elevations.
 The colour view excludes lighting, trim and the roughness channel. A structural check

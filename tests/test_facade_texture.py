@@ -134,7 +134,7 @@ def test_bake_projects_registered_view_and_preserves_frame(tmp_path, facade):
 
 @pytest.mark.blender
 @pytest.mark.parametrize("method", ["atlas", "bake"])
-def test_native_embedded_fbx_roundtrip(method, tmp_path, facade, admitted_writer_native):
+def test_native_embedded_fbx_roundtrip(method, tmp_path, facade, admitted_writer_native, capsys):
     import subprocess
     import sys
 
@@ -163,6 +163,39 @@ def test_native_embedded_fbx_roundtrip(method, tmp_path, facade, admitted_writer
     page = (out / "review.html").read_text(encoding="utf-8")
     assert "0 changed pixels" in page and page.count("data:image/png;base64,") == 3
     assert main(["facade-readback", str(out), str(out / "npm.fbx"), "--blender", blender]) == 0
+    if method == "atlas":
+        worker = copy("tests/fixtures/npm_texture_variants.py")
+        subprocess.run(
+            [
+                blender,
+                "--background",
+                "--factory-startup",
+                "--disable-autoexec",
+                "--python-exit-code",
+                "1",
+                "--python",
+                worker,
+                "--",
+                out / "npm.blend",
+            ],
+            env={**os.environ, **env},
+            capture_output=True,
+            check=True,
+            timeout=120,
+        )
+        for label, issue in [
+            ("mapping", "texture_mapping"),
+            ("tiny", "appearance"),
+            ("swatch", "embedded_maps"),
+        ]:
+            capsys.readouterr()
+            assert main(["facade-readback", str(out), str(out / (label + ".fbx")), "--blender", blender]) == 1
+            review = json.loads(capsys.readouterr().out)
+            assert issue in review["issues"]
+            if label == "tiny":
+                assert review["views"][0]["changed_px"] > 0
+            else:
+                assert review["views"][0]["changed_px"] is None
 
 
 @pytest.mark.parametrize(
@@ -318,7 +351,8 @@ def test_detect_uv_shift_on_one_window_and_report_recovery(tmp_path, facade, adm
     capsys.readouterr()
     assert main(cmd) == 1
     report = json.loads(capsys.readouterr().out)
-    assert report["issues"] == ["uv"]
+    assert report["issues"] == ["appearance", "uv"]
+    assert report["views"][0]["changed_px"] > 0
     assert [(r["name"], r["max_uv_px"]) for r in report["meshes"] if r["issues"]] == [("window_0_0", 1)]
     assert main(["facade-readback", str(shifted), str(fbx), "--blender", blender]) == 0
 
@@ -361,3 +395,30 @@ def test_invalid_layout_cannot_hide_uv_shift(tmp_path, facade, change, capsys):
     save(folder / "layout.json", config)
     assert main(["facade-readback", str(folder), str(folder / "missing.fbx"), "--blender", "unused"]) == 2
     assert "atlas size" in capsys.readouterr().err
+
+
+def test_windowless_wall_uses_flat_placeholders(tmp_path, facade):
+    src = tmp_path / "test.dxf"
+    cfg = request(src)
+    cfg["panels"]["south"]["layers"].pop("window")
+    cfg.update(variant="npm", drop_layers={"WIN": "test the blank elevation"})
+    assert run(src, cfg, tmp_path / "blank") == 0
+    facade["panels"]["south"]["windows"] = {}
+    facade["regions"].pop("pane")
+    Image.new("L", (256, 256)).save(tmp_path / "g.png")
+    assert (
+        main(
+            [
+                "facade-texture",
+                str(tmp_path / "blank/building.json"),
+                str(tmp_path / "blank/mesh.json"),
+                str(save(tmp_path / "blank-plan.json", facade)),
+                str(tmp_path / "out"),
+            ]
+        )
+        == 0
+    )
+    for name, pixel in [("roughness", 160), ("metallic", 0)]:
+        with Image.open(tmp_path / "out" / (name + ".png")) as img:
+            assert img.size == (128, 128)
+            assert img.getextrema() == ((pixel, pixel),) * 3

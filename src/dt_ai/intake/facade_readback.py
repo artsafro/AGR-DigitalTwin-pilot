@@ -69,6 +69,8 @@ def _measure(m, actual, bindings, maps, n):
         first += len(face) - 2
     if actual["materials"] != expected:
         issues.append("material")
+    if any("unsupported_mapping" in bindings.get(label, {}) for label in set(actual["materials"])):
+        issues.append("texture_mapping")
     if any(bindings.get(label) != maps for label in set(actual["materials"])):
         issues.append("map_binding")
     error = None
@@ -81,7 +83,8 @@ def _measure(m, actual, bindings, maps, n):
     return dict(name=m["name"], issues=issues, max_uv_px=error)
 
 
-def check(folder, fbx, exe):
+def check(folder, fbx, exe, *, pictures=True):
+    identity = _digest(folder / "layout.json")
     layout = _read(folder / "layout.json")
     path = folder / "mesh.json"
     if layout["schema"] != "agr-facade-texture/1" or layout["mesh_sha256"] != _digest(path):
@@ -93,12 +96,20 @@ def check(folder, fbx, exe):
         raise ValueError("invalid reference atlas size")
     expected = _index(_read(path)["meshes"], "name")
     maps = {name: layout["maps"][name]["sha256"] for name in ("diffuse", "metallic", "roughness")}
-    if not expected or any(_digest(folder / (name + ".png")) != key for name, key in maps.items()):
+    originals = {channel: (folder / (channel + ".png")).read_bytes() for channel in maps}
+    if any(hashlib.sha256(originals[name]).hexdigest() != key for name, key in maps.items()):
         raise ValueError("invalid reference maps or empty geometry")
+    placeholders = set()
     for channel in maps:
-        with Image.open(folder / (channel + ".png"), formats=["PNG"]) as image:
-            if image.size != (n, n) or image.mode != "RGB":
+        with Image.open(io.BytesIO(originals[channel]), formats=["PNG"]) as image:
+            if channel != "diffuse" and image.size == (128, 128) and image.mode == "RGB":
+                if not all(a == b for a, b in image.getextrema()):
+                    raise ValueError("invalid placeholder")
+                placeholders.add(channel)
+            elif image.size != (n, n) or image.mode != "RGB":
                 raise ValueError("reference atlas size or mode mismatch")
+    if len(placeholders) == 1:
+        raise ValueError("expected paired placeholders")
     sha, raw = _sample(exe, fbx)
     actual = raw["meshes"]
     issues = set()
@@ -113,7 +124,28 @@ def check(folder, fbx, exe):
             row = _measure(m, actual[name], raw["bindings"], maps, layout["size"])
             rows.append(row)
             issues.update(row["issues"])
+    visual = []
+    previews = []
+    for panel, count, ppm, images in _previews(layout, expected, originals, raw, pictures):
+        visual.append(dict(panel=panel, changed_px=count, px_per_m=ppm))
+        if count is None:
+            issues.add("preview_unavailable")
+        elif count:
+            issues.add("appearance")
+        previews.append((panel, count, ppm, images))
+    if not visual:
+        raise ValueError("missing reference panel frames")
+    if (
+        _digest(folder / "layout.json") != identity
+        or _digest(path) != layout["mesh_sha256"]
+        or any(_digest(folder / (k + ".png")) != v for k, v in maps.items())
+    ):
+        raise ValueError("reference changed during inspection")
+    if _digest(fbx) != sha:
+        raise ValueError("FBX changed during comparison")
     report = dict(
+        views=visual,
+        layout_sha256=identity,
         status="review" if issues else "match",
         delivery_passed=False,
         method=layout["method"],
@@ -126,7 +158,7 @@ def check(folder, fbx, exe):
         issues=sorted(issues),
         meshes=rows,
     )
-    return report, raw
+    return report, previews
 
 
 def _raster(frame, meshes, channels, origin, ppm, size):
@@ -163,26 +195,28 @@ def _png(values):
     return "data:image/png;base64," + base64.b64encode(out.getvalue()).decode()
 
 
-def _previews(folder, report, raw):
+def _previews(layout, reference, originals, raw, pictures):
     from dt_ai.intake.transfer_review import _canvas
-
-    layout = _read(folder / "layout.json")
-    reference = {m["name"]: m for m in _read(folder / "mesh.json")["meshes"]}
 
     def read_maps(d, m):
         with Image.open(d, formats=["PNG"]) as color, Image.open(m, formats=["PNG"]) as metal:
             if (
-                color.size != metal.size
+                color.width != color.height
+                or (color.size != metal.size and metal.size != (128, 128))
                 or max(color.size) > 2048
                 or color.mode != "RGB"
                 or metal.mode != "RGB"
             ):
                 return None
+            if metal.size != color.size:
+                if not all(a == b for a, b in metal.getextrema()):
+                    return None
+                metal = metal.resize(color.size, Image.Resampling.NEAREST)
             return np.dstack(
                 [np.asarray(color), np.asarray(metal)[:, :, 0], np.full(color.size[::-1], 255, np.uint8)]
             )
 
-    source = read_maps(folder / "diffuse.png", folder / "metallic.png")
+    source = read_maps(io.BytesIO(originals["diffuse"]), io.BytesIO(originals["metallic"]))
     cache = {}
 
     def actual(part, i):
@@ -203,8 +237,18 @@ def _previews(folder, report, raw):
         size = _canvas(frame, ppm)
         origin = frame["origin"]
         left = _raster(frame, reference, lambda m, i: source, origin, ppm, size)
+        if any(
+            (not part["polygon_uv"] or any(actual(part, i) is None for i in range(len(part["materials"]))))
+            for name in frame["parts"]
+            if (part := raw["meshes"].get(name)) is not None
+        ):
+            yield panel, None, ppm, []
+            continue
         right = _raster(frame, raw["meshes"], actual, origin, ppm, size)
         changed = np.any(left != right, axis=-1)
+        if not pictures:
+            yield panel, int(changed.sum()), ppm, []
+            continue
         overlay = left[:, :, :3] // 3
         overlay[changed] = [255, 78, 58]
         overlay[changed & (left[:, :, 3] > right[:, :, 3])] = [255, 184, 42]
@@ -217,7 +261,7 @@ def _previews(folder, report, raw):
         )
 
 
-def page(folder, report, raw):
+def page(report, previews):
     issue = ", ".join(report["issues"]) or "No discrepancies"
     text = f"""<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>AGR · NPM review</title>
@@ -233,7 +277,12 @@ code,pre{{white-space:pre-wrap;overflow-wrap:anywhere}}small{{color:#45636a}}
 <p>{report["checked_meshes"]} meshes · {report["embedded_maps"]} embedded maps · Geometry, materials and UV corners</p>
 <small>Isolated front views. Red marks colour or coverage changes, gold marks lost glass and green marks added glass.
 The preview samples nearest texels. Geometry and map checks include faces outside this view. Review only.</small>"""
-    for panel, count, ppm, pics in _previews(folder, report, raw):
+    if "map_binding" in report["issues"]:
+        text += "<p>Unresolved or transformed map bindings require inspection. Unsupported surfaces are omitted from the FBX preview.</p>"
+    for panel, count, ppm, pics in previews:
+        if count is None:
+            text += f"<section><h2>{html.escape(panel)} · Preview unavailable</h2><p>Inspect map bindings, image format and UV channels.</p></section>"
+            continue
         text += f"<section><h2>{html.escape(panel)} · {count:,} changed pixels at {ppm:.2f} px/m</h2><main>"
         for label, pic in zip(("Reference", "Reopened FBX", "Difference"), pics, strict=True):
             text += f'<figure><figcaption>{label}</figcaption><img alt="{label}" src="{pic}"></figure>'
@@ -254,8 +303,8 @@ def main(argv):
     parser.add_argument("--html", action="store_true")
     args = parser.parse_args(argv)
     try:
-        report, raw = check(args.folder, args.fbx, args.blender)
-        print(page(args.folder, report, raw) if args.html else json.dumps(report, allow_nan=False))
+        report, previews = check(args.folder, args.fbx, args.blender, pictures=args.html)
+        print(page(report, previews) if args.html else json.dumps(report, allow_nan=False))
         return 0 if report["status"] == "match" else 1
     except (
         ValueError,

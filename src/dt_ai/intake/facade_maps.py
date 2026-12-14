@@ -280,6 +280,8 @@ def map_facade(model, panels, mesh, plan, source, folder):
         raise ValueError("choose method bake or atlas with its own recipe")
     offset = np.asarray(model["parameters"].get("mesh_origin_m", [0, 0, 0]))
     _apply(mesh, panels, offset, slots, trim, n)
+    if not mask.any():
+        mask = np.zeros((128, 128), np.uint8)
     paths = {}
     for name, values in [
         ("diffuse", rgb),

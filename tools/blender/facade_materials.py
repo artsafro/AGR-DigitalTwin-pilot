@@ -64,7 +64,12 @@ def _channels(material, embedded):
             digest = hashlib.sha256(blob).hexdigest()
             if digest not in embedded:
                 embedded[digest] = base64.b64encode(blob).decode("ascii")
-            result[name] = digest
+            # Mesh UVs alone cannot prove registration: FBX may carry an extra UV transform.
+            # This exporter writes the active UV layer directly, with no mapping node.
+            if tex.inputs["Vector"].is_linked or links[0].from_socket.name != "Color":
+                result.setdefault("unsupported_mapping", []).append(name)
+            else:
+                result[name] = digest
     return result
 
 

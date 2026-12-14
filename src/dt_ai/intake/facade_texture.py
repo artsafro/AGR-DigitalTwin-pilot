@@ -92,11 +92,11 @@ def prepare(building, mesh, recipe, target, blender=None):
                 folder / "npm.blend",
                 fbx,
             )
-            report, raw = review.check(folder, fbx, blender)
+            report, previews = review.check(folder, fbx, blender)
             if report["status"] != "match":
                 raise ValueError(f"FBX readback failed: {str(report)[:1300]}")
             _write(folder / "review.json", report)
-            (folder / "review.html").write_text(review.page(folder, report, raw), encoding="utf-8")
+            (folder / "review.html").write_text(review.page(report, previews), encoding="utf-8")
         if any(_digest(p) != sha for p, sha in inputs.items()):
             raise ValueError("source changed during preparation")
         require_bound_write(*inputs, outputs=(target,))
