@@ -947,6 +947,11 @@ def test_dt_build_refuses_to_start_inside_a_locked_job(tmp_path, monkeypatch):
     argv = ["build", "--job", "jobs/J", "--output", str(tmp_path / "out")]
     (root / STATE_PATH).write_text(attempts(fail("code"), fail("code")), encoding="utf-8")
     assert cli.main(argv) == 2 and built == []
+    monkeypatch.setattr(cli, "build_bundle", lambda *a, **kw: built.append(a))
+    cache = tmp_path / "cache"
+    assert cli.main([*argv, "--cache-dir", str(cache)]) == 2 and built == []
+    assert cli.main(["build", "--job", "other.json", "--cache-dir", "jobs/J/cache"]) == 2
+    assert not built and not cache.exists() and not (root / "jobs/J/cache").exists()
     (root / STATE_PATH).write_text(attempts(fail("code"), fail("code"), stops=[{**STOP, "after": 2}]),
                                    encoding="utf-8")
     assert cli.main(argv) == 0 and len(built) == 1

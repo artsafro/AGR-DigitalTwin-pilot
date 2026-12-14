@@ -5,7 +5,7 @@ import re
 import sys
 from pathlib import Path
 
-from dt_ai.core.build import build_bundle
+from dt_ai.core.build import build, build_bundle
 from dt_ai.core.incremental import BuildRun, add_options
 from dt_ai.core.io import json_bytes, read_json, repo_root, write_json
 from dt_ai.core.models import BuildJob, MaterialRegistry, SCHEMAS
@@ -336,7 +336,7 @@ def main(argv=None):
             if _attempts_gate(root, args.job if args.command == "build" else args.archive):   # #128
                 return 2
             output = args.output or (args.job.parent / "outputs" if args.command == "build" else args.archive.parent / "validation")
-            if args.command == "build":
+            if args.command == "build" and (args.cache_dir or args.profile_run):
                 if args.cache_dir and _attempts_gate(root, args.cache_dir.resolve()):
                     return 2
                 run = BuildRun("dt build", output, args.cache_dir, args.profile_run)
@@ -345,7 +345,8 @@ def main(argv=None):
                     report = validate(root, archive, output, args.blender)
                 run.finish(output)
             else:
-                report = validate(root, args.archive, output, args.blender)
+                archive = build(root, args.job, output, args.blender) if args.command == "build" else args.archive
+                report = validate(root, archive, output, args.blender)
             print(f"Report: {output / 'report.json'}; development_checks_passed={report.development_checks_passed}; delivery_passed=False")
             if any(c.status == "fail" for c in report.checks):
                 return 1
