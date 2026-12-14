@@ -94,7 +94,7 @@ def check(folder, fbx, exe, *, pictures=True):
                 placeholders.add(channel)
             elif image.size != (n, n) or image.mode != "RGB":
                 raise ValueError("reference atlas size or mode mismatch")
-    if len(placeholders) == 1:
+    if len(placeholders) == 1 and not (placeholders == {"metallic"} and layout.get("library")):
         raise ValueError("expected paired placeholders")
     sha, raw = _sample(exe, fbx)
     actual = raw["meshes"]

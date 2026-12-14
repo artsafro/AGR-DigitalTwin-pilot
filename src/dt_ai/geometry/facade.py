@@ -212,10 +212,15 @@ def _profile_wall(panel, materials):
     return vertices, faces, ids, front.area
 
 
-def _wall(panel, materials):
+def _wall(panel, materials, compact=False):
     xs, zs, filled, area = grid(panel)
     if "profiles_m" in panel:
         return _profile_wall(panel, materials)
+    if compact and panel["openings"]:
+        # Keep grid validation. Triangulate the two perforated skins before assigning UVs.
+        w, _, h = panel["size_m"]
+        ring = [(0, 0), (w, 0), (w, h), (0, h)]
+        return _profile_wall(dict(panel, profiles_m=[ring, ring]), materials)
     depth = panel["size_m"][1]
     vertices, lookup, faces, ids = [], {}, [], []
 
@@ -324,6 +329,9 @@ def build(panels, cfg, standard):
     variant = cfg.get("variant", "vpm")
     if variant not in ("npm", "vpm"):
         raise ValueError("expected npm or vpm window variant")
+    compact = cfg.get("compact", False)
+    if type(compact) is not bool or (compact and variant != "npm"):
+        raise ValueError("compact requires an NPM variant and a boolean")
     projections = cfg.get("projections", {})
     if not isinstance(projections, dict) or set(projections) - {p["id"] for p in panels}:
         raise ValueError("unknown panel projection")
@@ -349,7 +357,7 @@ def build(panels, cfg, standard):
         pos = np.asarray(list(map(number, panel["origin_m"])))
         if pos.shape != (3,):
             raise ValueError("expected XYZ origin")
-        verts, faces, ids, area = _wall(panel, mat)
+        verts, faces, ids, area = _wall(panel, mat, compact)
         pos = pos - offset
         wall = _mesh(f"wall_{i}", verts, faces, ids, basis, pos)
         meshes.append(wall)

@@ -140,7 +140,7 @@ def run(source, target, request=None, *, measure=False, recognize=False):
         if generate:
             required.update(("materials", "windows"))
         optional = {"drop_layers"} if kind in (".dwg", ".dxf") else set()
-        optional.update(("mesh_origin_m", "panel_windows", "variant", "projections"))
+        optional.update(("mesh_origin_m", "panel_windows", "variant", "projections", "compact"))
         if measure:
             optional.update(("materials", "windows"))
         if not isinstance(cfg, dict) or set(cfg) - optional != required or cfg["sha256"] != source_hash:

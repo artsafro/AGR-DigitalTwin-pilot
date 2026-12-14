@@ -251,6 +251,13 @@ agr facade-readback review review/npm.fbx --blender /path/to/blender
 agr facade-readback review another.fbx --blender /path/to/blender --html > another-review.html
 ```
 
+**Optional compact geometry.** Set `"compact":true` alongside `"variant":"npm"`
+in the `agr facade` request before texture preparation. The existing profile builder
+triangulates perforated rectangular walls around the measured openings. Windows,
+projections and profiled walls keep their original builders. This option requires
+the source measurements and regenerates geometry before UV assignment. Triangle
+counts and build time depend on the openings. Keep the original request for comparison.
+
 **Atlas with existing artwork.** Use top-left PNG pixel-edge rectangles [x,y,width,height].
 Assign panel IDs and opening IDs explicitly. A reused window region has the same upright
 orientation, appearance and physical size at each use. Different cuts require separate names.
@@ -281,6 +288,36 @@ optimal packing. A supplied atlas must already have sufficient spacing and paddi
 }
 ```
 
+**Reuse and selective baking.** Component recipes also accept a shared file,
+e.g. `"regions":"shared/regions.json"`. Its contents are the region dictionary
+itself. Only assigned entries are loaded. Image and mask paths in that file are
+relative to its directory. Use optional `size_m` to bind artwork to measured
+width and height. Repeating tiles require both `size_m` and `px_per_m`. Their
+phase starts at the lower left. A library swatch uses the current AGR material
+table and records its version, digest, RGB and roughness in the layout. Use
+approved opaque nonmetallic solids without emission. Material IDs on the geometry
+remain unchanged.
+
+For a mixed atlas, add a top-level `bake` reference and mark individual regions
+with `{"bake":true}`. This example takes a repeating wall tile, a VPM window and
+a library trim. Use the measured opening IDs for the actual building.
+
+```json
+{
+  "method":"atlas","size":512,"trim":"edge",
+  "bake":{"building":"vpm/building.json","views":"reference/views.json"},
+  "regions":{"face":{"image":"brick.png","repeat_m":[0.3,0.24],"size_m":[3,2],"px_per_m":100},
+             "pane":{"bake":true},"edge":{"library_id":54}},
+  "panels":{"south":{"wall":"face","windows":{"32":"pane"}}}
+}
+```
+
+Each baked window takes its own upright crop from the matching VPM projection.
+Baked walls omit openings. Keep baked boundaries on whole pixels. Repeated
+baked regions require matching dimensions, diffuse pixels and glass masks. Give
+different frames different names. Omit the bake reference for an atlas made
+entirely from artwork and library swatches.
+
 **Bake.** Project the measured VPM front views onto the matching NPM. Use
 `facade-capture` or a registered unlit render and material mask in the format above.
 The diagnostic palette in a default capture must be replaced by approved colours
@@ -301,8 +338,8 @@ The two methods preserve measured geometry and working material IDs. Review the
 physical repeat and aspect ratio of supplied artwork. One atlas per build, 256,
 512, 1024 or 2048 square, RGB PNGs without alpha, 3 MiB per output map. Opaque
 glass only. White diffuse and metallic, black roughness on glass. Other samples use
-metallic 0 and a diagnostic roughness of 160. On an atlas without glass the uniform
-roughness and metallic maps are paired 128 by 128 placeholders. The flat trim swatch covers backs,
+metallic 0 and a diagnostic roughness of 160 unless a library swatch specifies
+roughness. Without glass, each uniform scalar map uses a 128 by 128 placeholder. The flat trim swatch covers backs,
 reveals and additional projections. See [NPM textures](../domain/uv-textures.md#npm-textures-app1).
 Single UV channel. The program records source hashes, atlas rectangles, image hashes
 and mesh binding in layout.json. Keep the reference directory immutable.

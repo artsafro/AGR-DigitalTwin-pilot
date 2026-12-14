@@ -6,6 +6,7 @@ import numpy as np
 from PIL import Image
 
 from dt_ai.geometry.facade import axes, number
+from dt_ai.intake.facade import ROOT, _read
 from dt_ai.intake.transfer_review import (
     _bounds,
     _building,
@@ -84,27 +85,124 @@ def _pack(patches, n):
     return canvas, labels, rects, None
 
 
-def _compose(plan, source):
-    patches = {}
-    area = 0
-    for key, entry in plan["regions"].items():
-        if not isinstance(entry, dict) or set(entry) - {"image", "glass"}:
+def _components(plan, source):
+    entries = plan["regions"]
+    if not isinstance(entries, str):
+        return entries
+    # Read the same region format from another project, resolving only assigned images.
+    path = source(entries)
+    shared = _read(path)
+    names = {plan["trim"]}
+    for row in plan["panels"].values():
+        names.add(row["wall"])
+        names.update(row["windows"].values())
+    return {
+        key: {
+            field: (path.parent / value).absolute() if field in ("image", "glass") else value
+            for field, value in shared[key].items()
+        }
+        for key in sorted(names)
+    }
+
+
+def _swatches(entries, source):
+    ids = {k: v["library_id"] for k, v in entries.items() if isinstance(v, dict) and "library_id" in v}
+    if not ids:
+        return {}
+    from adapters.max.agr_tools.matlib_core import load_library
+
+    source(ROOT / "tools/materials/ral_classic.json")
+    lib = load_library(source(ROOT / "library/materials/materials.json"))
+    source(lib["path"])
+    if lib.get("ground"):
+        source(lib["ground"]["path"])
+    colors = {}
+    for key, index in ids.items():
+        row = lib["by_id"].get(index) if type(index) is int else None
+        if (
+            set(entries[key]) != {"library_id"}
+            or not row
+            or row["status"] != "approved"
+            or row["recipe"]["kind"] != "solid"
+            or row["class"] == "glass"
+            or row.get("opacity", 1) != 1
+            or row["metallic"]
+            or row["emissive"]
+        ):
+            raise ValueError("expected approved nonmetallic solid library material")
+        colors[key] = dict(library_id=index, rgb=row["rgb_srgb"], roughness=row["roughness"])
+    return dict(version=lib["version"], sha256=lib["sha256"], swatches=colors)
+
+
+def _pixels(values, ppm):
+    px = np.asarray(values) * ppm
+    if not np.isfinite(px).all() or not np.allclose(px, np.rint(px), atol=1e-6, rtol=0):
+        raise ValueError("use a resolution that places region edges on whole texels")
+    return tuple(map(int, np.rint(px)))
+
+
+def _patches(plan, source, entries, library, scales, panels, baked):
+    if bool(baked) != ("bake" in plan) or plan["trim"] in baked:
+        raise ValueError("supply a bake source only for baked walls or windows")
+    if baked:
+        yield from _crops(plan, source, panels, baked)
+    for key, entry in entries.items():
+        if key in baked:
+            continue
+        if not isinstance(entry, dict):
+            raise ValueError("expected a region object")
+        entry = entry.copy()
+        if "size_m" in entry:
+            if not isinstance(entry["size_m"], list):
+                raise ValueError("expected [width, height] in metres")
+            size = tuple(map(number, entry.pop("size_m")))
+            if len(size) != 2 or min(size) <= 0:
+                raise ValueError("expected positive width and height in metres")
+            scales[key] = size
+        if "library_id" in entry:
+            rgb = np.full((8, 8, 3), library["swatches"][key]["rgb"], np.uint8)
+        elif "repeat_m" in entry:
+            ppm = number(entry.pop("px_per_m"))
+            w, h = _pixels(scales[key], ppm)
+            if min(w, h) < 1 or max(w, h) > plan["size"]:
+                raise ValueError("invalid metric region size")
+            rgb = _finish(entry, source, w, h, ppm)
+        elif set(entry) in ({"image"}, {"image", "glass"}):
+            rgb = _image(source(entry["image"]), "RGB")
+        else:
             raise ValueError("expected named image and optional mask")
-        rgb = _image(source(entry["image"]), "RGB")
         h, w = rgb.shape[:2]
+        mask = _image(source(entry["glass"]), "L", (w, h)) if "glass" in entry else np.zeros((h, w), np.uint8)
+        rgb[mask > 0] = 255
+        yield key, rgb, mask
+
+
+def _compose(plan, source, panels):
+    entries = _components(plan, source)
+    library = _swatches(entries, source)
+    baked = {
+        k for k, v in entries.items() if isinstance(v, dict) and set(v) == {"bake"} and v["bake"] is True
+    }
+    patches, scales = {}, {}
+    area = 0
+    for key, rgb, mask in _patches(plan, source, entries, library, scales, panels, baked):
+        if key in patches:
+            color, labels = patches[key]
+            if not np.array_equal(mask, labels) or not np.array_equal(rgb, color):
+                raise ValueError(f"distinct projections require separate regions for {key}")
+            continue
+        h, w = mask.shape
         area += (h + 8) * (w + 8)
         if area > plan["size"] ** 2:
             raise ValueError("atlas capacity exceeded")
-        mask = _image(source(entry["glass"]), "L", (w, h)) if "glass" in entry else np.zeros((h, w), np.uint8)
-        rgb[mask > 0] = 255
         patches[key] = (rgb, mask)
-    return _pack(patches, plan["size"])
+    if patches.keys() != entries.keys():
+        raise ValueError("unused baked regions")
+    return _pack(patches, plan["size"]), scales, library, baked
 
 
 def _atlas(plan, source):
     n = plan["size"]
-    if not {"diffuse", "glass"} & set(plan):
-        return _compose(plan, source)
     rects = plan["regions"]
     _layout(rects, n)
     path = source(plan["diffuse"])
@@ -115,7 +213,7 @@ def _atlas(plan, source):
     return rgb, mask, rects, path
 
 
-def _assign(panels, plan, rects, rgb, mask):
+def _assign(panels, plan, rects, rgb, mask, scales):
     """Only an explicit, physically compatible region assignment permits reuse."""
     mapping = plan["panels"]
     if set(mapping) != set(panels):
@@ -125,7 +223,6 @@ def _assign(panels, plan, rects, rgb, mask):
     if _region(mask, rects[trim]).any() or (samples != samples[0, 0]).any():
         raise ValueError("non-front faces need a flat non-glass trim region")
     used = {trim}
-    scales = {}
 
     def assign(key, w, h, window):
         r = rects[key]
@@ -201,10 +298,7 @@ def _finish(entry, source, w, h, ppm):
     return tile[v[:, None], u]
 
 
-def _bake(plan, source, panels):
-    """Orthographic diffuse bake onto planar front skins. Keep frame occlusion from the VPM."""
-    if set(plan) - {"finishes"} != {"size", "method", "building", "views", "trim"}:
-        raise ValueError("invalid bake recipe")
+def _references(plan, source, panels):
     model, ref, digest = _building(source(plan["building"]))
     if model["parameters"].get("variant", "vpm") != "vpm" or ref != panels:
         raise ValueError("expected a matching VPM building")
@@ -214,6 +308,58 @@ def _bake(plan, source, panels):
     if set(views) != set(panels) or set(finishes) - set(panels):
         raise ValueError("wrong panel set")
     ppm = number(next(iter(views.values()))["camera"]["px_per_m"])
+    return path, views, ppm
+
+
+def _projection(source, path, view, panel, ppm):
+    if view["camera"] != _camera(panel, ppm):
+        raise ValueError("inconsistent camera or scale")
+    w, h = _canvas(panel, ppm)
+    for asset in ("render", "glass"):
+        source((path.parent / view[asset]["file"]).absolute())
+    rgba, glass = _images(path.parent, view, (w, h))
+    support, holes = _coverage(panel, (w, h), ppm)
+    if not np.array_equal(support, rgba[:, :, 3] != 0) or (glass & ~holes).any():
+        raise ValueError("unexpected reference coverage or glass")
+    for op in panel["openings"]:
+        if op["kind"] == "window" and not glass[_bounds(op["rect_m"], ppm)].any():
+            raise ValueError("window without glass")
+    return rgba, glass, support, holes
+
+
+def _crops(plan, source, panels, baked):
+    """Derive each patch from its actual targets, comparing repeats before sharing UVs."""
+    ref = plan["bake"]
+    if set(ref) != {"building", "views"}:
+        raise ValueError("expected building and views for baked regions")
+    path, views, ppm = _references(ref, source, panels)
+    for name, panel in panels.items():
+        rules = plan["panels"][name]
+        wall, windows = rules["wall"], rules["windows"]
+        if wall not in baked and baked.isdisjoint(windows.values()):
+            continue
+        rgba, glass, support, holes = _projection(source, path, views[name], panel, ppm)
+        if wall in baked:
+            w, _, h = panel["size_m"]
+            dx, dz = _pixels([w, h], ppm)
+            rgb = rgba[:dz, :dx, :3].copy()
+            rgb[(~support | holes)[:dz, :dx]] = 0
+            yield wall, rgb[::-1], np.zeros((dz, dx), np.uint8)
+        for op in panel["openings"]:
+            if op["kind"] == "window" and (key := windows[op["id"]]) in baked:
+                x, z, b, t = _pixels(op["rect_m"], ppm)
+                rgb = rgba[z:t, x:b, :3][::-1].copy()
+                mask = glass[z:t, x:b][::-1].astype(np.uint8) * 255
+                rgb[mask > 0] = 255
+                yield key, rgb, mask
+
+
+def _bake(plan, source, panels):
+    """Orthographic diffuse bake onto planar front skins. Keep frame occlusion from the VPM."""
+    if set(plan) - {"finishes"} != {"size", "method", "building", "views", "trim"}:
+        raise ValueError("invalid bake recipe")
+    path, views, ppm = _references(plan, source, panels)
+    finishes = plan.get("finishes", {})
     trim = plan["trim"]
     if not isinstance(trim, list) or len(trim) != 3 or any(type(c) != int or not 0 <= c <= 255 for c in trim):
         raise ValueError("expected trim RGB")
@@ -224,21 +370,11 @@ def _bake(plan, source, panels):
     area = 16**2
     for name, panel in panels.items():
         view = views[name]
-        if view["camera"] != _camera(panel, ppm):
-            raise ValueError("inconsistent camera or scale")
         w, h = _canvas(panel, ppm)
         area += (w + 8) * (h + 8)
         if area > plan["size"] ** 2:
             raise ValueError("bake exceeds atlas capacity")
-        for asset in ("render", "glass"):
-            source((path.parent / view[asset]["file"]).absolute())
-        rgba, glass = _images(path.parent, view, (w, h))
-        support, holes = _coverage(panel, (w, h), ppm)
-        if not np.array_equal(support, rgba[:, :, 3] != 0) or (glass & ~holes).any():
-            raise ValueError("unexpected reference coverage or glass")
-        for op in panel["openings"]:
-            if op["kind"] == "window" and not glass[_bounds(op["rect_m"], ppm)].any():
-                raise ValueError("window without glass")
+        rgba, glass, support, holes = _projection(source, path, view, panel, ppm)
         rgb = rgba[::-1, :, :3].copy()
         if name in finishes:
             wall = (support & ~holes)[::-1]
@@ -263,15 +399,22 @@ def map_facade(model, panels, mesh, plan, source, folder):
     n = plan["size"]
     if type(n) != int or n not in (256, 512, 1024, 2048):
         raise ValueError("unsupported square atlas size")
-    if plan["method"] == "atlas" and set(plan) - {"diffuse", "glass"} == {
+    scales, library, baked = {}, {}, set()
+    if plan["method"] == "atlas" and set(plan) - {"diffuse", "glass", "bake"} == {
         "method",
         "size",
         "panels",
         "regions",
         "trim",
     }:
-        rgb, mask, rects, original = _atlas(plan, source)
-        slots = _assign(panels, plan, rects, rgb, mask)
+        if {"diffuse", "glass"} & set(plan):
+            if "bake" in plan:
+                raise ValueError("prebuilt atlas cannot include baked regions")
+            rgb, mask, rects, original = _atlas(plan, source)
+        else:
+            packed, scales, library, baked = _compose(plan, source, panels)
+            rgb, mask, rects, original = packed
+        slots = _assign(panels, plan, rects, rgb, mask, scales)
         trim = rects[plan["trim"]]
     elif plan["method"] == "bake":
         rgb, mask, rects, slots, trim = _bake(plan, source, panels)
@@ -280,13 +423,21 @@ def map_facade(model, panels, mesh, plan, source, folder):
         raise ValueError("choose method bake or atlas with its own recipe")
     offset = np.asarray(model["parameters"].get("mesh_origin_m", [0, 0, 0]))
     _apply(mesh, panels, offset, slots, trim, n)
+    swatches = library.get("swatches", {})
+    rough = np.where(mask, 0, 160).astype(np.uint8)
+    for key, swatch in swatches.items():
+        x, y, w, h = rects[key]
+        rough[y - 4 : y + h + 4, x - 4 : x + w + 4] = swatch["roughness"]
     if not mask.any():
         mask = np.zeros((128, 128), np.uint8)
+        values = {swatches.get(key, {}).get("roughness", 160) for key in rects}
+        if len(values) == 1:
+            rough = np.full_like(mask, values.pop())
     paths = {}
     for name, values in [
         ("diffuse", rgb),
         ("metallic", mask),
-        ("roughness", np.where(mask, 0, 160).astype(np.uint8)),
+        ("roughness", rough),
     ]:
         out = folder / (name + ".png")
         if original and name == "diffuse":
@@ -296,4 +447,4 @@ def map_facade(model, panels, mesh, plan, source, folder):
         if out.stat().st_size > 3 * 1024**2:
             raise ValueError(f"{name} exceeds 3 MiB")
         paths[name] = out
-    return rects, paths
+    return rects, paths, library, sorted(baked)

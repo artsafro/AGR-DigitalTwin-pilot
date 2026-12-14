@@ -400,3 +400,129 @@ def test_windowless_wall_uses_flat_placeholders(tmp_path, facade):
         with Image.open(tmp_path / "out" / (name + ".png")) as img:
             assert img.size == (128, 128)
             assert img.getextrema() == ((pixel, pixel),) * 3
+
+
+def test_compact_npm_rebuild_preserves_openings_and_reveals(tmp_path, facade):
+    import numpy as np
+
+    src = tmp_path / "test.dxf"
+    dst = tmp_path / "compact"
+    assert run(src, dict(request(src), variant="npm", compact=True), dst) == 0
+    old, new = (read(folder / "mesh.json")["meshes"] for folder in (tmp_path / "npm", dst))
+    assert old[1:] == new[1:]
+    assert len(new[0]["triangles"]) < len(old[0]["triangles"])
+    assert read(dst / "building.json")["measurements"] == read(tmp_path / "npm/building.json")["measurements"]
+    for wall in (old[0], new[0]):
+        a, b, c = np.asarray(wall["vertices"])[wall["triangles"]].transpose(1, 0, 2)
+        areas = np.linalg.norm(np.cross(b - a, c - a), axis=1) / 2
+        assert areas[np.array(wall["material_ids"]) == 6].sum() == pytest.approx(1.2)
+        assert areas[np.array(wall["material_ids"]) == 1].sum() == pytest.approx(13.0)
+    assert run(src, dict(request(src), variant="vpm", compact=True), tmp_path / "invalid") == 2
+
+
+def test_shared_regions_use_measured_repeat_and_approved_finish(tmp_path, facade):
+    from pathlib import Path
+
+    lib = tmp_path / "shared"
+    lib.mkdir()
+    tile = Image.new("RGB", (2, 1), (123, 64, 53))
+    tile.putpixel((1, 0), (19, 18, 21))
+    tile.save(lib / "brick.png")
+    with Image.open(tmp_path / "d.png") as d, Image.open(tmp_path / "g.png") as g:
+        d.crop((30, 20, 70, 60)).save(lib / "pane.png")
+        g.crop((30, 20, 70, 60)).save(lib / "mask.png")
+    entries = dict(
+        face=dict(image="brick.png", repeat_m=[0.5, 0.25], size_m=[3, 2], px_per_m=40),
+        edge=dict(library_id=54),
+        pane=dict(image="pane.png", glass="mask.png", size_m=[1, 1]),
+        unused=dict(image="not-loaded.png"),
+    )
+    collection = save(lib / "regions.json", entries)
+    plan = dict(method="atlas", regions="shared/regions.json", size=256, trim="edge", panels=facade["panels"])
+    assert main(args(tmp_path, plan)) == 0
+    out = tmp_path / "out"
+    layout = read(out / "layout.json")
+    x, y, w, h = layout["regions"]["face"]
+    assert (w, h) == (120, 80)
+    with Image.open(out / "diffuse.png") as color, Image.open(out / "roughness.png") as rough:
+        assert [color.getpixel((x + i, y))[0] for i in (0, 9, 10, 19, 20)] == [123, 123, 19, 19, 123]
+        x, y, *_ = layout["regions"]["edge"]
+        assert color.getpixel((x, y)) == (230, 210, 181)
+        assert rough.getpixel((x - 4, y)) == (255, 255, 255)
+    assert (
+        layout["library"]["sha256"]
+        == read(Path(__file__).parents[1] / "library/materials/materials.json")["sha256"]
+    )
+    for bad in (1, 41, False, 1001):
+        save(collection, dict(entries, edge=dict(library_id=bad)))
+        assert main(args(tmp_path, plan, "invalid")) == 2
+    save(collection, dict(entries, pane=dict(entries["pane"], size_m=[1, 1.1])))
+    assert main(args(tmp_path, plan, "wrong-size")) == 2
+
+
+def hybrid_plan(root, facade):
+    plan = bake_plan(root)
+    return dict(
+        method="atlas",
+        size=256,
+        trim="edge",
+        panels=facade["panels"],
+        bake={k: plan[k] for k in ("building", "views")},
+        regions=dict(face=dict(library_id=54), edge=dict(library_id=57), pane=dict(bake=True)),
+    )
+
+
+def test_hybrid_uses_native_window_and_library_wall(tmp_path, facade):
+    plan = hybrid_plan(tmp_path, facade)
+    assert main(args(tmp_path, plan)) == 0
+    dest = tmp_path / "out"
+    layout = read(dest / "layout.json")
+    assert layout["baked_regions"] == ["pane"]
+    x, y, w, h = layout["regions"]["pane"]
+    assert (w, h) == (64, 64)
+    with Image.open(dest / "diffuse.png") as d, Image.open(dest / "metallic.png") as m:
+        assert d.getpixel((x, y + 28)) == (42, 63, 74)
+        assert d.getpixel((x + 16, y + 28)) == (255, 255, 255)
+        assert m.getpixel((x, y + 28)) == (0, 0, 0)
+        assert m.getpixel((x + 16, y + 28)) == (255, 255, 255)
+    assert main(args(tmp_path, dict(plan, diffuse="d.png", glass="g.png"), "prebuilt")) == 2
+    plan["regions"]["face"] = {"bake": True}
+    assert main(args(tmp_path, plan, "both")) == 0
+    assert read(tmp_path / "both/layout.json")["regions"]["face"][2:] == [192, 128]
+    plan.pop("bake")
+    assert main(args(tmp_path, plan, "missing")) == 2
+
+
+def test_hybrid_only_reuses_identical_crops(tmp_path, capsys):
+    import hashlib
+
+    import ezdxf
+
+    src = drawing(tmp_path / "test.dxf")
+    doc = ezdxf.readfile(src)
+    doc.modelspace().query('LWPOLYLINE[layer=="WIN"]').first.translate(-875, 0, 0)
+    doc.modelspace().add_lwpolyline(
+        [(1975, 1000), (2975, 1000), (2975, 2000), (1975, 2000)], close=True, dxfattribs={"layer": "WIN"}
+    )
+    doc.saveas(src)
+    assert run(src, dict(request(src), variant="npm", compact=True), tmp_path / "npm") == 0
+    ops = read(tmp_path / "npm/building.json")["measurements"][0]["openings"]
+    rules = dict(wall="face", windows={op["id"]: "pane" for op in ops})
+    plan = hybrid_plan(tmp_path, {"panels": {"south": rules}})
+    assert main(args(tmp_path, plan)) == 0
+    path = tmp_path / "views/views.json"
+    views = read(path)
+    for channel, pixel in [("render", (255, 0, 0, 255)), ("glass", 255)]:
+        asset = views["views"][0][channel]
+        image = path.parent / asset["file"]
+        original = image.read_bytes()
+        with Image.open(image) as im:
+            im.putpixel((8, 60), pixel)
+            im.save(image)
+        asset["sha256"] = hashlib.sha256(image.read_bytes()).hexdigest()
+        save(path, views)
+        assert main(args(tmp_path, plan, "invalid")) == 2
+        assert "distinct projections" in capsys.readouterr().err
+        assert not (tmp_path / "invalid").exists()
+        image.write_bytes(original)
+        asset["sha256"] = hashlib.sha256(original).hexdigest()

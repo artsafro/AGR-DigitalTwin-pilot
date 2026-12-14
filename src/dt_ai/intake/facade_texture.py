@@ -49,7 +49,7 @@ def prepare(building, mesh, recipe, target, blender=None):
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         folder = Path(tmp) / "result"
         folder.mkdir()
-        rects, paths = map_facade(model, panels, data, plan, source, folder)
+        rects, paths, library, baked = map_facade(model, panels, data, plan, source, folder)
         maps = {k: dict(file=p.name, sha256=_digest(p)) for k, p in paths.items()}
         _write(folder / "mesh.json", data)
         frames = {}
@@ -79,6 +79,10 @@ def prepare(building, mesh, recipe, target, blender=None):
             assets=[v for k, v in inputs.items() if k not in (building, mesh, recipe, standard)],
             delivery_passed=False,
         )
+        if baked:
+            layout["baked_regions"] = baked
+        if library:
+            layout["library"] = library
         _write(folder / "layout.json", layout)
         if blender:
             from dt_ai.intake import facade_readback as review
