@@ -1,4 +1,4 @@
-// Test-only CadCraft 0.14.2 headless conversion. Start a fresh process for each direction.
+// Pattern: new-case. CadCraft 0.14.2 diagnostic conversion on copies. One process per direction.
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 const [modulePath, input, output, format] = process.argv.slice(2);

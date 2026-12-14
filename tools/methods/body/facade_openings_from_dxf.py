@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+from itertools import pairwise
 import json
 import math
 import sys
@@ -98,10 +99,12 @@ def _overlapping(segments):
     for s in segments:
         (ax, ay), (bx, by) = s.coords
         spans.append(('h', ay, *sorted((ax, bx))) if ay == by else ('v', ax, *sorted((ay, by))))
-    for i, (axis, line, lo, hi) in enumerate(spans):
-        for other_axis, other_line, other_lo, other_hi in spans[i + 1:]:
-            if axis == other_axis and line == other_line and max(lo, other_lo) < min(hi, other_hi):
-                return True
+    # Group collinear segments, then visit in start order. Any overlap implies
+    # that some adjacent pair overlaps. Endpoints touching are still allowed.
+    spans.sort()
+    for (axis, line, _, hi), (other_axis, other_line, lo, _) in pairwise(spans):
+        if axis == other_axis and line == other_line and lo < hi:
+            return True
     return False
 
 
@@ -213,6 +216,65 @@ def main(argv=None):
     except (ValueError, OSError, ezdxf.DXFError, TypeError) as error:
         print(f'error: {error}', file=sys.stderr)
         return 2
+
+
+def _rectangles(entities):
+    """Recover disconnected rectangular outlines, rejecting leftovers and shared segments."""
+    import shapely
+
+    segments = [(line, e.dxf.handle) for e in entities for line in _segments(e)]
+    if not segments or _overlapping([line for line, _ in segments]):
+        raise ValueError("empty or overlapping layer")
+    areas, cuts, dangles, invalid = shapely.polygonize_full([line for line, _ in segments])
+    if not all(g.is_empty for g in (cuts, dangles, invalid)):
+        raise ValueError("incomplete rectangle or extra line")
+    tree = shapely.STRtree([line for line, _ in segments])
+    for area in areas.geoms:
+        if not area.equals(area.envelope):
+            raise ValueError("expected isolated rectangular outline")
+        handles = sorted({segments[i][1] for i in tree.query(area.boundary, predicate="covers")})
+        if not handles:
+            raise ValueError("missing rectangle provenance")
+        yield area.bounds, handles
+
+
+def panels_from_layers(doc, request):
+    """Elevation sheets with explicit layers and lower-left placement in the project frame."""
+    from dt_ai.geometry.facade import number
+
+    if doc.units != 4:
+        raise ValueError("facade DXF must specify millimetres")
+    by_layer = {}
+    for e in doc.modelspace():
+        by_layer.setdefault(e.dxf.layer, []).append(e)
+    dropped = request.get("drop_layers", {})
+    if not isinstance(dropped, dict) or any(not isinstance(r, str) or not r.strip() for r in dropped.values()):
+        raise ValueError("each dropped layer needs a reason")
+    used, panels = set(dropped), []
+    for key, spec in request["panels"].items():
+        if set(spec) != {"layers", "outward", "origin_m", "depth_m"}:
+            raise ValueError("expected layers, outward, origin_m and depth_m")
+        layers = spec["layers"]
+        if "wall" not in layers or set(layers) - {"wall", "window", "door"}:
+            raise ValueError("map wall and optional window/door layers")
+        for name in layers.values():
+            if name in used or name not in by_layer:
+                raise ValueError(f"missing or multiply assigned layer {name}")
+            used.add(name)
+        wall, = _rectangles(by_layer[layers["wall"]])
+        (x0,z0,x1,z1), handles = wall
+        openings = []
+        for kind in ("window","door"):
+            if kind not in layers:
+                continue
+            for (a,b,c,d), refs in _rectangles(by_layer[layers[kind]]):
+                rect = [(a-x0)/1000, (b-z0)/1000, (c-x0)/1000, (d-z0)/1000]
+                openings.append(dict(id="+".join(refs), kind=kind, handles=refs, rect_m=rect))
+        panels.append(dict(id=key, origin_m=spec["origin_m"], outward=spec["outward"], handles=handles,
+                           size_m=[(x1-x0)/1000, number(spec["depth_m"]), (z1-z0)/1000], openings=openings))
+    if set(by_layer) != used:
+        raise ValueError(f"unaccounted or absent layers: {sorted(set(by_layer)^used)}")
+    return panels
 
 
 if __name__ == '__main__':

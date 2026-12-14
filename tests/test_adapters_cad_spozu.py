@@ -375,7 +375,7 @@ def cadcraft_converter(tmp_path):
     module = root / "tests/tools/cli/headless/cad.mjs"
 
     def convert(source, target, fmt):
-        subprocess.run(["node", Path(__file__).with_name("cadcraft_convert.mjs"), module,
+        subprocess.run(["node", Path(__file__).resolve().parents[1] / "tools/source/cadcraft_convert.mjs", module,
                         source, target, fmt], env=dict(os.environ, CADCRAFT_APPS=str(apps)),
                        check=True, timeout=90)
 

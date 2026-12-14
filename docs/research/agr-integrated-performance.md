@@ -83,3 +83,37 @@ runs fell from 138.4 to 4.12 ms. The 1,200 × 45 and 1,024 × 64 controls were
 within 2% of baseline. All three agreed with exhaustive evaluation to 1e-12 m.
 An independent unit-box test covers grid coarsening. Invalid search radii
 are rejected before the retry loop.
+
+## Selected facade panels from CAD and BIM
+
+From a source checkout with the AGR environment active, use a new output directory for every step.
+
+```sh
+agr facade elevation.dwg inventory
+agr facade elevation.dwg dimensions --request selection.json --measure
+agr facade elevation.dwg review --request selection.json
+```
+
+Copy the source SHA-256 from inventory/report.json. Check layer roles, placement and outward normals against the source. Example selection.json for a millimetre elevation in model space:
+
+```json
+{
+  "sha256": "<64 hex digits from inventory>",
+  "panels": {
+    "south": {
+      "layers": {"wall": "WALL", "window": "WIN"},
+      "origin_m": [0, 0, 0], "outward": [0, -1], "depth_m": 0.3
+    }
+  },
+  "windows": {"columns": 2, "rows": 1, "inset_m": 0.05},
+  "materials": {"wall": 1, "reveal": 6}
+}
+```
+
+Each CAD panel uses distinct layers with one rectangular wall and optional window and door rectangles (LINE or closed straight LWPOLYLINE). Assign every populated layer or supply top-level `"drop_layers": {"NOTES": "annotations only"}` with reviewed reasons. The origin is the lower left corner on the outside face, looking at the wall. Panel axes are right, inward and up. DXF is read directly. DWG needs Node and DT_CADCRAFT pointing at a prepared CadCraft 0.14.2 checkout with its headless test module and app, plus directory symlink support.
+
+For IFC and RVT replace the panels object with a mapping such as `{"3ZYW59sxj8lei475l7EhLU": {"outward": [0,-1]}}` using wall GlobalIds from inventory. Use IfcOpenShell (tested with 0.9.0.post1). RVT also needs AGR_RVT_IFC pointing at the rvt-ifc executable from rvt-rs 0.29.0. Review converter warnings, proxies and omissions even when generation succeeds. Revit 2025 support is partial. World coordinates use the IFC project frame in metres without a map conversion. Only rectangular vertical solids with explicit through openings are supported. Window and door identity comes from IFC filling relations. Doors and unfilled voids only cut the wall. Check the selection against the original design for missing elements.
+
+Measurement writes report.json and panels.json without geometry. It requires only the source digest and panel selection plus any layer exclusions. Building mesh.json requires the normal AGR Gate 1 job binding, working material IDs and window parameters. The window library produces draft VPM frames and panes. Inspect the wall checks and source references before using the existing Blender mesh exporter. Review output has delivery_passed=false. Neither external converter changes the approved production intake list.
+
+Run `python -m pytest tests/test_facade_intake.py -m 'blender or not blender'` with DT_BLENDER and the tools above. Optional reference inputs are AGR_BSI_WALL pointing at the [buildingSMART IFC wall](https://github.com/buildingSMART/Certification-datasets/blob/main/IFC%204.0.2.1%20(IFC%204%20ADD2%20TC1)/ISO%20Spec%20-%20ReferenceView_V1.2/wall-with-opening-and-window.ifc) and AGR_RVT_SAMPLE_DIR containing the [public Revit 2025 pair](https://github.com/DrunkOnJava/rvt-rs/issues/356) named 12_Rooms_Door_Windows.rvt and .ifc.
