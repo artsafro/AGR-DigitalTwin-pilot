@@ -265,7 +265,7 @@ def test_1664_route_facts():
     assert {sid: hs[sid]["decision"] for sid in ("windows", "parapet-roof-seam", "tool-choice")} == {
         "windows": "D292(5)", "parapet-roof-seam": "D292(4)", "tool-choice": "D293(1)",
     }
-    assert all(s in hs["two-atlases"]["ru"] for s in ("порт npm_atlas_udim", "D330 сузило D225", "#1141 отложен"))
+    assert all(s in hs["two-atlases"]["ru"] for s in ("npm_atlas_udim используют atlas_core.layout_cells", "D330 сузило D225", "#1141 отложен"))
     assert "единственный" not in hs["package"]["ru"] and "live-bypass" in hs["package"]["ru"]
     assert "docs/architecture/contexts.yaml" in hs["package"]["evidence"]
     assert "канон — run_blender; известный обход на стадии npm" in hs["dcc-runner"]["ru"]

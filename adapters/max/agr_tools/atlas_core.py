@@ -456,7 +456,10 @@ def _bounds(rec):
     smin = min(a for a, _ in vals)
     smax = max(b for _, b in vals)
     lo = GROUND_MIN * 1.03 / smin if smin > 1e-9 else math.inf
-    return mean[(len(mean) - 1) // 2], lo, GROUND_MAX * 0.97 / smax
+    # With a point UV the interval is empty. Ground reports the named material,
+    # while the OKS summary can still read the zero median.
+    hi = GROUND_MAX * 0.97 / smax if smax > 0 else 0.0
+    return mean[(len(mean) - 1) // 2], lo, hi
 
 
 def _fit_calc(built, size, pad, mode, floor):
@@ -563,6 +566,38 @@ def layout_cells(built, *, mode, size, pad, target):
     return used
 
 
+def remap_uvs(built, face_materials, face_uvs, plug_scales, size, texture_pixels):
+    """Use the final cell origins after any shrink. Preserve texture seams by input UV index.
+
+    texture_pixels(material, face) supplies per-corner image coordinates. Plugs have
+    per-face offsets in atlas pixels, so their corners never reuse texture indices.
+    """
+    byname = {rec['name']: rec for rec in built}
+    new_uv, new_fuv, shared = [], [], {}
+    for f, m in enumerate(face_materials):
+        rec = byname[m]
+        if rec['plug']:
+            o = plug_scales[m][f]
+            ids = []
+            for x, y in o:
+                ax = rec['cx'] + rec['dw'] / 2 + x
+                ay = rec['cy'] + rec['dh'] / 2 + y
+                new_uv.append((ax / size, 1 - ay / size))
+                ids.append(len(new_uv) - 1)
+            new_fuv.append(tuple(ids))
+            continue
+        ids = []
+        for t, (px, py) in zip(face_uvs[f], texture_pixels(m, f)):
+            if t not in shared:
+                x = rec['cx'] + (px - rec['bx0']) * rec['k']
+                y = rec['cy'] + (py - rec['by0']) * rec['k']
+                new_uv.append((x / size, 1 - y / size))
+                shared[t] = len(new_uv) - 1
+            ids.append(shared[t])
+        new_fuv.append(tuple(ids))
+    return new_uv, new_fuv
+
+
 def pack(vertices, uvs, faces, face_uvs, face_materials, materials, *, mode='ground', size=2048,
          pad=PADDING_MIN_PX, target=35.0, plug_px_m=12.5, plug_cell=16, unit_m=1.0, profile=None, shrink=False):
     """Return remapped UVs, UDIM tiles and cell boxes. Raises AtlasError; never edits inputs.
@@ -650,29 +685,8 @@ def pack(vertices, uvs, faces, face_uvs, face_materials, materials, *, mode='gro
             final = smaller
         _shelf(built, final)
         size = final
-    byname = {rec['name']: rec for rec in built}
-    new_uv, new_fuv, shared = [], [], {}
-    for f, m in enumerate(face_materials):
-        rec = byname[m]
-        if rec['plug']:
-            o = plug_scales[m][f]
-            ids = []
-            for x, y in o:
-                ax = rec['cx'] + rec['dw'] / 2 + x
-                ay = rec['cy'] + rec['dh'] / 2 + y
-                new_uv.append((ax / size, 1 - ay / size))
-                ids.append(len(new_uv) - 1)
-            new_fuv.append(tuple(ids))
-            continue
-        ids = []
-        for t, (px, py) in zip(uv_lists[f], rec['src_px'][f]):
-            if t not in shared:
-                x = rec['cx'] + (px - rec['bx0']) * rec['k']
-                y = rec['cy'] + (py - rec['by0']) * rec['k']
-                new_uv.append((x / size, 1 - y / size))
-                shared[t] = len(new_uv) - 1
-            ids.append(shared[t])
-        new_fuv.append(tuple(ids))
+    new_uv, new_fuv = remap_uvs(built, face_materials, uv_lists, plug_scales, size,
+                                lambda name, face: recs[name]['src_px'][face])
     covered = list(range(len(face_lists)))
     image = _raster(built, size)
     return {

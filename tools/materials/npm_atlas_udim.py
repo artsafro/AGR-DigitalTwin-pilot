@@ -504,33 +504,10 @@ def build(mesh: UdimMesh, recs: list[_Rec], planned: dict, size: int) -> dict:
             if r.alpha is not None:
                 alpha[ys, xs] = np.asarray(_crop(r.alpha, r))
                 any_alpha = True
-    # remapped UV: textured faces share their UV vertices (one affine per material); plug faces get own vertices
-    new_uv: list[tuple[float, float]] = []
-    new_fuv: list[tuple[int, ...]] = []
-    shared: dict[int, int] = {}
     byname = {r.name: r for r in recs}
-    for f, m in enumerate(mesh.face_materials):
-        r = byname[m]
-        pts = _src_px(mesh, r, f)
-        if r.plug:
-            o = planned["plug_scales"][m][f]
-            ax = r.cx + r.dw / 2 + o[:, 0]
-            ay = r.cy + r.dh / 2 + o[:, 1]
-            ids = []
-            for x, y in zip(ax, ay):
-                new_uv.append((x / size, 1 - y / size))
-                ids.append(len(new_uv) - 1)
-            new_fuv.append(tuple(ids))
-            continue
-        ids = []
-        for t, (px, py) in zip(mesh.face_uvs[f], pts):
-            if t not in shared:
-                x = r.cx + (px - r.bx0) * r.k
-                y = r.cy + (py - r.by0) * r.k
-                new_uv.append((x / size, 1 - y / size))
-                shared[t] = len(new_uv) - 1
-            ids.append(shared[t])
-        new_fuv.append(tuple(ids))
+    new_uv, new_fuv = atlas_core.remap_uvs(
+        [vars(r) for r in recs], mesh.face_materials, mesh.face_uvs, planned["plug_scales"], size,
+        lambda name, face: _src_px(mesh, byname[name], face))
     return {"rgb": rgb, "alpha": alpha if any_alpha else None, "uvs": np.array(new_uv, float),
             "face_uvs": tuple(new_fuv)}
 
@@ -619,6 +596,15 @@ def pack(mesh: UdimMesh, materials: dict[str, MaterialSource], *, mode: str = "g
          pad: int = PADDING_MIN_PX, target: float = TARGET_PX_M, plug_px_m: float = PLUG_PX_M,
          plug_cell: int = PLUG_CELL_PX, unit_m: float = 1.0) -> dict:
     """Pure in-memory pack: returns atlas arrays, new UV and the measured report. Never touches files."""
+    # Keep NumPy scalar support at this boundary. The Max module only needs the stdlib.
+    def native(value):
+        if isinstance(value, np.integer):
+            return int(value)
+        if isinstance(value, np.floating):
+            return float(value)
+        return value
+
+    size, pad, target, plug_px_m, plug_cell, unit_m = map(native, (size, pad, target, plug_px_m, plug_cell, unit_m))
     recs = analyze(mesh, materials, unit_m)
     planned = plan(mesh, recs, mode=mode, size=size, pad=pad, target=target, plug_px_m=plug_px_m,
                    plug_cell=plug_cell, unit_m=unit_m)

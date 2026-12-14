@@ -238,3 +238,9 @@ def test_ground_tries_last_density_before_reporting_overflow():
 def test_oks_refuses_invalid_plug_cell(bad):
     with pytest.raises(ac.AtlasError, match='plug_cell'):
         ac.pack(*elements((16,), (1.0,)), mode='oks', size=512, profile='groundel', plug_cell=bad)
+
+
+def test_collapsed_texture_uv_names_the_ground_material():
+    v, u, f, fu, fm, mats = elements((16,), (1.0,))
+    with pytest.raises(ac.AtlasError, match='GroundEl_1.*directional texel'):
+        ac.pack(v, [(0.5, 0.5)] * len(u), f, fu, fm, mats, mode='ground', size=512, profile='groundel')
