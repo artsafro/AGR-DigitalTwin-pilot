@@ -351,9 +351,10 @@ def _attempt(a, bank, trainer, plan, arm, folder, retry):
     from argparse import Namespace
     cfg = plan["arms"][arm]
     e = trainer.etalon(bank, a.etalon)
-    args = Namespace(etalon=a.etalon, lane=cfg["lane"], effort=cfg["effort"], compact=cfg["compact"],
-                     out=folder, head=plan["origin_main"], dry_run=False, timeout_s=a.timeout_s,
-                     comparison=True, retry_step=retry)
+    profile = {k: cfg[k] for k in ("lane", "effort", "compact")}
+    profile.update(etalon=a.etalon, retry_step=retry)
+    args = Namespace(**profile, out=folder, head=plan["origin_main"], dry_run=False,
+                     timeout_s=a.timeout_s, comparison=True)
     rc = trainer.cmd_run(args, bank)
     receipt = json.loads((folder / "run.json").read_bytes())
     stats = trainer.stage_metrics(folder, usd_per_mtok=cfg["usd_per_mtok"])
@@ -362,9 +363,12 @@ def _attempt(a, bank, trainer, plan, arm, folder, retry):
                repeated_commands=stats["repeated_commands"], failed_commands=stats["failed_commands"],
                prompt_bytes=receipt.get("prompt_bytes"), questions=receipt.get("questions"),
                status="inconclusive", retry_step=retry)
-    expected = dict(etalon=a.etalon, origin_main=plan["origin_main"], lane=cfg["lane"],
-                    model=cfg["model"], effort=cfg["effort"], compact=cfg["compact"], turn_complete=True)
+    expected = dict(**profile, origin_main=plan["origin_main"], model=cfg["model"], turn_complete=True)
     if rc or receipt.get("exit") != 0 or any(receipt.get(k) != v for k, v in expected.items()):
+        row["stop"] = receipt.get("stop") or "builder failed or receipt mismatch"
+        return row
+    if trainer.holdout_step(folder / "built")["status"] != "pass":
+        row["stop"] = "isolation"
         return row
     if trainer.sha256(e["key"]["path"]) != e["key"]["sha256"]:
         raise AbError("reference changed")
@@ -372,7 +376,11 @@ def _attempt(a, bank, trainer, plan, arm, folder, retry):
     (folder / "score.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     checks = {k: report["steps"][k]["status"] for k in plan["metrics"]}
     row["checks"] = checks
-    if checks.get("holdout") != "pass" or any(v == "error" for v in checks.values()):
+    if checks["holdout"] != "pass" or report["steps"]["artifact"].get("isolation_violation"):
+        row["stop"] = "isolation"
+        return row
+    if any(v in ("error", "not_measured") for v in checks.values()):
+        row["stop"] = "required measurement unavailable"
         return row
     first = next((k for k, v in checks.items() if v != "pass"), None)
     if first is None:

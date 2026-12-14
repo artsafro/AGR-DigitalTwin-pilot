@@ -430,7 +430,7 @@ def test_compare_runs_fresh_attempts_and_accounts_for_failures(tmp_path, monkeyp
         calls.append((a.lane, a.retry_step))
         assert a.head == "fixed" and a.comparison
         (a.out / "built").mkdir(parents=True, exist_ok=False)
-        record = dict(model=T.LANES[a.lane]["model"], origin_main=a.head, effort=a.effort, turn_complete=True,
+        record = dict(model=T.LANES[a.lane]["model"], origin_main=a.head, effort=a.effort, turn_complete=True, retry_step=a.retry_step,
                       etalon=a.etalon, compact=a.compact, lane=a.lane,
                       exit="timeout" if stop == "timeout" else 0, usage_complete=stop != "no_usage",
                       tokens=dict(input_tokens=1000, cached_input_tokens=200, output_tokens=50), wall_s=2)
@@ -479,3 +479,45 @@ def test_compare_incomplete_inputs_never_calls_agent(tmp_path, monkeypatch):
     out = tmp_path / "bad"
     assert T.main(["compare", E["id"], "--out", str(out)]) == 2
     assert not out.exists()
+
+
+def test_partial_last_turn_is_not_a_completed_build():
+    usage = dict(input_tokens=3, output_tokens=1, cached_input_tokens=0)
+    events = [json.dumps(dict(type="turn.completed", usage=usage)), '{"type":"turn.started"}']
+    assert not T.usage_complete(events)
+
+
+@pytest.mark.parametrize("fault", ["started", "copy", "unmeasured", "receipt"])
+def test_invalid_evidence_stops_before_another_attempt(tmp_path, monkeypatch, fault):
+    bank = _dev_bank(tmp_path)
+    monkeypatch.setattr(T, "load_bank", lambda path: bank)
+    monkeypatch.setattr(T, "origin_main_head", lambda: "fixed")
+    out = tmp_path / "trial"
+    calls = []
+
+    def run(a, bank):
+        calls.append(a.lane)
+        (a.out / "built").mkdir(parents=True)
+        record = dict(model=T.LANES[a.lane]["model"], origin_main=a.head, effort=a.effort,
+                      turn_complete=True, etalon=a.etalon, compact=a.compact, lane=a.lane,
+                      exit=0, usage_complete=False, retry_step="artifact" if fault == "receipt" else None)
+        _w(a.out / "run.json", json.dumps(record))
+        events = [dict(type="turn.completed")]
+        if fault == "started":
+            events.insert(0, dict(type="item.started", item=dict(type="command_execution",
+                             command="cat 1855-trainer-v0/keys/heldout-x")))
+        _w(a.out / "events.jsonl", "\n".join(map(json.dumps, events)))
+        if fault == "copy":
+            (a.out / "built" / "output.fbx").write_bytes((tmp_path / "reference.fbx").read_bytes())
+        return 0
+
+    def score(*args, **kwargs):
+        assert fault == "unmeasured", "do not run the judge with invalid evidence"
+        return _score(holdout="pass", artifact="pass", bounds="fail", vlm="not_measured")
+
+    monkeypatch.setattr(T, "cmd_run", run)
+    if fault != "copy":
+        monkeypatch.setattr(T, "score", score)
+    assert T.main(["compare", E["id"], "--out", str(out), "--vlm", "--repairs", "1"]) == 1
+    assert calls == ["codex"]
+    assert json.loads((out / "comparison.json").read_bytes())["status"] == "inconclusive"

@@ -334,7 +334,8 @@ def task_text(e, inputs_dir, out_dir, proxy=None, *, compact=False, retry_step=N
             "Write valid draft PartsList parts.json (empty gate1) and record these lines in QUESTIONS.md:",
             "`gate1=practice-self parts.json sha256=<file SHA-256> approval_sha256=<PartsList.approval_sha256()>`",
             "After first module: `bm12=practice-self <module file> sha256=<file SHA-256>`.",
-            "Read only the relevant skeleton trail. Reuse evidence from unchanged files. Hidden scoring is not acceptance."]
+            f"Use tools/architecture/skeleton_guard.py --show {e['scenario']}. Load stage details on demand.",
+            "Reuse evidence from unchanged files. Hidden scoring is not acceptance."]
     lines += practice
     if any(Path(s["path"]).suffix.lower() == ".dwg" for s in e["sources"]):
         lines += ["For sources-dwg use dwg_to_dxf.py with --timeout 60 on an isolated DWG copy, with a new",
@@ -611,7 +612,23 @@ def key_dir_reads(run_dir):
     ev = Path(run_dir) / "events.jsonl"
     if not ev.is_file():
         return None
-    _, cmds, _ = parse_events(ev.read_text(encoding="utf-8", errors="replace").splitlines())
+    # A command start may be the only evidence if execution is cancelled or truncated.
+    cmds = []
+    started = set()
+    for line in ev.read_text(encoding="utf-8", errors="replace").splitlines():
+        event = _event(line)
+        item = event.get("item")
+        if not isinstance(item, dict) or item.get("type") != "command_execution":
+            continue
+        command = str(item.get("command", ""))
+        key = (str(item.get("id")), command)
+        if event.get("type") == "item.started":
+            started.add(key)
+            cmds.append(command)
+        elif event.get("type") == "item.completed":
+            if key not in started:
+                cmds.append(command)
+            started.discard(key)
     marks = key_markers()
     return [c for c in cmds if _reads_key(c, marks)]
 
@@ -633,12 +650,18 @@ def _transcript(lines):
     cmds, msgs = [], []
     valid = measured = True
     completed = 0
+    pending = False
     for line in lines:
         ev = _event(line)
         kind = ev.get("type")
         if not kind or kind == "turn.failed":
             valid = False
+        if kind == "turn.started":
+            if pending:
+                valid = False
+            pending = True
         if kind == "turn.completed":
+            pending = False
             completed += 1
             usage = ev.get("usage")
             if not isinstance(usage, dict):
@@ -659,7 +682,8 @@ def _transcript(lines):
                 cmds.append(str(item.get("command", "")))
             elif item.get("type") == "agent_message":
                 msgs.append(str(item.get("text", "")))
-    return tok, cmds, msgs, valid and completed > 0, valid and measured and completed > 0
+    finished = valid and completed > 0 and not pending
+    return tok, cmds, msgs, finished, finished and measured
 
 
 def usage_complete(lines):
@@ -957,9 +981,10 @@ def cmd_run(a, bank):
         (out / "run.json").write_text(json.dumps(rec, ensure_ascii=False, indent=1), encoding="utf-8")
         print(json.dumps({k: rec[k] for k in ("etalon", "exit", "stop")}))
         return 1
+    experiment = getattr(a, "comparison", False) or compact or a.lane != "codex" or effort != "high"
     cmd = ["codex", "exec", "--ephemeral", "--ignore-user-config", "--disable", "memories", "-m",
            LANES[a.lane]["model"], "-c", f"model_reasoning_effort={effort}",
-           *(["--sandbox", "workspace-write"] if getattr(a, "comparison", False)
+           *(["--sandbox", "workspace-write"] if experiment
              else ["--dangerously-bypass-approvals-and-sandbox"]),
            "--skip-git-repo-check", "-C", str(wt), "--add-dir", str(out), "--json", "-o", str(out / "last.txt"),
            *_windows_skill_config(), "-"]
@@ -1235,7 +1260,7 @@ def score(e, built, out_dir, vlm=False, allow_key=False, builder=None):
         steps["artifact"] = step("fail", reason="no FBX in the built result")
     else:
         if not allow_key and (fbx.resolve() == key.resolve() or sha256(fbx) == e["key"].get("sha256")):
-            steps["artifact"] = step("fail", reason="built result IS the key (copied, not built)")
+            steps["artifact"] = step("fail", reason="built result IS the key (copied, not built)", isolation_violation=True)
         else:
             head = fbx.read_bytes()[:23]
             steps["artifact"] = step("pass" if head.startswith(b"Kaydara FBX Binary") else "fail",
@@ -1258,7 +1283,10 @@ def score(e, built, out_dir, vlm=False, allow_key=False, builder=None):
         steps["form_v2"] = form_v2_step(e, fbx, work)
         if e.get("target") == "ucx":
             steps["ucx"] = ucx_step(brb, krb)
-        steps["vlm"] = vlm_step(e, fbx, key, work, builder) if vlm else step("not_run", reason="pass --vlm (2 judge calls)")
+        if vlm and steps["holdout"]["status"] not in ("pass", "not_applicable"):
+            steps["vlm"] = step("not_run", reason="isolation check did not pass")
+        else:
+            steps["vlm"] = vlm_step(e, fbx, key, work, builder) if vlm else step("not_run", reason="pass --vlm (2 judge calls)")
     if e.get("target") != "ucx":  # [#2066] kept out of the share so earlier scores stay comparable
         steps["ucx"] = step("not_applicable", reason="etalon target is not ucx")
     if e.get("target") == "package":
