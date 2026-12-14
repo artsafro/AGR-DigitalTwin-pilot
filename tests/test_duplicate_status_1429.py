@@ -93,10 +93,10 @@ def test_repo_own_duty_baseline_equals_the_live_own_duty_rows():
 
 
 def test_repo_relabel_live_bypass_as_own_duty_fails():
-    """Reviewer repro of #1429 on today's rows: every live-bypass relabelled own-duty with a Russian why and its key
+    """Reviewer repro of #1429 on today's rows: the migrated UV wrappers and any live bypass relabelled own-duty with a Russian why and its key
     removed from LIVE_BYPASS_BASELINE must fail NEW OWN-DUTY (before #1429: [])."""
     rows, chains, roots, finished = _real()
-    live = [r for r in rows if r.status == "live-bypass"]
+    live = [r for r in rows if r.status == "live-bypass" or r.rel == "tools/materials/npm_atlas_udim.py"]
     assert live
     for r in live:
         key = (r.map, r.at, r.hash)

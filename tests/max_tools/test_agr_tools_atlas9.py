@@ -224,3 +224,17 @@ def test_png_is_identical_for_identical_pixels():
     b = ac.flora_raster(tex, plan['layout'])
     pa = tq.write_png(a['size'], a['size'], a['rgb'], 3)
     assert hashlib.md5(pa).hexdigest() == hashlib.md5(tq.write_png(b['size'], b['size'], b['rgb'], 3)).hexdigest()
+
+
+def test_ground_tries_last_density_before_reporting_overflow():
+    # 47 m at 10.8 px/m plus 18 padding pixels exceeds 512. At 10.5 it needs 512 exactly.
+    layout = ac.pack(*elements((16,), (47.0,)), mode='ground', size=512, profile='groundel', target=10.8)
+    assert layout['used'] == 10.5
+    assert layout['cells']['GroundEl_1'] == [0, 0, 512, 512]
+    assert all(10 <= d <= 40 for d in layout['texel_px_per_m'].values())
+
+
+@pytest.mark.parametrize('bad', [0, -1, True, 1.5])
+def test_oks_refuses_invalid_plug_cell(bad):
+    with pytest.raises(ac.AtlasError, match='plug_cell'):
+        ac.pack(*elements((16,), (1.0,)), mode='oks', size=512, profile='groundel', plug_cell=bad)

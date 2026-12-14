@@ -945,7 +945,7 @@
    "x": 40.0,
    "y": 1230.5,
    "width": 470,
-   "height": 212.5,
+   "height": 265.0,
    "angle": 0,
    "strokeColor": "#1e1e1e",
    "backgroundColor": "#b2f2bb",
@@ -991,7 +991,7 @@
    "x": 48.0,
    "y": 1240.5,
    "width": 454,
-   "height": 192.5,
+   "height": 245.0,
    "angle": 0,
    "strokeColor": "#1e1e1e",
    "backgroundColor": "transparent",
@@ -1011,13 +1011,13 @@
    "updated": 1,
    "link": null,
    "locked": false,
-   "text": "UV и атлас\nВладелец: adapters/max/agr_tools/atlas_core.py\nканоническая упаковка атласа (D225); Python-версии\nпереводятся на неё в #1141\n\npack: вершины, UV, грани, материалы, режим, размер,\nотступ -> новые UV, тайлы UDIM, ячейки; ошибка —\nAtlasError\natlas_png: раскладка -> PNG атласа\nflora_layout: вырезки текстур, max размер, отступ ->\nраскладка атласа флоры",
+   "text": "UV и атлас\nВладелец: adapters/max/agr_tools/atlas_core.py\nобщая раскладка ячеек для Max и OBJ/MTL (D225, D330).\nПроверка полных маршрутов остаётся в #1141\n\nlayout_cells: границы, плотности, отступ и размер атласа\n→ размеры и позиции ячеек, масштаб ОКС или целевая\nплотность Ground\npack: вершины, UV, грани, материалы, режим, размер,\nотступ -> новые UV, тайлы UDIM, ячейки; ошибка —\nAtlasError\natlas_png: раскладка -> PNG атласа\nflora_layout: вырезки текстур, max размер, отступ ->\nраскладка атласа флоры",
    "fontSize": 14,
    "fontFamily": 2,
    "textAlign": "left",
    "verticalAlign": "middle",
    "containerId": "e3b32b4a8117835a",
-   "originalText": "UV и атлас\nВладелец: adapters/max/agr_tools/atlas_core.py\nканоническая упаковка атласа (D225); Python-версии\nпереводятся на неё в #1141\n\npack: вершины, UV, грани, материалы, режим, размер,\nотступ -> новые UV, тайлы UDIM, ячейки; ошибка —\nAtlasError\natlas_png: раскладка -> PNG атласа\nflora_layout: вырезки текстур, max размер, отступ ->\nраскладка атласа флоры",
+   "originalText": "UV и атлас\nВладелец: adapters/max/agr_tools/atlas_core.py\nобщая раскладка ячеек для Max и OBJ/MTL (D225, D330).\nПроверка полных маршрутов остаётся в #1141\n\nlayout_cells: границы, плотности, отступ и размер атласа\n→ размеры и позиции ячеек, масштаб ОКС или целевая\nплотность Ground\npack: вершины, UV, грани, материалы, режим, размер,\nотступ -> новые UV, тайлы UDIM, ячейки; ошибка —\nAtlasError\natlas_png: раскладка -> PNG атласа\nflora_layout: вырезки текстур, max размер, отступ ->\nраскладка атласа флоры",
    "autoResize": true,
    "lineHeight": 1.25
   },
@@ -1025,7 +1025,7 @@
    "id": "e99c9ff8d7aad5df",
    "type": "rectangle",
    "x": 40.0,
-   "y": 1457.0,
+   "y": 1509.5,
    "width": 470,
    "height": 35.0,
    "angle": 0,
@@ -1059,7 +1059,7 @@
    "id": "e6464ee46504a376",
    "type": "text",
    "x": 48.0,
-   "y": 1467.0,
+   "y": 1519.5,
    "width": 454,
    "height": 15.0,
    "angle": 0,
@@ -1895,7 +1895,7 @@
    "x": 1730.0,
    "y": 989.0,
    "width": 1240.0,
-   "height": 347.75,
+   "height": 374.0,
    "angle": 0,
    "strokeColor": "#1e1e1e",
    "backgroundColor": "transparent",
@@ -1939,11 +1939,11 @@
     ],
     [
      -1200.0,
-     347.75
+     374.0
     ],
     [
      -1220.0,
-     347.75
+     374.0
     ]
    ],
    "lastCommittedPoint": null,
@@ -2001,9 +2001,9 @@
    "id": "e887484a11c59d50",
    "type": "arrow",
    "x": 510.0,
-   "y": 1336.75,
+   "y": 1363.0,
    "width": 1850.0,
-   "height": 409.0,
+   "height": 435.25,
    "angle": 0,
    "strokeColor": "#1e1e1e",
    "backgroundColor": "transparent",
@@ -2039,27 +2039,27 @@
     ],
     [
      20.0,
-     -146.25
+     -172.5
     ],
     [
      1240.0,
-     -146.25
+     -172.5
     ],
     [
      1240.0,
-     -335.25
+     -361.5
     ],
     [
      1850.0,
-     -335.25
+     -361.5
     ],
     [
      1850.0,
-     -409.0
+     -435.25
     ],
     [
      1830.0,
-     -409.0
+     -435.25
     ]
    ],
    "lastCommittedPoint": null,
@@ -2371,11 +2371,11 @@
     ],
     [
      20.0,
-     -347.5
+     -365.0
     ],
     [
      325.0,
-     -347.5
+     -365.0
     ],
     [
      325.0,
@@ -2567,7 +2567,7 @@
    "x": 1425.0,
    "y": 216.25,
    "width": 935.0,
-   "height": 1120.5,
+   "height": 1146.75,
    "angle": 0,
    "strokeColor": "#1e1e1e",
    "backgroundColor": "transparent",
@@ -2619,11 +2619,11 @@
     ],
     [
      -895.0,
-     1120.5
+     1146.75
     ],
     [
      -915.0,
-     1120.5
+     1146.75
     ]
    ],
    "lastCommittedPoint": null,

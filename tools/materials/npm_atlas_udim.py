@@ -53,10 +53,18 @@ PLUG_CELL_PX = 16  # OKS plug interior (VPM_to_NPM.ms:38)
 BACKGROUND = (90, 90, 90)  # script atlas clear colour (VPM_to_NPM.ms:382)
 EPS = 1e-6
 
-_ownspec = importlib.util.spec_from_file_location(
-    "udimtile_core_npm_atlas", Path(__file__).resolve().parents[2] / "adapters/max/agr_tools/udimtile_core.py")
-_udimtile = importlib.util.module_from_spec(_ownspec)  # the one UDIM function (#1337, #1376)
-_ownspec.loader.exec_module(_udimtile)
+
+def _load_core(filename):
+    """Resolve the repository owner for standalone execution from any working directory."""
+    path = Path(__file__).resolve().parents[2] / "adapters/max/agr_tools" / filename
+    spec = importlib.util.spec_from_file_location(f"{path.stem}_npm_atlas", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+_udimtile = _load_core("udimtile_core.py")
+atlas_core = _load_core("atlas_core.py")
 
 
 class AtlasError(ValueError):
@@ -447,40 +455,12 @@ def _src_px(mesh: UdimMesh, r: _Rec, f: int) -> np.ndarray:
     return np.stack([(uv[:, 0] - r.tu) * r.W, (1 - (uv[:, 1] - r.tv)) * r.H], axis=1)
 
 
-def _cell(r: _Rec, pad: int, k: float) -> None:
-    r.k = k
-    gap = pad + 1  # >= pad px between the island and the cell edge
-    r.dw = int(math.ceil((r.x1 - r.x0) * k)) + 2 * gap
-    r.dh = int(math.ceil((r.y1 - r.y0) * k)) + 2 * gap
-    r.bx0, r.by0 = r.x0 - gap / k, r.y0 - gap / k
-
-
-def _shelf(recs: list[_Rec], size: int) -> bool:
-    x = y = shelf = 0
-    for r in sorted(recs, key=lambda q: (-q.dh, -q.dw, q.name)):
-        if r.dw > size or r.dh > size:
-            return False
-        if x + r.dw > size:
-            x, y, shelf = 0, y + shelf, 0
-        if y + r.dh > size:
-            return False
-        r.cx, r.cy = x, y
-        x += r.dw
-        shelf = max(shelf, r.dh)
-    return True
-
-
 def plan(mesh: UdimMesh, recs: list[_Rec], *, mode: str, size: int, pad: int, target: float,
          plug_px_m: float, plug_cell: int, unit_m: float = 1.0) -> dict:
-    if mode not in ("ground", "oks"):
-        raise AtlasError(f"mode must be ground or oks, got {mode!r}")
-    if size not in ATLAS_SIZES:
-        raise AtlasError(f"atlas size must be one of {ATLAS_SIZES}, got {size}")
-    if not isinstance(pad, int) or pad < PADDING_MIN_PX:
-        raise AtlasError(f"padding must be an integer >= {PADDING_MIN_PX} px, got {pad}")
-    for v, what in ((target, "target"), (plug_px_m, "plug texel")):
-        if not math.isfinite(v) or not GROUND_MIN <= v <= GROUND_MAX:
-            raise AtlasError(f"{what} {v} px/m outside the Ground band {GROUND_MIN}..{GROUND_MAX}")
+    try:
+        atlas_core.validate_layout(mode, size, pad, target, plug_px_m, plug_cell, unit_m)
+    except atlas_core.AtlasError as exc:
+        raise AtlasError(str(exc)) from exc
     plug_scales: dict[str, dict] = {}
     for r in recs:
         if mode == "ground" and not r.dens:
@@ -488,53 +468,12 @@ def plan(mesh: UdimMesh, recs: list[_Rec], *, mode: str, size: int, pad: int, ta
         if r.plug:
             r.x1, r.y1, plug_scales[r.name] = _plug_extent(mesh, r, mode, plug_px_m, plug_cell, unit_m)
             r.x0 = r.y0 = 0.0
-            _cell(r, pad, 1.0)
-    tex = [r for r in recs if not r.plug]
-
-    def bounds(r: _Rec) -> tuple[float, float, float]:
-        # directional bounds: the least stretched direction of every face >= 10, the most stretched <= 40, with a
-        # 3 % margin (script margin, VPM_to_NPM.ms:194-196; the script measures area density, not direction)
-        mean = sorted(math.sqrt(a * b) for a, b in r.dens.values())
-        smin = min(a for a, _ in r.dens.values())
-        smax = max(b for _, b in r.dens.values())
-        lo = GROUND_MIN * 1.03 / smin if smin > 1e-9 else math.inf
-        return mean[(len(mean) - 1) // 2], lo, GROUND_MAX * 0.97 / smax
-
-    used = None
-    if mode == "ground":
-        for r in tex:
-            med, lo, hi = bounds(r)
-            if lo > hi:
-                smin = min(a for a, _ in r.dens.values())
-                smax = max(b for _, b in r.dens.values())
-                raise AtlasError(f"material {r.name!r}: directional texel spread {smin:.2f}..{smax:.2f} source "
-                                 f"px/m (ratio {smax / max(smin, 1e-300):.2f}) cannot fit the band "
-                                 f"{GROUND_MIN}..{GROUND_MAX} with one uniform scale")
-        t = target
-        while t >= GROUND_MIN * 1.05 - 1e-9:
-            for r in tex:
-                med, lo, hi = bounds(r)
-                _cell(r, pad, max(lo, min(hi, t / med)))
-            if _shelf(recs, size):
-                used = t
-                break
-            t *= 0.96
-    else:
-        def fits(s: float) -> bool:
-            for r in tex:
-                _cell(r, pad, s)
-            return _shelf(recs, size)
-        if fits(1.0):
-            used = 1.0
-        elif fits(0.004):
-            lo, hi = 0.004, 1.0
-            for _ in range(24):
-                mid = (lo + hi) / 2
-                lo, hi = (mid, hi) if fits(mid) else (lo, mid)
-            fits(lo)
-            used = lo
-    if used is None:
-        raise AtlasError(f"materials {[r.name for r in recs]} do not fit one {size} atlas")
+    # _Rec stores the same layout fields as the Max records. Pass their dictionaries
+    # by reference so large maps and per-face density tables are never copied.
+    try:
+        used = atlas_core.layout_cells([vars(r) for r in recs], mode=mode, size=size, pad=pad, target=target)
+    except atlas_core.AtlasError as exc:
+        raise AtlasError(str(exc)) from exc
     return {"used": used, "plug_scales": plug_scales}
 
 

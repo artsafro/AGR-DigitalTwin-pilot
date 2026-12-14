@@ -50,12 +50,13 @@ not permission to rebuild, loosen the shared cap, or silently change an accepted
 
 ## Gated remainder (#1141 OPEN / waits-artem)
 
-- `tools/materials/npm_atlas_udim.py::main`: live Python NPM atlas path, still listed as a bypass.
+- `tools/materials/npm_atlas_udim.py::plan` shares cell placement and scale selection with the Max adapter
+  via `atlas_core.layout_cells`. OBJ/MTL analysis, image sampling and readback stay local.
 - `jobs/KPP1/scripts/make_npm_atlas.py::main`: historical NPM recipe; delivered outputs stay frozen.
 - `jobs/TEC26-OKS/scripts/make_npm_atlas.py::main`: historical recipe with distinct validation and joint sizing;
   do not erase those protections in the future Max migration.
 
-These three are intentionally not routed to Max here: #1141 waits for #1105's real-building proof.
+Full Max migration (#1141) still needs #1105's real-building proof.
 This closes only the authorized independent compaction step, not #1141 or a delivery gate.
 
 ## UDIM behavior audit

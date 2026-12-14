@@ -578,13 +578,7 @@ STEP = re.compile(r"^(#[0-9]+|-)$")
 COMPACTION_STEPS = ("#1379", "#1380", "#1381", "#1397", "#1404", "#1405", "#1406", "#1407", "#1410")
 # Ratchet (#1424): the live bypasses known on 2026-11-15, keyed (context map, at, hash or ""). A live-bypass row not
 # listed here is NEW and fails; a listed key without its live-bypass row is fixed - remove it here (tighten).
-LIVE_BYPASS_BASELINE = frozenset({
-    # #2020: the build_kpp1.py body/openings rows (#1593) are historical: its run_stage.sh entry is retired [D426].
-    ("contexts", "tools/materials/npm_atlas_udim.py:785", ""),
-    ("ground-contexts", "tools/materials/npm_atlas_udim.py:785", ""),
-
-    # blender-launch: the 16 live tools/ + src/ launches of #1378/#1424 call blender_command since #1530
-})
+LIVE_BYPASS_BASELINE = frozenset()
 # Ratchet (#1429): own-duty rows a live command/route reaches, keyed like LIVE_BYPASS_BASELINE. Relabelling a live copy
 # own-duty is no way around the live-bypass ratchet: a live own-duty row not listed here is NEW and fails; a listed key
 # without its live own-duty row (row gone, relabelled, or no live chain any more) is fixed - remove it here (tighten).

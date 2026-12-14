@@ -1,6 +1,6 @@
 """new-case: stdlib NPM atlas UV layout for the AGR Tools button.
 
-Mirrors tools/materials/npm_atlas_udim.py pack() for flat Kd materials and
+Shares layout_cells with tools/materials/npm_atlas_udim.py for flat Kd materials and
 in-memory map_Kd images, including diffuse alpha, dissolve and a separate
 opacity plane, without numpy or PIL. The returned image is the same atlas the
 remapped UVs address. Padding stays the normative minimum of 8 px. An unmapped
@@ -459,13 +459,13 @@ def _bounds(rec):
     return mean[(len(mean) - 1) // 2], lo, GROUND_MAX * 0.97 / smax
 
 
-def _fit_calc(built, tex, size, pad, mode):
+def _fit_calc(built, size, pad, mode, floor):
     """Numbers of a layout that does not fit: cells at the lowest allowed texel against the atlas area."""
     rows = []
     for rec in built:
         if mode == 'ground' and not rec['plug']:
             med, lo, hi = _bounds(rec)
-            k = max(lo, min(hi, GROUND_MIN * 1.05 / med))
+            k = max(lo, min(hi, floor / med))
             _cell(rec, pad, k)
             texel = round(med * k, 3)
         else:
@@ -473,8 +473,94 @@ def _fit_calc(built, tex, size, pad, mode):
         rows.append({'material': rec['name'], 'cell_px': [rec['dw'], rec['dh']], 'texel_px_per_m': texel})
     need = sum(r['cell_px'][0] * r['cell_px'][1] for r in rows)
     return {'atlas_px': size, 'atlas_area_px2': size * size, 'cells_area_px2': need, 'padding_px': pad,
-            'lowest_texel_px_per_m': GROUND_MIN * 1.05 if mode == 'ground' else None,
+            'lowest_texel_px_per_m': floor,
             'widest_cell_px': max(max(r['cell_px']) for r in rows) if rows else 0, 'cells': rows}
+
+
+def validate_layout(mode, size, pad, target, plug_px_m, plug_cell, unit_m, profile=None):
+    """Check both packers' options and return the permitted sides for this profile."""
+    if mode not in ('ground', 'oks'):
+        raise AtlasError(f"mode must be ground or oks, got {mode!r}")
+    if profile is not None and profile not in PROFILE_SIZES:
+        raise AtlasError(f"profile must be one of {sorted(PROFILE_SIZES)}, got {profile!r}")
+    allowed = ATLAS_SIZES if profile is None else PROFILE_SIZES[profile]
+    if not isinstance(size, int) or size not in allowed:
+        raise AtlasError(f"atlas size must be one of {allowed}, got {size}")
+    if not isinstance(pad, int) or isinstance(pad, bool) or pad < PADDING_MIN_PX:
+        raise AtlasError(f"padding must be an integer >= {PADDING_MIN_PX} px, got {pad}")
+    if mode == 'oks' and (type(plug_cell) is not int or plug_cell <= 0):
+        raise AtlasError(f"plug_cell must be a positive integer, got {plug_cell!r}")
+    for value, what in ((target, 'target'), (plug_px_m, 'plug texel'), (unit_m, 'unit_m')):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            raise AtlasError(f"{what} must be a positive finite number, got {value}")
+    if unit_m <= 0:
+        raise AtlasError(f"unit_m must be a positive finite number, got {unit_m}")
+    for value, what in ((target, 'target'), (plug_px_m, 'plug texel')):
+        if not GROUND_MIN <= value <= GROUND_MAX:
+            raise AtlasError(f"{what} {value} px/m outside the Ground band {GROUND_MIN}..{GROUND_MAX}")
+    return allowed
+
+
+def layout_cells(built, *, mode, size, pad, target):
+    """Place validated NPM records in-place and return Ground density target or OKS scale.
+
+    Records carry name, plug, pixel bounds x0/y0/x1/y1 and per-face directional
+    densities for Ground textures. Both callers prepare plug extents first.
+    Only k, bx0/by0, dw/dh and cx/cy are written. No mesh or image access.
+    """
+    if mode not in ('ground', 'oks') or not GROUND_MIN <= target <= GROUND_MAX:
+        raise AtlasError('invalid layout mode or density target')
+    tex = []
+    for rec in built:
+        if rec['plug']:
+            _cell(rec, pad, 1.0)
+        else:
+            tex.append(rec)
+    used = None
+    floor = None
+    if mode == 'ground':
+        # Directional density limits depend only on the input, not on the trial scale.
+        limits = []
+        for rec in tex:
+            med, lo, hi = _bounds(rec)
+            limits.append((rec, med, lo, hi))
+            if lo > hi:
+                smin = min(a for a, _ in rec['dens'].values())
+                smax = max(b for _, b in rec['dens'].values())
+                raise AtlasError(
+                    f"material {rec['name']!r}: directional texel spread {smin:.2f}..{smax:.2f} source "
+                    f"px/m (ratio {smax / max(smin, 1e-300):.2f}) cannot fit the band "
+                    f"{GROUND_MIN}..{GROUND_MAX} with one uniform scale")
+        # Always try the requested target. A 4% step can also skip the last legal fit.
+        floor = min(target, GROUND_MIN * 1.05)
+        t = target
+        while True:
+            for rec, med, lo, hi in limits:
+                _cell(rec, pad, max(lo, min(hi, t / med)))
+            if _shelf(built, size):
+                used = t
+                break
+            if t <= floor or not tex:
+                break
+            t = max(floor, t * 0.96)
+    else:
+        def fits(scale):
+            for rec in tex:
+                _cell(rec, pad, scale)
+            return _shelf(built, size)
+        if fits(1.0):
+            used = 1.0
+        elif fits(0.004):
+            lo, hi = 0.004, 1.0
+            for _ in range(24):
+                mid = (lo + hi) / 2
+                lo, hi = (mid, hi) if fits(mid) else (lo, mid)
+            fits(lo)
+            used = lo
+    if used is None:
+        calc = _fit_calc(built, size, pad, mode, floor)
+        raise AtlasFitError(f"materials {[rec['name'] for rec in built]} do not fit one {size} atlas", calc)
+    return used
 
 
 def pack(vertices, uvs, faces, face_uvs, face_materials, materials, *, mode='ground', size=2048,
@@ -484,23 +570,7 @@ def pack(vertices, uvs, faces, face_uvs, face_materials, materials, *, mode='gro
     profile None keeps the 0.2 contract (sizes 1024/2048, no shrink). profile 'npm' / 'groundel' (0.9) allows the
     sizes of PROFILE_SIZES; shrink=True then returns the smallest of them that holds the same cells at the same
     texel. A layout that does not fit raises AtlasFitError with the calculation (`calc`)."""
-    if mode not in ('ground', 'oks'):
-        raise AtlasError(f"mode must be ground or oks, got {mode!r}")
-    if profile is not None and profile not in PROFILE_SIZES:
-        raise AtlasError(f"profile must be one of {sorted(PROFILE_SIZES)}, got {profile!r}")
-    allowed = ATLAS_SIZES if profile is None else PROFILE_SIZES[profile]
-    if size not in allowed:
-        raise AtlasError(f"atlas size must be one of {allowed}, got {size}")
-    if not isinstance(pad, int) or isinstance(pad, bool) or pad < PADDING_MIN_PX:
-        raise AtlasError(f"padding must be an integer >= {PADDING_MIN_PX} px, got {pad}")
-    for value, what in ((target, 'target'), (plug_px_m, 'plug texel'), (unit_m, 'unit_m')):
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-            raise AtlasError(f"{what} must be a positive finite number, got {value}")
-    if unit_m <= 0:
-        raise AtlasError(f"unit_m must be a positive finite number, got {unit_m}")
-    for value, what in ((target, 'target'), (plug_px_m, 'plug texel')):
-        if not GROUND_MIN <= value <= GROUND_MAX:
-            raise AtlasError(f"{what} {value} px/m outside the Ground band {GROUND_MIN}..{GROUND_MAX}")
+    allowed = validate_layout(mode, size, pad, target, plug_px_m, plug_cell, unit_m, profile)
     if not faces:
         raise AtlasError('mesh has no faces')
     if not (len(faces) == len(face_uvs) == len(face_materials)):
@@ -571,45 +641,7 @@ def pack(vertices, uvs, faces, face_uvs, face_materials, materials, *, mode='gro
             rec['x1'], rec['y1'], plug_scales[rec['name']] = _plug_extent(
                 verts, face_lists, rec, mode, plug_px_m, plug_cell, unit_m)
             rec['x0'] = rec['y0'] = 0.0
-            _cell(rec, pad, 1.0)
-    tex = [rec for rec in built if not rec['plug']]
-    used = None
-    if mode == 'ground':
-        for rec in tex:
-            _med, lo, hi = _bounds(rec)
-            if lo > hi:
-                smin = min(a for a, _ in rec['dens'].values())
-                smax = max(b for _, b in rec['dens'].values())
-                raise AtlasError(
-                    f"material {rec['name']!r}: directional texel spread {smin:.2f}..{smax:.2f} source "
-                    f"px/m (ratio {smax / max(smin, 1e-300):.2f}) cannot fit the band "
-                    f"{GROUND_MIN}..{GROUND_MAX} with one uniform scale")
-        t = target
-        while t >= GROUND_MIN * 1.05 - 1e-9:
-            for rec in tex:
-                med, lo, hi = _bounds(rec)
-                _cell(rec, pad, max(lo, min(hi, t / med)))
-            if _shelf(built, size):
-                used = t
-                break
-            t *= 0.96
-    else:
-        def fits(scale):
-            for rec in tex:
-                _cell(rec, pad, scale)
-            return _shelf(built, size)
-        if fits(1.0):
-            used = 1.0
-        elif fits(0.004):
-            lo, hi = 0.004, 1.0
-            for _ in range(24):
-                mid = (lo + hi) / 2
-                lo, hi = (mid, hi) if fits(mid) else (lo, mid)
-            fits(lo)
-            used = lo
-    if used is None:
-        calc = _fit_calc(built, tex, size, pad, mode)
-        raise AtlasFitError(f"materials {[rec['name'] for rec in built]} do not fit one {size} atlas", calc)
+    used = layout_cells(built, mode=mode, size=size, pad=pad, target=target)
     if shrink and profile is not None:
         final = size
         for smaller in sorted((s for s in allowed if s < size), reverse=True):
@@ -1030,7 +1062,7 @@ def rigid_plan(groups, texel=NPM_TEXEL_PX_M, pad=PADDING_MIN_PX, max_size=2048, 
     cells, used = {}, 0
     for r in recs:
         ix, iy = r['cx'] + pad, r['cy'] + pad
-        (u0, v0, u1, v1), (px, py) = r['box'], r['ppu']
+        (u0, _v0, _u1, v1), (px, py) = r['box'], r['ppu']
         cells[r['name']] = {
             'outer': [r['cx'], r['cy'], r['dw'], r['dh']], 'inner': [ix, iy, r['iw'], r['ih']], 'ppu': [px, py],
             'scale': [px / size, py / size],

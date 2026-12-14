@@ -4,7 +4,7 @@ Documentation contracts, not geometry checks or delivery acceptance. Pins the co
 - the Ground `npm` / `convert` stages no longer cite the OKS atlas recipe `tools/derive/npm_atlas.py`, and describe
   the real scope of the `atlas.groundel` npm profile (GroundEl / MAF only, no end-to-end Flora conversion);
 - the shared UDIM kernel serves `ground` (`udim_of_cell`, `udim -> ground`) and the Ground context map shows the
-  existing `npm_atlas_udim.py` live bypass under the shared atlas owner `atlas_core.py`;
+  existing `npm_atlas_udim.py` layout wrapper under the shared atlas owner `atlas_core.py`;
 - GND-09 links the NPM atlas contract to UV-08 while keeping GND-08 as the density reference;
 - `xview-parked` cites Vatutino v015 as the 2026-11-09 delivery report names it, without clearing the xView findings.
 
@@ -13,7 +13,6 @@ Pattern: n/a | new-case: Ground route-map documentation regression test (#1853).
 import sys
 from pathlib import Path
 
-import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "architecture"))
@@ -41,7 +40,7 @@ def test_1853_npm_and_convert_do_not_cite_the_oks_atlas_recipe():
     events = _routes()["ground-route"]
     npm = _stage(events, "npm")
     assert "tools/derive/npm_atlas.py" not in npm["evidence"]
-    # npm_atlas_udim.py is a job-specific live bypass of atlas_core with no Ground master->atlas->NPM
+    # npm_atlas_udim.py is a job-specific layout wrapper with no Ground master->atlas->NPM
     # FBX run; it is NOT working evidence for "Ground на атласе" and must stay out of npm.evidence.
     assert "tools/materials/npm_atlas_udim.py" not in npm["evidence"]
     assert "adapters/max/agr_tools/flora_atlas_max.py" in npm["evidence"]
@@ -50,13 +49,13 @@ def test_1853_npm_and_convert_do_not_cite_the_oks_atlas_recipe():
     assert branches["convert"]["evidence"] == ["adapters/max/agr_tools/flora_atlas_max.py"]
 
 
-def test_1853_npm_atlas_udim_cited_on_ground_atlas_hotspot_as_unproven_bypass():
+def test_1853_npm_atlas_udim_cited_on_ground_atlas_hotspot_without_delivery_claim():
     events = _routes()["ground-route"]
     hotspot = next(h for h in events["hotspots"] if h["id"] == "ground-atlas")
     assert hotspot["stage"] == "npm"
-    # the live bypass is shown under the shared atlas owner, not as a working Ground->atlas handoff
+    # the layout wrapper is shown under the shared atlas owner, not as a working Ground->atlas handoff
     assert "tools/materials/npm_atlas_udim.py" in hotspot["evidence"]
-    for token in ("job-specific", "обход atlas_core", "не доказан", "не измерен"):
+    for token in ("job-specific", "atlas_core.layout_cells", "не доказан", "не измерен"):
         assert token in hotspot["ru"], token
 
 
@@ -82,13 +81,13 @@ def test_1853_ground_map_shows_udim_to_ground_and_udim_of_cell():
     assert any(r["to"] == "ground-export" for r in udim_rels)
 
 
-def test_1853_npm_atlas_udim_live_bypass_under_the_shared_atlas_owner():
+def test_1853_npm_atlas_udim_layout_wrapper_under_the_shared_atlas_owner():
     cmap = _maps()["ground-contexts"]
     uv_atlas = next(c for c in cmap["contexts"] if c["id"] == "uv-atlas")
     assert uv_atlas["owner"] == "adapters/max/agr_tools/atlas_core.py"
-    dup = next(d for d in uv_atlas["duplicates"] if d["at"] == "tools/materials/npm_atlas_udim.py:785")
-    assert dup["status"] == "live-bypass" and dup["step"] == "#1380"
-    assert dup["issue"] == "#1141" and "def main(" in dup["match"]
+    dup = next(d for d in uv_atlas["duplicates"] if d["at"].startswith("tools/materials/npm_atlas_udim.py:"))
+    assert dup["status"] == "wrapper" and "step" not in dup
+    assert dup["issue"] == "#1141" and "atlas_core.layout_cells(" in dup["match"]
 
 
 def test_1853_rendered_ground_context_map_shows_udim_of_cell():

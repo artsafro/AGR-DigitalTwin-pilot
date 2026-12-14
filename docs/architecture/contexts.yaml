@@ -411,8 +411,10 @@ contexts:
     ru: "UV и атлас"
     area: docs/domain/areas/uv-atlas.md
     owner: adapters/max/agr_tools/atlas_core.py
-    owner_ru: "каноническая упаковка атласа (D225); Python-версии переводятся на неё в #1141"
+    owner_ru: "общая раскладка ячеек для Max и OBJ/MTL (D225, D330). Проверка полных маршрутов остаётся в #1141"
     functions:
+      - name: layout_cells
+        contract: "границы, плотности, отступ и размер атласа → размеры и позиции ячеек, масштаб ОКС или целевая плотность Ground"
       - name: pack
         contract: "вершины, UV, грани, материалы, режим, размер, отступ -> новые UV, тайлы UDIM, ячейки; ошибка — AtlasError"
       - name: atlas_png
@@ -420,13 +422,11 @@ contexts:
       - name: flora_layout
         contract: "вырезки текстур, max размер, отступ -> раскладка атласа флоры"
     duplicates:
-      - at: "tools/materials/npm_atlas_udim.py:785"
-        match: "def main("
+      - at: "tools/materials/npm_atlas_udim.py:474"
+        match: "atlas_core.layout_cells("
         issue: "#1141"
-        ru: "job-specific инструмент UV / атласа; подсказка agr unwrap-atlas в src/dt_ai/cli/agr.py:38, не исполняемый алиас"
-        # Keep live-bypass: the documented UV/atlas candidate still bypasses atlas_core; no migration here.
-        status: live-bypass
-        step: "#1380"
+        ru: "job-specific чтение OBJ/MTL и растеризация. Раскладку рассчитывает atlas_core.layout_cells. подсказка agr unwrap-atlas в src/dt_ai/cli/agr.py:38, не исполняемый алиас"
+        status: wrapper
       - at: "jobs/KPP1/scripts/make_npm_atlas.py:28"
         match: "def main("
         issue: "#1141"

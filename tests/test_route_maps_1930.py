@@ -212,11 +212,11 @@ def test_ground_height_map_distinguishes_measurement_from_refusal():
 def test_ground_atlas_maps_distinguish_lineage_from_shared_route():
     atlas = next(c for c in _ground()["contexts"] if c["id"] == "uv-atlas")
     duplicate, = atlas["duplicates"]
-    assert (duplicate["status"], duplicate["issue"], duplicate["step"]) == ("live-bypass", "#1141", "#1380")
+    assert (duplicate["status"], duplicate["issue"], duplicate.get("step")) == ("wrapper", "#1141", None)
     events = route_map.load_routes(ROOT)["ground-route"]
     note = next(n for n in events["hotspots"] if n["id"] == "ground-atlas")
     for text in (atlas["owner_ru"], note["ru"]):
-        for term in ("atlas_core.pack повторяет", "Kd", "map_Kd", "строит раскладку самостоятельно",
+        for term in ("atlas_core.layout_cells", "Kd", "map_Kd", "растеризация",
                      "не доказывает эквивалентность", "общий маршрут экспорта Ground НПМ"):
             assert term in text
     hint = duplicate["ru"]
@@ -229,7 +229,7 @@ def test_ground_atlas_maps_distinguish_lineage_from_shared_route():
             if f"[`{duplicate['at']}`]" in line]
     row, = rows
     assert f"подсказка agr unwrap-atlas в {path}:{number}, не исполняемый алиас" in row
-    assert "| live-bypass |" in row
+    assert "| wrapper |" in row
 
 
 def test_ground_dcc_map_limits_isolation_to_diagram_and_freshness_to_declared_outputs():

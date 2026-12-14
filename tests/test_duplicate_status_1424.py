@@ -186,12 +186,20 @@ def test_path_alias_cannot_pass_as_historical(tmp_path, at):
 
 
 def test_cli_exit_1_on_a_new_live_bypass(monkeypatch, capsys):
-    monkeypatch.setattr(guard, "LIVE_BYPASS_BASELINE", frozenset())
-    monkeypatch.setattr(guard.status_problems, "__defaults__", (frozenset(),))
+    # Simulate a new bypass in both maps even when every production caller uses its owner.
+    assert not guard.LIVE_BYPASS_BASELINE
+    rows_of = guard.rows_of
+
+    def with_bypass(maps):
+        return [r._replace(status="live-bypass", step="#1380", owner="tools/other.py")
+                if r.rel == "tools/materials/npm_atlas_udim.py" else r for r in rows_of(maps)]
+
+    monkeypatch.setattr(guard, "rows_of", with_bypass)
     assert guard.main([]) == 1
     out = capsys.readouterr().out
-    live = sum(1 for r in guard.rows_of(guard.load_maps(ROOT)) if r.status == "live-bypass")
-    assert out.count("STATUS NEW LIVE BYPASS") == live == 2  # one UV atlas caller in both context maps
+    assert out.count("STATUS NEW LIVE BYPASS") == 2
+    for name in ("contexts", "ground-contexts"):
+        assert f"STATUS NEW LIVE BYPASS {name}: tools/materials/npm_atlas_udim.py" in out
 
 
 def test_finished_jobs_evidence_must_exist_and_match(tmp_path):

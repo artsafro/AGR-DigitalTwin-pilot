@@ -371,7 +371,7 @@ hotspots:
       - jobs/TEC26-OKS/scripts/vpm_uv.py
   - id: two-atlases
     stage: uv
-    ru: "Два пути атласа: Max atlas_core — порт npm_atlas_udim (путь А по D292); agr vpm-to-npm идёт через dt derive atlas (путь Б). D330 сузило D225 до одного ядра на функцию; пути атласа пока сохранены, #1141 отложен"
+    ru: "Два пути атласа: Max и npm_atlas_udim используют atlas_core.layout_cells (путь А по D292); agr vpm-to-npm идёт через dt derive atlas (путь Б). D330 сузило D225 до одного ядра на функцию; пути атласа пока сохранены, #1141 отложен"
     rules:
       - D292
       - D225

@@ -5,8 +5,8 @@
 <rect x="40.0" y="540.0" width="470" height="335.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
 <rect x="650.0" y="540.0" width="470" height="387.5" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
 <rect x="1260.0" y="540.0" width="470" height="615.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
-<rect x="1870.0" y="540.0" width="470" height="282.5" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
-<rect x="1870.0" y="836.5" width="470" height="35.0" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
+<rect x="1870.0" y="540.0" width="470" height="317.5" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
+<rect x="1870.0" y="871.5" width="470" height="35.0" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
 <rect x="1260.0" y="1215.0" width="470" height="247.5" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
 <rect x="650.0" y="1215.0" width="470" height="475.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
 <rect x="1870.0" y="1750.0" width="470" height="422.5" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
@@ -136,19 +136,21 @@
 <tspan x="1878.0" dy="17.5">Владелец: adapters/max/agr_tools/atlas_core.py</tspan>
 <tspan x="1878.0" dy="17.5">цель D293: та же поверхность, НПМ на атласе вместо UDIM;</tspan>
 <tspan x="1878.0" dy="17.5">agr vpm-to-npm не конвертирует Ground, ground_site</tspan>
-<tspan x="1878.0" dy="17.5">назначает UV отдельно. Max atlas_core.pack повторяет</tspan>
-<tspan x="1878.0" dy="17.5">алгоритм npm_atlas_udim.py в заявленной области: плоский</tspan>
-<tspan x="1878.0" dy="17.5">Kd и изображения map_Kd в памяти (альфа diffuse,</tspan>
-<tspan x="1878.0" dy="17.5">dissolve, отдельная плоскость opacity). Job-specific</tspan>
-<tspan x="1878.0" dy="17.5">скрипт строит раскладку самостоятельно, без вызова</tspan>
-<tspan x="1878.0" dy="17.5">atlas_core; это не доказывает эквивалентность или общий</tspan>
-<tspan x="1878.0" dy="17.5">маршрут экспорта Ground НПМ.</tspan>
+<tspan x="1878.0" dy="17.5">назначает UV отдельно. Для Kd и map_Kd общий алгоритм</tspan>
+<tspan x="1878.0" dy="17.5">atlas_core.layout_cells рассчитывает размеры, масштаб и</tspan>
+<tspan x="1878.0" dy="17.5">размещение ячеек. Чтение OBJ/MTL и растеризация у</tspan>
+<tspan x="1878.0" dy="17.5">job-specific скрипта отдельные. Это не доказывает</tspan>
+<tspan x="1878.0" dy="17.5">эквивалентность растеризации или общий маршрут экспорта</tspan>
+<tspan x="1878.0" dy="17.5">Ground НПМ.</tspan>
 <tspan x="1878.0" dy="17.5"></tspan>
+<tspan x="1878.0" dy="17.5">layout_cells: границы, плотности, отступ и размер атласа</tspan>
+<tspan x="1878.0" dy="17.5">→ размеры и позиции ячеек, масштаб ОКС или целевая</tspan>
+<tspan x="1878.0" dy="17.5">плотность Ground</tspan>
 <tspan x="1878.0" dy="17.5">pack: вершины, UV, грани, материалы, режим, размер,</tspan>
 <tspan x="1878.0" dy="17.5">отступ -&gt; новые UV, тайлы UDIM, ячейки</tspan>
 <tspan x="1878.0" dy="17.5">atlas_png: раскладка -&gt; PNG атласа</tspan>
 </text>
-<text x="1878.0" y="846.5" font-size="12" text-anchor="start" fill="#1e1e1e">
+<text x="1878.0" y="881.5" font-size="12" text-anchor="start" fill="#1e1e1e">
 <tspan x="1878.0" dy="12">Дубли вне владельца: 1</tspan>
 </text>
 <text x="1268.0" y="1225.0" font-size="14" text-anchor="start" fill="#1e1e1e">

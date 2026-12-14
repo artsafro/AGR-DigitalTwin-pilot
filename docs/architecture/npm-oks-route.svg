@@ -303,12 +303,12 @@
 <tspan x="1235.0" dy="16.25">[D209, D221]</tspan>
 </text>
 <text x="1235.0" y="1404.0" font-size="13" text-anchor="middle" fill="#1e1e1e">
-<tspan x="1235.0" dy="13">⚠ Два пути атласа: Max</tspan>
-<tspan x="1235.0" dy="16.25">atlas_core — порт</tspan>
-<tspan x="1235.0" dy="16.25">npm_atlas_udim (путь А по</tspan>
-<tspan x="1235.0" dy="16.25">D292); agr vpm-to-npm идёт</tspan>
-<tspan x="1235.0" dy="16.25">через dt derive atlas (путь</tspan>
-<tspan x="1235.0" dy="16.25">Б). D330 сузило D225 до</tspan>
+<tspan x="1235.0" dy="13">⚠ Два пути атласа: Max и</tspan>
+<tspan x="1235.0" dy="16.25">npm_atlas_udim используют</tspan>
+<tspan x="1235.0" dy="16.25">atlas_core.layout_cells (путь</tspan>
+<tspan x="1235.0" dy="16.25">А по D292); agr vpm-to-npm</tspan>
+<tspan x="1235.0" dy="16.25">идёт через dt derive atlas</tspan>
+<tspan x="1235.0" dy="16.25">(путь Б). D330 сузило D225 до</tspan>
 <tspan x="1235.0" dy="16.25">одного ядра на функцию; пути</tspan>
 <tspan x="1235.0" dy="16.25">атласа пока сохранены, #1141</tspan>
 <tspan x="1235.0" dy="16.25">отложен [D292, D225, D278,</tspan>

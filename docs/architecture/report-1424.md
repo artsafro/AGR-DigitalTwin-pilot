@@ -32,19 +32,18 @@ AGR Tools из списка `FILES` в `tools/max/build_agr_tools.py`; кажд�
 
 ### Живые обходы по областям
 
-Строк дублей во всех картах: 104; живой обход 2, обёртка 12, исторические 56, своя обязанность 19; разных живых копий 1.
+Строк дублей во всех картах: 104; живой обход 0, обёртка 14, исторические 56, своя обязанность 19; разных живых копий 0.
 Заменённые черновики (не сдача): 15.
 
 | Область | Живых обходов | Файлы | Шаг сжатия |
 |---|---|---|---|
-| UV и атлас | 1 | `tools/materials/npm_atlas_udim.py` | #1380 |
 
 ### Порядок оставшихся шагов сжатия (по живым обходам)
 
 | № | Шаг | Живых обходов |
 |---|---|---|
-| 1 | #1380 | 1 |
-| 2 | #1379 | 0 |
+| 1 | #1379 | 0 |
+| 2 | #1380 | 0 |
 | 3 | #1381 | 0 |
 | 4 | #1397 | 0 |
 | 5 | #1404 | 0 |
@@ -69,7 +68,7 @@ AGR Tools из списка `FILES` в `tools/max/build_agr_tools.py`; кажд�
 3. **#1397 completed:** live Ground, Flora, methods and DreamSim UDIM helpers now call `udimtile_core`.
    Source intake keeps its raw tile diagnostic as `own-duty` (arbitrary UVs, not a delivery UDIM).
 4. **#1379 (0)** — запуск чекера СИНТЕЗ объединён: маршруты НПМ / ВПМ / пакет идут через `agr checker` и общего владельца `tools/blender/sintez_checker.py`.
-5. **#1380 (1)** — `tools/materials/npm_atlas_udim.py`, путь А атласа НПМ (после #1141).
+5. **#1380 (0)** — `npm_atlas_udim.py` uses `atlas_core.layout_cells`. End-to-end Max parity remains open (#1141).
 6. **#1404 (0 относительно ucx10_core)** — построитель UCX и измеритель зазора имеют разные обязанности.
 7. **#1675 completed:** `jobs/VATUTINO-SITE/npm_code.py::rename_npm_zip` calls the shared ZIP writer and writes a delivery receipt.
 8. **#1381 (3)** — сделано: шов КПП1 перенесён в `tools/blender/seam_seal.py` (правило `seam-seal`), плита кровли `build_kpp1.roof` берёт контур и высоту из `roof_core.hole_plate` (обёртка).
