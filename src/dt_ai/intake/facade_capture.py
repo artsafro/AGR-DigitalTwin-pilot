@@ -1,7 +1,7 @@
 """Pattern: new-case. Orthographic material-ID evidence from agr facade VPM meshes.
 
 Render the front wall and hosted window modules in isolation. No lighting,
-perspective, paraphernalia or neighbouring panels. Use each face's depth so
+perspective, attached projections or neighbouring panels. Use each face's depth so
 a frame can conceal part of the glass.
 """
 
@@ -15,9 +15,11 @@ import numpy as np
 from PIL import Image
 
 from dt_ai.core.publication import rename_new
-from dt_ai.geometry.facade import axes, number
-from dt_ai.intake.facade import _digest, _read
+from dt_ai.geometry.facade import axes, build, number
+from dt_ai.intake.facade import ROOT, _digest, _read
 from dt_ai.intake.transfer_review import (
+    SAMPLE_X,
+    SAMPLE_Z,
     _bounds,
     _building,
     _camera,
@@ -44,24 +46,15 @@ def _paint(ids, depth, triangle, label):
     if abs(det) < 1e-10:
         return
 
-    # A sample on an axis-aligned boundary belongs to its upper/right
-    # neighbour. Follow the same half-open rule as the measured rectangles.
-    def threshold(edge):
-        dx, dy = edge[:2] * np.sign(det)
-        exclusive = (abs(dx) < 1e-8 and dy > 0) or (abs(dy) < 1e-8 and dx < 0)
-        eps = 1e-8 * max(abs(dx), abs(dy)) / abs(det)
-        return eps if exclusive else -eps
-
-    left, bottom, diagonal = map(threshold, (-v, u, v - u))
-    x = np.arange(x0, x1) + 0.5 - a[0]
+    x = np.arange(x0, x1) + SAMPLE_X - a[0]
     for lo in range(y0, y1, 64):
         hi = min(y1, lo + 64)
-        y = np.arange(lo, hi)[:, None] + 0.5 - a[1]
+        y = np.arange(lo, hi)[:, None] + SAMPLE_Z - a[1]
         s = (x * v[1] - y * v[0]) / det
         t = (u[0] * y - u[1] * x) / det
         z = a[2] + s * u[2] + t * v[2]
         region = np.s_[lo:hi, x0:x1]
-        visible = (s >= left) & (t >= bottom) & (s + t <= 1 - diagonal) & (z < depth[region])
+        visible = (s >= -1e-13) & (t >= -1e-13) & (s + t <= 1 + 1e-13) & (z < depth[region])
         depth[region][visible] = z[visible]
         ids[region][visible] = label
 
@@ -132,6 +125,15 @@ def capture(building, mesh, target, ppm):
     data = _read(mesh)
     if params.get("variant", "vpm") != "vpm" or data["source"] != "facade-review" or data["units"] != "m":
         raise ValueError("expected measured VPM facade and facade-review mesh")
+    # The same wall outline can carry a different frame subdivision. Check
+    # the complete deterministic build before pairing two input files.
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    standard = ROOT / "library/windows/standard.json"
+    standard_hash = _digest(standard)
+    expected, _ = build(list(panels.values()), params, _read(standard))
+    if data != expected:
+        raise ValueError("mesh and building differ; regenerate the VPM pair")
     offset = np.array([number(x) for x in params.get("mesh_origin_m", [0, 0, 0])])
     if offset.shape != (3,):
         raise ValueError("expected mesh origin XYZ")
@@ -151,9 +153,15 @@ def capture(building, mesh, target, ppm):
                     glass=_save(root / f"{i}-glass.png", (ids == 3).astype(np.uint8) * 255),
                 )
             )
-        manifest = dict(schema="agr-elevations/1", building_sha256=digest, mesh_sha256=mesh_hash, views=views)
+        manifest = dict(
+            schema="agr-elevations/1",
+            building_sha256=digest,
+            mesh_sha256=mesh_hash,
+            standard_sha256=standard_hash,
+            views=views,
+        )
         (root / "views.json").write_text(json.dumps(manifest, allow_nan=False, indent=2), encoding="utf-8")
-        if _digest(building) != digest or _digest(mesh) != mesh_hash:
+        if _digest(building) != digest or _digest(mesh) != mesh_hash or _digest(standard) != standard_hash:
             raise ValueError("inputs changed during capture")
         require_bound_write(building, mesh, outputs=(target,))
         rename_new(root, target)
@@ -170,6 +178,6 @@ def main(argv):
     try:
         print(json.dumps(capture(args.building, args.mesh, args.target, args.px_per_m)))
         return 0
-    except (OSError, ValueError, KeyError, IndexError, TypeError, OverflowError) as exc:
+    except (ImportError, OSError, ValueError, KeyError, IndexError, TypeError, OverflowError) as exc:
         print(f"facade-capture: {exc}", file=sys.stderr)
         return 2

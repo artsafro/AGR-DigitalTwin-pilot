@@ -618,6 +618,7 @@ def test_two_elevations_share_types_without_sharing_subdivisions(tmp_path):
     views = json.loads((reference / "views.json").read_bytes())["views"]
     assert [v["panel"] for v in views] == ["south_wall", "east_wall"]
     assert [v["camera"]["outward"] for v in views] == [[0, -1], [1, 0]]
+    assert main([*args[:-1], str(tmp_path / "sample75"), "--px-per-m", "75"]) == 0
 
 
 def test_small_chamfer_on_large_wall():

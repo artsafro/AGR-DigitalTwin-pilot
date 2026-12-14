@@ -159,3 +159,13 @@ def test_density_preserves_float32_periodic_diagonal():
     q[1] += [0, 1]
     changed, _ = gc.fix_density(V, F, q, 2048, 512, 1706, 1638.4, period=(1, 1))
     assert diagnostic(F, changed, 2048, period=[1, 1])["max_gap_px"] < 0.01
+
+
+@pytest.mark.parametrize("delta", [1e-6, 2e-6, 1e-5, 1e-4])
+def test_almost_coincident_traces_remain_subpixel(delta):
+    original = UV.copy()
+    original[1, :, 0] += delta
+    before = diagnostic(F, original, 2048)
+    assert before["status"] == "pass"
+    after, _ = gc.fix_density(V, F, original, 2048, 512, 1706, 1638.4)
+    assert diagnostic(F, after, 2048)["max_gap_px"] <= before["max_gap_px"] + 1e-9

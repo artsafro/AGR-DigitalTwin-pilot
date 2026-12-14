@@ -212,6 +212,13 @@ def test_capture_projects_geometry_and_checks_readback(tmp_path, capsys, admitte
     dest = write(folder / "target.json", data)
     assert main(["facade-check", str(building), str(manifest), str(dest)]) == 0
     assert main(args) == 2
+    # Same outer wall dimensions, different window subdivision.
+    revised = json.loads(building.read_bytes())
+    revised["parameters"]["windows"]["columns"] = 3
+    write(building, revised)
+    args[3] = str(tmp_path / "stale")
+    assert main(args) == 2
+    assert not (tmp_path / "stale").exists()
 
 
 def test_capture_requires_gate_before_creating_folder(tmp_path, monkeypatch, capsys):
@@ -227,3 +234,44 @@ def test_replaced_reference_cannot_be_compared_silently(tmp_path, capsys):
     ref.write_text(ref.read_text() + " ")
     assert main(["facade-check", str(building), str(ref), str(write(tmp_path / "out.json", target))]) == 2
     assert "reference" in capsys.readouterr().err
+
+
+def test_invalid_opening_is_not_silently_treated_as_a_void(tmp_path, capsys):
+    building, ref, target = elevations(tmp_path)
+    model = json.loads(building.read_bytes())
+    model["measurements"][0]["openings"][0]["kind"] = "windwo"
+    write(building, model)
+    reference = json.loads(ref.read_bytes())
+    reference["building_sha256"] = target["building_sha256"] = sha(building)
+    target["reference_sha256"] = sha(write(ref, reference))
+    assert main(["facade-check", str(building), str(ref), str(write(tmp_path / "out.json", target))]) == 2
+    assert "kind" in capsys.readouterr().err
+
+
+def test_step_boundary_at_pixel_centre(tmp_path, admitted_writer_fixture):
+    from dt_ai.geometry.facade import build
+    from dt_ai.intake.facade import ROOT
+
+    step = [[0, 0], [4, 0], [4, 1.5], [2, 1.5], [2, 3], [0, 3]]
+    panel = dict(
+        id="step",
+        origin_m=[0, 0, 0],
+        outward=[0, -1],
+        size_m=[4, 0.2, 3],
+        openings=[],
+        profiles_m=[step, step],
+    )
+    params = dict(
+        variant="vpm", materials=dict(wall=1, reveal=6), windows=dict(columns=2, rows=1, inset_m=0.05)
+    )
+    mesh, _ = build([panel], params, json.loads((ROOT / "library/windows/standard.json").read_bytes()))
+    model = write(
+        tmp_path / "building.json",
+        dict(schema="agr-building/1", units="m", parameters=params, measurements=[panel]),
+    )
+    source = write(tmp_path / "mesh.json", mesh)
+    dest = tmp_path / "ref"
+    assert main(["facade-capture", str(model), str(source), str(dest), "--px-per-m", "51"]) == 0
+    with Image.open(dest / "0.png") as image:
+        assert image.getpixel((120, 76))[-1] == 0
+        assert image.getpixel((120, 77))[-1] == 255

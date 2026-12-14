@@ -1,4 +1,4 @@
-"""Read-only diagnostic for shared UV edges in a Blender structural readback."""
+"""Pattern: new-case. Read-only diagnostic for shared UV edges in a Blender structural readback."""
 
 import argparse
 import json

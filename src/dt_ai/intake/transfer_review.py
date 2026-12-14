@@ -39,6 +39,8 @@ def _building(path):
         grid(panel)
         if panel["openings"]:
             _index(panel["openings"], "id")
+            if any(op["kind"] not in ("door", "void", "window") for op in panel["openings"]):
+                raise ValueError("unknown opening kind")
     return model, panels, digest
 
 
@@ -83,9 +85,17 @@ def _canvas(panel, ppm):
     return size
 
 
+# Break ties consistently at exact edge/vertex samples in both the mesh and
+# analytic projection. Tiny unequal biases avoid a preference for 45° edges.
+SAMPLE_X = 0.5 + 1e-7
+SAMPLE_Z = 0.5 + 6.18e-8
+
+
 def _bounds(rect, ppm):
     # A pixel at i+0.5 belongs to [low, high), independent of image row order.
-    x, z, right, top = (math.ceil(v * ppm - 0.5 - 1e-8) for v in rect)
+    x, z, right, top = (
+        math.ceil(v * ppm - offset) for v, offset in zip(rect, (SAMPLE_X, SAMPLE_Z) * 2, strict=True)
+    )
     if x >= right or z >= top:
         raise ValueError("opening below sampling resolution")
     return np.s_[z:top, x:right]
@@ -103,10 +113,10 @@ def _camera(panel, ppm):
 def _coverage(panel, size, ppm):
     # Front skin only. Return the visible plane including filled windows.
     w, h = size
-    x = (np.arange(w) + 0.5) / ppm
-    z = (np.arange(h) + 0.5) / ppm
+    x = (np.arange(w) + SAMPLE_X) / ppm
+    z = (np.arange(h) + SAMPLE_Z) / ppm
     width, _, height = panel["size_m"]
-    support = (x[None, :] < width - 1e-8 / ppm) & (z[:, None] < height - 1e-8 / ppm)
+    support = (x[None, :] < width) & (z[:, None] < height)
     if "profiles_m" in panel:
         import shapely as sh
 

@@ -1698,11 +1698,7 @@ def texel_density(verts: np.ndarray, faces: np.ndarray, uv: np.ndarray, tex_px: 
     return d
 
 
-# Float32 UV readback near the tenth tile can differ by an ulp across a repeat.
-_CHART_EPS = 1e-6
-
-
-def _density_charts(faces, uv, selected, period):
+def _density_charts(faces, uv, selected, period, tolerance_uv):
     """Unfold connected faces by an integer number of repeats at each common edge."""
     from dt_ai.geometry.uv_phase import edge_uses
 
@@ -1718,7 +1714,7 @@ def _density_charts(faces, uv, selected, period):
         residual = max(abs(delta - shift).max(), abs(uv[i, b] - uv[j, d] - shift).max())
         if not math.isfinite(residual):
             raise ValueError("non-finite phase residual")
-        if residual > _CHART_EPS:
+        if residual > tolerance_uv:
             continue  # existing UV cut
         if not (selected[i] and selected[j]):
             raise ValueError("partial density repair would split a continuous chart")
@@ -1775,17 +1771,21 @@ def fix_density(
     target: float,
     *,
     period=None,
+    tolerance_px=0.5,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Scale out-of-band UV charts without separating shared edges or moving in-band faces.
 
     The target applies to the median area density within each chart. Keep every
     repaired triangle in band or raise before returning. Pass a UV repeat pair
-    only for tiled patterns. This pre-packing operation does not test V009.
+    only for tiled patterns. Treat edges consistent within tolerance_px as
+    continuous, including subpixel rounding after readback. Larger offsets
+    are treated as existing cuts. This pre-packing operation does not test V009.
     """
     from dt_ai.geometry.uv_phase import repeat_pair
 
     if (
-        not all(math.isfinite(v) for v in (tex_px, lo, hi, target))
+        not all(math.isfinite(v) for v in (tex_px, lo, hi, target, tolerance_px))
+        or tolerance_px < 0
         or tex_px <= 0
         or not (0 < lo <= target <= hi)
     ):
@@ -1811,13 +1811,14 @@ def fix_density(
     selected = (density < lo) | (density > hi)
     out = uv.copy()
     if selected.any():
-        for ids, offsets, residual in _density_charts(faces, uv, selected, repeat):
+        tolerance_uv = tolerance_px / tex_px
+        for ids, offsets, residual in _density_charts(faces, uv, selected, repeat, tolerance_uv):
             d = density[ids]
             lower, upper = lo / d.min(), hi / d.max()
             if lower > upper:
                 raise ValueError("no common scale puts this chart in the density band")
             scale = np.clip(target / np.median(d), lower, upper)
-            if residual * scale > _CHART_EPS:
+            if residual * scale > tolerance_uv:
                 raise ValueError("scaling would amplify UV roundoff across a shared edge")
             out[ids] = _scale_chart(uv[ids], offsets, scale)
         measured = texel_density(verts, faces[selected], out[selected], tex_px)

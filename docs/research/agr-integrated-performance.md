@@ -166,7 +166,8 @@ agr uv-phase readback.json SM_Sample_Ground 4096 --period 1 1 --tolerance-px 0.5
 ```
 
 **Reference.** The first command requires a valid Gate 1 writer binding and a fresh directory.
-It reads the VPM output of agr facade. It samples the isolated front skin and the windows
+It repeats the deterministic build using the current window library and rejects a mesh
+that differs from the supplied VPM measurements or parameters. It samples the isolated front skin and the windows
 of each named panel at pixel centres using orthographic projection and nearest depth.
 The image uses diagnostic colours, with glass identified by windowgen material 10.
 The projection omits doors, projecting slabs, cornices, neighbouring walls, other occluders,
@@ -225,7 +226,8 @@ edges returns not_run. This check cannot detect a discontinuity in the texture i
 The read-only commands emit JSON on stdout with exit 0 for a match or measured pass,
 1 for discrepancies or no comparable edges, 2 for invalid input. The density helper
 in ground_cake scales continuous charts together. It refuses a partial repair across a
-continuous edge or an infeasible common scale. This helper is not enabled automatically
+continuous edge or an infeasible common scale. Density repair treats seams within
+its tolerance_px (0.5 by default) as continuous. Larger offsets remain separate. This helper is not enabled automatically
 in any production route.
 
 Regression cases in tests/test_transfer_review.py cover a shifted final window with the
