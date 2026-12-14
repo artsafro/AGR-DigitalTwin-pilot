@@ -165,6 +165,13 @@ def run(source, target, request=None, *, measure=False, recognize=False):
             report.update(status="proposed", selected_count=len(panels))
             outputs["selection"] = dict(sha256=source_hash, panels=panels)
         if cfg:
+            if snapshot is not None:
+                # JSON object order is arbitrary. Restore the measured order for stable mesh names.
+                order = snapshot["measurements"]
+                if not all(isinstance(m, dict) and isinstance(m.get("id"), str) for m in order):
+                    raise ValueError("invalid panel measurement")
+                rank = {m["id"]: i for i, m in enumerate(order)}
+                panels.sort(key=lambda p: rank.get(p["id"], len(order)))
             building = dict(
                 schema="agr-building/1",
                 parameters=cfg,

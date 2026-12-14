@@ -286,7 +286,8 @@ def propose_layers(doc, report):
         except ValueError as exc:
             rejected[name] = str(exc)
     for name, (kind, areas) in openings.items():
-        owners = [key for key, wall in walls.items() if all(wall.covers(p) for p in areas)]
+        matches = [[key for key, wall in walls.items() if wall.covers(p)] for p in areas]
+        owners = matches[0] if matches and all(m == matches[0] for m in matches) else []
         if len(owners) != 1 or kind in proposals[owners[0]]["layers"]:
             rejected[name] = "no unique host or duplicate role"
         else:

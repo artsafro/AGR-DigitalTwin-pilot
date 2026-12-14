@@ -10,7 +10,7 @@ from ifcopenshell.util import shape, unit
 import numpy as np
 import shapely
 
-from dt_ai.geometry.facade import axes
+from dt_ai.geometry.facade import axes, grid
 
 TOL = 1e-5  # metres, tessellation and coordinate roundoff only
 
@@ -80,21 +80,6 @@ def _opening(settings, opening, scale, basis, origin, depth):
     return result
 
 
-def _check_skins(vertices, triangles, size, holes):
-    """Both faces must match the same gross or net profile, including cut locations."""
-    width, depth, height = size
-    full = shapely.box(0, 0, width, height)
-    cuts = shapely.union_all([shapely.box(*h["rect_m"]) for h in holes])
-    possible = [full, full.difference(cuts)]
-    faces = vertices[triangles]
-    for y in (0.0, depth):
-        skin = faces[np.all(abs(faces[:, :, 1] - y) <= TOL, axis=1)]
-        actual = shapely.union_all(shapely.polygons(skin[:, :, [0, 2]]))
-        possible = [p for p in possible if p.symmetric_difference(actual).area <= TOL * p.length]
-        if not possible:
-            raise ValueError("wall skin disagrees with declared openings")
-
-
 def _panel(settings, wall, scale, config):
     if not isinstance(config, dict) or set(config) != {"outward"}:
         raise ValueError("IFC selection needs the outward normal of each wall")
@@ -142,17 +127,18 @@ def _profiles(vertices, triangles, size, holes, volume):
         skins.append(skin)
     full = shapely.box(0, 0, width, height)
     cuts = shapely.union_all([shapely.box(*h["rect_m"]) for h in holes])
-    if all(
-        min(p.symmetric_difference(target).area for target in (full, full.difference(cuts)))
-        <= TOL * full.length
-        for p in skins
-    ):
-        if interior.any():
-            raise ValueError("wall contains intermediate depth")
-        _check_skins(vertices, triangles, size, holes)
-        return {}
+    # An area tolerance alone can hide a small chamfer on a long elevation.
+    for target in (full, full.difference(cuts)):
+        if all(
+            p.symmetric_difference(target).area <= TOL * target.length
+            and p.boundary.hausdorff_distance(target.boundary) <= TOL
+            for p in skins
+        ):
+            if interior.any():
+                raise ValueError("wall contains intermediate depth")
+            return {}
     if any(p.interiors for p in skins):
-        raise ValueError("unverified cut on profiled wall")
+        raise ValueError("wall skin disagrees with declared openings")
     # RVT tessellation can add points inside planar facets, with sub-micrometre rounding.
     skins = [shapely.remove_repeated_points(p.simplify(1e-6), 1e-8) for p in skins]
     skins = [
@@ -239,7 +225,7 @@ def _recognize(settings, walls, scale, report):
             length = math.hypot(*direction)
             config = {"outward": [direction[1] / length, -direction[0] / length]}
             try:
-                _panel(settings, walls[key], scale, config)
+                grid(_panel(settings, walls[key], scale, config))
             except (ValueError, RuntimeError) as exc:
                 unselected[key] = str(exc)
                 continue

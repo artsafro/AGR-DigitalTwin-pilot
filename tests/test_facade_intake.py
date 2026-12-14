@@ -334,17 +334,17 @@ def test_measurement_rejects_invalid_geometry(tmp_path, fault):
 def test_wrong_cut_with_same_area():
     pytest.importorskip("ifcopenshell")
     import numpy as np
-    from dt_ai.intake.facade_ifc import _check_skins
+    from dt_ai.intake.facade_ifc import _profiles
     from dt_ai.geometry.facade import _wall
 
     panel = request(Path(__file__))["panels"]["south"]
     panel.update(size_m=[3, 0.3, 2], openings=[dict(id="a", rect_m=[1, 0.5, 2, 1.5])])
     points, faces, _, _ = _wall(panel, dict(wall=1, reveal=6))
     triangles = np.array([tri for a, b, c, d in faces for tri in ([a, b, c], [a, c, d])])
-    _check_skins(np.array(points), triangles, panel["size_m"], panel["openings"])
+    _profiles(np.array(points), triangles, panel["size_m"], panel["openings"], 1.5)
     panel["openings"][0]["rect_m"] = [0.9, 0.5, 1.9, 1.5]
     with pytest.raises(ValueError, match="skin"):
-        _check_skins(np.array(points), triangles, panel["size_m"], panel["openings"])
+        _profiles(np.array(points), triangles, panel["size_m"], panel["openings"], 1.5)
 
 
 def test_sub_precision_edges_refuse_publication(tmp_path):
@@ -519,6 +519,7 @@ def test_building_variants_preserve_wall_and_verify_projections(tmp_path):
     assert run(src, cfg, tmp_path / "vpm") == 0
     model = json.loads((tmp_path / "vpm/building.json").read_bytes())
     model["parameters"]["variant"] = "npm"
+    model = json.loads(json.dumps(model, sort_keys=True))
     assert run(src, model, tmp_path / "npm") == 0
     full, simple = [json.loads((tmp_path / d / "mesh.json").read_bytes())["meshes"] for d in ("vpm", "npm")]
     assert full[0] == simple[0]
@@ -599,9 +600,59 @@ def test_two_elevations_share_types_without_sharing_subdivisions(tmp_path):
     assert {item["id"]: item["panes"] for item in data["checks"]} == {"south_wall": 16, "east_wall": 36}
     model = json.loads((tmp_path / "vpm/building.json").read_bytes())
     model["parameters"]["variant"] = "npm"
+    model = json.loads(json.dumps(model, sort_keys=True))
     assert run(src, model, tmp_path / "npm") == 0
     vpm, npm = [json.loads((tmp_path / d / "mesh.json").read_bytes())["meshes"] for d in ("vpm", "npm")]
     assert len(vpm) == len(npm) == 19
     assert [m for m in vpm if m["name"].startswith("wall")] == [
         m for m in npm if m["name"].startswith("wall")
     ]
+
+
+def test_small_chamfer_on_large_wall():
+    pytest.importorskip("ifcopenshell")
+    import numpy as np
+    from dt_ai.intake.facade_ifc import _profiles
+
+    ring = [(0, 0), (100, 0), (100, 9.96), (99.96, 10), (0, 10)]
+    points = np.array([[x, y, z] for y in (0, 0.3) for x, z in ring])
+    triangles = np.array([[i, i + j, i + j + 1] for i in (0, 5) for j in (1, 2, 3)])
+    profile = _profiles(points, triangles, [100, 0.3, 10], [], 299.99976)
+    assert all(len(r) == 5 for r in profile["profiles_m"])
+
+
+def test_one_ambiguous_window_rejects_entire_layer(tmp_path):
+    src = drawing(tmp_path / "overlap.dxf")
+    doc = ezdxf.readfile(src)
+    for layer, x, w in [("east_wall", 2300, 3000), ("WIN", 2400, 400)]:
+        doc.modelspace().add_lwpolyline(
+            [(x, 800), (x + w, 800), (x + w, 2200), (x, 2200)], close=True, dxfattribs={"layer": layer}
+        )
+    doc.saveas(src)
+    out = tmp_path / "selection"
+    assert main(["facade", str(src), str(out), "--recognize"]) == 0
+    assert "WIN" in json.loads((out / "report.json").read_bytes())["recognition"]["unselected"]
+
+
+def test_recognition_rejects_end_opening_without_losing_other_walls(tmp_path, monkeypatch):
+    pytest.importorskip("ifcopenshell")
+    from dt_ai.intake import facade_ifc
+
+    src, _ = synthetic_ifc(tmp_path)
+    original = facade_ifc._panel
+    rejected = []
+
+    def end_opening(*args):
+        p = original(*args)
+        if not rejected:
+            rejected.append(p["id"])
+            p["openings"] = [dict(id="end", rect_m=[0, 0, 1, 1])]
+        return p
+
+    monkeypatch.setattr(facade_ifc, "_panel", end_opening)
+    out = tmp_path / "proposals"
+    assert main(["facade", str(src), str(out), "--recognize"]) == 0
+    assert len(json.loads((out / "selection.json").read_bytes())["panels"]) == 7
+    assert (
+        "touching" in json.loads((out / "report.json").read_bytes())["recognition"]["unselected"][rejected[0]]
+    )
