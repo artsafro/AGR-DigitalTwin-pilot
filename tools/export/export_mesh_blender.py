@@ -1,7 +1,7 @@
 """Write a mesh dump (engine from_spec or a synthetic etalon) as a Blender scene and an FBX.
 
     blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
-        --python tools/export/export_mesh_blender.py -- <dump.json> <out.blend> <out.fbx>
+        --python tools/export/export_mesh_blender.py -- [--facade] <dump.json> <out.blend> <out.fbx>
 
 One mesh object per dump mesh, its polygons as given (`polygons`, else rebuilt from `polygon_sizes`
 over triangles in fan order, else triangles); material slot index + 1 = material id
@@ -14,13 +14,19 @@ import sys
 from pathlib import Path
 
 args = sys.argv[sys.argv.index("--") + 1:]
+facade = args[:1] == ["--facade"]
+if facade:
+    args = args[1:]
 if len(args) != 3:
     raise SystemExit("usage: ... -- <dump.json> <out.blend> <out.fbx>")
 source, blend, fbx = (Path(a).resolve() for a in args)
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 from dt_ai.parts.gate1_host import require_host_write  # noqa: E402
 
-require_host_write(source, outputs=(blend, fbx))
+inputs = [source]
+if facade:
+    inputs.extend(source.with_name(name) for name in ("layout.json", "diffuse.png", "metallic.png", "roughness.png"))
+require_host_write(*inputs, outputs=(blend, fbx))
 import bpy  # noqa: E402
 
 for out in (blend, fbx):
@@ -71,6 +77,11 @@ def polygons(mesh):
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.unit_settings.system, scene.unit_settings.scale_length = "METRIC", 1.0
+if facade:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "blender"))
+    import facade_materials
+
+    images = facade_materials.load_maps(source)
 materials = {}
 for m in dump["meshes"]:
     polys = polygons(m)
@@ -80,11 +91,15 @@ for m in dump["meshes"]:
     for n in range(1, top + 1):
         if n not in materials:
             materials[n] = bpy.data.materials.new(f"ID_{n:02d}")
+            if facade:
+                facade_materials.attach(materials[n], images)
         data.materials.append(materials[n])
     for poly, (_, mid) in zip(data.polygons, polys):
         poly.material_index = mid - 1
     if data.validate(clean_customdata=False) or len(data.polygons) != len(polys):
         raise SystemExit(f"{m['name']}: Blender rejected or changed polygons ({len(data.polygons)} of {len(polys)})")
+    if facade:
+        facade_materials.set_uv(data, m["polygon_uv"])
     data.update()
     obj = bpy.data.objects.new(m["name"], data)
     scene.collection.objects.link(obj)
@@ -96,6 +111,7 @@ for h in dump.get("helpers", []):
 blend.parent.mkdir(parents=True, exist_ok=True)
 fbx.parent.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=str(blend))
-bpy.ops.export_scene.fbx(filepath=str(fbx), use_selection=False, object_types={"MESH", "EMPTY"},
+options = dict(path_mode="COPY", embed_textures=True, bake_anim=False) if facade else {}
+bpy.ops.export_scene.fbx(**options, filepath=str(fbx), use_selection=False, object_types={"MESH", "EMPTY"},
                          apply_unit_scale=True, use_mesh_modifiers=False, add_leaf_bones=False)
 print(f"EXPORT-MESH {len(dump['meshes'])} meshes, {len(dump.get('helpers', []))} helpers -> {blend.name}, {fbx.name}")

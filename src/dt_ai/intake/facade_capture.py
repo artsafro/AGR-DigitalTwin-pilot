@@ -33,9 +33,9 @@ from dt_ai.parts.gate1 import require_bound_write
 _PALETTE = np.array([[0, 0, 0, 0], [237, 218, 186, 255], [42, 63, 74, 255], [96, 180, 201, 255]], np.uint8)
 
 
-def _paint(ids, depth, triangle, label):
+def _paint(ids, depth, triangle, label, *, texture=None, chart=None):
     """Sample pixel centres with barycentric depth. Bound work memory per triangle."""
-    h, w = ids.shape
+    h, w = ids.shape[:2]
     a, b, c = triangle
     x0, y0 = max(0, int(min(a[0], b[0], c[0]))), max(0, int(min(a[1], b[1], c[1])))
     x1, y1 = min(w, int(max(a[0], b[0], c[0])) + 1), min(h, int(max(a[1], b[1], c[1])) + 1)
@@ -56,7 +56,14 @@ def _paint(ids, depth, triangle, label):
         region = np.s_[lo:hi, x0:x1]
         visible = (s >= -1e-13) & (t >= -1e-13) & (s + t <= 1 + 1e-13) & (z < depth[region])
         depth[region][visible] = z[visible]
-        ids[region][visible] = label
+        if texture is None:
+            ids[region][visible] = label
+        elif visible.any():
+            uv = chart[0] + s[visible, None] * (chart[1] - chart[0]) + t[visible, None] * (chart[2] - chart[0])
+            # Stabilize texel-boundary ties after Blender float32 round trips.
+            px = (uv * [1, -1] + [0, 1]) * texture.shape[0]
+            idx = np.floor(px + 0.0005).clip(0, texture.shape[0] - 1).astype(int)
+            ids[region][visible] = texture[idx[:, 1], idx[:, 0]]
 
 
 def _render(panel, meshes, index, offset, ppm):

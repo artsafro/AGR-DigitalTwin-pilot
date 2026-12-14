@@ -236,3 +236,87 @@ a white panel, blank coverage, stale bindings and an orthographic sample on a pi
 Tests for shared UV traces and glass are in tests/test_ground_density_phase.py and
 tests/qa/test_glass_uv.py. The implementation uses the existing NumPy, Pillow and Shapely
 dependencies. No external vision model or network service is required.
+
+## NPM facade texture methods and FBX review
+
+For a measured `agr facade` draft with `"variant":"npm"`, choose **atlas** or **bake**
+in a recipe. No method is implicit. The atlas workflow accepts an NPM-only building.
+Use this optional diagnostic at OKS step 5. Keep the existing master, delivery gates,
+packaging and approval process. All paths in recipes are relative to the recipe.
+Use a fresh output directory. Preparation requires Gate 1, including when Blender is omitted.
+
+```bash
+agr facade-texture npm/building.json npm/mesh.json recipe.json review --blender /path/to/blender
+agr facade-readback review review/npm.fbx --blender /path/to/blender
+agr facade-readback review another.fbx --blender /path/to/blender --html > another-review.html
+```
+
+**Atlas with existing artwork.** Use top-left PNG pixel-edge rectangles [x,y,width,height].
+Assign panel IDs and opening IDs explicitly. A reused window region has the same upright
+orientation, appearance and physical size at each use. Different cuts require separate names.
+The original diffuse PNG is retained byte for byte. The glass mask is an 8-bit grayscale
+PNG with only 0 and 255. Mark only actual glass. A white wall alone never signifies glass.
+
+```json
+{
+  "method":"atlas", "size":256, "diffuse":"d.png", "glass":"g.png", "trim":"edge",
+  "regions":{"face":[104,12,120,80], "pane":[30,20,40,40], "edge":[16,110,8,8]},
+  "panels":{"south":{"wall":"face", "windows":{"32":"pane"}}}
+}
+```
+
+**Atlas from components.** For the same assignments, omit the two top-level image
+paths and replace the regions with named images. All regions keep their original
+resolution. A deterministic placement searches available corners without rotation,
+adds 4 pixels of edge extension on each side and enforces 8 pixels between distinct
+regions. Failure to find a fit stops the build. This heuristic gives no guarantee of
+optimal packing. A supplied atlas must already have sufficient spacing and padding artwork.
+
+```json
+{
+  "method":"atlas", "size":256, "trim":"edge",
+  "regions":{"face":{"image":"wall.png"}, "pane":{"image":"window.png","glass":"pane-mask.png"},
+             "edge":{"image":"trim.png"}},
+  "panels":{"south":{"wall":"face","windows":{"32":"pane"}}}
+}
+```
+
+**Bake.** Project the measured VPM front views onto the matching NPM. Use
+`facade-capture` or a registered unlit render and material mask in the format above.
+The diagnostic palette in a default capture must be replaced by approved colours
+for a finished appearance. Optional `finishes` repeat a physical RGB finish on opaque
+wall pixels only, with the pattern anchored at the bottom left in metres. Frames
+and glass come from the visible VPM surfaces. This is a planar diffuse bake without
+lighting. It does not sample arbitrary shader graphs, normal maps or off-axis faces.
+
+```json
+{
+  "method":"bake","size":2048,"trim":[80,74,69],
+  "building":"vpm/building.json","views":"reference/views.json",
+  "finishes":{"south":{"image":"brick.png","repeat_m":[0.3,0.24]}}
+}
+```
+
+The two methods preserve measured geometry and working material IDs. Review the
+physical repeat and aspect ratio of supplied artwork. One atlas per build, 256,
+512, 1024 or 2048 square, RGB PNGs without alpha, 3 MiB per output map. Opaque
+glass only. White diffuse and metallic, black roughness on glass. Other samples use
+metallic 0 and a diagnostic roughness of 160. The flat trim swatch covers backs,
+reveals and additional projections. See [NPM textures](../domain/uv-textures.md#npm-textures-app1).
+Single UV channel. The program records source hashes, atlas rectangles, image hashes
+and mesh binding in layout.json. Keep the reference directory immutable.
+
+Without Blender, preparation stops after mesh.json, layout.json and RGB maps.
+With Blender, the existing mesh exporter embeds the three PNGs. A fresh process
+imports an isolated FBX with image search disabled. The checker compares the object
+set, polygon indices and winding, per-face material names, world geometry (0.1 mm
+per axis), per-corner UVs (0.01 texel per axis) and packed bytes connected to the
+corresponding shader sockets. The tolerances are experiment settings. Reordering
+vertices or polygons can cause a discrepancy even on equivalent geometry.
+The HTML shows the reference, FBX and changed samples in the isolated elevations.
+The colour view excludes lighting, trim and the roughness channel. A structural check
+still compares all mesh faces and embedded map bytes. Review the reference artwork
+separately. The commands compare against an explicit reference and never approve
+delivery. Standalone readback returns 0 on a match, 1 for discrepancies and 2 for
+invalid inputs or an unavailable importer. Preparation refuses to publish a failed
+round trip. CI probes live in tests/test_facade_texture.py.
