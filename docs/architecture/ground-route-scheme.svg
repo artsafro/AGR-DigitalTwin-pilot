@@ -35,7 +35,7 @@
 <tspan x="30" dy="24">Маршрут Ground (НПМ + ВПМ) — целевой порядок D293 — короткая схема</tspan>
 </text>
 <text x="30" y="80" font-size="13" text-anchor="start" fill="#1e1e1e">
-<tspan x="30" dy="13">Редакция YAML SHA-256: 82122af8bf5c2f0beafa9db02fdffef59615b396ad0e636993635673fc891fc3</tspan>
+<tspan x="30" dy="13">Редакция YAML SHA-256: 3f111de1564dfd8623e1853aad8ff8f24ec3c6ea54b252c94a88431c20c128f3</tspan>
 </text>
 <text x="555.0" y="150.0" font-size="15" text-anchor="middle" fill="#1e1e1e">
 <tspan x="555.0" dy="15">Ревизия исходников: DWG / ПЗУ / PDF и рельеф: ревизия, SHA-256 и проектный ноль в реестре исходников</tspan>

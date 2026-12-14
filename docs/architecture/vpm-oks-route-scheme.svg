@@ -31,7 +31,7 @@
 <tspan x="30" dy="24">Маршрут ВПМ / ОКС v2 — короткая схема</tspan>
 </text>
 <text x="30" y="80" font-size="13" text-anchor="start" fill="#1e1e1e">
-<tspan x="30" dy="13">Редакция YAML SHA-256: d9f11be47ff0591892862535e4b74d4bdd4c05b94f4f21e2514f753b3881f287</tspan>
+<tspan x="30" dy="13">Редакция YAML SHA-256: afe7dbb803e2a2350e78201f919ac0031f11850140cba950da8a5e005d223faf</tspan>
 </text>
 <text x="555.0" y="150.0" font-size="15" text-anchor="middle" fill="#1e1e1e">
 <tspan x="555.0" dy="15">Ревизия исходников: КПП1: Revit / DWG / PDF, ревизия и SHA-256 в реестре исходников; неизвестное — остановка</tspan>

@@ -23,7 +23,7 @@ import os
 import re
 import subprocess
 import zipfile
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 
 MIB = 1024 * 1024
 # D015 binary units; standards/NPM_STANDARD.yaml archive.max_bytes, VPM_STANDARD.yaml archive.oks/ground_max_bytes
@@ -923,14 +923,61 @@ def _write_zip(folder, archive, target, expected_sha256=None, *, npm_layout=None
             _remove_partial(partial, identity)
 
 
-def check_oks_stage(target, outputs, inputs):
-    """Reject collisions and unusable inputs before a job stages textures or GeoJSON."""
-    for path in (target, os.fspath(target) + '.partial', *outputs):
+@contextmanager
+def job_vpm_archive(folder, stem, textures, geojson, report, expected_sha256=None):
+    """Stage one job's files exclusively. Keep its ZIP and inputs only after report publication."""
+    import shutil
+    from pathlib import Path
+
+    folder, report = Path(folder).absolute(), Path(report)
+    if member_problem(stem + '.zip'):
+        raise ValueError('invalid OKS archive name')
+    target = folder.parent / (stem + '.zip')
+    gpath = folder / (stem + '.geojson')
+    partial = str(report) + '.partial'
+    for path in (target, str(target) + '.partial', gpath, report):
         if os.path.lexists(path):
             raise FileExistsError('refusing to overwrite: ' + os.fspath(path))
-    for path in inputs:
-        if os.path.islink(path) or not os.path.isfile(path) or not os.path.getsize(path):
-            raise ValueError('empty or unsupported input file: ' + os.fspath(path))
+    members = {p.name for p in folder.iterdir()}
+    # These older recipes cannot validate in-package export records. Never ship them or ignore a binding.
+    if any(name.casefold() == 'export_meta.json' or name.casefold().endswith('.fbx.export_meta.json')
+           for name in members):
+        raise ValueError('in-package export metadata requires agr package-vpm')
+    if stem + '.fbx' not in members:
+        raise ValueError('missing OKS FBX')
+    for path in [*(folder / name for name in members), *textures]:
+        if path.is_symlink() or not path.is_file() or not path.stat().st_size:
+            raise ValueError('empty or unsupported input file: ' + str(path))
+
+    def own(stack, stream):
+        stack.callback(_remove_partial, stream.name, _file_identity(os.fstat(stream.fileno())))
+
+    with ExitStack() as cleanup, ExitStack() as rollback:
+        with open(partial, 'x', encoding='utf-8') as stream:
+            own(cleanup, stream)
+            for source in textures:
+                dest = folder / source.name
+                with source.open('rb') as src, dest.open('xb') as dst:
+                    own(rollback, dst)
+                    shutil.copyfileobj(src, dst)
+                # Preserve ZIP timestamps without copying a read-only flag onto staged files.
+                st = source.stat()
+                os.utime(dest, ns=(st.st_atime_ns, st.st_mtime_ns))
+                members.add(dest.name)
+            if geojson is not None:
+                with gpath.open('x', encoding='utf-8') as dst:
+                    own(rollback, dst)
+                    dst.write(geojson)
+                members.add(gpath.name)
+            write_oks_archive(folder, stem, members, 'vpm_oks', expected_sha256)
+            rollback.callback(_remove_partial, target, _file_identity(target.lstat()))
+            yield sorted(members), stream
+            stream.flush()
+            signature = _file_signature(os.fstat(stream.fileno()))
+        if _file_signature(os.lstat(partial)) != signature:
+            raise ValueError('staged report changed: ' + partial)
+        _publish(partial, report)
+        rollback.pop_all()
 
 
 def write_oks_archive(folder, stem, members, profile, expected_sha256=None):

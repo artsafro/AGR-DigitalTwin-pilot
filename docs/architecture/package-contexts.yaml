@@ -107,8 +107,8 @@ contexts:
       - name: cross_masters
         contract: "пути пакетов -> находки manifest_cross_master; обязанность ядра, agr validate её не выполняет"
     duplicates:
-      - at: "jobs/TEC26-OKS/scripts/package_vpm.py:65"
-        match: "package_core.write_oks_archive("
+      - at: "jobs/TEC26-OKS/scripts/package_vpm.py:53"
+        match: "package_core.job_vpm_archive("
         issue: "#1377"
         ru: "ТЭЦ26 AC09 сохраняет свой состав вложений и GeoJSON. ZIP записывает общий package_core."
         status: wrapper

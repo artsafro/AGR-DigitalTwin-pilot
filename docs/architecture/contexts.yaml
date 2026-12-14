@@ -515,8 +515,8 @@ contexts:
         hash: "61d21d75df"
         ru: "исторический упаковщик ВПМ сданных версий; новая сдача — agr package-vpm (владелец), не переписываем (ПСУ275)"
         status: historical
-      - at: "jobs/TEC26-OKS/scripts/package_vpm.py:65"
-        match: "package_core.write_oks_archive("
+      - at: "jobs/TEC26-OKS/scripts/package_vpm.py:53"
+        match: "package_core.job_vpm_archive("
         issue: "#1377"
         ru: "ТЭЦ26 AC09 сохраняет свой состав вложений и GeoJSON. ZIP записывает общий package_core."
         status: wrapper
@@ -561,8 +561,8 @@ contexts:
         ru: "ЭЛВ v005 — заменённый черновик, не сданный результат"
         status: superseded
         why: "заменён кандидатом package_vpm_v006.py (округ #1107); ЭЛВ не сдан (Артём 15.11, #1441)"
-      - at: "jobs/elv-tc-vpm/scripts/package_vpm_v006.py:132"
-        match: "package_core.write_oks_archive("
+      - at: "jobs/elv-tc-vpm/scripts/package_vpm_v006.py:136"
+        match: "package_core.job_vpm_archive("
         issue: "#1377"
         ru: "ЭЛВ v006 сохраняет свой состав вложений и GeoJSON. ZIP записывает общий package_core."
         status: wrapper

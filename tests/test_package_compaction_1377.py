@@ -197,3 +197,27 @@ def test_tec26_single_fbx_zip_uses_shared_writer(tmp_path, route):
         assert z.namelist() == [fbx.name] and z.read(fbx.name) == b"test"
     old = target.read_bytes()
     assert subprocess.run(cmd, cwd=tmp_path).returncode != 0 and target.read_bytes() == old
+
+
+def test_job_report_race_keeps_other_writers_files(tmp_path):
+    from adapters.max.agr_tools import package_core
+
+    folder = tmp_path / "SM_Test"
+    folder.mkdir()
+    (folder / "SM_Test.fbx").write_bytes(b"synthetic FBX")
+    texture = tmp_path / "T_Test_Diffuse_1.1001.png"
+    texture.write_bytes(b"synthetic texture")
+    report = tmp_path / "package_report.json"
+    replacement = tmp_path / "replacement.png"
+    replacement.write_bytes(b"other writer")
+    with pytest.raises(FileExistsError):
+        with package_core.job_vpm_archive(folder, folder.name, [texture], "{}", report) as (_, stream):
+            stream.write("{}")
+            replacement.replace(folder / texture.name)
+            report.write_bytes(b"concurrent report")
+    assert report.read_bytes() == b"concurrent report"
+    assert (folder / texture.name).read_bytes() == b"other writer"
+    assert (folder / "SM_Test.fbx").read_bytes() == b"synthetic FBX"
+    assert not (folder / "SM_Test.geojson").exists()
+    assert not (tmp_path / "SM_Test.zip").exists()
+    assert not list(tmp_path.rglob("*.partial"))

@@ -572,3 +572,13 @@ def test_superseded_drafts_hidden_without_hiding_active_candidate():
     assert all((ROOT / p).is_file() for p in drafts)
     assert "jobs/elv-tc-vpm/scripts/package_vpm_v006.py" in visible
     assert "jobs/elv-tc-vpm/scripts/uv_tex_full_v008.py" in visible
+
+
+def test_superseded_script_with_a_live_role_is_not_a_search_exclusion(monkeypatch):
+    rows = list(dg.rows_of(dg.load_maps(ROOT)))
+    draft = next(r for r in rows if r.status == "superseded")
+    monkeypatch.setattr(dg, "entry_named_paths", lambda root: set())
+    assert draft.rel in dg.superseded_scripts(ROOT, rows, {})
+    assert draft.rel not in dg.superseded_scripts(ROOT, rows, {draft.rel: ()})
+    assert draft.rel not in dg.superseded_scripts(ROOT, rows, {}, {draft.rel})
+    assert draft.rel not in dg.superseded_scripts(ROOT, rows + [draft._replace(status="wrapper")], {})
