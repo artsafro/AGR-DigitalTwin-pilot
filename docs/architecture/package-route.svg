@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 -30 3260 1546" width="3260" height="1546" font-family="Segoe UI, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 -30 3260 1497" width="3260" height="1497" font-family="Segoe UI, Arial, sans-serif">
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e1e1e"/></marker></defs>
-<rect x="10" y="-30" width="3260" height="1546" fill="#ffffff"/>
+<rect x="10" y="-30" width="3260" height="1497" fill="#ffffff"/>
 <rect x="50" y="100" width="210" height="57.5" rx="8" fill="#fff3bf" stroke="#1e1e1e"/>
 <rect x="40" y="170" width="230" height="147.5" rx="8" fill="#ffc078" stroke="#1e1e1e"/>
 <rect x="40" y="433.75" width="230" height="90" rx="8" fill="#a5d8ff" stroke="#1e1e1e"/>
@@ -35,8 +35,8 @@
 <rect x="1120" y="633.75" width="230" height="60" rx="8" fill="#e9ecef" stroke="#1e1e1e"/>
 <rect x="1120" y="723.75" width="230" height="133.75" rx="8" fill="#c3fae8" stroke="#1e1e1e"/>
 <rect x="1120" y="873.5" width="230" height="231.25" rx="8" fill="#c3fae8" stroke="#1e1e1e"/>
-<rect x="1120" y="1120.75" width="230" height="182.5" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
-<rect x="1120" y="1319.25" width="230" height="166.25" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
+<rect x="1120" y="1120.75" width="230" height="166.25" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
+<rect x="1120" y="1303.0" width="230" height="133.75" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
 <rect x="1430" y="100" width="150" height="38.75" rx="8" fill="#fff3bf" stroke="#1e1e1e"/>
 <rect x="1390" y="170" width="230" height="110" rx="8" fill="#ffc078" stroke="#1e1e1e"/>
 <line x1="1350" y1="233.12" x2="1390" y2="225.0" stroke="#1e1e1e" marker-end="url(#arrow)"/>
@@ -263,27 +263,24 @@
 <tspan x="1235.0" dy="16.25">[D015, D224]</tspan>
 </text>
 <text x="1235.0" y="1130.75" font-size="13" text-anchor="middle" fill="#1e1e1e">
-<tspan x="1235.0" dy="13">⚠ 9 старых упаковщиков в</tspan>
-<tspan x="1235.0" dy="16.25">jobs/ по contexts.yaml: 2</tspan>
+<tspan x="1235.0" dy="13">⚠ 9 упаковщиков в jobs/ по</tspan>
+<tspan x="1235.0" dy="16.25">contexts.yaml. Из них 2</tspan>
 <tspan x="1235.0" dy="16.25">historical (КПП1, ПСУ275), 5</tspan>
 <tspan x="1235.0" dy="16.25">superseded (ЭЛВ v001–v005), 2</tspan>
-<tspan x="1235.0" dy="16.25">live-bypass (ТЭЦ26 AC09</tspan>
-<tspan x="1235.0" dy="16.25">package_vpm.py, ЭЛВ v006) —</tspan>
-<tspan x="1235.0" dy="16.25">эти два ещё пишут ZIP мимо</tspan>
-<tspan x="1235.0" dy="16.25">package_core. Правило для</tspan>
-<tspan x="1235.0" dy="16.25">новой сдачи: agr package-npm</tspan>
-<tspan x="1235.0" dy="16.25">/ package-vpm</tspan>
+<tspan x="1235.0" dy="16.25">wrapper (ТЭЦ26 AC09, ЭЛВ</tspan>
+<tspan x="1235.0" dy="16.25">v006) вызывают package_core.</tspan>
+<tspan x="1235.0" dy="16.25">Для новой сдачи использовать</tspan>
+<tspan x="1235.0" dy="16.25">agr package-npm /</tspan>
+<tspan x="1235.0" dy="16.25">package-vpm.</tspan>
 </text>
-<text x="1235.0" y="1329.25" font-size="13" text-anchor="middle" fill="#1e1e1e">
-<tspan x="1235.0" dy="13">⚠ Писатель ZIP в shell:</tspan>
-<tspan x="1235.0" dy="16.25">jobs/TEC26-OKS/AC09/run_build</tspan>
-<tspan x="1235.0" dy="16.25">ing.sh:31 собирает НПМ-ZIP</tspan>
-<tspan x="1235.0" dy="16.25">однострочником python -c</tspan>
-<tspan x="1235.0" dy="16.25">zipfile мимо package_core;</tspan>
-<tspan x="1235.0" dy="16.25">duplicate_guard разбирает</tspan>
-<tspan x="1235.0" dy="16.25">только Python и его не видит.</tspan>
-<tspan x="1235.0" dy="16.25">Однострочников ЭЛВ v006 в git</tspan>
-<tspan x="1235.0" dy="16.25">не найдено</tspan>
+<text x="1235.0" y="1313.0" font-size="13" text-anchor="middle" fill="#1e1e1e">
+<tspan x="1235.0" dy="13">⚠ ТЭЦ26</tspan>
+<tspan x="1235.0" dy="16.25">AC09/run_building.sh:31 и</tspan>
+<tspan x="1235.0" dy="16.25">scripts/run_building.sh:30</tspan>
+<tspan x="1235.0" dy="16.25">передают один FBX в</tspan>
+<tspan x="1235.0" dy="16.25">package_core.write_oks_archiv</tspan>
+<tspan x="1235.0" dy="16.25">e. Состав диагностического</tspan>
+<tspan x="1235.0" dy="16.25">НПМ проверяется отдельно.</tspan>
 </text>
 <text x="1505.0" y="110.0" font-size="15" text-anchor="middle" fill="#1e1e1e">
 <tspan x="1505.0" dy="15">Агент</tspan>

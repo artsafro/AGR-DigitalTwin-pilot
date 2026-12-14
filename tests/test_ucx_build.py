@@ -946,3 +946,21 @@ def test_outline_splits_boundary_edges_at_t_junctions():
     v2, t2, _ = slit_site(12.0, 0.5, split_tip=True)
     out2, _ = ub._outline(ub.HeightField(v2, t2))
     assert total == pytest.approx(np.linalg.norm(out2[:, 1] - out2[:, 0], axis=1).sum(), abs=1e-6)
+
+
+def test_variant_and_production_share_world_triangles(monkeypatch):
+    import runpy
+    import sys
+    from types import SimpleNamespace as NS
+    from unittest.mock import Mock
+
+    monkeypatch.setattr(sys, "modules", sys.modules.copy())
+    variant = runpy.run_path(str(DRIVER.parents[1] / "methods/ucx/build_variant_blender.py"))
+    from tools.blender.ucx_build import world_arrays
+
+    assert variant["world_arrays"] is world_arrays
+    data = NS(calc_loop_triangles=Mock(), vertices=[NS(co=v) for v in np.eye(3)],
+              loop_triangles=[NS(vertices=(2, 0, 1))])
+    verts, indices = world_arrays([NS(data=data, matrix_world=np.eye(3) * k) for k in (1, 2)])
+    np.testing.assert_array_equal(verts, np.vstack([np.eye(3), 2 * np.eye(3)]))
+    np.testing.assert_array_equal(indices, [[2, 0, 1], [5, 3, 4]])

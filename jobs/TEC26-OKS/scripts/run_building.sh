@@ -27,7 +27,7 @@ blender --python "$S/export_vpm.py" -- "$O/build/${A}_VPM_master.blend" "$O/pack
 PYTHONIOENCODING=utf-8 $PY "$S/package_vpm.py" "$O/package-vpm/SM_${A}" "$O/textures-vpm" --no-geojson > /dev/null
 mkdir -p "$O/package-npm/${PFX}_${A}"
 blender --python "$S/export_npm.py" -- "$O/build/${A}_VPM_master.blend" "$SPEC" "$O/textures-npm" "$O/package-npm/${PFX}_${A}" "$PFX" 2>&1 | grep -E "^EXPORT"
-$PY -c "import zipfile,sys,os; d=sys.argv[1]; z=zipfile.ZipFile(os.path.join(d,'..',sys.argv[2]+'.zip'),'x',zipfile.ZIP_DEFLATED); z.write(os.path.join(d,sys.argv[2]+'_01.fbx'),sys.argv[2]+'_01.fbx'); z.close()" "$O/package-npm/${PFX}_${A}" "${PFX}_${A}"
+$PY -c "import sys; from pathlib import Path; sys.path.insert(0,str(Path(sys.argv[1]).resolve().parents[2])); from adapters.max.agr_tools import package_core; stem=sys.argv[3]; package_core.write_oks_archive(sys.argv[2],stem,[stem+'_01.fbx'],'npm')" "$S" "$O/package-npm/${PFX}_${A}" "${PFX}_${A}"
 # quad review copies for 3ds Max (not a delivery)
 mkdir -p "$O/max-review/vpm/SM_${A}" "$O/max-review/npm/${PFX}_${A}"
 KEEP_QUADS=1 blender --python "$S/export_vpm.py" -- "$O/build/${A}_VPM_master.blend" "$O/max-review/vpm/SM_${A}" 2>&1 | grep -c "^EXPORT"

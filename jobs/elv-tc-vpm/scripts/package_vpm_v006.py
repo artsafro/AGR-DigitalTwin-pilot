@@ -38,8 +38,10 @@ import hashlib
 import json
 import shutil
 import sys
-import zipfile
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from adapters.max.agr_tools import package_core
 
 ADDRESS = "Elevatornaya_Vl_1_A_001"
 STEM = f"SM_{ADDRESS}"
@@ -48,9 +50,6 @@ pkg = out_dir / "package"
 zpath = out_dir / f"{STEM}.zip"
 gpath = pkg / f"{STEM}.geojson"
 rep_path = out_dir / "package_report_v006.json"
-for p in (zpath, gpath, rep_path):
-    if p.exists():
-        raise SystemExit(f"output exists, refusing to overwrite: {p}")
 if not (pkg / f"{STEM}.fbx").is_file():
     raise SystemExit("run delivery_export_v005.py first")
 
@@ -66,6 +65,7 @@ assert MSK == (9676.419, -7136.278), MSK
 assert all(len(repr(c).split(".")[1]) == 3 for c in MSK)   # SINTEZ hp: exactly 3 decimals in coordinates
 
 pngs = sorted(tex.glob(f"T_{ADDRESS}_*.png"))
+package_core.check_oks_stage(zpath, [gpath, rep_path], [*pkg.iterdir(), *pngs])
 for f in pngs:
     dst = pkg / f.name
     if dst.exists():
@@ -125,12 +125,11 @@ assert gtxt.count('"spp_gns": 8384.6,') == 1
 gtxt = gtxt.replace('"spp_gns": 8384.6,', '"spp_gns": 8384.60,')
 assert gtxt.count('"s_podz": 0,') == 1
 gtxt = gtxt.replace('"s_podz": 0,', '"s_podz": 0.00,')
-gpath.write_text(gtxt, encoding="utf-8")
+with gpath.open("x", encoding="utf-8") as stream:
+    stream.write(gtxt)
 
 files = sorted(p for p in pkg.iterdir() if p.is_file())
-with zipfile.ZipFile(zpath, "x", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
-    for f in files:
-        z.write(f, f.name)
+package_core.write_oks_archive(pkg, STEM, [p.name for p in files], "vpm_oks")
 
 
 def sha(p):
@@ -161,5 +160,6 @@ report = {
               "ZU_area kept in ha per the regulation (1.0386); the customer's ELV file has 10386.0000 (m²) in the "
               "same field — open conflict, docs/domain/conflicts.md"],
 }
-rep_path.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+with rep_path.open("x", encoding="utf-8") as stream:
+    json.dump(report, stream, ensure_ascii=False, indent=1)
 print(json.dumps({k: v for k, v in report.items() if k != "files"}, ensure_ascii=False, indent=1))

@@ -722,7 +722,7 @@ def table(st, root):
             why = f"сдана: `{e}` содержит «{m}»" + ("; видимы: " + "; ".join(live) if live else "")
             rows.append(f"| `{job}` | историческая | {why} | {scripts.get(job, 0)} / {hidden.get(job, 0)} |")
         else:
-            rows.append(f"| `{job}` | живая/оставлена | {st['kept'].get(job, 'НЕ КЛАССИФИЦИРОВАНА')} | 0 / 0 |")
+            rows.append(f"| `{job}` | живая/оставлена | {st['kept'].get(job, 'НЕ КЛАССИФИЦИРОВАНА')} | {scripts.get(job, 0)} / 0 |")
     return "\n".join(rows)
 
 

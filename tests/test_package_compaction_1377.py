@@ -79,17 +79,21 @@ def test_delivery_zip_guards_jobs_tools_src():
 # ---------------------------------------------------------------- listed copies carry a reason
 def test_every_delivery_zip_row_names_its_reason_and_this_issue():
     rows = _zip_rows()
-    assert len(rows) == 22   # #1675 removes one job writer: 15 jobs/ + 6 tools/ + 1 src/
+    assert len(rows) == 20   # 13 jobs/ + 6 tools/ + 1 src/
     assert not any(d['at'] == 'jobs/VATUTINO-SITE/npm_code.py::rename_npm_zip' for d in rows)
     assert all(str(d.get("ru", "")).strip() and d["issue"] == "#1377" for d in rows), rows
 
 
 def test_nine_vpm_packagers_distinguish_candidates_from_finished_jobs():
-    rows = {d["at"].split("::")[0]: d for d in _zip_rows()}
+    rows = {r.rel: r for r in guard.rows_of(guard.load_maps(ROOT)) if r.map == "contexts" and r.context == "package"}
     for path in VPM_PACKAGERS:
         expected = ('superseded' if 'elv-tc-vpm' in path and 'v006' not in path else
-                    'live-bypass' if 'elv-tc-vpm' in path or 'TEC26-OKS' in path else 'historical')
-        assert rows[path]['status'] == expected, path
+                    'wrapper' if 'elv-tc-vpm' in path or 'TEC26-OKS' in path else 'historical')
+        assert rows[path].status == expected, path
+        if expected == 'wrapper':
+            assert guard.calls_owner(ROOT, rows[path])
+            assert not rows[path].rule
+            assert not any(f.rule == "delivery-zip" for f in guard.scan_text((ROOT / path).read_text(encoding="utf-8"), path))
 
 
 def test_repo_guard_green_and_route_map_check_green(capsys):
@@ -166,3 +170,30 @@ def test_route_map_refuses_a_non_russian_reason():
     row["ru"] = "historical only"
     with pytest.raises(route_map.SchemaError, match="ru"):
         route_map.check_schema(events, ctxs)
+
+
+@pytest.mark.parametrize("route", ["AC09", "scripts"])
+def test_tec26_single_fbx_zip_uses_shared_writer(tmp_path, route):
+    import shlex
+    import zipfile
+
+    scripts = ROOT / "jobs/TEC26-OKS/scripts"
+    text = (scripts.parent / route / "run_building.sh").read_text(encoding="utf-8")
+    command, = [line for line in text.splitlines() if line.startswith("$PY -c") and "package-npm/" in line and "extractall" not in line]
+    args = shlex.split(command)
+    stem = "0000_Unit"
+    folder = tmp_path / stem
+    folder.mkdir()
+    fbx = folder / (stem + "_01.fbx")
+    target = tmp_path / (stem + ".zip")
+    replacements = {"$PY": sys.executable, "$S": str(scripts), "$O/package-npm/${PFX}_${A}": str(folder),
+                    "${PFX}_${A}": stem}
+    cmd = [replacements.get(arg, arg) for arg in args]
+    fbx.write_bytes(b"")
+    assert subprocess.run(cmd, cwd=tmp_path).returncode != 0 and not target.exists()
+    fbx.write_bytes(b"test")
+    subprocess.run(cmd, cwd=tmp_path, check=True)
+    with zipfile.ZipFile(target) as z:
+        assert z.namelist() == [fbx.name] and z.read(fbx.name) == b"test"
+    old = target.read_bytes()
+    assert subprocess.run(cmd, cwd=tmp_path).returncode != 0 and target.read_bytes() == old

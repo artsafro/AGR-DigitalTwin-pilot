@@ -923,6 +923,29 @@ def _write_zip(folder, archive, target, expected_sha256=None, *, npm_layout=None
             _remove_partial(partial, identity)
 
 
+def check_oks_stage(target, outputs, inputs):
+    """Reject collisions and unusable inputs before a job stages textures or GeoJSON."""
+    for path in (target, os.fspath(target) + '.partial', *outputs):
+        if os.path.lexists(path):
+            raise FileExistsError('refusing to overwrite: ' + os.fspath(path))
+    for path in inputs:
+        if os.path.islink(path) or not os.path.isfile(path) or not os.path.getsize(path):
+            raise ValueError('empty or unsupported input file: ' + os.fspath(path))
+
+
+def write_oks_archive(folder, stem, members, profile, expected_sha256=None):
+    """Explicit job selection, including diagnostic single-FBX NPM. Never a delivery pass."""
+    name = stem + '.zip'
+    if member_problem(name) or profile not in ('vpm_oks', 'npm'):
+        raise ValueError('invalid OKS archive name or profile')
+    target = os.path.join(os.path.dirname(os.path.abspath(folder)), name)
+    archive = {'name': name, 'members': [{'name': f} for f in sorted(members)], 'limit': LIMITS[profile]}
+    written, size = _write_zip(folder, archive, target, expected_sha256=expected_sha256)
+    if written is None:
+        raise ValueError('oversize OKS archive: {} bytes'.format(size))
+    return written
+
+
 def zip_apply(edit, preview, validate_fn=None, limits=None, stamp=None):
     """Write the archives of the unaltered, still current preview into a NEW run folder `Сборка_<time>` (never into
     the delivery folder, never over an existing ZIP) and run the validator on each one written. ГОТОВО.txt only when

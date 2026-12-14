@@ -515,13 +515,11 @@ contexts:
         hash: "61d21d75df"
         ru: "исторический упаковщик ВПМ сданных версий; новая сдача — agr package-vpm (владелец), не переписываем (ПСУ275)"
         status: historical
-      - at: "jobs/TEC26-OKS/scripts/package_vpm.py::<module>"
-        rule: delivery-zip
+      - at: "jobs/TEC26-OKS/scripts/package_vpm.py:65"
+        match: "package_core.write_oks_archive("
         issue: "#1377"
-        hash: "61d21d75df"
-        ru: "живой локальный писатель ZIP: AC09/run_building.sh:28 -> scripts/package_vpm.py; паритет байтов не означает вызов владельца"
-        status: live-bypass
-        step: "#1377"
+        ru: "ТЭЦ26 AC09 сохраняет свой состав вложений и GeoJSON. ZIP записывает общий package_core."
+        status: wrapper
       - at: "jobs/VATUTINO-SITE/run_delivery.py::main"
         rule: delivery-zip
         issue: "#1377"
@@ -563,13 +561,11 @@ contexts:
         ru: "ЭЛВ v005 — заменённый черновик, не сданный результат"
         status: superseded
         why: "заменён кандидатом package_vpm_v006.py (округ #1107); ЭЛВ не сдан (Артём 15.11, #1441)"
-      - at: "jobs/elv-tc-vpm/scripts/package_vpm_v006.py::<module>"
-        rule: delivery-zip
+      - at: "jobs/elv-tc-vpm/scripts/package_vpm_v006.py:132"
+        match: "package_core.write_oks_archive("
         issue: "#1377"
-        hash: "99b52810a1"
-        ru: "текущий кандидат ЭЛВ v006, свой ZIP; перенос на package_core в #1377; сдача parked #1104"
-        status: live-bypass
-        step: "#1377"
+        ru: "ЭЛВ v006 сохраняет свой состав вложений и GeoJSON. ZIP записывает общий package_core."
+        status: wrapper
       - at: "tools/assets/build_maf_template.py::repack"
         rule: delivery-zip
         issue: "#1377"

@@ -487,7 +487,9 @@ def test_historical_scripts_are_exactly_the_unreached_delivered_job_scripts(hist
     assert not [s for s in scripts if s in chains or s in evidence]
     assert "jobs/KPP1/scripts/build_kpp1.py" in scripts and "jobs/KPP1/scripts/run_stage.sh" in scripts  # [D426]
     assert "jobs/KPP1/scripts/vpm_ucx.py" not in scripts
-    assert dg.ignore_problems(ROOT, scripts) == []
+    drafts = dg.superseded_scripts(ROOT, dg.rows_of(dg.load_maps(ROOT)), chains, evidence)
+    assert not set(scripts) & set(drafts)
+    assert dg.ignore_problems(ROOT, scripts, drafts) == []
 
 
 def test_historical_rg_from_repo_root_hides_them_and_keeps_live_scripts(hist):
@@ -558,3 +560,15 @@ def test_docs_decisions_d324_d327_exist_and_are_cited():
         assert len(re.findall(rf"^\| {d} \| 2026-11-16 \|", decisions, re.M)) == 1, d
         assert f"[{d}]" in doc, d
     assert "[D325]" in (ROOT / "docs/agents/REVIEW_CHECKLIST.md").read_text(encoding="utf-8")
+
+
+def test_superseded_drafts_hidden_without_hiding_active_candidate():
+    if not shutil.which("rg"):
+        pytest.skip("ripgrep not installed")
+    drafts = {r.rel for r in dg.rows_of(dg.load_maps(ROOT)) if r.status == "superseded"}
+    listed = subprocess.check_output(["rg", "--files", "jobs"], cwd=ROOT, text=True)
+    visible = set(listed.replace("\\", "/").splitlines())
+    assert len(drafts) == 10 and not drafts & visible
+    assert all((ROOT / p).is_file() for p in drafts)
+    assert "jobs/elv-tc-vpm/scripts/package_vpm_v006.py" in visible
+    assert "jobs/elv-tc-vpm/scripts/uv_tex_full_v008.py" in visible

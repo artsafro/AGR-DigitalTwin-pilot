@@ -9,18 +9,35 @@ Values are written only when the source supports them; unknown OKS values stay "
 null (coordinates) and are listed in package_report.json as blockers - never invented
 (docs/domain/conflicts.md #2, ADR: review, never invent).
 """
-import base64, json, os, shutil, sys, zipfile
+import base64, json, os, shutil, sys
+from pathlib import Path
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from adapters.max.agr_tools import package_core
+
 pkg, tex = sys.argv[1:3]
 NO_GEOJSON = "--no-geojson" in sys.argv
 meta = json.load(open(os.path.join(pkg, "..", "export_meta.json")))
 A = meta["address"]
 stem = f"SM_{A}"
 
-for f in sorted(os.listdir(tex)):
-    if f.startswith(f"T_{A}_") and f.endswith(".png"):
-        shutil.copy2(os.path.join(tex, f), os.path.join(pkg, f))
+if package_core.member_problem(stem + ".zip"):
+    raise SystemExit("invalid package address")
+folder = Path(pkg).absolute()
+zpath = folder.parent / (stem + ".zip")
+report_path = folder.parent / "package_report.json"
+gpath = folder / (stem + ".geojson")
+fbx = folder / (stem + ".fbx")
+textures = sorted(f for f in Path(tex).iterdir() if f.name.startswith(f"T_{A}_") and f.suffix == ".png")
+package_core.check_oks_stage(zpath, [report_path, gpath, *(folder / f.name for f in textures)],
+                             [fbx, *folder.iterdir(), *textures])
+expected = dict(meta.get("exported_sha256", {}))
+for name, record in meta.get("fbx_records", {}).items():
+    digest = record["fbx_sha256"]
+    if expected.setdefault(name, digest) != digest:
+        raise ValueError("conflicting export hashes")
+for f in textures:
+    shutil.copy2(f, folder / f.name)
 
 H_RELIEF = 170.50  # AC08 DWG note 1ADF: project zero 170.50 (jobs/TEC26-OKS/AC08/MATERIALS.md)
 h_otn = meta["h_otn_model_max_z_m"]
@@ -40,22 +57,19 @@ geo = {"type": "FeatureCollection", "features": [{
     "type": "ObjectFeature", "properties": props,
     "geometry": {"type": "Point", "coordinates": [None, None]},
     "Glasses": [glasses]}]}  # list with one object keyed by glass material (reg p.51-52 example)
-gpath = os.path.join(pkg, f"{stem}.geojson")
 if not NO_GEOJSON:
-    json.dump(geo, open(gpath, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-elif os.path.exists(gpath):
-    os.remove(gpath)
+    with gpath.open("x", encoding="utf-8") as stream:
+        json.dump(geo, stream, ensure_ascii=False, indent=2)
 
-zpath = os.path.join(pkg, "..", f"{stem}.zip")
-with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
-    for f in sorted(os.listdir(pkg)):
-        z.write(os.path.join(pkg, f), f)
+members = sorted(os.listdir(pkg))
+package_core.write_oks_archive(pkg, stem, members, "vpm_oks", expected)
 
 blockers = ([k for k, v in props.items() if v == "" and k != "other"] + ["geometry.coordinates (MSK-77)"]
             if not NO_GEOJSON else ["GeoJSON deferred by the user (2026-10-07, KPP; TEC26 card #559 out of scope) [D224]"])
 report = {"zip": os.path.abspath(zpath), "zip_bytes": os.path.getsize(zpath),
-          "files": sorted(os.listdir(pkg)), "geojson_blockers_unknown_in_source": blockers,
+          "files": members, "geojson_blockers_unknown_in_source": blockers,
           "geojson_proposals": ["Glasses values (colour/transparency/refraction/roughness/metallicity)"],
           "address_placeholder": A}
-json.dump(report, open(os.path.join(pkg, "..", "package_report.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+with report_path.open("x", encoding="utf-8") as stream:
+    json.dump(report, stream, ensure_ascii=False, indent=1)
 print(json.dumps({k: v for k, v in report.items() if k != "files"}, ensure_ascii=False, indent=1), len(report["files"]), "files")

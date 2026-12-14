@@ -203,6 +203,17 @@
 /jobs/vyatskaya-tow02/scripts/texture_atlas_blender.py
 /jobs/vyatskaya-tow02/scripts/xview_check.ms
 /jobs/vyatskaya-tow02/scripts/xview_review.ms
+# SUPERSEDED drafts: replaced scripts only. The job remains active.
+/jobs/elv-tc-vpm/scripts/package_vpm_v001.py
+/jobs/elv-tc-vpm/scripts/package_vpm_v002.py
+/jobs/elv-tc-vpm/scripts/package_vpm_v003.py
+/jobs/elv-tc-vpm/scripts/package_vpm_v004.py
+/jobs/elv-tc-vpm/scripts/package_vpm_v005.py
+/jobs/elv-tc-vpm/scripts/readback_delivery_v001.py
+/jobs/elv-tc-vpm/scripts/run_agr_checker_v003.py
+/jobs/elv-tc-vpm/scripts/uv_tex_full.py
+/jobs/elv-tc-vpm/scripts/uv_tex_full_v007.py
+/jobs/elv-tc-vpm/scripts/uv_tex_pilot.py
 # END historical-job-scripts
 # BEGIN historical-data (#1614, [D327]) - generated: search_noise.py --write-ignore
 # HISTORICAL [D327] jobs/KPP1: data of a delivered job (#1614); files unchanged, hidden from agent search
