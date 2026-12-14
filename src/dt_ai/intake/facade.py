@@ -78,10 +78,10 @@ def _convert(path, temp, report):
     return target
 
 
-def _panels(path, request, report):
+def _panels(path, request, report, recognize):
     if path.suffix.lower() == ".dxf":
         import ezdxf
-        from tools.methods.body.facade_openings_from_dxf import panels_from_layers
+        from tools.methods.body.facade_openings_from_dxf import panels_from_layers, propose_layers
 
         try:
             doc = ezdxf.readfile(path)
@@ -89,13 +89,15 @@ def _panels(path, request, report):
             raise ValueError(f"invalid DXF: {exc}") from exc
         counts = Counter(e.dxf.layer for e in doc.modelspace())
         report["inventory"] = dict(layers=dict(counts), insunits=doc.units)
+        if recognize:
+            return propose_layers(doc, report)
         return panels_from_layers(doc, request) if request else []
     from dt_ai.intake.facade_ifc import read_panels
 
-    return read_panels(path, request, report)
+    return read_panels(path, request, report, recognize)
 
 
-def run(source, target, request=None, *, measure=False):
+def run(source, target, request=None, *, measure=False, recognize=False):
     from dt_ai.geometry.facade import build, grid
 
     if str(ROOT) not in sys.path:
@@ -105,6 +107,8 @@ def run(source, target, request=None, *, measure=False):
     kind = source.suffix.lower()
     if kind not in {".dwg", ".dxf", ".rvt", ".ifc"}:
         raise ValueError("expected DWG, DXF, RVT or IFC")
+    if recognize and (request or measure):
+        raise ValueError("recognition is a separate read-only step")
     if measure and not request:
         raise ValueError("--measure needs a request")
     generate = request is not None and not measure
@@ -118,14 +122,25 @@ def run(source, target, request=None, *, measure=False):
         status="review" if generate else "measured" if measure else "inventory",
     )
     cfg = None
+    snapshot = None
     if request:
         report["request_sha256"] = _digest(request)
         cfg = _read(request)
+        if isinstance(cfg, dict) and "schema" in cfg:
+            if (
+                cfg.get("schema") != "agr-building/1"
+                or set(cfg) != {"schema", "parameters", "measurements", "units", "storeys", "spaces"}
+                or cfg["units"] != "m"
+                or not isinstance(cfg["measurements"], list)
+            ):
+                raise ValueError("invalid building model")
+            snapshot = cfg
+            cfg = cfg["parameters"]
         required = {"panels", "sha256"}
         if generate:
             required.update(("materials", "windows"))
         optional = {"drop_layers"} if kind in (".dwg", ".dxf") else set()
-        optional.add("mesh_origin_m")
+        optional.update(("mesh_origin_m", "panel_windows", "variant", "projections"))
         if measure:
             optional.update(("materials", "windows"))
         if not isinstance(cfg, dict) or set(cfg) - optional != required or cfg["sha256"] != source_hash:
@@ -142,24 +157,38 @@ def run(source, target, request=None, *, measure=False):
         copy = temp / ("source" + kind)
         shutil.copyfile(source, copy)
         path = _convert(copy, temp, report)
-        panels = _panels(path, cfg, report)
+        panels = _panels(path, cfg, report, recognize)
         result = temp / "result"
         result.mkdir()
         outputs = {"report": report}
+        if recognize:
+            report.update(status="proposed", selected_count=len(panels))
+            outputs["selection"] = dict(sha256=source_hash, panels=panels)
         if cfg:
+            building = dict(
+                schema="agr-building/1",
+                parameters=cfg,
+                units="m",
+                measurements=panels,
+                storeys=report["inventory"].get("storeys", []),
+                spaces=report["inventory"].get("spaces", []),
+            )
+            if snapshot is not None and snapshot != building:
+                raise ValueError("building measurements changed, repeat measurement")
             if not panels or len(panels) != len(cfg["panels"]):
                 raise ValueError("incomplete panel selection")
             if measure:
                 for panel in panels:
                     grid(panel)
             outputs["panels"] = panels
+            outputs["building"] = building
             report["parameters"] = cfg
         if generate:
             standard = ROOT / "library/windows/standard.json"
             report["standard_sha256"] = _digest(standard)
             mesh, checks = build(panels, cfg, _read(standard))
             outputs["mesh"] = mesh
-            report.update(checks=checks, window_status="draft")
+            report.update(checks=checks, window_status="draft", window_variant=cfg.get("variant", "vpm"))
             if _digest(standard) != report["standard_sha256"]:
                 raise ValueError("window standard changed during generation")
         for name, payload in outputs.items():
@@ -185,9 +214,10 @@ def main(argv=None):
     parser.add_argument("target", type=Path)
     parser.add_argument("--request", type=Path, help="build selected panels instead of inventory only")
     parser.add_argument("--measure", action="store_true", help="write the schedule without a mesh")
+    parser.add_argument("--recognize", action="store_true", help="propose facade selections for review")
     args = parser.parse_args(argv)
     try:
-        report = run(args.source, args.target, args.request, measure=args.measure)
+        report = run(args.source, args.target, args.request, measure=args.measure, recognize=args.recognize)
     except (
         OSError,
         ImportError,

@@ -61,7 +61,7 @@ def _pairs(pairs):
     return result
 
 
-def _segments(entity):
+def _segments(entity, *, diagonal=False):
     handle, kind = entity.dxf.handle, entity.dxftype()
     if tuple(entity.dxf.get('extrusion', (0, 0, 1))) != (0, 0, 1):
         raise ValueError(f'handle {handle}: unsupported extrusion')
@@ -82,7 +82,7 @@ def _segments(entity):
         if point[2] != 0:
             raise ValueError(f'handle {handle}: nonzero Z')
     for a, b in zip(points, points[1:]):
-        if a == b or (a[0] != b[0] and a[1] != b[1]):
+        if a == b or (not diagonal and a[0] != b[0] and a[1] != b[1]):
             raise ValueError(f'handle {handle}: zero or diagonal edge')
         segments.append(LineString([a[:2], b[:2]]))
     if not segments:
@@ -238,6 +238,63 @@ def _rectangles(entities):
         yield area.bounds, handles
 
 
+def _outline(entities):
+    """One straight-edged elevation, including stepped and pitched tops."""
+    import shapely
+
+    lines = [line for e in entities for line in _segments(e, diagonal=True)]
+    areas, cuts, dangles, invalid = shapely.polygonize_full(lines)
+    if len(areas.geoms) != 1 or any(not g.is_empty for g in (cuts, dangles, invalid)):
+        raise ValueError("expected one closed wall outline")
+    poly = areas.geoms[0]
+    if (
+        not poly.is_valid
+        or poly.interiors
+        or not math.isclose(poly.length, math.fsum(l.length for l in lines), rel_tol=1e-12)
+    ):
+        raise ValueError("invalid wall outline")
+    return poly
+
+
+def propose_layers(doc, report):
+    """Match known role names. Only assign openings to a single containing wall."""
+    import shapely
+    import re
+
+    aliases = {
+        "wall": {"wall", "walls", "стена", "стены", "фасад"},
+        "window": {"win", "window", "windows", "окно", "окна"},
+        "door": {"door", "doors", "двери", "дверь"},
+    }
+    layers = {}
+    for e in doc.modelspace():
+        layers.setdefault(e.dxf.layer, []).append(e)
+    walls, openings, proposals = {}, {}, {}
+    rejected = {}
+    for name, entities in layers.items():
+        words = set(re.split(r"[\W_]+", name.casefold()))
+        roles = [k for k, v in aliases.items() if words & v]
+        if len(roles) != 1:
+            rejected[name] = "unknown or ambiguous role"
+            continue
+        try:
+            if roles[0] == "wall":
+                walls[name] = _outline(entities)
+                proposals[name] = dict(layers={"wall": name}, origin_m=None, outward=None, depth_m=None)
+            else:
+                openings[name] = (roles[0], [shapely.box(*bounds) for bounds, _ in _rectangles(entities)])
+        except ValueError as exc:
+            rejected[name] = str(exc)
+    for name, (kind, areas) in openings.items():
+        owners = [key for key, wall in walls.items() if all(wall.covers(p) for p in areas)]
+        if len(owners) != 1 or kind in proposals[owners[0]]["layers"]:
+            rejected[name] = "no unique host or duplicate role"
+        else:
+            proposals[owners[0]]["layers"][kind] = name
+    report["recognition"] = dict(method="layer roles and containment", unselected=rejected)
+    return proposals
+
+
 def panels_from_layers(doc, request):
     """Elevation sheets with explicit layers and lower-left placement in the project frame."""
     from dt_ai.geometry.facade import number
@@ -248,7 +305,9 @@ def panels_from_layers(doc, request):
     for e in doc.modelspace():
         by_layer.setdefault(e.dxf.layer, []).append(e)
     dropped = request.get("drop_layers", {})
-    if not isinstance(dropped, dict) or any(not isinstance(r, str) or not r.strip() for r in dropped.values()):
+    if not isinstance(dropped, dict) or any(
+        not isinstance(r, str) or not r.strip() for r in dropped.values()
+    ):
         raise ValueError("each dropped layer needs a reason")
     used, panels = set(dropped), []
     for key, spec in request["panels"].items():
@@ -261,21 +320,36 @@ def panels_from_layers(doc, request):
             if name in used or name not in by_layer:
                 raise ValueError(f"missing or multiply assigned layer {name}")
             used.add(name)
-        wall, = _rectangles(by_layer[layers["wall"]])
-        (x0,z0,x1,z1), handles = wall
+        entities = by_layer[layers["wall"]]
+        wall = _outline(entities)
+        handles = sorted({e.dxf.handle for e in entities})
+        x0, z0, x1, z1 = wall.bounds
+        extra = {}
+        if not wall.equals(wall.envelope):
+            ring = [[(x - x0) / 1000, (z - z0) / 1000] for x, z in wall.exterior.coords[:-1]]
+            extra["profiles_m"] = [ring, ring]
         openings = []
-        for kind in ("window","door"):
+        for kind in ("window", "door"):
             if kind not in layers:
                 continue
-            for (a,b,c,d), refs in _rectangles(by_layer[layers[kind]]):
-                rect = [(a-x0)/1000, (b-z0)/1000, (c-x0)/1000, (d-z0)/1000]
+            for (a, b, c, d), refs in _rectangles(by_layer[layers[kind]]):
+                rect = [(a - x0) / 1000, (b - z0) / 1000, (c - x0) / 1000, (d - z0) / 1000]
                 openings.append(dict(id="+".join(refs), kind=kind, handles=refs, rect_m=rect))
-        panels.append(dict(id=key, origin_m=spec["origin_m"], outward=spec["outward"], handles=handles,
-                           size_m=[(x1-x0)/1000, number(spec["depth_m"]), (z1-z0)/1000], openings=openings))
+        panels.append(
+            dict(
+                **extra,
+                id=key,
+                origin_m=spec["origin_m"],
+                outward=spec["outward"],
+                handles=handles,
+                size_m=[(x1 - x0) / 1000, number(spec["depth_m"]), (z1 - z0) / 1000],
+                openings=openings,
+            )
+        )
     if set(by_layer) != used:
-        raise ValueError(f"unaccounted or absent layers: {sorted(set(by_layer)^used)}")
+        raise ValueError(f"unaccounted or absent layers: {sorted(set(by_layer) ^ used)}")
     return panels
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     raise SystemExit(main())

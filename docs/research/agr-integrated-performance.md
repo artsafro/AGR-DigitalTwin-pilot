@@ -110,12 +110,45 @@ Copy the source SHA-256 from inventory/report.json. Check layer roles, placement
 }
 ```
 
-Each CAD panel uses distinct layers with one rectangular wall and optional window and door rectangles (LINE or closed straight LWPOLYLINE). Assign every populated layer or supply top-level `"drop_layers": {"NOTES": "annotations only"}` with reviewed reasons. The origin is the lower left corner on the outside face, looking at the wall. Panel axes are right, inward and up. DXF is read directly. DWG needs Node and DT_CADCRAFT pointing at a prepared CadCraft 0.14.2 checkout with its headless test module and app, plus directory symlink support.
+Each CAD panel uses distinct layers with one straight-edged polygonal wall and optional window and door rectangles (LINE or closed straight LWPOLYLINE). Assign every populated layer or supply top-level `"drop_layers": {"NOTES": "annotations only"}` with reviewed reasons. The origin is the lower left corner on the outside face, looking at the wall. Panel axes are right, inward and up. DXF is read directly. DWG needs Node and DT_CADCRAFT pointing at a prepared CadCraft 0.14.2 checkout with its headless test module and app, plus directory symlink support.
 
-For IFC and RVT replace the panels object with a mapping such as `{"3ZYW59sxj8lei475l7EhLU": {"outward": [0,-1]}}` using wall GlobalIds from inventory. Use IfcOpenShell (tested with 0.9.0.post1). RVT also needs AGR_RVT_IFC pointing at the rvt-ifc executable from rvt-rs 0.29.0. Review converter warnings, proxies and omissions even when generation succeeds. Revit 2025 support is partial. World coordinates use the IFC project frame in metres without a map conversion. Only rectangular vertical solids with explicit through openings are supported. Window and door identity comes from IFC filling relations. Doors and unfilled voids only cut the wall. Check the selection against the original design for missing elements.
+For IFC and RVT replace the panels object with a mapping such as `{"3ZYW59sxj8lei475l7EhLU": {"outward": [0,-1]}}` using wall GlobalIds from inventory. Use IfcOpenShell (tested with 0.9.0.post1). RVT also needs AGR_RVT_IFC pointing at the rvt-ifc executable from rvt-rs 0.29.0. Review converter warnings, proxies and omissions even when generation succeeds. Revit 2025 support is partial. World coordinates use the IFC project frame in metres without a map conversion. Through openings must be rectangular and explicitly hosted. Supported wall profiles are described below. Window and door identity comes from IFC filling relations. Doors and unfilled voids only cut the wall. Check the selection against the original design for missing elements.
 
 For large world coordinates, set an explicit top-level `"mesh_origin_m": [456789.012,6789123.012,0]` near the building. Mesh vertices are relative to this origin. Add it back to recover project coordinates. The schedule stays in project coordinates and the report records the request. Generation stops when Blender single-precision positions would collapse a triangle or move any component by over 1 mm. Filled openings require matching physical bounds in the panel plane within 1 mm and overlap with the wall in depth.
 
-Measurement writes report.json and panels.json without geometry. It requires only the source digest and panel selection plus any layer exclusions. Building mesh.json requires the normal AGR Gate 1 job binding, working material IDs and window parameters. The window library produces draft VPM frames and panes. Inspect the wall checks and source references before using the existing Blender mesh exporter. Review output has delivery_passed=false. Neither external converter changes the approved production intake list.
+Measurement writes report.json, panels.json and building.json without mesh output. It requires only the source digest and panel selection plus any layer exclusions. Building mesh.json requires the normal AGR Gate 1 job binding, working material IDs and window parameters. The default window library variant produces draft VPM frames and panes. Inspect the wall checks and source references before using the existing Blender mesh exporter. Review output has delivery_passed=false. Neither external converter changes the approved production intake list.
 
 Run `python -m pytest tests/test_facade_intake.py -m 'blender or not blender'` with DT_BLENDER and the tools above. Optional reference inputs are AGR_BSI_WALL pointing at the [buildingSMART IFC wall](https://github.com/buildingSMART/Certification-datasets/blob/main/IFC%204.0.2.1%20(IFC%204%20ADD2%20TC1)/ISO%20Spec%20-%20ReferenceView_V1.2/wall-with-opening-and-window.ifc) and AGR_RVT_SAMPLE_DIR containing the [public Revit 2025 pair](https://github.com/DrunkOnJava/rvt-rs/issues/356) named 12_Rooms_Door_Windows.rvt and .ifc.
+
+### Recognition and the measured building model
+
+```sh
+agr facade source.ifc proposal --recognize
+agr facade source.ifc measured --request proposal/selection.json --measure
+agr facade source.ifc draft --request measured/building.json
+```
+
+Review the proposal before measurement. Add the working material and window parameters shown above to the selection or to the parameters object in building.json before generation. Each command uses a fresh directory. Only the last step emits meshes and requires the usual Gate 1 binding.
+
+For IFC and RVT the proposal groups projected wall footprints at common base elevations (rounded to 0.1 mm). It considers the exterior of components enclosing a void. A single long exposed edge supplies a candidate outward normal. The planar overlay uses a 0.01 mm precision grid, the wall frame uses original directions. Check courtyard walls, recesses, staggered bases, incomplete plans and every unselected ID against the source. An empty proposal means manual selection is needed. Space and storey names and relations come from IFC data. Storey elevations are declared attributes, without coordinate map conversion. This command does not infer room labels from geometry.
+
+For millimetre CAD elevations use separate layers with role tokens such as south_wall, south_win, east_wall and east_door. Russian aliases include стена, фасад, окно and дверь. Openings must lie in one wall. Review unassigned layers in report.json, complete origin_m, depth_m and outward, then measure. This is a drawing convention, not automated interpretation of arbitrary floor plans.
+
+The agr-building/1 document stores source-bound parameters, measurements, storeys and spaces. Keep the original DWG, DXF, RVT or IFC. The command remeasures it before every build and rejects stale measurements. Change the selection through a fresh measurement. Edit only generation settings in parameters to try a different design. For example, merge these fields alongside the global windows and materials entries for a panel named south:
+
+```json
+{
+  "variant": "vpm",
+  "panel_windows": {"south": {"columns": 3, "rows": 2, "inset_m": 0.05}},
+  "projections": {
+    "south": [
+      {"kind": "cornice", "rect_m": [0, 1.8, 3, 2], "depth_m": 0.22, "material": 16},
+      {"kind": "balcony_slab", "rect_m": [0.5, 0.2, 2.5, 0.38], "depth_m": 1.2, "material": 1}
+    ]
+  }
+}
+```
+
+The local rectangle is [left, bottom, right, top] in metres. Projection depth is positive outward. Rectangular projections require continuous support within their panel and cannot overlap its openings or another projection. Check adjacent panels separately. The slab excludes railings and structure. The npm variant uses the existing flat window representation. The wall and projections stay unchanged. Neither variant handles final UV, textures, naming or package approval.
+
+Matching polygonal skins support gables, steps and rectangular openings. For unequal skins the builder handles convex transitions and a two-slope re-entrant roof corner with no openings, with volume and closed-edge checks. Arbitrary curved profiles and roof solids are out of scope. Tests use Shapely 2.1 with GEOS 3.13. Set AGR_RVT_PLANS to the directory containing public Revit pairs 01_Walls, 08_LShapedHipRoof, 13_Rooms_Stairs and 18_WallJoins to exercise paired volumes and additional FBX exports.

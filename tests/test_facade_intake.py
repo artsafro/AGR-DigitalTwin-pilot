@@ -240,12 +240,13 @@ def test_before_gate_only_measurements_are_written(tmp_path, monkeypatch):
     assert not (tmp_path / "blocked").exists()
     out = tmp_path / "measure"
     assert main(["facade", str(src), str(out), "--request", str(tmp_path / "blocked.json"), "--measure"]) == 0
-    assert {p.name for p in out.iterdir()} == {"report.json", "panels.json"}
+    assert {p.name for p in out.iterdir()} == {"report.json", "panels.json", "building.json"}
+    assert "meshes" not in json.loads((out / "building.json").read_bytes())
     assert json.loads((out / "report.json").read_bytes())["status"] == "measured"
 
 
 @pytest.mark.blender
-@pytest.mark.parametrize("family", ["drawing", "revit"])
+@pytest.mark.parametrize("family", ["drawing", "revit", "roof", "join", "npm"])
 def test_facade_fbx_material_and_vertex_readback(tmp_path, admitted_writer_native, family):
     """Read every exported mesh through the same Blender importer used by the benchmark."""
     from collections import Counter
@@ -255,12 +256,22 @@ def test_facade_fbx_material_and_vertex_readback(tmp_path, admitted_writer_nativ
     if not blender:
         pytest.skip("requires DT_BLENDER")
     copy, env = admitted_writer_native
-    if family == "revit":
+    if family in ("roof", "join"):
+        folder = _public_plan(tmp_path, "08_LShapedHipRoof" if family == "roof" else "18_WallJoins", "rvt")
+    elif family == "revit":
         folder, _ = _public_rvt_pair(tmp_path)
     else:
         src = drawing(tmp_path / "elevation.dxf")
         folder = tmp_path / "cad"
-        assert run(src, request(src), folder) == 0
+        params = request(src)
+        if family == "npm":
+            params.update(
+                variant="npm",
+                projections={
+                    "south": [dict(kind="cornice", rect_m=[0, 1.8, 3, 2], depth_m=0.22, material=16)]
+                },
+            )
+        assert run(src, params, folder) == 0
     export = copy("tools/export/export_mesh_blender.py")
     measure = copy("tools/source/measure_spec_blender.py")
     base = [
@@ -401,3 +412,196 @@ def test_malformed_source_is_a_cli_error(tmp_path, suffix, capsys):
     assert main(["facade", str(src), str(out)]) == 2
     assert "facade:" in capsys.readouterr().err
     assert not out.exists()
+
+
+def test_recognize_cad_and_rebuild_reviewed_model(tmp_path):
+    src = drawing(tmp_path / "front.dxf")
+    out = tmp_path / "auto"
+    assert main(["facade", str(src), str(out), "--recognize"]) == 0
+    cfg = json.loads((out / "selection.json").read_bytes())
+    panel = cfg["panels"]["WALL"]
+    assert panel["layers"] == {"wall": "WALL", "window": "WIN"}
+    assert panel["depth_m"] is None and panel["outward"] is None
+    assert not (out / "mesh.json").exists()
+    panel.update(depth_m=0.3, origin_m=[0, 0, 0], outward=[0, -1])
+    cfg.update(materials=request(src)["materials"], windows=request(src)["windows"])
+    assert run(src, cfg, tmp_path / "one") == 0
+    model = json.loads((tmp_path / "one/building.json").read_bytes())
+    assert model["schema"] == "agr-building/1"
+    model["parameters"]["panel_windows"] = {"WALL": {"columns": 1, "rows": 3, "inset_m": 0.05}}
+    assert run(src, model, tmp_path / "two") == 0
+    assert json.loads((tmp_path / "two/report.json").read_bytes())["checks"][0]["panes"] == 3
+    model["measurements"][0]["size_m"][0] = 42
+    assert run(src, model, tmp_path / "changed") == 2
+    assert not (tmp_path / "changed").exists()
+
+
+def test_gabled_cad_with_window(tmp_path):
+    src = drawing(tmp_path / "gable.dxf")
+    doc = ezdxf.readfile(src)
+    wall = next(iter(doc.modelspace()))
+    wall.set_points([(100, 500), (3100, 500), (3100, 2500), (1600, 3500), (100, 2500)])
+    doc.saveas(src)
+    assert run(src, request(src), tmp_path / "gable") == 0
+    (check,) = json.loads((tmp_path / "gable/report.json").read_bytes())["checks"]
+    assert check["net_area_m2"] == pytest.approx(6.5)
+    assert check["volume_m3"] == pytest.approx(1.95)
+    assert check["panes"] == 2
+
+
+@pytest.mark.parametrize("ext", ["ifc", pytest.param("rvt", marks=pytest.mark.acad)])
+def test_closed_plan_excludes_interior_wall(tmp_path, ext):
+    if not os.getenv("AGR_RVT_SAMPLE_DIR"):
+        pytest.skip("optional public Revit pair")
+    src = Path(os.environ["AGR_RVT_SAMPLE_DIR"]) / ("12_Rooms_Door_Windows." + ext)
+    out = tmp_path / "recognized"
+    assert main(["facade", str(src), str(out), "--recognize"]) == 0
+    cfg = json.loads((out / "selection.json").read_bytes())
+    assert {k: v["outward"] for k, v in cfg["panels"].items()} == {
+        "02wary0bzElhxpseKsHAAX": [0, 1],
+        "02wary0bzElhxpseKsHAAc": [-1, 0],
+        "02wary0bzElhxpseKsHAAd": [0, -1],
+        "02wary0bzElhxpseKsHAAa": [1, 0],
+    }
+    assert len(json.loads((out / "report.json").read_bytes())["recognition"]["unselected"]) == 1
+    cfg.update(materials=request(src)["materials"], windows=request(src)["windows"])
+    assert run(src, cfg, tmp_path / "result") == 0
+    assert len(json.loads((tmp_path / "result/building.json").read_bytes())["measurements"]) == 4
+
+
+def _public_plan(tmp_path, name, ext):
+    if not os.getenv("AGR_RVT_PLANS"):
+        pytest.skip("optional public Revit plans")
+    src = Path(os.environ["AGR_RVT_PLANS"]) / (name + "." + ext)
+    inv = tmp_path / ("auto-" + ext)
+    assert main(["facade", str(src), str(inv), "--recognize"]) == 0
+    cfg = json.loads((inv / "selection.json").read_bytes())
+    if name == "18_WallJoins":
+        assert not cfg["panels"]
+        normals = [[-1, 0], [0, 1], [0, 1], [-1, 0], [0, 1], [0, 1], [1, 0], [-1, 0], [0, 1]]
+        ids = ["j2RN", "j2QP", "j2LT", "j2LY", "j2Kq", "j2IK", "j3j1", "j3h4", "j3gC"]
+        cfg["panels"] = {"2VpzUchlvB1hGTuZt9" + k: {"outward": n} for k, n in zip(ids, normals, strict=True)}
+    else:
+        assert len(cfg["panels"]) == (6 if name == "08_LShapedHipRoof" else 4)
+    cfg.update(materials=request(src)["materials"], windows=request(src)["windows"])
+    assert run(src, cfg, tmp_path / ext) == 0
+    return tmp_path / ext
+
+
+@pytest.mark.acad
+@pytest.mark.parametrize("name", ["01_Walls", "08_LShapedHipRoof", "13_Rooms_Stairs", "18_WallJoins"])
+def test_paired_plan_volumes(tmp_path, name):
+    import numpy as np
+
+    def read(folder):
+        checks = json.loads((folder / "report.json").read_bytes())["checks"]
+        panels = json.loads((folder / "panels.json").read_bytes())
+        return {
+            p["id"]: [*p["origin_m"], *p["size_m"], c["volume_m3"], c["net_area_m2"]]
+            for p, c in zip(panels, checks, strict=True)
+        }
+
+    a, b = [read(_public_plan(tmp_path, name, ext)) for ext in ["ifc", "rvt"]]
+    assert a.keys() == b.keys()
+    for key in a:
+        np.testing.assert_allclose(a[key], b[key], rtol=0, atol=2e-6)
+
+
+def test_building_variants_preserve_wall_and_verify_projections(tmp_path):
+    src = drawing(tmp_path / "front.dxf")
+    cfg = request(src)
+    cfg["projections"] = {
+        "south": [
+            dict(kind="cornice", rect_m=[0, 1.8, 3, 2], depth_m=0.22, material=16),
+            dict(kind="balcony_slab", rect_m=[0.5, 0.2, 2.5, 0.38], depth_m=1.2, material=1),
+        ]
+    }
+    assert run(src, cfg, tmp_path / "vpm") == 0
+    model = json.loads((tmp_path / "vpm/building.json").read_bytes())
+    model["parameters"]["variant"] = "npm"
+    assert run(src, model, tmp_path / "npm") == 0
+    full, simple = [json.loads((tmp_path / d / "mesh.json").read_bytes())["meshes"] for d in ("vpm", "npm")]
+    assert full[0] == simple[0]
+    assert len(full[1]["triangles"]) > len(simple[1]["triangles"]) == 2
+    assert len(full) == 4
+    assert min(y for _, y, _ in full[-1]["vertices"]) == pytest.approx(-1.2)
+    cfg["projections"]["south"][0]["rect_m"] = [0, 1.3, 3, 2]
+    assert run(src, cfg, tmp_path / "bad") == 2
+    assert not (tmp_path / "bad").exists()
+
+
+@pytest.mark.parametrize("prefix", [None, "MILLI"])
+def test_rotated_storeys_are_recognized_separately(tmp_path, prefix):
+    src, _ = synthetic_ifc(tmp_path, prefix)
+    out = tmp_path / "recognition"
+    assert main(["facade", str(src), str(out), "--recognize"]) == 0
+    cfg = json.loads((out / "selection.json").read_bytes())
+    assert len(cfg["panels"]) == 8, (out / "report.json").read_text()
+    cfg.update(materials=request(src)["materials"], windows=request(src)["windows"])
+    assert run(src, cfg, tmp_path / "generated") == 0
+    model = json.loads((tmp_path / "generated/building.json").read_bytes())
+    assert len({p["storey_id"] for p in model["measurements"]}) == 2
+    assert run(src, model, tmp_path / "rebuilt") == 0
+    assert (tmp_path / "generated/mesh.json").read_bytes() == (tmp_path / "rebuilt/mesh.json").read_bytes()
+
+
+def test_ambiguous_layer_is_not_silently_dropped(tmp_path):
+    src = drawing(tmp_path / "ambiguous.dxf")
+    doc = ezdxf.readfile(src)
+    doc.modelspace().add_line((0, 0), (1, 1), dxfattribs={"layer": "annotations"})
+    doc.saveas(src)
+    out = tmp_path / "suggestions"
+    assert main(["facade", str(src), str(out), "--recognize"]) == 0
+    assert "annotations" in json.loads((out / "report.json").read_bytes())["recognition"]["unselected"]
+    assert run(src, request(src), tmp_path / "unsafe") == 2
+
+
+def test_two_elevations_share_types_without_sharing_subdivisions(tmp_path):
+    doc = ezdxf.new("R2018", units=4)
+    cfg = {}
+    for name, offset in [("south", 0), ("east", 16000)]:
+
+        def outline(role, points):
+            layer = f"{name}_{role}"
+            if layer not in doc.layers:
+                doc.layers.add(layer)
+            doc.modelspace().add_lwpolyline(
+                [(offset + x, z) for x, z in points], close=True, dxfattribs={"layer": layer}
+            )
+
+        width = 12000 if name == "south" else 8400
+        top = [(width, 6200), (0, 6200)] if name == "south" else [(width, 6200), (4200, 8200), (0, 6200)]
+        outline("wall", [(0, 0), (width, 0), *top])
+        for x in [900, 3600, 6600, 9300] if name == "south" else [900, 3300, 5700]:
+            for z in [800, 3900]:
+                outline("win", [(x, z), (x + 1800, z), (x + 1800, z + 1600), (x, z + 1600)])
+    src = tmp_path / "paired.dxf"
+    doc.saveas(src)
+    out = tmp_path / "selection"
+    assert main(["facade", str(src), str(out), "--recognize"]) == 0
+    cfg = json.loads((out / "selection.json").read_bytes())
+    assert len(cfg["panels"]) == 2
+    cfg["panels"]["south_wall"].update(origin_m=[0, 0, 0], outward=[0, -1], depth_m=0.3)
+    cfg["panels"]["east_wall"].update(origin_m=[12, 0.3, 0], outward=[1, 0], depth_m=0.3)
+    cfg.update(materials=request(src)["materials"], windows=request(src)["windows"])
+    cfg["panel_windows"] = {"east_wall": dict(columns=3, rows=2, inset_m=0.08)}
+    cfg["projections"] = {
+        "south_wall": [
+            dict(kind="cornice", rect_m=[0, 5.9, 12, 6.2], depth_m=0.38, material=16),
+            *[
+                dict(kind="balcony_slab", rect_m=[x, 2.9, x + 2.5, 3.1], depth_m=1.2, material=1)
+                for x in [0.55, 8.95]
+            ],
+        ]
+    }
+    assert run(src, cfg, tmp_path / "vpm") == 0
+    data = json.loads((tmp_path / "vpm/report.json").read_bytes())
+    assert {item["id"]: item["panes"] for item in data["checks"]} == {"south_wall": 16, "east_wall": 36}
+    model = json.loads((tmp_path / "vpm/building.json").read_bytes())
+    model["parameters"]["variant"] = "npm"
+    assert run(src, model, tmp_path / "npm") == 0
+    vpm, npm = [json.loads((tmp_path / d / "mesh.json").read_bytes())["meshes"] for d in ("vpm", "npm")]
+    assert len(vpm) == len(npm) == 19
+    assert [m for m in vpm if m["name"].startswith("wall")] == [
+        m for m in npm if m["name"].startswith("wall")
+    ]
