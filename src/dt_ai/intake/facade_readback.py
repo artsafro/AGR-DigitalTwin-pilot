@@ -86,16 +86,26 @@ def check(folder, fbx, exe, *, pictures=True):
     if any(hashlib.sha256(originals[name]).hexdigest() != key for name, key in maps.items()):
         raise ValueError("invalid reference maps or empty geometry")
     placeholders = set()
+    varied_roughness = False
     for channel in maps:
         with Image.open(io.BytesIO(originals[channel]), formats=["PNG"]) as image:
             if channel != "diffuse" and image.size == (128, 128) and image.mode == "RGB":
                 if not all(a == b for a, b in image.getextrema()):
                     raise ValueError("invalid placeholder")
+                if channel == "metallic" and image.getpixel((0, 0)) != (0, 0, 0):
+                    raise ValueError("expected zero metallic placeholder")
                 placeholders.add(channel)
             elif image.size != (n, n) or image.mode != "RGB":
                 raise ValueError("reference atlas size or mode mismatch")
-    if len(placeholders) == 1 and not (placeholders == {"metallic"} and layout.get("library")):
-        raise ValueError("expected paired placeholders")
+            elif channel == "roughness" and "metallic" in placeholders:
+                varied_roughness = any(a != b for a, b in image.getextrema())
+    if placeholders and any(name.startswith("window_") for name in expected):
+        raise ValueError("glass maps cannot be placeholders")
+    if len(placeholders) == 1:
+        library = layout.get("library")
+        swatches = library.get("swatches") if isinstance(library, dict) else None
+        if not (varied_roughness and isinstance(swatches, dict) and swatches):
+            raise ValueError("expected paired placeholders")
     sha, raw = _sample(exe, fbx)
     actual = raw["meshes"]
     issues = set()

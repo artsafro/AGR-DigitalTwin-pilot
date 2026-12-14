@@ -488,7 +488,10 @@ def test_hybrid_uses_native_window_and_library_wall(tmp_path, facade):
     assert main(args(tmp_path, dict(plan, diffuse="d.png", glass="g.png"), "prebuilt")) == 2
     plan["regions"]["face"] = {"bake": True}
     assert main(args(tmp_path, plan, "both")) == 0
-    assert read(tmp_path / "both/layout.json")["regions"]["face"][2:] == [192, 128]
+    x, y, w, h = read(tmp_path / "both/layout.json")["regions"]["face"]
+    assert (w, h) == (192, 128)
+    with Image.open(tmp_path / "both/diffuse.png") as d:
+        assert [d.getpixel((x + i, y + 60)) for i in range(63, 68)] == [(237, 218, 186)] * 5
     plan.pop("bake")
     assert main(args(tmp_path, plan, "missing")) == 2
 
@@ -526,3 +529,63 @@ def test_hybrid_only_reuses_identical_crops(tmp_path, capsys):
         assert not (tmp_path / "invalid").exists()
         image.write_bytes(original)
         asset["sha256"] = hashlib.sha256(original).hexdigest()
+
+
+def test_shared_solid_on_unequal_walls(tmp_path):
+    import ezdxf
+
+    src = drawing(tmp_path / "blank.dxf")
+    doc = ezdxf.readfile(src)
+    doc.layers.add("EAST")
+    doc.modelspace().add_lwpolyline(
+        [(4000, 500), (8000, 500), (8000, 2500), (4000, 2500)], close=True, dxfattribs={"layer": "EAST"}
+    )
+    doc.saveas(src)
+    cfg = dict(request(src), variant="npm", drop_layers={"WIN": "plain walls"})
+    cfg["panels"]["south"]["layers"].pop("window")
+    cfg["panels"]["east"] = dict(outward=[1, 0], origin_m=[3, 0, 0], depth_m=0.3, layers={"wall": "EAST"})
+    assert run(src, cfg, tmp_path / "npm") == 0
+    Image.new("RGB", (8, 8), (51, 40, 30)).save(tmp_path / "trim.png")
+    plan = dict(
+        method="atlas",
+        size=256,
+        trim="edge",
+        regions=dict(face=dict(library_id=54), edge=dict(image="trim.png")),
+        panels={key: dict(wall="face", windows={}) for key in cfg["panels"]},
+    )
+    assert main(args(tmp_path, plan)) == 0
+    assert Image.open(tmp_path / "out/metallic.png").size == (128, 128)
+    with Image.open(tmp_path / "out/roughness.png") as im:
+        assert im.size == (256, 256) and im.getextrema() == ((160, 255),) * 3
+    plan["regions"]["face"] = {"image": "trim.png"}
+    assert main(args(tmp_path, plan, "stretched")) == 2
+
+
+def test_repeat_at_exact_pixel_boundaries(tmp_path, facade):
+    import numpy as np
+
+    tile = np.zeros((20, 40, 3), np.uint8)
+    tile[:, :, 0] = np.arange(40)
+    tile[:, :, 1] = np.arange(20)[:, None]
+    Image.fromarray(tile).save(tmp_path / "tile.png")
+    plan = hybrid_plan(tmp_path, facade)
+    plan["regions"]["face"] = dict(image="tile.png", size_m=[3, 2], repeat_m=[0.5, 0.25], px_per_m=40)
+    assert main(args(tmp_path, plan)) == 0
+    x, y, w, h = read(tmp_path / "out/layout.json")["regions"]["face"]
+    with Image.open(tmp_path / "out/diffuse.png") as d:
+        assert np.array_equal(np.asarray(d)[y : y + h, x : x + w], np.tile(tile[::2, 1::2], (8, 6, 1)))
+
+
+def test_library_cannot_hide_missing_glass_map(tmp_path, facade, capsys):
+    import hashlib
+
+    plan = hybrid_plan(tmp_path, facade)
+    assert main(args(tmp_path, plan)) == 0
+    out = tmp_path / "out"
+    path = out / "metallic.png"
+    Image.new("RGB", (128, 128)).save(path)
+    layout = read(out / "layout.json")
+    layout["maps"]["metallic"]["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+    save(out / "layout.json", layout)
+    assert main(["facade-readback", str(out), str(out / "missing.fbx"), "--blender", "unused"]) == 2
+    assert "placeholder" in capsys.readouterr().err

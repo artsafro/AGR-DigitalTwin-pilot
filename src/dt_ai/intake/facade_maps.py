@@ -213,7 +213,7 @@ def _atlas(plan, source):
     return rgb, mask, rects, path
 
 
-def _assign(panels, plan, rects, rgb, mask, scales):
+def _assign(panels, plan, rects, rgb, mask, scales, swatches):
     """Only an explicit, physically compatible region assignment permits reuse."""
     mapping = plan["panels"]
     if set(mapping) != set(panels):
@@ -228,7 +228,7 @@ def _assign(panels, plan, rects, rgb, mask, scales):
         r = rects[key]
         if _region(mask, r).any() != window:
             raise ValueError(f"unexpected glass coverage in {key}")
-        if not np.allclose(scales.setdefault(key, (w, h)), (w, h), rtol=0, atol=1e-6):
+        if key not in swatches and not np.allclose(scales.setdefault(key, (w, h)), (w, h), rtol=0, atol=1e-6):
             raise ValueError(f"reused region {key} would stretch across unequal physical sizes")
         used.add(key)
         return r
@@ -293,8 +293,17 @@ def _finish(entry, source, w, h, ppm):
     if min(dx, dz) * ppm < 1:
         raise ValueError("finish period is below sample resolution")
     th, tw = tile.shape[:2]
-    u = (((np.arange(w) + 0.5) / ppm / dx % 1) * tw).astype(int)
-    v = th - 1 - (((np.arange(h)[::-1] + 0.5) / ppm / dz % 1) * th).astype(int)
+
+    def samples(count, period, pixels):
+        # Resolve texel-centre ties consistently in every complete repeat.
+        span = period * ppm
+        if span <= count and abs(span - round(span)) < 1e-10:
+            n = round(span)
+            return (2 * (np.arange(count) % n) + 1) * pixels // (2 * n)
+        return (((np.arange(count) + 0.5) / ppm / period % 1) * pixels).astype(int)
+
+    u = samples(w, dx, tw)
+    v = th - 1 - samples(h, dz, th)[::-1]
     return tile[v[:, None], u]
 
 
@@ -327,6 +336,22 @@ def _projection(source, path, view, panel, ppm):
     return rgba, glass, support, holes
 
 
+def _wall_color(rgb, valid):
+    """Continue wall colour into cutouts for linear filtering without copying glass."""
+    if not valid.any():
+        raise ValueError("no wall samples at this resolution")
+    color = rgb.copy()
+    color[~valid] = 0
+    h, w = valid.shape
+    for _ in range(4):
+        boundary = np.pad(valid, 1)
+        for i, j in ((1, 0), (1, 2), (0, 1), (2, 1)):
+            y, x = np.nonzero(~valid & boundary[i : i + h, j : j + w])
+            color[y, x] = color[y + i - 1, x + j - 1]
+            valid[y, x] = True
+    return color
+
+
 def _crops(plan, source, panels, baked):
     """Derive each patch from its actual targets, comparing repeats before sharing UVs."""
     ref = plan["bake"]
@@ -342,8 +367,9 @@ def _crops(plan, source, panels, baked):
         if wall in baked:
             w, _, h = panel["size_m"]
             dx, dz = _pixels([w, h], ppm)
-            rgb = rgba[:dz, :dx, :3].copy()
-            rgb[(~support | holes)[:dz, :dx]] = 0
+            if min(dx, dz) < 1 or max(dx, dz) > plan["size"]:
+                raise ValueError("invalid baked wall size")
+            rgb = _wall_color(rgba[:dz, :dx, :3], (support & ~holes)[:dz, :dx])
             yield wall, rgb[::-1], np.zeros((dz, dx), np.uint8)
         for op in panel["openings"]:
             if op["kind"] == "window" and (key := windows[op["id"]]) in baked:
@@ -414,7 +440,7 @@ def map_facade(model, panels, mesh, plan, source, folder):
         else:
             packed, scales, library, baked = _compose(plan, source, panels)
             rgb, mask, rects, original = packed
-        slots = _assign(panels, plan, rects, rgb, mask, scales)
+        slots = _assign(panels, plan, rects, rgb, mask, scales, library.get("swatches", {}))
         trim = rects[plan["trim"]]
     elif plan["method"] == "bake":
         rgb, mask, rects, slots, trim = _bake(plan, source, panels)

@@ -295,8 +295,8 @@ relative to its directory. Use optional `size_m` to bind artwork to measured
 width and height. Repeating tiles require both `size_m` and `px_per_m`. Their
 phase starts at the lower left. A library swatch uses the current AGR material
 table and records its version, digest, RGB and roughness in the layout. Use
-approved opaque nonmetallic solids without emission. Material IDs on the geometry
-remain unchanged.
+approved opaque nonmetallic solids without emission. A single solid swatch
+can cover walls of different sizes. Material IDs on the geometry remain unchanged.
 
 For a mixed atlas, add a top-level `bake` reference and mark individual regions
 with `{"bake":true}`. This example takes a repeating wall tile, a VPM window and
@@ -313,7 +313,8 @@ a library trim. Use the measured opening IDs for the actual building.
 ```
 
 Each baked window takes its own upright crop from the matching VPM projection.
-Baked walls omit openings. Keep baked boundaries on whole pixels. Repeated
+Baked walls omit openings and extend the wall colour four pixels into cutouts
+for linear filtering. Keep baked boundaries on whole pixels. Repeated
 baked regions require matching dimensions, diffuse pixels and glass masks. Give
 different frames different names. Omit the bake reference for an atlas made
 entirely from artwork and library swatches.
