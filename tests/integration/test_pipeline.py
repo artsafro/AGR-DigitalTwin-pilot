@@ -181,3 +181,26 @@ def test_real_blender_export_and_reimport(root, tmp_path):
     report = validate(root, path, tmp_path / "report", os.environ["DT_BLENDER"])
     assert report.development_checks_passed, [c.model_dump() for c in report.checks if c.status == "fail"]
     assert not report.passed
+
+
+def test_incremental_material_channels_are_independent_of_publication(root, tmp_path):
+    source = root / "jobs/SYNTH-001/project.json"
+    copy = tmp_path / "project.json"
+    shutil.copyfile(source.parent / "fixture-definition.json", tmp_path / "fixture-definition.json")
+    config = read_json(source.read_bytes())
+    write_json(copy, config)
+    cache = tmp_path / "cache"
+    first = build(root, copy, tmp_path / "cold", cache_dir=cache)
+    warm = build(root, copy, tmp_path / "warm", cache_dir=cache)
+    assert first.read_bytes() == warm.read_bytes()
+    config["registry"]["materials"][0]["diffuse_rgb"] = [190, 100, 50]
+    write_json(copy, config)
+    result = build(root, copy, tmp_path / "edit", cache_dir=cache)
+    profile = read_json((result.parent / "build-profile.json").read_bytes())
+    changed = [s["item"] for s in profile["stages"] if s["state"] == "miss"]
+    assert sorted(changed) == ["npm/T_Synthetic_001_001_Main_d_1.png", "vpm/T_Synthetic_001_Diffuse_1.1001.png"]
+    assert result.read_bytes() == build(root, copy, tmp_path / "clean").read_bytes()
+    config["registry"]["materials"][0]["status"] = "proposed"
+    write_json(copy, config)
+    with pytest.raises(ValueError, match="approved"):
+        build(root, copy, tmp_path / "blocked", cache_dir=cache)

@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 
+from dt_ai.core.incremental import BuildRun, add_options
 from dt_ai.core.publication import rename_new
 from dt_ai.parts.gate1 import require_bound_write
 
@@ -97,7 +98,7 @@ def _panels(path, request, report, recognize):
     return read_panels(path, request, report, recognize)
 
 
-def run(source, target, request=None, *, measure=False, recognize=False):
+def run(source, target, request=None, *, measure=False, recognize=False, cache_dir=None, profile_run=False):
     from dt_ai.geometry.facade import build, grid
 
     if str(ROOT) not in sys.path:
@@ -112,8 +113,11 @@ def run(source, target, request=None, *, measure=False, recognize=False):
     if measure and not request:
         raise ValueError("--measure needs a request")
     generate = request is not None and not measure
+    if cache_dir is not None and not generate:
+        raise ValueError("--cache-dir requires a generation request")
+    run_info = BuildRun("facade", target, cache_dir, profile_run)
     if generate:
-        require_bound_write(source, request, outputs=(target,))
+        require_bound_write(source, request, outputs=run_info.outputs)
     source_hash = _digest(source)
     report = dict(
         source=source.name,
@@ -156,8 +160,10 @@ def run(source, target, request=None, *, measure=False, recognize=False):
         temp = Path(folder)
         copy = temp / ("source" + kind)
         shutil.copyfile(source, copy)
-        path = _convert(copy, temp, report)
-        panels = _panels(path, cfg, report, recognize)
+        with run_info.stage("convert"):
+            path = _convert(copy, temp, report)
+        with run_info.stage("measure"):
+            panels = _panels(path, cfg, report, recognize)
         result = temp / "result"
         result.mkdir()
         outputs = {"report": report}
@@ -193,7 +199,7 @@ def run(source, target, request=None, *, measure=False, recognize=False):
         if generate:
             standard = ROOT / "library/windows/standard.json"
             report["standard_sha256"] = _digest(standard)
-            mesh, checks = build(panels, cfg, _read(standard))
+            mesh, checks = build(panels, cfg, _read(standard), run=run_info)
             outputs["mesh"] = mesh
             report.update(checks=checks, window_status="draft", window_variant=cfg.get("variant", "vpm"))
             if _digest(standard) != report["standard_sha256"]:
@@ -210,7 +216,8 @@ def run(source, target, request=None, *, measure=False, recognize=False):
         ):
             raise ValueError("inputs changed during measurement")
         if generate:
-            require_bound_write(source, request, outputs=(target,))
+            require_bound_write(source, request, outputs=run_info.outputs)
+        run_info.finish(result)
         rename_new(result, target)
     return report
 
@@ -222,9 +229,10 @@ def main(argv=None):
     parser.add_argument("--request", type=Path, help="build selected panels instead of inventory only")
     parser.add_argument("--measure", action="store_true", help="write the schedule without a mesh")
     parser.add_argument("--recognize", action="store_true", help="propose facade selections for review")
+    add_options(parser)
     args = parser.parse_args(argv)
     try:
-        report = run(args.source, args.target, args.request, measure=args.measure, recognize=args.recognize)
+        report = run(**vars(args))
     except (
         OSError,
         ImportError,

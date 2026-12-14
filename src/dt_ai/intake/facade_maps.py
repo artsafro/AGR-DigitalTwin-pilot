@@ -1,6 +1,9 @@
 """Pattern: new-case. Pixel-edge rectangles in a single top-down NPM facade atlas."""
 
+from io import BytesIO
 from itertools import combinations
+
+import hashlib
 
 import numpy as np
 from PIL import Image
@@ -421,7 +424,19 @@ def _bake(plan, source, panels):
     return rgb, mask, rects, slots, rects[key]
 
 
-def map_facade(model, panels, mesh, plan, source, folder):
+def _channel_png(name, values, run):
+    def encode():
+        stream = BytesIO()
+        Image.fromarray(values).convert("RGB").save(stream, format="PNG")
+        return stream.getvalue()
+
+    # Key the actual validated post-padding pixels. Changes in a mask need not
+    # invalidate the diffuse channel and recipe paths alone cannot prove equality.
+    key = [name, values.shape, values.dtype.str, hashlib.sha256(np.ascontiguousarray(values)).hexdigest()]
+    return run.cached("texture", name, key, (__file__,), encode, binary=True)
+
+
+def map_facade(model, panels, mesh, plan, source, folder, *, run=None):
     n = plan["size"]
     if type(n) != int or n not in (256, 512, 1024, 2048):
         raise ValueError("unsupported square atlas size")
@@ -468,6 +483,11 @@ def map_facade(model, panels, mesh, plan, source, folder):
         out = folder / (name + ".png")
         if original and name == "diffuse":
             out.write_bytes(original.read_bytes())
+        elif run is not None and run.cache is not None:
+            out.write_bytes(_channel_png(name, values, run))
+        elif run is not None and run.active:
+            with run.stage("texture", name):
+                Image.fromarray(values).convert("RGB").save(out)
         else:
             Image.fromarray(values).convert("RGB").save(out)
         if out.stat().st_size > 3 * 1024**2:

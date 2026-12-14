@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from dt_ai.core.incremental import BuildRun, add_options
 from dt_ai.core.publication import rename_new
 from dt_ai.geometry.facade import axes, build, number
 from dt_ai.intake.facade import ROOT, _digest, _read
@@ -66,15 +67,36 @@ def _paint(ids, depth, triangle, label, *, texture=None, chart=None):
             ids[region][visible] = texture[idx[:, 1], idx[:, 0]]
 
 
+def _parts(panel, index):
+    return [f"wall_{index}"] + [
+        f"window_{index}_{j}" for j, o in enumerate(panel["openings"]) if o["kind"] == "window"
+    ]
+
+
+def _projection(run, panel, meshes, index, offset, ppm):
+    from dt_ai.geometry import facade
+    from dt_ai.intake import transfer_review
+
+    def render():
+        return _render(panel, meshes, index, offset, ppm).tobytes()
+
+    if run.cache is None:
+        with run.stage("projection", panel["id"]):
+            return _render(panel, meshes, index, offset, ppm)
+    w, h = _canvas(panel, ppm)
+    inputs = [panel, ppm, offset.tolist(), [meshes[n] for n in _parts(panel, index)]]
+    owners = (__file__, facade.__file__, transfer_review.__file__)
+    raw = run.cached("projection", panel["id"], inputs, owners, render, binary=True)
+    return np.frombuffer(raw, dtype=np.uint8).reshape(h, w)
+
+
 def _render(panel, meshes, index, offset, ppm):
     width, height = _canvas(panel, ppm)
     ids = np.zeros((height, width), np.uint8)
     depth = np.full(ids.shape, np.inf)
     origin = np.asarray(panel["origin_m"]) - offset
     basis = axes(panel["outward"])
-    names = [f"wall_{index}"] + [
-        f"window_{index}_{j}" for j, o in enumerate(panel["openings"]) if o["kind"] == "window"
-    ]
+    names = _parts(panel, index)
     for name in names:
         m = meshes[name]
         points = np.asarray(m["vertices"])
@@ -122,8 +144,9 @@ def _save(path, values):
     return dict(file=path.name, sha256=_digest(path))
 
 
-def capture(building, mesh, target, ppm):
-    require_bound_write(building, mesh, outputs=(target,))
+def capture(building, mesh, target, ppm, *, cache_dir=None, profile_run=False):
+    run = BuildRun("facade-capture", target, cache_dir, profile_run)
+    require_bound_write(building, mesh, outputs=run.outputs)
     if target.exists() or target.is_symlink():
         raise FileExistsError(target)
     model, panels, digest = _building(building)
@@ -138,7 +161,7 @@ def capture(building, mesh, target, ppm):
         sys.path.insert(0, str(ROOT))
     standard = ROOT / "library/windows/standard.json"
     standard_hash = _digest(standard)
-    expected, _ = build(list(panels.values()), params, _read(standard))
+    expected, _ = build(list(panels.values()), params, _read(standard), run=run)
     if data != expected:
         raise ValueError("mesh and building differ; regenerate the VPM pair")
     offset = np.array([number(x) for x in params.get("mesh_origin_m", [0, 0, 0])])
@@ -151,7 +174,7 @@ def capture(building, mesh, target, ppm):
         root = Path(folder) / "result"
         root.mkdir()
         for i, (key, panel) in enumerate(panels.items()):
-            ids = _render(panel, meshes, i, offset, ppm)
+            ids = _projection(run, panel, meshes, i, offset, ppm)
             views.append(
                 dict(
                     panel=key,
@@ -170,7 +193,8 @@ def capture(building, mesh, target, ppm):
         (root / "views.json").write_text(json.dumps(manifest, allow_nan=False, indent=2), encoding="utf-8")
         if _digest(building) != digest or _digest(mesh) != mesh_hash or _digest(standard) != standard_hash:
             raise ValueError("inputs changed during capture")
-        require_bound_write(building, mesh, outputs=(target,))
+        require_bound_write(building, mesh, outputs=run.outputs)
+        run.finish(root)
         rename_new(root, target)
     return dict(status="captured", panels=len(views), delivery_passed=False)
 
@@ -180,10 +204,11 @@ def main(argv):
     parser.add_argument("building", type=Path)
     parser.add_argument("mesh", type=Path)
     parser.add_argument("target", type=Path)
-    parser.add_argument("--px-per-m", type=int, required=True)
+    parser.add_argument("--px-per-m", type=int, required=True, dest="ppm")
+    add_options(parser)
     args = parser.parse_args(argv)
     try:
-        print(json.dumps(capture(args.building, args.mesh, args.target, args.px_per_m)))
+        print(json.dumps(capture(**vars(args))))
         return 0
     except (ImportError, OSError, ValueError, KeyError, IndexError, TypeError, OverflowError) as exc:
         print(f"facade-capture: {exc}", file=sys.stderr)

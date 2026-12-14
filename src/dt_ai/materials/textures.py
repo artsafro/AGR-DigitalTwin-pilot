@@ -35,13 +35,29 @@ def directx_normal(opengl):
     return Image.merge("RGB", (r, ImageOps.invert(g), b))
 
 
+def channel_inputs(material):
+    """The exact recipe for each independent map, including its pixel dependencies."""
+    return {
+        "Diffuse": (material.diffuse_rgb, material.pattern_delta),
+        "ERM": (material.emissive, material.roughness, material.metallic, material.pattern_delta),
+        "Normal": (material.normal_opengl_rgb,),
+    }
+
+
+def channel_image(kind, size, ingredients):
+    if kind == "Diffuse":
+        return patterned(size, *ingredients)
+    if kind == "Normal":
+        return directx_normal(patterned(size, ingredients[0], 2))
+    if kind != "ERM":
+        raise ValueError(f"Unknown texture channel {kind}")
+    emission, roughness, metallic, delta = ingredients
+    rough = patterned(size, [roughness] * 3, delta).getchannel("R")
+    return pack_erm(Image.new("L", (size, size), emission), rough, Image.new("L", (size, size), metallic))
+
+
 def material_maps(material, size):
-    diffuse = patterned(size, material.diffuse_rgb, material.pattern_delta)
-    rough = patterned(size, [material.roughness] * 3, material.pattern_delta).getchannel("R")
-    metal = Image.new("L", (size, size), material.metallic)
-    emit = Image.new("L", (size, size), material.emissive)
-    normal = directx_normal(patterned(size, material.normal_opengl_rgb, 2))
-    return {"Diffuse": diffuse, "ERM": pack_erm(emit, rough, metal), "Normal": normal}
+    return {kind: channel_image(kind, size, inputs) for kind, inputs in channel_inputs(material).items()}
 
 
 def padded_content(im, padding):

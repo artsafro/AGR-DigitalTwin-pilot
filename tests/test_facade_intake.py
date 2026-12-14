@@ -557,7 +557,7 @@ def test_ambiguous_layer_is_not_silently_dropped(tmp_path):
     assert run(src, request(src), tmp_path / "unsafe") == 2
 
 
-def test_two_elevations_share_types_without_sharing_subdivisions(tmp_path):
+def paired_drawing(tmp_path):
     doc = ezdxf.new("R2018", units=4)
     cfg = {}
     for name, offset in [("south", 0), ("east", 16000)]:
@@ -595,6 +595,11 @@ def test_two_elevations_share_types_without_sharing_subdivisions(tmp_path):
             ],
         ]
     }
+    return src, cfg
+
+
+def test_two_elevations_share_types_without_sharing_subdivisions(tmp_path):
+    src, cfg = paired_drawing(tmp_path)
     assert run(src, cfg, tmp_path / "vpm") == 0
     data = json.loads((tmp_path / "vpm/report.json").read_bytes())
     assert {item["id"]: item["panes"] for item in data["checks"]} == {"south_wall": 16, "east_wall": 36}
@@ -668,3 +673,76 @@ def test_recognition_rejects_end_opening_without_losing_other_walls(tmp_path, mo
     assert (
         "touching" in json.loads((out / "report.json").read_bytes())["recognition"]["unselected"][rejected[0]]
     )
+
+
+def test_incremental_build_keeps_review_bytes_and_repairs_a_bad_entry(tmp_path, monkeypatch):
+    src = drawing(tmp_path / "elevation.dxf")
+    config = request(src)
+    assert run(src, config, tmp_path / "clean") == 0
+    cache = tmp_path / "cache"
+
+    def generate(name):
+        target = tmp_path / name
+        assert main(["facade", str(src), str(target), "--request", str(tmp_path / "clean.json"),
+                     "--cache-dir", str(cache)]) == 0
+        for path in (tmp_path / "clean").iterdir():
+            assert (target / path.name).read_bytes() == path.read_bytes()
+        profile = json.loads((target / "build-profile.json").read_bytes())
+        assert profile["delivery_passed"] is False and profile["wall_ms"] > 0
+        return [s["state"] for s in profile["stages"] if s["stage"] == "panel"]
+
+    assert generate("cold") == ["miss"]
+    assert generate("warm") == ["hit"]
+    entry, = cache.rglob("*.entry")
+    raw = entry.read_bytes()
+    entry.write_bytes(raw[:-1] + bytes([raw[-1] ^ 1]))
+    assert generate("corrupt") == ["invalid"]
+    assert generate("repaired") == ["hit"]
+    monkeypatch.delenv("AGR_JOB")
+    assert main(["facade", str(src), str(tmp_path / "blocked"), "--request", str(tmp_path / "clean.json"),
+                 "--cache-dir", str(cache)]) == 2
+    assert not (tmp_path / "blocked").exists()
+
+
+def test_incremental_panel_edit_invalidates_just_its_projection(tmp_path):
+    src, cfg = paired_drawing(tmp_path)
+    cache = ["--cache-dir", str(tmp_path / "cache")]
+    request_path = tmp_path / "request.json"
+
+    def render(name, flags):
+        request_path.write_text(json.dumps(cfg))
+        folder, views = tmp_path / name, tmp_path / (name + "-views")
+        assert main(["facade", str(src), str(folder), "--request", str(request_path), *flags]) == 0
+        assert main(["facade-capture", str(folder / "building.json"), str(folder / "mesh.json"),
+                     str(views), "--px-per-m", "50", *flags]) == 0
+        return folder, views
+
+    render("original", cache)
+    cfg["panel_windows"]["east_wall"]["columns"] = 2
+    partial = render("partial", cache)
+    clean = render("clean", [])
+    for stored, expected in zip(partial, clean):
+        for file in expected.iterdir():
+            assert (stored / file.name).read_bytes() == file.read_bytes()
+    for directory, stage in zip(partial, ("panel", "projection")):
+        rows = json.loads((directory / "build-profile.json").read_bytes())["stages"]
+        assert {s["item"]: s["state"] for s in rows if s["stage"] == stage} == {
+            "south_wall": "hit", "east_wall": "miss"}
+    assert (tmp_path / "original-views/1.png").read_bytes() != (partial[1] / "1.png").read_bytes()
+
+
+def test_facade_profile_only_and_cache_isolation(tmp_path):
+    src = drawing(tmp_path / "elevation.dxf")
+    assert run(src, request(src), tmp_path / "clean") == 0
+    target = tmp_path / "output"
+    args = ["facade", str(src), str(target), "--request", str(tmp_path / "clean.json")]
+    for cache in (target, target / "cache", tmp_path):
+        assert main([*args, "--cache-dir", str(cache)]) == 2
+        assert not target.exists()
+    assert main([*args, "--profile-run"]) == 0
+    profile = json.loads((target / "build-profile.json").read_bytes())
+    assert [s["stage"] for s in profile["stages"]] == ["convert", "measure", "panel"]
+    assert profile["counts"] == {"run": 3}
+    assert not list(tmp_path.rglob("*.entry"))
+    assert not (tmp_path / "clean/build-profile.json").exists()
+    assert (target / "mesh.json").read_bytes() == (tmp_path / "clean/mesh.json").read_bytes()

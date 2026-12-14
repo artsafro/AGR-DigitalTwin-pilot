@@ -7,6 +7,7 @@ The opening schedule is measured. Frame layout is an explicit draft parameter.
 from __future__ import annotations
 
 from collections import Counter
+from functools import partial
 import math
 
 import numpy as np
@@ -322,7 +323,7 @@ def _projections(items, panel, index, basis, pos):
         yield _mesh(f"{kind}_{index}_{j}", vertices, faces, [mid] * len(faces), basis, pos)
 
 
-def build(panels, cfg, standard):
+def build(panels, cfg, standard, *, run=None):
     """Rebuild each panel independently. Keep source IDs in the schedule, never in output paths."""
     from adapters.max.agr_tools import windowgen_core as core
 
@@ -350,9 +351,11 @@ def build(panels, cfg, standard):
     if not isinstance(offset, list) or len(offset) != 3:
         raise ValueError("expected XYZ mesh origin")
     offset = np.asarray(list(map(number, offset)))
-    meshes, checks, types = [], [], {}
-    for i, panel in enumerate(panels):
-        cols, rows, inset = _layout(overrides[panel["id"]]) if panel["id"] in overrides else defaults
+    types = {}
+
+    def make_panel(i, panel, layout, items):
+        meshes = []
+        cols, rows, inset = layout
         basis = axes(panel["outward"])
         pos = np.asarray(list(map(number, panel["origin_m"])))
         if pos.shape != (3,):
@@ -389,6 +392,20 @@ def build(panels, cfg, standard):
                     pos + np.array([x, inset, z]) @ basis,
                 )
             )
-        meshes.extend(_projections(projections.get(panel["id"], []), panel, i, basis, pos))
-        checks.append(dict(id=panel["id"], net_area_m2=area, volume_m3=float(volume), panes=panes))
+        meshes.extend(_projections(items, panel, i, basis, pos))
+        return meshes, dict(id=panel["id"], net_area_m2=area, volume_m3=float(volume), panes=panes)
+
+    meshes, checks = [], []
+    for i, panel in enumerate(panels):
+        name = panel["id"]
+        layout = _layout(overrides[name]) if name in overrides else defaults
+        items = projections.get(name, [])
+        if run is None or not run.active:
+            parts, check = make_panel(i, panel, layout, items)
+        else:
+            inputs = [i, panel, layout, items, mat, offset.tolist(), variant, compact, standard]
+            parts, check = run.cached("panel", name, inputs, (__file__, core.__file__),
+                                      partial(make_panel, i, panel, layout, items))
+        meshes.extend(parts)
+        checks.append(check)
     return dict(source="facade-review", units="m", meshes=meshes, helpers=[]), checks

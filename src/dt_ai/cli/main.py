@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from dt_ai.core.build import build
+from dt_ai.core.incremental import add_options
 from dt_ai.core.io import json_bytes, read_json, repo_root, write_json
 from dt_ai.core.models import BuildJob, MaterialRegistry, SCHEMAS
 from dt_ai.core.profiles import load_profiles
@@ -110,6 +111,8 @@ def parser():
         item = sub.add_parser(name, help="Build/check a labelled development bundle; never certify delivery")
         item.add_argument("--job" if name == "build" else "--archive", type=Path, required=True)
         item.add_argument("--output", type=Path)
+        if name == "build":
+            add_options(item)
         item.add_argument("--blender", default=os.environ.get("DT_BLENDER"), help="Path to Blender; runs isolated background processes")
     return p
 
@@ -330,7 +333,13 @@ def main(argv=None):
             if _attempts_gate(root, args.job if args.command == "build" else args.archive):   # #128
                 return 2
             output = args.output or (args.job.parent / "outputs" if args.command == "build" else args.archive.parent / "validation")
-            archive = build(root, args.job, output, args.blender) if args.command == "build" else args.archive
+            if args.command == "build":
+                if args.cache_dir and _attempts_gate(root, args.cache_dir.resolve()):
+                    return 2
+                archive = build(root, args.job, output, args.blender,
+                                cache_dir=args.cache_dir, profile_run=args.profile_run)
+            else:
+                archive = args.archive
             report = validate(root, archive, output, args.blender)
             print(f"Report: {output / 'report.json'}; development_checks_passed={report.development_checks_passed}; delivery_passed=False")
             if any(c.status == "fail" for c in report.checks):

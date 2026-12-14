@@ -43,16 +43,27 @@ STUBS = {
 
 def main(argv=None) -> int:
     """Return the delegated status; refuse unavailable commands without launching tools."""
+    args = list(sys.argv[1:] if argv is None else argv)
+    trace = None
+    if args[:1] == ["--profile-run"]:
+        from dt_ai.core.incremental import BuildRun
+        args = args[1:]
+        if args and not args[0].startswith("-"):
+            trace = BuildRun("agr " + args[0], Path.cwd(), profile_run=True)
     try:
-        return _dispatch(list(sys.argv[1:] if argv is None else argv))
+        return _dispatch(args)
     except (OSError, Gate1Refused) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
+    finally:
+        if trace:
+            print(json.dumps(trace.report()), file=sys.stderr)
 
 
 def _dispatch(args: list[str]) -> int:
     if args in (["--help"], ["-h"]):
         print("usage: agr COMMAND [existing tool arguments]\n\nThin aliases [D271]; no new geometry implementation.")
+        print("  --profile-run before COMMAND emits process timing and peak RSS to stderr")
         for name, target in ALIASES.items():
             print(f"  {name:18} dt {' '.join(target)}")
         for name, script in SCRIPTS.items():

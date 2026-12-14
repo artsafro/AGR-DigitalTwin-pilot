@@ -73,7 +73,7 @@ def test_existing_atlas_places_window_without_vpm(tmp_path, facade):
     assert not (tmp_path / "vpm").exists()
 
 
-def test_make_atlas_from_named_images(tmp_path, facade):
+def named_plan(tmp_path, facade):
     plan = facade
     with Image.open(tmp_path / "d.png") as rgb, Image.open(tmp_path / "g.png") as mask:
         for name, (x, y, w, h) in plan["regions"].items():
@@ -84,6 +84,11 @@ def test_make_atlas_from_named_images(tmp_path, facade):
     plan.pop("glass")
     plan["regions"] = {k: dict(image=k + ".png") for k in plan["regions"]}
     plan["regions"]["pane"]["glass"] = "glass.png"
+    return plan
+
+
+def test_make_atlas_from_named_images(tmp_path, facade):
+    plan = named_plan(tmp_path, facade)
     assert main(args(tmp_path, plan)) == 0
     rects = read(tmp_path / "out/layout.json")["regions"]
     x, y, w, h = rects["pane"]
@@ -589,3 +594,28 @@ def test_library_cannot_hide_missing_glass_map(tmp_path, facade, capsys):
     save(out / "layout.json", layout)
     assert main(["facade-readback", str(out), str(out / "missing.fbx"), "--blender", "unused"]) == 2
     assert "placeholder" in capsys.readouterr().err
+
+
+def test_texture_cache_is_bound_to_pixels_and_never_skips_mesh_checks(tmp_path, facade):
+    facade = named_plan(tmp_path, facade)
+    cache = ["--cache-dir", str(tmp_path / "cache")]
+    assert main([*args(tmp_path, facade, "initial"), *cache]) == 0
+    # A mask-only change at the same path must rebuild metal and roughness.
+    path = tmp_path / "glass.png"
+    with Image.open(path) as image:
+        mask = image.copy()
+    mask.putpixel((12, 15), 0)
+    mask.save(path)
+    assert main([*args(tmp_path, facade, "updated"), *cache]) == 0
+    assert main(args(tmp_path, facade, "clean")) == 0
+    profile = read(tmp_path / "updated/build-profile.json")
+    assert {s["item"]: s["state"] for s in profile["stages"] if s["stage"] == "texture"} == {
+        "diffuse": "hit", "roughness": "miss", "metallic": "miss"}
+    for f in (tmp_path / "clean").iterdir():
+        assert (tmp_path / "updated" / f.name).read_bytes() == f.read_bytes()
+    mesh = tmp_path / "npm/mesh.json"
+    data = read(mesh)
+    data["meshes"][0]["vertices"][0][0] += 0.001
+    save(mesh, data)
+    assert main([*args(tmp_path, facade, "rejected"), *cache]) == 2
+    assert not (tmp_path / "rejected").exists()

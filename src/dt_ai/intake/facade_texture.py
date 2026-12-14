@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from dt_ai.core.incremental import BuildRun, add_options
 from dt_ai.core.publication import rename_new
 from dt_ai.geometry.facade import build
 from dt_ai.intake.facade import ROOT, _digest, _read
@@ -22,8 +23,9 @@ def _write(path, data):
     path.write_text(json.dumps(data, indent=2, allow_nan=False), encoding="utf-8")
 
 
-def prepare(building, mesh, recipe, target, blender=None):
-    require_bound_write(building, mesh, recipe, outputs=(target,))
+def prepare(building, mesh, recipe, target, blender=None, *, cache_dir=None, profile_run=False):
+    run = BuildRun("facade-texture", target, cache_dir, profile_run)
+    require_bound_write(building, mesh, recipe, outputs=run.outputs)
     if target.exists() or target.is_symlink():
         raise FileExistsError(target)
     if str(ROOT) not in sys.path:
@@ -34,7 +36,7 @@ def prepare(building, mesh, recipe, target, blender=None):
     def source(name):
         p = recipe.parent / name
         if p not in inputs:
-            require_bound_write(p, outputs=(target,))
+            require_bound_write(p, outputs=run.outputs)
             inputs[p] = _digest(p)
         return p
 
@@ -42,14 +44,15 @@ def prepare(building, mesh, recipe, target, blender=None):
     plan = _read(recipe)
     if model["parameters"].get("variant") != "npm":
         raise ValueError("expected a measured NPM building")
-    data, _ = build(list(panels.values()), model["parameters"], _read(standard))
+    data, _ = build(list(panels.values()), model["parameters"], _read(standard), run=run)
     if data != _read(mesh):
         raise ValueError("mesh differs from NPM measurements")
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         folder = Path(tmp) / "result"
         folder.mkdir()
-        rects, paths, library, baked = map_facade(model, panels, data, plan, source, folder)
+        with run.stage("map-facade"):
+            rects, paths, library, baked = map_facade(model, panels, data, plan, source, folder, run=run)
         maps = {k: dict(file=p.name, sha256=_digest(p)) for k, p in paths.items()}
         _write(folder / "mesh.json", data)
         frames = {}
@@ -88,22 +91,25 @@ def prepare(building, mesh, recipe, target, blender=None):
             from dt_ai.intake import facade_readback as review
 
             fbx = folder / "npm.fbx"
-            review.blender(
-                blender,
-                "tools/export/export_mesh_blender.py",
-                "--facade",
-                folder / "mesh.json",
-                folder / "npm.blend",
-                fbx,
-            )
-            report, previews = review.check(folder, fbx, blender)
+            with run.stage("blender-export"):
+                review.blender(
+                    blender,
+                    "tools/export/export_mesh_blender.py",
+                    "--facade",
+                    folder / "mesh.json",
+                    folder / "npm.blend",
+                    fbx,
+                )
+            with run.stage("fbx-readback"):
+                report, previews = review.check(folder, fbx, blender)
             if report["status"] != "match":
                 raise ValueError(f"FBX readback failed: {str(report)[:1300]}")
             _write(folder / "review.json", report)
             (folder / "review.html").write_text(review.page(report, previews), encoding="utf-8")
         if any(_digest(p) != sha for p, sha in inputs.items()):
             raise ValueError("source changed during preparation")
-        require_bound_write(*inputs, outputs=(target,))
+        require_bound_write(*inputs, outputs=run.outputs)
+        run.finish(folder)
         rename_new(folder, target)
     return dict(status="prepared", method=plan["method"], regions=len(rects), delivery_passed=False)
 
@@ -113,6 +119,7 @@ def main(argv):
     for name in ("building", "mesh", "recipe", "target"):
         parser.add_argument(name, type=Path)
     parser.add_argument("--blender")
+    add_options(parser)
     args = parser.parse_args(argv)
     try:
         print(json.dumps(prepare(**vars(args))))

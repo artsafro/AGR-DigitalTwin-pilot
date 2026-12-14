@@ -245,3 +245,18 @@ def test_agr_ucx_dispatches_to_command(monkeypatch):
     monkeypatch.setattr("dt_ai.geometry.ucx_command.main", main)
     assert agr.main(["ucx", "a.fbx", "b.fbx", "Main", "cell=0.5"]) == 1
     main.assert_called_once_with(["a.fbx", "b.fbx", "Main", "cell=0.5"])
+
+
+@pytest.mark.parametrize("args", [["maf-npm-to-vpm", "--plan"], ["unwrap-atlas"]])
+def test_command_profiling_keeps_stdout_and_status(args, capsys):
+    from dt_ai.cli.agr import main
+
+    status = main(args)
+    original = capsys.readouterr()
+    assert main(["--profile-run", *args]) == status
+    profiled = capsys.readouterr()
+    assert profiled.out == original.out
+    assert profiled.err.startswith(original.err)
+    result = json.loads(profiled.err[len(original.err):])
+    assert result["command"] == "agr " + args[0]
+    assert result["wall_ms"] >= 0 and result["delivery_passed"] is False

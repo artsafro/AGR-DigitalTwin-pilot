@@ -23,6 +23,38 @@ Copy-Item tools/git-hooks/pre-commit .git/hooks/pre-commit
 
 DCC tests use an installed Blender (auto-detected) or `DT_BLENDER`.
 
+## Profiling and incremental builds
+
+Use `agr --profile-run COMMAND ...` for a JSON timing record on stderr. The command
+keeps its stdout and exit status. For stage detail, put `--profile-run` **after**
+`facade`, `facade-capture`, `facade-texture` or `dt build`. Each successful build
+then writes `build-profile.json` beside the results. Wall time includes waits.
+CPU time and peak resident memory refer to the calling process only, excluding
+Blender and other child processes. The peak is cumulative. Nested stages overlap.
+
+Pass `--cache-dir PATH` instead of the stage flag to also reuse intermediates.
+Use the same private, trusted local cache for successive runs and a fresh output
+directory for each facade command. Keep the cache separate from outputs and
+project evidence. Example with the development fixture in PowerShell
+
+```powershell
+$cache = Join-Path $env:TEMP agr-synth-cache
+uv run dt build --job jobs/SYNTH-001/project.json --output build/one --cache-dir $cache
+uv run dt build --job jobs/SYNTH-001/project.json --output build/two --cache-dir $cache
+```
+
+Facade generation caches individual panels and capture caches their projections.
+Texture preparation still evaluates the recipe, UVs, masks and padding. It reuses
+PNG encoding for identical channel pixels. Baking, atlas assignment, mixed recipes
+and ready-made maps retain their existing behavior. Synthetic builds reuse VPM
+maps by channel and the NPM atlas by ordered diffuse recipes.
+
+Keys include computation inputs, implementation hashes and runtime versions.
+A checksum failure causes recomputation (`invalid`). Checksums detect damage but
+do not authenticate a cache. Discard `agr-cache-v1` between runs to reclaim space.
+Without flags no cache or profile is written. Admission, source checks, requested
+Blender exports and FBX readback still run. Profiles confer no delivery approval.
+
 ## Layout
 
 | Path | Content |
