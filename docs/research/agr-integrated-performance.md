@@ -152,3 +152,85 @@ The agr-building/1 document stores source-bound parameters, measurements, storey
 The local rectangle is [left, bottom, right, top] in metres. Projection depth is positive outward. Rectangular projections require continuous support within their panel and cannot overlap its openings or another projection. Check adjacent panels separately. The slab excludes railings and structure. The npm variant uses the existing flat window representation. The wall and projections stay unchanged. Neither variant handles final UV, textures, naming or package approval.
 
 Matching polygonal skins support gables, steps and rectangular openings. For unequal skins the builder handles convex transitions and a two-slope re-entrant roof corner with no openings, with volume and closed-edge checks. Arbitrary curved profiles and roof solids are out of scope. Tests use Shapely 2.1 with GEOS 3.13. Set AGR_RVT_PLANS to the directory containing public Revit pairs 01_Walls, 08_LShapedHipRoof, 13_Rooms_Stairs and 18_WallJoins to exercise paired volumes and additional FBX exports.
+
+## Elevation transfer checks and shared UV edges
+
+These diagnostics use the existing AGR panel frame and the VPM/NPM variants above.
+They are development checks. A matching result grants no approval. All dimensions in
+building.json are metres. Keep an independent reference and candidate from the same revision.
+
+```bash
+agr facade-capture vpm/building.json vpm/mesh.json reference --px-per-m 100
+agr facade-check vpm/building.json reference/views.json candidate/views.json
+agr uv-phase readback.json SM_Sample_Ground 4096 --period 1 1 --tolerance-px 0.5
+```
+
+**Reference.** The first command requires a valid Gate 1 writer binding and a fresh directory.
+It reads the VPM output of agr facade. It samples the isolated front skin and the windows
+of each named panel at pixel centres using orthographic projection and nearest depth.
+The image uses diagnostic colours, with glass identified by windowgen material 10.
+The projection omits doors, projecting slabs, cornices, neighbouring walls, other occluders,
+lighting and final textures. Use a higher sampling rate for small panes.
+The output manifest binds each panel's image and glass mask by SHA-256.
+
+**Candidate.** Supply an independently produced unlit view of each transferred side,
+in the same palette as the reference, and a binary glass classification from material IDs
+or the actual transferred mask. Use the reference building even when the target mesh was
+rebased. Correct for the mesh origin before declaring camera coordinates.
+The checker also accepts pairs of externally rendered unlit images with consistent colours.
+There is no requirement for VPM and NPM vertex numbering to match.
+Both manifests have this shape, with real hashes in place of placeholders.
+
+```json
+{
+  "schema": "agr-elevations/1",
+  "building_sha256": "<sha256 of building.json>",
+  "reference_sha256": "<sha256 of the original views.json, candidate only>",
+  "views": [
+    {
+      "panel": "south_wall",
+      "camera": {"projection": "orthographic", "origin_m": [0,0,0], "outward": [0,-1], "px_per_m": 100},
+      "source_render_sha256": "<sha256 of this side's original PNG, candidate only>",
+      "render": {"file": "south.png", "sha256": "<sha256 of RGBA PNG>"},
+      "glass": {"file": "south-glass.png", "sha256": "<sha256 of L PNG>"}
+    }
+  ]
+}
+```
+
+Both PNG files live beside their own manifest. Alpha 255 means covered, 0 means absent.
+Glass has value 255, all other samples 0. No anti-aliasing, colour management changes or
+lossy compression. Origin is the lower-left panel corner in project XYZ. For outward
+(nx, ny), image right is (-ny, nx), up is +Z. Start sampling half a pixel from the origin,
+with PNG rows stored top first. Canvas width and height are the ceilings of the respective
+panel dimensions times the shared pixels per metre. Limit 32,768 per axis, 16,777,216 pixels
+per side. A single source scale and the complete measured panel set are required.
+Render identity, orientation, side coverage, lost or added glass, opaque pixels classified
+as glass outside measured windows and per-window overlap and centre shift are checked.
+Positive shift means right or up. Values are local to each opening. A mask that leaves its
+opening entirely has no measured centre there. Every changed visible RGB pixel counts.
+This is a strict pixel comparison. It cannot certify subpixel placement, the truth of
+user-supplied metadata, or glass identity from RGB alone. Inspect the actual material pass.
+
+**Shared edges.** Use a structural readback from tools/blender/fbx_readback.py.
+Select one mesh with a single UV set and a square texture resolution. The command compares
+pairs of polygons of the same material at shared vertex indices. Repeat --seam A B for
+intentional cuts. Only specify --period U V for repeated imagery (positive UV units).
+Default compares literal UV offsets. A changing integer offset along an edge can introduce
+a phase mismatch between its endpoints. Gaps are maximum absolute axis errors in pixels.
+The exploratory 0.5 px tolerance is configurable. Split vertices, boundary edges and
+different materials are counted separately where possible and never welded. No comparable
+edges returns not_run. This check cannot detect a discontinuity in the texture image itself.
+
+The read-only commands emit JSON on stdout with exit 0 for a match or measured pass,
+1 for discrepancies or no comparable edges, 2 for invalid input. The density helper
+in ground_cake scales continuous charts together. It refuses a partial repair across a
+continuous edge or an infeasible common scale. This helper is not enabled automatically
+in any production route.
+
+Regression cases in tests/test_transfer_review.py cover a shifted final window with the
+same window count, a missing side, wrong camera or scale, swapped masks, false glass on
+a white panel, blank coverage, stale bindings and an orthographic sample on a pixel boundary.
+Tests for shared UV traces and glass are in tests/test_ground_density_phase.py and
+tests/qa/test_glass_uv.py. The implementation uses the existing NumPy, Pillow and Shapely
+dependencies. No external vision model or network service is required.

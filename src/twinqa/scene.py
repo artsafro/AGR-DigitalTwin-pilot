@@ -36,6 +36,7 @@ from twinqa.clearance import (
     co_directional_distribution,
     co_directional_pairs,
 )
+from twinqa.glass_uv import glass_tile_finding
 from twinqa.report import Finding, signed_margin
 from twinqa.naming import mesh_name_findings
 from twinqa.sintez_uv import duplicate_vertex_finding, uv_findings as sintez_uv_findings
@@ -2100,11 +2101,10 @@ def scene_findings(rb: dict, kind: str, role: str, profile: dict, flora_schedule
         # V008: one UV channel, no mirrored islands, glass only in 1001 (reg p.31-32, 39)
         multi = [m["name"] for m in meshes if m not in ucx and m["uv_channels"] != 1]
         mirrored = {m["name"]: m["mirrored_uv_triangles"] for m in meshes if m["mirrored_uv_triangles"]}
-        glass = {m["name"]: m["udim_tiles"] for m in meshes if m["name"].endswith("MainGlass") and m["udim_tiles"] != [1001]}
         out["V008"].append(_f("fail" if multi else "pass", "one UV channel", f"{src}: {multi or 'all meshes'}", "1 UV channel", [31], src))
         out["V008"].append(_f("fail" if mirrored else "pass", "mirrored islands", f"{src}: {mirrored or 'none'}", "no mirrored UV", [31], src))
-        if glass:
-            out["V008"].append(_f("fail", "glass tile", f"{src}: {glass}", "glass only in UDIM 1001", [31, 32], src))
+        if glass := glass_tile_finding(meshes, src):
+            out["V008"].append(glass)
         if role == "ground":
             opaque = [m for m in meshes if m not in ucx and not m["name"].endswith(GLASS_SUFFIXES)]
             missing = [m["name"] for m in opaque if not m.get("udim_tiles")]

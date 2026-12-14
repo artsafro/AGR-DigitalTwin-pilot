@@ -607,6 +607,17 @@ def test_two_elevations_share_types_without_sharing_subdivisions(tmp_path):
     assert [m for m in vpm if m["name"].startswith("wall")] == [
         m for m in npm if m["name"].startswith("wall")
     ]
+    reference = tmp_path / "orthographic"
+    args = [
+        "facade-capture",
+        str(tmp_path / "vpm/building.json"),
+        str(tmp_path / "vpm/mesh.json"),
+        str(reference),
+    ]
+    assert main([*args, "--px-per-m", "100"]) == 0
+    views = json.loads((reference / "views.json").read_bytes())["views"]
+    assert [v["panel"] for v in views] == ["south_wall", "east_wall"]
+    assert [v["camera"]["outward"] for v in views] == [[0, -1], [1, 0]]
 
 
 def test_small_chamfer_on_large_wall():

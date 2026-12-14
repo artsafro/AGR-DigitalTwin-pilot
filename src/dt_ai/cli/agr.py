@@ -78,6 +78,9 @@ def _dispatch(args: list[str]) -> int:
         print("  proposal-check     REQUEST.json PARTS.json [PLAN_DIR]: read-only OKS proposal check (#2280)")
         print("  gate1-check        JOB --scenario S --stage ST: read-only project Gate 1 check, one JSON (#2372)")
         print("  facade             SOURCE NEW_DIR [--recognize | --request JSON [--measure]]")
+        print("  uv-phase           READBACK MESH TEX_PX: inspect shared UV edges and pattern continuity")
+        print("  facade-capture     BUILDING MESH NEW_DIR --px-per-m N: project VPM windows and wall skins")
+        print("  facade-check       BUILDING REFERENCE CANDIDATE: compare orthographic renders and glass masks")
         print("  source-intake      hash-pinned OKS VPM drawing request: convert, census, plan or schedule (#2371)")
         print("  scene prepare      step 0: split a Revit FBX into layers for Artem's Max correction [D390] (#1867)")
         print("  scene apply-decision  copy Step 0 with the hash-bound floor composition (#2286)")
@@ -99,6 +102,15 @@ def _dispatch(args: list[str]) -> int:
         return 0
     if args[:1] == ["maf-npm-to-vpm"]:
         return _maf_plan(args[1:])
+    if args[:1] == ["uv-phase"]:
+        from dt_ai.cli.uv_phase import main as phase_main
+        return phase_main(args[1:])
+    if args[:1] == ["facade-capture"]:
+        from dt_ai.intake.facade_capture import main as capture_main
+        return capture_main(args[1:])
+    if args[:1] == ["facade-check"]:
+        from dt_ai.intake.transfer_review import main as review_main
+        return review_main(args)
     if args[:1] == ["facade"]:
         from dt_ai.intake.facade import main as facade_main
         return facade_main(args[1:])

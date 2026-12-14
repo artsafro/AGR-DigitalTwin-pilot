@@ -1,0 +1,175 @@
+"""Pattern: new-case. Orthographic material-ID evidence from agr facade VPM meshes.
+
+Render the front wall and hosted window modules in isolation. No lighting,
+perspective, paraphernalia or neighbouring panels. Use each face's depth so
+a frame can conceal part of the glass.
+"""
+
+import argparse
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+from dt_ai.core.publication import rename_new
+from dt_ai.geometry.facade import axes, number
+from dt_ai.intake.facade import _digest, _read
+from dt_ai.intake.transfer_review import (
+    _bounds,
+    _building,
+    _camera,
+    _canvas,
+    _coverage,
+    _index,
+)
+from dt_ai.parts.gate1 import require_bound_write
+
+# Labels are independent of brightness. Material 10 is glazing in windowgen_core.
+_PALETTE = np.array([[0, 0, 0, 0], [237, 218, 186, 255], [42, 63, 74, 255], [96, 180, 201, 255]], np.uint8)
+
+
+def _paint(ids, depth, triangle, label):
+    """Sample pixel centres with barycentric depth. Bound work memory per triangle."""
+    h, w = ids.shape
+    a, b, c = triangle
+    x0, y0 = max(0, int(min(a[0], b[0], c[0]))), max(0, int(min(a[1], b[1], c[1])))
+    x1, y1 = min(w, int(max(a[0], b[0], c[0])) + 1), min(h, int(max(a[1], b[1], c[1])) + 1)
+    if x1 <= x0 or y1 <= y0:
+        return
+    u, v = b - a, c - a
+    det = u[0] * v[1] - u[1] * v[0]
+    if abs(det) < 1e-10:
+        return
+
+    # A sample on an axis-aligned boundary belongs to its upper/right
+    # neighbour. Follow the same half-open rule as the measured rectangles.
+    def threshold(edge):
+        dx, dy = edge[:2] * np.sign(det)
+        exclusive = (abs(dx) < 1e-8 and dy > 0) or (abs(dy) < 1e-8 and dx < 0)
+        eps = 1e-8 * max(abs(dx), abs(dy)) / abs(det)
+        return eps if exclusive else -eps
+
+    left, bottom, diagonal = map(threshold, (-v, u, v - u))
+    x = np.arange(x0, x1) + 0.5 - a[0]
+    for lo in range(y0, y1, 64):
+        hi = min(y1, lo + 64)
+        y = np.arange(lo, hi)[:, None] + 0.5 - a[1]
+        s = (x * v[1] - y * v[0]) / det
+        t = (u[0] * y - u[1] * x) / det
+        z = a[2] + s * u[2] + t * v[2]
+        region = np.s_[lo:hi, x0:x1]
+        visible = (s >= left) & (t >= bottom) & (s + t <= 1 - diagonal) & (z < depth[region])
+        depth[region][visible] = z[visible]
+        ids[region][visible] = label
+
+
+def _render(panel, meshes, index, offset, ppm):
+    width, height = _canvas(panel, ppm)
+    ids = np.zeros((height, width), np.uint8)
+    depth = np.full(ids.shape, np.inf)
+    origin = np.asarray(panel["origin_m"]) - offset
+    basis = axes(panel["outward"])
+    names = [f"wall_{index}"] + [
+        f"window_{index}_{j}" for j, o in enumerate(panel["openings"]) if o["kind"] == "window"
+    ]
+    for name in names:
+        m = meshes[name]
+        points = np.asarray(m["vertices"])
+        tris = np.asarray(m["triangles"])
+        if (
+            points.ndim != 2
+            or points.shape[1] != 3
+            or points.dtype.kind not in "iuf"
+            or not np.isfinite(points).all()
+        ):
+            raise ValueError("invalid mesh vertices")
+        if (
+            tris.ndim != 2
+            or tris.shape[1] != 3
+            or tris.dtype.kind not in "iu"
+            or np.any(tris < 0)
+            or np.any(tris >= len(points))
+        ):
+            raise ValueError("invalid triangle indices")
+        local = (points - origin) @ basis.T
+        projected = local[:, [0, 2, 1]] * [ppm, ppm, 1]
+        if not np.isfinite(projected).all():
+            raise ValueError("invalid projection")
+        for face, material in zip(tris, m["material_ids"], strict=True):
+            tri = projected[face]
+            if name == names[0]:
+                # A rear skin can extend above the visible front profile.
+                if np.max(abs(tri[:, 2])) > 1e-6:
+                    continue
+                label = 1
+            else:
+                label = 3 if material == 10 else 2
+            _paint(ids, depth, tri, label)
+    support, holes = _coverage(panel, (width, height), ppm)
+    if not np.array_equal(ids != 0, support) or not np.array_equal(ids >= 2, holes):
+        raise ValueError(f"{panel['id']}: mesh coverage disagrees with measured wall or openings")
+    for op in panel["openings"]:
+        if op["kind"] == "window" and not (ids[_bounds(op["rect_m"], ppm)] == 3).any():
+            raise ValueError(f"{panel['id']}: no glass samples for {op['id']}")
+    return ids[::-1]
+
+
+def _save(path, values):
+    Image.fromarray(values).save(path)
+    return dict(file=path.name, sha256=_digest(path))
+
+
+def capture(building, mesh, target, ppm):
+    require_bound_write(building, mesh, outputs=(target,))
+    if target.exists() or target.is_symlink():
+        raise FileExistsError(target)
+    model, panels, digest = _building(building)
+    params = model["parameters"]
+    mesh_hash = _digest(mesh)
+    data = _read(mesh)
+    if params.get("variant", "vpm") != "vpm" or data["source"] != "facade-review" or data["units"] != "m":
+        raise ValueError("expected measured VPM facade and facade-review mesh")
+    offset = np.array([number(x) for x in params.get("mesh_origin_m", [0, 0, 0])])
+    if offset.shape != (3,):
+        raise ValueError("expected mesh origin XYZ")
+    meshes = _index(data["meshes"], "name")
+    views = []
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent) as folder:
+        root = Path(folder) / "result"
+        root.mkdir()
+        for i, (key, panel) in enumerate(panels.items()):
+            ids = _render(panel, meshes, i, offset, ppm)
+            views.append(
+                dict(
+                    panel=key,
+                    camera=_camera(panel, ppm),
+                    render=_save(root / f"{i}.png", _PALETTE[ids]),
+                    glass=_save(root / f"{i}-glass.png", (ids == 3).astype(np.uint8) * 255),
+                )
+            )
+        manifest = dict(schema="agr-elevations/1", building_sha256=digest, mesh_sha256=mesh_hash, views=views)
+        (root / "views.json").write_text(json.dumps(manifest, allow_nan=False, indent=2), encoding="utf-8")
+        if _digest(building) != digest or _digest(mesh) != mesh_hash:
+            raise ValueError("inputs changed during capture")
+        require_bound_write(building, mesh, outputs=(target,))
+        rename_new(root, target)
+    return dict(status="captured", panels=len(views), delivery_passed=False)
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(prog="agr facade-capture", description=__doc__)
+    parser.add_argument("building", type=Path)
+    parser.add_argument("mesh", type=Path)
+    parser.add_argument("target", type=Path)
+    parser.add_argument("--px-per-m", type=int, required=True)
+    args = parser.parse_args(argv)
+    try:
+        print(json.dumps(capture(args.building, args.mesh, args.target, args.px_per_m)))
+        return 0
+    except (OSError, ValueError, KeyError, IndexError, TypeError, OverflowError) as exc:
+        print(f"facade-capture: {exc}", file=sys.stderr)
+        return 2
