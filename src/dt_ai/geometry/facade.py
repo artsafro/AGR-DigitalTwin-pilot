@@ -33,9 +33,18 @@ def _mesh(name, verts, polygons, ids, basis, origin):
         a, b, c, d = face
         triangles.extend([[a, b, c], [a, c, d]])
         materials.extend([mid, mid])
+    points = np.asarray(verts) @ basis + origin
+    # Blender stores vertex positions as float32. Reject collapsed facets before export.
+    rounded = points.astype(np.float32).astype(float)
+    if not np.isfinite(points).all() or np.max(abs(rounded - points)) > 0.001:
+        raise ValueError("mesh loses over 1 mm of precision, set mesh_origin_m near the building")
+    for positions in (points, rounded):
+        a, b, c = positions[triangles].transpose(1, 0, 2)
+        if np.any(np.linalg.norm(np.cross(b - a, c - a), axis=1) <= 1e-14):
+            raise ValueError(f"degenerate triangle after placement in {name}")
     return dict(
         name=name,
-        vertices=(np.asarray(verts) @ basis + origin).tolist(),
+        vertices=points.tolist(),
         polygons=polygons,
         polygon_sizes=[4] * len(polygons),
         triangles=triangles,
@@ -114,8 +123,8 @@ def _frame(core, standard, width, height, columns, rows):
 
     def spans(length, n):
         clear = (length - 2 * margin - (n - 1) * bar) / n
-        if clear < 0.1:
-            raise ValueError("window subdivision leaves a pane below 100 mm")
+        if clear < standard["criteria"]["min_glass_side_m"]:
+            raise ValueError("window subdivision leaves a pane below the library minimum")
         for i in range(n):
             start = margin + i * (clear + bar)
             yield start, start + clear
@@ -150,6 +159,10 @@ def build(panels, cfg, standard):
     cols, rows, inset = win["columns"], win["rows"], number(win["inset_m"])
     if inset < 0 or any(type(n) is not int or not 1 <= n <= 32 for n in (cols, rows)):
         raise ValueError("invalid frame inset or subdivision")
+    offset = cfg.get("mesh_origin_m", [0, 0, 0])
+    if not isinstance(offset, list) or len(offset) != 3:
+        raise ValueError("expected XYZ mesh origin")
+    offset = np.asarray(list(map(number, offset)))
     meshes, checks, types = [], [], {}
     for i, panel in enumerate(panels):
         basis = axes(panel["outward"])
@@ -157,6 +170,7 @@ def build(panels, cfg, standard):
         if pos.shape != (3,):
             raise ValueError("expected XYZ origin")
         verts, faces, ids, area = _wall(panel, mat)
+        pos = pos - offset
         wall = _mesh(f"wall_{i}", verts, faces, ids, basis, pos)
         meshes.append(wall)
         # Verify the actual transformed output triangles against the analytic cut area.

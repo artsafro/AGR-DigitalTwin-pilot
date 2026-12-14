@@ -18,6 +18,8 @@ TOL = 1e-5  # metres, tessellation and coordinate roundoff only
 def _solid(settings, item, scale, basis):
     """Check the wall frame before using projected extents. Sloped and curved surfaces stop."""
     product = ifcopenshell.geom.create_shape(settings, item)
+    if not product:
+        raise ValueError(f"missing IFC geometry at #{item.id()}")
     geom = product.geometry
     vertices = shape.get_vertices(geom) @ basis.T * scale
     triangles = shape.get_faces(geom)
@@ -29,7 +31,8 @@ def _solid(settings, item, scale, basis):
     if np.any(magnitude <= 1e-14) or np.any(np.abs(normals).max(axis=1) < magnitude * (1 - 1e-10)):
         raise ValueError(f"not a rectangular wall frame at #{item.id()}")
     lo, hi = vertices.min(axis=0), vertices.max(axis=0)
-    volume = shape.get_volume(geom) * scale**3
+    # Translate first to keep georeferenced coordinates out of triple products.
+    volume = abs(np.einsum("ij,ij->", a - lo, normals)) / 6
     if not np.isfinite(volume) or min(hi - lo) <= TOL or volume <= 0:
         raise ValueError(f"invalid volume at #{item.id()}")
     return lo, hi, volume, vertices, triangles.copy()
@@ -50,11 +53,25 @@ def _opening(settings, opening, scale, basis, origin, depth):
         if len(fills) != 1:
             raise ValueError("ambiguous opening filling")
         item = fills[0].RelatedBuildingElement
-        if len(item.FillsVoids) != 1 or not (item.is_a("IfcWindow") or item.is_a("IfcDoor")):
+        if item is None or len(item.FillsVoids) != 1 or not (item.is_a("IfcWindow") or item.is_a("IfcDoor")):
             raise ValueError(f"unsupported or shared filling #{item.id()}")
         for value, measured in ((item.OverallWidth, size[0]), (item.OverallHeight, size[2])):
             if value is not None and not math.isclose(value * scale, measured, abs_tol=0.001):
                 raise ValueError(f"nominal size disagrees with opening at #{item.id()}")
+        product = ifcopenshell.geom.create_shape(settings, item)
+        if not product:
+            raise ValueError(f"missing filling geometry at #{item.id()}")
+        points = shape.get_vertices(product.geometry) @ basis.T * scale - origin
+        if not len(points) or not np.isfinite(points).all():
+            raise ValueError("invalid filling geometry")
+        lower, upper = points.min(0), points.max(0)
+        # Trim may project beyond the skins. Verify the opening plane and depth overlap.
+        if (
+            lower[1] >= depth
+            or upper[1] <= 0
+            or not np.allclose([lower[[0, 2]], upper[[0, 2]]], [lo[[0, 2]], hi[[0, 2]]], atol=0.001, rtol=0)
+        ):
+            raise ValueError(f"displaced or mismatched filling at #{item.id()}")
         result.update(kind="window" if item.is_a("IfcWindow") else "door", fill_id=item.GlobalId)
     return result
 
@@ -75,7 +92,7 @@ def _check_skins(vertices, triangles, size, holes):
 
 
 def _panel(settings, wall, scale, config):
-    if set(config) != {"outward"}:
+    if not isinstance(config, dict) or set(config) != {"outward"}:
         raise ValueError("IFC selection needs the outward normal of each wall")
     basis = axes(config["outward"])
     lo, hi, volume, vertices, triangles = _solid(settings, wall, scale, basis)
@@ -85,7 +102,7 @@ def _panel(settings, wall, scale, config):
     holes = []
     for rel in wall.HasOpenings:
         opening = rel.RelatedOpeningElement
-        if not opening.is_a("IfcOpeningElement") or len(opening.VoidsElements) != 1:
+        if opening is None or not opening.is_a("IfcOpeningElement") or len(opening.VoidsElements) != 1:
             raise ValueError(f"ambiguous opening host #{rel.id()}")
         holes.append(_opening(settings, opening, scale, basis, lo, depth))
     # Revit can bake voids into the BRep already. Only a full prism or that same
@@ -107,7 +124,10 @@ def _panel(settings, wall, scale, config):
 
 
 def read_panels(path, request, report):
-    model = ifcopenshell.open(str(path))
+    try:
+        model = ifcopenshell.open(str(path))
+    except ifcopenshell.Error as exc:
+        raise ValueError(f"invalid IFC: {exc}") from exc
     if len(model.by_type("IfcProject")) != 1:
         raise ValueError("expected one IfcProject")
     context = model.by_type("IfcProject")[0].UnitsInContext
@@ -133,6 +153,9 @@ def read_panels(path, request, report):
     )
     if not request:
         return []
+    missing = set(request["panels"]) - walls.keys()
+    if missing:
+        raise ValueError(f"unknown IFC wall IDs: {sorted(missing)}")
     for opening in model.by_type("IfcOpeningElement"):
         if len(opening.VoidsElements) != 1:
             raise ValueError("missing or ambiguous opening host")

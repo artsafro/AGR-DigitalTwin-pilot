@@ -252,10 +252,10 @@ def panels_from_layers(doc, request):
         raise ValueError("each dropped layer needs a reason")
     used, panels = set(dropped), []
     for key, spec in request["panels"].items():
-        if set(spec) != {"layers", "outward", "origin_m", "depth_m"}:
+        if not isinstance(spec, dict) or set(spec) != {"layers", "outward", "origin_m", "depth_m"}:
             raise ValueError("expected layers, outward, origin_m and depth_m")
         layers = spec["layers"]
-        if "wall" not in layers or set(layers) - {"wall", "window", "door"}:
+        if not isinstance(layers, dict) or "wall" not in layers or set(layers) - {"wall", "window", "door"}:
             raise ValueError("map wall and optional window/door layers")
         for name in layers.values():
             if name in used or name not in by_layer:

@@ -334,3 +334,70 @@ def test_wrong_cut_with_same_area():
     panel["openings"][0]["rect_m"] = [0.9, 0.5, 1.9, 1.5]
     with pytest.raises(ValueError, match="skin"):
         _check_skins(np.array(points), triangles, panel["size_m"], panel["openings"])
+
+
+def test_sub_precision_edges_refuse_publication(tmp_path):
+    src = drawing(tmp_path / "thin.dxf")
+    doc = ezdxf.readfile(src)
+    x = 1100.00000001
+    doc.modelspace().add_lwpolyline(
+        [(x, 2100), (2100, 2100), (2100, 2450), (x, 2450)], close=True, dxfattribs={"layer": "WIN"}
+    )
+    doc.saveas(src)
+    cfg = request(src)
+    cfg["panels"]["south"]["origin_m"] = [100, 200, 0]
+    assert run(src, cfg, tmp_path / "out") == 2
+    assert not (tmp_path / "out").exists()
+
+
+def test_georeferenced_wall_can_be_rebased_without_losing_measurement(tmp_path):
+    if not os.getenv("AGR_BSI_WALL"):
+        pytest.skip("optional buildingSMART sample")
+    ifc = pytest.importorskip("ifcopenshell")
+    model = ifc.open(os.environ["AGR_BSI_WALL"])
+    model[47].Location = model.createIfcCartesianPoint((456789012.0, 6789123012.0, 0.0))
+    source = tmp_path / "large.ifc"
+    model.write(str(source))
+    cfg = request(source)
+    cfg["panels"] = {"3ZYW59sxj8lei475l7EhLU": {"outward": [0, -1]}}
+    assert run(source, cfg, tmp_path / "bad") == 2
+    cfg["mesh_origin_m"] = [456789.012, 6789123.012, 0]
+    out = tmp_path / "local"
+    assert run(source, cfg, out) == 0
+    (panel,) = json.loads((out / "panels.json").read_bytes())
+    assert panel["origin_m"] == pytest.approx(cfg["mesh_origin_m"], abs=1e-7)
+    wall = json.loads((out / "mesh.json").read_bytes())["meshes"][0]
+    assert wall["vertices"][0] == pytest.approx([0, 0, 0], abs=1e-7)
+
+
+def test_displaced_ifc_filling(tmp_path):
+    if not os.getenv("AGR_BSI_WALL"):
+        pytest.skip("optional buildingSMART sample")
+    ifc = pytest.importorskip("ifcopenshell")
+    model = ifc.open(os.environ["AGR_BSI_WALL"])
+    model[105].Coordinates = (10000.0, 50.0, 0.0)
+    source = tmp_path / "displaced.ifc"
+    model.write(str(source))
+    cfg = request(source)
+    cfg["panels"] = {"3ZYW59sxj8lei475l7EhLU": {"outward": [0, -1]}}
+    assert run(source, cfg, tmp_path / "bad") == 2
+    assert not (tmp_path / "bad").exists()
+
+
+def test_layer_array_is_not_a_mapping(tmp_path):
+    src = drawing(tmp_path / "wall.dxf")
+    cfg = request(src)
+    cfg["panels"]["south"]["layers"] = ["wall"]
+    assert run(src, cfg, tmp_path / "bad") == 2
+
+
+@pytest.mark.parametrize("suffix", ["ifc", "dxf"])
+def test_malformed_source_is_a_cli_error(tmp_path, suffix, capsys):
+    if suffix == "ifc":
+        pytest.importorskip("ifcopenshell")
+    src = tmp_path / ("bad." + suffix)
+    src.write_text("invalid")
+    out = tmp_path / "result"
+    assert main(["facade", str(src), str(out)]) == 2
+    assert "facade:" in capsys.readouterr().err
+    assert not out.exists()

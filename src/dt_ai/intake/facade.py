@@ -125,6 +125,7 @@ def run(source, target, request=None, *, measure=False):
         if generate:
             required.update(("materials", "windows"))
         optional = {"drop_layers"} if kind in (".dwg", ".dxf") else set()
+        optional.add("mesh_origin_m")
         if measure:
             optional.update(("materials", "windows"))
         if not isinstance(cfg, dict) or set(cfg) - optional != required or cfg["sha256"] != source_hash:
