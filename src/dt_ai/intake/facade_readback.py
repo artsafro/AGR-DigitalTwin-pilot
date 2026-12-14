@@ -116,7 +116,9 @@ def check(folder, fbx, exe, *, pictures=True):
     if set(expected) != set(actual):
         issues.add("mesh_set")
     embedded = {k: base64.b64decode(v, validate=True) for k, v in raw["embedded"].items()}
-    if any(k not in embedded or hashlib.sha256(embedded[k]).hexdigest() != k for k in maps.values()):
+    if set(embedded) != set(maps.values()) or any(
+        hashlib.sha256(blob).hexdigest() != k for k, blob in embedded.items()
+    ):
         issues.add("embedded_maps")
     rows = []
     for name, m in expected.items():
