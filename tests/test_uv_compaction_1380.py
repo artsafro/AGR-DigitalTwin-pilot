@@ -171,6 +171,8 @@ def test_no_delivery_changes():
     # (sha256 + evidence copy) and the manifest itself are not delivery changes.
     moved = {r['path'] for m in (ROOT / 'jobs').glob('*/EVIDENCE-MOVED.json')
              for r in json.loads(m.read_text(encoding='utf-8'))['files']}
-    allowed = lambda p: p.endswith(ok + ('/EVIDENCE-MOVED.json',)) or p in moved \
+    # These two existing shell drivers call the shared ZIP writer. No other shell path is exempt.
+    drivers = {'jobs/TEC26-OKS/AC09/run_building.sh', 'jobs/TEC26-OKS/scripts/run_building.sh'}
+    allowed = lambda p: p in drivers or p.endswith(ok + ('/EVIDENCE-MOVED.json',)) or p in moved \
         or p.startswith('jobs/KPP1/window-command-1405/') and p.endswith('.txt')
     assert all(allowed(p) for p in paths), [p for p in paths if not allowed(p)]

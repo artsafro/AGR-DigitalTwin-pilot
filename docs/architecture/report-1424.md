@@ -32,30 +32,26 @@ AGR Tools из списка `FILES` в `tools/max/build_agr_tools.py`; кажд�
 
 ### Живые обходы по областям
 
-Строк дублей во всех картах: 104; живой обход 5, обёртка 9, исторические 56, своя обязанность 19; разных живых копий 4.
+Строк дублей во всех картах: 104; живой обход 2, обёртка 12, исторические 56, своя обязанность 19; разных живых копий 1.
 Заменённые черновики (не сдача): 15.
 
 | Область | Живых обходов | Файлы | Шаг сжатия |
 |---|---|---|---|
-| Экспорт и пакет сдачи | 2 | `jobs/TEC26-OKS/scripts/package_vpm.py`, `jobs/elv-tc-vpm/scripts/package_vpm_v006.py` | #1377 |
 | UV и атлас | 1 | `tools/materials/npm_atlas_udim.py` | #1380 |
-| Пакеты НПМ / ВПМ и передача | 1 | `jobs/TEC26-OKS/scripts/package_vpm.py` | #1377 |
 
 ### Порядок оставшихся шагов сжатия (по живым обходам)
 
 | № | Шаг | Живых обходов |
 |---|---|---|
-| 1 | #1377 | 3 |
-| 2 | #1380 | 1 |
-| 3 | #1379 | 0 |
-| 4 | #1381 | 0 |
-| 5 | #1397 | 0 |
-| 6 | #1404 | 0 |
-| 7 | #1405 | 0 |
-| 8 | #1406 | 0 |
-| 9 | #1407 | 0 |
-| 10 | #1410 | 0 |
-
+| 1 | #1380 | 1 |
+| 2 | #1379 | 0 |
+| 3 | #1381 | 0 |
+| 4 | #1397 | 0 |
+| 5 | #1404 | 0 |
+| 6 | #1405 | 0 |
+| 7 | #1406 | 0 |
+| 8 | #1407 | 0 |
+| 9 | #1410 | 0 |
 
 ### Рекомендуемый порядок сжатия
 
@@ -77,8 +73,8 @@ AGR Tools из списка `FILES` в `tools/max/build_agr_tools.py`; кажд�
 6. **#1404 (0 относительно ucx10_core)** — построитель UCX и измеритель зазора имеют разные обязанности.
 7. **#1675 completed:** `jobs/VATUTINO-SITE/npm_code.py::rename_npm_zip` calls the shared ZIP writer and writes a delivery receipt.
 8. **#1381 (3)** — сделано: шов КПП1 перенесён в `tools/blender/seam_seal.py` (правило `seam-seal`), плита кровли `build_kpp1.roof` берёт контур и высоту из `roof_core.hole_plate` (обёртка).
-9. **Владелец #1377 (3 строки)** — TEC26 ZIP (описательная и hash-pinned строки) и кандидат ELV v006:
-   будущая миграция на package_core; закрытый предыдущий шаг не доказывает перенос этих файлов.
+9. **#1377 completed.** TEC26 and ELV v006 package their VPM files through `package_core.job_vpm_archive`.
+   Both TEC26 NPM shell drivers call `package_core.write_oks_archive` for the single selected FBX.
 10. **#1405, #1406, #1407, #1410 (0)** — place_site уже вызывает run_blender; остальные — недостающие команды.
 11. **#1531 completed: ELV v008 offsets use the shared tile origin.** KPP1/TEC26 pack_uv and tile_offset
     were migrated in #1380. Table counts are `(at, hash)`, not unique responsibilities; no delivery is rebuilt.
