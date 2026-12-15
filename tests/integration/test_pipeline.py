@@ -388,3 +388,31 @@ def test_model_graph_refuses_an_unimplemented_export(tmp_path, admitted_writer_f
     out = tmp_path / "out"
     assert main(["build", "--model", str(manifest), "--output", str(out), "--blender", "unused"]) != 0
     assert not out.exists()
+
+
+def test_model_graph_resamples_maf_height_and_rejects_missing_ground(tmp_path, admitted_writer_fixture):
+    from dt_ai.cli.main import main
+
+    model = _site_model(tmp_path)
+    model["nodes"]["bench"] = dict(kind="maf", source="maf.json", ground="ground", offset_m=[4.25, 0.25, -0.1])
+    model["nodes"]["ground"]["offset_m"] = [4, 0, 1]
+    file = tmp_path / "model.json"
+    write_json(file, model)
+
+    def build_site(name):
+        return main(["build", "--model", str(file), "--output", str(tmp_path / name),
+                     "--cache-dir", str(tmp_path / "cache")])
+
+    for i, z in enumerate([0, 0, 2]):
+        ground = tmp_path / "ground.json"
+        data = read_json(ground.read_bytes())
+        for v in data["meshes"][0]["vertices"]:
+            v[2] = z + v[0]
+        write_json(ground, data)
+        assert build_site(str(i)) == 0
+        scene = read_json((tmp_path / str(i) / "mesh.json").read_bytes())
+        assert scene["meshes"][-1]["vertices"][0][2] == pytest.approx(z + 1.15)
+    model["nodes"]["ground"]["offset_m"] = [40, 0, 1]
+    write_json(file, model)
+    assert build_site("outside") != 0
+    assert not (tmp_path / "outside").exists()

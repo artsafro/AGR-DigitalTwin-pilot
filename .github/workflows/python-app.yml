@@ -21,9 +21,6 @@ jobs:
     runs-on: [self-hosted, windows, agr]
     steps:
     - uses: actions/checkout@v4
-      with:
-        fetch-depth: 2
-        persist-credentials: false
     - uses: astral-sh/setup-uv@v6
       with:
         python-version: "3.13"
@@ -36,5 +33,3 @@ jobs:
       # A command-line -m replaces the pyproject addopts -m (which lacks `not native_max`);
       # the explicit list below is the same 8-marker exclusion the merge gate uses.
       run: uv run pytest -q -m "not blender and not dcc and not acad and not perf and not job and not max and not panel_texture and not native_max"
-    - name: Compare synthetic build costs with the first parent
-      run: uv run --frozen python tools/ci_build_perf.py

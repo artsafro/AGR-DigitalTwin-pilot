@@ -1904,7 +1904,7 @@ def test_windows_default_basetemp_is_short_enough_for_path_bearing_messages():
 
 
 def test_build_performance_gate_uses_medians_and_absolute_noise_floors():
-    from tools.ci_build_perf import compare
+    from tools.check_build_perf import compare
 
     base = [{"full_ms": 500, "warm_ms": 20, "rss_bytes": 100_000_000}] * 5
     ordinary = {"full_ms": 530, "warm_ms": 24, "rss_bytes": 110_000_000}
@@ -1916,3 +1916,14 @@ def test_build_performance_gate_uses_medians_and_absolute_noise_floors():
         compare(base, [{"full_ms": 500}] * 5)
     with pytest.raises(ValueError):
         compare(base, [dict(ordinary, warm_ms=float("nan"))] * 5)
+
+
+def test_performance_observer_requires_all_material_hits():
+    from tools.check_build_perf import check_material_hits
+
+    paths = {"npm/x.png", "vpm/y.png"}
+    rows = [dict(stage="material", item=p, state="hit") for p in paths]
+    check_material_hits(paths, rows)
+    for broken in (rows[:1], [*rows, rows[0]], [rows[0], dict(rows[1], state="miss")]):
+        with pytest.raises(ValueError):
+            check_material_hits(paths, broken)

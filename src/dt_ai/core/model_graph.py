@@ -4,7 +4,8 @@ Children instantiate geometry. Extra dependencies invalidate consumers without
 instantiating the prerequisite twice. No implicit placement or delivery approval.
 """
 
-from functools import partial
+from functools import cache, partial
+import json
 from graphlib import TopologicalSorter
 from pathlib import Path
 import sys
@@ -27,7 +28,12 @@ class Component(BaseModel):
     source: str | None = Field(default=None, min_length=1)
     children: list[Name] = Field(default_factory=list)
     depends_on: list[Name] = Field(default_factory=list)
+    ground: Name | None = None
     offset_m: tuple[StrictFloat, StrictFloat, StrictFloat] = (0.0, 0.0, 0.0)
+
+    @property
+    def dependencies(self):
+        return self.children + self.depends_on + ([self.ground] if self.ground else [])
 
 
 class Model(BaseModel):
@@ -43,9 +49,18 @@ class Model(BaseModel):
         for name, node in self.nodes.items():
             if bool(node.source) == bool(node.children):
                 raise ValueError(f"{name}: supply either source or children")
-            refs = node.children + node.depends_on
+            refs = node.dependencies
             if len(set(refs)) != len(refs) or any(ref not in self.nodes for ref in refs):
                 raise ValueError(f"{name}: duplicate or unknown dependency")
+            if node.ground:
+                target = self.nodes[node.ground]
+                if (
+                    not node.source
+                    or node.kind not in ("maf", "flora")
+                    or target.kind != "ground"
+                    or not target.source
+                ):
+                    raise ValueError("ground anchoring requires a MAF or flora source and a ground mesh")
             edges[name] = refs
         order = list(TopologicalSorter(edges).static_order())
         used = {self.root}
@@ -75,7 +90,13 @@ def _mesh(data):
         if len(ids) != len(faces) or any(type(i) is not int or i < 1 for i in ids):
             raise ValueError("expected a positive material ID per triangle")
         if "polygons" in part:
-            smoothing_rule.validate_mesh(part["vertices"], part["polygons"])
+            polygons = part["polygons"]
+            smoothing_rule.validate_mesh(part["vertices"], polygons)
+            if sum(len(poly) - 2 for poly in polygons) != len(faces):
+                raise ValueError("polygon and triangle counts disagree")
+    for helper in data.get("helpers", []):
+        if len(helper["location"]) != 3 or any(type(v) not in (int, float) for v in helper["location"]):
+            raise ValueError("expected helper XYZ location")
     return dict(meshes=data["meshes"], helpers=data.get("helpers", []))
 
 
@@ -91,16 +112,91 @@ def _compose(name, node, children):
     ]
 
 
-def _place(data, prefix, offset):
-    return dict(
-        meshes=[
-            dict(m, name=f"{prefix}/{m['name']}", vertices=[_plus(v, offset) for v in m["vertices"]])
-            for m in data["meshes"]
-        ],
-        helpers=[
+def _placed_meshes(meshes, prefix, offset):
+    # Each entry is a complete JSON array. Reuse its encoded objects directly.
+    placed = [
+        dict(m, name=f"{prefix}/{m['name']}", vertices=[_plus(v, offset) for v in m["vertices"]])
+        for m in meshes
+    ]
+    return json.dumps(placed, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
+
+
+def _anchor(model, plans, geometry, graph, run):
+    """Sample a single unambiguous ground instance at the asset's world XY origin."""
+    from dt_ai.placement import engine
+
+    grounds = {n.ground for n in model.nodes.values() if n.ground}
+    origins = {}
+    for _, leaf, offset in plans:
+        if leaf in grounds:
+            if leaf in origins:
+                raise ValueError(f"multiple instances of referenced ground {leaf}")
+            origins[leaf] = offset
+
+    @cache
+    def surface(name):
+        vertices, triangles = [], []
+        for mesh in geometry[name]["meshes"]:
+            start = len(vertices)
+            vertices.extend(mesh["vertices"])
+            triangles.extend([[start + i for i in t] for t in mesh["triangles"]])
+        return engine.GroundIndex(vertices, triangles)
+
+    def sample(ground, local_x, local_y):
+        return surface(ground).height(local_x, local_y)
+
+    for prefix, leaf, offset in plans:
+        node = model.nodes[leaf]
+        if node.ground:
+            gx, gy, gz = origins[node.ground]
+            x, y = offset[:2]
+            inputs = [graph[node.ground]["fingerprint"], x - gx, y - gy]
+
+            query = partial(sample, node.ground, x - gx, y - gy)
+            z = run.cached("ground-height", prefix, inputs, (__file__, engine.__file__), query)
+            if z is None:
+                raise ValueError(f"{prefix}: no ground under asset origin")
+            offset = [x, y, gz + z + node.offset_m[2]]
+        yield prefix, leaf, offset
+
+
+def _scene(model, plans, geometry, graph, run, owners):
+    chunks, helpers, placements = [], [], {}
+    count = 0
+    for prefix, leaf, offset in _anchor(model, plans, geometry, graph, run):
+        meshes = geometry[leaf]["meshes"]
+        data = run.cached(
+            "instance",
+            prefix,
+            [graph[leaf]["fingerprint"], prefix, offset],
+            owners,
+            partial(_placed_meshes, meshes, prefix, offset),
+            binary=True,
+        )
+        chunks.append(memoryview(data)[1:-1])
+        count += len(meshes)
+        helpers.extend(
             dict(h, name=f"{prefix}/{h['name']}", location=_plus(h["location"], offset))
-            for h in data["helpers"]
-        ],
+            for h in geometry[leaf]["helpers"]
+        )
+        placements[prefix] = offset
+    scene = (
+        b'{"source":"model-review","units":"m","meshes":['
+        + b",".join(chunks)
+        + b'],"helpers":'
+        + json_bytes(helpers).rstrip()
+        + b"}\n"
+    )
+    return (
+        scene,
+        count,
+        dict(
+            schema="agr-model-graph/1",
+            root=model.root,
+            nodes=graph,
+            placements_m=placements,
+            delivery_passed=False,
+        ),
     )
 
 
@@ -136,17 +232,17 @@ def _assemble(model, order, sources, hashes, run, standard, measured):
     if standard:
         from adapters.max.agr_tools import windowgen_core
 
-        engine = [
+        generator_hashes = [
             digest(Path(p).read_bytes())
             for p in (facade.__file__, transfer_review.__file__, windowgen_core.__file__)
         ]
     graph, plans, geometry = {}, {}, {}
-    uses = {}
+    leaf_counts = {}
     # Count references before expanding a shared DAG into individual instances.
     for name in order:
         node = model.nodes[name]
-        uses[name] = 1 if node.source else sum(uses[c] for c in node.children)
-        if uses[name] > 100_000:
+        leaf_counts[name] = 1 if node.source else sum(leaf_counts[c] for c in node.children)
+        if leaf_counts[name] > 100_000:
             raise ValueError("review scene exceeds 100000 instances")
     for name in order:
         node = model.nodes[name]
@@ -156,8 +252,8 @@ def _assemble(model, order, sources, hashes, run, standard, measured):
             info["source_sha256"] = hashes[path]
             if name in measured:
                 info["standard_sha256"] = hashes[standard]
-                info["generator_sha256"] = digest(json_bytes(engine))
-        deps = {key: graph[key]["fingerprint"] for key in node.children + node.depends_on}
+                info["generator_sha256"] = digest(json_bytes(generator_hashes))
+        deps = {key: graph[key]["fingerprint"] for key in node.dependencies}
         fingerprint = digest(json_bytes([name, info, deps]))
         graph[name] = dict(info, fingerprint=fingerprint)
         if node.source:
@@ -168,18 +264,7 @@ def _assemble(model, order, sources, hashes, run, standard, measured):
             plans[name] = run.cached(
                 "component", name, fingerprint, owners, partial(_compose, name, node, plans)
             )
-    scene = dict(source="model-review", units="m", meshes=[], helpers=[])
-    for prefix, leaf, offset in plans[model.root]:
-        placed = run.cached(
-            "instance",
-            prefix,
-            [graph[leaf]["fingerprint"], prefix, offset],
-            owners,
-            partial(_place, geometry[leaf], prefix, offset),
-        )
-        for field in ("meshes", "helpers"):
-            scene[field].extend(placed[field])
-    return scene, dict(schema="agr-model-graph/1", root=model.root, nodes=graph, delivery_passed=False)
+    return _scene(model, plans[model.root], geometry, graph, run, owners)
 
 
 def assemble(root: Path, manifest: Path, output: Path, *, cache_dir=None, profile_run=False):
@@ -213,18 +298,19 @@ def assemble(root: Path, manifest: Path, output: Path, *, cache_dir=None, profil
         require_bound_write(standard, outputs=run.outputs)
         hashes[standard] = digest(standard.read_bytes())
     try:
-        scene, graph = _assemble(model, order, sources, hashes, run, standard, measured)
+        scene, count, graph = _assemble(model, order, sources, hashes, run, standard, measured)
     except (KeyError, TypeError, AttributeError, IndexError, OverflowError) as exc:
         raise ValueError(f"invalid model source: {exc}") from exc
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         staging = Path(tmp) / "result"
         with run.stage("publish"):
-            write_json(staging / "mesh.json", scene)
+            staging.mkdir()
+            (staging / "mesh.json").write_bytes(scene)
             write_json(staging / "model-graph.json", graph)
         run.finish(staging)
         require_bound_write(*hashes, outputs=run.outputs)
         if any(digest(p.read_bytes()) != h for p, h in hashes.items()):
             raise ValueError("model inputs changed during assembly")
         rename_new(staging, output)
-    return len(scene["meshes"])
+    return count
