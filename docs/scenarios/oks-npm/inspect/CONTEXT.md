@@ -9,7 +9,7 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 ## Working inputs
 
 - `$JOB/passport.json`, `$JOB/sources.json`, `$JOB/job.yaml`, `$MANIFEST_JSON`: pinned job and inspection manifest. For a Step 0 census use the generated split/census.json with --source-sha256 and the pinned source FBX digest. This summarizes proposed layers only.
-- `$JOB/stage-sheet.json`, `$PARTS_LIST`, `$JOB/gate1/sheet.png`, `$JOB/gate1/confirmation.json`: exact proposal inputs, displayed sheet and project confirmation; accepted split from Step 0. Bind `$PARTS_LIST` to the current exact proposal path from the job evidence, never by a filename search.
+- `$JOB/stage-sheet.json`, `$PARTS_LIST`, `$JOB/stage-sheets/<run>/stage-sheet.png`, `$JOB/gate1/confirmation.json`: exact proposal inputs, displayed sheet and project confirmation; accepted split from Step 0. Bind `$PARTS_LIST` to `$JOB/parts.json`. For the body copy include model references and SHA-256 for census.json, scene_layers.blend and split_PROPOSED.fbx with exact wall and window object names.
 
 ## Model-visible working text
 
@@ -35,8 +35,8 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 
 ## Steps
 
-- `uv run agr inspect --manifest "$MANIFEST_JSON"` and prepare the scoped PartsList with budgets and source coverage. Include the proposed material ID scheme and the NPM simplification rules for every layer and family.
-- `uv run agr stage-sheet "$JOB" 3 --out "$NEW_SHEET"`; require returned stage 3, verify the fresh panel and request the exact Gate 1 decision through the project channel. Use the existing authenticated adapter to record a reply, not an agent-supplied identity.
+- `uv run agr inspect --manifest "$MANIFEST_JSON"` for a BuildJob, or add `--source-sha256 "$SOURCE_SHA256"` for the Step 0 census. Prepare the scoped PartsList with budgets and source coverage. Include the proposed material ID scheme and the NPM simplification rules for every layer and family.
+- `uv run agr stage-sheet "$JOB" 3 --out "$NEW_SHEET"`; use a new `$JOB/stage-sheets/<run>` directory, require returned stage 3, verify the fresh panel and request the exact Gate 1 decision through the project channel. Use the existing authenticated adapter to record a reply, not an agent-supplied identity.
 - `uv run agr gate1-check "$JOB_ID" --scenario oks-npm --stage "$REQUEST_STAGE" --parts-sha256 "$PARTS_SHA256" --sheet-sha256 "$SHEET_SHA256" --source-sha256 "$SOURCE_SHA256"` (MCP `agr_gate1_check`, same fields): `$JOB_ID` is the `$JOB` folder name, `$REQUEST_STAGE` the `gate1/request.json` stage, the digests those of `$PARTS_LIST`, the shown stage-3 sheet and the original registered source FBX. It reads the project confirmation through the shared #2276 reader and writes nothing; then record the current parts gate in the job checklist. A local `stage-decision` reply stays `fail`.
 
 ## Output

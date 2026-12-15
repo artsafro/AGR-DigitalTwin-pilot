@@ -77,7 +77,7 @@ def _snapshot(job: Path, relative: str):
 
 
 def _proposal_check(job: Path, record: dict, request: dict, request_sha256: str,
-                    source_sha256: str | None = None) -> str:
+                    source_sha256: str | None = None) -> tuple[str, str | None]:
     scenario, stage = request["scenario"], request["stage"]
     if request.get("goal") != "model":
         raise ValueError("запрос на контрольную копию не разрешает моделирование")
@@ -92,7 +92,7 @@ def _proposal_check(job: Path, record: dict, request: dict, request_sha256: str,
             image.verify()
         if _snapshot(job, name) != snapshot:
             raise ValueError("первый фрагмент изменился во время проверки")
-        return "not_covered"
+        return "not_covered", None
     if scenario not in OKS_CELLS or stage not in {"body", "windows"}:
         raise ValueError("неизвестная ячейка или этап запроса")
     try:
@@ -111,7 +111,7 @@ def _proposal_check(job: Path, record: dict, request: dict, request_sha256: str,
         raise ValueError("source_sha256 differs from the confirmed stage-3 FBX")
     if sheet["sha256"] != record["sheet_sha256"] or any(sheet["inputs"].get(k) != v for k, v in inputs.items()):
         raise ValueError("показанный лист не соответствует текущим файлам")
-    return "pass"
+    return "pass", sheet.get("png")
 
 
 def _read_evidence(job: Path) -> tuple:
@@ -136,7 +136,7 @@ def _parts_model(data: bytes) -> PartsList:
     return PartsList.model_validate(raw)  # cross-field semantics, not raw schema validation
 
 
-def _check_project(job: Path, record: dict, snapshots: tuple, source_sha256: str | None = None) -> str:
+def _check_project(job: Path, record: dict, snapshots: tuple, source_sha256: str | None = None) -> tuple[str, str | None]:
     _validate_record(record)
     parts, _, request = snapshots
     if _parts_model(parts[1]).synthetic:
@@ -146,10 +146,10 @@ def _check_project(job: Path, record: dict, snapshots: tuple, source_sha256: str
         raise ValueError("нужно проектное подтверждение текущего перечня")
     if not ACCEPT_REPLY.fullmatch(record["text"].strip().casefold()):
         raise ValueError("нужен дословный ответ Артёма о принятии")
-    coverage = _proposal_check(job, record, _json(request[1]), hashlib.sha256(request[1]).hexdigest(), source_sha256)
+    checked = _proposal_check(job, record, _json(request[1]), hashlib.sha256(request[1]).hexdigest(), source_sha256)
     if snapshots != _read_evidence(job):
         raise ValueError("входные файлы изменились во время проверки")
-    return coverage
+    return checked
 
 
 _EVIDENCE_ERRORS = (OSError, ValueError, TypeError, KeyError, AttributeError, ImportError, RuntimeError, SyntaxError)
@@ -166,16 +166,21 @@ def read_confirmation(job_dir: Path, *, source_sha256: str | None = None) -> dic
     `coverage` is `pass` only when the #2280 proposal check and the #2284 stage-3 sheet bind these exact
     PartsList and request bytes; `not_covered` means only the first-fragment hash was checked.
     """
+    return _verified_project(job_dir, source_sha256)[0]
+
+
+def _verified_project(job_dir: Path, source_sha256: str | None) -> tuple[dict, str | None]:
+    """Keep the resolved sheet local to the writer. Public receipts expose only its digest."""
     try:
         job = Path(job_dir).absolute()
         snapshots = _read_evidence(job)
         record = _json(snapshots[1][1])
-        coverage = _check_project(job, record, snapshots, source_sha256)
+        coverage, png = _check_project(job, record, snapshots, source_sha256)
         request = _json(snapshots[2][1])
         return {"coverage": coverage, "job": job.name, "scenario": request["scenario"], "stage": request["stage"],
                 "parts_list_sha256": record["parts_list_sha256"], "sheet_sha256": record["sheet_sha256"],
                 "request_sha256": hashlib.sha256(snapshots[2][1]).hexdigest(), "who": record["who"],
-                "when": record["when"], "source": record["source"], "project_ref": record["project_ref"]}
+                "when": record["when"], "source": record["source"], "project_ref": record["project_ref"]}, png
     except _EVIDENCE_ERRORS as exc:
         raise _refused(exc) from exc
 
@@ -253,9 +258,7 @@ def _isolated_replay(job: Path, inputs: tuple, outputs: tuple) -> str | None:
         return None
 
 
-def require_write(job_id: str | None, *paths: str | Path, outputs: tuple[str | Path, ...] = (),
-                  allow_replay: bool = True) -> None:
-    """Require an explicit same-job binding even when deliverables live outside jobs/."""
+def _write_scope(job_id: str | None, paths: tuple, outputs: tuple) -> Path:
     if not isinstance(job_id, str) or not JOB_ID.fullmatch(job_id):
         raise Gate1Refused(f"{STOP} ({JOB_ENV})")
     jobs = ROOT / "jobs"
@@ -280,6 +283,26 @@ def require_write(job_id: str | None, *paths: str | Path, outputs: tuple[str | P
             if canonical in input_paths or canonical in output_paths:
                 raise Gate1Refused(f"{STOP} (output aliases input or another output: {canonical})")
             output_paths.add(canonical)
+    return job
+
+
+def require_body_copy(job: Path, split: Path, decision: Path, out: Path, source_sha256: str) -> tuple[dict, Path]:
+    """Check the active job and its actual approved sheet once, without a second layout or replay."""
+    active = _write_scope(os.environ.get(JOB_ENV), (job, split, decision), (out,))
+    if active != job or decision != job / CONFIRMATION:
+        raise Gate1Refused(f"{STOP} (wrong job or confirmation)")
+    if not isinstance(source_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", source_sha256):
+        raise Gate1Refused(f"{STOP} (invalid source_sha256)")
+    evidence, png = _verified_project(job, source_sha256)
+    if evidence["coverage"] != "pass" or evidence["stage"] != "body" or not png:
+        raise Gate1Refused(f"{STOP} (a covered body decision is required)")
+    return evidence, Path(png)
+
+
+def require_write(job_id: str | None, *paths: str | Path, outputs: tuple[str | Path, ...] = (),
+                  allow_replay: bool = True) -> None:
+    """Require an explicit same-job binding even when deliverables live outside jobs/."""
+    job = _write_scope(job_id, paths, outputs)
     replay = _isolated_replay(job, paths, outputs) if allow_replay else None
     if replay:
         print(f"Gate 1 [{job_id}] not_applicable: {replay} (isolated output)", file=sys.stderr)

@@ -249,14 +249,30 @@ def _sheet_fixture(tmp_path, profile, workspace=None):
                           for layer, family in sorted({(o["layer"], o["family"]) for o in objects})])
     recipe.write_text(json.dumps(dict(spec, profile=profile)), encoding="utf-8")
     (job / "gate1").mkdir()
-    payload = json.loads((ROOT / "jobs/4bk-k3/parts/k3_parts_v001.json").read_bytes())
-    for part in payload["parts"]:
-        if part["part_class"] in {"body", "wall", "floor", "roof"}:
-            part["operation"] = "contour_rebuild"
-        elif part["operation"] == "keep" and part["part_class"] == "window":
-            part.update(operation="library_replace", library_ref="windows/F73/type-a")
-        elif part["operation"] == "keep":
-            part["operation"] = "from_face"
+    if workspace is not None:
+        # Model the project record format inside the disposable checkout only. No customer references.
+        files = ("scene_layers.blend", "split_PROPOSED.fbx", "census.json")
+        sources = [dict(kind="model", reference=name,
+                        sha256=hashlib.sha256((workspace / "split" / name).read_bytes()).hexdigest()) for name in files]
+        def objects_for(layer):
+            return [dict(kind="object", reference=o["name"]) for o in census["objects"] if o["layer"] == layer]
+
+        budget = {"npm": 500, "vpm": 500}
+        payload = dict(synthetic=False, object_id="test_only", source_tier="B", sources=sources,
+                       triangle_budget={"npm": 1000, "vpm": 1000},
+                       parts=[dict(id="walls", part_class="wall", operation="contour_rebuild",
+                                   sources=objects_for("BODY"), triangle_budget=budget),
+                              dict(id="windows", part_class="window", operation="library_replace",
+                                   library_ref="fixtures/window", sources=objects_for("WINDOWS"), triangle_budget=budget)])
+    else:
+        payload = json.loads((ROOT / "jobs/4bk-k3/parts/k3_parts_v001.json").read_bytes())
+        for part in payload["parts"]:
+            if part["part_class"] in {"body", "wall", "floor", "roof"}:
+                part["operation"] = "contour_rebuild"
+            elif part["operation"] == "keep" and part["part_class"] == "window":
+                part.update(operation="library_replace", library_ref="windows/F73/type-a")
+            elif part["operation"] == "keep":
+                part["operation"] = "from_face"
     (job / "parts.json").write_text(json.dumps(payload), encoding="utf-8")
     (job / "gate1/request.json").write_text(json.dumps(dict(
         scenario="oks-" + profile, stage="body", goal="model",

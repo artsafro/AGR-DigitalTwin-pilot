@@ -364,7 +364,8 @@ def _resume_control(tmp_path, ws, scenario):
     from test_gate1_check_2372 import _sheet_fixture, _tree
 
     sandbox, job, scene, sheet, record, env = _sheet_fixture(tmp_path, scenario.removeprefix("oks-"), ws)
-    for relative in ("adapters/max/agr_tools/udimtile_core.py", "standards/DELIVERY_VALIDATOR.yaml"):
+    for relative in ("adapters/max/agr_tools/udimtile_core.py", "standards/DELIVERY_VALIDATOR.yaml",
+                     "tools/methods/body/body_chain_blender.py"):
         (sandbox / relative).parent.mkdir(parents=True, exist_ok=True)
         (sandbox / relative).write_bytes((ROOT / relative).read_bytes())
     (sandbox / "docs/scenarios").mkdir(parents=True)
@@ -394,8 +395,27 @@ def _resume_control(tmp_path, ws, scenario):
           project_ref="https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2276#issuecomment-100"))
     result = check("project")
     assert result["failed_stage"] == "body" and result["missing"]["name"].startswith("scene_apply_decision")
+    # Independent writer invocation. It must reopen the exact validated project sheet by hash.
+    def apply(out, expected):
+        before = _tree(job)
+        proc = subprocess.run([sys.executable, "-m", "dt_ai.cli.agr", "scene", "apply-decision", str(job),
+                               "--split", str(ws / "split"), "--decision", str(job / "gate1/confirmation.json"),
+                               "--out", str(out)], cwd=sandbox, env={**env, "AGR_JOB": job.name},
+                              capture_output=True, text=True, timeout=180)
+        assert proc.returncode == expected, proc.stderr[-1200:]
+        assert _tree(job) == before
+
+    out = tmp_path / "accepted-copy"
+    apply(out, 0)
+    applied = json.loads((out / "applied.json").read_bytes())
+    assert applied["sheet_sha256"] == sheet["sha256"] and applied["parts_list_sha256"] == sha(job / "parts.json")
+    assert applied["source_sha256"] == sha(scene) and len(applied["layers"]["WINDOWS"]) == 1
+    assert applied["copy_sha256"]["split_CORRECTED.fbx"] == sha(out / "split_CORRECTED.fbx")
     scene.write_bytes(scene.read_bytes() + b"changed")
     assert check("stale")["missing"]["name"] == "gate1_check"
+    stale = tmp_path / "stale-copy"
+    apply(stale, 2)
+    assert not stale.exists()
 
 
 @pytest.mark.parametrize("bad", ["answer", "scope", "parts", "source", "extra"])

@@ -8,7 +8,7 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 
 ## Working inputs
 
-- `$JOB/job.yaml`, `$PARTS_LIST` (current job-evidence path), `$JOB/gate1/sheet.png`, `$JOB/gate1/confirmation.json`; exact Step 0 folder `$SPLIT` holding `census.json`, `scene_layers.blend` and `split_PROPOSED.fbx`.
+- `$JOB/job.yaml`, `$PARTS_LIST` (`$JOB/parts.json`), `AGR_JOB` matching the selected job ID, `$JOB/stage-sheets/<run>/stage-sheet.png`, `$JOB/gate1/confirmation.json`; exact Step 0 folder `$SPLIT` holding `census.json`, `scene_layers.blend` and `split_PROPOSED.fbx`.
 - `$FLOOR` is the approved world-metre band; `$JOB/ContourSchedule.json` is a tool input only for the hash-authorized G22 D474 route, never a generic fallback.
 
 ## Model-visible working text

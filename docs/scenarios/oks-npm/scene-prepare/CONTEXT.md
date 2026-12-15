@@ -36,7 +36,7 @@ For a fresh FBX, ask the user to confirm one delivery product (NPM or VPM) befor
 ## Steps
 
 - `uv run agr scene prepare "$SOURCE_FBX" --out "$NEW_SPLIT"` on the registered Revit source; an approved bounded lane must establish the selected floor before claiming its scope.
-- `uv run agr stage-sheet "$JOB" 3 --out "$NEW_SHEET"` with the pinned Step 0 proposal; use the returned stage. Follow the operator's current Max correction/acceptance route; do not open or change live Max.
+- `uv run agr stage-sheet "$JOB" 0 --out "$NEW_SHEET"` with the pinned Step 0 proposal; use the returned stage. Follow the operator's current Max correction/acceptance route; do not open or change live Max.
 
 ## Output
 
