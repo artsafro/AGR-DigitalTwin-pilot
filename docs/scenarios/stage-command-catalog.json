@@ -756,6 +756,10 @@
             "type": "string",
             "pattern": "^[0-9a-f]{64}$"
           },
+          "source_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
           "sheet_sha256": {
             "type": "string",
             "pattern": "^[0-9a-f]{64}$"
@@ -781,6 +785,10 @@
         {
           "parameter": "sheet_sha256",
           "option": "--sheet-sha256"
+        },
+        {
+          "parameter": "source_sha256",
+          "option": "--source-sha256"
         }
       ],
       "result": {

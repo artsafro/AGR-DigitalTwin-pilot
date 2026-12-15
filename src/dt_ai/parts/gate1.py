@@ -76,7 +76,8 @@ def _snapshot(job: Path, relative: str):
 
 
 
-def _proposal_check(job: Path, record: dict, request: dict, request_sha256: str) -> str:
+def _proposal_check(job: Path, record: dict, request: dict, request_sha256: str,
+                    source_sha256: str | None = None) -> str:
     scenario, stage = request["scenario"], request["stage"]
     if request.get("goal") != "model":
         raise ValueError("запрос на контрольную копию не разрешает моделирование")
@@ -106,6 +107,8 @@ def _proposal_check(job: Path, record: dict, request: dict, request_sha256: str)
             or result.get("parts_sha256") != inputs["parts"]):
         raise ValueError("проверка предложения не прошла для текущих файлов")
     sheet = validate_sheet(job, "3", record["sheet_sha256"])
+    if source_sha256 is not None and sheet["inputs"].get("source") != source_sha256:
+        raise ValueError("source_sha256 differs from the confirmed stage-3 FBX")
     if sheet["sha256"] != record["sheet_sha256"] or any(sheet["inputs"].get(k) != v for k, v in inputs.items()):
         raise ValueError("показанный лист не соответствует текущим файлам")
     return "pass"
@@ -133,7 +136,7 @@ def _parts_model(data: bytes) -> PartsList:
     return PartsList.model_validate(raw)  # cross-field semantics, not raw schema validation
 
 
-def _check_project(job: Path, record: dict, snapshots: tuple) -> str:
+def _check_project(job: Path, record: dict, snapshots: tuple, source_sha256: str | None = None) -> str:
     _validate_record(record)
     parts, _, request = snapshots
     if _parts_model(parts[1]).synthetic:
@@ -143,7 +146,7 @@ def _check_project(job: Path, record: dict, snapshots: tuple) -> str:
         raise ValueError("нужно проектное подтверждение текущего перечня")
     if not ACCEPT_REPLY.fullmatch(record["text"].strip().casefold()):
         raise ValueError("нужен дословный ответ Артёма о принятии")
-    coverage = _proposal_check(job, record, _json(request[1]), hashlib.sha256(request[1]).hexdigest())
+    coverage = _proposal_check(job, record, _json(request[1]), hashlib.sha256(request[1]).hexdigest(), source_sha256)
     if snapshots != _read_evidence(job):
         raise ValueError("входные файлы изменились во время проверки")
     return coverage
@@ -157,7 +160,7 @@ def _refused(exc: Exception) -> Gate1Refused:
     return Gate1Refused(f"{STOP} ({reason[0] if reason else type(exc).__name__})")
 
 
-def read_confirmation(job_dir: Path) -> dict:
+def read_confirmation(job_dir: Path, *, source_sha256: str | None = None) -> dict:
     """The one project Gate 1 reader (#2276): bindings of the current confirmed evidence, or Gate1Refused.
 
     `coverage` is `pass` only when the #2280 proposal check and the #2284 stage-3 sheet bind these exact
@@ -167,7 +170,7 @@ def read_confirmation(job_dir: Path) -> dict:
         job = Path(job_dir).absolute()
         snapshots = _read_evidence(job)
         record = _json(snapshots[1][1])
-        coverage = _check_project(job, record, snapshots)
+        coverage = _check_project(job, record, snapshots, source_sha256)
         request = _json(snapshots[2][1])
         return {"coverage": coverage, "job": job.name, "scenario": request["scenario"], "stage": request["stage"],
                 "parts_list_sha256": record["parts_list_sha256"], "sheet_sha256": record["sheet_sha256"],
