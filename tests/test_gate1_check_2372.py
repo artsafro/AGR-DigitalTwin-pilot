@@ -226,18 +226,27 @@ def test_fresh_process_cli_fails_closed_without_evidence(tmp_path):
     assert not (ROOT / "jobs/no-such-job-2372").exists() and not list(tmp_path.iterdir())
 
 
-@pytest.mark.parametrize("profile", ["vpm", "npm"])
-def test_fresh_process_cli_pass_on_real_stage_sheet(tmp_path, profile):
-    from importlib.util import find_spec
-    if any(find_spec(p) is None for p in ("dt_ai.intake.stage_sheet", "dt_ai.parts.proposal_check")):
-        pytest.xfail("#2283 and #2289 are not both on this checkout")
+def _sheet_fixture(tmp_path, profile, workspace=None):
     from dt_ai.intake import stage_sheet
     from test_modelling_plan_1896 import inputs
 
     sandbox = tmp_path / "wt"
     job = sandbox / "jobs" / "integration"
     job.mkdir(parents=True)
-    scene, split, recipe, _, _, spec = inputs.__wrapped__(job)
+    scene, split, recipe, _, accepted, spec = inputs.__wrapped__(job)
+    if workspace is not None:
+        # Isolated operator control. Use the actual imported FBX and every row of its Step 0 census.
+        shutil.copyfile(workspace / "inputs/synthetic.fbx", scene)
+        census = json.loads((workspace / "split/census.json").read_bytes())
+        assert hashlib.sha256(scene.read_bytes()).hexdigest() == census["source_sha256"]
+        layers = {row["id"]: row["max_layer"] for row in census["layers"]}
+        objects = [dict(name=o["name"], family=o["family"], layer=layers[o["layer"]]) for o in census["objects"]]
+        accepted.update(scene_sha256=census["source_sha256"], objects=objects,
+                        layers=sorted({obj["layer"] for obj in objects}))
+        split.write_text(json.dumps(accepted), encoding="utf-8")
+        spec.update(split_sha256=hashlib.sha256(split.read_bytes()).hexdigest(),
+                    rows=[dict(layer=layer, family=family, representation="geometry", reason="synthetic control")
+                          for layer, family in sorted({(o["layer"], o["family"]) for o in objects})])
     recipe.write_text(json.dumps(dict(spec, profile=profile)), encoding="utf-8")
     (job / "gate1").mkdir()
     payload = json.loads((ROOT / "jobs/4bk-k3/parts/k3_parts_v001.json").read_bytes())
@@ -264,6 +273,15 @@ def test_fresh_process_cli_pass_on_real_stage_sheet(tmp_path, profile):
         shutil.copytree(ROOT / tree, sandbox / tree, ignore=shutil.ignore_patterns("__pycache__"))
     env = {**os.environ, "PYTHONUTF8": "1", "PYTHONPATH": str(sandbox / "src")}
     env.pop("AGR_JOB", None)
+    return sandbox, job, scene, sheet, record, env
+
+
+@pytest.mark.parametrize("profile", ["vpm", "npm"])
+def test_fresh_process_cli_pass_on_real_stage_sheet(tmp_path, profile):
+    from importlib.util import find_spec
+    if any(find_spec(p) is None for p in ("dt_ai.intake.stage_sheet", "dt_ai.parts.proposal_check")):
+        pytest.xfail("#2283 and #2289 are not both on this checkout")
+    sandbox, job, scene, sheet, record, env = _sheet_fixture(tmp_path, profile)
     command = [sys.executable, "-X", "utf8", "-m", "dt_ai.cli.agr", "gate1-check", "integration",
                "--scenario", "oks-" + profile, "--stage", "body",
                "--source-sha256", hashlib.sha256(scene.read_bytes()).hexdigest()]

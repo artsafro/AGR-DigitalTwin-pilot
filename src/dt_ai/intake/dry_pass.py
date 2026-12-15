@@ -48,7 +48,8 @@ class DryPassError(Exception):
 
 
 def _sha(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def _expand(value: Any, workspace: Path) -> Any:
@@ -189,6 +190,8 @@ async def _walk(session, catalog: dict, scenario: dict, fixture: dict, workspace
             missing = {"kind": "command", "name": stage["id"], "reason": "available stage lists no commands"}
         sheet = None
         needs_answer = False
+        proposal = None
+        inspected_source = None
         answer = answers.get(stage["id"])
         answered = isinstance(answer, dict) and isinstance(answer.get("text"), str) and bool(answer["text"].strip())
         for command_id in [] if missing else stage.get("commands", []):
@@ -219,6 +222,14 @@ async def _walk(session, catalog: dict, scenario: dict, fixture: dict, workspace
                 missing = {"kind": "input", "name": ", ".join(f"{key}.{item}" for item in absent) or key,
                            "reason": "fixture gives no arguments for this call"}
                 break
+            if name == "gate1_check" and proposal is not None:
+                pins = {"job": proposal["job"], "scenario": scenario["id"], "stage": "body",
+                        "sheet_sha256": sheet, "parts_sha256": proposal["parts"], "source_sha256": proposal["source"]}
+                if (not all(pins.values()) or (inspected_source and inspected_source != pins["source_sha256"])
+                        or any(arguments.get(k, v) != v for k, v in pins.items())):
+                    missing = {"kind": "input", "name": name, "reason": "scope differs from the displayed proposal"}
+                    break
+                arguments.update(pins)
             started = time.perf_counter()
             reply = (await session.call_tool(name, arguments)).model_dump()
             seconds = round(time.perf_counter() - started, 3)
@@ -237,6 +248,8 @@ async def _walk(session, catalog: dict, scenario: dict, fixture: dict, workspace
                 missing = {"kind": "input", "name": name, "reason": f"declared result file is absent: {target}"}
                 break
             call["result_file"], call["result_sha256"] = str(target), _sha(target)
+            if name == "inspect":
+                inspected_source = payload["result"].get("source_sha256")
             if name == "stage_sheet":
                 expected = arguments["stage"]
                 actual = payload["result"].get("stage")
@@ -244,6 +257,10 @@ async def _walk(session, catalog: dict, scenario: dict, fixture: dict, workspace
                     missing = {"kind": "input", "name": f"{key}.stage",
                                "reason": f"requested stage {expected}, returned stage {actual}; check split acceptance"}
                     break
+                if actual == "3":
+                    inputs = payload["result"].get("inputs", {})
+                    proposal = {"job": Path(arguments["job"]).name, "source": inputs.get("source"),
+                                "parts": inputs.get("parts")}
             if isinstance(payload["result"].get("png"), str) and isinstance(payload["result"].get("sha256"), str):
                 sheet = payload["result"]["sha256"]
                 needs_answer = True
@@ -263,8 +280,40 @@ async def _walk(session, catalog: dict, scenario: dict, fixture: dict, workspace
     return {"stages": stages, "missing": missing, "failed_stage": failed_stage, "not_reached": not_reached}
 
 
+def _resume_gate1(scenario: dict, fixture: dict, workspace: Path) -> tuple[dict, dict]:
+    """Recheck a displayed proposal without regenerating it or replaying an operator reply.
+
+    Only the two read-only commands receive arguments. The first body call remains an explicit
+    stop. This verifies the handoff, never the upstream intake, downstream construction or release.
+    """
+    stages = scenario["stages"]
+    ids = [stage["id"] for stage in stages]
+    if scenario["id"] not in ("oks-npm", "oks-vpm") or "inspect" not in ids:
+        raise DryPassError("Gate 1 resume requires a contracted OKS profile")
+    i = ids.index("inspect")
+    if (ids[i:i+2] != ["inspect", "body"]
+            or stages[i]["commands"] != ["inspect", "stage-sheet", "stage-decision", "gate1-check"]):
+        raise DryPassError("unexpected Gate 1 route")
+    calls = fixture.get("calls", {})
+    if set(calls) != {"inspect", "gate1_check"} or fixture.get("answers") or fixture.get("stage_calls"):
+        raise DryPassError("resume accepts only calls.inspect and calls.gate1_check, without answers")
+    inspect = _expand(calls["inspect"], workspace)
+    gate = calls["gate1_check"]
+    if gate.get("scenario") != scenario["id"] or gate.get("stage") != "body":
+        raise DryPassError("Gate 1 scenario or body stage mismatch")
+    for name, digest in (("source_sha256", inspect.get("source_sha256")),
+                         ("sheet_sha256", gate.get("sheet_sha256")), ("parts_sha256", gate.get("parts_sha256"))):
+        if not isinstance(digest, str) or not re.fullmatch("[a-f0-9]{64}", digest):
+            raise DryPassError(f"resume requires a pinned {name}")
+    if gate.get("source_sha256", inspect["source_sha256"]) != inspect["source_sha256"]:
+        raise DryPassError("conflicting source_sha256")
+    resume = {**stages[i], "commands": ["inspect", "gate1-check"]}
+    return ({**scenario, "stages": [resume, *stages[i+1:]]},
+            {**fixture, "calls": {"inspect": inspect, "gate1_check": {**gate, "source_sha256": inspect["source_sha256"]}}})
+
+
 def run(fixture_path: Path, workspace: Path, out: Path, *, catalog_path: Path = CATALOG,
-        env: dict | None = None, limit: float = 600) -> dict:
+        env: dict | None = None, limit: float = 600, resume_gate1: bool = False) -> dict:
     """Run the pass and write ``out``; return the report."""
     import anyio
     from mcp import ClientSession, StdioServerParameters
@@ -282,6 +331,10 @@ def run(fixture_path: Path, workspace: Path, out: Path, *, catalog_path: Path = 
         raise DryPassError(f"report must be a new file (exists or is an input): {out}")
     catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
     scenario = _scenario(catalog, fixture["scenario"])
+    if resume_gate1:
+        if catalog_path != CATALOG.resolve():
+            raise DryPassError("Gate 1 resume requires the checked-in catalogue")
+        scenario, fixture = _resume_gate1(scenario, fixture, workspace)
     # An unmapped fixture key is an error naming it, never silently unused.
     stray = _stray_keys(catalog, scenario, fixture)
     if stray:
@@ -305,6 +358,9 @@ def run(fixture_path: Path, workspace: Path, out: Path, *, catalog_path: Path = 
                         return await _walk(session, catalog, scenario, fixture, workspace, results)
 
         walk = anyio.run(exercise)
+    if resume_gate1:
+        report["resume"] = {"checkpoint": "gate1", "rechecked": ["inspect", "gate1_check"],
+                            "verified": walk["failed_stage"] == "body"}
     report.update(walk)
     report["status"] = "pass" if walk["missing"] is None else "fail"
     report["seconds"] = round(time.perf_counter() - started, 3)
@@ -320,10 +376,12 @@ def main(argv=None) -> int:
     parser.add_argument("fixture", type=Path)
     parser.add_argument("--workspace", type=Path, required=True, help="operator-staged AGR_INTAKE_ROOT")
     parser.add_argument("--out", type=Path, required=True, help="new report JSON")
+    parser.add_argument("--resume-gate1", action="store_true",
+                        help="recheck a pinned project sheet and stop at the first body input")
     parser.add_argument("--catalog", type=Path, default=CATALOG)
     args = parser.parse_args(argv)
     try:
-        report = run(args.fixture, args.workspace, args.out, catalog_path=args.catalog)
+        report = run(args.fixture, args.workspace, args.out, catalog_path=args.catalog, resume_gate1=args.resume_gate1)
     except (DryPassError, OSError, ValueError, KeyError) as exc:
         print(json.dumps({"schema": REPORT_SCHEMA, "status": "error", "reason": str(exc)}, ensure_ascii=False))
         return 2

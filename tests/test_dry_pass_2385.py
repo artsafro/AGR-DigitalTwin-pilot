@@ -131,6 +131,7 @@ def test_dry_pass_walks_the_catalogue_over_core_mcp(tmp_path, scenario):
         reached = [s["id"] for s in report["stages"]] + [s["id"] for s in report["not_reached"]]
         assert reached == [s["id"] for s in next(i for i in CATALOG["scenarios"] if i["id"] == scenario)["stages"]]
         assert all(sha(p) == digest for p, digest in inputs_before.items())  # nothing rewrote an input
+        _resume_control(tmp_path, ws, scenario)
     else:
         assert report["stages"] == [] and not os.path.lexists(str(out) + ".results")
 
@@ -342,7 +343,8 @@ def test_inspect_transition_with_scripted_replies(tmp_path, case):
     fixture["calls"]["inspect"]["source_sha256"] = "0" * 64
     if case != "unanswered":
         fixture["answers"]["inspect"] = {"text": "yes"}
-    sheet = {**SHEET["result"], "requested_stage": "3", "stage": "0" if case == "fallback" else "3"}
+    sheet = {**SHEET["result"], "inputs": {"source": "0" * 64, "parts": "2" * 64},
+             "requested_stage": "3", "stage": "0" if case == "fallback" else "3"}
     replies = {"inspect": OK, "stage_sheet": {"exit_code": 0, "result": sheet},
                "gate1_check": {"exit_code": 1, "result": {"reason": "awaiting_decision"}} if case == "refused" else OK}
     tools = {cmd["mcp_name"]: cmd["input_schema"]["required"] for cmd in CATALOG["commands"].values()
@@ -361,3 +363,61 @@ def test_inspect_transition_with_scripted_replies(tmp_path, case):
                                             "unanswered": "answer:inspect", "refused": "gate1_check"}[case]
         if case == "refused":
             assert walk["missing"]["reason"] == "awaiting_decision"
+
+
+def _resume_control(tmp_path, ws, scenario):
+    """An isolated copy has its own job and project record. Never install this fixture in a working job."""
+    from test_gate1_check_2372 import _sheet_fixture, _tree
+
+    sandbox, job, scene, sheet, record, env = _sheet_fixture(tmp_path, scenario.removeprefix("oks-"), ws)
+    for relative in ("adapters/max/agr_tools/udimtile_core.py", "standards/DELIVERY_VALIDATOR.yaml"):
+        (sandbox / relative).parent.mkdir(parents=True, exist_ok=True)
+        (sandbox / relative).write_bytes((ROOT / relative).read_bytes())
+    (sandbox / "docs/scenarios").mkdir(parents=True)
+    (sandbox / "docs/scenarios/stage-command-catalog.json").write_bytes(dry_pass.CATALOG.read_bytes())
+    fixture = write(tmp_path / "resume.json", {
+        "schema": dry_pass.FIXTURE_SCHEMA, "scenario": scenario,
+        "calls": {"inspect": {"manifest": "{workspace}/split/census.json", "source_sha256": sha(scene)},
+                  "gate1_check": {"job": job.name, "scenario": scenario, "stage": "body",
+                                  "sheet_sha256": sheet["sha256"], "parts_sha256": sha(job / "parts.json")}}})
+
+    def check(tag):
+        out = tmp_path / f"resume-{tag}.json"
+        before = _tree(job)
+        proc = subprocess.run([sys.executable, "-m", "dt_ai.intake.dry_pass", str(fixture), "--resume-gate1",
+                               "--workspace", str(ws), "--out", str(out)], cwd=sandbox, timeout=180,
+                              env=env, capture_output=True, text=True)
+        assert proc.returncode == 1, (proc.stdout, proc.stderr)
+        assert _tree(job) == before
+        result = json.loads(out.read_bytes())
+        print("RESUME", scenario, tag, result["failed_stage"], result["missing"]["name"])
+        assert [c["tool"] for c in result["stages"][0]["calls"]] == ["inspect", "gate1_check"]
+        assert result["resume"]["verified"] is (tag == "project")
+        return result
+
+    assert check("local")["missing"]["name"] == "gate1_check"
+    write(job / "gate1/confirmation.json", dict(record, status="project",
+          project_ref="https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2276#issuecomment-100"))
+    result = check("project")
+    assert result["failed_stage"] == "body" and result["missing"]["name"].startswith("scene_apply_decision")
+    scene.write_bytes(scene.read_bytes() + b"changed")
+    assert check("stale")["missing"]["name"] == "gate1_check"
+
+
+@pytest.mark.parametrize("bad", ["answer", "scope", "parts", "source", "extra"])
+def test_resume_rejects_partial_or_inconsistent_scope(tmp_path, bad):
+    scenario = dry_pass._scenario(CATALOG, "oks-vpm")
+    gate = {"job": "test", "scenario": "oks-vpm", "stage": "body", "parts_sha256": "1"*64, "sheet_sha256": "2"*64}
+    fixture = {"calls": {"inspect": {"source_sha256": "0"*64}, "gate1_check": gate}}
+    if bad == "answer":
+        fixture["answers"] = {"inspect": {"text": "yes"}}
+    if bad == "scope":
+        gate["scenario"] = "oks-npm"
+    if bad == "parts":
+        del gate["parts_sha256"]
+    if bad == "source":
+        gate["source_sha256"] = "3"*64
+    if bad == "extra":
+        fixture["calls"]["body"] = {}
+    with pytest.raises(dry_pass.DryPassError):
+        dry_pass._resume_gate1(scenario, fixture, tmp_path)
