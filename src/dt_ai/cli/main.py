@@ -8,7 +8,7 @@ from pathlib import Path
 from dt_ai.core.build import build, build_bundle
 from dt_ai.core.incremental import BuildRun, add_options
 from dt_ai.core.io import json_bytes, read_json, repo_root, write_json
-from dt_ai.core.models import BuildJob, MaterialRegistry, SCHEMAS
+from dt_ai.core.models import MaterialRegistry, SCHEMAS
 from dt_ai.core.profiles import load_profiles
 from dt_ai.drawing.index import index_pdf
 from dt_ai.materials.registry import merge_proposals
@@ -36,8 +36,9 @@ def parser():
     profiles.add_argument("action", choices=["check"])
     schemas = sub.add_parser("schemas", help="Export or compare versioned JSON Schema contracts")
     schemas.add_argument("--check", action="store_true")
-    inspect = sub.add_parser("inspect", help="Read a job contract without modifying it")
+    inspect = sub.add_parser("inspect", help="Summarize a BuildJob or a proposed Step 0 census")
     inspect.add_argument("--manifest", type=Path, required=True)
+    inspect.add_argument("--source-sha256", help="required for a census, expected source FBX digest")
     index = sub.add_parser("index-pdf", help="Index all pages and embedded images; no OCR inference")
     index.add_argument("--source", type=Path, required=True)
     index.add_argument("--output", type=Path, required=True)
@@ -162,9 +163,8 @@ def main(argv=None):
                     path.write_bytes(data)
             print(f"OK: {len(SCHEMAS)} schemas")
         elif args.command == "inspect":
-            job = BuildJob.model_validate(read_json(args.manifest.read_bytes()))
-            print(json_bytes({"project_id": job.project.project_id, "synthetic": job.project.synthetic,
-                              "materials": len(job.registry.materials), "surfaces": len(job.master.surfaces)}).decode())
+            from dt_ai.intake.inspect_manifest import summarize
+            print(json_bytes(summarize(read_json(args.manifest.read_bytes()), args.source_sha256)).decode())
         elif args.command == "index-pdf":
             result = index_pdf(args.source, args.output)
             print(f"Indexed {len(result['pages'])} pages: {args.output / 'index.json'}")

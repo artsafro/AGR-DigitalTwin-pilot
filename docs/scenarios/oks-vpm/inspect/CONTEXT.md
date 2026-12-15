@@ -8,7 +8,7 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 
 ## Working inputs
 
-- `$JOB/passport.json`, `$JOB/sources.json`, `$JOB/job.yaml`, `$MANIFEST_JSON`: pinned job and inspection manifest.
+- `$JOB/passport.json`, `$JOB/sources.json`, `$JOB/job.yaml`, `$MANIFEST_JSON`: pinned job and inspection manifest. For a Step 0 census use the generated split/census.json with --source-sha256 and the pinned source FBX digest. This summarizes proposed layers only.
 - `$JOB/stage-sheet.json`, `$PARTS_LIST`, `$JOB/gate1/sheet.png`, `$JOB/gate1/confirmation.json`: exact proposal inputs, displayed sheet and project confirmation; accepted split from Step 0. Bind `$PARTS_LIST` to the current exact proposal path from the job evidence, never by a filename search.
 
 ## Model-visible working text

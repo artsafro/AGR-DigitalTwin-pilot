@@ -53,10 +53,10 @@
     },
     "inspect": {
       "argv": ["agr", "inspect"], "mcp_name": "inspect", "access": "agent",
-      "description": "Summarize a BuildJob manifest without changing the job or confirming Gate 1.",
-      "input_schema": {"type": "object", "additionalProperties": false, "required": ["manifest"], "properties": {"manifest": {"type": "string", "minLength": 1}}},
-      "bindings": [{"parameter": "manifest", "option": "--manifest"}],
-      "result": {"channel": "stdout", "codes": [0], "schema": {"type": "object", "required": ["project_id", "synthetic", "materials", "surfaces"], "properties": {"project_id": {"type": "string"}, "synthetic": {"type": "boolean"}, "materials": {"type": "integer", "minimum": 0}, "surfaces": {"type": "integer", "minimum": 0}}}},
+      "description": "Summarize a BuildJob or a proposed Step 0 census (requires the expected source_sha256). Does not confirm Gate 1.",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["manifest"], "properties": {"manifest": {"type": "string", "minLength": 1}, "source_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}},
+      "bindings": [{"parameter": "manifest", "option": "--manifest"}, {"parameter": "source_sha256", "option": "--source-sha256"}],
+      "result": {"channel": "stdout", "codes": [0], "schema": {"type": "object", "oneOf": [{"type": "object", "required": ["project_id", "synthetic", "materials", "surfaces"], "properties": {"project_id": {"type": "string"}, "synthetic": {"type": "boolean"}, "materials": {"type": "integer", "minimum": 0}, "surfaces": {"type": "integer", "minimum": 0}}}, {"type": "object", "required": ["schema", "status", "source_sha256", "objects", "unclassified"], "properties": {"schema": {"const": "agr-scene-census/1"}, "status": {"const": "proposed"}, "source_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "objects": {"type": "integer", "minimum": 1}, "unclassified": {"type": "integer", "minimum": 0}}, "additionalProperties": false}]}},
       "exit_codes": {"0": "Manifest summarized", "1": "Invalid manifest or read error", "2": "Invalid CLI arguments"}
     },
     "gate1-check": {
