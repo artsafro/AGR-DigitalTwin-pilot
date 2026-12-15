@@ -8,6 +8,11 @@ then moves on. A stage that shows a sheet (``png`` + ``sha256``) or needs a ``hu
 is a user stop: the fixture's answer for that stage is recorded with the sheet hash; it is not sent
 to ``stage-decision`` (that path needs the operator's own session proof, D468).
 
+A tool that several stages call needs its own arguments per stage: ``stage_calls.<stage>.<tool>``
+overrides the flat ``calls.<tool>``, and a flat entry binds only the tool's first catalogue occurrence.
+A later occurrence without its own entry stops the pass at that stage, naming ``stage_calls.<stage>.<tool>``
+(#2414); an earlier call's arguments or output are never reused.
+
 The pass stops at the first stage that cannot be completed and names what is missing:
 ``command`` (catalogue stage without an available command, or a tool the server does not list),
 ``input`` (fixture argument or user answer absent, or a CLI refusal) or ``scenario`` (no contracted
@@ -82,6 +87,15 @@ def load_fixture(path: Path) -> dict:
         for name, item in fixture.get(key, {}).items():
             if not isinstance(item, dict):
                 raise DryPassError(f"fixture {key}.{name} must be an object")
+    scoped = fixture.get("stage_calls", {})
+    if not isinstance(scoped, dict):
+        raise DryPassError("fixture stage_calls must be an object")
+    for stage_id, by_tool in scoped.items():
+        if not isinstance(by_tool, dict):
+            raise DryPassError(f"fixture stage_calls.{stage_id} must be an object")
+        for name, item in by_tool.items():
+            if not isinstance(item, dict):
+                raise DryPassError(f"fixture stage_calls.{stage_id}.{name} must be an object")
     return fixture
 
 
@@ -90,6 +104,52 @@ def _scenario(catalog: dict, scenario_id: str) -> dict:
     if len(found) != 1:
         raise DryPassError(f"scenario {scenario_id!r} occurs {len(found)} times in the catalogue")
     return found[0]
+
+
+def _occurrences(catalog: dict, scenario: dict) -> dict[str, list[str]]:
+    """MCP tool -> stage ids that call it, in catalogue order (human replies are not MCP tools)."""
+    found: dict[str, list[str]] = {}
+    for stage in scenario.get("stages", []):
+        for command_id in stage.get("commands", []):
+            entry = catalog["commands"].get(command_id)
+            if entry is not None and entry.get("access") != "human_reply" and entry.get("mcp_name"):
+                found.setdefault(entry["mcp_name"], []).append(stage["id"])
+    return found
+
+
+def _stray_keys(catalog: dict, scenario: dict, fixture: dict) -> list[str]:
+    """Fixture keys that no scenario call would use; an unmapped key is an error, never silently unused."""
+    occurrences = _occurrences(catalog, scenario)
+    stage_ids = {s["id"] for s in scenario.get("stages", [])}
+    scoped = fixture.get("stage_calls", {})
+    stray = sorted(set(fixture.get("calls", {})) - set(occurrences))
+    stray += sorted(f"calls.{tool} (shadowed by stage_calls.{occurrences[tool][0]}.{tool})"
+                    for tool in fixture.get("calls", {})
+                    if tool in occurrences and tool in scoped.get(occurrences[tool][0], {}))
+    for stage_id, by_tool in sorted(scoped.items()):
+        if stage_id not in stage_ids:
+            stray.append(f"stage_calls.{stage_id}")
+            continue
+        stray += sorted(f"stage_calls.{stage_id}.{tool}" for tool in by_tool
+                        if stage_id not in occurrences.get(tool, []))
+    stray += sorted(f"answers.{key}" for key in set(fixture.get("answers", {})) - stage_ids)
+    return stray
+
+
+def _arguments(fixture: dict, occurrences: dict, stage_id: str, name: str, used: set) -> tuple[Any, str, str | None]:
+    """Raw fixture arguments for ``name`` at ``stage_id``, the key that names them, and a stop reason."""
+    key = f"stage_calls.{stage_id}.{name}"
+    if (stage_id, name) in used:
+        return None, key, f"stage {stage_id} calls {name} more than once; fixture arguments cannot be scoped per call"
+    used.add((stage_id, name))
+    scoped = fixture.get("stage_calls", {}).get(stage_id, {})
+    if name in scoped:
+        return scoped[name], key, None
+    first = occurrences.get(name, [stage_id])[0]
+    if first != stage_id:
+        return None, key, (f"{name} repeats at stage {stage_id}; the flat calls.{name} binds only its first "
+                           f"occurrence (stage {first})")
+    return fixture.get("calls", {}).get(name), name, None
 
 
 def _result_file(entry: dict, arguments: dict) -> Path | None:
@@ -112,7 +172,7 @@ def _reason(payload: dict) -> str:
 async def _walk(session, catalog: dict, scenario: dict, fixture: dict, workspace: Path, results: Path) -> dict:
     tools = {tool.name: tool for tool in (await session.list_tools()).tools}
     stages, missing, failed_stage = [], None, None
-    calls = fixture.get("calls", {})
+    occurrences, used = _occurrences(catalog, scenario), set()
     answers = fixture.get("answers", {})
     pending = list(scenario["stages"])
     while pending and missing is None:
@@ -138,14 +198,18 @@ async def _walk(session, catalog: dict, scenario: dict, fixture: dict, workspace
             if name not in tools:
                 missing = {"kind": "command", "name": " ".join(entry["argv"]), "reason": f"core MCP does not list tool {name}"}
                 break
+            raw, key, refused = _arguments(fixture, occurrences, stage["id"], name, used)
+            if refused is not None:
+                missing = {"kind": "input", "name": key, "reason": refused}
+                break
             try:
-                arguments = _expand(calls[name], workspace) if name in calls else None
+                arguments = _expand(raw, workspace) if raw is not None else None
             except FileNotFoundError as exc:
-                missing = {"kind": "input", "name": f"{name}: {exc}", "reason": "fixture placeholder file is absent"}
+                missing = {"kind": "input", "name": f"{key}: {exc}", "reason": "fixture placeholder file is absent"}
                 break
             absent = sorted(set(tools[name].inputSchema.get("required", [])) - set(arguments or {}))
             if arguments is None or absent:
-                missing = {"kind": "input", "name": ", ".join(f"{name}.{key}" for key in absent) or name,
+                missing = {"kind": "input", "name": ", ".join(f"{key}.{item}" for item in absent) or key,
                            "reason": "fixture gives no arguments for this call"}
                 break
             started = time.perf_counter()
@@ -203,10 +267,7 @@ def run(fixture_path: Path, workspace: Path, out: Path, *, catalog_path: Path = 
     catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
     scenario = _scenario(catalog, fixture["scenario"])
     # An unmapped fixture key is an error naming it, never silently unused.
-    tools = {catalog["commands"][c]["mcp_name"] for s in scenario.get("stages", []) for c in s.get("commands", [])
-             if c in catalog["commands"]}
-    stray = sorted(set(fixture.get("calls", {})) - tools) + sorted(
-        f"answers.{key}" for key in set(fixture.get("answers", {})) - {s["id"] for s in scenario.get("stages", [])})
+    stray = _stray_keys(catalog, scenario, fixture)
     if stray:
         raise DryPassError(f"fixture keys outside scenario {scenario['id']}: {', '.join(stray)}")
     report: dict[str, Any] = {"schema": REPORT_SCHEMA, "scenario": scenario["id"], "catalog_sha256": _sha(catalog_path),
