@@ -103,7 +103,8 @@ def test_source_changed_during_run(source, mesh_reader, capsys):
 def test_uses_the_shared_pre_export_core(source, monkeypatch, capsys):
     calls = []
 
-    def core(src, digest):
+    def core(src, digest, *, profile):
+        assert profile == "VPM-OKS"
         calls.append((src, digest))
         return 1, "check_failed", "sentinel", {"master_topology": {"status": "fail"}, "xview": {"status": "pass"}}
 
@@ -126,7 +127,7 @@ def test_invalid_input_refuses_without_checks(tmp_path, mesh_reader, capsys, cas
     assert mesh_reader["calls"] == [] and all(c["status"] == "not_run" for c in receipt["checks"].values())
 
 
-@pytest.mark.parametrize("scope", ["", "oks-npm", "OKS-VPM", "VPM-OKS", None, ["oks-vpm"]])
+@pytest.mark.parametrize("scope", ["", "oks-npm-lite", "OKS-VPM", "VPM-OKS", None, ["oks-vpm"]])
 def test_scope_is_explicit_and_typed(source, mesh_reader, scope):
     from dt_ai.cli import master_qa
 
@@ -176,3 +177,16 @@ def test_native_blender_pass_and_fail_in_fresh_process(tmp_path):
         assert receipt["status"] == ("pass" if exit_code == 0 else "fail")
         assert receipt["checks"]["master_topology"]["status"] == receipt["status"]
         assert snapshot(tmp_path) == before
+
+def test_npm_xview_receives_the_npm_profile(source, mesh_reader, capsys, monkeypatch):
+    profiles = []
+    run = xview_gate.run
+
+    def observe(*args, **kwargs):
+        profiles.append(kwargs["profile"])
+        return run(*args, **kwargs)
+
+    monkeypatch.setattr(xview_gate, "run", observe)
+    code, receipt = invoke(source, capsys, scope="oks-npm")
+    assert code == 0 and receipt["scope"]["xview_profile"] == "NPM-OKS"
+    assert profiles == ["NPM-OKS"]

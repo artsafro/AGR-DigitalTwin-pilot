@@ -1,4 +1,4 @@
-"""new-case: read-only VPM OKS master QA (D312 topology + D152 xView) before triangulation (#2379).
+"""new-case: read-only OKS master QA (D312 topology + D152 xView) before triangulation (#2379).
 
 A thin entry point over the delivery pre-export core in ``dt_ai.cli.delivery_export``: the same
 ``scene_input`` pin and the same ``pre_export_checks`` conjunction, without any delivery step.
@@ -13,9 +13,9 @@ from typing import Literal
 
 from dt_ai.cli import delivery_export
 
-Scope = Literal["oks-vpm"]
-# Scope -> xView profile applied by the shared core (delivery_export._xview_check uses VPM-OKS).
-SCOPES: dict[str, str] = {"oks-vpm": "VPM-OKS"}
+Scope = Literal["oks-vpm", "oks-npm"]
+# Scope -> xView profile applied by the shared core.
+SCOPES: dict[str, str] = {"oks-vpm": "VPM-OKS", "oks-npm": "NPM-OKS"}
 NATIVE_REQUIRED = ("A .max master needs native runtime.master_topology and xView inside 3ds Max (AGR Tools); "
                    "no Max session was contacted and nothing was measured. Check the exported non-triangulated "
                    "work FBX or a Blender copy instead, or run the native checks in an authorized Max window.")
@@ -43,7 +43,8 @@ def run(scene: str, scope: Scope) -> tuple[int, dict]:
     receipt["input"] = {"path": str(src), "sha256": digest}
     if src.suffix.lower() == ".max":
         return finish(2, "max_required", NATIVE_REQUIRED)
-    exit_code, code, reason, receipt["checks"] = delivery_export.pre_export_checks(src, digest)
+    exit_code, code, reason, receipt["checks"] = delivery_export.pre_export_checks(
+        src, digest, profile=SCOPES[scope])
     return finish(exit_code, code, reason)
 
 

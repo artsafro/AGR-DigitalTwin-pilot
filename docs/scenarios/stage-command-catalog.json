@@ -1455,7 +1455,10 @@
             "minLength": 1
           },
           "scope": {
-            "const": "oks-vpm"
+            "enum": [
+              "oks-vpm",
+              "oks-npm"
+            ]
           }
         }
       },
