@@ -77,9 +77,11 @@ def _scene_sample(out):
         graph = Model.model_validate(dict(schema="agr-model/1", root="block", nodes=nodes))
         run = BuildRun("synthetic", out / name, out / "graph-cache" if use_cache else None)
         start = time.perf_counter()
-        scene, count, _ = _assemble(graph, graph.order(), {"shared": path}, inputs, run, None, set())
+        scene = _assemble(graph, graph.order(), {"shared": path}, inputs, run, None, set())[0]
         elapsed = (time.perf_counter() - start) * 1000
-        if count != len(ids):
+        # Older compilers returned an in-memory scene. Check the actual result in both cases.
+        data = json.loads(scene) if isinstance(scene, bytes) else scene
+        if len(data["meshes"]) != len(ids):
             raise ValueError("lost floor instances")
         return elapsed, scene, run.stages
 
@@ -183,7 +185,8 @@ def benchmark(base):
                     timeout=120,
                 )
                 rows[label].append(json.loads(data))
-        return dict(commit=rev, samples=rows, **compare(**rows))
+        head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+        return dict(base_commit=rev, head_commit=head, samples=rows, **compare(**rows))
 
 
 if __name__ == "__main__":
