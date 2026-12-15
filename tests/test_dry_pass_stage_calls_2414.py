@@ -49,7 +49,8 @@ class _Session:
             return _Reply({"exit_code": 2, "result": None, "stdout": "refused"})
         if name in self.sheet:
             digest = f"{len(self.calls):064x}"
-            return _Reply({"exit_code": 0, "result": {"png": arguments["out"], "sha256": digest}})
+            return _Reply({"exit_code": 0, "result": {"png": arguments["out"], "sha256": digest,
+                                                       "stage": arguments["stage"], "requested_stage": arguments["stage"]}})
         return _Reply({"exit_code": 0, "result": {"status": "pass"}})
 
 
@@ -233,6 +234,8 @@ def test_malformed_stage_calls_are_refused(tmp_path, stage_calls):
         dry_pass.load_fixture(path)
 
 
-def test_legacy_fixture_without_stage_calls_still_loads():
-    fixture = dry_pass.load_fixture(Path(__file__).parent / "fixtures/dry_pass_2385/oks-vpm.json")
-    assert "stage_calls" not in fixture and SHEET_TOOL in fixture["calls"]
+def test_legacy_fixture_without_stage_calls_still_loads(tmp_path):
+    path = tmp_path / "legacy.json"
+    legacy = {"schema": dry_pass.FIXTURE_SCHEMA, "scenario": "oks-vpm", "calls": {SHEET_TOOL: STEP0}}
+    path.write_text(json.dumps(legacy), encoding="utf-8")
+    assert dry_pass.load_fixture(path) == legacy

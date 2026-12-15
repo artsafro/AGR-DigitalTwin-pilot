@@ -83,31 +83,6 @@ def _env(tmp_path):
     return env
 
 
-def _expected(scenario_id):
-    """What the catalogue and the fixture promise today: stages pass until the first unavailable stage
-    or the first agent call the fixture gives no arguments for (#2276 made `inspect` available)."""
-    scenario = next(item for item in CATALOG["scenarios"] if item["id"] == scenario_id)
-    if scenario["status"] != "contracted":
-        return [], {"kind": "scenario", "name": scenario_id}
-    fixture = json.loads((FIXTURES / f"{scenario_id}.json").read_text(encoding="utf-8"))
-    calls, answers = fixture["calls"], fixture.get("answers", {})
-    passing = []
-    for stage in scenario["stages"]:
-        if stage["status"] != "available":
-            return passing, {"kind": "command", "name": stage["missing_command"]}
-        for command_id in stage["commands"]:
-            entry = CATALOG["commands"][command_id]
-            if entry["access"] != "human_reply" and entry["mcp_name"] not in calls:
-                required = entry["input_schema"].get("required", [])
-                name = ", ".join(f"{entry['mcp_name']}.{key}" for key in required) or entry["mcp_name"]
-                return passing, {"kind": "input", "name": name}
-        human = any(CATALOG["commands"][c]["access"] == "human_reply" for c in stage["commands"])
-        if human and stage["id"] not in answers:  # #2423: e.g. delivery-export (3ds Max export stays human)
-            return passing, {"kind": "input", "name": f"answer:{stage['id']}"}
-        passing.append(stage)
-    return passing, None
-
-
 @pytest.mark.parametrize("scenario", ["oks-vpm", "oks-npm"])
 def test_dry_pass_walks_the_catalogue_over_core_mcp(tmp_path, scenario):
     ws = tmp_path / "ws"
@@ -120,9 +95,15 @@ def test_dry_pass_walks_the_catalogue_over_core_mcp(tmp_path, scenario):
     assert json.loads(out.read_text(encoding="utf-8")) == report
     print(f"DRY_PASS {scenario} status={report['status']} seconds={report['seconds']} "
           f"failed_stage={report['failed_stage']} missing={report['missing']}")
-    passing, missing = _expected(scenario)
-    assert report["status"] == ("pass" if missing is None else "fail")
-    assert {k: report["missing"][k] for k in ("kind", "name")} == missing if missing else report["missing"] is None
+    contract = dry_pass._scenario(CATALOG, scenario)
+    if scenario == "oks-vpm":
+        passing = contract["stages"][:2]
+        assert [s["id"] for s in passing] == ["scene-prepare", "sources-dwg"]
+        missing = {"kind": "input", "name": "stage_calls.inspect.stage_sheet.stage"}
+    else:
+        passing, missing = [], {"kind": "scenario", "name": scenario}
+    assert report["status"] == "fail"
+    assert {k: report["missing"][k] for k in ("kind", "name")} == missing
     assert report["seconds"] < 180  # seconds, not a G22 cold run
     assert [stage["id"] for stage in report["stages"] if stage["status"] == "pass"] == [s["id"] for s in passing]
     for stage, contract in zip(report["stages"], passing):
@@ -137,6 +118,16 @@ def test_dry_pass_walks_the_catalogue_over_core_mcp(tmp_path, scenario):
         assert step0["answer"]["text"] == "Принять" and len(step0["answer"]["sheet_sha256"]) == 64
         failed = report["stages"][-1]
         assert failed["status"] == "fail" and failed["id"] == report["failed_stage"]
+        assert failed["id"] == "inspect" and failed["answer"] is None
+        assert [c["tool"] for c in failed["calls"]] == ["inspect", "stage_sheet"]
+        inspect, sheet = failed["calls"]
+        for call in failed["calls"]:
+            assert call["exit_code"] == 0 and sha(call["result_file"]) == call["result_sha256"]
+        summary = json.loads(Path(inspect["result_file"]).read_bytes())
+        assert summary["source_sha256"] == sha(ws / "inputs/synthetic.fbx")
+        assert summary["objects"] == 14 and summary["status"] == "proposed"
+        result = json.loads(Path(sheet["result_file"]).read_bytes())
+        assert result["requested_stage"] == "3" and result["stage"] == "0"
         reached = [s["id"] for s in report["stages"]] + [s["id"] for s in report["not_reached"]]
         assert reached == [s["id"] for s in next(i for i in CATALOG["scenarios"] if i["id"] == scenario)["stages"]]
         assert all(sha(p) == digest for p, digest in inputs_before.items())  # nothing rewrote an input
@@ -339,3 +330,34 @@ def test_fresh_process_cli_exit_codes(tmp_path):
     assert red.returncode == 1 and json.loads(red.stdout)["missing"]["kind"] == "scenario"
     again = cli(FIXTURES / "oks-npm.json", "--workspace", tmp_path, "--out", tmp_path / "r.json")
     assert again.returncode == 2 and json.loads(again.stdout)["status"] == "error"
+
+
+@pytest.mark.parametrize("case", ["fallback", "unanswered", "refused", "confirmed"])
+def test_inspect_transition_with_scripted_replies(tmp_path, case):
+    """Scripted routing only. The real synthetic pass above has no accepted split or Gate 1."""
+    scenario = dry_pass._scenario(CATALOG, "oks-vpm")
+    stages = scenario["stages"][2:4]
+    assert [s["id"] for s in stages] == ["inspect", "body"]
+    fixture = json.loads((FIXTURES / "oks-vpm.json").read_bytes())
+    fixture["calls"]["inspect"]["source_sha256"] = "0" * 64
+    if case != "unanswered":
+        fixture["answers"]["inspect"] = {"text": "yes"}
+    sheet = {**SHEET["result"], "requested_stage": "3", "stage": "0" if case == "fallback" else "3"}
+    replies = {"inspect": OK, "stage_sheet": {"exit_code": 0, "result": sheet},
+               "gate1_check": {"exit_code": 1, "result": {"reason": "awaiting_decision"}} if case == "refused" else OK}
+    tools = {cmd["mcp_name"]: cmd["input_schema"]["required"] for cmd in CATALOG["commands"].values()
+             if cmd["access"] == "agent"}
+    session = _Session(tools, replies)
+    walk = anyio.run(dry_pass._walk, session, CATALOG, {**scenario, "stages": stages}, fixture, tmp_path, tmp_path)
+    assert [name for name, _ in session.calls] == ["inspect", "stage_sheet"] + (
+        ["gate1_check"] if case in ("confirmed", "refused") else [])
+    if case == "confirmed":
+        assert walk["failed_stage"] == "body"
+        assert walk["missing"]["name"].startswith("scene_apply_decision")
+        assert walk["stages"][0]["answer"]["sheet_sha256"] == sheet["sha256"]
+    else:
+        assert walk["failed_stage"] == "inspect"
+        assert walk["missing"]["name"] == {"fallback": "stage_calls.inspect.stage_sheet.stage",
+                                            "unanswered": "answer:inspect", "refused": "gate1_check"}[case]
+        if case == "refused":
+            assert walk["missing"]["reason"] == "awaiting_decision"

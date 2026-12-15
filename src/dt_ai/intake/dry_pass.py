@@ -166,6 +166,9 @@ def _reason(payload: dict) -> str:
         text = payload.get(key)
         if isinstance(text, str) and text.strip():
             return text.strip()[-600:]
+    result = payload.get("result")
+    if isinstance(result, dict) and isinstance(result.get("reason"), str) and result["reason"].strip():
+        return result["reason"].strip()[-600:]
     return f"exit {payload.get('exit_code')}"
 
 
@@ -186,6 +189,8 @@ async def _walk(session, catalog: dict, scenario: dict, fixture: dict, workspace
             missing = {"kind": "command", "name": stage["id"], "reason": "available stage lists no commands"}
         sheet = None
         needs_answer = False
+        answer = answers.get(stage["id"])
+        answered = isinstance(answer, dict) and isinstance(answer.get("text"), str) and bool(answer["text"].strip())
         for command_id in [] if missing else stage.get("commands", []):
             entry = catalog["commands"].get(command_id)
             if entry is None:
@@ -193,6 +198,8 @@ async def _walk(session, catalog: dict, scenario: dict, fixture: dict, workspace
                 break
             if entry.get("access") == "human_reply":
                 needs_answer = True  # the operator's reply path, never an MCP tool
+                if not answered:
+                    break  # report the missing reply before any dependent tool
                 continue
             name = entry["mcp_name"]
             if name not in tools:
@@ -230,6 +237,13 @@ async def _walk(session, catalog: dict, scenario: dict, fixture: dict, workspace
                 missing = {"kind": "input", "name": name, "reason": f"declared result file is absent: {target}"}
                 break
             call["result_file"], call["result_sha256"] = str(target), _sha(target)
+            if name == "stage_sheet":
+                expected = arguments["stage"]
+                actual = payload["result"].get("stage")
+                if actual != expected or payload["result"].get("requested_stage") != expected:
+                    missing = {"kind": "input", "name": f"{key}.stage",
+                               "reason": f"requested stage {expected}, returned stage {actual}; check split acceptance"}
+                    break
             if isinstance(payload["result"].get("png"), str) and isinstance(payload["result"].get("sha256"), str):
                 sheet = payload["result"]["sha256"]
                 needs_answer = True
@@ -237,8 +251,7 @@ async def _walk(session, catalog: dict, scenario: dict, fixture: dict, workspace
             missing = {"kind": "input", "name": f"answers.{stage['id']}",
                        "reason": "fixture supplies an answer for a stage without a user stop"}
         if missing is None and needs_answer:
-            answer = answers.get(stage["id"])
-            if not isinstance(answer, dict) or not isinstance(answer.get("text"), str) or not answer["text"].strip():
+            if not answered:
                 missing = {"kind": "input", "name": f"answer:{stage['id']}", "reason": "user stop without a fixture answer"}
             else:
                 record["answer"] = {"text": answer["text"], "sheet_sha256": sheet}
