@@ -130,6 +130,8 @@ def git(repo, *args):
 def _repo_template(tmp_path_factory):
     path = tmp_path_factory.mktemp("repo_template")
     git(path, "init", "-q")
+    # A background git maintenance process can remove objects/maintenance.lock during copytree.
+    git(path, "config", "maintenance.auto", "false")
     git(path, "config", "user.email", "t@example.com")
     git(path, "config", "user.name", "t")
     # under a long --basetemp the object paths pass MAX_PATH and git fails with "Filename too long"
@@ -161,6 +163,7 @@ def test_repo_fixture_copy_is_an_independent_git_repo(repo, _repo_template):
         ["git", "log", "--oneline"], cwd=repo, capture_output=True, text=True, check=True)
     assert len(log.stdout.splitlines()) == 1
     config = (repo / ".git" / "config").read_text(encoding="utf-8")
+    assert git(repo, "config", "--local", "--bool", "maintenance.auto").stdout.strip() == "false"
     assert str(_repo_template) not in config
     assert _repo_template.as_posix() not in config
     hooks = subprocess.run(
