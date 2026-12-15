@@ -130,10 +130,10 @@
         },
         {
           "id": "delivery-export",
-          "status": "missing",
-          "commands": [],
-          "issue_url": "https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2370",
-          "missing_command": "agr delivery-export"
+          "status": "available",
+          "commands": [
+            "delivery-export"
+          ]
         },
         {
           "id": "readback",
@@ -1509,6 +1509,121 @@
         "0": "Both checks passed on the same input SHA-256",
         "1": "A check measured and failed",
         "2": "Refused or not measured (invalid scope/input, .max needs native Max, stale or missing evidence, source changed); reason on stdout"
+      }
+    },
+    "delivery-export": {
+      "argv": [
+        "agr",
+        "delivery-export"
+      ],
+      "mcp_name": "delivery_export",
+      "access": "human_reply",
+      "description": "Operator step (#2423): the OKS VPM delivery export itself needs 3ds Max (AGR Tools export.checked), so this stage is a named user stop, not an MCP tool. The CLI pins the scene SHA-256, refuses a .max scene or an existing/aliased --out without contacting Max, otherwise reruns the shared master_topology + xView pre-export checks and returns a JSON receipt; it never creates --out and never exits 0. The operator answers the stage after exporting in Max; readback then checks the actual files.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "scene",
+          "out"
+        ],
+        "properties": {
+          "scene": {
+            "type": "string",
+            "minLength": 1
+          },
+          "out": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "bindings": [
+        {
+          "parameter": "scene"
+        },
+        {
+          "parameter": "out",
+          "option": "--out"
+        }
+      ],
+      "result": {
+        "channel": "stdout",
+        "codes": [
+          0,
+          1,
+          2
+        ],
+        "schema": {
+          "type": "object",
+          "required": [
+            "input",
+            "output",
+            "checks",
+            "status",
+            "code",
+            "reason",
+            "exit_code"
+          ],
+          "properties": {
+            "input": {
+              "type": "object",
+              "required": [
+                "path",
+                "sha256"
+              ]
+            },
+            "output": {
+              "type": "object",
+              "required": [
+                "dir",
+                "sha256"
+              ],
+              "properties": {
+                "sha256": {
+                  "const": null
+                }
+              }
+            },
+            "checks": {
+              "type": "object",
+              "required": [
+                "master_topology",
+                "xview"
+              ]
+            },
+            "status": {
+              "enum": [
+                "fail",
+                "error"
+              ]
+            },
+            "code": {
+              "enum": [
+                "invalid_input",
+                "invalid_output",
+                "max_required",
+                "source_changed",
+                "check_error",
+                "check_failed"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "exit_code": {
+              "enum": [
+                1,
+                2
+              ]
+            }
+          }
+        }
+      },
+      "exit_codes": {
+        "0": "Reserved and never returned: no delivery writer exists outside 3ds Max; a success is the operator's answer plus readback",
+        "1": "A pre-export check measured and failed (check_failed)",
+        "2": "Refused or stopped (invalid input/output, .max scene, check error, source changed, or both checks green and max_required); receipt on stdout, --out not created"
       }
     },
     "export-readback": {

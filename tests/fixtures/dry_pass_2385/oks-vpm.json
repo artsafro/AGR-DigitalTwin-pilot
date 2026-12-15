@@ -1,7 +1,7 @@
 {
  "schema": "agr-dry-pass-fixture/1",
  "scenario": "oks-vpm",
- "note": "Dry pass #2385: MCP arguments per tool and the user's answers at the stops. {workspace} is the staged AGR_INTAKE_ROOT; {sha256:path} is the operator-approved hash of a staged file.",
+ "note": "Dry pass #2385: MCP arguments per tool and the user's answers at the stops. {workspace} is the staged AGR_INTAKE_ROOT; {sha256:path} is the operator-approved hash of a staged file. A human_reply stage (inspect stage-decision, delivery-export: the 3ds Max export, #2423) needs an answers.<stage> entry; none is given here, so the pass stops on that named input.",
  "calls": {
   "stage_bootstrap": {"job": "dry-pass", "source": "inputs/synthetic.fbx"},
   "scene_prepare": {"source": "{workspace}/inputs/synthetic.fbx", "out": "{workspace}/split"},
