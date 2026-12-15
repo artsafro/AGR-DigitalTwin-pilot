@@ -64,7 +64,7 @@
           "context": {"$JOB/job.yaml": ["job_id", "run_id", "gates.inputs", "gates.parts"], "$JOB/passport.json": ["project_id", "normalization", "source"], "$JOB/sources.json": ["job", "files[].path", "files[].sha256", "files[].kind"], "$PARTS_LIST": ["object_id", "status?", "synthetic", "triangle_budget", "gate1?", "questions?", "parts[].id", "parts[].part_class", "parts[].operation", "parts[].triangle_budget"], "$MANIFEST_JSON": ["whole"], "$JOB/stage-sheet.json": ["whole"], "$JOB/gate1/confirmation.json": ["whole"]},
           "rules": ["docs/procedure/TASK_TO_MODEL.md::Gate 1 handoff", "docs/agents/stage-sheet-adapter.md::Calls", "docs/procedure/oks-modelling-plan.md"],
           "avoid": ["Do not treat lab/synthetic PartsLists, a local reply, a code review, a prior object or a Step 0 acceptance as project Gate 1."],
-          "steps": ["`uv run agr inspect --manifest \"$MANIFEST_JSON\"` and prepare the scoped PartsList with budgets and source coverage.", "`uv run agr stage-sheet \"$JOB\" 3 --out \"$NEW_SHEET\"`; require returned stage 3, verify the fresh panel and request the exact Gate 1 decision through the project channel. Use the existing authenticated adapter to record a reply, not an agent-supplied identity.", "`uv run agr gate1-check \"$JOB_ID\" --scenario oks-vpm --stage \"$REQUEST_STAGE\" --parts-sha256 \"$PARTS_SHA256\" --sheet-sha256 \"$SHEET_SHA256\"` (MCP `agr_gate1_check`, same fields): `$JOB_ID` is the `$JOB` folder name, `$REQUEST_STAGE` the `gate1/request.json` stage, the digests those of `$PARTS_LIST` and the shown stage-3 sheet. It reads the project confirmation through the shared #2276 reader and writes nothing; then record the current parts gate in the job checklist. A local `stage-decision` reply stays `fail`."],
+          "steps": ["`uv run agr inspect --manifest \"$MANIFEST_JSON\"` and prepare the scoped PartsList with budgets and source coverage.", "`uv run agr stage-sheet \"$JOB\" 3 --out \"$NEW_SHEET\"`; require returned stage 3, verify the fresh panel and request the exact Gate 1 decision through the project channel. Use the existing authenticated adapter to record a reply, not an agent-supplied identity.", "`uv run agr gate1-check \"$JOB_ID\" --scenario oks-vpm --stage \"$REQUEST_STAGE\" --parts-sha256 \"$PARTS_SHA256\" --sheet-sha256 \"$SHEET_SHA256\" --source-sha256 \"$SOURCE_SHA256\"` (MCP `agr_gate1_check`, same fields): `$JOB_ID` is the `$JOB` folder name, `$REQUEST_STAGE` the `gate1/request.json` stage, the digests those of `$PARTS_LIST`, the shown stage-3 sheet and the original registered source FBX. It reads the project confirmation through the shared #2276 reader and writes nothing; then record the current parts gate in the job checklist. A local `stage-decision` reply stays `fail`."],
           "outputs": ["`$NEW_SHEET/modelling_plan.json`, the versioned review receipt and PNG, exact project-bound confirmation, and `$JOB/job.yaml` parts-gate evidence."],
           "check": "Require `agr gate1-check` exit 0 with `status: pass` for this exact job, stage, PartsList and sheet (consumer-backed proposal check, project-confirmed actor, scope, content hash, sheet and project reference). Stop on exit 1 or 2: `awaiting_decision`, local-only or stale approval, mismatch, denied decision, unconfirmed budget, uncovered stage or missing evidence.",
           "gap": null
@@ -226,7 +226,118 @@
       "title": "OKS building, NPM",
       "status": "ready",
       "card": "routes/npm-oks.md",
-      "reads": ["docs/domain/requirements-2026.md", "docs/domain/npm-vpm.md", "docs/domain/areas/body.md", "docs/domain/areas/windows.md", "docs/domain/areas/derivation.md", "docs/domain/areas/uv-atlas.md", "docs/procedure/TASK_TO_MODEL.md"]
+      "reads": ["docs/domain/requirements-2026.md", "docs/domain/npm-vpm.md", "docs/domain/areas/body.md", "docs/domain/areas/windows.md", "docs/domain/areas/derivation.md", "docs/domain/areas/uv-atlas.md", "docs/procedure/TASK_TO_MODEL.md"],
+      "fresh_fbx_prerequisite": "For a fresh FBX, ask the user to confirm one delivery product (NPM or VPM) before selecting a scenario or tool. If the answer is missing, ambiguous, conflicting or unsupported, stop before selecting a scenario or tool: `fail: product not confirmed`. A filename, preset, passport label or agent inference is not a user reply. Once confirmed, record the chosen product, user reply reference, run ID and exact FBX path and SHA-256 in `$JOB/job.yaml` under `gates.inputs.note`, preserving existing evidence and gate status. Only an explicit NPM confirmation for this FBX admits OKS NPM Step 0. Keep NPM-lite frozen and route VPM separately. A different FBX or run requires fresh confirmation; do not carry over the prior reply.",
+      "stage_contracts": [
+        {
+          "id": "scene-prepare",
+          "title": "Step 0 — Revit FBX source inspection, scoped census and split before Gate 1",
+          "working": ["`$JOB/passport.json`, `$JOB/sources.json`, `$JOB/job.yaml`: bind source authority, profile, scope and source SHA-256.", "`$SOURCE_FBX`: exact read-only Revit FBX copy named in the source manifest; `$JOB/stage-sheet.json`: selected scope, exact mesh names and pinned source for the sheet."],
+          "context": {"$JOB/job.yaml": ["job_id", "run_id", "gates.inputs"], "$JOB/passport.json": ["project_id", "normalization", "source"], "$JOB/sources.json": ["job", "files[].path", "files[].sha256", "files[].kind"], "$JOB/stage-sheet.json": ["whole"]},
+          "rules": ["library/scene_layers/revit_layers_v001.json", "docs/agents/stage-sheet-adapter.md::Calls"],
+          "avoid": ["Do not use a merged delivery model or old split as input; do not treat a partial index or failed bounded measurement as a full census. Do not retry an unbounded full-scene import after a failed bounded route."],
+          "steps": ["`uv run agr scene prepare \"$SOURCE_FBX\" --out \"$NEW_SPLIT\"` on the registered Revit source; an approved bounded lane must establish the selected floor before claiming its scope.", "`uv run agr stage-sheet \"$JOB\" 3 --out \"$NEW_SHEET\"` with the pinned Step 0 proposal; use the returned stage. Follow the operator's current Max correction/acceptance route; do not open or change live Max."],
+          "outputs": ["`$NEW_SPLIT/census.json`, `$NEW_SPLIT/scene_layers.blend`, `$NEW_SPLIT/split_PROPOSED.fbx`; the adapter's pinned PNG and receipt; operator's versioned accepted split if approved."],
+          "check": "Require recorded user-confirmed NPM as specified in the prerequisite above. Also check the source digest, exact in-scope inventory and fresh sheet/display bindings as specified by `docs/agents/stage-sheet-adapter.md`; require operator acceptance of the corrected split and record it in `$JOB/job.yaml`. A proposal or an index is not acceptance; if the scoped source is unavailable, stop before requesting a split decision.",
+          "gap": null
+        },
+        {
+          "id": "sources-dwg",
+          "title": "Conditional source intake — DWG/DXF drawing evidence",
+          "working": ["`$JOB/sources.json` and `$JOB/job.yaml`; `$SOURCE_DWG`, `$DERIVATIVE_DXF`, `$DWG_PROVENANCE`: exact registered original, hash-bound derivative and conversion receipt.", "`$INTAKE_REQUEST` and `$APPROVED_SHA`: request JSON and its exact SHA-256 from the recorded review; bind the selected sheet, region handles, datum and applicable map from `$JOB/TASK.md`."],
+          "context": {"$JOB/job.yaml": ["job_id", "run_id", "gates.inputs"], "$JOB/sources.json": ["job", "files[].path", "files[].sha256", "files[].kind"], "$JOB/TASK.md": ["task-headings"], "$DWG_PROVENANCE": ["whole"]},
+          "rules": ["docs/domain/areas/body.md::Drawing-only source intake", "docs/domain/sources.md"],
+          "avoid": ["Do not read or merge unrelated sheets, infer extrusion depth from facade outlines or substitute the NPM etalon."],
+          "steps": ["`uv run agr source-intake \"$INTAKE_REQUEST\" --sha256 \"$APPROVED_SHA\" --out \"$NEW_INTAKE_JSON\"` uses the existing hash-bound derivative for the reviewed census, plan or schedule. MCP `agr_oks_source_intake` takes the same request, sha256 and optional out; no AutoCAD is launched.", "AutoCAD lane only: if conversion is authorized and needed, run `uv run agr source-intake \"$CONVERT_REQUEST\" --sha256 \"$CONVERT_APPROVED_SHA\" --out \"$NEW_CONVERSION_DIR\"` with route convert. Use the derivative and receipt only through a new reviewed measurement request. See `docs/scenarios/oks-vpm.md` for request fields and the CAD dependency."],
+          "outputs": ["`$NEW_INTAKE_JSON` (one bounded result), registered in `$JOB/job.yaml`; optional `$NEW_CONVERSION_DIR/derivative.dxf` and `$NEW_CONVERSION_DIR/provenance.json`. No geometry build and not a substitute for Step 0 on Revit."],
+          "check": "Require status pass on the exact approved request and current hash-bound DWG/DXF receipt. Check scope, entity accounting, units and datum; missing evidence, unavailable DCC, pending approval, stale hashes and unsupported measurement inputs fail. Conversion proves a derivative, not selection, depth, parity or approval.",
+          "gap": null
+        },
+        {
+          "id": "inspect",
+          "title": "Gate 1 — PartsList and modelling plan after the accepted split",
+          "working": ["`$JOB/passport.json`, `$JOB/sources.json`, `$JOB/job.yaml`, `$MANIFEST_JSON`: pinned job and inspection manifest. For a Step 0 census use the generated split/census.json with --source-sha256 and the pinned source FBX digest. This summarizes proposed layers only.", "`$JOB/stage-sheet.json`, `$PARTS_LIST`, `$JOB/gate1/sheet.png`, `$JOB/gate1/confirmation.json`: exact proposal inputs, displayed sheet and project confirmation; accepted split from Step 0. Bind `$PARTS_LIST` to the current exact proposal path from the job evidence, never by a filename search."],
+          "context": {"$JOB/job.yaml": ["job_id", "run_id", "gates.inputs", "gates.parts"], "$JOB/passport.json": ["project_id", "normalization", "source"], "$JOB/sources.json": ["job", "files[].path", "files[].sha256", "files[].kind"], "$PARTS_LIST": ["object_id", "status?", "synthetic", "triangle_budget", "gate1?", "questions?", "parts[].id", "parts[].part_class", "parts[].operation", "parts[].triangle_budget"], "$MANIFEST_JSON": ["whole"], "$JOB/stage-sheet.json": ["whole"], "$JOB/gate1/confirmation.json": ["whole"]},
+          "rules": ["docs/procedure/TASK_TO_MODEL.md::Gate 1 handoff", "docs/agents/stage-sheet-adapter.md::Calls", "docs/procedure/oks-modelling-plan.md"],
+          "avoid": ["Do not treat lab/synthetic PartsLists, a local reply, a code review, a prior object or a Step 0 acceptance as project Gate 1."],
+          "steps": ["`uv run agr inspect --manifest \"$MANIFEST_JSON\"` and prepare the scoped PartsList with budgets and source coverage. Include the proposed material ID scheme and the NPM simplification rules for every layer and family.", "`uv run agr stage-sheet \"$JOB\" 3 --out \"$NEW_SHEET\"`; require returned stage 3, verify the fresh panel and request the exact Gate 1 decision through the project channel. Use the existing authenticated adapter to record a reply, not an agent-supplied identity.", "`uv run agr gate1-check \"$JOB_ID\" --scenario oks-npm --stage \"$REQUEST_STAGE\" --parts-sha256 \"$PARTS_SHA256\" --sheet-sha256 \"$SHEET_SHA256\" --source-sha256 \"$SOURCE_SHA256\"` (MCP `agr_gate1_check`, same fields): `$JOB_ID` is the `$JOB` folder name, `$REQUEST_STAGE` the `gate1/request.json` stage, the digests those of `$PARTS_LIST`, the shown stage-3 sheet and the original registered source FBX. It reads the project confirmation through the shared #2276 reader and writes nothing; then record the current parts gate in the job checklist. A local `stage-decision` reply stays `fail`."],
+          "outputs": ["`$NEW_SHEET/modelling_plan.json`, the versioned review receipt and PNG, exact project-bound confirmation, and `$JOB/job.yaml` parts-gate evidence."],
+          "check": "Require `agr gate1-check` exit 0 with `status: pass` for this exact job, stage, PartsList and sheet (consumer-backed proposal check, project-confirmed actor, scope, content hash, sheet and project reference). Stop on exit 1 or 2: `awaiting_decision`, local-only or stale approval, mismatch, denied decision, unconfirmed budget, uncovered stage or missing evidence.",
+          "gap": null
+        },
+        {
+          "id": "body",
+          "title": "Body — one measured, approved wall band",
+          "working": ["`$JOB/job.yaml`, `$PARTS_LIST` (current job-evidence path), `$JOB/gate1/sheet.png`, `$JOB/gate1/confirmation.json`; exact Step 0 folder `$SPLIT` holding `census.json`, `scene_layers.blend` and `split_PROPOSED.fbx`.", "`$FLOOR` is the approved world-metre band; `$JOB/ContourSchedule.json` is a tool input only for the hash-authorized G22 D474 route, never a generic fallback."],
+          "context": {"$JOB/job.yaml": ["job_id", "run_id", "gates.inputs", "gates.parts", "gates.operations"], "$PARTS_LIST": ["object_id", "status?", "synthetic", "triangle_budget", "gate1?", "questions?", "parts[].id", "parts[].part_class", "parts[].operation", "parts[].triangle_budget"], "$JOB/gate1/confirmation.json": ["whole"]},
+          "rules": ["docs/agents/body-review-adapter.md", "docs/domain/areas/body.md::Clean body grid research [D337] [D338]", "routes/npm-oks.md::Route by stage: proposal versus today's tool"],
+          "avoid": ["No Revit tessellation as new wall geometry; no inherited contours or blanket cutouts; no windows, decor, UV or whole-building replication yet."],
+          "steps": ["`uv run agr scene apply-decision \"$JOB\" --split \"$SPLIT\" --decision \"$JOB/gate1/confirmation.json\" --out \"$NEW_COPY\"`.", "`uv run agr body-plan \"$NEW_COPY\" --floor \"$FLOOR\" --out \"$NEW_MEASURED\"`; only on the authorized D474 route append `--contour-schedule \"$JOB/ContourSchedule.json\"`.", "`uv run agr body \"$NEW_MEASURED/BodyPlan.json\" \"$NEW_BODY\"`; rebuild from a corrected plan, never repair the wall mesh.", "`uv run agr body-sheet \"$NEW_COPY\" \"$NEW_MEASURED\" \"$NEW_BODY\" --out \"$NEW_REVIEW\"`; prepare the body layout and verifier OBSERVE evidence when showing the model (scenario card).", "Stop for approval of the first detail before repetition. Before derivation run the closure, level-contour and ID-scheme gates in the NPM trail. Use brick-seams only for an approved brick scope."],
+          "outputs": ["`$NEW_COPY/applied.json`, `$NEW_MEASURED/BodyPlan.json`, `$NEW_MEASURED/measurements.json`, `$NEW_BODY/body.blend`, `$NEW_BODY/build.json`, `$NEW_REVIEW/receipt.json` and its exact PNG."],
+          "check": "Require matching measured source/openings and body invariants, run `uv run dt qa xview \"$NEW_BODY/body.blend\" --profile NPM-OKS --out \"$NEW_XVIEW_JSON\"`, and require authenticated wall approval on the fresh verified inline review. Neither a successful render nor prior Gate 1 approves the body. Before master QA require the scoped assembly, verified closures, source contour agreement and approved ID evidence.",
+          "gap": null
+        },
+        {
+          "id": "master-qa",
+          "title": "Master QA — both topology and xView before triangulation",
+          "working": ["`$JOB/job.yaml`, `$MASTER`: actual versioned untriangulated working copy assembled for export with matching material and UCX evidence."],
+          "context": {"$JOB/job.yaml": ["job_id", "run_id", "gates.operations", "gates.budgets"]},
+          "rules": ["docs/domain/areas/body.md::Master topology before export [D312]", "docs/procedure/TASK_TO_MODEL.md::GATES (same for every path)"],
+          "avoid": ["Do not read a triangulated FBX, stale polygon inventory, etalon, or later package report as proof of current master topology."],
+          "steps": ["`uv run agr master-qa \"$MASTER\" --scope oks-npm` on the Blender/work FBX master: one read-only JSON result binding D312 master_topology and D152 xView (NPM-OKS) to the same input SHA-256; exit 0 only when both pass. Keep its stdout as the stage evidence.", "Max master: the command refuses `.max` with `max_required` (not a pass); use the equivalent native `runtime.master_topology` and native xView in an authorized Max window, or check the exported non-triangulated work FBX."],
+          "outputs": ["The `agr master-qa` JSON result (or both native Max results) bound to the same untriangulated master SHA-256; record it in `$JOB/job.yaml`."],
+          "check": "Require both D312 topology (report triangles, reject n-gons) and D152 xView results plus applicable budget evidence on the exact export candidate before triangulation. No export if either check fails or was not measured.",
+          "gap": null
+        },
+        {
+          "id": "derive-npm",
+          "title": "NPM derivation and export evidence",
+          "working": ["`$JOB/job.yaml` and `$MASTER`, approved IDs, budgets, texture method and exact exported `$EXPORTED`."],
+          "context": {"$JOB/job.yaml": ["job_id", "run_id"]},
+          "rules": ["routes/npm-oks.md::Route by stage: proposal versus today's tool", "routes/npm-oks.md::Definition of done"],
+          "avoid": ["Do not substitute previous deliveries, example assets or an unverified revision."],
+          "steps": ["Keep the selected bake or atlas workflow. For the approved VPM-to-NPM branch use `uv run agr vpm-to-npm` with explicit atlas and export arguments. Otherwise use the approved NPM export owner.", "`uv run agr build-manifest record \"$EXPORTED\" --master \"$MASTER\" --role oks --out \"$NEW_RECORD\"` at export time when the owner did not emit the record. Record each independent source separately."],
+          "outputs": ["Versioned FBX with embedded maps, export metadata, per-source derivation records and UV measurements."],
+          "check": "Require exact artifact and master digests, applicable budgets, ID coverage and UV readback. Never reconstruct provenance from a later master.",
+          "gap": null
+        },
+        {
+          "id": "package-npm",
+          "title": "Package the NPM building and Ground",
+          "working": ["`$JOB/job.yaml` and `$PACKAGE_DIR`, export receipts and Ground authority."],
+          "context": {"$JOB/job.yaml": ["job_id", "run_id"]},
+          "rules": ["routes/npm-oks.md::Route by stage: proposal versus today's tool", "routes/npm-oks.md::Definition of done"],
+          "avoid": ["Do not substitute previous deliveries, example assets or an unverified revision."],
+          "steps": ["`uv run agr package-npm \"$PACKAGE_DIR\" --meta \"$EXPORT_META\"` on the approved flat set. Supply the site layout source when applicable.", "If triangulation is required use `uv run agr package triangulate` on a copy and bind the final ZIP."],
+          "outputs": ["Versioned NPM ZIP and matching delivery receipt."],
+          "check": "Require contiguous building numbering, actual Ground, matching export hashes, no incomplete override and a complete ZIP. packaged_not_validated still requires readback.",
+          "gap": null
+        },
+        {
+          "id": "validate-npm",
+          "title": "Final ZIP readback and NPM validation",
+          "working": ["`$JOB/job.yaml` and `$ZIP`, exact master per role, derivation records, approved transform, atlas and site evidence."],
+          "context": {"$JOB/job.yaml": ["job_id", "run_id"]},
+          "rules": ["routes/npm-oks.md::Route by stage: proposal versus today's tool", "routes/npm-oks.md::Definition of done"],
+          "avoid": ["Do not substitute previous deliveries, example assets or an unverified revision."],
+          "steps": ["`uv run agr build-manifest build \"$ZIP\" --master \"oks=$MASTER\" --master \"ground=$GROUND_MASTER\" --derivation \"$OKS_RECORD\" \"$GROUND_RECORD\" --transform-name \"$TRANSFORM\"` with all additional role records, on the final ZIP.", "`uv run agr validate \"$ZIP\" --profile npm --json --build-manifest \"$BUILD_MANIFEST\" --npm-atlas \"$ATLAS\"` with the applicable role and layout inputs from the NPM trail. Recheck closure on delivered FBX and the ZIP against the atlas."],
+          "outputs": ["Independent readback, build manifest, UV and closure results and machine validation report."],
+          "check": "Require complete checks on the final bytes, matching transforms, material and texture bindings. Account for all manual reviews before delivery.",
+          "gap": null
+        },
+        {
+          "id": "checker",
+          "title": "Visual review and SINTEZ evidence",
+          "working": ["`$JOB/job.yaml` and `$ZIP_FOLDER`, validation report and permission to open a review copy."],
+          "context": {"$JOB/job.yaml": ["job_id", "run_id"]},
+          "rules": ["routes/npm-oks.md::Route by stage: proposal versus today's tool", "routes/npm-oks.md::Definition of done"],
+          "avoid": ["Do not substitute previous deliveries, example assets or an unverified revision."],
+          "steps": ["With approval open only a copy via `uv run agr open-review \"$ZIP\" --open-approved`. Review the comparison views, materials and open issues.", "`uv run agr checker \"$ZIP_FOLDER\" --output \"$NEW_SUMMARY\"` with the installed checker. Keep raw findings and the versioned decision separately."],
+          "outputs": ["Checked ZIP hashes, checker summary, reviewed views, unresolved findings and the project decision."],
+          "check": "Stop on missing native tools, failed checks or pending human acceptance. No automatic result authorizes delivery.",
+          "gap": null
+        }
+      ]
     },
     {
       "id": "oks-npm-lite",

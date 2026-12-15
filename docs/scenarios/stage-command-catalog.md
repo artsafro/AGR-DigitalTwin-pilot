@@ -2,7 +2,7 @@
 
 Consumers read [stage-command-catalog.json](stage-command-catalog.json), not the command examples in Markdown.
 The catalog is an inventory of callable entry points, not an executor, gate verdict, or substitute for the
-[stage contracts](INDEX.md). Read the current contract and stop at unresolved prerequisites, including the
+[VPM contracts](INDEX.md) and [NPM contracts](INDEX-npm.md). Read the current contract and stop at unresolved prerequisites, including the
 explicit product choice for a fresh FBX. A command can succeed while awaiting a human decision.
 
 - `scenarios` follows [scenarios.json](scenarios.json) order, including its ordered `stage_contracts`. A
@@ -30,6 +30,42 @@ explicit product choice for a fresh FBX. A command can succeed while awaiting a 
   `suffix` to the complete output filename. Consume only a fresh file from the completed invocation,
   never a pre-existing report, and do not infer a pass from schema validity. Refuse unsupported channels
   rather than scraping CLI logs or silently presenting a different output.
+
+## Resume a confirmed OKS import
+
+After Step 0, keep the original FBX digest separate from the corrected scene digest. Use the
+[operator readback and modelling recipe](../procedure/oks-modelling-plan.md) for the accepted split.
+Keep the proposal and a local reply out of project approval. Once the project confirmation exists,
+recheck it without creating another sheet. Use a new report path and the original census. For example,
+for NPM the input format is
+
+```json
+{
+  "schema": "agr-dry-pass-fixture/1",
+  "scenario": "oks-npm",
+  "calls": {
+    "inspect": {"manifest": "{workspace}/split/census.json", "source_sha256": "{sha256:inputs/source.fbx}"},
+    "gate1_check": {
+      "job": "JOB-ID", "scenario": "oks-npm", "stage": "body",
+      "parts_sha256": "<confirmed parts.json SHA-256>", "sheet_sha256": "<shown stage-3 PNG SHA-256>"
+    }
+  }
+}
+```
+
+Use the exact job ID under this checkout's jobs directory and the approved lowercase digests. For
+VPM select oks-vpm in both places. No answers or writer arguments are accepted in this mode.
+
+```bash
+uv run python -m dt_ai.intake.dry_pass resume.json --workspace "$INTAKE_ROOT" --out "$NEW_REPORT" --resume-gate1
+```
+
+Only inspect and gate1-check receive arguments. A successful checkpoint has `resume.verified=true`
+and stops at the first missing body input (overall exit 1). It does not certify earlier intake stages
+or run a model writer. A refusal stops at inspect. Keep the full report to distinguish those outcomes.
+Operator stages require their own evidence outside the dry pass. A fixture answer cannot satisfy them.
+For the checker the JSON result is exactly the path of its output parameter. The NPM catalog describes
+the handoff commands only. The [production trail](../../routes/npm-oks.md) retains the detailed gates.
 
 ## Maintenance
 

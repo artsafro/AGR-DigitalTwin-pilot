@@ -152,9 +152,80 @@
     },
     {
       "id": "oks-npm",
-      "status": "uncovered",
-      "stages": [],
-      "reason": "No machine-readable stage contracts in scenarios.json."
+      "status": "contracted",
+      "stages": [
+        {
+          "id": "scene-prepare",
+          "status": "available",
+          "commands": [
+            "stage-bootstrap",
+            "scene-prepare",
+            "stage-sheet"
+          ]
+        },
+        {
+          "id": "sources-dwg",
+          "status": "available",
+          "commands": [
+            "source-intake"
+          ]
+        },
+        {
+          "id": "inspect",
+          "status": "available",
+          "commands": [
+            "inspect",
+            "stage-sheet",
+            "stage-decision",
+            "gate1-check"
+          ]
+        },
+        {
+          "id": "body",
+          "status": "available",
+          "commands": [
+            "scene-apply-decision",
+            "body-plan",
+            "body",
+            "body-sheet"
+          ]
+        },
+        {
+          "id": "master-qa",
+          "status": "available",
+          "commands": [
+            "master-qa"
+          ]
+        },
+        {
+          "id": "derive-npm",
+          "status": "available",
+          "commands": [
+            "derive-npm"
+          ]
+        },
+        {
+          "id": "package-npm",
+          "status": "available",
+          "commands": [
+            "package-npm"
+          ]
+        },
+        {
+          "id": "validate-npm",
+          "status": "available",
+          "commands": [
+            "validate-npm"
+          ]
+        },
+        {
+          "id": "checker",
+          "status": "available",
+          "commands": [
+            "checker"
+          ]
+        }
+      ]
     },
     {
       "id": "oks-npm-lite",
@@ -176,6 +247,339 @@
     }
   ],
   "commands": {
+    "derive-npm": {
+      "argv": [
+        "agr",
+        "build-manifest",
+        "record"
+      ],
+      "mcp_name": "derive_npm",
+      "access": "operator",
+      "description": "Operator records one NPM export at its source revision.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "artifact",
+          "master",
+          "role",
+          "out"
+        ],
+        "properties": {
+          "artifact": {
+            "type": "string",
+            "minLength": 1
+          },
+          "master": {
+            "type": "string",
+            "minLength": 1
+          },
+          "role": {
+            "enum": [
+              "oks",
+              "ground",
+              "groundel",
+              "flora"
+            ]
+          },
+          "out": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "bindings": [
+        {
+          "parameter": "artifact"
+        },
+        {
+          "parameter": "master",
+          "option": "--master"
+        },
+        {
+          "parameter": "role",
+          "option": "--role"
+        },
+        {
+          "parameter": "out",
+          "option": "--out"
+        }
+      ],
+      "result": {
+        "codes": [
+          0
+        ],
+        "schema": {
+          "type": "object",
+          "required": [
+            "derivation",
+            "master_sha256",
+            "role",
+            "artifacts"
+          ],
+          "properties": {
+            "derivation": {
+              "type": "string",
+              "minLength": 1
+            },
+            "master_sha256": {
+              "type": "string",
+              "minLength": 1
+            },
+            "role": {
+              "type": "string",
+              "minLength": 1
+            },
+            "artifacts": {
+              "type": "array"
+            }
+          }
+        },
+        "channel": "stdout"
+      },
+      "exit_codes": {
+        "0": "Evidence produced, review required",
+        "1": "Refused or failed",
+        "2": "Invalid request or unavailable tool"
+      }
+    },
+    "package-npm": {
+      "argv": [
+        "agr",
+        "package-npm"
+      ],
+      "mcp_name": "package_npm",
+      "access": "operator",
+      "description": "Operator packages a complete NPM set. Incomplete mode is excluded.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "package_dir",
+          "meta"
+        ],
+        "properties": {
+          "package_dir": {
+            "type": "string",
+            "minLength": 1
+          },
+          "meta": {
+            "type": "string",
+            "minLength": 1
+          },
+          "site_layout_source": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "bindings": [
+        {
+          "parameter": "package_dir"
+        },
+        {
+          "parameter": "meta",
+          "option": "--meta"
+        },
+        {
+          "parameter": "site_layout_source",
+          "option": "--site-layout-source"
+        }
+      ],
+      "result": {
+        "codes": [
+          0
+        ],
+        "schema": {
+          "type": "object",
+          "required": [
+            "zip",
+            "zip_bytes",
+            "status"
+          ],
+          "properties": {
+            "zip": {
+              "type": "string",
+              "minLength": 1
+            },
+            "zip_bytes": {
+              "type": "integer"
+            },
+            "status": {
+              "const": "packaged_not_validated"
+            }
+          }
+        },
+        "channel": "stdout"
+      },
+      "exit_codes": {
+        "0": "Evidence produced, review required",
+        "1": "Refused or failed",
+        "2": "Invalid request or unavailable tool"
+      }
+    },
+    "validate-npm": {
+      "argv": [
+        "agr",
+        "validate"
+      ],
+      "mcp_name": "validate_npm",
+      "access": "operator",
+      "description": "Operator validates the NPM ZIP with the current build manifest and atlas.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "target",
+          "profile",
+          "json",
+          "build_manifest",
+          "npm_atlas"
+        ],
+        "properties": {
+          "target": {
+            "type": "string",
+            "minLength": 1
+          },
+          "profile": {
+            "const": "npm"
+          },
+          "json": {
+            "type": "boolean",
+            "const": true
+          },
+          "build_manifest": {
+            "type": "string",
+            "minLength": 1
+          },
+          "npm_atlas": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "bindings": [
+        {
+          "parameter": "target"
+        },
+        {
+          "parameter": "profile",
+          "option": "--profile"
+        },
+        {
+          "parameter": "json",
+          "option": "--json",
+          "kind": "flag"
+        },
+        {
+          "parameter": "build_manifest",
+          "option": "--build-manifest"
+        },
+        {
+          "parameter": "npm_atlas",
+          "option": "--npm-atlas"
+        }
+      ],
+      "result": {
+        "codes": [
+          0
+        ],
+        "schema": {
+          "type": "object",
+          "required": [
+            "profile",
+            "exit_code",
+            "stages"
+          ],
+          "properties": {
+            "profile": {
+              "type": "string",
+              "minLength": 1
+            },
+            "exit_code": {
+              "const": 0
+            },
+            "stages": {
+              "type": "array"
+            }
+          }
+        },
+        "channel": "stdout"
+      },
+      "exit_codes": {
+        "0": "Evidence produced, review required",
+        "1": "Refused or failed",
+        "2": "Invalid request or unavailable tool"
+      }
+    },
+    "checker": {
+      "argv": [
+        "agr",
+        "checker"
+      ],
+      "mcp_name": "checker",
+      "access": "operator",
+      "description": "Operator collects SINTEZ findings. Requires the installed checker.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "folder",
+          "output"
+        ],
+        "properties": {
+          "folder": {
+            "type": "string",
+            "minLength": 1
+          },
+          "output": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "bindings": [
+        {
+          "parameter": "folder"
+        },
+        {
+          "parameter": "output",
+          "option": "--output"
+        }
+      ],
+      "result": {
+        "codes": [
+          0
+        ],
+        "schema": {
+          "type": "object",
+          "required": [
+            "checker_verdict",
+            "inputs",
+            "failed"
+          ],
+          "properties": {
+            "checker_verdict": {
+              "type": "string",
+              "minLength": 1
+            },
+            "inputs": {
+              "type": "array"
+            },
+            "failed": {
+              "type": "array"
+            }
+          }
+        },
+        "channel": "json_file",
+        "parameter": "output"
+      },
+      "exit_codes": {
+        "0": "Evidence produced, review required",
+        "1": "Refused or failed",
+        "2": "Invalid request or unavailable tool"
+      }
+    },
     "scene-prepare": {
       "argv": [
         "agr",

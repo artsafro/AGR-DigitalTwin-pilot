@@ -88,7 +88,7 @@ def test_check_refuses_stale_catalog(tmp_path):
     ('empty-stage-source', 'empty stage_contracts'), ('frozen-stage', 'oks-npm-lite'),
     ('duplicate-issue', 'reused gap'), ('partial-gap', 'invalid command gap'),
     ('unknown-access', 'invalid access'), ('missing-access', 'command fields'),
-    ('forged-access', 'stage-decision access'), ('forged-export-access', 'delivery-export access'),
+    ('forged-operator', 'operator access'), ('forged-access', 'stage-decision access'), ('forged-export-access', 'delivery-export access'),
     ('stale-binding', 'bindings for unknown stages'),
     ('unknown-command', 'unknown command bogus'), ('bad-result-path', 'invalid result relative_path'),
     ('unknown-result-code', 'invalid result codes'),
@@ -116,6 +116,8 @@ def test_invalid_source(fault, message):
             commands['inspect']['access'] = 'public'
         case 'missing-access':
             del commands['inspect']['access']
+        case 'forged-operator':
+            commands['package-npm']['access'] = 'agent'
         case 'forged-access':
             commands['stage-decision']['access'] = 'agent'
         case 'forged-export-access':
@@ -151,6 +153,8 @@ def _digest(path):
 
 
 CLI_CASES = {
+    'derive-npm': 'npm-operator', 'package-npm': 'npm-operator', 'validate-npm': 'npm-operator',
+    'checker': 'npm-operator',
     'inspect': 'offline', 'stage-sheet': 'offline', 'stage-decision': 'offline', 'gate1-check': 'offline',
     'scene-prepare': 'source', 'ucx': 'source',
     'scene-apply-decision': 'body-chain', 'body-plan': 'body-chain', 'body': 'body-chain', 'body-sheet': 'body-chain',
@@ -183,7 +187,7 @@ def test_catalog_cli(tmp_path, case, request):
         argv = command['argv'][1:]
         if key not in invoked:
             help_result = run([*argv, '--help'])
-            assert help_result.returncode == 0 and argv[-1] in help_result.stdout.lower(), help_result
+            assert help_result.returncode == 0 and argv[-1] in help_result.stdout.lower().replace('_', '-'), help_result
         args = list(argv)
         for binding in command['bindings']:
             param = binding['parameter']
@@ -215,6 +219,26 @@ def test_catalog_cli(tmp_path, case, request):
         invoked.add(key)
         return payload
 
+    if case == 'npm-operator':
+        from dt_ai.cli.core_mcp import load_commands
+
+        exposed = load_commands(CATALOG)
+        for key, category in CLI_CASES.items():
+            if category == case:
+                assert commands[key]['access'] == 'operator' and commands[key]['mcp_name'] not in exposed
+        source, artifact = tmp_path / 'base.blend', tmp_path / 'model.fbx'
+        source.write_bytes(b'synthetic master')
+        artifact.write_bytes(b'synthetic export')
+        record = call('derive-npm', artifact=artifact, master=source, role='oks', out=tmp_path / 'record.json')
+        assert record['master_sha256'] == _digest(source) and record['artifacts'] == [artifact.name]
+        missing = tmp_path / 'absent'
+        # Entries without a JSON result on refusal must report a non-zero exit and never publish.
+        assert call('package-npm', code=1, package_dir=missing, meta=missing).stderr
+        assert call('validate-npm', code=1, target=missing, profile='npm', json=True,
+                    build_manifest=missing, npm_atlas=missing).stderr
+        assert call('checker', code=2, folder=missing, output=tmp_path / 'checker.json').stderr
+        assert not (tmp_path / 'checker.json').exists()
+        return
     if case == 'offline':
         manifest = tmp_path / 'manifest.json'
         _write(manifest, {})

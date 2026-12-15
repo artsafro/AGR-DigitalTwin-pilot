@@ -1,4 +1,4 @@
-"""new-case: project the OKS VPM scenario registry into read-limited ICM contracts."""
+"""new-case: project the OKS VPM and NPM scenario registry into read-limited ICM contracts."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = Path("docs/scenarios/scenarios.json")
 CELL = "oks-vpm"
+NPM = "oks-npm"
 STEP_ZERO = "scene-prepare"
 INDEX = REGISTRY.with_name("INDEX.md")
 TREE = REGISTRY.parent / CELL
@@ -46,7 +47,7 @@ def _lines(value):
     return isinstance(value, list) and bool(value) and all(map(_line, value)) and len(set(value)) == len(value)
 
 
-def _load(root):
+def _load(root, profile=CELL):
     source = (root / REGISTRY).read_text(encoding="utf-8")
     data = json.loads(source, object_pairs_hook=_unique, parse_constant=_nonfinite)
     if not isinstance(data, dict) or type(data.get("version")) is not int or data["version"] != 1:
@@ -54,12 +55,12 @@ def _load(root):
     cells = data.get("cells")
     if not isinstance(cells, list) or not all(isinstance(cell, dict) for cell in cells):
         raise ValueError("invalid cells")
-    pilot = [cell for cell in cells if cell.get("id") == CELL]
+    pilot = [cell for cell in cells if cell.get("id") == profile]
     if len(pilot) != 1:
-        raise ValueError(f"expected exactly one {CELL} cell")
+        raise ValueError(f"expected exactly one {profile} cell")
     prerequisite = pilot[0].get("fresh_fbx_prerequisite")
     if not _line(prerequisite):
-        raise ValueError(f"{CELL}: invalid or missing fresh_fbx_prerequisite")
+        raise ValueError(f"{profile}: invalid or missing fresh_fbx_prerequisite")
     stages = pilot[0].get("stage_contracts")
     if not isinstance(stages, list) or not stages:
         raise ValueError("missing or empty stage_contracts")
@@ -98,7 +99,7 @@ def _load(root):
         elif not isinstance(gap, str) or not re.fullmatch(r"agr [a-z][a-z0-9-]* \(#[1-9][0-9]*\)", gap):
             raise ValueError(f"{sid}: invalid command gap")
     if stages[0]["id"] != STEP_ZERO:
-        raise ValueError(f"{CELL}: expected {STEP_ZERO} first")
+        raise ValueError(f"{profile}: expected {STEP_ZERO} first")
     return source, prerequisite, stages
 
 
@@ -135,7 +136,8 @@ def _bullets(values):
     return "\n".join(f"- {item}" for item in values)
 
 
-def _render(stage, prerequisite):
+def _render(stage, prerequisite, profile=CELL):
+    option = "" if profile == CELL else f" --cell {profile}"
     blocks = [f"# {stage['title']}",
               "Generator source (maintenance only): [scenario registry](../../scenarios.json).",
               "`$JOB` is the selected job directory (not an etalon); `$RUN` is its selected versioned work directory. "
@@ -161,7 +163,7 @@ def _render(stage, prerequisite):
                "Use only this text selection. Keep the complete originals and every other working input available "
                "to its tool or visual reviewer; a projection is not source validation or approval. "
                "If any selection is absent or the measured stage text reaches 8,000 tokens, do not claim the ICM budget. "
-               "Use `uv run --with tiktoken==0.12.0 python tools/state/scenario_contracts.py --measure` "
+               f"Use `uv run --with tiktoken==0.12.0 python tools/state/scenario_contracts.py --measure{option}` "
                f"`--stage {stage['id']}` with the exact `--bind NAME=PATH` inputs. `--view` emits only a complete, in-budget selection."
                + (" For `task-headings`, bind every exact stage-scope heading from the job's approved task via "
                   "repeatable `--task-heading`; retain the whole task as the authority, not an extract or first-N lines."
@@ -176,8 +178,10 @@ def _render(stage, prerequisite):
     return BANNER + "\n" + "\n\n".join(blocks) + "\n"
 
 
-def _project(stages, prerequisite):
-    index = [BANNER, "# ICM stage index — OKS VPM typical floor\n",
+def _project(stages, prerequisite, profile=CELL):
+    target = INDEX if profile == CELL else INDEX.with_name("INDEX-npm.md")
+    title = "OKS VPM typical floor" if profile == CELL else "OKS NPM building"
+    index = [BANNER, f"# ICM stage index — {title}\n",
              "Generator source (maintenance only): [scenario registry](scenarios.json).\n",
              "## Fresh FBX prerequisite\n", prerequisite + "\n",
              "## Find the stage\n",
@@ -190,10 +194,10 @@ def _project(stages, prerequisite):
              "or a pending review. Entries marked optional/conditional are not a request to run them.\n"]
     files = {}
     for stage in stages:
-        path = TREE / stage["id"] / "CONTEXT.md"
+        path = REGISTRY.parent / profile / stage["id"] / "CONTEXT.md"
         index.append(f"- [{stage['title']}]({path.relative_to(INDEX.parent).as_posix()})")
-        files[path] = _render(stage, prerequisite)
-    files[INDEX] = "\n".join(index) + "\n"
+        files[path] = _render(stage, prerequisite, profile)
+    files[target] = "\n".join(index) + "\n"
     return files
 
 
@@ -234,11 +238,19 @@ def _replace(path, content, expected):
 def project(root, *, check):
     root = root.resolve()
     source, prerequisite, stages = _load(root)
-    outputs = {path: text.encode("utf-8") for path, text in _project(stages, prerequisite).items()}
+    rendered = _project(stages, prerequisite)
+    if any(c["id"] == NPM for c in json.loads(source)["cells"]):
+        npm_source, npm_prerequisite, npm_stages = _load(root, NPM)
+        if npm_source != source:
+            raise ValueError("source changed between profiles")
+        rendered.update(_project(npm_stages, npm_prerequisite, NPM))
+        stages = stages + npm_stages
+    outputs = {path: text.encode("utf-8") for path, text in rendered.items()}
     for stage in stages:
         for ref in stage["rules"]:
             _rule(root, ref)
-    orphans = set(p.relative_to(root) for p in (root / TREE).glob("*/CONTEXT.md")) - outputs.keys()
+    orphans = {p.relative_to(root) for profile in (CELL, NPM)
+               for p in (root / REGISTRY.parent / profile).glob("*/CONTEXT.md")} - outputs.keys()
     if orphans:
         raise ValueError(f"unexpected contracts (not deleted): {', '.join(map(str, sorted(orphans)))}")
     before = {path: _snapshot(root, path) for path in outputs}
@@ -393,12 +405,12 @@ def _section(files):
     return "".join(f"\n--- {label} ---\n{text}\n" for label, text in files)
 
 
-def measure(root, stage_id, assignments, *, view=False, task_headings=()):
+def measure(root, stage_id, assignments, *, view=False, task_headings=(), profile=CELL):
     # Optional pinned dependency only for this experiment, not for generation/CI.
     import tiktoken  # type: ignore[import-not-found]
 
     project(root, check=True)
-    _, _, stages = _load(root)
+    _, _, stages = _load(root, profile)
     stages = [stage for stage in stages if stage_id is None or stage["id"] == stage_id]
     if not stages or (view and stage_id is None):
         raise ValueError("unknown stage, or --view used without --stage")
@@ -414,7 +426,7 @@ def measure(root, stage_id, assignments, *, view=False, task_headings=()):
     all_ok = True
     for stage in stages:
         sid = stage["id"]
-        path = TREE / sid / "CONTEXT.md"
+        path = REGISTRY.parent / profile / sid / "CONTEXT.md"
         contract = _section([(path.as_posix(), (root / path).read_text(encoding="utf-8"))])
         rules = _section((ref, _rule(root, ref)) for ref in stage["rules"])
         work, missing = select_working(root, stage, bindings, task_headings=task_headings)
@@ -439,6 +451,7 @@ def main():
     modes.add_argument("--write", action="store_true")
     modes.add_argument("--check", action="store_true")
     modes.add_argument("--measure", action="store_true")
+    parser.add_argument("--cell", choices=(CELL, NPM), help="profile for measurement (default oks-vpm)")
     parser.add_argument("--stage", help="measure just this stage (default: every stage)")
     parser.add_argument("--bind", action="append", default=[], metavar="NAME=PATH",
                         help="bind a declared variable (e.g. JOB=jobs/4bk-k3); repeat for every required input")
@@ -446,14 +459,14 @@ def main():
                         help="exact Markdown heading in the task for this stage; repeat for its full approved scope")
     parser.add_argument("--view", action="store_true", help="emit the exact measured text instead of CSV; one stage only")
     args = parser.parse_args()
-    if not args.measure and (args.stage or args.bind or args.view or args.task_heading):
-        parser.error("--stage, --bind, --task-heading and --view require --measure")
+    if not args.measure and (args.cell or args.stage or args.bind or args.view or args.task_heading):
+        parser.error("--cell, --stage, --bind, --task-heading and --view require --measure")
     try:
         if args.measure:
             sys.stdout.reconfigure(encoding="utf-8", newline="\n")
-            return 0 if measure(ROOT, args.stage, args.bind, view=args.view, task_headings=args.task_heading) else 1
+            return 0 if measure(ROOT, args.stage, args.bind, view=args.view, task_headings=args.task_heading, profile=args.cell or CELL) else 1
         count = project(ROOT, check=args.check)
-        print(f"{count} {CELL} stage contracts + index: {'checked' if args.check else 'generated'}")
+        print(f"{count} OKS stage contracts + indexes: {'checked' if args.check else 'generated'}")
     except (ImportError, OSError, ValueError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1

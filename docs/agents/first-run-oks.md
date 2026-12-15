@@ -1,7 +1,7 @@
 # First run: OKS NPM [D461]
 
 For a task already identified as `oks-npm`. For another or an unknown profile use the
-[scenario index](SKELETONS.md); don't guess the cell. This card is a read-only preview of the same route.
+[scenario index](SKELETONS.md); don't guess the cell. The [NPM stage index](../scenarios/INDEX-npm.md) gives the inputs and checks for each handoff on this route.
 
 1. From the repository root, locate the job's `jobs/<ID>/passport.json` and do the
    [task intake](task-intake.md#preflight-card-worker). If no job is assigned, use this card only to explore.

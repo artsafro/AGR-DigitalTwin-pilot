@@ -313,3 +313,21 @@ def test_task_headings_fail_closed_and_reset(tmp_path):
     assert first == ({ref: "## Required scope\nPart A.\n### Detail\nPart B.\n"}, [])
     assert contracts.select_working(tmp_path, stage, bindings, task_headings=["Required scope"]) == first
     assert task.read_text(encoding="utf-8") == raw
+
+
+def test_npm_index_and_commands_are_profile_specific():
+    _, prerequisite, stages = contracts._load(ROOT, "oks-npm")
+    assert "explicit NPM confirmation" in prerequisite
+    assert [s["id"] for s in stages] == [
+        "scene-prepare", "sources-dwg", "inspect", "body", "master-qa",
+        "derive-npm", "package-npm", "validate-npm", "checker",
+    ]
+    index = (ROOT / "docs/scenarios/INDEX-npm.md").read_text(encoding="utf-8")
+    for stage in stages:
+        path = f"oks-npm/{stage['id']}/CONTEXT.md"
+        assert path in index
+        text = (ROOT / contracts.INDEX.parent / path).read_text(encoding="utf-8")
+        assert "--cell oks-npm" in text and "VPM-OKS" not in text
+        assert "--scope oks-vpm" not in text and "--scenario oks-vpm" not in text
+    assert "--scope oks-npm" in stages[4]["steps"][0]
+    assert "--source-sha256" in stages[2]["steps"][-1]

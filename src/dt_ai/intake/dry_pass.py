@@ -15,7 +15,7 @@ A later occurrence without its own entry stops the pass at that stage, naming ``
 
 The pass stops at the first stage that cannot be completed and names what is missing:
 ``command`` (catalogue stage without an available command, or a tool the server does not list),
-``input`` (fixture argument or user answer absent, or a CLI refusal) or ``scenario`` (no contracted
+``input`` (fixture argument or user answer absent, or a CLI refusal) or ``operator`` (outside MCP) or ``scenario`` (no contracted
 stages). Every call records its arguments, exit code, seconds and result file; ``stdout`` results are
 written by the pass under the report directory, ``json_file`` results are the command's own file.
 
@@ -113,7 +113,7 @@ def _occurrences(catalog: dict, scenario: dict) -> dict[str, list[str]]:
     for stage in scenario.get("stages", []):
         for command_id in stage.get("commands", []):
             entry = catalog["commands"].get(command_id)
-            if entry is not None and entry.get("access") != "human_reply" and entry.get("mcp_name"):
+            if entry is not None and entry.get("access") == "agent" and entry.get("mcp_name"):
                 found.setdefault(entry["mcp_name"], []).append(stage["id"])
     return found
 
@@ -198,6 +198,9 @@ async def _walk(session, catalog: dict, scenario: dict, fixture: dict, workspace
             entry = catalog["commands"].get(command_id)
             if entry is None:
                 missing = {"kind": "command", "name": command_id, "reason": "stage names a command absent from the catalogue"}
+                break
+            if entry.get("access") == "operator":
+                missing = {"kind": "operator", "name": command_id, "reason": "operator evidence required outside MCP"}
                 break
             if entry.get("access") == "human_reply":
                 needs_answer = True  # the operator's reply path, never an MCP tool

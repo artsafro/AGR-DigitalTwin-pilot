@@ -87,8 +87,7 @@ def _env(tmp_path):
 def test_dry_pass_walks_the_catalogue_over_core_mcp(tmp_path, scenario):
     ws = tmp_path / "ws"
     ws.mkdir()
-    if scenario == "oks-vpm":
-        stage_workspace(ws)
+    stage_workspace(ws)
     inputs_before = {p: sha(p) for p in ws.rglob("*") if p.is_file()}
     out = tmp_path / "report.json"
     report = dry_pass.run(FIXTURES / f"{scenario}.json", ws, out, env=_env(tmp_path))
@@ -96,12 +95,9 @@ def test_dry_pass_walks_the_catalogue_over_core_mcp(tmp_path, scenario):
     print(f"DRY_PASS {scenario} status={report['status']} seconds={report['seconds']} "
           f"failed_stage={report['failed_stage']} missing={report['missing']}")
     contract = dry_pass._scenario(CATALOG, scenario)
-    if scenario == "oks-vpm":
-        passing = contract["stages"][:2]
-        assert [s["id"] for s in passing] == ["scene-prepare", "sources-dwg"]
-        missing = {"kind": "input", "name": "stage_calls.inspect.stage_sheet.stage"}
-    else:
-        passing, missing = [], {"kind": "scenario", "name": scenario}
+    passing = contract["stages"][:2]
+    assert [s["id"] for s in passing] == ["scene-prepare", "sources-dwg"]
+    missing = {"kind": "input", "name": "stage_calls.inspect.stage_sheet.stage"}
     assert report["status"] == "fail"
     assert {k: report["missing"][k] for k in ("kind", "name")} == missing
     assert report["seconds"] < 180  # seconds, not a G22 cold run
@@ -113,27 +109,24 @@ def test_dry_pass_walks_the_catalogue_over_core_mcp(tmp_path, scenario):
         for call in stage["calls"]:
             assert call["exit_code"] == 0 and not call["is_error"] and call["seconds"] >= 0
             assert sha(call["result_file"]) == call["result_sha256"]
-    if scenario == "oks-vpm":
-        step0 = report["stages"][0]
-        assert step0["answer"]["text"] == "Принять" and len(step0["answer"]["sheet_sha256"]) == 64
-        failed = report["stages"][-1]
-        assert failed["status"] == "fail" and failed["id"] == report["failed_stage"]
-        assert failed["id"] == "inspect" and failed["answer"] is None
-        assert [c["tool"] for c in failed["calls"]] == ["inspect", "stage_sheet"]
-        inspect, sheet = failed["calls"]
-        for call in failed["calls"]:
-            assert call["exit_code"] == 0 and sha(call["result_file"]) == call["result_sha256"]
-        summary = json.loads(Path(inspect["result_file"]).read_bytes())
-        assert summary["source_sha256"] == sha(ws / "inputs/synthetic.fbx")
-        assert summary["objects"] == 14 and summary["status"] == "proposed"
-        result = json.loads(Path(sheet["result_file"]).read_bytes())
-        assert result["requested_stage"] == "3" and result["stage"] == "0"
-        reached = [s["id"] for s in report["stages"]] + [s["id"] for s in report["not_reached"]]
-        assert reached == [s["id"] for s in next(i for i in CATALOG["scenarios"] if i["id"] == scenario)["stages"]]
-        assert all(sha(p) == digest for p, digest in inputs_before.items())  # nothing rewrote an input
-        _resume_control(tmp_path, ws, scenario)
-    else:
-        assert report["stages"] == [] and not os.path.lexists(str(out) + ".results")
+    step0 = report["stages"][0]
+    assert step0["answer"]["text"] == "Принять" and len(step0["answer"]["sheet_sha256"]) == 64
+    failed = report["stages"][-1]
+    assert failed["status"] == "fail" and failed["id"] == report["failed_stage"]
+    assert failed["id"] == "inspect" and failed["answer"] is None
+    assert [c["tool"] for c in failed["calls"]] == ["inspect", "stage_sheet"]
+    inspect, sheet = failed["calls"]
+    for call in failed["calls"]:
+        assert call["exit_code"] == 0 and sha(call["result_file"]) == call["result_sha256"]
+    summary = json.loads(Path(inspect["result_file"]).read_bytes())
+    assert summary["source_sha256"] == sha(ws / "inputs/synthetic.fbx")
+    assert summary["objects"] == 14 and summary["status"] == "proposed"
+    result = json.loads(Path(sheet["result_file"]).read_bytes())
+    assert result["requested_stage"] == "3" and result["stage"] == "0"
+    reached = [s["id"] for s in report["stages"]] + [s["id"] for s in report["not_reached"]]
+    assert reached == [s["id"] for s in next(i for i in CATALOG["scenarios"] if i["id"] == scenario)["stages"]]
+    assert all(sha(p) == digest for p, digest in inputs_before.items())  # nothing rewrote an input
+    _resume_control(tmp_path, ws, scenario)
 
 
 # --- Blender-free fail-closed checks of the walk ---------------------------------------------------
@@ -327,9 +320,10 @@ def test_fresh_process_cli_exit_codes(tmp_path):
     def cli(*args):
         return subprocess.run([sys.executable, "-m", "dt_ai.intake.dry_pass", *map(str, args)], cwd=ROOT,
                               capture_output=True, encoding="utf-8", env={**os.environ, "PYTHONUTF8": "1"})
-    red = cli(FIXTURES / "oks-npm.json", "--workspace", tmp_path, "--out", tmp_path / "r.json")
+    uncovered = write(tmp_path / "uncovered.json", {"schema": dry_pass.FIXTURE_SCHEMA, "scenario": "ground-npm"})
+    red = cli(uncovered, "--workspace", tmp_path, "--out", tmp_path / "r.json")
     assert red.returncode == 1 and json.loads(red.stdout)["missing"]["kind"] == "scenario"
-    again = cli(FIXTURES / "oks-npm.json", "--workspace", tmp_path, "--out", tmp_path / "r.json")
+    again = cli(uncovered, "--workspace", tmp_path, "--out", tmp_path / "r.json")
     assert again.returncode == 2 and json.loads(again.stdout)["status"] == "error"
 
 

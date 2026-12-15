@@ -37,7 +37,7 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 
 - `uv run agr inspect --manifest "$MANIFEST_JSON"` and prepare the scoped PartsList with budgets and source coverage.
 - `uv run agr stage-sheet "$JOB" 3 --out "$NEW_SHEET"`; require returned stage 3, verify the fresh panel and request the exact Gate 1 decision through the project channel. Use the existing authenticated adapter to record a reply, not an agent-supplied identity.
-- `uv run agr gate1-check "$JOB_ID" --scenario oks-vpm --stage "$REQUEST_STAGE" --parts-sha256 "$PARTS_SHA256" --sheet-sha256 "$SHEET_SHA256"` (MCP `agr_gate1_check`, same fields): `$JOB_ID` is the `$JOB` folder name, `$REQUEST_STAGE` the `gate1/request.json` stage, the digests those of `$PARTS_LIST` and the shown stage-3 sheet. It reads the project confirmation through the shared #2276 reader and writes nothing; then record the current parts gate in the job checklist. A local `stage-decision` reply stays `fail`.
+- `uv run agr gate1-check "$JOB_ID" --scenario oks-vpm --stage "$REQUEST_STAGE" --parts-sha256 "$PARTS_SHA256" --sheet-sha256 "$SHEET_SHA256" --source-sha256 "$SOURCE_SHA256"` (MCP `agr_gate1_check`, same fields): `$JOB_ID` is the `$JOB` folder name, `$REQUEST_STAGE` the `gate1/request.json` stage, the digests those of `$PARTS_LIST`, the shown stage-3 sheet and the original registered source FBX. It reads the project confirmation through the shared #2276 reader and writes nothing; then record the current parts gate in the job checklist. A local `stage-decision` reply stays `fail`.
 
 ## Output
 

@@ -91,7 +91,8 @@ def load_commands(path: Path) -> dict[str, Command]:
                 or not all(isinstance(token, str) and re.fullmatch(r"[a-z][a-z0-9-]*", token) for token in argv[1:])):
             raise ValueError(f"Expected a fixed agr command for {ident}")
         # Never bypass operator ownership even if a catalogue accidentally marks this CLI writer as agent-facing.
-        if argv[1] == "stage-decision" or argv[:2] == ["agr", "library"] and argv[2:3] != ["check-job"]:
+        if (argv[1] in {"stage-decision", "delivery-export", "build-manifest", "package-npm", "validate", "checker"}
+                or argv[1] == "library" and argv[2:3] != ["check-job"]):
             continue
         name = entry["mcp_name"]
         if not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z0-9_.-]{1,64}", name) or name in result:
