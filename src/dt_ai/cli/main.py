@@ -109,11 +109,16 @@ def parser():
     shared_tools.add_parsers(sub)
     for name in ("build", "validate"):
         item = sub.add_parser(name, help="Build/check a labelled development bundle; never certify delivery")
-        item.add_argument("--job" if name == "build" else "--archive", type=Path, required=True)
+        if name == "build":
+            inputs = item.add_mutually_exclusive_group(required=True)
+            inputs.add_argument("--job", type=Path)
+            inputs.add_argument("--model", type=Path, help="assemble a graph of AGR meshes into a new review directory")
+        else:
+            item.add_argument("--archive", type=Path, required=True)
         item.add_argument("--output", type=Path)
         if name == "build":
             add_options(item)
-        item.add_argument("--blender", default=os.environ.get("DT_BLENDER"), help="Path to Blender; runs isolated background processes")
+        item.add_argument("--blender", help="Blender for development bundles only, defaults to DT_BLENDER")
     return p
 
 
@@ -332,7 +337,19 @@ def main(argv=None):
             write_json(args.output, merged.model_dump())
             write_json(args.output.with_suffix(".conflicts.json"), conflicts)
             print(f"Merged; {len(conflicts)} conflicts preserved separately")
+        elif args.command == "build" and args.model:
+            from dt_ai.core.model_graph import assemble
+            if not args.output:
+                raise ValueError("--model requires --output NEW_DIR")
+            if args.blender is not None:
+                raise ValueError("--model produces a review mesh only and cannot export with --blender")
+            if any(_attempts_gate(root, p.resolve()) for p in (args.model, args.output, args.cache_dir) if p):
+                return 2
+            count = assemble(root, args.model, args.output, cache_dir=args.cache_dir, profile_run=args.profile_run)
+            print(json.dumps(dict(status="review", meshes=count, delivery_passed=False)))
         else:
+            if args.blender is None:
+                args.blender = os.environ.get("DT_BLENDER")
             if _attempts_gate(root, args.job if args.command == "build" else args.archive):   # #128
                 return 2
             output = args.output or (args.job.parent / "outputs" if args.command == "build" else args.archive.parent / "validation")

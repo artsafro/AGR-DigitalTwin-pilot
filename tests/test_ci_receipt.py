@@ -1901,3 +1901,18 @@ def test_windows_default_basetemp_is_short_enough_for_path_bearing_messages():
         assert path.startswith(f"C:/x/ci-receipt-{sha}/")
         assert len(path) <= 72, (len(path), path)
         assert re.fullmatch(r"[0-9a-f]{12}", path.rsplit("/", 1)[1])
+
+
+def test_build_performance_gate_uses_medians_and_absolute_noise_floors():
+    from tools.ci_build_perf import compare
+
+    base = [{"full_ms": 500, "warm_ms": 20, "rss_bytes": 100_000_000}] * 5
+    ordinary = {"full_ms": 530, "warm_ms": 24, "rss_bytes": 110_000_000}
+    slow = {"full_ms": 720, "warm_ms": 32, "rss_bytes": 200_000_000}
+    assert compare(base, [ordinary] * 4 + [slow])["regressions"] == []
+    assert set(compare(base, [slow] * 3 + [ordinary] * 2)["regressions"]) == {"full_ms", "rss_bytes"}
+    assert compare([{"full_ms": 510}] * 5, [ordinary] * 5)["new_metrics"] == ["rss_bytes", "warm_ms"]
+    with pytest.raises(ValueError):
+        compare(base, [{"full_ms": 500}] * 5)
+    with pytest.raises(ValueError):
+        compare(base, [dict(ordinary, warm_ms=float("nan"))] * 5)

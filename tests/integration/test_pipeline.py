@@ -261,3 +261,130 @@ def test_incremental_channels_match_material_maps(root):
         spec = layout["materials"][material.id]
         for kind, image in material_maps(material, spec["vpm_size"]).items():
             assert png(padded_content(image, spec["vpm_padding"])) == assets[spec["textures"][kind]]
+
+
+def _site_model(folder):
+    def leaf(name, x):
+        write_json(folder / (name + ".json"), dict(units="m", meshes=[
+            dict(name="part", vertices=[[x, 0, 0], [x + 1, 0, 0], [x, 1, 0]],
+                 triangles=[[0, 1, 2]], material_ids=[1])]))
+        return dict(kind=name, source=name + ".json")
+
+    return dict(schema="agr-model/1", root="site", nodes={
+        "site": dict(kind="site", children=["A", "B", "ground", "bench"]),
+        "A": dict(kind="building", children=["storey", "roof"]),
+        "B": dict(kind="building", offset_m=[20, 0, 0], children=["storey"]),
+        "storey": dict(kind="floor", children=["wall"]),
+        "wall": leaf("facade", 0),
+        "roof": leaf("floor", 3),
+        "ground": leaf("ground", 0),
+        "bench": dict(leaf("maf", 10), depends_on=["ground"]),
+    })
+
+
+def test_model_graph_rebuilds_only_affected_assemblies(tmp_path, admitted_writer_fixture, monkeypatch):
+    from dt_ai.cli.main import main
+
+    model = _site_model(tmp_path)
+    manifest = tmp_path / "model.json"
+    flags = ["--cache-dir", str(tmp_path / "cache")]
+    write_json(manifest, model)
+
+    def assemble(name, options=flags):
+        out = tmp_path / name
+        assert main(["build", "--model", str(manifest), "--output", str(out), *options]) == 0
+        graph = read_json((out / "model-graph.json").read_bytes())
+        assert graph["delivery_passed"] is False
+        states = read_json((out / "build-profile.json").read_bytes())["stages"]
+        return {s["item"] for s in states if s["stage"] == "component" and s["state"] == "miss"}
+
+    assert assemble("first") == set(model["nodes"])
+    assert assemble("warm") == set()
+    scene = read_json((tmp_path / "warm/mesh.json").read_bytes())
+    assert len(scene["meshes"]) == 5
+    assert scene["meshes"][2]["vertices"][0] == [20, 0, 0]
+    for name, expected in [("floor", {"roof", "A", "site"}),
+                           ("facade", {"wall", "storey", "A", "B", "site"}),
+                           ("ground", {"ground", "bench", "site"})]:
+        src = tmp_path / (name + ".json")
+        mesh = read_json(src.read_bytes())
+        mesh["meshes"][0]["vertices"][0][2] = 0.1
+        write_json(src, mesh)
+        assert assemble(name) == expected
+        assemble(name + "-clean", ["--profile-run"])
+        for filename in ("mesh.json", "model-graph.json"):
+            assert (tmp_path / name / filename).read_bytes() == (tmp_path / (name + "-clean") / filename).read_bytes()
+    monkeypatch.delenv("AGR_JOB")
+    assert main(["build", "--model", str(manifest), "--output", str(tmp_path / "blocked"), *flags]) != 0
+    assert not (tmp_path / "blocked").exists()
+
+
+@pytest.mark.parametrize("defect", ["cycle", "unknown", "orphan", "duplicate", "invalid_mesh", "cache_alias"])
+def test_model_graph_refuses_invalid_inputs_without_publication(tmp_path, admitted_writer_fixture, defect):
+    from dt_ai.cli.main import main
+
+    model = _site_model(tmp_path)
+    nodes = model["nodes"]
+    cache = tmp_path / "cache"
+    out = tmp_path / "out"
+    if defect == "cycle":
+        nodes["ground"]["depends_on"] = ["bench"]
+    elif defect == "unknown":
+        nodes["A"]["children"].append("unknown")
+    elif defect == "orphan":
+        nodes["site"]["children"].remove("A")
+    elif defect == "duplicate":
+        nodes["site"]["children"].append("B")
+    elif defect == "invalid_mesh":
+        path = tmp_path / "floor.json"
+        mesh = read_json(path.read_bytes())
+        mesh["meshes"][0]["triangles"][0][1] = 42
+        write_json(path, mesh)
+    else:
+        cache = out
+    manifest = tmp_path / "model.json"
+    write_json(manifest, model)
+    assert main(["build", "--model", str(manifest), "--output", str(out), "--cache-dir", str(cache)]) != 0
+    assert not out.exists()
+
+
+def test_model_graph_does_not_cache_a_source_that_changed(tmp_path, admitted_writer_fixture, monkeypatch):
+    from dt_ai.cli.main import main
+
+    manifest = tmp_path / "model.json"
+    write_json(manifest, _site_model(tmp_path))
+    source = tmp_path / "maf.json"
+    old = source.read_bytes()
+    mesh = read_json(old)
+    mesh["meshes"][0]["vertices"][0] = [15, 2, 0]
+    replacement = json_bytes(mesh)
+    calls = []
+    read = Path.read_bytes
+
+    def changed(path):
+        if path == source:
+            calls.append(path)
+            if len(calls) > 1:
+                return replacement
+        return read(path)
+
+    def assemble(name):
+        return main(["build", "--model", str(manifest), "--cache-dir", str(tmp_path / "cache"),
+                     "--output", str(tmp_path / name)])
+
+    with monkeypatch.context() as context:
+        context.setattr(Path, "read_bytes", changed)
+        assert assemble("blocked") != 0
+    assert not (tmp_path / "blocked").exists()
+    assert assemble("retry") == 0
+    assert read_json((tmp_path / "retry/mesh.json").read_bytes())["meshes"][-1]["vertices"][0] == [10, 0, 0]
+
+
+def test_model_graph_refuses_an_unimplemented_export(tmp_path, admitted_writer_fixture):
+    from dt_ai.cli.main import main
+
+    manifest = tmp_path / "model.json"
+    write_json(manifest, _site_model(tmp_path))
+    out = tmp_path / "out"
+    assert main(["build", "--model", str(manifest), "--output", str(out), "--blender", "unused"]) != 0
+    assert not out.exists()

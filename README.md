@@ -57,6 +57,56 @@ do not authenticate a cache. Discard `agr-cache-v1` between runs to reclaim spac
 Without flags no cache or profile is written. Admission, source checks, requested
 Blender exports and FBX readback still run. Profiles confer no delivery approval.
 
+### Review assembly across buildings and site elements
+
+With `AGR_JOB` bound to an admitted job, use `dt build --model site.json --output
+outputs/scene-v001 --cache-dir PATH`. Give each run a fresh output directory
+and keep the cache outside it. A minimal site manifest might look like this.
+
+```json
+{
+  "schema": "agr-model/1",
+  "root": "site",
+  "nodes": {
+    "site": {"kind": "site", "children": ["block", "yard", "bench"]},
+    "block": {"kind": "building", "children": ["base", "upper"]},
+    "base": {"kind": "floor", "children": ["front"]},
+    "upper": {"kind": "floor", "children": ["front"], "offset_m": [0, 0, 4]},
+    "front": {"kind": "facade", "source": "front/building.json"},
+    "yard": {"kind": "ground", "source": "yard/mesh.json"},
+    "bench": {"kind": "maf", "source": "bench/mesh.json", "depends_on": ["yard"]}
+  }
+}
+```
+
+Use identifiers starting with a letter and containing ASCII letters, digits or
+underscores. Each node has one local source or an ordered list of children.
+All nodes must occur under the root. Shared children instantiate once per path.
+Offsets are local XYZ translations in metres. A change propagates through
+`children` and `depends_on`. The latter adds a dependency without placing a
+second copy. Supply actual transforms and geometry for the site and MAF.
+Ground projection, snapping and library placement remain separate steps.
+
+Source files must stay under the manifest directory. Supply an AGR mesh dump
+with `units` set to `m`, named meshes, vertices, indexed triangles and positive
+material IDs per triangle. A facade can also use the measured `building.json`
+from `agr facade`. Its existing generator handles the individual panels.
+The output contains a combined review `mesh.json` and `model-graph.json`
+with direct dependencies and transitive fingerprints. The review limit is
+100,000 leaf instances. This path does not export FBX or grant delivery approval.
+
+### Performance checks
+
+The existing trusted pull request workflow compares the merge checkout to
+its first parent. Run `uv run --frozen python tools/ci_build_perf.py --base HEAD`
+to compare local edits to the current commit. Both revisions run on the same
+host with the current locked environment. Five alternating pairs measure the
+synthetic ZIP build, warm reuse and Python peak RSS where supported. The graph
+test times ten schedules of 5,002 nodes. New metrics are reported until both
+revisions support them. A median increase must exceed both 30% and 15 ms
+(64 MiB for memory) to fail. Missing baseline metrics, incomplete cache reuse
+or a warm ZIP differing from its clean counterpart also fail the check.
+
 ## Layout
 
 | Path | Content |

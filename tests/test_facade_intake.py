@@ -759,3 +759,38 @@ def test_facade_profile_only_and_cache_isolation(tmp_path):
     assert not list(tmp_path.rglob("*.entry"))
     assert not (tmp_path / "clean/build-profile.json").exists()
     assert (target / "mesh.json").read_bytes() == (tmp_path / "clean/mesh.json").read_bytes()
+
+
+def test_model_graph_reuses_the_measured_panels_across_floors(tmp_path):
+    from dt_ai.cli.main import main as dt
+
+    src, cfg = paired_drawing(tmp_path)
+    assert run(src, cfg, tmp_path / "reference") == 0
+    manifest = tmp_path / "site.json"
+    manifest.write_text(json.dumps(dict(schema="agr-model/1", root="block", nodes={
+        "block": dict(kind="building", children=["base", "top"]),
+        "base": dict(kind="floor", children=["elevation"]),
+        "top": dict(kind="floor", children=["elevation"], offset_m=[0, 0, 9]),
+        "elevation": dict(kind="facade", source="reference/building.json"),
+    })))
+
+    def assemble(name):
+        out = tmp_path / name
+        assert dt(["build", "--model", str(manifest), "--output", str(out),
+                   "--cache-dir", str(tmp_path / "cache")]) == 0
+        return json.loads((out / "mesh.json").read_bytes())["meshes"]
+
+    expected = json.loads((tmp_path / "reference/mesh.json").read_bytes())["meshes"]
+    meshes = assemble("first")
+    assert meshes == assemble("again")
+    assert len(meshes) == 2 * len(expected)
+    for i, source in enumerate(expected):
+        assert meshes[i] == dict(source, name="block/base/elevation/" + source["name"])
+        assert meshes[i+len(expected)]["vertices"] == [[x, y, z+9] for x, y, z in source["vertices"]]
+    cfg["panel_windows"]["east_wall"]["columns"] = 2
+    assert run(src, cfg, tmp_path / "two") == 0
+    (tmp_path / "reference/building.json").write_bytes((tmp_path / "two/building.json").read_bytes())
+    assert assemble("changed") != meshes
+    rows = json.loads((tmp_path / "changed/build-profile.json").read_bytes())["stages"]
+    assert {s["item"]: s["state"] for s in rows if s["stage"] == "panel"} == {
+        "south_wall": "hit", "east_wall": "miss"}
