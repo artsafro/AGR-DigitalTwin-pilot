@@ -233,6 +233,9 @@ async def _walk(session, catalog: dict, scenario: dict, fixture: dict, workspace
             if isinstance(payload["result"].get("png"), str) and isinstance(payload["result"].get("sha256"), str):
                 sheet = payload["result"]["sha256"]
                 needs_answer = True
+        if missing is None and not needs_answer and stage["id"] in answers:
+            missing = {"kind": "input", "name": f"answers.{stage['id']}",
+                       "reason": "fixture supplies an answer for a stage without a user stop"}
         if missing is None and needs_answer:
             answer = answers.get(stage["id"])
             if not isinstance(answer, dict) or not isinstance(answer.get("text"), str) or not answer["text"].strip():
