@@ -35,6 +35,10 @@ def source_boxes():
 
 
 def test_band_review(tmp_path):
+    build_band(tmp_path)
+
+
+def build_band(tmp_path):
     exe = os.environ.get("AGR_SCENE_BLENDER")
     if not exe:
         pytest.skip("AGR_SCENE_BLENDER required")

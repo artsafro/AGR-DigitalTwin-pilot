@@ -102,6 +102,59 @@ def dump_body(blend, out):
     write(out, triangles(objects["SM_Body_Main"]))
 
 
+def component_copy(blend, config, out, report):
+    """Create and reopen a review-only copy. Keep all components separate from the body."""
+    objects = open_meshes(blend)
+    if set(objects) != {"SM_Body_Main"}:
+        raise ValueError("expected only the measured body")
+    original = triangles(objects["SM_Body_Main"])
+    packet = read(config)
+    if packet["schema"] != "agr-component-copy/1" or packet["status"] != "review_copy":
+        raise ValueError("unexpected component packet")
+    collection = bpy.data.collections.new("AGR_COMPONENT_REVIEW")
+    bpy.context.scene.collection.children.link(collection)
+    materials = {}
+    for item in packet["meshes"]:
+        mesh = bpy.data.meshes.new(item["name"])
+        mesh.from_pydata(item["vertices"], [], item["triangles"])
+        if mesh.validate():
+            raise ValueError("component geometry changed on import")
+        obj = bpy.data.objects.new(item["name"], mesh)
+        collection.objects.link(obj)
+        obj["agr_type"] = item["type_id"]
+        obj["agr_target"] = item["target"]
+        ids = sorted(set(item["material_ids"]))
+        for mid in ids:
+            if mid not in materials:
+                mat = bpy.data.materials.new(f"AGR_Review_{mid}")
+                mat["agr_id"] = mid
+                mat.diffuse_color = {1: (.055, .08, .1, 1), 10: (.16, .4, .57, 1),
+                                     3: (.5, .23, .09, 1), 6: (.1, .12, .14, 1)}.get(mid, (.4, .36, .3, 1))
+                materials[mid] = mat
+            mesh.materials.append(materials[mid])
+        for face, mid in zip(mesh.polygons, item["material_ids"], strict=True):
+            face.material_index = ids.index(mid)
+    if bpy.ops.wm.save_as_mainfile(filepath=new_path(out), copy=True) != {"FINISHED"}:
+        raise ValueError("component copy save failed")
+    reopened = open_meshes(out)
+    if triangles(reopened.pop("SM_Body_Main")) != original or len(reopened) != len(packet["meshes"]):
+        raise ValueError("body or inventory changed")
+    worst = 0.
+    for item in packet["meshes"]:
+        obj = reopened.pop(item["name"])
+        expected = np.asarray(item["vertices"])[item["triangles"]]
+        actual = np.asarray(triangles(obj))
+        mids = [obj.data.materials[p.material_index]["agr_id"] for p in obj.data.polygons]
+        if (actual.shape != expected.shape or mids != item["material_ids"]
+                or obj["agr_type"] != item["type_id"] or obj["agr_target"] != item["target"]):
+            raise ValueError("component readback mismatch")
+        worst = max(worst, float(np.max(np.abs(expected - actual))))
+    if worst > .001:
+        raise ValueError("component coordinates drifted by more than 1 mm")
+    write(report, dict(blender=bpy.app.version_string, body_unchanged=True, meshes=len(packet["meshes"]),
+                       max_coordinate_error_m=worst, version_sha256=packet["version_sha256"]))
+
+
 if __name__ == "__main__":
     command, *args = sys.argv[sys.argv.index("--") + 1:]
-    {"apply": apply_copy, "geometry": dump_geometry, "body": dump_body}[command](*map(Path, args))
+    {"apply": apply_copy, "geometry": dump_geometry, "body": dump_body, "components": component_copy}[command](*map(Path, args))
