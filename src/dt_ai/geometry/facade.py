@@ -412,3 +412,82 @@ def build(panels, cfg, standard, *, run=None):
         meshes.extend(parts)
         checks.append(check)
     return dict(source="facade-review", units="m", meshes=meshes, helpers=[]), checks
+
+
+def measured_study(report, side, layouts, standard, *, cornice=None):
+    """Draft VPM frames on one measured straight elevation. Never replace or replicate the body.
+
+    Each reference must have an explicit layout. Optional cornice dimensions are
+    [extension per end, clearance above head, height, projection], in metres.
+    This pure diagnostic has no approval, placement or project-writing authority.
+    """
+    from adapters.max.agr_tools import windowgen_core as core
+
+    if (report["schema"] != "agr-body-measurement/1" or report["unmatched_windows"]
+            or report["unmatched_wall_openings"] or report["unmeasured_aperture_spans"]
+            or report["matched"] != report["window_count"] or len(report["openings"]) != report["matched"]):
+        raise ValueError("incomplete wall measurement")
+    ring = np.array([[number(x), number(y)] for x, y in report["contour_xy_m"]])
+    if type(side) is not int or not 0 <= side < len(ring):
+        raise ValueError("invalid elevation side")
+    if len({r["window"] for r in report["openings"]}) != report["matched"]:
+        raise ValueError("repeated source reference")
+    rows = [r for r in report["openings"] if r["side"] == side]
+    if not rows or len(rows) != len(layouts) or {r["window"] for r in rows} != set(layouts):
+        raise ValueError("each measured window on the side needs its own layout")
+    lo, hi = map(number, report["floor_m"])
+    edges = np.roll(ring, -1, axis=0) - ring
+    lengths = np.linalg.norm(edges, axis=1)
+    length = float(lengths[side])
+    if length <= 0 or hi <= lo:
+        raise ValueError("empty elevation")
+    tangent = edges[side] / length
+    basis = axes([float(tangent[1]), float(-tangent[0])])
+    origin = np.array([*ring[side], lo])
+    station = float(lengths[:side].sum())
+    openings, items, frames, meshes, schedule = [], [], {}, [], []
+    if cornice is not None:
+        extension, clearance, height, projection = map(number, cornice)
+        if min(extension, clearance) < 0 or min(height, projection) <= 0:
+            raise ValueError("invalid cornice dimensions")
+    for index, row in enumerate(rows):
+        name = row["window"]
+        left, right = (number(row[k]) - station for k in ("s0", "s1"))
+        bottom, top = (number(row[k]) - lo for k in ("bottom_m", "top_m"))
+        # Reject recessed, screened or irregular returns instead of snapping them to the facade.
+        jambs = ring[side] + np.outer([left, right], tangent)
+        depth = number(row["reveal_m"])
+        if (set(row["source_face_depths_m"]) != {"head", "sill", "left_jamb", "right_jamb"}
+                or len(row["screened_by_return_m"]) != 2
+                or np.shape(row["jambs_world_xy_m"]) != (2, 2)
+                or not np.allclose(jambs, row["jambs_world_xy_m"], atol=1e-6, rtol=0)
+                or not np.allclose(basis[1, :2], row["inward_xy"], atol=1e-6, rtol=0)
+                or any(abs(number(v)) > 1e-6 for v in row["screened_by_return_m"])
+                or any(abs(number(v) - depth) > 1e-6 for v in row["source_face_depths_m"].values())
+                or abs(right - left - number(row["width_m"])) > 1e-6
+                or abs(top - bottom - number(row["height_m"])) > 1e-6):
+            raise ValueError(f"irregular or inconsistent measurement for {name}")
+        openings.append(dict(id=name, rect_m=[left, bottom, right, top]))
+        if cornice is not None:
+            base = top + clearance
+            items.append(dict(kind="cornice", rect_m=[left - extension, base, right + extension, base + height],
+                              depth_m=projection, material=3))
+        cols, lines, inset = _layout(layouts[name])
+        # Remove sub-micron station subtraction noise without resizing between families.
+        key = (round(right - left, 6), round(top - bottom, 6), cols, lines)
+        if key not in frames:
+            frames[key] = _frame(core, standard, *key, "vpm")
+        frame = frames[key]
+        if inset + frame["depth_m"] > depth + 1e-8:
+            raise ValueError("frame exceeds measured reveal")
+        pos = origin + np.array([left, inset, bottom]) @ basis
+        meshes.append(_mesh(f"window_{side}_{index}", frame["verts"], frame["faces"],
+                            frame["mat_ids"], basis, pos))
+        schedule.append(dict(source=name, mesh=meshes[-1]["name"], type_key=key, inset_m=inset,
+                             panes=len(frame["parts"]["glass"])))
+    panel = dict(outward=(-basis[1, :2]).tolist(), origin_m=origin.tolist(),
+                 size_m=[length, max(r["reveal_m"] for r in rows), hi - lo], openings=openings)
+    grid(panel)
+    meshes.extend(_projections(items, panel, side, basis, origin))
+    return dict(source="measured-facade-study", units="m", meshes=meshes, schedule=schedule,
+                type_count=len(frames), status="diagnostic_only")

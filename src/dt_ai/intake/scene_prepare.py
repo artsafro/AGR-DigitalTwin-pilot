@@ -476,7 +476,8 @@ def compare_markdown(comparison, rules) -> str:
 
 def _font(size, bold=False):
     from PIL import ImageFont
-    for f in (("arialbd.ttf" if bold else "arial.ttf"), "segoeui.ttf"):
+    for f in (("arialbd.ttf" if bold else "arial.ttf"), "segoeui.ttf",
+              ("DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"), "DejaVuSans.ttf"):
         try:
             return ImageFont.truetype(f, size)
         except OSError:
