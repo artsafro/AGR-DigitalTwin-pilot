@@ -426,20 +426,11 @@ def build(panels, cfg, standard, *, run=None):
     return dict(source="facade-review", units="m", meshes=meshes, helpers=[]), checks
 
 
-def measured_panel(report, side, layouts, *, cornice=None):
-    """Validate one band once, before building either study meshes or first pieces."""
-    if (report["schema"] != "agr-body-measurement/1" or report["unmatched_windows"]
-            or report["unmatched_wall_openings"] or report["unmeasured_aperture_spans"]
-            or report["matched"] != report["window_count"] or len(report["openings"]) != report["matched"]):
-        raise ValueError("incomplete wall measurement")
+def elevation_frame(report, side):
+    """Measured wall-local coordinate system, X along, Y inwards, Z up."""
     ring = np.array([[number(x), number(y)] for x, y in report["contour_xy_m"]])
     if type(side) is not int or not 0 <= side < len(ring):
         raise ValueError("invalid elevation side")
-    if len({r["window"] for r in report["openings"]}) != report["matched"]:
-        raise ValueError("repeated source reference")
-    rows = [r for r in report["openings"] if r["side"] == side]
-    if not rows or len(rows) != len(layouts) or {r["window"] for r in rows} != set(layouts):
-        raise ValueError("each measured window on the side needs its own layout")
     lo, hi = map(number, report["floor_m"])
     edges = np.roll(ring, -1, axis=0) - ring
     lengths = np.linalg.norm(edges, axis=1)
@@ -450,6 +441,22 @@ def measured_panel(report, side, layouts, *, cornice=None):
     basis = axes([float(tangent[1]), float(-tangent[0])])
     origin = np.array([*ring[side], lo])
     station = float(lengths[:side].sum())
+    return lo, hi, length, origin, basis, station
+
+
+def measured_panel(report, side, layouts, *, cornice=None):
+    """Validate one band once, before building either study meshes or first pieces."""
+    if (report["schema"] != "agr-body-measurement/1" or report["unmatched_windows"]
+            or report["unmatched_wall_openings"] or report["unmeasured_aperture_spans"]
+            or report["matched"] != report["window_count"] or len(report["openings"]) != report["matched"]):
+        raise ValueError("incomplete wall measurement")
+    if len({r["window"] for r in report["openings"]}) != report["matched"]:
+        raise ValueError("repeated source reference")
+    rows = [r for r in report["openings"] if r["side"] == side]
+    if not rows or len(rows) != len(layouts) or {r["window"] for r in rows} != set(layouts):
+        raise ValueError("each measured window on the side needs its own layout")
+    lo, hi, length, origin, basis, station = elevation_frame(report, side)
+    tangent = basis[0, :2]
     openings, items, seats = [], [], []
     if cornice is not None:
         extension, clearance, height, projection = map(number, cornice)
@@ -460,7 +467,7 @@ def measured_panel(report, side, layouts, *, cornice=None):
         left, right = (number(row[k]) - station for k in ("s0", "s1"))
         bottom, top = (number(row[k]) - lo for k in ("bottom_m", "top_m"))
         # Reject recessed, screened or irregular returns instead of snapping them to the facade.
-        jambs = ring[side] + np.outer([left, right], tangent)
+        jambs = origin[:2] + np.outer([left, right], tangent)
         depth = number(row["reveal_m"])
         if (set(row["source_face_depths_m"]) != {"head", "sill", "left_jamb", "right_jamb"}
                 or len(row["screened_by_return_m"]) != 2

@@ -150,3 +150,24 @@ def test_native_two_decisions_and_library_roundtrip(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="components:"):
         run(tmp_path / "unapproved", proposal=tmp_path / "reuse", previous=library)
     assert old == sha(library)
+
+    # Native survey must produce its own version. Prior acceptance cannot authorize it.
+    model = out / "components.blend"
+    native_out = tmp_path / "survey"
+    args = dict(lookup=lookup, previous=library)
+    result = component_review.run(review, model, native_out, **args)
+    assert result["reused"] == 7 and result["occurrences"] == 16
+    assert result["version_sha256"] not in (receipt["version_sha256"], reuse["version_sha256"])
+    request = json.loads((native_out / "request.json").read_bytes())
+    assert set(request["recognition"]["matches"]) == set(ids)
+    assert request["spec_sha256"] == sha(model)
+    expansion = tmp_path / "native-copy"
+    with pytest.raises(ValueError, match="components:"):
+        component_review.run(review, model, expansion, proposal=native_out, **args)
+    assert not expansion.exists()
+    accept("components", result["version_sha256"], ids)
+    component_review.run(review, model, expansion, proposal=native_out, **args)
+    report = json.loads((expansion / "readback.json").read_bytes())
+    assert report["meshes"] == 46 and report["body_unchanged"]
+    assert report["version_sha256"] == result["version_sha256"]
+    assert old == sha(library) and request["spec_sha256"] == sha(model)

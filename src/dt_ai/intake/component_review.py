@@ -119,9 +119,10 @@ def _snapshot(review, spec, previous, out):
     return job_id, hashes, measured, standard
 
 
-def run(review, spec, out, *, lookup, previous=None, proposal=None, blender=None):
+def run(review, spec, out, *, lookup, previous=None, proposal=None, blender=None, side=None):
     """With no proposal, emit only the first pieces. Otherwise recheck and expand to a new copy.
 
+    For automatic survey, pass the BLEND/FBX as spec. Specify side on multi-sided bands.
     All paths are Path objects. The library is optional and contains no decisions.
     The caller supplies the trusted operator adapter, never a client-supplied answer.
     """
@@ -132,7 +133,22 @@ def run(review, spec, out, *, lookup, previous=None, proposal=None, blender=None
     body_key = hashes[review / "receipt.json"]
     body_reply = _authorize(lookup, job, "body", body_key, ["body"])
     library = _read(previous) if previous is not None else None
-    plan = components.classify(measured, _read(spec), _read(standard), library)
+    window_standard = _read(standard)
+    survey = None
+    if spec.suffix.lower() in (".blend", ".fbx"):
+        from dt_ai.intake.component_recognition import native
+
+        survey = native(spec, measured, window_standard, library, side, blender)
+        if survey["deviations"]:
+            raise ValueError("resolve non-parametric source deviations before rebuilding")
+        if survey["missing_materials"]:
+            raise ValueError("verify source material assignments before review")
+        config = survey["spec"]
+    else:
+        if side is not None:
+            raise ValueError("manual spec already selects its side")
+        config = _read(spec)
+    plan = components.classify(measured, config, window_standard, library)
     image = sheet(plan)
     representatives = components._place(plan, representatives=True)
     request = dict(schema="agr-component-review/1", job=job, scenario="oks-vpm", stage="components",
@@ -140,6 +156,8 @@ def run(review, spec, out, *, lookup, previous=None, proposal=None, blender=None
                    library_sha256=hashes.get(previous), standard_sha256=hashes[standard],
                    sheet_sha256=hashlib.sha256(image).hexdigest(), plan=plan,
                    representatives_sha256=components.digest(representatives), status="awaiting_decision")
+    if survey is not None:
+        request["recognition"] = survey
     key = components.digest(request)
     reply = None
     if proposal is not None:
@@ -162,7 +180,7 @@ def run(review, spec, out, *, lookup, previous=None, proposal=None, blender=None
             _write(stage / "placements.json", dict(schema="agr-component-copy/1", job=job,
                    status="review_copy", units="m", version_sha256=key, reply_sha256=reply,
                    targets=plan["targets"], meshes=components._place(plan, representatives=False)))
-            body = next(p for p in hashes if p.name == "body.blend")
+            body = next(p for p in hashes if p.name == "body.blend" and p != spec)
             scene = stage / "components.blend"
             readback = stage / "readback.json"
             _prepare_blender(NATIVE, ["components", body, stage / "placements.json", scene, readback],

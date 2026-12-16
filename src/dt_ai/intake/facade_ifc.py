@@ -235,7 +235,7 @@ def _recognize(settings, walls, scale, report):
     return proposals
 
 
-def read_panels(path, request, report, recognize=False):
+def open_model(path):
     try:
         model = ifcopenshell.open(str(path))
     except ifcopenshell.Error as exc:
@@ -249,6 +249,11 @@ def read_panels(path, request, report, recognize=False):
     if len(units) != 1 or not units[0].is_a("IfcSIUnit") or units[0].Name != "METRE":
         raise ValueError("expected one SI length unit")
     scale = unit.calculate_unit_scale(model)
+    return model, scale
+
+
+def read_panels(path, request, report, recognize=False):
+    model, scale = open_model(path)
     walls = {}
     seen = set()
     for item in model.by_type("IfcElement"):
@@ -283,12 +288,7 @@ def read_panels(path, request, report, recognize=False):
     for opening in model.by_type("IfcOpeningElement"):
         if len(opening.VoidsElements) != 1:
             raise ValueError("missing or ambiguous opening host")
-    settings = ifcopenshell.geom.settings()
-    settings.set("use-world-coords", True)
-    settings.set("disable-opening-subtractions", True)
-    # Request native coordinates explicitly. A project library can change the
-    # kernel's default unit choice independently of IfcProject.UnitsInContext.
-    settings.set("convert-back-units", True)
+    settings = measurement_settings()
     if recognize:
         return _recognize(settings, walls, scale, report)
     from ifcopenshell.util.element import get_container
@@ -301,3 +301,13 @@ def read_panels(path, request, report, recognize=False):
             panel["storey_id"] = storey.GlobalId
         result.append(panel)
     return result
+
+
+def measurement_settings():
+    settings = ifcopenshell.geom.settings()
+    settings.set("use-world-coords", True)
+    settings.set("disable-opening-subtractions", True)
+    # Request native coordinates explicitly. A project library can change the
+    # kernel's default unit choice independently of IfcProject.UnitsInContext.
+    settings.set("convert-back-units", True)
+    return settings
