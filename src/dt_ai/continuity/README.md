@@ -1,0 +1,68 @@
+# Optional preview handoff
+
+Run from an AGR checkout with the AGR dependencies and the checkout and src on PYTHONPATH.
+This experiment produces JSON previews only. It never calls a scene writer, grants a gate,
+updates accepted geometry, or configures a chat client. The manual placement workflow still works.
+
+## Job contract
+
+Use a trusted local job directory named exactly like its K1 passport project_id. In
+passport.json set source.path to the job-relative input JSON. Use a Z-up, metre-scale
+passport. For the preview, the JSON contains the existing dt_ai.placement.engine input
+(points, ground with vertices and triangles, library, integer seed, optional label_map)
+plus the same project_id. Coordinates must already use the project's metre frame.
+No absolute paths or links are needed. tests/test_continuity.py builds two example jobs.
+
+Run one operation per invocation. Without facts this yields the placement report and stops.
+If the input also has facts keyed by library ID, with measured bbox_min, bbox_max and
+indexed bottom_faces for MAF, the second operation calls scene.make_plan with the passport
+origin. A review finding stays visible. A failed calculation cannot advance the journal.
+No part of this workflow validates the authenticity of operator decisions.
+
+```bash
+python -m dt_ai.continuity jobs/North --inspect
+python -m dt_ai.continuity jobs/North --actor planner --expect placement
+python -m dt_ai.continuity jobs/North --actor reviewer --inspect
+python -m dt_ai.continuity jobs/North --actor reviewer --revision "$RUN_ID" --expect scene-plan --result
+```
+
+A client should read handoff.revision as RUN_ID and handoff.expected as the only allowed
+next operation. Bind both to retries. A stale request is refused. When expected is done,
+read with --inspect --result. Completion refers only to the preview. The local SQLite
+journal .agr-preview.sqlite stores artifacts and checksums, one transaction per step.
+Keep it on a trusted local disk. Do not use a network share or synchronize a live database.
+A change of job location, input bytes, passport or version starts a different run.
+Hashes detect stale or damaged data and provide no authentication against malicious edits.
+
+## Tool selection
+
+```bash
+python -m dt_ai.continuity jobs/North --suggest oks-vpm inspect --bindings bindings.json
+```
+
+The optional bindings file belongs to the job. For example, for a job with a BuildJob
+manifest in the job folder, supply {"inspect":{"manifest":"{workspace}/BuildJob.json"}}.
+Templates can use {source}, {source_sha256}, {project}, and {workspace}/relative-path.
+Use only files appropriate for the selected stage. The placement fixture is not a BuildJob.
+The resolver uses the existing scenario contracts and core MCP inventory, filters for
+agent access, reports missing arguments and emits validated argv arrays for complete
+bindings. It never invokes those commands. The staged bootstrap has its own operator
+intake root. Do not infer it from the job folder. Explicit stage approvals remain external.
+
+## Optional Mnemos
+
+Install mnemos-continuity==0.8.0 in a separate environment. For chosen calls add
+`--mnemos /absolute/path/to/mnemos --store /private/agr-store`. Use one private directory
+outside the repository per trust boundary. Keep both paths fixed when switching clients.
+The local server receives a private scoped handoff containing job and artifact digests,
+actor label and operation names. Use non-identifying model labels. The caller supplies
+the label, which is not proof of model identity. Only a match with the local receipt
+is returned. No chat transcripts or model files are sent. A missing server leaves local
+recovery available. There is no restoration from a lost journal via Mnemos.
+
+Sharing is disabled by default. --share-methods adds a common database for the selected
+store, with a fixed procedure description and version marker. It can be read by other
+agents using that store. Never store private project facts in the shared database.
+Memory is advisory. An unavailable or outdated sidecar cannot select an operation.
+The current implementation starts a new process per call, so use it at handoffs and
+measure the overhead before enabling it for short steps.
