@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -14,15 +13,11 @@ import sys
 import tempfile
 
 from dt_ai.core.incremental import BuildRun, add_options
+from dt_ai.core.io import file_sha256 as _digest
 from dt_ai.core.publication import rename_new
 from dt_ai.parts.gate1 import require_bound_write
 
 ROOT = Path(__file__).resolve().parents[3]
-
-
-def _digest(path):
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def _read(path):

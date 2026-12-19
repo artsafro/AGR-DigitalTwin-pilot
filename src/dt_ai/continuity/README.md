@@ -113,3 +113,50 @@ Remembered methods are fixed, versioned descriptions. A failed step records its
 category locally. Only a subsequent verified FBX roundtrip for that revision can
 resolve the observation and share a matching precaution. No raw exceptions, paths,
 asset names or geometry enter the shared lesson. Memory never executes commands.
+
+## Reuse pilot
+
+Inventory the checkout without importing the indexed scripts. Use a fresh report path.
+The audit covers Git-tracked scripts outside the top-level tests directory, using bytes
+for whole files and Python ASTs for top-level functions of at least 24 nodes.
+Function names, docstrings and parameter/return annotations are ignored. The second
+pass also masks string and numeric literals. Review matches before consolidation.
+Different scales, thresholds, independent validators and standalone deployment
+requirements can make two matching implementations unsuitable for sharing.
+
+```bash
+python tools/architecture/reuse_audit.py /tmp/agr-reuse.json
+python -m dt_ai.continuity.studio jobs/North results/north --toolbox ./local-tools --blender "$DT_BLENDER"
+python -m dt_ai.continuity.studio jobs/West results/west --toolbox ./local-tools --blender "$DT_BLENDER"
+python -m dt_ai.continuity.toolbox "./local-tools/$RECIPE" AnotherAddress results/maps
+```
+
+Use the synthetic Studio input contract above. Keep the toolbox in a separate trusted
+local directory outside job and result trees. Set RECIPE from toolbox.recipe in the
+coordinator response. The last command only writes preview PNGs to a new directory.
+A tool contains the generated PNGs, output templates, hashes of their pixel inputs and a
+version binding. Keep it private. Checksums detect accidental damage, not authorship.
+There are no stored commands, project paths, geometry, or approval records.
+The library is intended for small trials and reads the matching recipes into memory.
+
+Studio validates the new project, profile and material approvals before consulting the
+map index. It rebuilds the allocation and UV layout for that project. Changing one
+diffuse value invalidates that channel and the NPM atlas. A changed version forces a
+cold run. Damaged entries are skipped. If a damaged file blocks a new save, inspect
+toolbox.save_error and move the damaged entry aside before running a fresh export.
+Only a fresh C001 through C004 pass can publish a recipe and new measurements.
+Resuming the same job can use its separate journal before any map or geometry work.
+A worker records pending measurements locally. Only the coordinator publishes them.
+
+For a new surface-count bucket (powers of two), Studio compares three paired runs of
+scalar and vectorized rectangle checks. All face decisions must agree. Batch needs
+a median time below 90% of scalar time. Compatible trials are pooled by generator
+version, Python, NumPy, architecture and bucket. A disagreement selects scalar.
+Start a fresh toolbox to recalibrate on different hardware. No toolbox flag keeps
+the original scalar and per-project preparation path.
+
+The synthetic Blender check C004 compares each triangle's paired XYZ and UV corners
+using Euclidean distances up to 0.00001 m and 0.000001 UV units. The fallback for
+reordered triangles consumes each source triangle once. It conservatively rejects
+unresolved matches. These bounds concern numeric export precision only.
+No production gate, measurement tolerance or delivery approval changes.

@@ -1,16 +1,12 @@
 """Select existing AGR tools and bind the current job. Never execute catalogue strings."""
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 
 from adapters.max.agr_tools import passport_core
-from dt_ai.placement import engine, scene
-
-
-def digest(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
+from dt_ai.core.io import digest, file_sha256
+from dt_ai.placement.site import preview_placement as place
 
 
 def local(root: Path, name: str) -> Path:
@@ -38,8 +34,7 @@ def project(root, *, content=False):
     if raw is not None:
         source_hash = digest(raw)
     else:
-        with source.open("rb") as stream:
-            source_hash = hashlib.file_digest(stream, "sha256").hexdigest()
+        source_hash = file_sha256(source)
     pins = dict(project=root.name, passport=digest(passport), source=source_hash)
     return doc, source, raw, pins
 
@@ -148,12 +143,3 @@ def load(root):
                     raise ValueError("bottom face identity mismatch")
         plan = dict(facts=facts, offset=norm["origin_m"])
     return pins, args, plan
-
-
-def place(args):
-    scene.validate_points(args["points"])
-    report = engine.place(**args)
-    reasons = scene.stop_reasons(report)
-    if reasons:
-        raise scene.PlacementStopped(reasons)
-    return report

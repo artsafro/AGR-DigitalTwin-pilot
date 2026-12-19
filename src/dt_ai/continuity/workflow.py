@@ -12,7 +12,7 @@ import shapely
 
 from dt_ai.continuity import registry
 from dt_ai.continuity.registry import digest
-from dt_ai.placement import engine, scene
+from dt_ai.placement import engine, scene, site
 
 
 def _hash(value):
@@ -21,7 +21,7 @@ def _hash(value):
 
 def _version():
     return _hash([numpy.__version__, shapely.__version__, *[
-        digest(Path(file).read_bytes()) for file in (__file__, registry.__file__, engine.__file__, scene.__file__)
+        digest(Path(file).read_bytes()) for file in (__file__, registry.__file__, engine.__file__, scene.__file__, site.__file__)
     ]])
 
 

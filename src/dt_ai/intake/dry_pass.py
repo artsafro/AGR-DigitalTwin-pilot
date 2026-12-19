@@ -27,7 +27,6 @@ Exit 0 = every stage passed (gate green), 1 = the pass stopped (gate red, see ``
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import re
@@ -35,6 +34,8 @@ import sys
 import time
 from pathlib import Path
 from typing import Any
+
+from dt_ai.core.io import file_sha256 as _sha
 
 ROOT = Path(__file__).resolve().parents[3]
 CATALOG = ROOT / "docs/scenarios/stage-command-catalog.json"
@@ -45,11 +46,6 @@ _PLACEHOLDER = re.compile(r"\{(workspace|sha256:[^{}]+)\}")
 
 class DryPassError(Exception):
     """The pass itself cannot run (exit 2); a stopped stage is a report, not this error."""
-
-
-def _sha(path: Path) -> str:
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def _expand(value: Any, workspace: Path) -> Any:

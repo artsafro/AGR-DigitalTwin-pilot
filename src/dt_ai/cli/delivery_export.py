@@ -7,22 +7,18 @@ adapter never starts Max, guesses a recipe, or writes a delivery without one.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import importlib.util
 import json
 import os
 import tempfile
 from pathlib import Path
 
+from dt_ai.core.io import file_sha256 as _sha256
+
 ROOT = Path(__file__).resolve().parents[3]
 MAX_REQUIRED = ("3ds Max is required for generic OKS VPM export (AGR Tools export.checked). "
                 "Use an authorized copy in the 01:00–09:00 window. No Max session was contacted.")
 CHECKS = ("master_topology", "xview")
-
-
-def _sha256(path: Path) -> str:
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def _master_check(scene: Path, tmp: Path) -> dict:

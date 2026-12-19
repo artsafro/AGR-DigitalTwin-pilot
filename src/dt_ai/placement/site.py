@@ -65,6 +65,21 @@ SCRIPT = ROOT / "tools/blender/placement_instance.py"
 PLACEMENT_ARITY = {"facts": 2, "instance": 4}   # tools/blender/placement_instance.py commands
 
 
+def placement_report(points, ground_vertices, ground_triangles, library, seed, label_map=None):
+    """Common engine call for the two site variants and the read-only preview."""
+    return engine.place(points, ground_vertices, ground_triangles, library, seed, label_map=label_map)
+
+
+def preview_placement(args):
+    """Apply the same stop conditions without writing files or requesting DCC facts."""
+    ps.validate_points(args["points"])
+    report = placement_report(**args)
+    reasons = ps.stop_reasons(report)
+    if reasons:
+        raise ps.PlacementStopped(reasons)
+    return report
+
+
 class SpecError(ValueError):
     """The spec is not a complete, unambiguous placement order; nothing was written."""
 
@@ -424,7 +439,7 @@ def run(order: dict, out: Path, seed: int, dcc: Callable = blender, *, strict: b
             lib.append(ps.flora_entry(lid, facts[lid], tuple(m["h_m"])) if m["kind"] == "flora"
                        else ps.maf_entry(lid, facts[lid], m["spec"]))
         t = time.time()
-        rep = engine.place(s["keep"], s["gm"]["verts"], s["gm"]["faces"], lib, seed, label_map=v["assign"])
+        rep = placement_report(s["keep"], s["gm"]["verts"], s["gm"]["faces"], lib, seed, label_map=v["assign"])
         eng_s = round(time.time() - t, 1)
         (vdir / "engine_report.json").write_text(engine.report_json(rep), encoding="utf-8")
         vr = {"engine_status": rep["status"], "engine_seconds": eng_s, "totals": rep["totals"],

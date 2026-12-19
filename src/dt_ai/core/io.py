@@ -5,6 +5,12 @@ from pathlib import Path
 import yaml
 
 
+def file_sha256(path: Path) -> str:
+    """Hash large inputs in a stream without retaining a second copy."""
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
 def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 

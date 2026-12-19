@@ -20,7 +20,7 @@ import numpy as np
 from PIL import __version__ as pillow_version
 
 from adapters.max.agr_tools import passport_core, windowgen_core
-from dt_ai.continuity import registry
+from dt_ai.continuity import rectangles, registry, toolbox as library
 from dt_ai.continuity.memory import Mnemos
 from dt_ai.core import build
 from dt_ai.core.incremental import BuildRun
@@ -60,14 +60,14 @@ def _inputs(root):
             if not isinstance(spec, dict) or set(spec) != {"panels", "config", "material_map"}:
                 raise ValueError("expected a panel schedule and material mapping")
     profiles = load_profiles(ROOT)
-    owners = [Path(m.__file__) for m in (build, bundle, facade, uv, textures, windowgen_core)]
+    owners = [Path(m.__file__) for m in (build, bundle, facade, uv, textures, windowgen_core, rectangles, library)]
     owners.extend([Path(__file__), STANDARD, ROOT/"adapters/blender/bridge.py"])
     pins["version"] = digest(json_bytes([np.__version__, pillow_version, profiles,
                                          [digest(p.read_bytes()) for p in owners]]))
     return pins, job, spec, profiles
 
 
-def geometry(job, spec):
+def geometry(job, spec, box=None):
     model = job.model_dump()
     checks = []
     if spec is not None:
@@ -88,16 +88,12 @@ def geometry(job, spec):
         model["master"]["surfaces"] = surfaces
         model["master"]["source"] = {"kind": "synthetic", "reference": "facade.json"}
     validated = BuildJob.model_validate(model)
-    for face in validated.master.surfaces:
-        a, b, c, d = np.asarray(face.vertices)
-        if (np.linalg.norm(np.cross(b-a, d-a)) < 1e-10 or not np.allclose(c-b, d-a, rtol=0, atol=1e-8)
-                or abs(np.dot(b-a, d-a)) > 1e-8):
-            raise ValueError(f"nonrectangular preview surface {face.id}")
+    rectangles.validate(validated.master.surfaces, box)
     return validated.model_dump(), checks
 
 
-def _maps(job, profiles):
-    maps, allocation = build.prepare_materials(job, profiles)
+def _maps(job, profiles, box=None):
+    maps, allocation = build.prepare_materials(job, profiles, run=box)
     return {name: base64.b64encode(data).decode("ascii") for name, data in maps.items()}, allocation
 
 
@@ -160,13 +156,15 @@ def _assert_current(root, pins):
         raise ValueError("inputs or generator changed while computing")
 
 
-def _prepare(db, root, rev, pins, job, spec, profiles, workers, actor, task, collect):
+def _prepare(db, root, rev, pins, job, spec, profiles, workers, actor, task, collect, box):
     db.execute("BEGIN IMMEDIATE")
     db.execute("CREATE TABLE IF NOT EXISTS studio(rev TEXT, task TEXT, sha TEXT, payload BLOB, "
                "actor TEXT, PRIMARY KEY(rev,task))")
     db.execute("CREATE TABLE IF NOT EXISTS observations(rev TEXT, stage TEXT, resolved_by TEXT, "
                "PRIMARY KEY(rev,stage))")
     tasks = {"geometry": partial(geometry, job, spec), "textures": partial(_maps, job, profiles)}
+    if box:
+        tasks = {key: partial(fn, box) for key, fn in tasks.items()}
     if task:
         tasks = {task: tasks[task]}
         # A remote worker owns no scene. Release the writer lock while computing its pure result.
@@ -190,6 +188,11 @@ def _prepare(db, root, rev, pins, job, spec, profiles, workers, actor, task, col
             payload = json_bytes(results[key])
             checksum = digest(payload)
             saved = db.execute("INSERT OR IGNORE INTO studio VALUES(?,?,?,?,?)", (rev, key, checksum, payload, actor))
+            if saved.rowcount and key == "geometry" and box and box.sample:
+                # A worker may finish before a different coordinator verifies the FBX pair.
+                trial = json_bytes(box.sample)
+                db.execute("INSERT OR REPLACE INTO studio VALUES(?,?,?,?,?)",
+                           (rev, "trial", digest(trial), trial, actor))
             if not saved.rowcount:
                 existing = db.execute("SELECT sha,actor FROM studio WHERE rev=? AND task=?", (rev, key)).fetchone()
                 if existing[0] != checksum:
@@ -197,6 +200,10 @@ def _prepare(db, root, rev, pins, job, spec, profiles, workers, actor, task, col
                 stats[key] = dict(actor=existing[1], cached=True, sha256=checksum)
             else:
                 stats[key] = dict(actor=actor, cached=False, seconds=duration, sha256=checksum)
+    if box and not task and stats["geometry"]["cached"]:
+        row = db.execute("SELECT sha,payload FROM studio WHERE rev=? AND task='trial'", (rev,)).fetchone()
+        if row and digest(row[1]) == row[0]:
+            box.sample = read_json(row[1])
     _assert_current(root, pins)
     db.commit()
     return [results[k] for k in tasks], stats
@@ -246,7 +253,7 @@ async def _finish(db, root, output, rev, pins, prepared, profiles, adapt, blende
 
 
 async def coordinate(job_dir, output, *, actor, workers=2, memory=None, blender=None, pause=False, revision=None,
-                     dispatch=None, task=None, collect=False):
+                     dispatch=None, task=None, collect=False, toolbox=None):
     root, output = Path(job_dir).absolute(), Path(output).absolute()
     if (root != root.resolve() or output != output.resolve() or output.is_relative_to(root)
             or not re.fullmatch("[a-zA-Z0-9_.-]{1,64}", actor) or workers not in (1, 2)):
@@ -258,11 +265,14 @@ async def coordinate(job_dir, output, *, actor, workers=2, memory=None, blender=
         raise ValueError("stale studio revision")
     if sum(map(bool, (dispatch, task, collect))) > 1:
         raise ValueError("choose one coordination operation")
+    box = library.Toolbox(toolbox, pins["version"], root, output) if toolbox is not None else None
     if dispatch:
         if len(dispatch) != 2 or len(set(dispatch)) != 2 or not all(
                 re.fullmatch("[a-zA-Z0-9_.-]{1,64}", label) for label in dispatch):
             raise ValueError("expected two distinct agent labels")
         prefix = [sys.executable, "-m", "dt_ai.continuity.studio", str(root), str(output), "--revision", rev]
+        if box:
+            prefix.extend(["--toolbox", str(box.root)])
         return dict(revision=rev, delivery_passed=False, assignments=[
             dict(task=key, actor=label, argv=prefix+["--actor", label, "--task", key])
             for key, label in zip(("geometry", "textures"), dispatch, strict=True)],
@@ -280,8 +290,10 @@ async def coordinate(job_dir, output, *, actor, workers=2, memory=None, blender=
     result = dict(revision=rev, inputs=pins, actor=actor, workers=workers, delivery_passed=False)
     with closing(sqlite3.connect(dbfile, timeout=5)) as db:
         try:
-            prepared, stats = _prepare(db, root, rev, pins, job, spec, profiles, workers, actor, task, collect)
+            prepared, stats = _prepare(db, root, rev, pins, job, spec, profiles, workers, actor, task, collect, box)
             result["tasks"] = stats
+            if box:
+                result["toolbox"] = box.report()
             if task:
                 return dict(result, next_tool="collect")
             token = digest(json_bytes([rev, *[item["sha256"] for item in stats.values()]]))
@@ -296,6 +308,11 @@ async def coordinate(job_dir, output, *, actor, workers=2, memory=None, blender=
                 if not pause:
                     exported = await _finish(db, root, output, rev, pins, prepared, profiles, spec is not None, blender)
                     result["export"] = exported
+                    if box:
+                        try:
+                            result["toolbox"]["recipe"] = box.learn(job, profiles, prepared[1][0], exported)
+                        except library.DAMAGED as exc:
+                            result["toolbox"]["save_error"] = str(exc)
                     current = f"AGR studio {token} preview {exported['bundle_sha256']}. No delivery approval."
                 result["next_tool"] = "uv" if pause else "done"
                 if channel:
@@ -329,6 +346,7 @@ def main(argv=None):
     mode.add_argument("--collect", action="store_true")
     p.add_argument("--revision")
     p.add_argument("--blender")
+    p.add_argument("--toolbox", type=Path, help="trusted local synthetic recipe directory")
     p.add_argument("--mnemos", type=Path)
     p.add_argument("--store", type=Path)
     p.add_argument("--share-methods", action="store_true")
@@ -341,7 +359,7 @@ def main(argv=None):
     try:
         result = asyncio.run(coordinate(a.job, a.output, actor=a.actor, workers=a.workers, memory=mem,
                                        blender=a.blender, pause=a.pause, revision=a.revision,
-                                       dispatch=a.dispatch, task=a.task, collect=a.collect))
+                                       dispatch=a.dispatch, task=a.task, collect=a.collect, toolbox=a.toolbox))
     except (ValueError, RuntimeError, KeyError, TypeError, OSError, sqlite3.Error, passport_core.PassportError) as exc:
         print(json.dumps(dict(status="refused", reason=str(exc))), file=sys.stderr)
         return 2
