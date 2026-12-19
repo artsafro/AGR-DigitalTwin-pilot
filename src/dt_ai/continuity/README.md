@@ -243,3 +243,55 @@ With Blender it also saves instances.blend, reopens the file and verifies the
 shared mesh references, poses, topology, vertices and material bindings. The
 geometry-only preview has no UV, textures, FBX or delivery approval. Its templates
 and positions may contain sensitive data. The linked scene is a diagnostic artifact.
+
+## Blender batches and facade assemblies
+
+Run on trusted local synthetic Studio jobs with distinct folder names. Use a fresh
+output folder outside the jobs and toolbox. The existing Studio CLI remains isolated.
+
+```bash
+python -m dt_ai.continuity.batch results/shared jobs/North jobs/East --blender "$DT_BLENDER" --auto --toolbox ./tools-shared
+python -m dt_ai.continuity.batch results/control jobs/NorthCopy jobs/EastCopy --blender "$DT_BLENDER" --auto --toolbox ./tools-control --isolated
+```
+
+For comparisons prepare equivalent fresh job sets with matching passports and
+project IDs in separate parent folders. Omit old SQLite journals. Start with equally
+populated toolboxes and include startup and shutdown in elapsed time.
+
+The batch runs sequentially. A private stdin pipe feeds each Blender process.
+One writes FBX files and another reads the actual bytes extracted from the bundle.
+Both start on demand and reset to an empty scene before each operation. Each
+reply must match the request token, operation and FBX checksum. A bridge error
+discards the pair. The batch stops on failure and retains earlier verified jobs.
+Inspect logs/ and retry explicitly with a new destination. Workers close when
+the batch ends. No listening socket or connection to interactive Blender is used.
+
+Each records/<job>.json reports elapsed preparation, UV, export, audit and remaining
+time for a fresh preview. Preparation includes concurrent geometry and texture
+work once. Individual operations in blender_calls are already included in the stage
+times. The bottleneck is the largest measured stage. Its advice is diagnostic.
+batch.json ranks the median durations across new previews and divides the largest
+by their sum. Its wall time includes worker shutdown. The median job time is
+computed independently. Replayed receipts contribute no timings.
+
+In facade.json use an explicit opening recipe, for example
+
+```json
+{
+  "id": "B1", "kind": "assembly", "rect_m": [0.75, 0.25, 2.25, 1.75],
+  "assembly": {
+    "kind": "balcony", "columns": 2, "rows": 2, "frame": 10, "glass": 4,
+    "depth_m": 0.8, "section_m": 0.05, "guard_m": 0.9
+  }
+}
+```
+
+Balconies project outward and loggias recess into the building. Both require
+guard_m above the slab. For curtain_wall and decor omit guard_m and use a suitable
+depth such as 0.15 m. Curtain walls must fit the wall thickness. Columns and rows
+are integers from 1 to 32. Bind distinct frame and glass IDs from 1 to 35 in the
+job's material_map. The measured aperture sets the width and height. These
+simplified box members illustrate geometry sharing. They provide no structural,
+glazing or clearance certification. Use the instances command to inspect linked
+meshes. Use batch with --auto and a toolbox for linked preparation and verified
+single-mesh exports.

@@ -56,7 +56,7 @@ def same_triangles(obj, surfaces, profile):
     return True
 
 
-def validate(root: Path, archive: Path, output: Path, blender: str | None = None):
+def validate(root: Path, archive: Path, output: Path, blender: str | None = None, *, bridge=None):
     profiles = load_profiles(root)
     checks = []
     source_hash = profiles["NPM_STANDARD.yaml"]["source"]["sha256"]
@@ -178,8 +178,9 @@ def validate(root: Path, archive: Path, output: Path, blender: str | None = None
                     work = Path(tmp)
                     fbx = work / "model.fbx"
                     fbx.write_bytes(content)
-                    evidence = run_blender(blender, root, {"operation": "audit", "fbx": str(fbx),
+                    evidence = (bridge or run_blender)(blender, root, {"operation": "audit", "fbx": str(fbx),
                         "result": str(work / "audit.json")}, work)
+                    require(evidence.get("fbx_sha256") == digest(content), "FBX readback checksum mismatch")
                     objects = evidence["objects"]
                     require(len(objects) == 1 and objects[0]["type"] == "MESH", "Unexpected FBX objects")
                     obj = objects[0]

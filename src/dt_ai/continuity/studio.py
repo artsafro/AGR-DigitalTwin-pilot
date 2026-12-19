@@ -20,15 +20,16 @@ import numpy as np
 from PIL import __version__ as pillow_version
 
 from adapters.max.agr_tools import passport_core, windowgen_core
-from dt_ai.continuity import rectangles, registry, reuse, toolbox as library
+from dt_ai.continuity import rectangles, registry, reuse, session as workers_bridge, toolbox as library
 from dt_ai.continuity.memory import Mnemos
+from dt_ai.continuity.performance import profile
 from dt_ai.core import blender_runner, build, incremental
 from dt_ai.core.incremental import BuildRun
 from dt_ai.core.io import digest, json_bytes, read_json, write_json
 from dt_ai.core.models import BuildJob
 from dt_ai.core.profiles import load_profiles
 from dt_ai.core.publication import rename_new
-from dt_ai.geometry import facade, uv
+from dt_ai.geometry import assemblies, facade, uv
 from dt_ai.materials import textures
 from dt_ai.validate import bundle
 
@@ -60,8 +61,8 @@ def _inputs(root):
             if not isinstance(spec, dict) or set(spec) != {"panels", "config", "material_map"}:
                 raise ValueError("expected a panel schedule and material mapping")
     profiles = load_profiles(ROOT)
-    modules = (build, bundle, facade, uv, textures, windowgen_core, rectangles, library, reuse,
-               incremental, blender_runner)
+    modules = (build, bundle, assemblies, facade, uv, textures, windowgen_core, rectangles, library, reuse,
+               incremental, blender_runner, workers_bridge)
     owners = [Path(m.__file__) for m in modules]
     owners.extend([Path(__file__), STANDARD, ROOT/"adapters/blender/bridge.py"])
     pins["version"] = digest(json_bytes([np.__version__, pillow_version, profiles,
@@ -140,7 +141,8 @@ class StepError(RuntimeError):
         self.step = step
 
 
-def _report(stage, prepared, profiles, adapt, blender, box, identity):
+def _report(stage, prepared, profiles, adapt, blender, box, identity, session):
+    bridge = session.call if session else None
     (model, checks), (maps, allocation) = prepared
     job = BuildJob.model_validate(model)
     layout, uv_time = _work("uv", partial(_layout, job, allocation, profiles, adapt))
@@ -148,8 +150,9 @@ def _report(stage, prepared, profiles, adapt, blender, box, identity):
     run = BuildRun("preview", stage)
     exporter = partial(reuse.export, box.run, identity) if identity else None
     archive, export_time = _work("export", partial(build._write_bundle, ROOT, job, stage, blender, run,
-                                                 assets, layout, reuse_export=exporter))
-    report, audit_time = _work("audit", partial(bundle.validate, ROOT, archive, stage/"audit", blender))
+                                                 assets, layout, reuse_export=exporter, bridge=bridge))
+    options = {"bridge": bridge} if bridge else {}
+    report, audit_time = _work("audit", partial(bundle.validate, ROOT, archive, stage/"audit", blender, **options))
     statuses = {item.id: item.status for item in report.checks if item.id.startswith("C")}
     expected = {"C001": "pass", "C002": "pass", "C003": "pass", "C004": "pass" if blender else "not_run"}
     if statuses != expected or any(c.status == "fail" for c in report.checks):
@@ -225,7 +228,7 @@ def _prepare(db, root, rev, pins, job, spec, profiles, workers, actor, task, col
     return [results[k] for k in tasks], stats
 
 
-async def _finish(db, root, output, rev, pins, prepared, profiles, adapt, blender, box):
+async def _finish(db, root, output, rev, pins, prepared, profiles, adapt, blender, box, session):
     db.execute("BEGIN IMMEDIATE")
     _assert_current(root, pins)
     row = db.execute("SELECT sha,payload FROM studio WHERE rev=? AND task=?", (rev, str(output))).fetchone()
@@ -255,7 +258,7 @@ async def _finish(db, root, output, rev, pins, prepared, profiles, adapt, blende
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as tmp:
         stage, final = Path(tmp)/"build", Path(tmp)/"checked"
-        report = partial(_report, stage, prepared, profiles, adapt, blender, box, identity)
+        report = partial(_report, stage, prepared, profiles, adapt, blender, box, identity, session)
         if bypass:
             # No FBX cache entry can be used. Overlap fingerprinting with the fresh export.
             with ThreadPoolExecutor(max_workers=1) as pool:
@@ -293,7 +296,8 @@ async def _finish(db, root, output, rev, pins, prepared, profiles, adapt, blende
 
 
 async def coordinate(job_dir, output, *, actor, workers=2, memory=None, blender=None, pause=False, revision=None,
-                     dispatch=None, task=None, collect=False, toolbox=None, auto=False):
+                     dispatch=None, task=None, collect=False, toolbox=None, auto=False, session=None):
+    started = time.perf_counter()
     root, output = Path(job_dir).absolute(), Path(output).absolute()
     if (root != root.resolve() or output != output.resolve() or output.is_relative_to(root)
             or not re.fullmatch("[a-zA-Z0-9_.-]{1,64}", actor) or workers not in (1, 2)):
@@ -336,7 +340,9 @@ async def coordinate(job_dir, output, *, actor, workers=2, memory=None, blender=
     result = dict(revision=rev, inputs=pins, actor=actor, workers=workers, delivery_passed=False)
     with closing(sqlite3.connect(dbfile, timeout=5)) as db:
         try:
+            prepare_start = time.perf_counter()
             prepared, stats = _prepare(db, root, rev, pins, job, spec, profiles, workers, actor, task, collect, box)
+            preparation = time.perf_counter()-prepare_start
             result["tasks"] = stats
             if box:
                 result["toolbox"] = box.report()
@@ -352,7 +358,7 @@ async def coordinate(job_dir, output, *, actor, workers=2, memory=None, blender=
                     result["precautions"] = [LESSONS[k] for k in result["entry"].get("prior_recoveries", [])]
                 current = marker
                 if not pause:
-                    exported = await _finish(db, root, output, rev, pins, prepared, profiles, spec is not None, blender, box)
+                    exported = await _finish(db, root, output, rev, pins, prepared, profiles, spec is not None, blender, box, session)
                     result["export"] = exported
                     if box:
                         try:
@@ -381,6 +387,8 @@ async def coordinate(job_dir, output, *, actor, workers=2, memory=None, blender=
             db.execute("INSERT OR REPLACE INTO observations VALUES(?,?,NULL)", (rev, exc.step))
             db.commit()
             raise
+    if not pause and not exported["reused"]:
+        result["performance"] = profile(time.perf_counter()-started, preparation, exported["seconds"], stats)
     return result
 
 

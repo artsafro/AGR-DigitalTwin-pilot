@@ -13,6 +13,8 @@ import math
 
 import numpy as np
 
+from dt_ai.geometry import assemblies
+
 
 def number(value):
     if type(value) not in (float, int) or not math.isfinite(value):
@@ -390,6 +392,26 @@ def build(panels, cfg, standard, *, run=None, instances=False):
             raise ValueError("wall volume mismatch")
         panes = 0
         for j, op in enumerate(panel["openings"]):
+            if op["kind"] == "assembly":
+                if "assembly" not in op:
+                    raise ValueError("missing assembly recipe")
+                x, z, right, top = op["rect_m"]
+                recipe = op["assembly"]
+                key = ("assembly", right-x, top-z, panel["size_m"][1],
+                       json.dumps(recipe, sort_keys=True, allow_nan=False))
+                if key not in types:
+                    types[key] = assemblies.generate(recipe, right-x, top-z, panel["size_m"][1])
+                part = types[key]
+                anchor = [x, 0, z]
+                mesh = _mesh(f"{recipe['kind']}_{{index}}_{j}", part["verts"], part["faces"],
+                             part["mat_ids"], basis, pos if instances else pos + anchor @ basis)
+                if instances:
+                    mesh["anchor"] = anchor
+                meshes.append(mesh)
+                panes += part["panes"]
+                continue
+            if "assembly" in op:
+                raise ValueError("assembly recipe requires kind=assembly")
             if op["kind"] != "window":
                 continue
             x, z, right, top = op["rect_m"]
@@ -430,7 +452,7 @@ def build(panels, cfg, standard, *, run=None, instances=False):
             parts, check = make_panel(panel, layout, items)
         else:
             inputs = [panel, layout, items, mat, offset.tolist(), variant, compact, standard]
-            parts, check = run.cached("panel", name, inputs, (__file__, core.__file__),
+            parts, check = run.cached("panel", name, inputs, (__file__, core.__file__, assemblies.__file__),
                                       partial(make_panel, panel, layout, items))
         for part in parts:
             part["name"] = part["name"].format(index=i)

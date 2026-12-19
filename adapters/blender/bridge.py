@@ -154,7 +154,31 @@ def instances(req):
                 blend_sha256=hashlib.sha256(Path(req["blend"]).read_bytes()).hexdigest())
 
 
-req = json.loads(Path(sys.argv[sys.argv.index("--") + 1]).read_text(encoding="utf-8"))
-result = {"export": export, "audit": audit, "instances": instances}[req["operation"]](req)
-Path(req["result"]).write_text(json.dumps(result, indent=2), encoding="utf-8")
-print("DT_BLENDER_OK", req["operation"])
+def execute(req):
+    return {"export": export, "audit": audit, "instances": instances}[req["operation"]](req)
+
+
+def serve(role):
+    # Only the parent can send a request path. No sockets, Python expressions or scene loaders.
+    if role not in ("export", "audit"):
+        raise ValueError("unexpected role")
+    for line in sys.stdin.buffer:
+        path = Path(json.loads(line))
+        req = json.loads(path.read_bytes())
+        if req["operation"] != role:
+            raise ValueError("unexpected worker operation")
+        result = execute(req)
+        # Publish only complete replies. Each invocation has a unique private directory.
+        temp = path.with_name("reply.tmp")
+        temp.write_text(json.dumps(dict(token=req["token"], result=result), allow_nan=False), encoding="utf-8")
+        temp.replace(path.with_name("reply.json"))
+
+
+args = sys.argv[sys.argv.index("--") + 1:]
+if args[0] == "--agr-worker":
+    serve(args[1])
+else:
+    req = json.loads(Path(args[0]).read_bytes())
+    result = execute(req)
+    Path(req["result"]).write_text(json.dumps(result, indent=2), encoding="utf-8")
+    print("DT_BLENDER_OK", req["operation"])
