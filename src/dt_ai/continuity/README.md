@@ -66,3 +66,50 @@ agents using that store. Never store private project facts in the shared databas
 Memory is advisory. An unavailable or outdated sidecar cannot select an operation.
 The current implementation starts a new process per call, so use it at handoffs and
 measure the overhead before enabling it for short steps.
+
+## Coordinated development export
+
+The separate opt-in command below operates on a synthetic BuildJob. The K1 passport
+must match the job directory and point to the build JSON. Supply a new sibling output.
+A synthetic job can add a pinned facade.json to project.inputs. Its panels and config
+feed geometry.facade.build. The material_map explicitly maps each numeric AGR ID to
+a synthetic registry entry. The resulting rectangular faces replace the fixture
+master surfaces. All registry entries must be used. See tests/test_studio.py.
+
+```bash
+python -m dt_ai.continuity.studio jobs/North results/preview --actor coordinator --workers 2 --pause
+python -m dt_ai.continuity.studio jobs/North results/preview --actor reviewer --revision "$REV" --blender "$DT_BLENDER"
+```
+
+The first call returns revision (REV) and stores independent geometry and texture
+checkpoints. Omit --pause for a single call. Use --workers 1 for sequential processing.
+The coordinator owns the atlas and UDIM binding, export, verification and publication.
+Only the checked ZIP and its evidence leave staging. Without --blender this produces a
+development archive with C004 not_run, no FBX and no shared method publication.
+When both FBX files are requested, their independent Blender reimports must also pass.
+The synthetic mappings test UV and PNG mechanics. They are not architectural material
+approval or a production UV layout. The process never signs off on delivery.
+
+For separate agent clients, request two revision-bound assignments.
+
+```bash
+python -m dt_ai.continuity.studio jobs/North results/preview --actor lead --dispatch worker1 worker2
+```
+
+A trusted local harness can pass each returned argv array directly to the designated
+worker, without a shell. Run collect only after both return success. Append --blender
+and the executable path to collect for real FBX checks. Workers have no publish step.
+The labels identify callers for tracing and are not authentication. Use the same
+trusted local job directory and interpreter on one machine. A worker computes only
+its own task. Concurrent duplicates can compute twice but cannot replace a committed
+result. Collection refuses missing, changed, foreign or corrupt inputs. A repeat for
+the same output and revision verifies receipt hashes instead of re-exporting. Use
+a new output directory for a fresh Blender run or a change of export mode.
+
+To use Mnemos, append the same memory options as above to the coordinator, never
+the worker commands. An MCP session is scoped to one invocation, job and actor.
+It reads on entry and writes at handoff. No server stays running between commands.
+Remembered methods are fixed, versioned descriptions. A failed step records its
+category locally. Only a subsequent verified FBX roundtrip for that revision can
+resolve the observation and share a matching precaution. No raw exceptions, paths,
+asset names or geometry enter the shared lesson. Memory never executes commands.

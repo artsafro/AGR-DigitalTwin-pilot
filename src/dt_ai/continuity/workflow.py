@@ -100,5 +100,6 @@ def advance(job, *, actor, memory=None, expected=None, revision=None, inspect=Fa
     if memory:
         method = "AGRPlacement" + ("Plan" if plan is not None else "Only") + version[:12]
         data["memory"] = memory.exchange(scope=scope, actor=actor, previous=previous,
-                                         current=current, method=method)
+                                         current=current, method=method,
+                                         publish=data["next_tool"] == "done" and data.get("status") == "pass")
     return data

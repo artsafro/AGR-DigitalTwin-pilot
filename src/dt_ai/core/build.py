@@ -37,7 +37,8 @@ def _atlas(size, cols, cell, pad, recipes):
     return png(atlas)
 
 
-def prepare_assets(job: BuildJob, profiles, *, run=None):
+def prepare_materials(job: BuildJob, profiles, *, run=None):
+    """Produce synthetic maps and their tile allocation without touching surface geometry."""
     if not job.project.synthetic:
         raise ValueError("This vertical slice builds synthetic fixtures only; real-project publication is not implemented")
     if any(m.status != "approved" for m in job.registry.materials):
@@ -88,15 +89,28 @@ def prepare_assets(job: BuildJob, profiles, *, run=None):
             "slot": 1, "vpm_size": size, "vpm_padding": padding, "textures": paths}
     atlas_inputs = (atlas_size, cols, cell, pad, recipes)
     assets[npm_path] = generate(npm_path, atlas_inputs, partial(_atlas, *atlas_inputs))
+    return assets, layout
+
+
+def assign_uv(job, layout):
+    """Apply the fixture atlas and tile allocation to a validated surface set."""
+    if layout["surfaces"]:
+        raise ValueError("expected an unassigned layout")
     for surface in job.master.surfaces:
         m = layout["materials"][surface.material_id]
         x0, y0, x1, y1 = m["npm_rect_px"]
+        atlas_size, size, padding = m["atlas_size"], m["vpm_size"], m["vpm_padding"]
         npm_uv = [[x0 / atlas_size, 1 - y1 / atlas_size], [x1 / atlas_size, 1 - y1 / atlas_size],
                   [x1 / atlas_size, 1 - y0 / atlas_size], [x0 / atlas_size, 1 - y0 / atlas_size]]
         layout["surfaces"].append({"id": surface.id, "material_id": surface.material_id,
             "vertices": surface.vertices, "npm_uv": npm_uv,
             "vpm_uv": tile_quad(m["tile"], size, padding), "tile": m["tile"], "slot": 1})
-    return assets, layout
+    return layout
+
+
+def prepare_assets(job: BuildJob, profiles, *, run=None):
+    assets, layout = prepare_materials(job, profiles, run=run)
+    return assets, assign_uv(job, layout)
 
 
 def build(root: Path, job_path: Path, output: Path, blender: str | None = None, *,
@@ -120,6 +134,11 @@ def build_bundle(root, job_path, output, blender, *, run):
     run.check_inputs(inputs)
     profiles = load_profiles(root)
     assets, layout = prepare_assets(job, profiles, run=run)
+    return _write_bundle(root, job, output, blender, run, assets, layout)
+
+
+def _write_bundle(root, job, output, blender, run, assets, layout):
+    """One writer for both the original development command and the preview coordinator."""
     output.mkdir(parents=True, exist_ok=True)
     for name, data in assets.items():
         path = output / name
