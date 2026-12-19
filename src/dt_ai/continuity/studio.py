@@ -76,10 +76,14 @@ def geometry(job, spec, box=None):
         panels = spec["panels"]
         if not panels or len(set(p["id"] for p in panels)) != len(panels):
             raise ValueError("expected distinct facade panels")
+        linked = bool(box and box.policy and len(panels) > 1)
         mesh, checks = facade.build(panels, spec["config"], read_json(STANDARD.read_bytes()),
-                                    run=box.run if box else None)
+                                    run=box.run if box else None, instances=linked)
+        if linked:
+            box.policy.update(panel_types=mesh["panel_types"], meshes=len(mesh["meshes"]),
+                              objects=len(mesh["objects"]))
         surfaces = []
-        for m in mesh["meshes"]:
+        for m in (facade.expand_instances(mesh) if linked else mesh["meshes"]):
             for i, poly in enumerate(m["polygons"]):
                 if len(poly) != 4:
                     raise ValueError("preview exporter requires quadrilateral surfaces")
@@ -142,7 +146,7 @@ def _report(stage, prepared, profiles, adapt, blender, box, identity):
     layout, uv_time = _work("uv", partial(_layout, job, allocation, profiles, adapt))
     assets = {k: base64.b64decode(v, validate=True) for k, v in maps.items()}
     run = BuildRun("preview", stage)
-    exporter = partial(reuse.export, box.run, identity) if box and blender else None
+    exporter = partial(reuse.export, box.run, identity) if identity else None
     archive, export_time = _work("export", partial(build._write_bundle, ROOT, job, stage, blender, run,
                                                  assets, layout, reuse_export=exporter))
     report, audit_time = _work("audit", partial(bundle.validate, ROOT, archive, stage/"audit", blender))
@@ -226,7 +230,10 @@ async def _finish(db, root, output, rev, pins, prepared, profiles, adapt, blende
     _assert_current(root, pins)
     row = db.execute("SELECT sha,payload FROM studio WHERE rev=? AND task=?", (rev, str(output))).fetchone()
     identity = stamp = None
-    if box and blender:
+    bypass = box and box.bypass and blender and not row
+    if bypass:
+        stamp = _work("export", partial(reuse.blender_stamp, blender))[0]
+    elif box and blender:
         identity, stamp = _work("export", partial(reuse.blender_id, blender))[0]
     if row:
         if digest(row[1]) != row[0]:
@@ -248,7 +255,17 @@ async def _finish(db, root, output, rev, pins, prepared, profiles, adapt, blende
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as tmp:
         stage, final = Path(tmp)/"build", Path(tmp)/"checked"
-        result = await asyncio.to_thread(_report, stage, prepared, profiles, adapt, blender, box, identity)
+        report = partial(_report, stage, prepared, profiles, adapt, blender, box, identity)
+        if bypass:
+            # No FBX cache entry can be used. Overlap fingerprinting with the fresh export.
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                fingerprint = pool.submit(_work, "export", partial(reuse.blender_id, blender))
+                result = await asyncio.to_thread(report)
+                (identity, observed), _ = fingerprint.result()
+                if observed != stamp:
+                    raise ValueError("Blender changed before export")
+        else:
+            result = await asyncio.to_thread(report)
         if identity:
             if reuse.blender_stamp(blender) != stamp:
                 raise ValueError("Blender changed during export")
@@ -276,19 +293,23 @@ async def _finish(db, root, output, rev, pins, prepared, profiles, adapt, blende
 
 
 async def coordinate(job_dir, output, *, actor, workers=2, memory=None, blender=None, pause=False, revision=None,
-                     dispatch=None, task=None, collect=False, toolbox=None):
+                     dispatch=None, task=None, collect=False, toolbox=None, auto=False):
     root, output = Path(job_dir).absolute(), Path(output).absolute()
     if (root != root.resolve() or output != output.resolve() or output.is_relative_to(root)
             or not re.fullmatch("[a-zA-Z0-9_.-]{1,64}", actor) or workers not in (1, 2)):
         raise ValueError("expected a physical job, separate output, actor and one or two workers")
     pins, job, spec, profiles = _inputs(root)
     scope = digest(json_bytes(["studio", str(root)]))[:24]
-    rev = digest(json_bytes([pins, scope]))
+    if auto and toolbox is None:
+        raise ValueError("automatic reuse requires --toolbox")
+    rev = digest(json_bytes([pins, scope, "auto"] if auto else [pins, scope]))
     if revision is not None and revision != rev:
         raise ValueError("stale studio revision")
     if sum(map(bool, (dispatch, task, collect))) > 1:
         raise ValueError("choose one coordination operation")
     box = library.Toolbox(toolbox, pins["version"], root, output) if toolbox is not None else None
+    if auto:
+        box.automatic(job, spec)
     if dispatch:
         if len(dispatch) != 2 or len(set(dispatch)) != 2 or not all(
                 re.fullmatch("[a-zA-Z0-9_.-]{1,64}", label) for label in dispatch):
@@ -296,6 +317,8 @@ async def coordinate(job_dir, output, *, actor, workers=2, memory=None, blender=
         prefix = [sys.executable, "-m", "dt_ai.continuity.studio", str(root), str(output), "--revision", rev]
         if box:
             prefix.extend(["--toolbox", str(box.root)])
+        if auto:
+            prefix.append("--auto")
         return dict(revision=rev, delivery_passed=False, assignments=[
             dict(task=key, actor=label, argv=prefix+["--actor", label, "--task", key])
             for key, label in zip(("geometry", "textures"), dispatch, strict=True)],
@@ -374,6 +397,7 @@ def main(argv=None):
     mode.add_argument("--collect", action="store_true")
     p.add_argument("--revision")
     p.add_argument("--blender")
+    p.add_argument("--auto", action="store_true", help="use local templates and selective FBX admission")
     p.add_argument("--toolbox", type=Path, help="trusted local synthetic recipe directory")
     p.add_argument("--mnemos", type=Path)
     p.add_argument("--store", type=Path)
@@ -387,7 +411,7 @@ def main(argv=None):
     try:
         result = asyncio.run(coordinate(a.job, a.output, actor=a.actor, workers=a.workers, memory=mem,
                                        blender=a.blender, pause=a.pause, revision=a.revision,
-                                       dispatch=a.dispatch, task=a.task, collect=a.collect, toolbox=a.toolbox))
+                                       dispatch=a.dispatch, task=a.task, collect=a.collect, toolbox=a.toolbox, auto=a.auto))
     except (ValueError, RuntimeError, KeyError, TypeError, OSError, sqlite3.Error, passport_core.PassportError) as exc:
         print(json.dumps(dict(status="refused", reason=str(exc))), file=sys.stderr)
         return 2

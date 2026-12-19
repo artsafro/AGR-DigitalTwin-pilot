@@ -86,7 +86,7 @@ def _checkpoint(db, root, pins, run_id, actor, args, plan, expected, inspect, ru
     return data, before, _marker(run_id, rows[-1]) if executed else None, rows
 
 
-def advance(job, *, actor, memory=None, expected=None, revision=None, inspect=False, include_result=False, toolbox=None):
+def advance(job, *, actor, memory=None, expected=None, revision=None, inspect=False, include_result=False, toolbox=None, auto=False):
     """The local receipt is authoritative. Memory can corroborate but never supply executable data."""
     root = Path(job).absolute()
     if root != root.resolve() or not re.fullmatch(r"[a-zA-Z0-9_.-]{1,64}", actor):
@@ -100,10 +100,16 @@ def advance(job, *, actor, memory=None, expected=None, revision=None, inspect=Fa
     path = root / ".agr-preview.sqlite"
     if path.is_symlink() or (path.exists() and (not path.is_file() or path.stat().st_nlink != 1)):
         raise ValueError("unsafe journal")
-    run = reuse.PreviewRun(root, toolbox, version) if toolbox is not None and not inspect else None
+    if auto and toolbox is None:
+        raise ValueError("automatic reuse requires --toolbox")
+    # Small previews cost less than opening a shared cache on the pilot workload.
+    bypass = auto and len(args["points"]) < 16
+    run = reuse.PreviewRun(root, toolbox, version) if toolbox is not None and not inspect and not bypass else None
     target = ":memory:" if inspect and not path.exists() else path
     with closing(sqlite3.connect(target, timeout=10)) as db:
         data, previous, current, rows = _checkpoint(db, root, pins, run_id, actor, args, plan, expected, inspect, run)
+    if bypass and data["executed"] == "placement":
+        data["toolbox"] = {"placement": "bypass"}
     if run and run.stages:
         data["toolbox"] = {"placement": run.stages[0]["state"]}
         if data["status"] == "pass":

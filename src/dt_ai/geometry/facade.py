@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections import Counter
 from functools import partial
+import json
 import math
 
 import numpy as np
@@ -35,14 +36,7 @@ def _mesh(name, verts, polygons, ids, basis, origin):
             triangles.append([face[0], face[i], face[i + 1]])
             materials.append(mid)
     points = np.asarray(verts) @ basis + origin
-    # Blender stores vertex positions as float32. Reject collapsed facets before export.
-    rounded = points.astype(np.float32).astype(float)
-    if not np.isfinite(points).all() or np.max(abs(rounded - points)) > 0.001:
-        raise ValueError("mesh loses over 1 mm of precision, set mesh_origin_m near the building")
-    for positions in (points, rounded):
-        a, b, c = positions[triangles].transpose(1, 0, 2)
-        if np.any(np.linalg.norm(np.cross(b - a, c - a), axis=1) <= 1e-14):
-            raise ValueError(f"degenerate triangle after placement in {name}")
+    _validate_points(points, triangles, name)
     return dict(
         name=name,
         vertices=points.tolist(),
@@ -51,6 +45,17 @@ def _mesh(name, verts, polygons, ids, basis, origin):
         triangles=triangles,
         material_ids=materials,
     )
+
+
+def _validate_points(points, triangles, name):
+    # Blender stores vertex positions as float32. Reject collapsed facets before export.
+    rounded = points.astype(np.float32).astype(float)
+    if not np.isfinite(points).all() or np.max(abs(rounded - points)) > 0.001:
+        raise ValueError("mesh loses over 1 mm of precision, set mesh_origin_m near the building")
+    for positions in (points, rounded):
+        a, b, c = np.moveaxis(positions[..., triangles, :], -2, 0)
+        if np.any(np.linalg.norm(np.cross(b - a, c - a), axis=-1) <= 1e-14):
+            raise ValueError(f"degenerate triangle after placement in {name}")
 
 
 def grid(panel):
@@ -335,7 +340,7 @@ def _projections(items, panel, index, basis, pos):
         yield _mesh(f"{kind}_{index}_{j}", box["verts"], box["faces"], box["mat_ids"], basis, pos)
 
 
-def build(panels, cfg, standard, *, run=None):
+def build(panels, cfg, standard, *, run=None, instances=False):
     """Rebuild each panel independently. Keep source IDs in the schedule, never in output paths."""
     from adapters.max.agr_tools import windowgen_core as core
 
@@ -374,7 +379,7 @@ def build(panels, cfg, standard, *, run=None):
         if pos.shape != (3,):
             raise ValueError("expected XYZ origin")
         verts, faces, ids, area = _wall(panel, mat, compact)
-        pos = pos - offset
+        pos = np.zeros(3) if instances else pos - offset
         wall = _mesh("wall_{index}", verts, faces, ids, basis, pos)
         meshes.append(wall)
         # Verify the actual transformed output triangles against the analytic cut area.
@@ -402,11 +407,19 @@ def build(panels, cfg, standard, *, run=None):
                     frame["faces"],
                     frame["mat_ids"],
                     basis,
-                    pos + np.array([x, inset, z]) @ basis,
+                    pos if instances else pos + np.array([x, inset, z]) @ basis,
                 )
             )
+            if instances:
+                meshes[-1]["anchor"] = [x, inset, z]
         meshes.extend(_projections(items, panel, "{index}", basis, pos))
-        return meshes, dict(id=panel["id"], net_area_m2=area, volume_m3=float(volume), panes=panes)
+        check = dict(id=panel["id"], net_area_m2=area, volume_m3=float(volume), panes=panes)
+        if instances:
+            check["expected"] = expected
+        return meshes, check
+
+    if instances:
+        return _instances(panels, offset, defaults, overrides, projections, make_panel)
 
     meshes, checks = [], []
     for i, panel in enumerate(panels):
@@ -519,3 +532,78 @@ def measured_study(report, side, layouts, standard, *, cornice=None):
     meshes.extend(_projections(items, panel, side, basis, origin))
     return dict(source="measured-facade-study", units="m", meshes=meshes, schedule=schedule,
                 type_count=len(frames), status="diagnostic_only")
+
+
+def _instances(panels, offset, defaults, overrides, projections, make_panel):
+    """Build local templates once. Group only exact input matches within this invocation."""
+    templates, types, meshes, objects, checks = {}, {}, [], [], []
+    for index, panel in enumerate(panels):
+        name = panel["id"]
+        basis = axes(panel["outward"])
+        origin = panel["origin_m"]
+        if not isinstance(origin, list) or len(origin) != 3:
+            raise ValueError("expected XYZ origin")
+        pos = np.array(list(map(number, origin))) - offset
+        layout = _layout(overrides[name]) if name in overrides else defaults
+        items = projections.get(name, [])
+        # Identity, pose and numbering belong to objects. Shape inputs are never rounded.
+        local = dict(panel, id="", origin_m=[0, 0, 0], outward=[0, -1],
+                     openings=[dict(op, id="") for op in panel["openings"]])
+        key = json.dumps([local, layout, items], sort_keys=True, allow_nan=False)
+        if key not in templates:
+            parts, check = make_panel(local, layout, items)
+            placement = []
+            for part in parts:
+                label, anchor = part.pop("name"), part.pop("anchor", None)
+                shape = json.dumps(part, sort_keys=True, allow_nan=False)
+                if shape not in types:
+                    types[shape] = len(meshes)
+                    meshes.append(part)
+                placement.append((label, types[shape], anchor))
+            templates[key] = placement, check
+        placement, check = templates[key]
+        checks.append(dict(check, id=name))
+        rotation = basis.tolist()
+        for label, mesh, anchor in placement:
+            location = pos if anchor is None else pos + np.asarray(anchor) @ basis
+            objects.append(dict(name=label.format(index=index), panel=index, mesh=mesh,
+                                location=location.tolist(), basis=rotation))
+    scene = dict(source="facade-instances/1", units="m", meshes=meshes, objects=objects,
+                 panel_types=len(templates))
+    _check_instances(scene, checks)
+    return scene, checks
+
+
+def _check_instances(scene, checks):
+    # A valid local mesh may collapse at a distant origin. Check every occurrence in bounded batches.
+    groups = [[] for _ in scene["meshes"]]
+    for obj in scene["objects"]:
+        groups[obj["mesh"]].append(obj)
+    for mesh, group in zip(scene["meshes"], groups, strict=True):
+        vertices = np.asarray(mesh["vertices"])
+        triangles = np.asarray(mesh["triangles"])
+        step = max(1, min(256, 65536 // len(triangles)))
+        for start in range(0, len(group), step):
+            chunk = group[start:start+step]
+            pose = np.asarray([obj["basis"] for obj in chunk])
+            origin = np.asarray([obj["location"] for obj in chunk])[:, None]
+            points = vertices @ pose + origin
+            _validate_points(points, triangles, chunk[0]["name"])
+            if any(obj["name"].startswith("wall_") for obj in chunk):
+                a, b, c = np.moveaxis((points-origin)[:, triangles], -2, 0)
+                volumes = np.einsum("nij,nij->n", a, np.cross(b, c)) / 6
+                for obj, volume in zip(chunk, volumes, strict=True):
+                    if obj["name"].startswith("wall_"):
+                        check = checks[obj["panel"]]
+                        if not math.isclose(volume, check.pop("expected"), rel_tol=1e-7, abs_tol=1e-9):
+                            raise ValueError("wall volume mismatch")
+                        check["volume_m3"] = float(volume)
+
+
+def expand_instances(scene):
+    """Materialize in original order only for consumers requiring world-space meshes."""
+    vertices = [np.asarray(mesh["vertices"]) for mesh in scene["meshes"]]
+    for obj in scene["objects"]:
+        index = obj["mesh"]
+        points = vertices[index] @ obj["basis"] + obj["location"]
+        yield dict(scene["meshes"][index], name=obj["name"], vertices=points.tolist())

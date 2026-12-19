@@ -93,7 +93,68 @@ def audit(req):
             "fbx_sha256": hashlib.sha256(Path(req["fbx"]).read_bytes()).hexdigest()}
 
 
+def instances(req):
+    """Build a linked geometry preview, then reopen it and check every object."""
+    from mathutils import Matrix
+
+    clear()
+    scene = json.loads(Path(req["scene"]).read_bytes())
+    sources = scene["meshes"]
+    meshes = []
+    materials = {}
+    for i, part in enumerate(sources):
+        mesh = bpy.data.meshes.new(f"Type_{i}")
+        mesh.from_pydata(part["vertices"], [], part["polygons"])
+        mesh.update()
+        slots = {}
+        for face, mid in zip(mesh.polygons, part["face_ids"], strict=True):
+            if mid not in materials:
+                material = bpy.data.materials.new(f"AGR_{mid}")
+                material["agr_binding"] = scene["material_map"][str(mid)]
+                materials[mid] = material
+            if mid not in slots:
+                slots[mid] = len(slots)
+                mesh.materials.append(materials[mid])
+            face.material_index = slots[mid]
+        meshes.append(mesh)
+
+    def pose(item):
+        matrix = Matrix(item["basis"]).transposed().to_4x4()
+        matrix.translation = item["location"]
+        return matrix
+
+    collection = bpy.context.scene.collection
+    for item in scene["objects"]:
+        obj = bpy.data.objects.new(item["name"], meshes[item["mesh"]])
+        obj.matrix_world = pose(item)
+        collection.objects.link(obj)
+    bpy.ops.wm.save_as_mainfile(filepath=req["blend"], compress=True)
+    bpy.ops.wm.open_mainfile(filepath=req["blend"], load_ui=False, use_scripts=False)
+    if len(bpy.data.meshes) != len(sources) or len(bpy.context.scene.objects) != len(scene["objects"]):
+        raise ValueError("linked scene count mismatch")
+    for i, part in enumerate(sources):
+        mesh = bpy.data.meshes[f"Type_{i}"]
+        for vertex, point in zip(mesh.vertices, part["vertices"], strict=True):
+            if any(abs(a-b) > .001 for a, b in zip(vertex.co, point, strict=True)):
+                raise ValueError("prototype vertex mismatch")
+        for face, polygon, mid in zip(mesh.polygons, part["polygons"], part["face_ids"], strict=True):
+            mat = mesh.materials[face.material_index]
+            if (list(face.vertices) != polygon or mat.name != f"AGR_{mid}"
+                    or mat["agr_binding"] != scene["material_map"][str(mid)]):
+                raise ValueError("prototype topology or material mismatch")
+    for item in scene["objects"]:
+        obj = bpy.data.objects[item["name"]]
+        target = pose(item)
+        if obj.data != bpy.data.meshes[f"Type_{item['mesh']}"] or any(
+                abs(obj.matrix_world[r][c] - target[r][c]) > (1e-3 if c == 3 else 1e-6)
+                for r in range(3) for c in range(4)):
+            raise ValueError(f"linked instance mismatch on {obj.name}")
+    return dict(operation="instances", blender=bpy.app.version_string, reopened=True,
+                meshes=len(sources), objects=len(scene["objects"]),
+                blend_sha256=hashlib.sha256(Path(req["blend"]).read_bytes()).hexdigest())
+
+
 req = json.loads(Path(sys.argv[sys.argv.index("--") + 1]).read_text(encoding="utf-8"))
-result = {"export": export, "audit": audit}[req["operation"]](req)
+result = {"export": export, "audit": audit, "instances": instances}[req["operation"]](req)
 Path(req["result"]).write_text(json.dumps(result, indent=2), encoding="utf-8")
 print("DT_BLENDER_OK", req["operation"])

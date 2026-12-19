@@ -14,6 +14,7 @@ from dt_ai.core.publication import rename_new
 
 TOOL = ".agr-tool.json"
 SAMPLE = ".agr-trial.json"
+SHAPE = ".agr-shape.json"
 HASH = re.compile("[0-9a-f]{64}")
 TARGET = re.compile(r"(?:npm/T_\{address\}_001_Main_d_1|vpm/T_\{address\}_(?:Diffuse|ERM|Normal)_1\.\d+)\.png")
 DAMAGED = (OSError, ValueError, TypeError, KeyError, RecursionError)
@@ -72,6 +73,8 @@ class Toolbox:
         self.run = PreviewRun(job, self.root, version)
         self.version = version
         self.sample = self.selection = None
+        self.policy = None
+        self.bypass = False
         self.hits = self.misses = self.damaged = 0
         self.used = set()
         self.index = {}
@@ -83,6 +86,22 @@ class Toolbox:
                         self.index[key] = path.name, data
             except DAMAGED:
                 self.damaged += 1
+
+    def automatic(self, job, spec):
+        """Admission hint only. Actual reuse still requires the full verified export key."""
+        shape = spec if spec is not None else job.master.model_dump()
+        self.shape = digest(json_bytes([job.project.address_token, shape,
+                                        sorted(m.id for m in job.registry.materials)]))
+        marker = dict(schema=1, version=self.version, shape=self.shape)
+        file = self.root/(digest(json_bytes(marker))+SHAPE)
+        known = False
+        if file.exists():
+            try:
+                known = _read(file, SHAPE) == marker
+            except DAMAGED:
+                self.damaged += 1
+        self.bypass = bool(self.index) and not known
+        self.policy = dict(export="bypass" if self.bypass else "lookup" if known else "seed")
 
     def history(self, bucket):
         samples = []
@@ -140,12 +159,14 @@ class Toolbox:
         build.prepare_materials(job, profiles, run=Record())
         _steps({"steps": steps})
         tool = self._save(TOOL, steps=steps)
+        if self.policy:
+            self._save(SHAPE, shape=self.shape)
         if self.sample:
             self._save(SAMPLE, **self.sample)
         return tool
 
     def report(self):
-        return dict(**self.run.metrics(), reused_maps=self.hits, generated_maps=self.misses, tools=sorted(self.used),
+        return dict(**self.run.metrics(), policy=self.policy, reused_maps=self.hits, generated_maps=self.misses, tools=sorted(self.used),
                     damaged=self.damaged, geometry=self.selection)
 
 

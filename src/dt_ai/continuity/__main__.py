@@ -21,6 +21,7 @@ def main(argv=None):
     p.add_argument("--revision", help="Refuse stale handoffs, even at the same stage")
     p.add_argument("--expect", choices=["placement", "scene-plan", "done"])
     p.add_argument("--result", action="store_true", help="Include deterministic artifacts")
+    p.add_argument("--auto", action="store_true", help="bypass placement cache below 16 points")
     p.add_argument("--toolbox", type=Path, help="trusted local placement cache")
     p.add_argument("--mnemos", type=Path, help="Absolute path to the optional local Mnemos executable")
     p.add_argument("--store", type=Path)
@@ -42,7 +43,7 @@ def main(argv=None):
         else:
             memory = Mnemos(a.mnemos, a.store.resolve(), a.share_methods) if a.mnemos else None
             result = advance(root, actor=a.actor, memory=memory, expected=a.expect, revision=a.revision, inspect=a.inspect,
-                             include_result=a.result, toolbox=a.toolbox)
+                             include_result=a.result, toolbox=a.toolbox, auto=a.auto)
         print(json.dumps(result, allow_nan=False, ensure_ascii=False))
     except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, RuntimeError, PassportError, sqlite3.Error) as exc:
         print(json.dumps(dict(status="refused", reason=str(exc))), file=sys.stderr)

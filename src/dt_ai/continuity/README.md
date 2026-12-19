@@ -200,3 +200,46 @@ Check `toolbox.panels`, `toolbox.fbx` and `toolbox.placement` in the correspondi
 responses. A miss or invalid checksum triggers calculation. Unsafe links are refused.
 An empty stage summary means no shared lookup ran, for example on a journal hit.
 The placement preview only emits data. Test with `tests/test_pipeline_reuse.py`.
+
+### Automatic cache selection and linked facade geometry
+
+These pilot modes are optional. The existing commands and explicit toolbox mode
+remain available. Continue to use a separate trusted directory per data-sharing scope.
+
+```bash
+python -m dt_ai.continuity.studio jobs/North results/north --auto --toolbox ./local-tools --blender "$DT_BLENDER"
+python -m dt_ai.continuity jobs/SiteA --expect placement --auto --toolbox ./local-tools
+python -m dt_ai.continuity.instances jobs/North results/linked --blender "$DT_BLENDER"
+```
+
+With `--auto`, Studio builds multi-panel facades from local templates. It places
+each part using its own orientation, offset and panel index. The template key
+includes exact dimensions, opening geometry, the effective window layout and
+attachments. Only the invocation's common standard, variant and materials are
+shared implicitly. Mesh reuse includes the per-triangle material IDs. Each instance
+is checked in world space for float32 precision, collapsed triangles and wall
+volume. The original per-panel disk cache is still used for single panels.
+Studio expands instances before layout, UV and the existing single-mesh FBX export.
+Large linked previews should use the separate instances command.
+
+Studio reports the admission decision in `toolbox.policy.export`. The first verified
+geometry in an empty library seeds FBX caching. For a new shape in a populated
+library, Studio bypasses FBX lookup and storage and overlaps executable hashing
+with the export. After a successful roundtrip it records a shape fingerprint.
+A subsequent encounter uses the normal cache path, which populates missing entries.
+A material colour edit can still reuse the external-texture VPM export. The
+fingerprint only selects a strategy. Full dependency keys, Blender identity and
+independent C001 through C004 checks still apply. Dispatch and collection share a
+revision specific to auto mode. Without Blender, Studio cannot publish new entries.
+
+For placement, `--auto` uses the shared cache starting at 16 points. This is a local
+pilot threshold based on measured lookup and engine costs. A 2- or 4-point lookup
+was slower than calculation, 8 points were close and 16 or more benefited in the
+test fixture. Scene plans are always rebound to the current passport.
+
+The instances command reads a synthetic Studio job with a facade schedule and
+writes a compact scene.json, panels.json and preview.json to a new directory.
+With Blender it also saves instances.blend, reopens the file and verifies the
+shared mesh references, poses, topology, vertices and material bindings. The
+geometry-only preview has no UV, textures, FBX or delivery approval. Its templates
+and positions may contain sensitive data. The linked scene is a diagnostic artifact.
