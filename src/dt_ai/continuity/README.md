@@ -295,3 +295,44 @@ simplified box members illustrate geometry sharing. They provide no structural,
 glazing or clearance certification. Use the instances command to inspect linked
 meshes. Use batch with --auto and a toolbox for linked preparation and verified
 single-mesh exports.
+
+## Adaptive facade geometry
+
+Use the same strategy option in Studio or batch. This opt-in mode requires a
+synthetic facade schedule and a trusted local toolbox. It implies --auto for
+the existing map and FBX policies. Plain --auto keeps its previous behavior.
+
+```bash
+python -m dt_ai.continuity.batch results/series jobs/North jobs/East --strategy adaptive --toolbox ./local-tools --blender "$DT_BLENDER"
+```
+
+The controls --strategy direct and --strategy linked force in-memory world-space
+construction or local templates followed by expansion. All three strategies
+bypass the panel disk cache to compare the same work. They preserve the existing
+surface, UV, export and independent validation contracts. The requested mode is
+part of the job revision and follows geometry workers through collection.
+
+On first use, count exact local panel types with the same key as the instanced
+builder. Estimate work as one unit per wall, projection and opening plus one per
+window or assembly grid cell. The repeated share counts each type's units after
+its first occurrence. Above half, use linked geometry. At exactly half, prefer
+direct for assemblies and linked for plain windows. These are pilot heuristics.
+
+In the 40–60% interval, subsequent fresh jobs try the less measured mode until
+both have at least two verified samples. Each job builds geometry once. A trial
+can be slower. Elsewhere, fixed controls can supply the missing observations.
+When both medians are available, override the initial rule only for a reduction
+greater than 10%. Measurements cover construction, expansion and conversion to
+Studio surfaces. They exclude validation, UV, Blender and strategy lookup.
+
+History is grouped by generator version, machine architecture, Python version,
+common settings and the multiset of local templates. Only the fingerprint, mode
+and timing metadata enter the history files. Use a separate toolbox per machine.
+A sequential run retains up to nine observations per mode and workload.
+A fresh toolbox starts over. Verification through C004 is required before
+saving a timing. A replayed receipt adds no sample. A checkpoint restores its
+original choice. Damaged samples are ignored and counted.
+
+Inspect toolbox.policy.strategy in each job record or strategies in batch.json
+in job order. The source field distinguishes cold, fixed, insufficient, trial
+and history. The sample counts and medians precede the current measurement.

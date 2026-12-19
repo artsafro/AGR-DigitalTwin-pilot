@@ -13,13 +13,17 @@ from adapters.max.agr_tools.passport_core import PassportError
 from dt_ai.continuity import studio
 from dt_ai.continuity.performance import summarize
 from dt_ai.continuity.session import BlenderSession
+from dt_ai.continuity.strategy import MODES
 from dt_ai.core.io import write_json
 
 
-async def run(jobs, output, *, blender, toolbox=None, auto=False, isolated=False, actor="batch"):
+async def run(jobs, output, *, blender, toolbox=None, auto=False, isolated=False, actor="batch",
+              strategy=None):
     roots = [Path(p).absolute() for p in jobs]
     target = Path(output).absolute()
-    if not roots or not blender or (auto and not toolbox):
+    if strategy is not None and strategy not in MODES:
+        raise ValueError("unknown facade strategy")
+    if not roots or not blender or ((auto or strategy) and not toolbox):
         raise ValueError("expected Blender and at least one job, automatic mode requires a toolbox")
     if (target.resolve() != target or target.exists() or len({p.name.casefold() for p in roots}) != len(roots)
             or any(p.resolve() != p or target.is_relative_to(p) or p.is_relative_to(target) for p in roots)):
@@ -37,7 +41,7 @@ async def run(jobs, output, *, blender, toolbox=None, auto=False, isolated=False
         for job in roots:
             start = len(session.calls) if session else 0
             result = await studio.coordinate(job, target/"jobs"/job.name, actor=actor, blender=blender,
-                                             toolbox=toolbox, auto=auto, session=session)
+                                             toolbox=toolbox, auto=auto, session=session, strategy=strategy)
             if session:
                 result["blender_calls"] = session.calls[start:]
             results.append(result)
@@ -45,6 +49,8 @@ async def run(jobs, output, *, blender, toolbox=None, auto=False, isolated=False
     report = dict(mode="isolated" if isolated else "persistent", jobs=[p.name for p in roots],
                   seconds=time.perf_counter()-started, performance=summarize(results),
                   delivery_passed=False)
+    if strategy:
+        report["strategies"] = [r["toolbox"]["policy"]["strategy"] for r in results]
     if session:
         report.update(starts=session.starts, calls=len(session.calls))
     write_json(target/"batch.json", report)
@@ -57,6 +63,7 @@ def main():
     parser.add_argument("jobs", nargs="+", type=Path)
     parser.add_argument("--blender", required=True)
     parser.add_argument("--toolbox", type=Path)
+    parser.add_argument("--strategy", choices=MODES, help="facade geometry selection, implies --auto")
     parser.add_argument("--auto", action="store_true")
     parser.add_argument("--isolated", action="store_true", help="launch Blender afresh per operation")
     parser.add_argument("--actor", default="batch")

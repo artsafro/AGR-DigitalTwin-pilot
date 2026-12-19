@@ -556,6 +556,22 @@ def measured_study(report, side, layouts, standard, *, cornice=None):
                 type_count=len(frames), status="diagnostic_only")
 
 
+def _template(panel, layout, items):
+    """Identity, pose and numbering belong to objects. Shape inputs are never rounded."""
+    local = dict(panel, id="", origin_m=[0, 0, 0], outward=[0, -1],
+                 openings=[dict(op, id="") for op in panel["openings"]])
+    return local, json.dumps([local, layout, items], sort_keys=True, allow_nan=False)
+
+
+def template_keys(panels, cfg):
+    """Use the same panel equivalence as the instanced builder for scheduling."""
+    layouts, projections = cfg.get("panel_windows", {}), cfg.get("projections", {})
+    for panel in panels:
+        name = panel["id"]
+        layout = _layout(layouts.get(name, cfg["windows"]))
+        yield _template(panel, layout, projections.get(name, []))[1]
+
+
 def _instances(panels, offset, defaults, overrides, projections, make_panel):
     """Build local templates once. Group only exact input matches within this invocation."""
     templates, types, meshes, objects, checks = {}, {}, [], [], []
@@ -568,10 +584,7 @@ def _instances(panels, offset, defaults, overrides, projections, make_panel):
         pos = np.array(list(map(number, origin))) - offset
         layout = _layout(overrides[name]) if name in overrides else defaults
         items = projections.get(name, [])
-        # Identity, pose and numbering belong to objects. Shape inputs are never rounded.
-        local = dict(panel, id="", origin_m=[0, 0, 0], outward=[0, -1],
-                     openings=[dict(op, id="") for op in panel["openings"]])
-        key = json.dumps([local, layout, items], sort_keys=True, allow_nan=False)
+        local, key = _template(panel, layout, items)
         if key not in templates:
             parts, check = make_panel(local, layout, items)
             placement = []

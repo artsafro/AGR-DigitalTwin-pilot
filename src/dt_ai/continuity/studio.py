@@ -20,7 +20,8 @@ import numpy as np
 from PIL import __version__ as pillow_version
 
 from adapters.max.agr_tools import passport_core, windowgen_core
-from dt_ai.continuity import rectangles, registry, reuse, session as workers_bridge, toolbox as library
+from dt_ai.continuity import rectangles, registry, reuse, session as workers_bridge, strategy as routing
+from dt_ai.continuity import toolbox as library
 from dt_ai.continuity.memory import Mnemos
 from dt_ai.continuity.performance import profile
 from dt_ai.core import blender_runner, build, incremental
@@ -62,7 +63,7 @@ def _inputs(root):
                 raise ValueError("expected a panel schedule and material mapping")
     profiles = load_profiles(ROOT)
     modules = (build, bundle, assemblies, facade, uv, textures, windowgen_core, rectangles, library, reuse,
-               incremental, blender_runner, workers_bridge)
+               incremental, blender_runner, workers_bridge, routing)
     owners = [Path(m.__file__) for m in modules]
     owners.extend([Path(__file__), STANDARD, ROOT/"adapters/blender/bridge.py"])
     pins["version"] = digest(json_bytes([np.__version__, pillow_version, profiles,
@@ -78,8 +79,14 @@ def geometry(job, spec, box=None):
         if not panels or len(set(p["id"] for p in panels)) != len(panels):
             raise ValueError("expected distinct facade panels")
         linked = bool(box and box.policy and len(panels) > 1)
+        choice = None
+        if box and box.strategy:
+            choice = routing.select(spec, box)
+            box.policy["strategy"] = choice
+            linked = choice["selected"] == "linked"
+            start = time.perf_counter_ns()
         mesh, checks = facade.build(panels, spec["config"], read_json(STANDARD.read_bytes()),
-                                    run=box.run if box else None, instances=linked)
+                                    run=box.run if box and not choice else None, instances=linked)
         if linked:
             box.policy.update(panel_types=mesh["panel_types"], meshes=len(mesh["meshes"]),
                               objects=len(mesh["objects"]))
@@ -93,6 +100,8 @@ def geometry(job, spec, box=None):
                     raise ValueError("unmapped or ambiguous facade material")
                 surfaces.append(dict(id=f"{m['name']}_{i}", material_id=spec["material_map"][str(first)],
                                      vertices=[m["vertices"][v] for v in poly]))
+        if choice:
+            choice["elapsed_ns"] = time.perf_counter_ns()-start
         model["master"]["surfaces"] = surfaces
         model["master"]["source"] = {"kind": "synthetic", "reference": "facade.json"}
     validated = BuildJob.model_validate(model)
@@ -200,15 +209,18 @@ def _prepare(db, root, rev, pins, job, spec, profiles, workers, actor, task, col
             payload = json_bytes(results[key])
             checksum = digest(payload)
             saved = db.execute("INSERT OR IGNORE INTO studio VALUES(?,?,?,?,?)", (rev, key, checksum, payload, actor))
-            if saved.rowcount and key == "geometry" and box and box.run.pending:
-                panels = json_bytes(box.run.checkpoint())
-                db.execute("INSERT OR REPLACE INTO studio VALUES(?,?,?,?,?)",
-                           (rev, "panels", digest(panels), panels, actor))
-            if saved.rowcount and key == "geometry" and box and box.sample:
-                # A worker may finish before a different coordinator verifies the FBX pair.
-                trial = json_bytes(box.sample)
-                db.execute("INSERT OR REPLACE INTO studio VALUES(?,?,?,?,?)",
-                           (rev, "trial", digest(trial), trial, actor))
+            if saved.rowcount and key == "geometry" and box:
+                # A worker may finish before another coordinator verifies the FBX pair.
+                checkpoints = {"trial": box.sample}
+                if box.strategy:
+                    checkpoints["strategy"] = box.policy["strategy"]
+                if box.run.pending:
+                    checkpoints["panels"] = box.run.checkpoint()
+                for label, value in checkpoints.items():
+                    if value is not None:
+                        raw = json_bytes(value)
+                        db.execute("INSERT OR REPLACE INTO studio VALUES(?,?,?,?,?)",
+                                   (rev, label, digest(raw), raw, actor))
             if not saved.rowcount:
                 existing = db.execute("SELECT sha,actor FROM studio WHERE rev=? AND task=?", (rev, key)).fetchone()
                 if existing[0] != checksum:
@@ -216,7 +228,12 @@ def _prepare(db, root, rev, pins, job, spec, profiles, workers, actor, task, col
                 stats[key] = dict(actor=existing[1], cached=True, sha256=checksum)
             else:
                 stats[key] = dict(actor=actor, cached=False, seconds=duration, sha256=checksum)
-    if box and not task and stats["geometry"]["cached"]:
+    if box and "geometry" in stats and stats["geometry"]["cached"]:
+        if box.strategy:
+            row = db.execute("SELECT sha,payload FROM studio WHERE rev=? AND task='strategy'", (rev,)).fetchone()
+            if not row or digest(row[1]) != row[0]:
+                raise ValueError("damaged strategy checkpoint")
+            box.policy["strategy"] = read_json(row[1])
         row = db.execute("SELECT sha,payload FROM studio WHERE rev=? AND task='panels'", (rev,)).fetchone()
         if row and digest(row[1]) == row[0]:
             box.run.restore(read_json(row[1]))
@@ -296,7 +313,7 @@ async def _finish(db, root, output, rev, pins, prepared, profiles, adapt, blende
 
 
 async def coordinate(job_dir, output, *, actor, workers=2, memory=None, blender=None, pause=False, revision=None,
-                     dispatch=None, task=None, collect=False, toolbox=None, auto=False, session=None):
+                     dispatch=None, task=None, collect=False, toolbox=None, auto=False, session=None, strategy=None):
     started = time.perf_counter()
     root, output = Path(job_dir).absolute(), Path(output).absolute()
     if (root != root.resolve() or output != output.resolve() or output.is_relative_to(root)
@@ -304,9 +321,13 @@ async def coordinate(job_dir, output, *, actor, workers=2, memory=None, blender=
         raise ValueError("expected a physical job, separate output, actor and one or two workers")
     pins, job, spec, profiles = _inputs(root)
     scope = digest(json_bytes(["studio", str(root)]))[:24]
+    if strategy is not None:
+        if strategy not in routing.MODES or spec is None:
+            raise ValueError("a geometry strategy requires a facade and a supported mode")
+        auto = True
     if auto and toolbox is None:
         raise ValueError("automatic reuse requires --toolbox")
-    rev = digest(json_bytes([pins, scope, "auto"] if auto else [pins, scope]))
+    rev = digest(json_bytes([pins, scope, strategy or "auto"] if auto else [pins, scope]))
     if revision is not None and revision != rev:
         raise ValueError("stale studio revision")
     if sum(map(bool, (dispatch, task, collect))) > 1:
@@ -314,6 +335,7 @@ async def coordinate(job_dir, output, *, actor, workers=2, memory=None, blender=
     box = library.Toolbox(toolbox, pins["version"], root, output) if toolbox is not None else None
     if auto:
         box.automatic(job, spec)
+        box.strategy = strategy
     if dispatch:
         if len(dispatch) != 2 or len(set(dispatch)) != 2 or not all(
                 re.fullmatch("[a-zA-Z0-9_.-]{1,64}", label) for label in dispatch):
@@ -321,7 +343,9 @@ async def coordinate(job_dir, output, *, actor, workers=2, memory=None, blender=
         prefix = [sys.executable, "-m", "dt_ai.continuity.studio", str(root), str(output), "--revision", rev]
         if box:
             prefix.extend(["--toolbox", str(box.root)])
-        if auto:
+        if strategy:
+            prefix.extend(["--strategy", strategy])
+        elif auto:
             prefix.append("--auto")
         return dict(revision=rev, delivery_passed=False, assignments=[
             dict(task=key, actor=label, argv=prefix+["--actor", label, "--task", key])
@@ -405,6 +429,7 @@ def main(argv=None):
     mode.add_argument("--collect", action="store_true")
     p.add_argument("--revision")
     p.add_argument("--blender")
+    p.add_argument("--strategy", choices=routing.MODES, help="facade geometry selection, implies --auto")
     p.add_argument("--auto", action="store_true", help="use local templates and selective FBX admission")
     p.add_argument("--toolbox", type=Path, help="trusted local synthetic recipe directory")
     p.add_argument("--mnemos", type=Path)
@@ -419,7 +444,8 @@ def main(argv=None):
     try:
         result = asyncio.run(coordinate(a.job, a.output, actor=a.actor, workers=a.workers, memory=mem,
                                        blender=a.blender, pause=a.pause, revision=a.revision,
-                                       dispatch=a.dispatch, task=a.task, collect=a.collect, toolbox=a.toolbox, auto=a.auto))
+                                       dispatch=a.dispatch, task=a.task, collect=a.collect, toolbox=a.toolbox,
+                                       auto=a.auto, strategy=a.strategy))
     except (ValueError, RuntimeError, KeyError, TypeError, OSError, sqlite3.Error, passport_core.PassportError) as exc:
         print(json.dumps(dict(status="refused", reason=str(exc))), file=sys.stderr)
         return 2

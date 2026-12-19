@@ -15,6 +15,7 @@ from dt_ai.core.publication import rename_new
 TOOL = ".agr-tool.json"
 SAMPLE = ".agr-trial.json"
 SHAPE = ".agr-shape.json"
+BUILD = ".agr-build.json"
 HASH = re.compile("[0-9a-f]{64}")
 TARGET = re.compile(r"(?:npm/T_\{address\}_001_Main_d_1|vpm/T_\{address\}_(?:Diffuse|ERM|Normal)_1\.\d+)\.png")
 DAMAGED = (OSError, ValueError, TypeError, KeyError, RecursionError)
@@ -74,6 +75,7 @@ class Toolbox:
         self.version = version
         self.sample = self.selection = None
         self.policy = None
+        self.strategy = None
         self.bypass = False
         self.hits = self.misses = self.damaged = 0
         self.used = set()
@@ -103,6 +105,24 @@ class Toolbox:
         self.bypass = bool(self.index) and not known
         self.policy = dict(export="bypass" if self.bypass else "lookup" if known else "seed")
 
+    def build_timings(self, workload):
+        times = {"direct": [], "linked": []}
+        directory = self.root/("build-"+workload)
+        if directory.resolve() != directory:
+            raise ValueError("unsafe strategy history")
+        for path in directory.glob("*"+BUILD):
+            try:
+                doc = _read(path, BUILD)
+                if doc["version"] != self.version:
+                    continue
+                mode, ns = doc["mode"], doc["elapsed_ns"]
+                if doc["workload"] != workload or mode not in times or type(ns) is not int or ns <= 0:
+                    raise ValueError("invalid build timing")
+                times[mode].append(ns)
+            except DAMAGED:
+                self.damaged += 1
+        return times
+
     def history(self, bucket):
         samples = []
         for path in sorted(self.root.glob("*"+SAMPLE)):
@@ -128,11 +148,14 @@ class Toolbox:
         self.misses += 1
         return producer()
 
-    def _save(self, suffix, **fields):
+    def _save(self, suffix, *, directory=None, **fields):
         raw = json_bytes(dict(schema=1, version=self.version, **fields))
-        dest = self.root/(digest(raw)+suffix)
-        self.root.mkdir(parents=True, exist_ok=True)
-        with TemporaryDirectory(dir=self.root) as tmp:
+        directory = directory or self.root
+        if directory.resolve() != directory:
+            raise ValueError("unsafe toolbox destination")
+        dest = directory/(digest(raw)+suffix)
+        directory.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(dir=directory) as tmp:
             pending = Path(tmp)/"entry"
             pending.write_bytes(raw)
             try:
@@ -163,6 +186,13 @@ class Toolbox:
             self._save(SHAPE, shape=self.shape)
         if self.sample:
             self._save(SAMPLE, **self.sample)
+        if self.strategy:
+            choice = self.policy["strategy"]
+            workload = choice["workload"]
+            mode = choice["selected"]
+            if choice["samples"][mode] < 9:
+                self._save(BUILD, directory=self.root/("build-"+workload), workload=workload,
+                           mode=mode, elapsed_ns=choice["elapsed_ns"])
         return tool
 
     def report(self):
