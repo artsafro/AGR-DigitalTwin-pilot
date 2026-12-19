@@ -160,3 +160,43 @@ using Euclidean distances up to 0.00001 m and 0.000001 UV units. The fallback fo
 reordered triangles consumes each source triangle once. It conservatively rejects
 unresolved matches. These bounds concern numeric export precision only.
 No production gate, measurement tolerance or delivery approval changes.
+
+### Panel, placement and FBX reuse
+
+The same optional `--toolbox` directory can now hold additional intermediates in
+`agr-cache-v1`. Keep this directory private. These entries may contain site coordinates,
+asset IDs, FBX binaries and embedded images. Share a directory only between jobs
+permitted to share the underlying data. Use a new, separate directory for an empty
+cache. Keep the per-job SQLite journal local. It has priority over shared reuse.
+
+| Stage | Dependencies | What still runs |
+| --- | --- | --- |
+| Facade | Individual panel including ID, pose and openings, effective window layout, projections, wall materials, mesh offset, variant and standard | Part numbering, current material mapping, rectangle validation and UV |
+| Placement | Ordered points, ground mesh, seed, library and label map | Passport checks, measured facts, stop conditions, plan with current origin and polygon indices |
+| FBX | Profile, address token, ordered surface vertices, that profile's UV, Blender path and executable checksum | Fresh archive, independent import of both files and C001 through C004 on each new output |
+| NPM FBX only | Embedded atlas bytes | Embedded image comparison |
+
+The bridge currently binds VPM textures externally. A diffuse edit rebuilds the
+affected map, atlas and NPM export. It leaves the VPM export reusable if its geometry,
+UV and name are unchanged. Renaming the address token invalidates both FBX files.
+A code or environment change can invalidate additional entries. Do not rely on a
+specific minimum hit rate. The cache stores no scene approval or delivery verdict.
+
+Panel results awaiting verification stay in the job journal across pauses and worker
+handoffs. Studio shares newly computed panels and exports only after a successful
+Blender roundtrip. For a placement preview, the engine result can be shared after
+the committed placement step has status `pass`. A review result stays local. The next
+step always constructs the scene plan for this job. Run the following from the checkout
+with two compatible placement jobs, each with measured facts.
+
+```bash
+python -m dt_ai.continuity jobs/SiteA --expect placement --toolbox ./local-tools
+python -m dt_ai.continuity jobs/SiteA --expect scene-plan --toolbox ./local-tools
+python -m dt_ai.continuity jobs/SiteB --expect placement --toolbox ./local-tools
+python -m dt_ai.continuity jobs/SiteB --expect scene-plan --result --toolbox ./local-tools
+```
+
+Check `toolbox.panels`, `toolbox.fbx` and `toolbox.placement` in the corresponding
+responses. A miss or invalid checksum triggers calculation. Unsafe links are refused.
+An empty stage summary means no shared lookup ran, for example on a journal hit.
+The placement preview only emits data. Test with `tests/test_pipeline_reuse.py`.

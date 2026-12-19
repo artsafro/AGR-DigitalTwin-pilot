@@ -20,9 +20,9 @@ import numpy as np
 from PIL import __version__ as pillow_version
 
 from adapters.max.agr_tools import passport_core, windowgen_core
-from dt_ai.continuity import rectangles, registry, toolbox as library
+from dt_ai.continuity import rectangles, registry, reuse, toolbox as library
 from dt_ai.continuity.memory import Mnemos
-from dt_ai.core import build
+from dt_ai.core import blender_runner, build, incremental
 from dt_ai.core.incremental import BuildRun
 from dt_ai.core.io import digest, json_bytes, read_json, write_json
 from dt_ai.core.models import BuildJob
@@ -60,7 +60,9 @@ def _inputs(root):
             if not isinstance(spec, dict) or set(spec) != {"panels", "config", "material_map"}:
                 raise ValueError("expected a panel schedule and material mapping")
     profiles = load_profiles(ROOT)
-    owners = [Path(m.__file__) for m in (build, bundle, facade, uv, textures, windowgen_core, rectangles, library)]
+    modules = (build, bundle, facade, uv, textures, windowgen_core, rectangles, library, reuse,
+               incremental, blender_runner)
+    owners = [Path(m.__file__) for m in modules]
     owners.extend([Path(__file__), STANDARD, ROOT/"adapters/blender/bridge.py"])
     pins["version"] = digest(json_bytes([np.__version__, pillow_version, profiles,
                                          [digest(p.read_bytes()) for p in owners]]))
@@ -74,7 +76,8 @@ def geometry(job, spec, box=None):
         panels = spec["panels"]
         if not panels or len(set(p["id"] for p in panels)) != len(panels):
             raise ValueError("expected distinct facade panels")
-        mesh, checks = facade.build(panels, spec["config"], read_json(STANDARD.read_bytes()))
+        mesh, checks = facade.build(panels, spec["config"], read_json(STANDARD.read_bytes()),
+                                    run=box.run if box else None)
         surfaces = []
         for m in mesh["meshes"]:
             for i, poly in enumerate(m["polygons"]):
@@ -133,13 +136,15 @@ class StepError(RuntimeError):
         self.step = step
 
 
-def _report(stage, prepared, profiles, adapt, blender):
+def _report(stage, prepared, profiles, adapt, blender, box, identity):
     (model, checks), (maps, allocation) = prepared
     job = BuildJob.model_validate(model)
     layout, uv_time = _work("uv", partial(_layout, job, allocation, profiles, adapt))
     assets = {k: base64.b64decode(v, validate=True) for k, v in maps.items()}
     run = BuildRun("preview", stage)
-    archive, export_time = _work("export", partial(build._write_bundle, ROOT, job, stage, blender, run, assets, layout))
+    exporter = partial(reuse.export, box.run, identity) if box and blender else None
+    archive, export_time = _work("export", partial(build._write_bundle, ROOT, job, stage, blender, run,
+                                                 assets, layout, reuse_export=exporter))
     report, audit_time = _work("audit", partial(bundle.validate, ROOT, archive, stage/"audit", blender))
     statuses = {item.id: item.status for item in report.checks if item.id.startswith("C")}
     expected = {"C001": "pass", "C002": "pass", "C003": "pass", "C004": "pass" if blender else "not_run"}
@@ -188,6 +193,10 @@ def _prepare(db, root, rev, pins, job, spec, profiles, workers, actor, task, col
             payload = json_bytes(results[key])
             checksum = digest(payload)
             saved = db.execute("INSERT OR IGNORE INTO studio VALUES(?,?,?,?,?)", (rev, key, checksum, payload, actor))
+            if saved.rowcount and key == "geometry" and box and box.run.pending:
+                panels = json_bytes(box.run.checkpoint())
+                db.execute("INSERT OR REPLACE INTO studio VALUES(?,?,?,?,?)",
+                           (rev, "panels", digest(panels), panels, actor))
             if saved.rowcount and key == "geometry" and box and box.sample:
                 # A worker may finish before a different coordinator verifies the FBX pair.
                 trial = json_bytes(box.sample)
@@ -201,6 +210,9 @@ def _prepare(db, root, rev, pins, job, spec, profiles, workers, actor, task, col
             else:
                 stats[key] = dict(actor=actor, cached=False, seconds=duration, sha256=checksum)
     if box and not task and stats["geometry"]["cached"]:
+        row = db.execute("SELECT sha,payload FROM studio WHERE rev=? AND task='panels'", (rev,)).fetchone()
+        if row and digest(row[1]) == row[0]:
+            box.run.restore(read_json(row[1]))
         row = db.execute("SELECT sha,payload FROM studio WHERE rev=? AND task='trial'", (rev,)).fetchone()
         if row and digest(row[1]) == row[0]:
             box.sample = read_json(row[1])
@@ -209,16 +221,23 @@ def _prepare(db, root, rev, pins, job, spec, profiles, workers, actor, task, col
     return [results[k] for k in tasks], stats
 
 
-async def _finish(db, root, output, rev, pins, prepared, profiles, adapt, blender):
+async def _finish(db, root, output, rev, pins, prepared, profiles, adapt, blender, box):
     db.execute("BEGIN IMMEDIATE")
     _assert_current(root, pins)
     row = db.execute("SELECT sha,payload FROM studio WHERE rev=? AND task=?", (rev, str(output))).fetchone()
+    identity = stamp = None
+    if box and blender:
+        identity, stamp = _work("export", partial(reuse.blender_id, blender))[0]
     if row:
         if digest(row[1]) != row[0]:
             raise ValueError("damaged export receipt")
         result = read_json(row[1])
         if result["fbx"] != bool(blender):
             raise ValueError("use a new destination for a different export mode")
+        if "blender_id" in result and not box:
+            identity, stamp = _work("export", partial(reuse.blender_id, blender))[0]
+        if result.get("blender_id") != identity:
+            raise ValueError("use a new destination for a different Blender executable")
         for name, sha in result["files"].items():
             if digest(registry.local(output, name).read_bytes()) != sha:
                 raise ValueError("export changed since verification")
@@ -229,7 +248,11 @@ async def _finish(db, root, output, rev, pins, prepared, profiles, adapt, blende
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as tmp:
         stage, final = Path(tmp)/"build", Path(tmp)/"checked"
-        result = await asyncio.to_thread(_report, stage, prepared, profiles, adapt, blender)
+        result = await asyncio.to_thread(_report, stage, prepared, profiles, adapt, blender, box, identity)
+        if identity:
+            if reuse.blender_stamp(blender) != stamp:
+                raise ValueError("Blender changed during export")
+            result["blender_id"] = identity
         final.mkdir()
         # Native work files contain temporary paths. Publish only the self-contained archive and QA.
         for name in ("development_bundle.zip", "facade-checks.json", "audit"):
@@ -306,11 +329,16 @@ async def coordinate(job_dir, output, *, actor, workers=2, memory=None, blender=
                     result["precautions"] = [LESSONS[k] for k in result["entry"].get("prior_recoveries", [])]
                 current = marker
                 if not pause:
-                    exported = await _finish(db, root, output, rev, pins, prepared, profiles, spec is not None, blender)
+                    exported = await _finish(db, root, output, rev, pins, prepared, profiles, spec is not None, blender, box)
                     result["export"] = exported
                     if box:
                         try:
+                            result["toolbox"].update(box.run.metrics())
                             result["toolbox"]["recipe"] = box.learn(job, profiles, prepared[1][0], exported)
+                            if result["toolbox"]["recipe"]:
+                                box.run.publish()
+                                db.execute("DELETE FROM studio WHERE rev=? AND task='panels'", (rev,))
+                                db.commit()
                         except library.DAMAGED as exc:
                             result["toolbox"]["save_error"] = str(exc)
                     current = f"AGR studio {token} preview {exported['bundle_sha256']}. No delivery approval."

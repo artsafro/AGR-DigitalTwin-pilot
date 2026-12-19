@@ -137,7 +137,7 @@ def build_bundle(root, job_path, output, blender, *, run):
     return _write_bundle(root, job, output, blender, run, assets, layout)
 
 
-def _write_bundle(root, job, output, blender, run, assets, layout):
+def _write_bundle(root, job, output, blender, run, assets, layout, *, reuse_export=None):
     """One writer for both the original development command and the preview coordinator."""
     output.mkdir(parents=True, exist_ok=True)
     for name, data in assets.items():
@@ -156,8 +156,12 @@ def _write_bundle(root, job, output, blender, run, assets, layout):
                        "atlas": str((output / next(p for p in assets if p.startswith("npm/"))).resolve()),
                        "result": str((folder / "export-result.json").resolve())}
             with run.stage("blender-export", profile):
-                dcc[profile] = run_blender(blender, root, request, output / "logs" / profile)
-            assets[fbx.relative_to(output).as_posix()] = fbx.read_bytes()
+                produce = partial(run_blender, blender, root, request, output / "logs" / profile)
+                if reuse_export is None:
+                    dcc[profile], content = produce(), fbx.read_bytes()
+                else:
+                    dcc[profile], content = reuse_export(request, assets, produce)
+            assets[fbx.relative_to(output).as_posix()] = content
     assets["job.json"] = json_bytes(job.model_dump())
     assets["layout.json"] = json_bytes(layout)
     hashes = {p: digest(data) for p, data in sorted(assets.items())}

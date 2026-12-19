@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 from tempfile import TemporaryDirectory
 
+from dt_ai.continuity.reuse import PreviewRun
 from dt_ai.core import build
 from dt_ai.core.io import digest, json_bytes, read_json
 from dt_ai.core.publication import rename_new
@@ -68,6 +69,7 @@ class Toolbox:
         if (self.root.resolve() != self.root or (self.root.exists() and not self.root.is_dir())
                 or any(self.root.is_relative_to(p) or p.is_relative_to(self.root) for p in (job, output))):
             raise ValueError("use a separate physical toolbox directory")
+        self.run = PreviewRun(job, self.root, version)
         self.version = version
         self.sample = self.selection = None
         self.hits = self.misses = self.damaged = 0
@@ -143,7 +145,7 @@ class Toolbox:
         return tool
 
     def report(self):
-        return dict(reused_maps=self.hits, generated_maps=self.misses, tools=sorted(self.used),
+        return dict(**self.run.metrics(), reused_maps=self.hits, generated_maps=self.misses, tools=sorted(self.used),
                     damaged=self.damaged, geometry=self.selection)
 
 

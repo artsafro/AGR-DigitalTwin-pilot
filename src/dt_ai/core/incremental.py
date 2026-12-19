@@ -172,14 +172,7 @@ class BuildRun:
                 return produce()
             key = self._key(stage, inputs, owners)
             row["key"] = key
-            self.cache.mkdir(parents=True, exist_ok=True)
-            if self.cache.resolve() != self.cache:
-                raise ValueError("cache path changed")
-            path = self.cache / (key + ".entry")
-            if path.is_symlink() or (
-                path.exists() and (not path.is_file() or path.stat().st_nlink != 1)
-            ):
-                raise ValueError("expected a regular, unlinked cache entry")
+            path = self._entry(key)
 
             def checksum(data):
                 h = hashlib.sha256(key.encode())
@@ -199,16 +192,30 @@ class BuildRun:
             result = produce()
             payload = result if binary else _encode(result)
             row["bytes"] = len(payload)
-            # Same-key writers produce identical content. Readers only see complete entries.
-            fd, temp = tempfile.mkstemp(dir=self.cache)
-            try:
-                with os.fdopen(fd, "wb") as tmp:
-                    tmp.write(checksum(payload))
-                    tmp.write(payload)
-                os.replace(temp, path)
-            finally:
-                Path(temp).unlink(missing_ok=True)
+            self._store(key, checksum(payload) + payload)
             return result
+
+    def _entry(self, key):
+        if self.cache.resolve() != self.cache:
+            raise ValueError("cache path changed")
+        path = self.cache / (key + ".entry")
+        if path.is_symlink() or (
+            path.exists() and (not path.is_file() or path.stat().st_nlink != 1)
+        ):
+            raise ValueError("expected a regular, unlinked cache entry")
+        return path
+
+    def _store(self, key, content):
+        # Readers only see complete entries, even with concurrent writers.
+        path = self._entry(key)
+        self.cache.mkdir(parents=True, exist_ok=True)
+        fd, temp = tempfile.mkstemp(dir=self.cache)
+        try:
+            with os.fdopen(fd, "wb") as tmp:
+                tmp.write(content)
+            os.replace(temp, path)
+        finally:
+            Path(temp).unlink(missing_ok=True)
 
     def report(self):
         return dict(

@@ -10,7 +10,7 @@ import sqlite3
 import numpy
 import shapely
 
-from dt_ai.continuity import registry
+from dt_ai.continuity import registry, reuse
 from dt_ai.continuity.registry import digest
 from dt_ai.placement import engine, scene, site
 
@@ -21,7 +21,8 @@ def _hash(value):
 
 def _version():
     return _hash([numpy.__version__, shapely.__version__, *[
-        digest(Path(file).read_bytes()) for file in (__file__, registry.__file__, engine.__file__, scene.__file__, site.__file__)
+        digest(Path(file).read_bytes()) for file in (__file__, registry.__file__, reuse.__file__,
+                                                   engine.__file__, scene.__file__, site.__file__)
     ]])
 
 
@@ -30,7 +31,7 @@ def _marker(run_id, row):
             f"with SHA256 {row['checksum']}. Next operation {row['following']}. Preview only.")
 
 
-def _checkpoint(db, root, pins, run_id, actor, args, plan, expected, inspect):
+def _checkpoint(db, root, pins, run_id, actor, args, plan, expected, inspect, run):
     db.row_factory = sqlite3.Row
     db.execute("BEGIN" if inspect else "BEGIN IMMEDIATE")
     if not inspect:
@@ -53,10 +54,21 @@ def _checkpoint(db, root, pins, run_id, actor, args, plan, expected, inspect):
     executed = None
     if not inspect and next_tool != "done":
         if next_tool == "placement":
-            output = registry.place(args)
+            def calculate():
+                return engine.report_json(registry.place(args)).encode()
+
+            if run is None:
+                payload = calculate()
+            else:
+                # Preserve exact point order, seed, surface, library and label assignment.
+                payload = run.cached("placement", "site", args, (__file__, site.__file__), calculate, binary=True)
+                reasons = scene.stop_reasons(json.loads(payload))
+                if reasons:
+                    raise scene.PlacementStopped(reasons)
         else:
+            # Scene pivots and bottom-face indices always belong to the current passport.
             output = scene.make_plan(json.loads(rows[0]["payload"]), **plan)
-        payload = engine.report_json(output).encode()
+            payload = engine.report_json(output).encode()
         executed = next_tool
         next_tool = steps[len(rows)+1]
         db.execute("INSERT INTO previews VALUES (?,?,?,?,?,?,?)",
@@ -74,7 +86,7 @@ def _checkpoint(db, root, pins, run_id, actor, args, plan, expected, inspect):
     return data, before, _marker(run_id, rows[-1]) if executed else None, rows
 
 
-def advance(job, *, actor, memory=None, expected=None, revision=None, inspect=False, include_result=False):
+def advance(job, *, actor, memory=None, expected=None, revision=None, inspect=False, include_result=False, toolbox=None):
     """The local receipt is authoritative. Memory can corroborate but never supply executable data."""
     root = Path(job).absolute()
     if root != root.resolve() or not re.fullmatch(r"[a-zA-Z0-9_.-]{1,64}", actor):
@@ -88,9 +100,17 @@ def advance(job, *, actor, memory=None, expected=None, revision=None, inspect=Fa
     path = root / ".agr-preview.sqlite"
     if path.is_symlink() or (path.exists() and (not path.is_file() or path.stat().st_nlink != 1)):
         raise ValueError("unsafe journal")
+    run = reuse.PreviewRun(root, toolbox, version) if toolbox is not None and not inspect else None
     target = ":memory:" if inspect and not path.exists() else path
     with closing(sqlite3.connect(target, timeout=10)) as db:
-        data, previous, current, rows = _checkpoint(db, root, pins, run_id, actor, args, plan, expected, inspect)
+        data, previous, current, rows = _checkpoint(db, root, pins, run_id, actor, args, plan, expected, inspect, run)
+    if run and run.stages:
+        data["toolbox"] = {"placement": run.stages[0]["state"]}
+        if data["status"] == "pass":
+            try:
+                run.publish()
+            except (ValueError, OSError) as exc:
+                data["toolbox"]["save_error"] = str(exc)
     data["version"] = version
     data["handoff"] = {"from": rows[-1]["actor"] if rows else None, "revision": run_id,
                        "expected": data["next_tool"], "mode": "preview_only"}
