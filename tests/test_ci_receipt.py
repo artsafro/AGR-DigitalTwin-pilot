@@ -247,6 +247,7 @@ def test_public_workflows_use_hosted_windows_and_block_forks(filename):
     workflow = yaml.safe_load(WORKFLOW_YML.with_name(filename).read_text(encoding="utf-8"))
     assert workflow["permissions"] == {"contents": "read"}
     assert workflow["jobs"]
+    assert all(not job.get("continue-on-error") for job in workflow["jobs"].values())
     for job in workflow["jobs"].values():
         assert "github.event.pull_request.head.repo.full_name == github.repository" in job["if"]
         assert job["runs-on"] == (

@@ -4,6 +4,7 @@ import itertools
 import json
 import os
 import subprocess
+import sys
 import sysconfig
 from pathlib import Path
 
@@ -382,6 +383,8 @@ def test_midrun_change(tmp_path, monkeypatch):
         write(out / 'sections.json', dict(schema=decor_command.REPORT, strips=[dict(id='strip', reason='detached')]))
         source.write_bytes(b'replaced by another process')
 
+    # The fake measurement never launches a DCC. Isolate its executable preflight too.
+    monkeypatch.setattr(decor_command, 'blender_executable', lambda: sys.executable)
     monkeypatch.setattr(decor_command, 'measure_scene', changed)
     result = decor_command.run_floor_assembly({k: str(v) for k, v in args.items()})
     assert result['status'] == 'fail'

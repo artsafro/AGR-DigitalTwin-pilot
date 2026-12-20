@@ -15,7 +15,7 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ${{ fromJSON(github.event.repository.private && '["self-hosted","windows","agr"]' || '["windows-latest"]') }}
     timeout-minutes: 15
-    continue-on-error: true
+    # check_build_perf emits warnings for regressions. Startup and execution errors must stay visible.
     steps:
     - uses: actions/checkout@v4
       with:

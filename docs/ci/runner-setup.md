@@ -12,6 +12,7 @@ check repository visibility from the event and skip pull requests from forks.
 The public path selects `windows-latest`. The private path requires the labels
 `self-hosted, windows, agr`. Both use read-only repository permissions.
 The performance observer compares builds separately from the light test queue.
+Performance regressions are warnings. Workflow and runner failures remain visible.
 The full suite remains part of the local merge batch.
 
 The light workflow runs on pull requests or manual dispatch. Two required
