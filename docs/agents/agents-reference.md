@@ -7,9 +7,7 @@ Start with the per-card reading order in `AGENTS.md` [D121]; use the shared rule
 
 ## Rules for every task
 
-- A new task from Artem: task intake BEFORE code, issues or cards (sources first, one batch of <= 5 questions
-  with recommendations, «Не трогать» + numbers, first piece accepted, then the rest). A card worker runs the
-  preflight and asks all open questions once at the start: `docs/agents/task-intake.md` [D186].
+- Start with the applicable section of [task intake](task-intake.md) [D186] before code, issues or cards.
 - One task = one branch = one worktree = one writing agent. Branch names, prefixes and tags:
   `docs/agents/NAMING.md`. `main` stays clean; work reaches it by reviewed merge.
   A second agent in someone else's worktree only reads, researches or reviews.
@@ -17,7 +15,7 @@ Start with the per-card reading order in `AGENTS.md` [D121]; use the shared rule
   is renamed by `NAMING.md` before the first commit: the agent proposes one name in one line, the user
   confirms, then `git branch -m`. The pre-commit gate blocks commits on such a branch.
 - DCC per step: choose Blender/Max with a reason [D270]; `docs/agents/CAPABILITIES.md#dcc-acceptance-defaults`.
-- Ask once per task: «по завершении этапов открывать тебе сцену для приёмки?» Retain answer: yes = auto-open new version at each stage + absolute path; no = path only [D270].
+- For scene acceptance ask once per task: «по завершении этапов открывать тебе сцену для приёмки?» Retain answer: yes = auto-open new version at each stage + absolute path; no = path only [D270].
 - Acceptance: 3ds Max 2026 QUAD review copy (user preference); triangulate only required delivery exports [D270].
 - One owner per DCC scene, MCP port and export folder at a time; worktrees do not isolate them.
 - Before any DCC call confirm the application, document, units and version; start read-only.
@@ -43,6 +41,33 @@ A rule question ("is there a rule for ...?") is looked up in this order, and the
 `docs/decisions.md` -> `docs/domain/patterns/INDEX.md` -> `docs/cases.md` -> `docs/domain/conflicts.md` ->
 the matching `docs/domain/` file. `docs/agr/` is opened only through `docs/agr/INDEX.md`. A new user decision
 gets a line in `docs/decisions.md` and its `[D<n>]` where it applies.
+
+## Project index
+
+- State: `docs/PROJECT_STATE.md` (generated: `python tools/state/project_state.py`).
+- Dated user decisions (`D<n>`): `docs/decisions.md`.
+- Fact locations: `docs/agents/WORKFLOW.md`, "Memory map".
+- Who owns what (Claude / Codex / Antigravity): `docs/agents/ROLES.md`.
+- Task loop, handoff, experience capture, snags: `docs/agents/WORKFLOW.md`.
+- Tools/MCP status: `docs/agents/CAPABILITIES.md`.
+- Production rules with citations (NPM/VPM, geometry, UV, materials, export, validation): `docs/domain/`.
+- Pipeline stages and their status: `docs/pipeline.md`.
+- Unsolved work: `docs/backlog.md`.
+- Accepted cases and lessons: `docs/cases.md`.
+- Terms: `GLOSSARY.md`.
+- Naming (scripts, jobs, outputs, branches, tags): `docs/agents/NAMING.md`; object ids: `jobs/REGISTRY.md`.
+- Etalons: `benchmark/`; patterns: `docs/domain/patterns/INDEX.md`.
+
+## Texturing intake
+
+Check the profile and approved method (UDIM, bake, atlas or hybrid).
+Consult the applicable domain rules before choosing settings.
+
+- Colour only, or may faces be cut (only loop/ring at joints)? How is the below-ground perimeter drop textured?
+- Panels: joint direction (vertical / horizontal / grid), step, width, phase origin (±0.000, panel corner).
+- Texture source per finish: Artem's texture / etalon tile / flat RAL; same RAL = the etalon's colour.
+- Texel px/m and tile size (VPM 2048/4096); NPM atlas size, joints ≥ 1.5 px.
+- Mixed material IDs (roof + frame + plinth in one ID): split by region without changing geometry?
 
 ## Code map
 
@@ -77,6 +102,17 @@ check only with `AGR_REAL_DELIVERIES` set.
   unmarked real-Max test.
 
 ## Skills
+
+Load the skill for the active step and only the references that apply.
+
+### Engineering
+
+Verify the requested behavior at the public boundary defined by the ticket, schema or existing tests.
+Choose reversible implementation details yourself. If a method fails, try another within scope.
+Ask before substituting another outcome. Wait for each required approval.
+Keep the project's permission, review and evidence requirements throughout.
+
+### Production procedures
 
 Canonical project skills live in `.agents/skills/*/SKILL.md` (Codex, Antigravity);
 `.claude/skills/` is a generated copy (`py -3 tools/sync_skills.py`; a test checks parity).

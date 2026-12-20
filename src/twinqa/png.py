@@ -114,6 +114,7 @@ def _f(status, name, observed, expected, pages, evidence, conflicts=()) -> "Find
 
 
 def vpm_texture_findings(pngs: dict[str, bytes], profile: dict, prefix: str | None, *,
+                         memoize: bool = False, decode_diffuse: bool = False,
                          ambiguous_diffuse: set[tuple[int, int]] | None = None):
     """V007 findings for VPM maps in the ZIP root. Returns (findings, sets) where
     sets = {(slot, udim): {map: PngFacts}} for the UDIM/UV stages, scoped to the
@@ -123,6 +124,10 @@ def vpm_texture_findings(pngs: dict[str, bytes], profile: dict, prefix: str | No
     sizes = tex["allowed_square_sizes_px"]
     placeholder = tex["flat_placeholder"]["size_px"]
     out, sets, seen = [], {}, {}
+    # Local to one archive. Cache immutable measurements, never decoded arrays,
+    # map identities, validation decisions or failures. Bytes keys compare exactly.
+    measurements = {}
+
     for name, data in sorted(pngs.items()):
         m = VPM_NAME.match(name)
         if not m:
@@ -158,37 +163,40 @@ def vpm_texture_findings(pngs: dict[str, bytes], profile: dict, prefix: str | No
                           f"square {sizes} or {placeholder} placeholder", [30, 31], name))
         if kind in ("ERM", "Normal") and facts.has_alpha:
             out.append(_f("fail", "no alpha in ERM/Normal", f"{name}: alpha present", "RGB without alpha", [30], name))
-        if facts.width == placeholder:
-            # Flat placeholder: one averaged colour, no alpha (reg p.22, p.31 §3.1-3.5)
+        operation = "placeholder" if facts.width == placeholder else kind
+        if operation == "Diffuse" and not decode_diffuse:
+            continue
+        key = (operation, data)
+        if memoize and key in measurements:
+            value = measurements[key]
+        else:
             try:
                 px = pixels(data)
             except OSError as exc:
                 out.append(_f("fail", "PNG readable", f"{name}: {exc}", "valid PNG", [30], name))
                 maps.pop(kind)
                 continue
-            if facts.has_alpha or (px != px[0, 0]).any():
+            if operation == "Diffuse":
+                value = True  # decoding was requested, only readability is measured
+            elif operation == "placeholder":
+                value = bool((px != px[0, 0]).any())
+            elif operation == "ERM":
+                value = float((px[..., 0] > 0).mean())
+            else:
+                value = normal_convention(px)
+            del px
+            if memoize:
+                measurements[key] = value
+        if operation == "placeholder":
+            if facts.has_alpha or value:
                 out.append(_f("fail", "flat placeholder", f"{name}: alpha or more than one colour",
                               "256x256, one colour, no alpha", [22, 31], name, [5]))
         elif kind == "ERM":
-            # R = Emissive, G = Roughness, B = Metallic; R black when nothing glows (reg p.23, p.37 §14)
-            try:
-                px = pixels(data)
-            except OSError as exc:
-                out.append(_f("fail", "PNG readable", f"{name}: {exc}", "valid PNG", [30], name))
-                maps.pop(kind)
-                continue
-            lit = float((px[..., 0] > 0).mean())
-            if lit >= 0.95:
-                out.append(_f("review", "ERM channel order", f"{name}: R (emissive) non-zero on {lit:.0%} of pixels",
+            if value >= 0.95:
+                out.append(_f("review", "ERM channel order", f"{name}: R (emissive) non-zero on {value:.0%} of pixels",
                               "R=Emissive (black where nothing glows), G=Roughness, B=Metallic", [23, 37], name))
         elif kind == "Normal":
-            try:
-                px = pixels(data)
-            except OSError as exc:
-                out.append(_f("fail", "PNG readable", f"{name}: {exc}", "valid PNG", [30], name))
-                maps.pop(kind)
-                continue
-            convention, corr = normal_convention(px)
+            convention, corr = value
             if convention == "opengl":
                 out.append(_f("fail", "DirectX normal", f"{name}: green channel is OpenGL (+Y), curl correlation {corr:.2f}",
                               "DirectX (Y +1..-1 -> G 0..255)", [23, 30], name, [6]))

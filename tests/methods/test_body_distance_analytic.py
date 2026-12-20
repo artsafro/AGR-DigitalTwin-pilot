@@ -101,3 +101,19 @@ def test_right_triangle_controls_face_edge_vertex():
     exp = [.5, .5, math.sqrt(2), math.sqrt(.5)]
     for r0 in (.125, 32.):
         np.testing.assert_allclose(nearest_triangle_distance(pts, tri, r0=r0), exp, atol=TOL, rtol=0)
+
+
+@pytest.mark.parametrize("radius", [0.0, -1.0, math.nan, math.inf])
+def test_invalid_search_radius_is_rejected_even_for_a_point_on_the_surface(radius):
+    from tools.methods.methods_metrics import MetricError
+
+    with pytest.raises(MetricError, match="radius"):
+        nearest_triangle_distance(np.array([[0., 0., 0.]]), soup(), r0=radius)
+
+
+def test_many_box_queries_match_the_scalar_oracle_on_a_fine_grid():
+    points = np.random.default_rng(727).uniform(-0.25, 1.25, (1400, 3))
+    expected = [box_surface_distance(point) for point in points]
+    triangles = np.tile(soup(), (5, 1, 1))
+    actual = nearest_triangle_distance(points, triangles, r0=1e-4)
+    np.testing.assert_allclose(actual, expected, atol=TOL, rtol=0)

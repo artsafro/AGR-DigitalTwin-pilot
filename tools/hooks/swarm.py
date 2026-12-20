@@ -4,9 +4,12 @@ One coordinator publishes snapshots atomically; a lock refuses overlapping updat
 This is a routing guard, not a shell sandbox or an execution/launch transaction.
 """
 import argparse
+from fractions import Fraction
+from graphlib import TopologicalSorter
+import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import re
 import tempfile
 
@@ -47,17 +50,27 @@ def validate(data, root):
         if not isinstance(row, dict) or set(row) != {'part', 'agent_id', 'kind', 'status'}:
             raise ValueError('partial/unsupported writer entry')
         part, agent = token(row['part'], 'part'), token(row['agent_id'], 'agent id')
-        if row['kind'] not in ('workflow', 'background') or row['status'] not in STATUSES:
+        if row['kind'] not in ('workflow', 'background') or not isinstance(row['status'], str) or row['status'] not in STATUSES:
             raise ValueError(f'unsupported kind/status for {part}')
-        if part in parts or agent in agents:
+        if part.casefold() in parts or agent in agents:
             raise ValueError(f'duplicate part or agent: {part}/{agent}')
-        parts.add(part)
+        parts.add(part.casefold())
         agents.add(agent)
     return rows
 
 
+def registry_dir(root):
+    folder = root / '_swarm'
+    if folder.resolve() != folder:
+        raise ValueError('redirected registry directory')
+    return folder
+
+
 def load(root):
-    return validate(json.loads((root / '_swarm/writers.json').read_text(encoding='utf-8')), root)
+    path = registry_dir(root) / 'writers.json'
+    if path.is_symlink():
+        raise ValueError('redirected registry')
+    return validate(json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=_unique_keys), root)
 
 
 def check_message(args, root_value):
@@ -119,6 +132,8 @@ def write_warning(tool, args, root_value, cwd):
             if not isinstance(target, str) or not target:
                 raise ValueError('missing write destination')
             path = Path(target)
+            if not path.is_absolute() and PureWindowsPath(target).drive:
+                raise ValueError("foreign drive outside local build root")
             if not path.is_absolute():
                 path = Path(cwd or os.getcwd()) / path
             path.resolve().relative_to(root)
@@ -132,7 +147,7 @@ def register(root_value, part, agent_id, kind, status):
     row = {'part': token(part, 'part'), 'agent_id': token(agent_id, 'agent id'),
            'kind': kind, 'status': status}
     validate({'output_root': str(root), 'writers': [row]}, root)
-    folder = root / '_swarm'
+    folder = registry_dir(root)
     folder.mkdir(parents=True, exist_ok=True)
     # Reject junction/symlink redirection out of the declared build root.
     folder.resolve().relative_to(root)
@@ -146,6 +161,9 @@ def register(root_value, part, agent_id, kind, status):
         if previous and previous['status'] == 'active' and (
                 previous['agent_id'] != agent_id or previous['kind'] != kind):
             raise ValueError(f'part {part} already has an active writer')
+        if (_receipt(root, part).exists() and
+                (not previous or (previous['status'] != 'active' and row != previous))):
+            raise ValueError('retry a submitted part in a fresh build root')
         rows = [r for r in rows if r['part'] != part] + [row]
         data = {'output_root': str(root), 'writers': rows}
         validate(data, root)
@@ -165,20 +183,181 @@ def register(root_value, part, agent_id, kind, status):
             'Write only under this output root. Do not create drive-root scratch folders.')
 
 
+def _receipt(root, part):
+    path = registry_dir(root) / f'result-{token(part, "part")}.json'
+    if path.is_symlink():
+        raise ValueError('redirected receipt')
+    return path
+
+
+def _artifact(root, path):
+    path = Path(path)
+    if not path.is_absolute() or path.resolve(strict=True) != path or not path.is_relative_to(root):
+        raise ValueError('expected absolute artifact under the build root without links')
+    if path.is_relative_to(root / '_swarm') or not path.is_file() or not path.stat().st_size:
+        raise ValueError('expected a nonempty output file outside the registry')
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def receipt(root, part, agent, artifact):
+    """One result per part in a fresh build. Only the coordinator changes writer state."""
+    path = _receipt(root, part)
+    if not any(r['part'] == part and r['agent_id'] == agent and r['status'] == 'active' for r in load(root)):
+        raise ValueError('only the active owner can submit a result')
+    data = dict(part=part, agent_id=agent, path=artifact, sha256=_artifact(root, artifact))
+    with path.open('x', encoding='utf-8') as stream:
+        json.dump(data, stream)
+    return data
+
+
+def collect(root):
+    """Check receipt delivery and byte identity, independently of model quality."""
+    rows = load(root)
+    results, owners = [], {}
+    for row in rows:
+        item = dict(row, received=False)
+        results.append(item)
+        if row['status'] != 'completed':
+            item['reason'] = row['status']
+            continue
+        try:
+            path = _receipt(root, row['part'])
+            data = json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=_unique_keys)
+            if not isinstance(data, dict) or set(data) != {'part', 'agent_id', 'path', 'sha256'}:
+                raise ValueError('invalid receipt')
+            if any(data[k] != row[k] for k in ('part', 'agent_id')):
+                raise ValueError('receipt owner mismatch')
+            if _artifact(root, data['path']) != data['sha256']:
+                raise ValueError('artifact digest mismatch')
+            stat = Path(data['path']).stat()
+            identity = (stat.st_dev, stat.st_ino) if stat.st_ino else Path(data['path'])
+            if identity in owners:
+                owners[identity].update(received=False, reason='artifact claimed by multiple parts')
+                raise ValueError('artifact claimed by multiple parts')
+            owners[identity] = item
+            item.update(received=True, path=data['path'], sha256=data['sha256'])
+        except (OSError, ValueError, TypeError, RuntimeError) as exc:
+            item['reason'] = str(exc)
+    if load(root) != rows:
+        raise ValueError('registry changed during collection')
+    return {'complete': all(row['received'] for row in results), 'parts': results}
+
+
+def _unique_keys(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("duplicate key in JSON")
+    return result
+
+
+def _natural(value, minimum=0):
+    if type(value) is not int or value < minimum:
+        raise ValueError(f"expected integer >= {minimum}")
+    return value
+
+
+def _names(names):
+    if (not isinstance(names, list) or not all(isinstance(n, str) and n.strip() for n in names)
+            or len(set(names)) != len(names)):
+        raise ValueError("expected distinct nonempty names")
+    return set(names)
+
+
+def ready_tasks(tasks, completed, workers, policy):
+    """Plan one dispatch round between batches of verified successes."""
+    _natural(workers, 1)
+    if not isinstance(tasks, dict) or policy not in ("screen", "throughput"):
+        raise ValueError("expected tasks and screen or throughput policy")
+    names, done = _names(list(tasks)), _names(completed)
+    if not done <= names:
+        raise ValueError("unknown completion")
+    deps, priority, critical = {}, {}, {}
+    for name, row in tasks.items():
+        if not isinstance(row, list) or len(row) != 3:
+            raise ValueError("expected [seconds, failure percent, prerequisites]")
+        seconds, failure, parents = row
+        critical[name] = _natural(seconds, 1)
+        if _natural(failure) > 100:
+            raise ValueError("invalid failure probability")
+        priority[name] = Fraction(failure, seconds)
+        deps[name] = _names(parents)
+        if not deps[name] <= (done if name in done else names):
+            raise ValueError(f"missing prerequisite for {name}")
+    for child in reversed(list(TopologicalSorter(deps).static_order())):
+        for parent in deps[child]:
+            critical[parent] = max(critical[parent], tasks[parent][0] + critical[child])
+    scores = priority if policy == "screen" else critical
+    queue = sorted((n for n in names - done if deps[n] <= done), key=lambda n: (-scores[n], n))
+    return dict(ready=queue[:workers], queue=queue, critical_seconds=critical, complete=names == done)
+
+
+def next_trial(best, trials):
+    """Weitzman reservation values for independent optional trials with equal-weight samples."""
+    _natural(best)
+    if not isinstance(trials, dict):
+        raise ValueError("expected optional trials")
+    _names(list(trials))
+    values = {}
+    for name, trial in trials.items():
+        if not isinstance(trial, dict) or set(trial) != {"samples", "cost"}:
+            raise ValueError("expected samples and cost")
+        samples = trial["samples"]
+        if not isinstance(samples, list) or not samples:
+            raise ValueError("missing samples")
+        outcomes = sorted((_natural(x) for x in samples), reverse=True)
+        total = -len(outcomes) * _natural(trial["cost"], 1)
+        for i, value in enumerate(outcomes, 1):
+            total += value
+            threshold = Fraction(total, i)
+            if i == len(outcomes) or threshold >= outcomes[i]:
+                values[name] = threshold
+                break
+    choice = min(values, key=lambda n: (-values[n], n), default=None)
+    return {"next": choice if choice and values[choice] > best else None,
+            "reservation": {n: str(v) for n, v in values.items()}}
+
+
+def forecast(request):
+    if not isinstance(request, dict) or set(request) != {"tasks", "completed", "workers", "policy", "best", "trials"}:
+        raise ValueError("expected tasks, completed, workers, policy, best and trials")
+    plan = ready_tasks(request["tasks"], request["completed"], request["workers"], request["policy"])
+    plan["optional"] = next_trial(request["best"], request["trials"])
+    return plan
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['register'])
-    parser.add_argument('--root', required=True)
-    parser.add_argument('--part', required=True)
-    parser.add_argument('--agent-id', required=True)
-    parser.add_argument('--kind', required=True, choices=['workflow', 'background'])
-    parser.add_argument('--status', default='active', choices=sorted(STATUSES))
+    actions = parser.add_subparsers(dest='action', required=True)
+    actions.add_parser("plan").add_argument("request", type=Path)
+    for name in ('register', 'receipt', 'collect'):
+        action = actions.add_parser(name)
+        action.add_argument('--root', required=True)
+        if name != 'collect':
+            action.add_argument('--part', required=True)
+            action.add_argument('--agent-id', required=True)
+        if name == 'register':
+            action.add_argument('--kind', required=True, choices=['workflow', 'background'])
+            action.add_argument('--status', default='active', choices=sorted(STATUSES))
+        if name == 'receipt':
+            action.add_argument('--artifact', required=True)
     args = parser.parse_args()
     try:
-        print(register(args.root, args.part, args.agent_id, args.kind, args.status))
+        if args.action == "plan":
+            print(json.dumps(forecast(json.loads(args.request.read_text(encoding="utf-8"), object_pairs_hook=_unique_keys))))
+            return 0
+        root = absolute_root(args.root)
+        if args.action == 'collect':
+            summary = collect(root)
+            print(json.dumps(summary))
+            return 0 if summary['complete'] else 1
+        if args.action == 'receipt':
+            print(json.dumps(receipt(root, args.part, args.agent_id, args.artifact)))
+        else:
+            print(register(args.root, args.part, args.agent_id, args.kind, args.status))
     except (OSError, ValueError, RuntimeError) as exc:
         parser.exit(2, f'swarm: {exc}\n')
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())

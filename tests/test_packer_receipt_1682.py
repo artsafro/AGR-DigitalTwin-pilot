@@ -57,6 +57,7 @@ def snapshot(root):
     return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob('*') if p.is_file()}
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_npm_and_vpm_share_a_parent_without_a_shared_report(tmp_path):
     """Acceptance 1: each packer writes <zip>.delivery.json; no parent-wide package_report.json."""
     npm_pkg(tmp_path / 'fbx_npm')
@@ -72,6 +73,7 @@ def test_npm_and_vpm_share_a_parent_without_a_shared_report(tmp_path):
         assert not Path(str(sidecar(tmp_path / name)) + '.partial').exists()
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_complete_npm_package_passes_v001_with_separate_note(tmp_path):
     """Acceptance 2 (complete side) and 4: note is its own element before the delivered: line."""
     npm_pkg(tmp_path / 'fbx')
@@ -85,6 +87,7 @@ def test_complete_npm_package_passes_v001_with_separate_note(tmp_path):
     assert body['passed'] is False
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_allow_incomplete_npm_archive_never_attested(tmp_path):
     """Acceptance 2: --allow-incomplete diagnostic archive -> V001 fail naming the incomplete status."""
     npm_pkg(tmp_path / 'fbx', parts=('01',))
@@ -189,6 +192,7 @@ def test_write_delivery_report_is_atomic_and_no_clobber(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize('blocker', ['report', 'report_partial', 'report_input_alias'])
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_npm_refuses_existing_or_aliased_report_paths(tmp_path, blocker):
     """Output paths that exist or alias an input: exit nonzero, nothing written, nothing deleted."""
     pkg = npm_pkg(tmp_path / 'fbx')

@@ -242,14 +242,14 @@ hotspots:
       - src/dt_ai/validate/build_counters.py
   - id: legacy-packagers
     stage: package
-    ru: "9 старых упаковщиков в jobs/ по contexts.yaml: 2 historical (КПП1, ПСУ275), 5 superseded (ЭЛВ v001–v005), 2 live-bypass (ТЭЦ26 AC09 package_vpm.py, ЭЛВ v006) — эти два ещё пишут ZIP мимо package_core. Правило для новой сдачи: agr package-npm / package-vpm"
+    ru: "9 упаковщиков в jobs/ по contexts.yaml. Из них 2 historical (КПП1, ПСУ275), 5 superseded (ЭЛВ v001–v005), 2 wrapper (ТЭЦ26 AC09, ЭЛВ v006) вызывают package_core. Для новой сдачи использовать agr package-npm / package-vpm."
     evidence:
       - docs/research/shared-packaging-1361.md
       - docs/architecture/contexts.yaml
       - jobs/TEC26-OKS/scripts/package_vpm.py
   - id: shell-zip-writers
     stage: package
-    ru: "Писатель ZIP в shell: jobs/TEC26-OKS/AC09/run_building.sh:31 собирает НПМ-ZIP однострочником python -c zipfile мимо package_core; duplicate_guard разбирает только Python и его не видит. Однострочников ЭЛВ v006 в git не найдено"
+    ru: "ТЭЦ26 AC09/run_building.sh:31 и scripts/run_building.sh:30 передают один FBX в package_core.write_oks_archive. Состав диагностического НПМ проверяется отдельно."
     evidence:
       - jobs/TEC26-OKS/AC09/run_building.sh
       - tools/architecture/duplicate_guard.py

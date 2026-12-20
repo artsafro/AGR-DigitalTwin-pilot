@@ -11,6 +11,7 @@ BLENDER = Path(os.environ.get('DT_BLENDER', 'C:/Program Files/Blender Foundation
 
 @pytest.mark.blender
 @pytest.mark.parametrize('shape', ['triangle', 'quad', 'nonplanar', 'concave'])
+@pytest.mark.usefixtures("staged_writer_root")
 def test_real_fingerprint_preserves_polygon_and_measures_loop_triangles(tmp_path, shape):
     if not BLENDER.is_file():
         pytest.skip('Blender executable unavailable')

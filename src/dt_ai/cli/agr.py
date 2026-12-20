@@ -43,16 +43,27 @@ STUBS = {
 
 def main(argv=None) -> int:
     """Return the delegated status; refuse unavailable commands without launching tools."""
+    args = list(sys.argv[1:] if argv is None else argv)
+    trace = None
+    if args[:1] == ["--profile-run"]:
+        from dt_ai.core.incremental import BuildRun
+        args = args[1:]
+        if args and not args[0].startswith("-"):
+            trace = BuildRun("agr " + args[0], Path.cwd(), profile_run=True)
     try:
-        return _dispatch(list(sys.argv[1:] if argv is None else argv))
+        return _dispatch(args)
     except (OSError, Gate1Refused) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
+    finally:
+        if trace:
+            print(json.dumps(trace.report()), file=sys.stderr)
 
 
 def _dispatch(args: list[str]) -> int:
     if args in (["--help"], ["-h"]):
         print("usage: agr COMMAND [existing tool arguments]\n\nThin aliases [D271]; no new geometry implementation.")
+        print("  --profile-run before COMMAND emits process timing and peak RSS to stderr")
         for name, target in ALIASES.items():
             print(f"  {name:18} dt {' '.join(target)}")
         for name, script in SCRIPTS.items():
@@ -68,7 +79,7 @@ def _dispatch(args: list[str]) -> int:
               "fresh result -> pass (#2378)")
         print("  package triangulate --in ZIP --out NEW_ZIP (optional V003 copy-only step)")
         print("  delivery-export   VPM OKS pre-export checks and JSON receipt (export requires 3ds Max)")
-        print("  master-qa          SCENE --scope oks-vpm: read-only master_topology + xView JSON (#2379)")
+        print("  master-qa          SCENE --scope {oks-vpm,oks-npm}: read-only master_topology + xView JSON (#2379)")
         print("  export-readback    REQUEST.json: OKS VPM readback of the actual delivery FBX (export-meta + UDIM "
               "binding, fresh Blender readback, xView) (#2380)")
         print("  vpm-to-npm         dt derive atlas + dt derive npm (stop on failure)")
@@ -77,6 +88,12 @@ def _dispatch(args: list[str]) -> int:
         print("  body-preview       one bound job's floor module preview (no replication or FBX)")
         print("  proposal-check     REQUEST.json PARTS.json [PLAN_DIR]: read-only OKS proposal check (#2280)")
         print("  gate1-check        JOB --scenario S --stage ST: read-only project Gate 1 check, one JSON (#2372)")
+        print("  facade             SOURCE NEW_DIR [--recognize | --request JSON [--measure]]")
+        print("  uv-phase           READBACK MESH TEX_PX: inspect shared UV edges and pattern continuity")
+        print("  facade-readback    TEXTURE_DIR FBX --blender EXE [--html]: compare embedded maps, UV and geometry")
+        print("  facade-texture     NPM_BUILDING MESH RECIPE NEW_DIR: bake or assign a planned atlas")
+        print("  facade-capture     BUILDING MESH NEW_DIR --px-per-m N: project VPM windows and wall skins")
+        print("  facade-check       BUILDING REFERENCE CANDIDATE: compare orthographic renders and glass masks")
         print("  source-intake      hash-pinned OKS VPM drawing request: convert, census, plan or schedule (#2371)")
         print("  scene prepare      step 0: split a Revit FBX into layers for Artem's Max correction [D390] (#1867)")
         print("  scene apply-decision  copy Step 0 with the hash-bound floor composition (#2286)")
@@ -98,6 +115,24 @@ def _dispatch(args: list[str]) -> int:
         return 0
     if args[:1] == ["maf-npm-to-vpm"]:
         return _maf_plan(args[1:])
+    if args[:1] == ["uv-phase"]:
+        from dt_ai.cli.uv_phase import main as phase_main
+        return phase_main(args[1:])
+    if args[:1] == ["facade-readback"]:
+        from dt_ai.intake.facade_readback import main as readback_main
+        return readback_main(args[1:])
+    if args[:1] == ["facade-texture"]:
+        from dt_ai.intake.facade_texture import main as texture_main
+        return texture_main(args[1:])
+    if args[:1] == ["facade-capture"]:
+        from dt_ai.intake.facade_capture import main as capture_main
+        return capture_main(args[1:])
+    if args[:1] == ["facade-check"]:
+        from dt_ai.intake.transfer_review import main as review_main
+        return review_main(args)
+    if args[:1] == ["facade"]:
+        from dt_ai.intake.facade import main as facade_main
+        return facade_main(args[1:])
     if args[:1] == ["source-intake"]:
         from dt_ai.intake import drawing_method
 

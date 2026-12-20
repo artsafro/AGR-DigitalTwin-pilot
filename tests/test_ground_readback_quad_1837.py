@@ -8,8 +8,9 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from dt_ai.core.blender_runner import blender_executable
 
-BLENDER = Path('C:/Program Files/Blender Foundation/Blender 5.1/blender.exe')
+BLENDER = Path(blender_executable())
 SCRIPT = 'tools/blender/ground_json_to_fbx.py'
 
 # SYNTHETIC: planar slope z = 150 + 0.1 x, far from the origin (placement offset is non-zero).
@@ -78,6 +79,17 @@ def _add_ucx(n, *, rename_ground=None):
     if rename_ground:
         body += f'bpy.data.objects["SM_Synthetic_Ground"].name = {rename_ground!r}\n'
     return body
+
+
+@pytest.fixture(scope="module", autouse=True)
+def staged_exporter(native_checkout):
+    import sys
+    root, env = native_checkout
+    with pytest.MonkeyPatch.context() as patch:
+        for key, value in env.items():
+            patch.setenv(key, value)
+        patch.setattr(sys.modules[__name__], "SCRIPT", str(root / SCRIPT))
+        yield
 
 
 @pytest.fixture(scope='module')

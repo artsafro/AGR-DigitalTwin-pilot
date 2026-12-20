@@ -40,7 +40,7 @@ def _side(fbx):
 
 
 @pytest.fixture
-def launch(monkeypatch):
+def launch(monkeypatch, admitted_writer_inprocess_dcc):
     """Run the real script and CLI, replacing just DCC modules and FBX serialization."""
     bpy = MagicMock()
     matrix = MagicMock()

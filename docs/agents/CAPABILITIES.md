@@ -91,8 +91,10 @@ scratch dir `tmp/issue139/`. A smoke run is not delivery validation (`passed=tru
 #### Not used, by decision
 
 User decisions of roadmap round 4 (COORDINATION_RULES 27, issue #139):
-- trimesh: not used.
-- CADCraft: not used.
+- trimesh: excluded from the historical smoke run. Now optional in the quality audit below.
+- CADCraft: excluded from the historical smoke run. **IN BRANCH** — Codex, `task/agr-quality-tools`,
+  2026-12-13. [Opt-in synthetic SPOZU round trip](../../adapters/cad/README.md#synthetic-round-trip-with-cadcraft)
+  with CadCraft 0.14.2 under Node 24 on Linux. Production DWG conversion still uses Core Console.
 - ODA File Converter: not installed for now; DWG is read through the AutoCAD 2025 core console (DXFOUT) + ezdxf; the committed readback script is `tools/methods/body/dwg_to_dxf.py` (works on a hashed copy, `--dry-run` without AutoCAD; issue 1203).
 - Facade DXF opening dimensions: `tools/methods/body/facade_openings_from_dxf.py` (explicit handle/frame map, rectangular LINE/LWPOLYLINE outlines, source hashes; no inferred depth/placement; synthetic CLI/probe coverage in `tests/methods/test_facade_openings_from_dxf.py`, #1312).
 - MTree/Sapling: not used until a Flora benchmark on the user's trees.
@@ -304,10 +306,28 @@ that those tools have been tested. No generic MCP sandbox is implemented by guar
 
 ## Harness
 
+**IN BRANCH** — Codex, `task/agr-build-graph`, 2026-12-14.
+[Model graph and build performance](../../README.md#review-assembly-across-buildings-and-site-elements)
+use `dt build --model` for review meshes and `python tools/check_build_perf.py --base HEAD`
+for a local comparison. Gate 1 applies to scene writes. Performance checks are in
+OBSERVE. No Blender export or delivery decision is made by the graph.
+
+**IN BRANCH** — Codex, `task/agent-handoff-review`, 2026-12-13.
+[Scoped FBX/ZIP check](../procedure/ACCEPTED_GEOMETRY.md#pinned-task) and
+[swarm receipt collection](WORKFLOW.md#swarm-coordination) are opt-in local checks.
+Neither grants user acceptance. Rotation commands require a checkout and stop safely outside Git.
+
 Hooks, permission lists, guard rule sets, commands, subagents and git hooks — inventory, evidence, status of the
 guard, context-rotation hooks, subagents and pipeline gate, re-examination rules and the rule-layer size:
 `docs/agents/harness-inventory.md`. The guard is CONFIGURED for Claude Code, Antigravity and Codex; Codex payload
 and "ask" support are not validated (backlog H1).
+
+### Optional quality audit
+
+**IN BRANCH** — Codex, `task/agr-quality-tools`, 2026-12-13. See
+[setup and command](../../README.md#optional-quality-reports) for the `quality` group and external Lychee.
+Offline Markdown links, Import Linter, Trimesh, Diff Cover and Pyinstrument run on demand.
+The coverage sample covers selected Python geometry tests. It cannot certify a delivery or DCC run.
 
 ### Kanban board — GitHub Projects `artsafro/projects/1`
 - Status: WORKING (2026-10-14): Status and Agent fields; `gh` needs the `project` token scope. Rules:

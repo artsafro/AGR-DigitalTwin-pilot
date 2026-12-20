@@ -332,6 +332,7 @@ ATLAS_TOOL = ROOT / 'tools/derive/npm_atlas.py'
 AC08_SPEC = ROOT / 'jobs/TEC26-OKS/AC08/vpm_textures.json'
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_atlas_generation_without_master_is_refused_and_writes_nothing(tmp_path):
     spec = tmp_path / 'spec.json'
     spec.write_bytes(AC08_SPEC.read_bytes())

@@ -132,7 +132,11 @@ def test_probe_release_at_every_reclaimer_os_call_at_most_one_holder(point, via_
     assert reclaimed
     assert holders == ["H"]
     lock = _lock_file()
-    assert left == sorted([lock.name, f".{lock.name}.reclaim"]), left  # no mutex, no aside file
+    expected = [lock.name, f".{lock.name}.reclaim"]
+    if via_reclaim and os.name != "nt":
+        # POSIX also protects release of the mutex itself with a persistent sentinel.
+        expected.append(f"..{lock.name}.mutex.reclaim")
+    assert left == sorted(expected), left
     assert json.loads(lock.read_text(encoding="utf-8"))["token"] == "H"
 
 
@@ -166,6 +170,16 @@ def test_release_never_deletes_a_lock_it_cannot_prove_ours(body):
     path.write_text(body, encoding="utf-8")
     locks._release(path, "O")
     assert path.read_text(encoding="utf-8") == body
+
+
+def test_reacquire_after_release():
+    path = _lock_file()
+    tokens = set()
+    for card in ("first", "second"):
+        with locks.hold("blender-batch", card, 60):
+            tokens.add(json.loads(path.read_text(encoding="utf-8"))["token"])
+        assert not path.exists()
+    assert len(tokens) == 2
 
 
 def test_release_of_our_lock_deletes_it_and_takes_the_sentinel(monkeypatch):

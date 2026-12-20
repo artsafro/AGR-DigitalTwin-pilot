@@ -71,6 +71,9 @@ def test_aliases_and_stale_outputs_are_never_overwritten(tmp_path):
     import os
     import pytest
     mod = builder()
+    # Build the input and its hard link on the same volume.
+    import shutil
+    mod.PACKAGE = Path(shutil.copytree(mod.PACKAGE, tmp_path / "package"))
     source = mod.PACKAGE / 'README.md'
     before = source.read_bytes()
     hardlink = tmp_path / 'alias.mzp'

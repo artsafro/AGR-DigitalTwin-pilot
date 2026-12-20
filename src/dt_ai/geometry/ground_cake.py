@@ -1698,18 +1698,133 @@ def texel_density(verts: np.ndarray, faces: np.ndarray, uv: np.ndarray, tex_px: 
     return d
 
 
-def fix_density(verts: np.ndarray, faces: np.ndarray, uv: np.ndarray, tex_px: int, lo: float, hi: float,
-                target: float) -> tuple[np.ndarray, np.ndarray]:
-    """Faces whose texel density is outside [lo, hi] (steep relief stretches the top-down UV) get their UV scaled
-    about the face UV centroid to ``target`` px/m; every other face keeps its UV. Returns (uv, fixed face ids)."""
-    if not (lo <= target <= hi):
+def _density_charts(faces, uv, selected, period, tolerance_uv):
+    """Unfold connected faces by an integer number of repeats at each common edge."""
+    from dt_ai.geometry.uv_phase import edge_uses
+
+    links = {}
+    for rows in edge_uses(faces).values():
+        if len(rows) == 1 or not any(selected[r[0]] for r in rows):
+            continue
+        if len(rows) != 2:
+            raise ValueError("cannot repair density across a nonmanifold edge")
+        (i, a, b), (j, c, d) = rows
+        delta = uv[i, a] - uv[j, c]
+        shift = np.zeros(2) if period is None else np.rint(delta / period) * period
+        residual = max(abs(delta - shift).max(), abs(uv[i, b] - uv[j, d] - shift).max())
+        if not math.isfinite(residual):
+            raise ValueError("non-finite phase residual")
+        if residual > tolerance_uv:
+            continue  # existing UV cut
+        if not (selected[i] and selected[j]):
+            raise ValueError("partial density repair would split a continuous chart")
+        links.setdefault(i, []).append((j, shift, residual))
+        links.setdefault(j, []).append((i, -shift, residual))
+
+    seen = set()
+    for start in np.flatnonzero(selected):
+        if start in seen:
+            continue
+        offsets = {start: np.zeros(2)}
+        worst = 0.0
+        stack = [start]
+        while stack:
+            i = stack.pop()
+            for j, shift, residual in links.get(i, ()):
+                worst = max(worst, residual)
+                proposed = offsets[i] + shift
+                if j not in offsets:
+                    offsets[j] = proposed
+                    stack.append(j)
+                elif abs(offsets[j] - proposed).max() > 1e-8:
+                    raise ValueError("periodic chart winds around a cycle")
+        seen.update(offsets)
+        yield list(offsets), np.array(list(offsets.values()))[:, None, :], worst
+
+
+def _scale_chart(points, offsets, scale):
+    # Transform in one frame and restore each face's original repeat offset.
+    chart = points + offsets
+    centre = chart.mean(axis=(0, 1))
+    moved = centre + (chart - centre) * scale - offsets
+
+    # The legacy API can also operate on unbounded pre-packing coordinates.
+    # Each face already confined to one closed tile must remain in that tile.
+    origins = np.floor(points.min(axis=1) + 1e-9)
+    locked = np.all(points.max(axis=1) <= origins + 1 + 1e-9, axis=1)
+    if locked.any():
+        low = (origins - moved.min(axis=1))[locked].max(axis=0)
+        high = (origins + 1 - moved.max(axis=1))[locked].min(axis=0)
+        if np.any(low > high + 1e-9):
+            raise ValueError("density correction cannot fit in original tile")
+        moved += np.clip(0.0, low, high)
+    return moved
+
+
+def fix_density(
+    verts: np.ndarray,
+    faces: np.ndarray,
+    uv: np.ndarray,
+    tex_px: int,
+    lo: float,
+    hi: float,
+    target: float,
+    *,
+    period=None,
+    tolerance_px=0.5,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Scale out-of-band UV charts without separating shared edges or moving in-band faces.
+
+    The target applies to the median area density within each chart. Keep every
+    repaired triangle in band or raise before returning. Pass a UV repeat pair
+    only for tiled patterns. Treat edges consistent within tolerance_px as
+    continuous, including subpixel rounding after readback. Larger offsets
+    are treated as existing cuts. This pre-packing operation does not test V009.
+    """
+    from dt_ai.geometry.uv_phase import repeat_pair
+
+    if (
+        not all(math.isfinite(v) for v in (tex_px, lo, hi, target, tolerance_px))
+        or tolerance_px < 0
+        or tex_px <= 0
+        or not (0 < lo <= target <= hi)
+    ):
         raise ValueError("target density outside the band")
-    d = texel_density(verts, faces, uv, tex_px)
-    bad = np.nonzero(np.isfinite(d) & ((d < lo) | (d > hi)))[0]
+    repeat = None if period is None else np.array(repeat_pair(period))
+    verts, faces, uv = np.asarray(verts, float), np.asarray(faces), np.asarray(uv, float)
+    if (
+        verts.ndim != 2
+        or verts.shape[1] != 3
+        or faces.ndim != 2
+        or faces.shape[1] != 3
+        or faces.dtype.kind not in "iu"
+        or (faces < 0).any()
+        or (faces >= len(verts)).any()
+        or uv.shape != (len(faces), 3, 2)
+        or not np.isfinite(uv).all()
+        or not np.isfinite(verts).all()
+    ):
+        raise ValueError("invalid density geometry")
+    density = texel_density(verts, faces, uv, tex_px)
+    if not np.isfinite(density).all() or (density <= 0).any():
+        raise ValueError("undefined density on a degenerate face")
+    selected = (density < lo) | (density > hi)
     out = uv.copy()
-    c = uv[bad].mean(axis=1, keepdims=True)
-    out[bad] = c + (uv[bad] - c) * (target / d[bad])[:, None, None]
-    return out, bad
+    if selected.any():
+        tolerance_uv = tolerance_px / tex_px
+        for ids, offsets, residual in _density_charts(faces, uv, selected, repeat, tolerance_uv):
+            d = density[ids]
+            lower, upper = lo / d.min(), hi / d.max()
+            if lower > upper:
+                raise ValueError("no common scale puts this chart in the density band")
+            scale = np.clip(target / np.median(d), lower, upper)
+            if residual * scale > tolerance_uv:
+                raise ValueError("scaling would amplify UV roundoff across a shared edge")
+            out[ids] = _scale_chart(uv[ids], offsets, scale)
+        measured = texel_density(verts, faces[selected], out[selected], tex_px)
+        if not np.isfinite(measured).all() or np.any((measured < lo - 1e-7) | (measured > hi + 1e-7)):
+            raise ValueError("corrected density outside the band")
+    return out, np.flatnonzero(selected)
 
 
 def side_project_uv(verts: np.ndarray, faces: np.ndarray, uv: np.ndarray, tex_px: int, lo: float,

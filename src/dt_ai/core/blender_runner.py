@@ -1,6 +1,6 @@
 """Single isolated headless Blender boundary (default installation: Blender 5.1.2).
 
-Explicit executable > TWINQA_BLENDER > pinned installation; never search PATH or
+Explicit executable > TWINQA_BLENDER > DT_BLENDER > pinned installation; never search PATH or
 silently select a newer install. Logs survive temporary report/config cleanup.
 Scripts without a JSON protocol must declare their native output artifacts.
 The CLI lets RunRecord retain its locking, signatures and evidence verification.
@@ -59,7 +59,7 @@ def temporary_workspace(prefix, *, directory=None, cleanup_log=None):
 
 
 def blender_executable(executable=None) -> str:
-    return str(executable or os.environ.get('TWINQA_BLENDER') or DEFAULT_BLENDER)
+    return str(executable or os.environ.get('TWINQA_BLENDER') or os.environ.get('DT_BLENDER') or DEFAULT_BLENDER)
 
 
 def blender_command(script, args=(), *, executable=None) -> list:
@@ -69,6 +69,37 @@ def blender_command(script, args=(), *, executable=None) -> list:
     return [blender_executable(executable), '--background', '--factory-startup',
             '--disable-autoexec', '--python-exit-code', '1', '--python', str(script),
             '--', *map(str, args)]
+
+
+def _isolated_environment(config):
+    env = os.environ.copy()
+    for key in ('BLENDER_USER_CONFIG', 'BLENDER_USER_SCRIPTS', 'BLENDER_USER_DATAFILES'):
+        directory = Path(config) / key.lower()
+        directory.mkdir()
+        env[key] = str(directory)
+    return env
+
+
+@contextmanager
+def bridge_process(script, executable, role, log_path):
+    """A single-role Blender process owned by a local preview batch."""
+    if role not in ("export", "audit"):
+        raise ValueError("invalid Blender worker role")
+    command = blender_command(script, ["--agr-worker", role], executable=executable)
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    with temporary_workspace("config-", directory=log_path.parent) as config, log_path.open("xb") as log:
+        proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=log, stderr=subprocess.STDOUT,
+                                env=_isolated_environment(config))
+        try:
+            yield proc
+        finally:
+            try:
+                proc.stdin.close()
+                proc.wait(timeout=5)
+            except (OSError, subprocess.TimeoutExpired):
+                if proc.poll() is None:
+                    proc.kill()
+                proc.wait()
 
 
 class BlenderRunError(RuntimeError):
@@ -118,11 +149,7 @@ def run_blender(script, args=(), *, executable=None, output_json=None, outputs=(
         if not paths:
             raise ValueError('Declare output_json or native outputs')
         with temporary_workspace('config-', directory=log.parent, cleanup_log=log) as config:
-            env = os.environ.copy()
-            for key in ('BLENDER_USER_CONFIG', 'BLENDER_USER_SCRIPTS', 'BLENDER_USER_DATAFILES'):
-                directory = Path(config) / key.lower()
-                directory.mkdir()
-                env[key] = str(directory)
+            env = _isolated_environment(config)
             # Snapshot only after setup, immediately before launch: evidence
             # created during setup is not a result of this Blender process.
             before = {p: p.stat() if p.exists() else None for p in paths}

@@ -1,5 +1,16 @@
 {
   "stages": {
+    "oks-npm": {
+      "scene-prepare": ["stage-bootstrap", "scene-prepare", "stage-sheet"],
+      "sources-dwg": ["source-intake"],
+      "inspect": ["inspect", "stage-sheet", "stage-decision", "gate1-check"],
+      "body": ["scene-apply-decision", "body-plan", "body", "body-sheet"],
+      "master-qa": ["master-qa"],
+      "derive-npm": ["derive-npm"],
+      "package-npm": ["package-npm"],
+      "validate-npm": ["validate-npm"],
+      "checker": ["checker"]
+    },
     "oks-vpm": {
       "scene-prepare": ["stage-bootstrap", "scene-prepare", "stage-sheet"],
       "sources-dwg": ["source-intake"],
@@ -14,10 +25,51 @@
       "udim": ["vpm-udim"],
       "ucx-oks": ["ucx"],
       "master-qa": ["master-qa"],
+      "delivery-export": ["delivery-export"],
       "readback": ["export-readback"]
     }
   },
   "commands": {
+    "derive-npm": {
+      "argv": ["agr", "build-manifest", "record"],
+      "mcp_name": "derive_npm",
+      "access": "operator",
+      "description": "Operator records one NPM export at its source revision.",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["artifact", "master", "role", "out"], "properties": {"artifact": {"type": "string", "minLength": 1}, "master": {"type": "string", "minLength": 1}, "role": {"enum": ["oks", "ground", "groundel", "flora"]}, "out": {"type": "string", "minLength": 1}, "source_id": {"type": "string", "minLength": 1}}},
+      "bindings": [{"parameter": "artifact"}, {"parameter": "master", "option": "--master"}, {"parameter": "role", "option": "--role"}, {"parameter": "out", "option": "--out"}, {"parameter": "source_id", "option": "--source-id"}],
+      "result": {"codes": [0], "schema": {"type": "object", "required": ["derivation", "master_sha256", "role", "artifacts"], "properties": {"derivation": {"type": "string", "minLength": 1}, "master_sha256": {"type": "string", "minLength": 1}, "role": {"type": "string", "minLength": 1}, "artifacts": {"type": "array"}}}, "channel": "stdout"},
+      "exit_codes": {"0": "Evidence produced, review required", "1": "Refused or failed", "2": "Invalid request or unavailable tool"}
+    },
+    "package-npm": {
+      "argv": ["agr", "package-npm"],
+      "mcp_name": "package_npm",
+      "access": "operator",
+      "description": "Operator packages a complete NPM set. Incomplete mode is excluded.",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["package_dir", "meta"], "properties": {"package_dir": {"type": "string", "minLength": 1}, "meta": {"type": "string", "minLength": 1}, "site_layout_source": {"type": "string", "minLength": 1}}},
+      "bindings": [{"parameter": "package_dir"}, {"parameter": "meta", "option": "--meta"}, {"parameter": "site_layout_source", "option": "--site-layout-source"}],
+      "result": {"codes": [0], "schema": {"type": "object", "required": ["zip", "zip_bytes", "status"], "properties": {"zip": {"type": "string", "minLength": 1}, "zip_bytes": {"type": "integer"}, "status": {"const": "packaged_not_validated"}}}, "channel": "stdout"},
+      "exit_codes": {"0": "Evidence produced, review required", "1": "Refused or failed", "2": "Invalid request or unavailable tool"}
+    },
+    "validate-npm": {
+      "argv": ["agr", "validate"],
+      "mcp_name": "validate_npm",
+      "access": "operator",
+      "description": "Operator validates the NPM ZIP with the current build manifest and atlas.",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["target", "profile", "json", "build_manifest", "npm_atlas", "master", "scene"], "properties": {"target": {"type": "string", "minLength": 1}, "profile": {"const": "npm"}, "json": {"type": "boolean", "const": true}, "build_manifest": {"type": "string", "minLength": 1}, "npm_atlas": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}, "master": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}, "scene": {"type": "boolean", "const": true}}},
+      "bindings": [{"parameter": "target"}, {"parameter": "profile", "option": "--profile"}, {"parameter": "json", "option": "--json", "kind": "flag"}, {"parameter": "build_manifest", "option": "--build-manifest"}, {"parameter": "npm_atlas", "option": "--npm-atlas", "kind": "repeat"}, {"parameter": "master", "option": "--master", "kind": "repeat"}, {"parameter": "scene", "option": "--scene", "kind": "flag"}],
+      "result": {"codes": [0], "schema": {"type": "object", "required": ["profile", "exit_code", "stages"], "properties": {"profile": {"type": "string", "minLength": 1}, "exit_code": {"const": 0}, "stages": {"type": "array"}}}, "channel": "stdout"},
+      "exit_codes": {"0": "Evidence produced, review required", "1": "Refused or failed", "2": "Invalid request or unavailable tool"}
+    },
+    "checker": {
+      "argv": ["agr", "checker"],
+      "mcp_name": "checker",
+      "access": "operator",
+      "description": "Operator collects SINTEZ findings. Requires the installed checker.",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["folder", "output"], "properties": {"folder": {"type": "string", "minLength": 1}, "output": {"type": "string", "minLength": 1}}},
+      "bindings": [{"parameter": "folder"}, {"parameter": "output", "option": "--output"}],
+      "result": {"codes": [0], "schema": {"type": "object", "required": ["checker_verdict", "inputs", "failed"], "properties": {"checker_verdict": {"type": "string", "minLength": 1}, "inputs": {"type": "array"}, "failed": {"type": "array"}}}, "channel": "json_file", "parameter": "output"},
+      "exit_codes": {"0": "Evidence produced, review required", "1": "Refused or failed", "2": "Invalid request or unavailable tool"}
+    },
     "scene-prepare": {
       "argv": ["agr", "scene", "prepare"], "mcp_name": "scene_prepare", "access": "agent",
       "description": "Propose layer assignment on a source copy; no split acceptance.",
@@ -52,17 +104,17 @@
     },
     "inspect": {
       "argv": ["agr", "inspect"], "mcp_name": "inspect", "access": "agent",
-      "description": "Summarize a BuildJob manifest without changing the job or confirming Gate 1.",
-      "input_schema": {"type": "object", "additionalProperties": false, "required": ["manifest"], "properties": {"manifest": {"type": "string", "minLength": 1}}},
-      "bindings": [{"parameter": "manifest", "option": "--manifest"}],
-      "result": {"channel": "stdout", "codes": [0], "schema": {"type": "object", "required": ["project_id", "synthetic", "materials", "surfaces"], "properties": {"project_id": {"type": "string"}, "synthetic": {"type": "boolean"}, "materials": {"type": "integer", "minimum": 0}, "surfaces": {"type": "integer", "minimum": 0}}}},
+      "description": "Summarize a BuildJob or a proposed Step 0 census (requires the expected source_sha256). Does not confirm Gate 1.",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["manifest"], "properties": {"manifest": {"type": "string", "minLength": 1}, "source_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}},
+      "bindings": [{"parameter": "manifest", "option": "--manifest"}, {"parameter": "source_sha256", "option": "--source-sha256"}],
+      "result": {"channel": "stdout", "codes": [0], "schema": {"type": "object", "oneOf": [{"type": "object", "required": ["project_id", "synthetic", "materials", "surfaces"], "properties": {"project_id": {"type": "string"}, "synthetic": {"type": "boolean"}, "materials": {"type": "integer", "minimum": 0}, "surfaces": {"type": "integer", "minimum": 0}}}, {"type": "object", "required": ["schema", "status", "source_sha256", "objects", "unclassified"], "properties": {"schema": {"const": "agr-scene-census/1"}, "status": {"const": "proposed"}, "source_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "objects": {"type": "integer", "minimum": 1}, "unclassified": {"type": "integer", "minimum": 0}}, "additionalProperties": false}]}},
       "exit_codes": {"0": "Manifest summarized", "1": "Invalid manifest or read error", "2": "Invalid CLI arguments"}
     },
     "gate1-check": {
       "argv": ["agr", "gate1-check"], "mcp_name": "gate1_check", "access": "agent",
       "description": "Read-only project Gate 1 check of one job for an explicit scenario/stage through the shared #2276 reader; never promotes a local reply or writes evidence.",
-      "input_schema": {"type": "object", "required": ["job", "scenario", "stage"], "additionalProperties": false, "properties": {"job": {"type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]*$"}, "scenario": {"enum": ["flora", "ground-npm", "ground-vpm", "maf", "oks-npm", "oks-npm-lite", "oks-vpm", "ucx"]}, "stage": {"type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]*$"}, "parts_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "sheet_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}},
-      "bindings": [{"parameter": "job"}, {"parameter": "scenario", "option": "--scenario"}, {"parameter": "stage", "option": "--stage"}, {"parameter": "parts_sha256", "option": "--parts-sha256"}, {"parameter": "sheet_sha256", "option": "--sheet-sha256"}],
+      "input_schema": {"type": "object", "required": ["job", "scenario", "stage"], "additionalProperties": false, "properties": {"job": {"type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]*$"}, "scenario": {"enum": ["flora", "ground-npm", "ground-vpm", "maf", "oks-npm", "oks-npm-lite", "oks-vpm", "ucx"]}, "stage": {"type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]*$"}, "parts_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "source_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "sheet_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}},
+      "bindings": [{"parameter": "job"}, {"parameter": "scenario", "option": "--scenario"}, {"parameter": "stage", "option": "--stage"}, {"parameter": "parts_sha256", "option": "--parts-sha256"}, {"parameter": "sheet_sha256", "option": "--sheet-sha256"}, {"parameter": "source_sha256", "option": "--source-sha256"}],
       "result": {"channel": "stdout", "codes": [0, 1, 2], "schema": {"type": "object", "required": ["schema", "status", "scope", "reason", "evidence"], "properties": {"schema": {"const": "agr-gate1-check/1"}, "status": {"enum": ["pass", "fail", "error"]}, "reason": {"type": ["string", "null"]}, "evidence": {"type": ["object", "null"]}}}},
       "exit_codes": {"0": "Project Gate 1 confirmed and covered for this exact scope", "1": "Missing, stale, local, mismatched or uncovered evidence; not a pass", "2": "Invalid scope; nothing read"}
     },
@@ -125,10 +177,18 @@
     "master-qa": {
       "argv": ["agr", "master-qa"], "mcp_name": "master_qa", "access": "agent",
       "description": "Read-only D312 master_topology + D152 xView on one untriangulated Blender/work-FBX master (shared delivery-export core); one JSON result, pass only when both pass on unchanged bytes. A .max master refuses without contacting Max; writes nothing.",
-      "input_schema": {"type": "object", "additionalProperties": false, "required": ["scene", "scope"], "properties": {"scene": {"type": "string", "minLength": 1}, "scope": {"const": "oks-vpm"}}},
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["scene", "scope"], "properties": {"scene": {"type": "string", "minLength": 1}, "scope": {"enum": ["oks-vpm", "oks-npm"]}}},
       "bindings": [{"parameter": "scene"}, {"parameter": "scope", "option": "--scope"}],
       "result": {"channel": "stdout", "codes": [0, 1, 2], "schema": {"type": "object", "required": ["command", "scope", "input", "checks", "status", "code", "reason", "exit_code"], "properties": {"command": {"const": "agr master-qa"}, "status": {"enum": ["pass", "fail", "error"]}, "exit_code": {"enum": [0, 1, 2]}, "checks": {"type": "object", "required": ["master_topology", "xview"]}}, "if": {"properties": {"status": {"const": "pass"}}}, "then": {"properties": {"exit_code": {"const": 0}, "checks": {"properties": {"master_topology": {"properties": {"status": {"const": "pass"}}}, "xview": {"properties": {"status": {"const": "pass"}}}}}}}, "else": {"properties": {"exit_code": {"enum": [1, 2]}}}}},
       "exit_codes": {"0": "Both checks passed on the same input SHA-256", "1": "A check measured and failed", "2": "Refused or not measured (invalid scope/input, .max needs native Max, stale or missing evidence, source changed); reason on stdout"}
+    },
+    "delivery-export": {
+      "argv": ["agr", "delivery-export"], "mcp_name": "delivery_export", "access": "human_reply",
+      "description": "Operator step (#2423): the OKS VPM delivery export itself needs 3ds Max (AGR Tools export.checked), so this stage is a named user stop, not an MCP tool. The CLI pins the scene SHA-256, refuses a .max scene or an existing/aliased --out without contacting Max, otherwise reruns the shared master_topology + xView pre-export checks and returns a JSON receipt; it never creates --out and never exits 0. The operator answers the stage after exporting in Max; readback then checks the actual files.",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["scene", "out"], "properties": {"scene": {"type": "string", "minLength": 1}, "out": {"type": "string", "minLength": 1}}},
+      "bindings": [{"parameter": "scene"}, {"parameter": "out", "option": "--out"}],
+      "result": {"channel": "stdout", "codes": [0, 1, 2], "schema": {"type": "object", "required": ["input", "output", "checks", "status", "code", "reason", "exit_code"], "properties": {"input": {"type": "object", "required": ["path", "sha256"]}, "output": {"type": "object", "required": ["dir", "sha256"], "properties": {"sha256": {"const": null}}}, "checks": {"type": "object", "required": ["master_topology", "xview"]}, "status": {"enum": ["fail", "error"]}, "code": {"enum": ["invalid_input", "invalid_output", "max_required", "source_changed", "check_error", "check_failed"]}, "reason": {"type": "string", "minLength": 1}, "exit_code": {"enum": [1, 2]}}}},
+      "exit_codes": {"0": "Reserved and never returned: no delivery writer exists outside 3ds Max; a success is the operator's answer plus readback", "1": "A pre-export check measured and failed (check_failed)", "2": "Refused or stopped (invalid input/output, .max scene, check error, source changed, or both checks green and max_required); receipt on stdout, --out not created"}
     },
     "export-readback": {
       "argv": ["agr", "export-readback"], "mcp_name": "export_readback", "access": "agent",

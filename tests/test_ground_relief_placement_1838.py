@@ -188,6 +188,7 @@ def test_relief_non_finite_source_point_refused():
         gs.relief_from_dxf(doc, {"insert_names": ["MARK"]})
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_cli_placed_block_relief_fresh_process(tmp_path):
     """Fresh-process `dt ground site` accepts ``insert_chain`` and extracts every placed mark + contour point."""
     import json

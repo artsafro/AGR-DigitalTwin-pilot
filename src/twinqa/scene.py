@@ -36,6 +36,7 @@ from twinqa.clearance import (
     co_directional_distribution,
     co_directional_pairs,
 )
+from twinqa.glass_uv import glass_tile_finding
 from twinqa.report import Finding, signed_margin
 from twinqa.naming import mesh_name_findings
 from twinqa.sintez_uv import duplicate_vertex_finding, uv_findings as sintez_uv_findings
@@ -70,13 +71,18 @@ def readback_log_dir() -> Path:
     return Path(os.environ.get("TWINQA_LOG_DIR") or Path(tempfile.gettempdir()) / "twinqa" / "blender_logs")
 
 
-def readback(fbx_path: Path, blender: str | None = None, timeout: int = 600, *, observe_passages: bool = False) -> dict:
+def readback(fbx_path: Path, blender: str | None = None, timeout: int = 600, *,
+             observe_passages: bool = False, local_uv: bool = False) -> dict:
     log = readback_log_dir() / f"readback-{uuid.uuid4().hex}.log"
     with temporary_workspace('readback-', cleanup_log=log) as tmp:
         out = Path(tmp) / "readback.json"
         args = [str(fbx_path), str(out)]
+        if observe_passages and local_uv:
+            raise ValueError("choose one readback observation")
         if observe_passages:
             args.append("--observe-passages")
+        if local_uv:
+            args.append("--local-uv")
         rb = run_blender(READBACK, args, executable=blender,
                          output_json=out, timeout=timeout, log_path=log)
     try:
@@ -189,6 +195,40 @@ def z_bounds_finding(meshes, export_meta, src):
     return result("fail" if bad else "pass", f"{src}: readback Z {observed}, export_meta Z {target}")
 
 
+def _npm_pivot_finding(meshes, role, src):
+    """SINTEZ 4.1.5 is advisory. Measure each reference in its own local axes."""
+    offsets, missing = {}, []
+    for mesh in meshes:
+        name = mesh["name"].lower()
+        reference = ("ground" in name and "groundel" not in name) if role == "ground" else "main" in name
+        if not reference or "glass" in name or name.startswith("ucx_"):
+            continue
+        bounds = mesh.get("local_bounds_xy")
+        if (not isinstance(bounds, list) or len(bounds) != 2
+                or any(not isinstance(v, list) or len(v) != 2 for v in bounds)
+                or any(not _finite_number(x) for v in bounds for x in v)):
+            missing.append(mesh["name"])
+            continue
+        values = []
+        for lo, hi in zip(*bounds):
+            span = hi - lo
+            if span <= 0 or not math.isfinite(span):
+                break
+            pct = abs((lo + hi) / 2) / span * 100
+            if not math.isfinite(pct):
+                break
+            values.append(round(pct, 2))
+        if len(values) == 2:
+            offsets[mesh["name"]] = values
+        else:
+            missing.append(mesh["name"])
+    outside = any(max(pair) > PIVOT_CENTRE_TOL_PCT for pair in offsets.values())
+    status = "review" if outside else "not_run" if missing or not offsets else "pass"
+    return _f(status, "pivot at geometric centre", f"{src}: local X/Y offset {offsets} %, missing {missing}",
+              f"SINTEZ 4.1.5 recommendation: <= {PIVOT_CENTRE_TOL_PCT} % per axis", [], src,
+              data={"offsets_pct": offsets, "missing": missing})
+
+
 def _pivot_findings(meshes: list[dict], ucx: list[dict], src: str) -> list[Finding]:
     """Main mesh origin at FBX zero; its bbox centre within 10 % of the X/Y size from the origin;
     every non-UCX mesh shares that origin within 1 mm (UCX origins are not regulated)."""
@@ -223,7 +263,7 @@ def _mm_text(value) -> str:
     return f"{value:.4f}".rstrip("0").rstrip(".")
 
 
-def _clearance_finding(meshes: list[dict], ucx: list[dict], src: str, profile: dict) -> Finding:
+def _clearance_finding(meshes: list[dict], ucx: list[dict], src: str, profile: dict, *, indexed=False) -> Finding:
     """One V004 co-directional clearance finding for every non-light readback."""
     band = profile["geometry"]["near_coplanar_spacing_m"]
     band_min, band_max = float(band["min"]), float(band["max"])
@@ -261,7 +301,7 @@ def _clearance_finding(meshes: list[dict], ucx: list[dict], src: str, profile: d
                   f"{src}: malformed face geometry, {len(malformed)} face(s) cannot be measured: "
                   f"{malformed[:5]}", expected, [8, 29], src, [30])
     try:
-        pairs = co_directional_pairs(faces)
+        pairs = co_directional_pairs(faces, indexed=True) if indexed else co_directional_pairs(faces)
     except ClearanceMeasurementError as exc:
         return _f("fail", "co-directional clearance", f"{src}: projected overlap unmeasurable: {exc}",
                   expected, [8, 29], src, [30])
@@ -1892,7 +1932,7 @@ def color_attribute_finding(meshes: list[dict], src: str) -> Finding:
 def scene_findings(rb: dict, kind: str, role: str, profile: dict, flora_schedule: dict | None = None,
                    flora_share: int = FLORA_SHARE, *, maf_sizes=None, smoothing_angle_deg=None,
                    ground_area_m2=None, footprint_holes=None, diffuse_px=None,
-                   ground_materials=None, export_meta=None, vpm_diffuse=None) -> dict[str, list[Finding]]:
+                   ground_materials=None, export_meta=None, vpm_diffuse=None, indexed=False) -> dict[str, list[Finding]]:
     """role: 'oks' | 'ground' | 'light'. Returns {stage_id: findings}. Ground FBX: Flora checks
     (twinqa.flora; flora_schedule = {mesh name: {"height_m", "crown_m"}}, flora_share default 70 000).
     ground_area_m2: VPM Ground area basis = site minus OKS footprint, m2; selects the reg p.29 band for the
@@ -2027,7 +2067,7 @@ def scene_findings(rb: dict, kind: str, role: str, profile: dict, flora_schedule
     angle = SMOOTHING_ANGLE_DEG if smoothing_angle_deg is None else smoothing_angle_deg
     out["V004"].extend(maf_findings(meshes, role, src, smoothing_angle_deg=angle, maf_sizes=maf_sizes))
     if role != "light":
-        out["V004"].append(_clearance_finding(meshes, ucx, src, profile))
+        out["V004"].append(_clearance_finding(meshes, ucx, src, profile, indexed=indexed))
 
     if kind == "vpm" and role != "light":
         # V010: own UCX in each non-lighting geometry FBX (reg p.36 §13.3), no material slots on UCX
@@ -2061,11 +2101,10 @@ def scene_findings(rb: dict, kind: str, role: str, profile: dict, flora_schedule
         # V008: one UV channel, no mirrored islands, glass only in 1001 (reg p.31-32, 39)
         multi = [m["name"] for m in meshes if m not in ucx and m["uv_channels"] != 1]
         mirrored = {m["name"]: m["mirrored_uv_triangles"] for m in meshes if m["mirrored_uv_triangles"]}
-        glass = {m["name"]: m["udim_tiles"] for m in meshes if m["name"].endswith("MainGlass") and m["udim_tiles"] != [1001]}
         out["V008"].append(_f("fail" if multi else "pass", "one UV channel", f"{src}: {multi or 'all meshes'}", "1 UV channel", [31], src))
         out["V008"].append(_f("fail" if mirrored else "pass", "mirrored islands", f"{src}: {mirrored or 'none'}", "no mirrored UV", [31], src))
-        if glass:
-            out["V008"].append(_f("fail", "glass tile", f"{src}: {glass}", "glass only in UDIM 1001", [31, 32], src))
+        if glass := glass_tile_finding(meshes, src):
+            out["V008"].append(glass)
         if role == "ground":
             opaque = [m for m in meshes if m not in ucx and not m["name"].endswith(GLASS_SUFFIXES)]
             missing = [m["name"] for m in opaque if not m.get("udim_tiles")]
@@ -2077,6 +2116,7 @@ def scene_findings(rb: dict, kind: str, role: str, profile: dict, flora_schedule
                                     "1001..1100 sequential without gaps", [31], src))
         # V008/V009 per polygon with SINTEZ 1.6.1 rules (#1732): mirrored, out of tile, unwrapped, density
         archive_tiles = None
+        alpha_of = None
         side_of = None
         if role == "ground":
             if vpm_diffuse is not None:
@@ -2092,10 +2132,18 @@ def scene_findings(rb: dict, kind: str, role: str, profile: dict, flora_schedule
                     return png.width if png.width == png.height and png.width > 0 else None
 
                 side_of = ground_side
+                if indexed:
+                    @lru_cache(maxsize=1024)
+                    def alpha_of(tile, material):
+                        try:
+                            png, _ = resolve(material, tile)
+                        except ValueError:
+                            return None
+                        return png.has_alpha if png.color_type in (2, 6) else None
         elif diffuse_px:
             side_of = lambda tile, material: _tile_side(diffuse_px, tile, material)
         for stage_id, found in sintez_uv_findings([m for m in meshes if m not in ucx], "vpm", src, side_of,
-                                                  GLASS_SUFFIXES, archive_tiles=archive_tiles).items():
+                                                  GLASS_SUFFIXES, archive_tiles=archive_tiles, alpha_of=alpha_of).items():
             out[stage_id].extend(found)
         # V009: texel density 512..1706 px/m (reg p.31-32 §6, [D160]); diffuse side per tile from the archive
         placeholder = profile.get("textures", {}).get("flat_placeholder", {}).get("size_px")
@@ -2108,6 +2156,8 @@ def scene_findings(rb: dict, kind: str, role: str, profile: dict, flora_schedule
                               "reg p.32-33, p.55", [32, 33, 55], src))
 
     if kind == "npm":
+        if role in ("oks", "ground"):
+            out["V013"].append(_npm_pivot_finding(meshes, role, src))
         if meshes or role != "light":
             # SINTEZ 4.1.6 exempts names containing UCX, case-insensitively.
             # This is specific to UV applicability, not the UCX naming grammar.

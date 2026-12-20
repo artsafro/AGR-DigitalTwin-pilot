@@ -168,3 +168,19 @@ def test_kinds_aside_are_reported_but_not_in_the_verdict():
     row = next(r for r in out["rows"] if r["criterion"].startswith("openings of kind grille"))
     assert (row["a"], row["b"], row["within"]) == (1, 0, True)
     assert compare_specs(a, spec("mesh"), REPORT, REPORT, TOL, ("revit", "mesh"))["verdict"] == "no match"
+
+
+def test_long_chain_of_ambiguous_openings_finds_every_pair():
+    # Each source opening except the last has two eligible targets. The last can use
+    # only the first, so assigning it requires moving the entire row by one position.
+    n = 1200
+    contour = ((0, 0), (100, 0), (100, 6), (0, 6))
+
+    def row(name, xs):
+        return spec(name, contour, [{"wall": 0, "x_m": x, "sill_m": 1, "w_m": 0.02, "h_m": 1} for x in xs])
+
+    a = row("ifc", [1.04 + i * 0.08 for i in range(n - 1)] + [1.0])
+    b = row("mesh", [1.0 + i * 0.08 for i in range(n)])
+    result = compare_specs(a, b, REPORT, REPORT, TOL)
+    assert result["verdict"] == "match"
+    assert next(r for r in result["rows"] if "pairs" in r)["pairs"] == n

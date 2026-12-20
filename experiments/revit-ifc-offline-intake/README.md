@@ -84,3 +84,105 @@ Geometric binding in this pilot is strictly scoped to synthetic fixtures:
 - No production adapter integration.
 - No CRS (Coordinate Reference System) or MSK-77 georeferencing transforms.
 - Delivery status: `delivery_passed=false`.
+
+## Reconstruct a synthetic envelope and measure it again
+
+This opt-in path connects the strict IFC4 reader to AGR's existing
+[Spec builder](../../src/dt_ai/geometry/from_spec.py) and mesh extractor.
+It produces an in-memory envelope with reveals and opening planes. No native
+RVT or DWG processing, family generation, glazing detail, roof reconstruction,
+project write admission or delivery verdict is implied. Geometric binding
+remains report-only.
+
+Use a disposable AGR Python environment. The trial used Python 3.13,
+ifcopenshell==0.9.0.post1 and, only for IDS checks, ifctester==0.9.0
+and xmlschema==4.3.2. Keep these out of core dependencies. From the repository
+root, choose fresh output directories for each run.
+
+```sh
+P=experiments/revit-ifc-offline-intake
+python "$P/pilot.py" --inputs benchmark --out /tmp/agr-input-01
+python "$P/pilot.py" --ifc /tmp/agr-input-01/ifc/bench-b01-box-millimetre.ifc \
+  --object benchmark/bench-b01-box/object.json --ids tests/evals/identity.ids \
+  --out /tmp/agr-build-01
+python -m pytest -q "$P" tests/test_spec_compare.py
+python -m pytest -q tests/qa/test_from_spec.py -m blender -k synthetic_ifc_envelope
+```
+
+The object ID must match the building and the build block must supply its material
+IDs and parapet input. If requested, the IDS subset requires a single entity
+applicability per rule, mandatory attribute requirements and nonempty coverage.
+The [sample IDS](../../tests/evals/identity.ids) requires walls **and** openings.
+A windowless building therefore needs different rules or an explicit run without
+`--ids`. The local XSD is loaded offline. Invalid rules, mismatched schemas,
+missing data and whitespace-only strings stop the run. IDS checks do not
+validate geometry or certify GUID syntax.
+
+Reconstruction requires one slab at each occupied level, upright rectangular
+walls spanning contour edges between levels, and rectangular openings seated in
+their hosts. The source transform is applied once. Readback uses the identity
+frame in metres. Counts, level elevations, contour vertices and opening boxes
+must agree within the pilot's 1 mm check, with no unresolved extractor questions.
+A new folder contains `spec.json`, `mesh.json` and finally `report.json` with
+input hashes, readback errors and `delivery_passed=false`. Treat missing reports
+as incomplete. The Blender test uses the normal Gate 1 fixture and exporter.
+The three benchmark cases exercise envelopes only, including the stepped
+outline of B02t. Roof and parapet semantics are excluded.
+
+### Optional triangle LOD trial
+
+Use Node 24 and a scratch copy of [the trial](../../tests/evals/meshoptimizer).
+Only synthetic `from_spec` meshes in metres with XYZ and face material IDs
+are supported. No UVs, normals, atlas data or arbitrary attributes. Each
+axis-aligned plane and material is simplified independently with locked
+borders. Oblique triangles are carried through. The adapter rejects changed
+oriented boundaries, area, inconsistent winding and non-manifold patch edges.
+Polygon grouping is discarded. The requested ratio is a soft target. Keep the
+quad master separate and measure the derivative before any further use.
+
+```sh
+D=$(mktemp -d)
+cp tests/evals/meshoptimizer/* "$D/"
+npm ci --prefix "$D" --ignore-scripts --no-audit --no-fund
+node "$D/trial.mjs"
+node "$D/lod.mjs" /tmp/agr-build-01/mesh.json /tmp/agr-build-01/lod.json 0.1
+PYTHONPATH="$P" python - <<'PY'
+import json
+from pathlib import Path
+import pilot
+out = Path("/tmp/agr-build-01")
+spec = pilot.Spec.model_validate_json((out / "spec.json").read_bytes())
+print(pilot.verify_mesh(spec, json.loads((out / "lod.json").read_bytes())))
+PY
+```
+
+With the scratch install above, run all three IFC envelope LOD regressions
+using `AGR_MESHOPT_MODULES="$D/node_modules" python -m pytest -q "$P" -k meshoptimizer`.
+
+### Six-view differential check
+
+[agr_views.py](../../tests/evals/agr_views.py) uses BlenderProc in a separate
+process. Keep the reference fixed when rendering both dumps. It sets the
+camera locations from the master bounds and compares face material masks
+and foreground depth in metres for four side views and two obliques.
+A change of any material pixel or a depth difference over 1 mm flags the
+trial. The 256 × 192 views sample visible surfaces only. They cannot certify
+hidden geometry or replace the Spec measurement.
+
+The tested host for this optional check is Blender 4.4.3 Linux x86-64.
+Install the isolated [dependencies](../../tests/evals/agr_views_requirements.txt)
+for its bundled Python. Use fresh output directories and a local copy
+of the previous example.
+
+```sh
+B=/path/to/blender-4.4.3-linux-x64
+A=/tmp/agr-build-01
+uv pip install --python "$B/4.4/python/bin/python3.11" --target "$D/deps" \
+  --no-deps -r tests/evals/agr_views_requirements.txt
+for variant in mesh lod; do
+  "$B/blender" --background --factory-startup --disable-autoexec -t 2 \
+    --python-exit-code 1 --python tests/evals/agr_views.py -- \
+    "$D/deps" "$A/mesh.json" "$A/$variant.json" "$D/$variant"
+done
+python tests/evals/agr_views.py "$D/mesh/views.npz" "$D/lod/views.npz"
+```

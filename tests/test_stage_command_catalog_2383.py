@@ -88,7 +88,8 @@ def test_check_refuses_stale_catalog(tmp_path):
     ('empty-stage-source', 'empty stage_contracts'), ('frozen-stage', 'oks-npm-lite'),
     ('duplicate-issue', 'reused gap'), ('partial-gap', 'invalid command gap'),
     ('unknown-access', 'invalid access'), ('missing-access', 'command fields'),
-    ('forged-access', 'stage-decision access'), ('stale-binding', 'bindings for unknown stages'),
+    ('forged-operator', 'operator access'), ('forged-access', 'stage-decision access'), ('forged-export-access', 'delivery-export access'),
+    ('stale-binding', 'bindings for unknown stages'),
     ('unknown-command', 'unknown command bogus'), ('bad-result-path', 'invalid result relative_path'),
     ('unknown-result-code', 'invalid result codes'),
 ])
@@ -107,15 +108,21 @@ def test_invalid_source(fault, message):
         case 'frozen-stage':
             next(s for s in registry['cells'] if s['id'] == 'oks-npm-lite')['stage_contracts'] = stages
         case 'duplicate-issue':
-            stages.append({'id': 'new-stage', 'gap': next(s['gap'] for s in stages if s['gap'])})
+            # #2423: oks-vpm has no live gap left; reuse one synthetic gap on two new stages.
+            stages += [{'id': 'new-stage', 'gap': 'agr absent (#9001)'}, {'id': 'new-stage-2', 'gap': 'agr absent (#9001)'}]
         case 'partial-gap':
             stages.append({'id': 'new-stage', 'gap': 'agr absent (#001)'})
         case 'unknown-access':
             commands['inspect']['access'] = 'public'
         case 'missing-access':
             del commands['inspect']['access']
+        case 'forged-operator':
+            commands['package-npm']['access'] = 'agent'
         case 'forged-access':
             commands['stage-decision']['access'] = 'agent'
+        case 'forged-export-access':
+            # #2423: the CLI never exits 0 (the Max export is human); an agent tool could only ever fail.
+            commands['delivery-export']['access'] = 'agent'
         case 'stale-binding':
             bindings['stages']['oks-vpm']['deleted'] = ['inspect']
         case 'unknown-command':
@@ -146,10 +153,13 @@ def _digest(path):
 
 
 CLI_CASES = {
+    'derive-npm': 'npm-operator', 'package-npm': 'npm-operator', 'validate-npm': 'npm-operator',
+    'checker': 'npm-operator',
     'inspect': 'offline', 'stage-sheet': 'offline', 'stage-decision': 'offline', 'gate1-check': 'offline',
     'scene-prepare': 'source', 'ucx': 'source',
     'scene-apply-decision': 'body-chain', 'body-plan': 'body-chain', 'body': 'body-chain', 'body-sheet': 'body-chain',
     'window-samples': 'windows', 'source-intake': 'drawing', 'stage-bootstrap': 'bootstrap', 'master-qa': 'master',
+    'delivery-export': 'master',
     'mesh-quality': 'oks-vpm-refusal', 'floor-assembly': 'oks-vpm-refusal', 'material-ids': 'oks-vpm-refusal',
     'texture-schedule': 'oks-vpm-refusal', 'vpm-uv': 'oks-vpm-refusal', 'vpm-udim': 'oks-vpm-refusal',
     'export-readback': 'oks-vpm-refusal',
@@ -158,6 +168,8 @@ CLI_CASES = {
 
 @pytest.mark.parametrize('case', sorted(set(CLI_CASES.values())))
 def test_catalog_cli(tmp_path, case, request):
+    if case == 'body-chain':
+        request.getfixturevalue('native_writer')
     # Read the checked-in artifact. Neither CLI nor output is mocked.
     commands = read_json(CATALOG)['commands']
     invoked = set()
@@ -175,7 +187,7 @@ def test_catalog_cli(tmp_path, case, request):
         argv = command['argv'][1:]
         if key not in invoked:
             help_result = run([*argv, '--help'])
-            assert help_result.returncode == 0 and argv[-1] in help_result.stdout.lower(), help_result
+            assert help_result.returncode == 0 and argv[-1] in help_result.stdout.lower().replace('_', '-'), help_result
         args = list(argv)
         for binding in command['bindings']:
             param = binding['parameter']
@@ -207,6 +219,27 @@ def test_catalog_cli(tmp_path, case, request):
         invoked.add(key)
         return payload
 
+    if case == 'npm-operator':
+        from dt_ai.cli.core_mcp import load_commands
+
+        exposed = load_commands(CATALOG)
+        for key, category in CLI_CASES.items():
+            if category == case:
+                assert commands[key]['access'] == 'operator' and commands[key]['mcp_name'] not in exposed
+        source, artifact = tmp_path / 'base.blend', tmp_path / 'model.fbx'
+        source.write_bytes(b'synthetic master')
+        artifact.write_bytes(b'synthetic export')
+        record = call('derive-npm', source_id='Test.oks.001', artifact=artifact, master=source, role='oks', out=tmp_path / 'record.json')
+        assert record['master_sha256'] == _digest(source) and record['artifacts'] == [artifact.name]
+        assert read_json(tmp_path / 'record.json')['source_id'] == 'Test.oks.001'
+        missing = tmp_path / 'absent'
+        # Entries without a JSON result on refusal must report a non-zero exit and never publish.
+        assert call('package-npm', code=1, package_dir=missing, meta=missing).stderr
+        assert call('validate-npm', code=1, target=missing, profile='npm', json=True,
+                    build_manifest=missing, npm_atlas=[str(missing)], master=[str(source)], scene=True).stderr
+        assert call('checker', code=2, folder=missing, output=tmp_path / 'checker.json').stderr
+        assert not (tmp_path / 'checker.json').exists()
+        return
     if case == 'offline':
         manifest = tmp_path / 'manifest.json'
         _write(manifest, {})
@@ -300,6 +333,14 @@ def test_catalog_cli(tmp_path, case, request):
         native.write_bytes(b'synthetic Max master')
         refused = call('master-qa', code=2, scene=native, scope='oks-vpm')
         assert refused['code'] == 'max_required' and refused['status'] == 'error'
+        # #2423: delivery-export is the operator's (human_reply) receipt; it refuses without writing --out.
+        assert commands['delivery-export']['access'] == 'human_reply'
+        for scene, code in [(native, 'max_required'), (tmp_path / 'missing.blend', 'invalid_input')]:
+            receipt = call('delivery-export', code=2, scene=scene, out=tmp_path / 'delivery')
+            assert receipt['code'] == code and receipt['exit_code'] == 2 and receipt['status'] in ('fail', 'error')
+            assert not (tmp_path / 'delivery').exists()
+        clash = call('delivery-export', code=2, scene=native, out=native)
+        assert clash['code'] == 'invalid_output' and native.read_bytes() == b'synthetic Max master'
         from dt_ai.core.blender_runner import blender_executable
 
         if not Path(blender_executable()).is_file():
@@ -334,6 +375,19 @@ def test_catalog_cli(tmp_path, case, request):
     # #2276: `ucx` is a Gate 1 writer; here it is exercised only as a refusal before writing.
     gate1_writers = {'ucx'}
     assert invoked == {key for key, group in CLI_CASES.items() if case == group} - gate1_writers
+
+
+def test_delivery_export_stage_is_a_named_human_stop():
+    # #2423: the stage is available and bound to a human_reply contract, never a missing command.
+    catalog = read_json(CATALOG)
+    stage = next(s for c in catalog['scenarios'] if c['id'] == 'oks-vpm' for s in c['stages']
+                 if s['id'] == 'delivery-export')
+    assert stage == {'id': 'delivery-export', 'status': 'available', 'commands': ['delivery-export']}
+    entry = catalog['commands']['delivery-export']
+    assert entry['argv'] == ['agr', 'delivery-export'] and entry['access'] == 'human_reply'
+    assert [b['parameter'] for b in entry['bindings']] == ['scene', 'out'] and entry['result']['channel'] == 'stdout'
+    assert set(entry['exit_codes']) == {'0', '1', '2'} and 'never returned' in entry['exit_codes']['0']
+    assert not [s for c in catalog['scenarios'] for s in c['stages'] if s.get('missing_command') == 'agr delivery-export']
 
 
 def _gaps():
@@ -386,3 +440,13 @@ def test_live_gaps():
     assert proc.returncode == 0, proc.stderr.decode('utf-8', errors='replace')
     data = json.loads(proc.stdout)['data']['repository']
     _verify_gap_state(gaps, data['tracker']['body'], data)
+
+
+def test_required_validation_inputs_enable_manifest_and_atlas_checks():
+    command = read_json(CATALOG)["commands"]["validate-npm"]
+    bindings = {b["parameter"]: b for b in command["bindings"]}
+    assert {"scene", "master", "npm_atlas"} <= set(command["input_schema"]["required"])
+    assert command["input_schema"]["properties"]["scene"] == {"type": "boolean", "const": True}
+    for name, kind in (("scene", "flag"), ("master", "repeat"), ("npm_atlas", "repeat")):
+        assert bindings[name]["option"] == "--" + name.replace("_", "-")
+        assert bindings[name]["kind"] == kind

@@ -75,6 +75,7 @@ temp/
 *.tmp
 
 # Agent temporary / local-only files
+.agr-preview.sqlite*
 .claude/settings.local.json
 .claude/worktrees/
 CLAUDE.local.md
@@ -93,3 +94,6 @@ desktop.ini
 
 # Stray dir from the mangled User PYTEST_ADDOPTS basetemp (archive/2026-11:docs/research/mangled-pytest-basetemp-in-worktrees-source.md)
 Users*pytest_tmp/
+
+# Local builds of the optional orientation extension
+/experiments/orientation-rust/target/

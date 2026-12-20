@@ -8,6 +8,7 @@ import subprocess
 import sys
 
 import pytest
+from dt_ai.core.blender_runner import blender_executable
 from PIL import Image
 
 
@@ -191,7 +192,7 @@ def test_scenario_has_shared_stage_chain():
 
 def test_native_approved_drop_preserves_surviving_uv_and_geometry(tmp_path):
     from dt_ai.core.blender_runner import run_blender
-    blender = Path('C:/Program Files/Blender Foundation/Blender 5.1/blender.exe')
+    blender = Path(blender_executable())
     if not blender.is_file():
         pytest.skip('native Blender 5.1 unavailable')
     root = Path(__file__).resolve().parents[1]

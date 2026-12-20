@@ -7,6 +7,7 @@ import json
 import subprocess
 
 import pytest
+from dt_ai.core.blender_runner import blender_executable
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -139,7 +140,7 @@ def test_invalid_measurement(key, value):
 
 @pytest.mark.blender
 def test_blender_fixtures(tmp_path):
-    blender = Path("C:/Program Files/Blender Foundation/Blender 5.1/blender.exe")
+    blender = Path(blender_executable())
     if not blender.exists():
         pytest.skip("Blender 5.1.2 not installed")
     output = tmp_path / "fixtures"
@@ -174,7 +175,7 @@ def test_blender_fixtures(tmp_path):
 @pytest.mark.blender
 @pytest.mark.parametrize("modifier_type", ["SUBSURF", "MULTIRES"])
 def test_blender_rejects_subdivision_level_mismatch(tmp_path, modifier_type):
-    blender = Path("C:/Program Files/Blender Foundation/Blender 5.1/blender.exe")
+    blender = Path(blender_executable())
     if not blender.exists():
         pytest.skip("Blender 5.1.2 not installed")
     renders = tmp_path / "must-not-exist"
@@ -214,7 +215,7 @@ assert not Path({str(renders)!r}).exists()
 @pytest.mark.parametrize("role", ["target", "occluder"])
 @pytest.mark.parametrize("timing", ["before", "render_pre"])
 def test_blender_rejects_render_visibility_overrides(tmp_path, mode, role, timing):
-    blender = Path("C:/Program Files/Blender Foundation/Blender 5.1/blender.exe")
+    blender = Path(blender_executable())
     if not blender.exists():
         pytest.skip("Blender 5.1.2 not installed")
     script = f'''

@@ -12,6 +12,9 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "src"))
+from dt_ai.core.publication import rename_new  # noqa: E402
+
 sys.path.insert(0, str(ROOT / 'adapters/max/agr_tools'))
 import windowgen_core as core  # noqa: E402
 
@@ -140,10 +143,7 @@ def generate(ids, library, out, *, drafts=(), run=None, inputs=(), snapshots=Non
         if (core.load_library(str(library))['sha256'] != source_hashes
                 or any(p.read_bytes() != b for p, b in snapshots.items())):
             raise ValueError('input/library changed during generation')
-        # Windows rename is atomic and refuses existing targets, including empty directories.
-        if os.name != 'nt':
-            raise ValueError('atomic no-replace directory publication currently requires Windows')
-        os.rename(stage, out)
+        rename_new(stage, out)
     finally:
         if stage.exists():
             shutil.rmtree(stage)

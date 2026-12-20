@@ -478,3 +478,34 @@ def test_random_grid_boxes(seed):
     sunk_v, sunk_f = _grid_box(0.1, 0.9, 0.1, 0.9, z0, z0 + 0.5, [], [], [1.0])
     sunk_v, sunk_f = _cat(verts, faces, sunk_v, sunk_f)
     assert count_defects(sunk_v @ rotation.T + translation, sunk_f)["self_intersections"] > 0
+
+
+@pytest.mark.parametrize("seed", range(10))
+def test_triangle_batch_matches_fan_intersections(seed):
+    from twinqa.geometry import topology as top
+    rng = np.random.default_rng(seed)
+    solid = _grid_box(0, 1, 0, 1, 0, 1, [.4], [.4], [])
+    v, faces = _cat(*solid, *_grid_box(.1, .4, .1, .4, .7, 1.5, [], [], [1]))
+    assert all(len(face) == 3 for face in faces)
+    rotation, shift = _rigid_motion(rng)
+    v = v @ rotation.T + shift
+    polys = [np.asarray(face) for face in faces]
+    candidates = top._aabb_pairs(v, polys)
+    candidates += [(j, i) for i, j in candidates] + [(0, 0)]
+    clusters = top._cluster_ids(v, TOL_M)
+    reference = top._self_intersections(v, polys, clusters, candidates, TOL_M)
+    assert reference
+    assert reference == top._self_intersections(
+        v, polys, clusters, candidates, TOL_M, batch_triangles=True)
+    assert count_defects(v, faces, batch_triangles=True) == count_defects(v, faces)
+
+
+def test_triangle_batch_multi_chunk_and_mixed_fallback():
+    rng = np.random.default_rng(22)
+    v = rng.normal(size=(420, 3))
+    faces = np.arange(420).reshape(-1, 3).tolist()
+    candidates = [(i, j) for i in range(len(faces)) for j in range(i)]
+    assert len(candidates) > 8192
+    for mesh in (faces, faces + [[0, 3, 6, 9]]):
+        assert count_defects(v, mesh, candidate_pairs=candidates, batch_triangles=True) == (
+            count_defects(v, mesh, candidate_pairs=candidates))

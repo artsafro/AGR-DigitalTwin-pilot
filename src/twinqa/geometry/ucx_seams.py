@@ -188,9 +188,9 @@ def winding_report(verts, tris):
     return {"consistent": consistent, "outward": vol > 0, "signed_volume_m3": vol}
 
 
-def sliver_report(verts, tris, edge_min_m=EDGE_MIN_M, height_min_m=HEIGHT_MIN_M):
-    """Shortest edge and lowest triangle height (2 * area / longest edge); flag when below the thresholds."""
-    v, t = weld(verts, tris)
+def sliver_report(verts, tris, edge_min_m=EDGE_MIN_M, height_min_m=HEIGHT_MIN_M, *, weld_first=True):
+    """Minimum edge and altitude. UCX uses welded triangles, mesh diagnostics retain raw faces."""
+    v, t = weld(verts, tris) if weld_first else _arr(verts, tris)
     a, b, c = v[t[:, 0]], v[t[:, 1]], v[t[:, 2]]
     e = np.stack([np.linalg.norm(b - a, axis=1), np.linalg.norm(c - b, axis=1), np.linalg.norm(a - c, axis=1)])
     area = 0.5 * np.linalg.norm(np.cross(b - a, c - a), axis=1)

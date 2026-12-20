@@ -2,18 +2,13 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import math
 import sys
 from pathlib import Path
 
 from dt_ai.core.blender_runner import BlenderRunError, run_blender
-
-
-def _sha(path):
-    with path.open('rb') as stream:
-        return hashlib.file_digest(stream, 'sha256').hexdigest()
+from dt_ai.core.io import file_sha256 as _sha
 
 
 def _load(path):

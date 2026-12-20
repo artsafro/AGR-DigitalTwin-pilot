@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+from itertools import pairwise
 import json
 import math
 import sys
@@ -60,20 +61,20 @@ def _pairs(pairs):
     return result
 
 
-def _segments(entity):
+def _segments(entity, *, diagonal=False):
     handle, kind = entity.dxf.handle, entity.dxftype()
+    if kind not in ('LINE', 'LWPOLYLINE'):
+        raise ValueError(f'handle {handle}: unsupported {kind}')
     if tuple(entity.dxf.get('extrusion', (0, 0, 1))) != (0, 0, 1):
         raise ValueError(f'handle {handle}: unsupported extrusion')
     if kind == 'LINE':
         points = [tuple(entity.dxf.start), tuple(entity.dxf.end)]
-    elif kind == 'LWPOLYLINE':
+    else:
         if not entity.closed or entity.dxf.elevation != 0 or any(p[4] != 0 for p in entity):
             raise ValueError(f'handle {handle}: open, elevated or curved polyline')
         points = [(p[0], p[1], 0) for p in entity]
         if points:
             points.append(points[0])
-    else:
-        raise ValueError(f'handle {handle}: unsupported {kind}')
     segments = []
     for point in points:
         for coord in point:
@@ -81,7 +82,7 @@ def _segments(entity):
         if point[2] != 0:
             raise ValueError(f'handle {handle}: nonzero Z')
     for a, b in zip(points, points[1:]):
-        if a == b or (a[0] != b[0] and a[1] != b[1]):
+        if a == b or (not diagonal and a[0] != b[0] and a[1] != b[1]):
             raise ValueError(f'handle {handle}: zero or diagonal edge')
         segments.append(LineString([a[:2], b[:2]]))
     if not segments:
@@ -98,10 +99,12 @@ def _overlapping(segments):
     for s in segments:
         (ax, ay), (bx, by) = s.coords
         spans.append(('h', ay, *sorted((ax, bx))) if ay == by else ('v', ax, *sorted((ay, by))))
-    for i, (axis, line, lo, hi) in enumerate(spans):
-        for other_axis, other_line, other_lo, other_hi in spans[i + 1:]:
-            if axis == other_axis and line == other_line and max(lo, other_lo) < min(hi, other_hi):
-                return True
+    # Group collinear segments, then visit in start order. Any overlap implies
+    # that some adjacent pair overlaps. Endpoints touching are still allowed.
+    spans.sort()
+    for (axis, line, _, hi), (other_axis, other_line, lo, _) in pairwise(spans):
+        if axis == other_axis and line == other_line and lo < hi:
+            return True
     return False
 
 
@@ -215,5 +218,139 @@ def main(argv=None):
         return 2
 
 
-if __name__ == '__main__':
+def _rectangles(entities):
+    """Recover disconnected rectangular outlines, rejecting leftovers and shared segments."""
+    import shapely
+
+    segments = [(line, e.dxf.handle) for e in entities for line in _segments(e)]
+    if not segments or _overlapping([line for line, _ in segments]):
+        raise ValueError("empty or overlapping layer")
+    areas, cuts, dangles, invalid = shapely.polygonize_full([line for line, _ in segments])
+    if not all(g.is_empty for g in (cuts, dangles, invalid)):
+        raise ValueError("incomplete rectangle or extra line")
+    tree = shapely.STRtree([line for line, _ in segments])
+    for area in areas.geoms:
+        if not area.equals(area.envelope):
+            raise ValueError("expected isolated rectangular outline")
+        handles = sorted({segments[i][1] for i in tree.query(area.boundary, predicate="covers")})
+        if not handles:
+            raise ValueError("missing rectangle provenance")
+        yield area.bounds, handles
+
+
+def _outline(entities):
+    """One straight-edged elevation, including stepped and pitched tops."""
+    import shapely
+
+    lines = [line for e in entities for line in _segments(e, diagonal=True)]
+    areas, cuts, dangles, invalid = shapely.polygonize_full(lines)
+    if len(areas.geoms) != 1 or any(not g.is_empty for g in (cuts, dangles, invalid)):
+        raise ValueError("expected one closed wall outline")
+    poly = areas.geoms[0]
+    if (
+        not poly.is_valid
+        or poly.interiors
+        or not math.isclose(poly.length, math.fsum(l.length for l in lines), rel_tol=1e-12)
+    ):
+        raise ValueError("invalid wall outline")
+    return poly
+
+
+def propose_layers(doc, report):
+    """Match known role names. Only assign openings to a single containing wall."""
+    import shapely
+    import re
+
+    aliases = {
+        "wall": {"wall", "walls", "стена", "стены", "фасад"},
+        "window": {"win", "window", "windows", "окно", "окна"},
+        "door": {"door", "doors", "двери", "дверь"},
+    }
+    layers = {}
+    for e in doc.modelspace():
+        layers.setdefault(e.dxf.layer, []).append(e)
+    walls, openings, proposals = {}, {}, {}
+    rejected = {}
+    for name, entities in layers.items():
+        words = set(re.split(r"[\W_]+", name.casefold()))
+        roles = [k for k, v in aliases.items() if words & v]
+        if len(roles) != 1:
+            rejected[name] = "unknown or ambiguous role"
+            continue
+        try:
+            if roles[0] == "wall":
+                walls[name] = _outline(entities)
+                proposals[name] = dict(layers={"wall": name}, origin_m=None, outward=None, depth_m=None)
+            else:
+                openings[name] = (roles[0], [shapely.box(*bounds) for bounds, _ in _rectangles(entities)])
+        except ValueError as exc:
+            rejected[name] = str(exc)
+    for name, (kind, areas) in openings.items():
+        matches = [[key for key, wall in walls.items() if wall.covers(p)] for p in areas]
+        owners = matches[0] if matches and all(m == matches[0] for m in matches) else []
+        if len(owners) != 1 or kind in proposals[owners[0]]["layers"]:
+            rejected[name] = "no unique host or duplicate role"
+        else:
+            proposals[owners[0]]["layers"][kind] = name
+    report["recognition"] = dict(method="layer roles and containment", unselected=rejected)
+    return proposals
+
+
+def panels_from_layers(doc, request):
+    """Elevation sheets with explicit layers and lower-left placement in the project frame."""
+    from dt_ai.geometry.facade import number
+
+    if doc.units != 4:
+        raise ValueError("facade DXF must specify millimetres")
+    by_layer = {}
+    for e in doc.modelspace():
+        by_layer.setdefault(e.dxf.layer, []).append(e)
+    dropped = request.get("drop_layers", {})
+    if not isinstance(dropped, dict) or any(
+        not isinstance(r, str) or not r.strip() for r in dropped.values()
+    ):
+        raise ValueError("each dropped layer needs a reason")
+    used, panels = set(dropped), []
+    for key, spec in request["panels"].items():
+        if not isinstance(spec, dict) or set(spec) != {"layers", "outward", "origin_m", "depth_m"}:
+            raise ValueError("expected layers, outward, origin_m and depth_m")
+        layers = spec["layers"]
+        if not isinstance(layers, dict) or "wall" not in layers or set(layers) - {"wall", "window", "door"}:
+            raise ValueError("map wall and optional window/door layers")
+        for name in layers.values():
+            if name in used or name not in by_layer:
+                raise ValueError(f"missing or multiply assigned layer {name}")
+            used.add(name)
+        entities = by_layer[layers["wall"]]
+        wall = _outline(entities)
+        handles = sorted({e.dxf.handle for e in entities})
+        x0, z0, x1, z1 = wall.bounds
+        extra = {}
+        if not wall.equals(wall.envelope):
+            ring = [[(x - x0) / 1000, (z - z0) / 1000] for x, z in wall.exterior.coords[:-1]]
+            extra["profiles_m"] = [ring, ring]
+        openings = []
+        for kind in ("window", "door"):
+            if kind not in layers:
+                continue
+            for (a, b, c, d), refs in _rectangles(by_layer[layers[kind]]):
+                rect = [(a - x0) / 1000, (b - z0) / 1000, (c - x0) / 1000, (d - z0) / 1000]
+                openings.append(dict(id="+".join(refs), kind=kind, handles=refs, rect_m=rect))
+        panels.append(
+            dict(
+                **extra,
+                id=key,
+                origin_m=spec["origin_m"],
+                outward=spec["outward"],
+                handles=handles,
+                size_m=[(x1 - x0) / 1000, number(spec["depth_m"]), (z1 - z0) / 1000],
+                openings=openings,
+            )
+        )
+    if set(by_layer) != used:
+        raise ValueError(f"unaccounted or absent layers: {sorted(set(by_layer) ^ used)}")
+    return panels
+
+
+if __name__ == "__main__":
     raise SystemExit(main())

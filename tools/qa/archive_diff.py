@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'src'))
 from adapters.max.agr_tools import export_core
 from twinqa import fbx_header as header
+from twinqa.io import read_json
 
 
 def read_tree(data):
@@ -257,6 +258,43 @@ def load(path):
     return fbxs, members
 
 
+def _light_inventory(data):
+    """Only a byte-identical Light companion with a single Null root and direct lights."""
+    top = ('FBX', [], read_tree(data))
+    json.dumps(top, allow_nan=False)
+    objects = child(top, 'Objects')[2]
+    models, attrs = {}, {}
+    names = set()
+    for kind, values, _ in objects:
+        if (kind not in ('Model', 'NodeAttribute') or len(values) != 3
+                or values[2] not in ('Light', 'Null') or not isinstance(values[1], str)
+                or type(values[0]) is not int or not values[0] or values[0] in models or values[0] in attrs):
+            raise ValueError('unsupported Light companion object')
+        if kind == 'Model':
+            name = values[1].split('\x00', 1)[0].removeprefix('Model::')
+            if not name or name in names or re.search(r'\.\d{3,}$', name):
+                raise ValueError('invalid or duplicate Light object name')
+            names.add(name)
+            models[values[0]] = values[2]
+        else:
+            attrs[values[0]] = values[2]
+    roots = [i for i in models if models[i] == 'Null']
+    if len(roots) != 1 or len(models) < 2:
+        raise ValueError('expected one Light root and at least one light')
+    parents = {}
+    for kind, values, _ in child(top, 'Connections')[2]:
+        if (kind != 'C' or len(values) != 3 or values[0] != 'OO'
+                or any(type(i) is not int for i in values[1:]) or values[1] in parents):
+            raise ValueError('invalid Light connection')
+        parents[values[1]] = values[2]
+    if (parents.keys() != models.keys() | attrs.keys()
+            or any(parents[i] != (0 if i == roots[0] else roots[0]) for i in models)
+            or len(attrs) != len(models) or {parents[i] for i in attrs} != models.keys()
+            or any(models[parents[i]] != attrs[i] for i in attrs)):
+        raise ValueError('invalid Light companion hierarchy')
+    return sorted(names)
+
+
 def compare_paths(previous, new, tolerance=1e-6, expected=()):
     previous, new = Path(previous), Path(new)
     if previous.resolve() == new.resolve() or previous.samefile(new):
@@ -264,21 +302,44 @@ def compare_paths(previous, new, tolerance=1e-6, expected=()):
     hashes = [digest(p) for p in (previous, new)]
     old, old_members = load(previous)
     fresh, new_members = load(new)
+    lights = {}
+    if previous.suffix.lower() == new.suffix.lower() == '.zip':
+        for member in old.keys() & fresh.keys():
+            if (member.endswith('_Light.fbx') and member[:-10] + '.fbx' in old.keys() & fresh.keys()
+                    and old[member] == fresh[member]):
+                lights[member] = _light_inventory(old[member])
     # Combine scenes without losing any object or silently selecting one FBX.
     def collect(files):
-        result = {}
+        result, owners = {}, {}
+        protected = set()
         for member, data in files.items():
+            if member in lights:
+                if protected.intersection(lights[member]):
+                    raise ValueError('duplicate object across Light companions')
+                protected.update(lights[member])
+                continue
             for name, m in scene(data).items():
                 if name in result:
                     raise ValueError(f'duplicate object across FBXs: {name} in {member}')
                 result[name] = m
-        return result
-    r = compare(collect(old), collect(fresh), tolerance, expected)
+                owners[name] = member
+        if protected.intersection(result):
+            raise ValueError('duplicate object across FBXs')
+        return result, owners
+    before, origins = collect(old)
+    after, destinations = collect(fresh)
+    r = compare(before, after, tolerance, expected)
+    if previous.suffix.lower() == new.suffix.lower() == '.zip':
+        for name in sorted(origins.keys() & destinations.keys()):
+            if origins[name] != destinations[name]:
+                r['errors'].append(f'moved:{name}')
     if previous.suffix.lower() == '.zip' or new.suffix.lower() == '.zip':
         for member in sorted(old_members.keys() | new_members.keys()):
             if (member not in old_members or member not in new_members or
                     (not member.lower().endswith('.fbx') and old_members[member] != new_members[member])):
                 r['errors'].append(f'member:{member}')
+    if lights:
+        r['unchanged_light_companions'] = lights
     r['members'] = {'before': old_members, 'after': new_members}
     if hashes != [digest(p) for p in (previous, new)]:
         raise ValueError('input changed during comparison')
@@ -288,19 +349,66 @@ def compare_paths(previous, new, tolerance=1e-6, expected=()):
     return r
 
 
+def compare_task(previous, new, task, pin):
+    """Check the scoped edits agreed *before* production against the exported bytes."""
+    raw = task.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != pin:
+        raise ValueError('task hash mismatch')
+    plan = read_json(raw)
+    fields = {'schema', 'task', 'goal', 'previous_sha256', 'output', 'required', 'tolerance', 'budget_minutes'}
+    if not isinstance(plan, dict) or set(plan) != fields or plan['schema'] != 'archive-task/1':
+        raise ValueError('invalid archive task')
+    for field in ('task', 'goal', 'output'):
+        if not isinstance(plan[field], str) or not plan[field].strip():
+            raise ValueError(f'invalid {field}')
+    if type(plan['budget_minutes']) is not int or plan['budget_minutes'] <= 0:
+        raise ValueError('invalid time budget')
+    if type(plan['tolerance']) not in (int, float):
+        raise ValueError('invalid tolerance')
+    target = (task.parent / plan['output']).absolute()
+    if new.absolute() != target or new.is_symlink():
+        raise ValueError('output path differs from task or is a symlink')
+    required = plan['required']
+    if (not isinstance(required, list) or not required or
+            any(not isinstance(t, str) or not re.fullmatch(r'.+:(geometry|uv)', t) for t in required)
+            or len(set(required)) != len(required)):
+        raise ValueError('require distinct object:geometry or object:uv declarations')
+    result = compare_paths(previous, new, plan['tolerance'], required)
+    if result['inputs']['previous']['sha256'] != plan['previous_sha256']:
+        raise ValueError('previous artifact differs from the agreed baseline')
+    if task.read_bytes() != raw:
+        raise ValueError('task changed during comparison')
+    for token in required:
+        name, _, category = token.rpartition(':')
+        if category not in result['objects'][name]['changes']:
+            result['errors'].append(f'missing:{token}')
+    result['status'] = 'fail' if result['errors'] else 'pass'
+    result['task'] = {'id': plan['task'], 'sha256': pin, 'goal': plan['goal'],
+                      'budget_minutes': plan['budget_minutes']}
+    return result
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('previous', type=Path)
     parser.add_argument('new', type=Path)
     parser.add_argument('--expect-changed', action='append', default=[])
-    parser.add_argument('--tolerance', type=float, default=1e-6)
+    parser.add_argument('--tolerance', type=float)
+    parser.add_argument('--task', type=Path, help='Predeclared archive-task/1 JSON')
+    parser.add_argument('--task-sha256', help='Original task digest retained by the coordinator')
     parser.add_argument('--report', type=Path, help='New JSON report; never overwrite an existing path')
     args = parser.parse_args(argv)
     try:
         if args.report and (args.report.exists() or args.report.is_symlink() or
                             args.report.resolve() in (args.previous.resolve(), args.new.resolve())):
             raise ValueError('report exists or aliases an input')
-        r = compare_paths(args.previous, args.new, args.tolerance, args.expect_changed)
+        if args.task is not None or args.task_sha256 is not None:
+            if not args.task or not args.task_sha256 or not args.report or args.expect_changed or args.tolerance is not None:
+                raise ValueError('use --task, --task-sha256 and --report together without overrides')
+            r = compare_task(args.previous, args.new, args.task, args.task_sha256)
+        else:
+            tolerance = 1e-6 if args.tolerance is None else args.tolerance
+            r = compare_paths(args.previous, args.new, tolerance, args.expect_changed)
         text = json.dumps(r, allow_nan=False)
         if args.report:
             with args.report.open('x', encoding='utf-8') as stream:

@@ -18,7 +18,7 @@ TARGET = 'W-e1d68591'
 REMARK = 'дострой нижнее примыкание у одного окна'
 IDS = [TARGET, 'W-1a2b3c4d', 'W-5e6f7a8b', 'W-9c0d1e2f', 'W-3a4b5c6d']
 SCENARIO = ('standard.json', 'window_types.json', 'confirmations.json', 'catalogue.json')
-pytestmark = pytest.mark.skipif(os.name != 'nt', reason='atomic version publication requires Windows')
+pytestmark = pytest.mark.skipif(sys.platform not in ('win32', 'linux'), reason='requires atomic no-replace rename')
 
 
 def samples():

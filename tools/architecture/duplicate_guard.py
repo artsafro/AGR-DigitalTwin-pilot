@@ -578,19 +578,7 @@ STEP = re.compile(r"^(#[0-9]+|-)$")
 COMPACTION_STEPS = ("#1379", "#1380", "#1381", "#1397", "#1404", "#1405", "#1406", "#1407", "#1410")
 # Ratchet (#1424): the live bypasses known on 2026-11-15, keyed (context map, at, hash or ""). A live-bypass row not
 # listed here is NEW and fails; a listed key without its live-bypass row is fixed - remove it here (tighten).
-LIVE_BYPASS_BASELINE = frozenset({
-    # #2020: the build_kpp1.py body/openings rows (#1593) are historical: its run_stage.sh entry is retired [D426].
-    # #1441: previously missed current shell/candidate roots, not newly introduced code copies.
-    ("contexts", "jobs/TEC26-OKS/scripts/package_vpm.py::<module>", "61d21d75df"),
-    ("contexts", "jobs/elv-tc-vpm/scripts/package_vpm_v006.py::<module>", "99b52810a1"),
-
-    ("package-contexts", "jobs/TEC26-OKS/scripts/package_vpm.py:50", ""),
-
-    ("contexts", "tools/materials/npm_atlas_udim.py:785", ""),
-    ("ground-contexts", "tools/materials/npm_atlas_udim.py:785", ""),
-
-    # blender-launch: the 16 live tools/ + src/ launches of #1378/#1424 call blender_command since #1530
-})
+LIVE_BYPASS_BASELINE = frozenset()
 # Ratchet (#1429): own-duty rows a live command/route reaches, keyed like LIVE_BYPASS_BASELINE. Relabelling a live copy
 # own-duty is no way around the live-bypass ratchet: a live own-duty row not listed here is NEW and fails; a listed key
 # without its live own-duty row (row gone, relabelled, or no live chain any more) is fixed - remove it here (tighten).
@@ -915,7 +903,18 @@ def historical_scripts(root, finished, chains, live_evidence=(), baseline=None, 
     return out
 
 
-def render_ignore_block(scripts):
+def superseded_scripts(root, rows, chains, live_evidence=()):
+    """Only frozen scripts whose every registered responsibility has been replaced."""
+    statuses = {}
+    for row in rows:
+        statuses.setdefault(row.rel, set()).add(row.status)
+    excluded = set(chains) | set(live_evidence) | entry_named_paths(root)
+    return sorted(rel for rel in load_job_baseline(root) - excluded
+                  if statuses.get(rel) == {"superseded"} and (Path(root) / rel).is_file()
+                  and not in_skeleton_job(root, rel))
+
+
+def render_ignore_block(scripts, drafts=()):
     """The generated `.ignore` block: one HISTORICAL header line per job, then its anchored, escaped paths."""
     lines, job = [IGNORE_BEGIN], None
     for rel in scripts:
@@ -925,6 +924,10 @@ def render_ignore_block(scripts):
             lines.append(f"# HISTORICAL [D327] {job}: delivered job; scripts kept unchanged, hidden from agent search, "
                          "still scanned by duplicate_guard")
         lines.append("/" + GLOB_CHARS.sub(r"\\\1", rel).replace(" ", "\\ "))
+    if drafts:
+        lines.append("# SUPERSEDED drafts: replaced scripts only. The job remains active.")
+        for rel in drafts:
+            lines.append("/" + GLOB_CHARS.sub(r"\\\1", rel).replace(" ", "\\ "))
     lines.append(IGNORE_END)
     return "\n".join(lines) + "\n"
 
@@ -937,7 +940,7 @@ def _ignore_parts(text):
     return head, IGNORE_BEGIN + block + IGNORE_END + "\n", tail[1:] if tail.startswith("\n") else tail
 
 
-def ignore_problems(root, scripts):
+def ignore_problems(root, scripts, drafts=()):
     """Problems of the root `.ignore` block against the historical scripts ([] when it is exactly the render)."""
     path = Path(root) / ".ignore"
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
@@ -945,7 +948,7 @@ def ignore_problems(root, scripts):
     if parts is None:
         return [f".ignore: no single historical-job-scripts block ({len(scripts)} historical scripts unhidden); "
                 "run duplicate_guard.py --write-ignore"]
-    want = render_ignore_block(scripts)
+    want = render_ignore_block(scripts, drafts)
     if parts[1] == want:
         return []
     have = {ln for ln in parts[1].splitlines() if ln.startswith("/")}
@@ -954,7 +957,7 @@ def ignore_problems(root, scripts):
             f"extra (live or gone) {sorted(have - need)[:5]} ({len(have - need)}); run duplicate_guard.py --write-ignore"]
 
 
-def write_ignore(root, scripts):
+def write_ignore(root, scripts, drafts=()):
     """Replace (or append) the generated block of root/.ignore; text outside the block is kept."""
     path = Path(root) / ".ignore"
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
@@ -963,7 +966,7 @@ def write_ignore(root, scripts):
         raise ValueError(".ignore: broken historical-job-scripts block (BEGIN/END); fix it by hand")
     head, _, tail = parts or (text + ("\n" if text and not text.endswith("\n") else ""), "", "")
     tmp = path.with_name(".ignore.partial")
-    tmp.write_text(head + render_ignore_block(scripts) + tail, encoding="utf-8", newline="\n")
+    tmp.write_text(head + render_ignore_block(scripts, drafts) + tail, encoding="utf-8", newline="\n")
     tmp.replace(path)
 
 
@@ -975,6 +978,10 @@ def status_problems(root, rows, chains, roots, finished, baseline=LIVE_BYPASS_BA
     live_keys, own_keys = set(), set()
     for r in rows:
         where = f"{r.map}: {r.at}" + (f" hash {r.hash}" if r.hash else "")
+        if "\\" in r.rel:
+            canonical = Path(r.rel.replace("\\", "/")).as_posix()
+            problems.append(f"{where}: path is an alias of {canonical}")
+            continue
         if not (Path(root) / r.rel).is_file():
             problems.append(f"{where}: file does not exist")
             continue
@@ -1095,9 +1102,10 @@ def main(argv=None):
             problems = status_problems(args.root, rows, chains, roots, finished)
             evidence = {str(e.get("evidence", "")) for e in contexts.get("entrypoints", [])}
             hidden = historical_scripts(args.root, finished, chains, evidence)
+            drafts = superseded_scripts(args.root, rows, chains, evidence)
             if args.write_ignore:
-                write_ignore(args.root, hidden)
-            problems += ignore_problems(args.root, hidden)
+                write_ignore(args.root, hidden, drafts)
+            problems += ignore_problems(args.root, hidden, drafts)
     except (OSError, SyntaxError, ValueError, KeyError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2

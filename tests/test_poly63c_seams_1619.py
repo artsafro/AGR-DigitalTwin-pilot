@@ -29,6 +29,8 @@ bpy.ops.export_scene.fbx(filepath=dest)
 @pytest.mark.blender
 @pytest.mark.parametrize('split', [False, True], ids=['intact-v002', 'split-face-43'])
 def test_front_lip(tmp_path, split):
+    if not os.environ.get('POLY63C_V002'):
+        pytest.skip('POLY63C_V002 published FBX required')
     src = Path(os.environ['POLY63C_V002']).resolve()
     assert hashlib.sha256(src.read_bytes()).hexdigest() == '462ba61b2c379de53a72667635fd0714703764b2409407cc67ff28d8684de1da'
     blender = [os.environ['DT_BLENDER'], '-b', '--factory-startup', '--disable-autoexec', '--threads', '1', '--python-exit-code', '1']

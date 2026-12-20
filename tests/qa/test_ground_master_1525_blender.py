@@ -50,6 +50,7 @@ def stub_rb(path):
          'materials': [], 'uv_channels': 0, 'triangles': 12}]}
 
 
+@pytest.mark.usefixtures("staged_writer_root")
 def test_real_ground_producer_record_and_oks_record_give_manifest_ok(tmp_path):
     src = tmp_path / 'in' / 'ground_mesh.json'
     src.parent.mkdir()

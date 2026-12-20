@@ -41,6 +41,7 @@ def _materials(lib, **over):
     return m
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_cli_binds_library_diffuse_per_cover(tmp_path):
     lib = _library(tmp_path)
     spec, _ = make_spec(tmp_path, materials=_materials(lib))
@@ -80,6 +81,7 @@ def test_recolour_keeps_pattern_when_a_channel_is_at_a_bound(target):
     assert max(out[..., c].std() for c in free) > 3 if free else True  # pattern kept: no flat fill
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_without_materials_no_mtl_is_written(tmp_path):
     spec, _ = make_spec(tmp_path)
     assert run(SITE, spec, tmp_path / "out").returncode == 0
@@ -95,6 +97,7 @@ def test_without_materials_no_mtl_is_written(tmp_path):
                    "2": {"diffuse": "42/42_lawn_d_npm_32.png"}}}, "inside the library"),
     ({"decision": ""}, "decision"),
 ])
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_material_binding_fails_closed(tmp_path, over, msg):
     lib = _library(tmp_path)
     spec, _ = make_spec(tmp_path, materials=_materials(lib, **over))

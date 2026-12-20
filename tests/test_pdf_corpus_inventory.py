@@ -262,7 +262,7 @@ def test_output_appearing_during_scan_is_not_clobbered(corpus, tmp_path, monkeyp
 @pytest.mark.parametrize('unsupported_at', ['csv', 'summary', 'both'])
 def test_publish_without_hardlinks(corpus, tmp_path, monkeypatch, unsupported_at):
     import errno
-    real_link, real_replace = inv.os.link, inv.os.rename
+    real_link, real_replace = inv.os.link, inv.rename_new
     replaced = []
     out_csv, out_md = tmp_path / 'drive.csv', tmp_path / 'drive.md'
     before = digest_tree(corpus)
@@ -279,7 +279,7 @@ def test_publish_without_hardlinks(corpus, tmp_path, monkeypatch, unsupported_at
         return real_replace(src, dst)
 
     monkeypatch.setattr(inv.os, 'link', link)
-    monkeypatch.setattr(inv.os, 'rename', replace)
+    monkeypatch.setattr(inv, 'rename_new', replace)
     argv = ['--root', str(corpus), '--csv', str(out_csv), '--summary', str(out_md)]
     assert inv.main(argv) == 0
     assert len(read_csv(out_csv)) == 7 and 'PDF files found: **7**' in out_md.read_text(encoding='utf-8')
@@ -293,7 +293,7 @@ def test_publish_without_hardlinks(corpus, tmp_path, monkeypatch, unsupported_at
 @pytest.mark.parametrize('failure', ['link', 'replace', 'late-output', 'render'])
 def test_publish_pair_rolls_back(corpus, tmp_path, monkeypatch, capsys, failure):
     import errno
-    real_link, real_replace = inv.os.link, inv.os.rename
+    real_link, real_replace = inv.os.link, inv.rename_new
     out_csv, out_md = tmp_path / 'pair.csv', tmp_path / 'pair.md'
     before = digest_tree(corpus)
 
@@ -311,7 +311,7 @@ def test_publish_pair_rolls_back(corpus, tmp_path, monkeypatch, capsys, failure)
         return real_replace(src, dst)
 
     monkeypatch.setattr(inv.os, 'link', link)
-    monkeypatch.setattr(inv.os, 'rename', replace)
+    monkeypatch.setattr(inv, 'rename_new', replace)
     if failure == 'render':
         def render(*args):
             raise inv.InventoryError('injected render failure')
@@ -396,7 +396,7 @@ def test_fallback_final_operation_preserves_foreign(corpus, tmp_path, monkeypatc
     import errno
     out_csv, out_md = tmp_path / 'foreign.csv', tmp_path / 'foreign.md'
     destination = out_csv if target == 'csv' else out_md
-    real_replace, real_rename, real_link = inv.os.replace, inv.os.rename, inv.os.link
+    real_replace, real_rename, real_link = inv.os.replace, inv.rename_new, inv.os.link
     before = digest_tree(corpus)
     triggered = []
 
@@ -421,7 +421,7 @@ def test_fallback_final_operation_preserves_foreign(corpus, tmp_path, monkeypatc
 
     monkeypatch.setattr(inv.os, 'link', link)
     monkeypatch.setattr(inv.os, 'replace', lambda src, dst: inject(real_replace, src, dst))
-    monkeypatch.setattr(inv.os, 'rename', lambda src, dst: inject(real_rename, src, dst))
+    monkeypatch.setattr(inv, 'rename_new', lambda src, dst: inject(real_rename, src, dst))
     assert inv.main(['--root', str(corpus), '--csv', str(out_csv), '--summary', str(out_md)]) == 2
     assert triggered
     if foreign_kind == 'hardlink':

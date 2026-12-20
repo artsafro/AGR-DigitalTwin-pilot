@@ -13,8 +13,8 @@
 <rect x="1260.0" y="856.5" width="470" height="265.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
 <rect x="1260.0" y="1135.5" width="470" height="35.0" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
 <rect x="1870.0" y="856.5" width="470" height="142.5" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
-<rect x="40.0" y="1230.5" width="470" height="212.5" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
-<rect x="40.0" y="1457.0" width="470" height="35.0" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
+<rect x="40.0" y="1230.5" width="470" height="265.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
+<rect x="40.0" y="1509.5" width="470" height="35.0" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
 <rect x="650.0" y="1230.5" width="470" height="177.5" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
 <rect x="650.0" y="1422.0" width="470" height="65.0" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
 <rect x="1260.0" y="1230.5" width="470" height="370.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
@@ -26,13 +26,13 @@
 <rect x="955.0" y="1739.5" width="470" height="195.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
 <rect x="955.0" y="1948.5" width="470" height="35.0" rx="8" fill="#ffc9c9" stroke="#1e1e1e"/>
 <rect x="1565.0" y="1739.5" width="470" height="125.0" rx="8" fill="#b2f2bb" stroke="#1e1e1e"/>
-<polyline points="1730.0,989.0 1750.0,989.0 1750.0,1210.5 530.0,1210.5 530.0,1336.75 510.0,1336.75" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
-<polyline points="510.0,1336.75 530.0,1336.75 530.0,1190.5 1750.0,1190.5 1750.0,1001.5 2360.0,1001.5 2360.0,927.75 2340.0,927.75" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
+<polyline points="1730.0,989.0 1750.0,989.0 1750.0,1210.5 530.0,1210.5 530.0,1363.0 510.0,1363.0" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
+<polyline points="510.0,1363.0 530.0,1363.0 530.0,1190.5 1750.0,1190.5 1750.0,1001.5 2360.0,1001.5 2360.0,927.75 2340.0,927.75" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
 <polyline points="2340.0,927.75 2360.0,927.75 2360.0,1210.5 1850.0,1210.5 1850.0,1415.5 1730.0,1415.5" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
 <polyline points="1730.0,1415.5 1750.0,1415.5 1750.0,1428.0 2360.0,1428.0 2360.0,1328.0 2340.0,1328.0" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
-<polyline points="815.0,1854.5 835.0,1854.5 835.0,1507.0 1140.0,1507.0 1140.0,1190.5 1750.0,1190.5 1750.0,989.0 1730.0,989.0" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
+<polyline points="815.0,1854.5 835.0,1854.5 835.0,1489.5 1140.0,1489.5 1140.0,1190.5 1750.0,1190.5 1750.0,989.0 1730.0,989.0" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
 <polyline points="815.0,1854.5 835.0,1854.5 835.0,1699.5 1750.0,1699.5 1750.0,1428.0 2360.0,1428.0 2360.0,1328.0 2340.0,1328.0" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
-<polyline points="1425.0,216.25 1445.0,216.25 1445.0,441.5 1240.0,441.5 1240.0,1210.5 530.0,1210.5 530.0,1336.75 510.0,1336.75" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
+<polyline points="1425.0,216.25 1445.0,216.25 1445.0,441.5 1240.0,441.5 1240.0,1210.5 530.0,1210.5 530.0,1363.0 510.0,1363.0" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
 <polyline points="1425.0,216.25 1445.0,216.25 1445.0,441.5 1750.0,441.5 1750.0,1210.5 2360.0,1210.5 2360.0,1328.0 2340.0,1328.0" fill="none" stroke="#1e1e1e" marker-end="url(#arrow)"/>
 <text x="40" y="0" font-size="28" text-anchor="start" fill="#1e1e1e">
 <tspan x="40" dy="28">Карта контекстов маршрута НПМ/ОКС (КПП1) (#1359)</tspan>
@@ -159,9 +159,12 @@
 <text x="48.0" y="1240.5" font-size="14" text-anchor="start" fill="#1e1e1e">
 <tspan x="48.0" dy="14">UV и атлас</tspan>
 <tspan x="48.0" dy="17.5">Владелец: adapters/max/agr_tools/atlas_core.py</tspan>
-<tspan x="48.0" dy="17.5">каноническая упаковка атласа (D225); Python-версии</tspan>
-<tspan x="48.0" dy="17.5">переводятся на неё в #1141</tspan>
+<tspan x="48.0" dy="17.5">общая раскладка ячеек для Max и OBJ/MTL (D225, D330).</tspan>
+<tspan x="48.0" dy="17.5">Проверка полных маршрутов остаётся в #1141</tspan>
 <tspan x="48.0" dy="17.5"></tspan>
+<tspan x="48.0" dy="17.5">layout_cells: границы, плотности, отступ и размер атласа</tspan>
+<tspan x="48.0" dy="17.5">→ размеры и позиции ячеек, масштаб ОКС или целевая</tspan>
+<tspan x="48.0" dy="17.5">плотность Ground</tspan>
 <tspan x="48.0" dy="17.5">pack: вершины, UV, грани, материалы, режим, размер,</tspan>
 <tspan x="48.0" dy="17.5">отступ -&gt; новые UV, тайлы UDIM, ячейки; ошибка —</tspan>
 <tspan x="48.0" dy="17.5">AtlasError</tspan>
@@ -169,7 +172,7 @@
 <tspan x="48.0" dy="17.5">flora_layout: вырезки текстур, max размер, отступ -&gt;</tspan>
 <tspan x="48.0" dy="17.5">раскладка атласа флоры</tspan>
 </text>
-<text x="48.0" y="1467.0" font-size="12" text-anchor="start" fill="#1e1e1e">
+<text x="48.0" y="1519.5" font-size="12" text-anchor="start" fill="#1e1e1e">
 <tspan x="48.0" dy="12">Дубли вне владельца: 3</tspan>
 </text>
 <text x="658.0" y="1240.5" font-size="14" text-anchor="start" fill="#1e1e1e">

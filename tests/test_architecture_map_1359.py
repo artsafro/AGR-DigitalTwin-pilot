@@ -213,7 +213,7 @@ def test_1968_stage_unknown_key_is_rejected():
 
 def test_1968_supported_stage_keys_still_pass():
     events, contexts = _loaded()
-    stage = next(s for s in events["stages"] if s.get("commands") and s.get("branches"))
+    assert any(s.get("commands") and s.get("branches") for s in events["stages"])
     route_map.check_schema(events, contexts)   # optional commands/branches stay accepted
 
 
@@ -265,7 +265,7 @@ def test_1664_route_facts():
     assert {sid: hs[sid]["decision"] for sid in ("windows", "parapet-roof-seam", "tool-choice")} == {
         "windows": "D292(5)", "parapet-roof-seam": "D292(4)", "tool-choice": "D293(1)",
     }
-    assert all(s in hs["two-atlases"]["ru"] for s in ("порт npm_atlas_udim", "D330 сузило D225", "#1141 отложен"))
+    assert all(s in hs["two-atlases"]["ru"] for s in ("npm_atlas_udim используют atlas_core.layout_cells", "D330 сузило D225", "#1141 отложен"))
     assert "единственный" not in hs["package"]["ru"] and "live-bypass" in hs["package"]["ru"]
     assert "docs/architecture/contexts.yaml" in hs["package"]["evidence"]
     assert "канон — run_blender; известный обход на стадии npm" in hs["dcc-runner"]["ru"]
@@ -295,6 +295,13 @@ def test_1664_cli_refuses_without_writes(tmp_path, case, monkeypatch, capsys):
     src = tmp_path / route_map.EVENTS
     out = tmp_path / route_map.OUTPUTS["route"].with_suffix(".svg")
     if case == "live-bypass":
+        # Exercise a real regression in this temporary map even when production ZIP callers are clean.
+        ctx = tmp_path / route_map.CONTEXTS
+        before_rule, rule, rest = ctx.read_text(encoding="utf-8").partition("        rule: delivery-zip")
+        assert rule and "status: historical" in rest.split("      - at:", 1)[0]
+        ctx.write_text(before_rule + rule + rest.replace("status: historical",
+                                                        'status: live-bypass\n        step: "#1377"', 1),
+                       encoding="utf-8")
         text = src.read_text(encoding="utf-8").split("\nhotspots:\n")[0]
         src.write_text(text + '\nhotspots:\n  - id: false-closure\n    stage: uv\n    ru: "Архив"\n'
                        '    status: closed\n    guard_rule: delivery-zip\n    evidence:\n'
@@ -535,7 +542,9 @@ def test_allowlist_rows_carry_an_issue_and_name_only_known_rules():
     assert not any(k[0] == 'window-generator' for k in allowed)  # #1405: no grandfathered copies
     assert all(allow.issue.startswith("#") and allow.copies >= 1 for allow in allowed.values())
     jobs = [k for k in allowed if k[1].startswith("jobs/")]
-    assert len([k for k in jobs if k[0] == "delivery-zip"]) == 15   # #1675 migrates the SYNTEZ rename
+    zip_paths = [k[1] for k in jobs if k[0] == "delivery-zip"]
+    assert len(zip_paths) == 13
+    assert not set(zip_paths) & {"jobs/TEC26-OKS/scripts/package_vpm.py", "jobs/elv-tc-vpm/scripts/package_vpm_v006.py"}
     assert len([k for k in jobs if k[0] == "udim-tile"]) == 34   # #1531 removes two live copies; #1370 retains six historical OBR22 copies
     # #1387: rows are keyed by file + function (+ hash), never by a bare line number
     assert all(qual and ":" not in path for _, path, qual, _ in allowed)

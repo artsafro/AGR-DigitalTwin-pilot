@@ -627,3 +627,32 @@ def test_generated_records_fail_closed_on_corrupt_fields():
             module.normalize_merges([])
             module.require_sources([], [])
         assert raised.value.reason == "empty"
+
+
+def test_engineering_discretion_stops_at_production_gates():
+    """Generic test-boundary prompts must not become mandatory production decisions or vice versa."""
+    entry = _raw(ROOT / "AGENTS.md")
+    reference = _raw(ROOT / "docs/agents/agents-reference.md")
+    intake = _raw(ROOT / "docs/agents/task-intake.md")
+    assert "follow it step by step" not in entry.lower()
+    override = next(line for line in entry.splitlines() if "`tdd`" in line)
+    assert "`implement`" in override and "established public contract" in override and "without asking again" in override
+    skills = reference.split("\n## Skills\n", 1)[1].split("\n## ", 1)[0]
+    engineering, production = skills.split("### Production procedures")
+    assert "required approval" in engineering and "step by step" not in engineering
+    assert "Follow the matching skill step by step." in production
+    assert "Gate 1 before a model build" in intake
+    assert "For mixed work apply both sets of requirements" in intake
+
+
+def test_specialized_checklists_remain_reachable_on_demand():
+    intake = _raw(ROOT / "docs/agents/task-intake.md")
+    for target, heading, details in [
+        ("agents-reference.md", "Texturing intake", ("bake, atlas or hybrid", "phase origin", "1.5 px")),
+        ("friction-log.md", "Decision replay", ("urgent", "revision", "never transfer approvals")),
+    ]:
+        anchor = heading.lower().replace(" ", "-")
+        assert f"]({target}#{anchor})" in intake
+        text = _raw(ROOT / "docs/agents" / target)
+        section = text.split(f"\n## {heading}\n", 1)[1].split("\n## ", 1)[0]
+        assert all(detail in section for detail in details)

@@ -33,7 +33,7 @@ SCOPES = ("INVARIANT", "DOMAIN")
 STEP_STATUSES = {"pass", "fail", "not_run", "not_measured", "error", "not_applicable"}
 DOMAIN_HINT = re.compile(r"(^|[/_.-])(oks|ground|maf|flora|npm|vpm|ucx|site|facade|body)([/_.-]|$)", re.I)
 HIDDEN = ("docs/trainer", "tools/qa/form_check/pairs_v1.json")
-STEP_ORDER = ("artifact", "readback", "bounds", "topology", "form", "form_v2", "vlm", "package")
+STEP_ORDER = ("artifact", "readback", "bounds", "topology", "form", "form_v2", "ucx", "vlm", "package")
 
 
 class AbError(ValueError):
@@ -303,4 +303,153 @@ def cmd_ab(a, bank, run_fn, score_fn, head_fn):
     (out / "ab.json").write_text(json.dumps(rep, ensure_ascii=False, indent=1), encoding="utf-8")
     (out / "ab.md").write_text(render_md(rep), encoding="utf-8")
     print(json.dumps({k: rep[k] for k in ("etalon", "verdict", "wrong_turns", "tokens_in")}))
+    return 0
+
+
+def _profile(value, rates, trainer):
+    import math
+    parts = value.split(":")
+    if (len(parts) != 3 or parts[0] not in trainer.LANES or parts[1] not in trainer.EFFORTS
+            or parts[2] not in ("full", "compact")):
+        raise AbError("expected LANE:EFFORT:full or LANE:EFFORT:compact")
+    if rates and not all(math.isfinite(r) and r >= 0 for r in rates):
+        raise AbError("rates must be finite and nonnegative")
+    return dict(lane=parts[0], model=trainer.LANES[parts[0]]["model"], effort=parts[1],
+                compact=parts[2] == "compact", usd_per_mtok=rates)
+
+
+def _plan(a, bank, trainer):
+    e = trainer.etalon(bank, a.etalon)
+    task = next((t for t in trainer.stage_tasks(bank) if t["id"] == a.etalon), None)
+    if not task or task["set"] != "dev" or e["split"] != "tuning" or not e["practice_ready"]:
+        raise AbError("comparison requires a practice-ready development task")
+    if not 1 <= a.repeats <= 10 or not 0 <= a.repairs <= 2 or a.timeout_s <= 0:
+        raise AbError("expected 1-10 pairs, 0-2 repairs and positive timeout")
+    arms = {k: _profile(getattr(a, k), getattr(a, k + "_rates"), trainer) for k in ("base", "candidate")}
+    changes = [k for k in ("model", "effort", "compact") if arms["base"][k] != arms["candidate"][k]]
+    if len(changes) != 1:
+        raise AbError("vary exactly one of model, effort or prompt")
+    if changes != ["model"] and a.base_rates != a.candidate_rates:
+        raise AbError("use identical rates for the same model")
+    out = Path(a.out)
+    if out.exists() or out.is_symlink():
+        raise AbError("comparison needs a fresh directory")
+    missing = []
+    for i, source in enumerate([e["key"], *e["sources"]]):
+        path = Path(source["path"])
+        if not path.is_file() or trainer.sha256(path) != source["sha256"]:
+            missing.append("key" if i == 0 else f"source_{i}")
+    metrics = list(dict.fromkeys(["holdout", "artifact", *task["metrics"]]))
+    if a.vlm:
+        metrics.append("vlm")
+    return dict(schema="trainer-compare/1", etalon=a.etalon, arms=arms, factor=changes[0],
+                metrics=metrics, repeats=a.repeats, repairs=a.repairs, timeout_s=a.timeout_s,
+                max_builds=2*a.repeats*(1+a.repairs), missing=missing, ready=not missing)
+
+
+def _attempt(a, bank, trainer, plan, arm, folder, retry):
+    from argparse import Namespace
+    cfg = plan["arms"][arm]
+    e = trainer.etalon(bank, a.etalon)
+    profile = {k: cfg[k] for k in ("lane", "effort", "compact")}
+    profile.update(etalon=a.etalon, retry_step=retry)
+    args = Namespace(**profile, out=folder, head=plan["origin_main"], dry_run=False,
+                     timeout_s=a.timeout_s, comparison=True)
+    rc = trainer.cmd_run(args, bank)
+    receipt = json.loads((folder / "run.json").read_bytes())
+    stats = trainer.stage_metrics(folder, usd_per_mtok=cfg["usd_per_mtok"])
+    row = dict(exit=receipt.get("exit"), cost_usd=stats["cost_usd"], wall_s=stats["wall_s"],
+               tokens=stats["tokens"] if receipt.get("usage_complete") else None,
+               repeated_commands=stats["repeated_commands"], failed_commands=stats["failed_commands"],
+               prompt_bytes=receipt.get("prompt_bytes"), questions=receipt.get("questions"),
+               status="inconclusive", retry_step=retry)
+    expected = dict(**profile, origin_main=plan["origin_main"], model=cfg["model"], turn_complete=True)
+    if rc or receipt.get("exit") != 0 or any(receipt.get(k) != v for k, v in expected.items()):
+        row["stop"] = receipt.get("stop") or "builder failed or receipt mismatch"
+        return row
+    if trainer.holdout_step(folder / "built")["status"] != "pass":
+        row["stop"] = "isolation"
+        return row
+    if trainer.sha256(e["key"]["path"]) != e["key"]["sha256"]:
+        raise AbError("reference changed")
+    report = trainer.score(e, folder / "built", folder / "score", vlm=a.vlm, builder=cfg["model"])
+    (folder / "score.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    checks = {k: report["steps"][k]["status"] for k in plan["metrics"]}
+    row["checks"] = checks
+    if checks["holdout"] != "pass" or report["steps"]["artifact"].get("isolation_violation"):
+        row["stop"] = "isolation"
+        return row
+    if any(v in ("error", "not_measured") for v in checks.values()):
+        row["stop"] = "required measurement unavailable"
+        return row
+    first = next((k for k, v in checks.items() if v != "pass"), None)
+    if first is None:
+        row["status"] = "pass"
+    elif checks[first] == "fail":
+        row.update(status="fail", failed_step=first)
+    return row
+
+
+def _summary(trials):
+    rows = [r for trial in trials for r in trial["attempts"]]
+    successes = sum(t["attempts"][-1]["status"] == "pass" for t in trials)
+    first = sum(t["attempts"][0]["status"] == "pass" for t in trials)
+
+    def total(key):
+        if rows and all(r.get(key) is not None for r in rows):
+            return sum(r[key] for r in rows)
+        return None
+
+    cost = total("cost_usd")
+    return dict(trials=len(trials), attempts=len(rows), first_pass=first, stage_pass=successes,
+                builder_seconds=total("wall_s"), estimated_builder_usd=cost,
+                usd_per_stage_pass=cost / successes if successes and cost is not None else None)
+
+
+def compare(a, bank, trainer):
+    """Pinned paired attempts. Only failure labels cross the scorer boundary, never reference data."""
+    plan = _plan(a, bank, trainer)
+    if a.dry_run:
+        print(json.dumps(plan, indent=2))
+        return 0
+    if plan["missing"]:
+        raise AbError(f"missing or mismatched inputs: {plan['missing']}")
+    root = Path(a.out).resolve()
+    plan.update(origin_main=trainer.origin_main_head(), trials=[], status="inconclusive")
+    root.mkdir(parents=True)
+    report = root / "comparison.json"
+
+    def save():
+        plan["summary"] = {arm: _summary([t for t in plan["trials"] if t["arm"] == arm])
+                           for arm in plan["arms"]}
+        temp = report.with_suffix(".tmp")
+        temp.write_text(json.dumps(plan, indent=2, allow_nan=False), encoding="utf-8")
+        temp.replace(report)
+
+    save()
+    for pair in range(a.repeats):
+        order = ["base", "candidate"]
+        if pair % 2:
+            order.reverse()
+        for arm in order:
+            trial = dict(pair=pair+1, arm=arm, attempts=[])
+            plan["trials"].append(trial)
+            retry = None
+            for n in range(a.repairs+1):
+                folder = root / f"{pair+1:02}-{arm}-{n}"
+                try:
+                    row = _attempt(a, bank, trainer, plan, arm, folder, retry)
+                except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                    row = dict(status="inconclusive", error=type(exc).__name__)
+                    print(f"{folder.name}: {exc}", file=sys.stderr)
+                trial["attempts"].append(row)
+                save()
+                if row["status"] == "inconclusive":
+                    return 1
+                if row["status"] == "pass":
+                    break
+                retry = row["failed_step"]
+    plan["status"] = "complete"
+    save()
+    print(json.dumps(plan["summary"]))
     return 0

@@ -463,6 +463,7 @@ def _blender_body(tmp_path, data, name="c.json", out_name="SM_Test.fbx"):
 
 
 @pytest.mark.blender
+@pytest.mark.usefixtures("staged_writer")
 def test_blender_gn_cuts_a_synthetic_opening_and_the_readback_shows_it(tmp_path):
     """SYNTHETIC opening schedule: a 1 x 0.5 x 1 m notch through the south face of a 4 x 4 x 3 m body."""
     from twinqa.scene import readback
@@ -483,6 +484,7 @@ def test_blender_gn_cuts_a_synthetic_opening_and_the_readback_shows_it(tmp_path)
 
 
 @pytest.mark.blender
+@pytest.mark.usefixtures("staged_writer")
 def test_blender_gn_opening_that_misses_the_body_is_an_error_naming_it(tmp_path):
     r, out, rep = _blender_body(tmp_path, _square_contours([{"id": "W9", "min": [10, 10, 1], "max": [11, 11, 2]}]))
     assert r.returncode == 1 and not rep["ok"] and "'W9' removes no volume" in rep["error"]
@@ -492,6 +494,7 @@ def test_blender_gn_opening_that_misses_the_body_is_an_error_naming_it(tmp_path)
 
 
 @pytest.mark.blender
+@pytest.mark.usefixtures("staged_writer")
 def test_blender_body_refuses_output_aliasing_its_input(tmp_path):
     data = _square_contours([])
     r, out, rep = _blender_body(tmp_path, data, name="SM_Test.fbx")  # out_name collides only in another folder
@@ -660,3 +663,9 @@ def test_committed_building_body_results_md_is_regenerated_and_all_rows_stay_syn
     assert id_collisions("D194", "#735", _decision_rows(), OPEN_PR_DECISIONS)
     for doc in ("VARIANTS.md", "WHEN.md"):
         assert "[D195]" in (results.parent / doc).read_text(encoding="utf-8"), doc
+
+
+@pytest.fixture
+def staged_writer(native_writer, monkeypatch):
+    import sys
+    monkeypatch.setattr(sys.modules[__name__], "TOOLS", native_writer / "tools/methods")

@@ -186,6 +186,18 @@ def test_committed_evidence_is_current_and_failures_are_listed():
     assert r["source"]["sha256"] == r["source"]["sha256_after"] == K.SOURCE_SHA256
     scene, _ = K.load_source()
     fresh = json.loads(json.dumps(K.scene_metrics(scene), default=float))
+    # The sealed receipt predates D443. Each original part is one connected
+    # piece, so the full old count is intra-piece and there are no cross pairs.
+    assert r.get("metrics_version", 1) in (1, 2)
+    for part in r["before"]["parts"].values():
+        topo = part["topology"]
+        if r.get("metrics_version", 1) == 1:
+            assert topo.keys().isdisjoint({"pieces", "inter_piece_piece_pairs", "inter_piece_self_intersections",
+                                           "intra_piece_self_intersections",
+                                           "duplicates_and_intra_piece_self_intersections"})
+            topo.update(pieces=1, inter_piece_piece_pairs=0, inter_piece_self_intersections=0,
+                        intra_piece_self_intersections=topo["self_intersections"],
+                        duplicates_and_intra_piece_self_intersections=topo["duplicates_and_self_intersections"])
     assert fresh == r["before"]
     assert len(r["ops"]) == 19 and all("label" in o for o in r["ops"])
     assert r["native_max_xview_parity"]["status"] == "not_run"

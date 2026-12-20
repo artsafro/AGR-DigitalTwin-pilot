@@ -72,11 +72,11 @@ def test_elv_not_delivered():
     assert 'jobs/elv-tc-vpm' not in guard.finished_jobs(ROOT, maps['contexts'])
     assert all(r.status != 'historical' for r in rows() if r.rel.startswith('jobs/elv-tc-vpm/'))
     for version in range(1, 7):
-        found = [r for r in rows() if r.at == f'jobs/elv-tc-vpm/scripts/package_vpm_v{version:03d}.py::<module>']
+        found = [r for r in rows() if r.rel == f'jobs/elv-tc-vpm/scripts/package_vpm_v{version:03d}.py']
         assert len(found) == 1
-        assert found[0].status == ('live-bypass' if version == 6 else 'superseded')
+        assert found[0].status == ('wrapper' if version == 6 else 'superseded')
         if version == 6:
-            assert found[0].step == '#1377'
+            assert found[0].step is None and guard.calls_owner(ROOT, found[0])
 
 
 def test_missing_owners_present():

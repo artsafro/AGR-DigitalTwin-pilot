@@ -1,7 +1,7 @@
 """new-case: synthetic swarm ownership and output-root hook contracts (#1450)."""
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import subprocess
 import sys
 
@@ -204,7 +204,7 @@ def test_documented_sample():
     text = (ROOT / 'docs/agents/WORKFLOW.md').read_text(encoding='utf-8')
     assert '## Swarm coordination' in text
     sample = json.loads((ROOT / 'docs/agents/examples/swarm/writers.json').read_text())
-    assert Path(sample['output_root']).is_absolute()
+    assert PureWindowsPath(sample['output_root']).is_absolute()
     assert sample['writers'][0]['kind'] in ('workflow', 'background')
 
 
@@ -259,7 +259,8 @@ def test_registration_no_clobber_and_reset(build):
 def test_windows_path_aliases(build):
     target = str(build / 'folder/../x.txt').replace('\\', '/').upper()
     out = invoke(build, 'Edit', {'file_path': target})
-    assert 'swarm warning' not in json.dumps(out).lower()
+    # On a case-sensitive filesystem an uppercased root can be a different directory.
+    assert ('swarm warning' in json.dumps(out).lower()) == (os.name != 'nt')
 
 
 def test_symlink_outside_write_warns(build, tmp_path):
@@ -275,3 +276,122 @@ def test_symlink_outside_write_warns(build, tmp_path):
         assert 'swarm warning' in json.dumps(out).lower()
     finally:
         (build / 'escape').rmdir() if os.name == 'nt' else (build / 'escape').unlink()
+
+
+@pytest.mark.parametrize('case', ['complete', 'missing', 'stale', 'failed', 'active', 'other-agent', 'escape'])
+def test_coordinator_collects_bound_results(build, tmp_path, case):
+    import hashlib
+
+    save(build, status=case if case in ('active', 'failed') else 'completed')
+    model = (tmp_path if case == 'escape' else build) / 'result.fbx'
+    model.write_bytes(b'synthetic')
+    receipt = dict(agent_id='l2' if case != 'other-agent' else 'other', part='L2',
+                   path=str(model), sha256=hashlib.sha256(model.read_bytes()).hexdigest())
+    if case != 'missing':
+        (build / '_swarm/result-L2.json').write_text(json.dumps(receipt))
+    if case == 'stale':
+        model.write_bytes(b'new')
+    result = subprocess.run([sys.executable, str(HELPER), 'collect', '--root', str(build)],
+                            capture_output=True, text=True)
+    assert result.returncode == (0 if case == 'complete' else 1), result.stderr
+    summary = json.loads(result.stdout)
+    assert summary['complete'] is (case == 'complete')
+    assert summary['parts'][0]['part'] == 'L2'
+    assert summary['parts'][0]['agent_id'] == 'l2'
+
+
+def test_worker_one_receipt_per_build(build):
+    model = build / 'Фасад.fbx'
+    model.write_bytes(b'synthetic')
+    cmd = ('receipt', '--root', build, '--part', 'L2', '--artifact', model, '--agent-id')
+    assert cli(*cmd, 'other').returncode == 2
+    assert cli(*cmd, 'l2').returncode == 0
+    assert cli(*cmd, 'l2').returncode == 2
+    assert cli('collect', '--root', build).returncode == 1
+    assert cli('register', '--root', build, '--part', 'L2', '--agent-id', 'l2',
+               '--kind', 'background', '--status', 'completed').returncode == 0
+    assert cli('collect', '--root', build).returncode == 0
+    assert cli('register', '--root', build, '--part', 'L2', '--agent-id', 'l2',
+               '--kind', 'background', '--status', 'active').returncode == 2
+
+
+def test_two_workers_cannot_claim_one_artifact(build):
+    source = build / 'shared.fbx'
+    source.write_bytes(b'model')
+    for part in ('L2', 'L3'):
+        params = ('--root', build, '--part', part, '--agent-id', part.lower())
+        register = ('register', *params, '--kind', 'background')
+        assert cli(*register).returncode == 0
+        assert cli('receipt', *params, '--artifact', source).returncode == 0
+        assert cli(*register, '--status', 'completed').returncode == 0
+    result = cli('collect', '--root', build)
+    assert result.returncode == 1
+    assert not any(p['received'] for p in json.loads(result.stdout)['parts'])
+
+
+def test_interrupted_receipt_cannot_be_reassigned(build):
+    partial = build / '_swarm/result-L2.json'
+    partial.write_text('{"part":', encoding='utf-8')
+    register = ('register', '--root', build, '--part', 'L2', '--kind', 'background', '--agent-id')
+    assert cli(*register, 'l2', '--status', 'failed').returncode == 0
+    assert cli(*register, 'l2', '--status', 'completed').returncode == 2
+    assert cli(*register, 'next').returncode == 2
+    assert cli('collect', '--root', build).returncode == 1
+
+
+def test_case_alias_does_not_share_receipt(build):
+    assert cli('register', '--root', build, '--part', 'l2', '--agent-id', 'other',
+               '--kind', 'background').returncode == 2
+
+
+def test_concurrent_parts_and_restart(build):
+    from concurrent.futures import ThreadPoolExecutor
+
+    def params(n):
+        return ('--root', build, '--part', f'L{n}', '--agent-id', f'l{n}')
+
+    def register(n, status):
+        assert cli('register', *params(n), '--kind', 'background', '--status', status).returncode == 0
+
+    def submit(n):
+        path = build / f'part-{n}.fbx'
+        path.write_bytes(f'component {n}'.encode())
+        return cli('receipt', *params(n), '--artifact', path).returncode
+
+    for n in (2, 3, 4):
+        register(n, 'active')
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        assert list(pool.map(submit, (2, 3, 4))) == [0, 0, 0]
+    for n in (2, 3):
+        register(n, 'completed')
+    assert cli('collect', '--root', build).returncode == 1
+    register(4, 'completed')
+    assert cli('collect', '--root', build).returncode == 0
+    (build / 'part-3.fbx').write_bytes(b'changed')
+    result = cli('collect', '--root', build)
+    assert result.returncode == 1
+    assert [p['part'] for p in json.loads(result.stdout)['parts'] if not p['received']] == ['L3']
+
+
+@pytest.mark.parametrize('key', ['writers', 'status', 'invalid-status'])
+def test_collect_rejects_ambiguous_registry(build, key):
+    save(build, status=[] if key == 'invalid-status' else 'completed')
+    path = build / '_swarm/writers.json'
+    if key != 'invalid-status':
+        text = path.read_text(encoding='utf-8')
+        path.write_text(text.replace(f'"{key}":', f'"{key}": [], "{key}":'), encoding='utf-8')
+    result = cli('collect', '--root', build)
+    assert result.returncode == 2 and 'Traceback' not in result.stderr
+    assert ('unsupported kind/status' if key == 'invalid-status' else 'duplicate key') in result.stderr
+
+
+def test_collect_rejects_conflicting_receipt_hash(build):
+    model = build / 'model.fbx'
+    model.write_bytes(b'synthetic')
+    assert cli('receipt', '--root', build, '--part', 'L2', '--artifact', model, '--agent-id', 'l2').returncode == 0
+    save(build, status='completed')
+    path = build / '_swarm/result-L2.json'
+    path.write_text('{"sha256":"wrong",' + path.read_text(encoding='utf-8').lstrip()[1:], encoding='utf-8')
+    result = cli('collect', '--root', build)
+    assert result.returncode == 1
+    assert 'duplicate key' in json.loads(result.stdout)['parts'][0]['reason']

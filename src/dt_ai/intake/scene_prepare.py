@@ -214,7 +214,8 @@ def _place(o, c, foot, footprint_boundary, env, slabs_here, base, top, sections_
         return "inside" if inside else "out", None, "footprint_fallback", d_global
     boundaries = [boundary for boundary, _ in sections]
     d = min(b.distance(pt) for b in boundaries)
-    if d < env["face_m"]:
+    # Distances at the exact threshold may round down by a few ULPs.
+    if d < env["face_m"] - 1e-12:
         return "face", None, "level_ring", d
     if wall_poly is not None and any(b.intersects(wall_poly) for b in boundaries):
         return "face", None, "level_ring_wall_reaches_boundary", d
@@ -475,7 +476,8 @@ def compare_markdown(comparison, rules) -> str:
 
 def _font(size, bold=False):
     from PIL import ImageFont
-    for f in (("arialbd.ttf" if bold else "arial.ttf"), "segoeui.ttf"):
+    for f in (("arialbd.ttf" if bold else "arial.ttf"), "segoeui.ttf",
+              ("DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"), "DejaVuSans.ttf"):
         try:
             return ImageFont.truetype(f, size)
         except OSError:

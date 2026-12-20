@@ -15,14 +15,23 @@ import bpy
 
 
 def main():
-    seed, output = [Path(p).resolve() for p in sys.argv[sys.argv.index("--")+1:]]
+    args = sys.argv[sys.argv.index("--")+1:]
     if bpy.app.version_string != "5.1.2":
         raise ValueError("Blender 5.1.2 required")
-    spec = importlib.util.find_spec("bl_ext.user_default.sintez_agr_checker")
+    try:
+        spec = importlib.util.find_spec("bl_ext.user_default.sintez_agr_checker")
+    except ModuleNotFoundError:
+        spec = None
+    if spec is None or not spec.origin:
+        raise RuntimeError("SINTEZ 1.6.1 extension missing from the Blender user profile")
     manifest = Path(spec.origin).with_name("blender_manifest.toml")
     version = tomllib.loads(manifest.read_text(encoding="utf-8"))["version"]
     if version != "1.6.1":
         raise ValueError("SINTEZ 1.6.1 required")
+    if args == ["--probe"]:
+        print("SINTEZ", version)
+        return
+    seed, output = [Path(p).resolve() for p in args]
     doc = json.loads(seed.read_text(encoding="utf-8"))
     case, initial = doc["case"], doc["mesh"]
     if case.get("synthetic") is not True or Path(doc["source"]).name != doc["source"]:
@@ -81,6 +90,7 @@ def main():
     measured = dict(name=obj.name, triangles=sum(len(p.vertices)-2 for p in mesh.polygons),
         polygon_degrees={str(d):sum(len(p.vertices)==d for p in mesh.polygons)
                          for d in set(len(p.vertices) for p in mesh.polygons)},
+        local_bounds_xy=[[fn(p[i] for p in obj.bound_box) for i in (0, 1)] for fn in (min, max)],
         location=list(obj.location), scale=list(obj.scale),
         rotation_euler_deg=[math.degrees(v) for v in obj.rotation_euler],
         uv_channels=len(mesh.uv_layers), udim_tiles=[1001], mirrored_uv_triangles=0,
@@ -93,6 +103,13 @@ def main():
         measured["topology"] = module.count_defects(
             [list(obj.matrix_world @ v.co) for v in mesh.vertices],
             [list(p.vertices) for p in mesh.polygons], [list(e.vertices) for e in mesh.edges])
+    if case["group"] == "lp_uv":
+        measured["face_geometry"] = {
+            "vertices": [list(obj.matrix_world @ v.co) for v in mesh.vertices],
+            "polygons": [list(p.vertices) for p in mesh.polygons],
+            "polygon_uv": [[list(mesh.uv_layers.active.data[i].uv) for i in p.loop_indices]
+                           for p in mesh.polygons],
+        }
     rb["meshes"] = [measured]
     first = mesh.polygons[0]
     read_uv = [list(mesh.uv_layers.active.data[i].uv) for i in first.loop_indices]

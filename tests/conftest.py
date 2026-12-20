@@ -4,6 +4,7 @@ import os
 import shutil
 import statistics
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -34,6 +35,11 @@ def pytest_configure(config):
         return
     path = default_basetemp(config.rootpath)
     path.parent.mkdir(parents=True, exist_ok=True)  # pytest creates only the leaf
+    # pytest empties an explicit basetemp on first use. Two invocations in one
+    # checkout must never erase each other's xdist worker directories.
+    session = tempfile.TemporaryDirectory(dir=path.parent, prefix=path.name + "-", ignore_cleanup_errors=True)
+    config.add_cleanup(session.cleanup)
+    path = Path(session.name) / "p"
     config.option.basetemp = str(path)
     config.stash[_BASETEMP_SOURCE] = "default"
     if given:
@@ -161,3 +167,31 @@ def measure_process_time():
         return statistics.median(cpu), time.perf_counter() - wall_start
 
     return _measure
+
+
+@pytest.fixture(scope="module")
+def native_checkout(admitted_writer_native):
+    """Stage the real tools beside module-local Gate 1 evidence, outside the user's checkout."""
+    copy, env = admitted_writer_native
+    root = Path(__file__).resolve().parents[1]
+    sandbox = copy("schemas/ExportMeta.schema.json").parents[1]
+    for directory in ("tools", "standards", "schemas", "adapters/blender", "library/scene_layers"):
+        shutil.copytree(root / directory, sandbox / directory, dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".venv"))
+    return sandbox, env
+
+
+@pytest.fixture
+def native_writer(native_checkout, monkeypatch):
+    """Bind only the requesting synthetic test and its child processes."""
+    sandbox, env = native_checkout
+    for key, value in env.items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.setenv("PYTHONPATH", os.pathsep.join([str(sandbox / "src"), str(sandbox)]))
+    return sandbox
+
+
+@pytest.fixture
+def staged_writer_root(native_writer, monkeypatch, request):
+    """Run an opted-in module's repository-relative scripts in the admitted checkout."""
+    monkeypatch.setattr(request.module, "ROOT", native_writer)

@@ -168,11 +168,11 @@ writing, the files are read back and measured again.
 | Plug test: no bitmap or `W <= 512` | 167 | pilot rule: only a one-colour map (or `Kd` only) is a plug; a small patterned map stays a texture cell |
 | Ground scale `k = clamp(T / median, 10 x 1.03 / min, 40 x 0.97 / max)`; spread too wide -> geometric mean + warning | 194-205 | same clamp on directional bounds (`10 x 1.03 / min sigma_min`, `40 x 0.97 / max sigma_max`, median of `sqrt(sigma_min sigma_max)`); spread or anisotropy too wide is an error naming the material (no warning-and-continue) |
 | Crop rect = bbox + `ceil(pad / k) + 1` source px of tile continuation; cell = crop x k, rounded | 207-230 | cell = island x k + 2 x (pad + 1) px, crop is the exact inverse (uniform `k`, no rounding stretch); tile-wrapped source |
-| Shelf pack, plugs first, then by height | 233-264 | shelf pack of all cells by height, name as tie-break |
-| Ground: lower T by x0.96 from 35 until it fits (stop at 10 x 1.05); OKS: scale 1 or bisect 24 steps | 266-308 | same search; no fit is an error naming the materials |
+| Shelf pack, plugs first, then by height | 233-264 | shared `atlas_core.layout_cells` packs by decreasing height, decreasing width, then name |
+| Ground: lower T by x0.96 from 35 until it fits (stop at 10 x 1.05); OKS: scale 1 or bisect 24 steps | 266-308 | Ground tries the requested target first, then steps by ×0.96 down to an explicit final attempt at 10.5 px/m (or the requested target if lower). OKS keeps 24 bisections. Failure names the materials |
 | Crop + halving downscale (bicubic) | 331-369 | Lanczos `resize` with a fractional box |
 | Diffuse without alpha; opacity = alpha as grey, written only if some map has alpha | 413-445 | RGB PNG; L PNG `_o` only if a material has alpha < 255 or a `map_d` |
-| UV: one affine per ID (shift + scale) | 451-481 | same; textured faces keep shared UV vertices |
+| UV: one affine per ID (shift + scale) | 451-481 | `atlas_core.remap_uvs` keeps shared texture indices and splits plug corners per face |
 | Ground plugs: each polygon scaled about its centre to the plug texel | 482-527 | each Ground plug face is laid flat in its own plane at exactly the plug texel in every direction (flat colour: the source UV shape carries nothing); own UV vertices; OKS plugs fit a 16 px interior |
 | Verify texel per polygon and UV outside 0..1 | 533-562 | `measure()` / `readback()`: directional min / max per material, plus UV inside its cell, padding to the cell edge, island gap, read back from the written files |
 | Copy `<name>_NPM`, one material, all IDs -> 1 | 582-626 | new OBJ + MTL with one material; the source files are never written |

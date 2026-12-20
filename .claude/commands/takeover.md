@@ -3,9 +3,13 @@ description: Reconcile docs/HANDOFF.md with git and GitHub after a rotation, lis
 disable-model-invocation: true
 ---
 
-Take over after a context rotation (docs/agents/WORKFLOW.md, "Context rotation"). Current state:
+Take over after a context rotation (docs/agents/WORKFLOW.md, "Context rotation"). On `NO_CHECKOUT`, stop before any project action. Give the current absolute directory and the
+last verified checkout if known. Never guess the target from another session. Change to the intended
+checkout and rerun the command. Otherwise use the reported worktree root for every step.
 
-!`py -3 "$(git rev-parse --show-toplevel)/tools/hooks/session_context.py" report`
+Current state:
+
+!`uv run --offline --no-project python -I -c "import pathlib,subprocess as s,sys,os; g=s.run(['git','rev-parse','--show-toplevel'],capture_output=True,encoding='utf-8'); r=pathlib.Path(g.stdout.strip()); p=r/'tools'/'hooks'/sys.argv[1]; sys.exit(s.call([sys.executable,p,*sys.argv[2:]],cwd=r,env=dict(os.environ,CLAUDE_PROJECT_DIR=str(r))) if not g.returncode and p.is_file() else print('NO_CHECKOUT'))" "session_context.py" report`
 
 This command only reads and reports. Change no file, run no DCC call, push nothing.
 
@@ -46,4 +50,4 @@ Answer in Russian, short: discrepancies, open items, proposal, usage.
 
 Usage of subagents, skills and commands:
 
-!`py -3 "$(git rev-parse --show-toplevel)/tools/hooks/usage_log.py" stats --days 7`
+!`uv run --offline --no-project python -I -c "import pathlib,subprocess as s,sys,os; g=s.run(['git','rev-parse','--show-toplevel'],capture_output=True,encoding='utf-8'); r=pathlib.Path(g.stdout.strip()); p=r/'tools'/'hooks'/sys.argv[1]; sys.exit(s.call([sys.executable,p,*sys.argv[2:]],cwd=r,env=dict(os.environ,CLAUDE_PROJECT_DIR=str(r))) if not g.returncode and p.is_file() else print('NO_CHECKOUT'))" "usage_log.py" stats --days 7`

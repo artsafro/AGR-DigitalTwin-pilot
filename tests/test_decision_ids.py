@@ -515,7 +515,7 @@ def test_probe_passing_branches_never_collide_on_merge():
 
 # --- pre-commit wiring --------------------------------------------------------------------------------------------
 
-@pytest.mark.skipif(shutil.which("py") is None, reason="pre-commit calls `py -3` (Windows launcher)")
+@pytest.mark.skipif(not (shutil.which("py") or shutil.which("python3")), reason="Python launcher required")
 def test_pre_commit_blocks_reused_id_and_passes_free_id(repo, tmp_path):
     origin = tmp_path / "origin.git"
     git(tmp_path, "init", "-q", "--bare", str(origin))

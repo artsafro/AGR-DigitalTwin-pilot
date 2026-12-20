@@ -756,3 +756,67 @@ def test_atlas_fails_closed_and_writes_nothing(tmp_path, case):
     assert snapshot(tmp_path) == before
     if case == "out_inside_recipe":
         assert "aliases input" in r.stderr and not out.exists()
+
+
+@pytest.mark.parametrize("job", ["TEC26", "ELV"])
+@pytest.mark.parametrize("case", ["repeat", "empty", "normal", "partial", "address_meta", "fbx_meta", "report_partial"])
+def test_job_vpm_archives_are_exclusive_and_complete(tmp_path, job, case):
+    if job == "TEC26":
+        address = "Nku_1"
+        pkg = make_pkg(tmp_path)
+        script = ROOT / "jobs/TEC26-OKS/scripts/package_vpm.py"
+        cmd = [sys.executable, script, pkg, make_tex(tmp_path / "tex"), "--no-geojson"]
+    else:
+        address = "Elevatornaya_Vl_1_A_001"
+        pkg = tmp_path / "package"
+        pkg.mkdir()
+        (pkg / f"SM_{address}.fbx").write_bytes(b"synthetic FBX")
+        (tmp_path / "thumbnail_256.jpg").write_bytes(b"synthetic preview")
+        script = ROOT / "jobs/elv-tc-vpm/scripts/package_vpm_v006.py"
+        cmd = [sys.executable, script, tmp_path, make_tex(tmp_path / "tex", address)]
+    target = tmp_path / f"SM_{address}.zip"
+    if case == "address_meta":
+        (pkg / "export_meta.json").write_bytes(b"{}")
+    elif case == "fbx_meta":
+        (pkg / f"SM_{address}.fbx.export_meta.json").write_bytes(b"{}")
+    elif case == "report_partial":
+        name = "package_report.json" if job == "TEC26" else "package_report_v006.json"
+        (tmp_path / (name + ".partial")).write_bytes(b"concurrent report")
+    elif case == "repeat":
+        target.write_bytes(b"existing ZIP")
+    elif case == "partial":
+        target.with_suffix(".zip.partial").write_bytes(b"another writer")
+    elif case == "empty":
+        (pkg / f"SM_{address}.fbx").write_bytes(b"")
+    before = snapshot(tmp_path)
+    result = run(cmd)
+    if case != "normal":
+        assert result.returncode != 0
+        assert before == snapshot(tmp_path)
+        return
+    assert result.returncode == 0, result.stderr
+    with zipfile.ZipFile(target) as archive:
+        assert archive.namelist() == sorted(f.name for f in pkg.iterdir())
+        assert all(archive.read(f.name) == f.read_bytes() for f in pkg.iterdir())
+        assert len(archive.namelist()) == (5 if job == "ELV" else 4)
+        if job == "ELV":
+            props = json.loads(archive.read(f"SM_{address}.geojson"))["features"][0]["properties"]
+            assert (props["okrug"], props["ZU_area"]) == ("ЮАО", 1.0386)
+
+
+def test_tec26_stale_export_can_be_corrected_and_retried(tmp_path):
+    pkg = make_pkg(tmp_path)
+    tex = make_tex(tmp_path / "tex")
+    meta = tmp_path / "export_meta.json"
+    valid = meta.read_bytes()
+    data = json.loads(valid)
+    data["fbx_records"] = {"SM_Nku_1.fbx": {"fbx_sha256": "f" * 64}}
+    data.pop("exported_sha256")
+    meta.write_text(json.dumps(data))
+    cmd = [sys.executable, ROOT / "jobs/TEC26-OKS/scripts/package_vpm.py", pkg, tex]
+    before = snapshot(tmp_path)
+    assert run(cmd).returncode != 0
+    assert snapshot(tmp_path) == before
+    meta.write_bytes(valid)
+    assert run(cmd).returncode == 0
+    assert (tmp_path / "SM_Nku_1.zip").is_file()

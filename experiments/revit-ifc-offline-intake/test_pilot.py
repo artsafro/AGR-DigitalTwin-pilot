@@ -133,3 +133,219 @@ def test_contour_area_and_hausdorff_margins():
 def test_negative_returns_nine_booleans(tmp_path):
     flags = [value for value in pilot.negative(tmp_path, TOL).values() if isinstance(value, bool)]
     assert len(flags) == 9 and all(flags)
+
+
+@pytest.mark.parametrize("copies", [0, 2])
+def test_requires_one_host_per_opening(tmp_path, copies):
+    _, path = _generate(tmp_path, None, "hosts.ifc")
+
+    def edit(handle):
+        rel = handle.by_type("IfcRelVoidsElement")[0]
+        if not copies:
+            handle.remove(rel)
+        else:
+            handle.create_entity("IfcRelVoidsElement", GlobalId=ifcopenshell.guid.new(),
+                                 RelatingBuildingElement=rel.RelatingBuildingElement,
+                                 RelatedOpeningElement=rel.RelatedOpeningElement)
+
+    with pytest.raises(pilot.IntakeError, match="orphan opening host"):
+        pilot.extract(_save(path, edit))
+
+
+def test_one_relationship_scan_for_all_openings(tmp_path, monkeypatch):
+    data = pilot.mini_spec()
+    openings = data["floors"][0]["openings"]
+    openings.append({**openings[0], "x_m": 5.0})
+    path = tmp_path / "indexed.ifc"
+    pilot.generate(Spec.model_validate(data), None, path)
+
+    def reuse_guid(handle):
+        a, b = handle.by_type("IfcOpeningElement")
+        b.GlobalId = a.GlobalId
+
+    _save(path, reuse_guid)
+    real = ifcopenshell.file.by_type
+    calls = []
+
+    def tracked(self, name, *args, **kwargs):
+        if name == "IfcRelVoidsElement":
+            calls.append(name)
+        return real(self, name, *args, **kwargs)
+
+    monkeypatch.setattr(ifcopenshell.file, "by_type", tracked)
+    _, report = pilot.extract(path)
+    assert report["counts"]["openings"] == 2
+    assert len(calls) == 1
+
+
+def _config():
+    return {"id": "bench-mini-ctrl", "build": {
+        "parapet_thickness_m": 0.3, "ids": {"facade": 1, "reveal": 6, "roof": 21, "opening": 11}}}
+
+
+@pytest.mark.parametrize("prefix", [None, "MILLI"])
+def test_reconstruct_reads_generated_mesh_in_local_metres(tmp_path, prefix):
+    _, path = _generate(tmp_path, prefix, "building.ifc")
+    source = path.read_bytes()
+    spec, mesh, report = pilot.reconstruct(path, _config())
+    assert path.read_bytes() == source
+    assert spec.id == "bench-mini-ctrl" and mesh["meshes"]
+    assert report["delivery_passed"] is False
+    assert report["readback"]["counts"] == {"storeys": 3, "slabs": 2, "walls": 8, "openings": 1}
+    assert max(report["readback"]["errors_m"].values()) < 1e-6
+
+
+def test_reconstruct_distinct_openings_on_one_storey(tmp_path):
+    data = pilot.mini_spec()
+    items = data["floors"][0]["openings"]
+    items.append(dict(items[0], x_m=6.0))
+    path = tmp_path / "two.ifc"
+    pilot.generate(Spec.model_validate(data), "MILLI", path)
+    _, _, report = pilot.reconstruct(path, _config())
+    assert report["readback"]["errors_m"]["opening"] < 1e-6
+
+
+@pytest.mark.parametrize("prefix", [None, "MILLI"], ids=["m", "mm"])
+@pytest.mark.parametrize("slope,offset_m,excess", [
+    (9e-5, 0.0, "wall"),         # 3.6 mm drift at the far end of a 40 m wall
+    (2e-5, 0.00065, "opening"),  # 0.7 mm drift at the jamb plus 0.65 mm seating error
+    (2e-5, 0.0, None),          # 0.8 mm at the far end is within tolerance
+])
+def test_reconstruction_checks_placement_in_building_metres(tmp_path, prefix, slope, offset_m, excess):
+    data = pilot.mini_spec()
+    for floor in data["floors"]:
+        floor["contour"] = [[0, 0], [40, 0], [40, 8], [0, 8]]
+    data["floors"][0]["openings"][0]["x_m"] = 35
+    path = tmp_path / "long-wall.ifc"
+    pilot.generate(Spec.model_validate(data), prefix, path)
+
+    def change(model):
+        opening = model.by_type("IfcOpeningElement")[0]
+        wall = opening.VoidsElements[0].RelatingBuildingElement
+        wall.ObjectPlacement.RelativePlacement.RefDirection.DirectionRatios = (1.0, slope, 0.0)
+        point = opening.ObjectPlacement.RelativePlacement.Location
+        x, _, z = point.Coordinates
+        point.Coordinates = (x, offset_m / pilot.length_scale(model), z)
+
+    _save(path, change)
+    if excess:
+        with pytest.raises(pilot.IntakeError, match=excess):
+            pilot.reconstruct(path, _config())
+    else:
+        pilot.reconstruct(path, _config())
+
+
+@pytest.mark.parametrize("fault", ["short", "detached", "duplicate", "lowered", "missing"])
+def test_reconstruction_refuses_unsupported_source(tmp_path, fault):
+    _, path = _generate(tmp_path, None, "bad.ifc")
+
+    def change(model):
+        wall = model.by_type("IfcWall")[0]
+        if fault == "short":
+            pilot.body_solid(wall).Depth = 2.7
+        elif fault == "lowered":
+            wall.ObjectPlacement.RelativePlacement.Location.Coordinates = (0., 0., -0.5)
+        elif fault == "detached":
+            opening = model.by_type("IfcOpeningElement")[0]
+            opening.ObjectPlacement.RelativePlacement.Location.Coordinates = (1., 2., 0.9)
+        elif fault == "duplicate":
+            model.by_type("IfcWall")[-1].GlobalId = wall.GlobalId
+        else:
+            for row in list(model.by_type("IfcWall"))[4:]:
+                model.remove(row)
+
+    with pytest.raises(pilot.IntakeError):
+        pilot.reconstruct(_save(path, change), _config())
+
+
+IDS = Path(__file__).resolve().parents[2] / "tests/evals/identity.ids"
+
+
+def test_ids_checks_required_coverage_and_whitespace(tmp_path):
+    pytest.importorskip("ifctester")
+    _, path = _generate(tmp_path, None, "ids.ifc")
+    _, _, report = pilot.reconstruct(path, _config(), ids_path=IDS)
+    assert [row["matched"] for row in report["ids"]["checks"]] == [8, 1]
+    other = tmp_path / "other.ids"
+    other.write_text(IDS.read_text().replace("IFCWALL", "IFCDOOR"))
+    with pytest.raises(pilot.IntakeError, match="no_match"):
+        pilot.reconstruct(path, _config(), ids_path=other)
+    _save(path, lambda m: setattr(m.by_type("IfcOpeningElement")[0], "Name", "  "))
+    with pytest.raises(pilot.IntakeError, match="blank"):
+        pilot.reconstruct(path, _config(), ids_path=IDS)
+
+
+def test_cli_requires_build_inputs_and_fresh_output(tmp_path):
+    import json
+
+    _, path = _generate(tmp_path, "MILLI", "box.ifc")
+    cfg, out = tmp_path / "object.json", tmp_path / "result"
+    cfg.write_text(json.dumps(dict(_config(), id="unrelated")))
+    argv = ["--ifc", str(path), "--object", str(cfg), "--out", str(out)]
+    with pytest.raises(SystemExit):
+        pilot.main(argv)
+    assert not out.exists()
+    cfg.write_text(json.dumps(_config()))
+    assert pilot.main(argv) == 0
+    assert {x.name for x in out.iterdir()} == {"spec.json", "mesh.json", "report.json"}
+    assert json.loads((out / "report.json").read_text())["delivery_passed"] is False
+    with pytest.raises(SystemExit):
+        pilot.main(argv)
+
+
+def test_reconstruction_does_not_flatten_displaced_slabs(tmp_path):
+    _, path = _generate(tmp_path, "MILLI", "displaced.ifc")
+    _save(path, lambda model: setattr(model.by_type("IfcSlab")[0].ObjectPlacement.RelativePlacement.Location,
+                                      "Coordinates", (0., 0., 150.)))
+    with pytest.raises(pilot.IntakeError, match="slab"):
+        pilot.reconstruct(path, _config())
+
+
+@pytest.mark.parametrize("bad", ["<ids/>", "not an IDS"])
+def test_invalid_rules_are_an_intake_failure(tmp_path, bad):
+    pytest.importorskip("ifctester")
+    _, path = _generate(tmp_path, None, "ids.ifc")
+    other = tmp_path / "bad.ids"
+    other.write_text(bad)
+    with pytest.raises(pilot.IntakeError, match="invalid IDS"):
+        pilot.reconstruct(path, _config(), ids_path=other)
+
+
+def test_opening_measurement_is_independent_of_reconstruction_limit():
+    before, after = pilot.mini_spec(), pilot.mini_spec()
+    for data in (before, after):
+        ops = data["floors"][0]["openings"]
+        ops.append(dict(ops[0], x_m=6.0))
+    ops.reverse()
+    ops[1]["x_m"] += 0.002
+    assert pilot.independent_devs(before, after)[2] == pytest.approx(0.002)
+
+
+@pytest.mark.parametrize("case", pilot.CASES)
+def test_meshoptimizer_derivative_preserves_envelope(tmp_path, case):
+    """Use the checked-in adapter and optional scratch installation of meshoptimizer."""
+    import json
+    import os
+    import shutil
+    import subprocess
+
+    modules = os.getenv("AGR_MESHOPT_MODULES")
+    if not modules:
+        pytest.skip("set AGR_MESHOPT_MODULES to the npm ci node_modules directory")
+    root = Path(__file__).resolve().parents[2]
+    bench = root / "benchmark" / case
+    spec = Spec.model_validate_json((bench / "spec.json").read_bytes())
+    cfg = json.loads((bench / "object.json").read_bytes())
+    path = tmp_path / "input.ifc"
+    pilot.generate(spec, "MILLI", path)
+    extracted, mesh, _ = pilot.reconstruct(path, cfg)
+    for name in ("lod.mjs", "simplify.mjs"):
+        shutil.copyfile(root / "tests/evals/meshoptimizer" / name, tmp_path / name)
+    shutil.copytree(Path(modules) / "meshoptimizer", tmp_path / "node_modules/meshoptimizer")
+    (tmp_path / "mesh.json").write_text(json.dumps(mesh))
+    cmd = ["node", "lod.mjs", "mesh.json", "lod.json", "0.1"]
+    subprocess.run(cmd, cwd=tmp_path, check=True)
+    lod = json.loads((tmp_path / "lod.json").read_bytes())
+    readback = pilot.verify_mesh(extracted, lod)
+    assert readback["body_triangles"] < pilot.verify_mesh(extracted, mesh)["body_triangles"]
+    assert subprocess.run(cmd, cwd=tmp_path, capture_output=True).returncode != 0

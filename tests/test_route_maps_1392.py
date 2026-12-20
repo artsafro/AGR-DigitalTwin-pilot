@@ -167,10 +167,10 @@ def test_1644_stage_owners(route, map_name):
 
 def test_1644_atlas_duplicate_reason():
     row = next(d for c in _maps()["contexts"]["contexts"] for d in c.get("duplicates", [])
-               if d["at"] == "tools/materials/npm_atlas_udim.py:785")
+               if d["at"].startswith("tools/materials/npm_atlas_udim.py:"))
     assert "agr vpm-to-npm" not in row["ru"]
     assert "agr unwrap-atlas" in row["ru"] and "job-specific" in row["ru"]
-    assert row["status"] == "live-bypass"
+    assert row["status"] == "wrapper" and row["match"] == "atlas_core.layout_cells("
 
 
 # ---------------------------------------------------------------- #1593 source-backed writer inventory (not a generic scanner)
@@ -303,7 +303,6 @@ def test_1581_coverage_annotations(field, value):
 
 
 def test_1581_warning_only_check_exits_zero(capsys, monkeypatch):
-    events = _routes()["route"]
     maps = _maps()
     for c in [maps["contexts"]["shared_kernel"], *maps["contexts"]["contexts"]]:
         c.pop("no_stage", None)

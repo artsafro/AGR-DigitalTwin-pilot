@@ -1,7 +1,7 @@
 """new-case: approved approximate KPP1 placement, not survey-grade acceptance."""
 import importlib.util
 import json
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import pytest
 
@@ -134,8 +134,8 @@ def test_committed_geojson_and_validator_receipts_are_same_run():
         assert hashlib.sha256(p.read_bytes()).hexdigest() == manifest[p.name]
         receipt = json.loads(p.read_text(encoding='utf-8'))
         assert receipt['passed'] is False and receipt['exit_code'] == 1
-        assert Path(receipt['target']).parent.name == 'site-v004'
-        assert receipt['target_sha256'] == manifest[Path(receipt['target']).name]
+        assert PureWindowsPath(receipt['target']).parent.name == 'site-v004'
+        assert receipt['target_sha256'] == manifest[PureWindowsPath(receipt['target']).name]
         assert {s['id']: s['status'] for s in receipt['stages'] if s['status'] != 'pass'} == expected[profile]
     assert '0000_Kpp_1.zip' in manifest  # territorial placeholder remains explicit
 

@@ -46,8 +46,11 @@ def _child_header(*extra, addopts=None):
 
 @pytest.mark.parametrize("windows", [True, False])
 def test_default_is_outside_repo_and_short(windows):
-    path = default_basetemp(ROOT, windows=windows)
-    assert not _inside(path, ROOT)
+    # A Windows drive string is relative on POSIX. Resolve the simulated checkout
+    # outside the working directory so the two roots are distinct on both hosts.
+    root = ROOT if not windows or os.name == "nt" else Path("/tmp/simulated-checkout")
+    path = default_basetemp(root, windows=windows)
+    assert not _inside(path, root)
     assert len(str(path)) <= MAX_BASETEMP_LEN
     assert "pytest-of-" not in str(path)
     if windows:
@@ -84,7 +87,8 @@ def test_default_inside_repo_is_rejected(tmp_path):
 def test_plain_run_uses_default_basetemp():
     path, source, _ = _child_header()
     assert source == "default"
-    assert Path(path) == default_basetemp(ROOT)
+    assert Path(path).parent.name.startswith(default_basetemp(ROOT).name + "-")
+    assert Path(path).parent.parent == default_basetemp(ROOT).parent
     assert not _inside(path, ROOT)
     assert len(path) <= MAX_BASETEMP_LEN
 
@@ -110,6 +114,12 @@ MANGLED_ADDOPTS = "--basetemp=C:\\Users\\artsafro\\AppData\\Local\\Temp\\pytest_
 def test_in_repo_basetemp_is_replaced_by_default(extra, addopts):
     path, source, output = _child_header(*extra, addopts=addopts)
     assert source == "default"
-    assert Path(path) == default_basetemp(ROOT)
+    assert Path(path).parent.name.startswith(default_basetemp(ROOT).name + "-")
+    assert Path(path).parent.parent == default_basetemp(ROOT).parent
     assert "is inside the repository" in output
     assert not list(ROOT.glob("Users*pytest_tmp"))
+
+def test_two_pytest_invocations_do_not_share_worker_directories():
+    first, second = _child_header()[0], _child_header()[0]
+    assert first != second
+    assert not Path(first).parent.exists() and not Path(second).parent.exists()

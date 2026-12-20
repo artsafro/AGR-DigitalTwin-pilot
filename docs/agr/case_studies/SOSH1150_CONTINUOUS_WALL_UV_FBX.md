@@ -54,7 +54,7 @@
 - Карта:3колонки/8рядов кассет,8горизонталей/2диагонали; отражение направления,
   периодический wrap-padding, проверка двух соседних texels на каждом краю
   для непрерывности bilinear sampling.
-- Принятые версии/хеши: [ACCEPTED_V006.json](../../jobs/UV-CONTINUOUS/ACCEPTED_V006.json).
+- Принятые версии/хеши: ACCEPTED_V006.json (`archive/2026-11:jobs/UV-CONTINUOUS/ACCEPTED_V006.json`).
   Выходы в `jobs/UV-CONTINUOUS/outputs/`: `walls_UV550-1500_FlipH_v006.blend`,
   карта `T_Template_Address_001_Diffuse_FlipH_v005.1001.png`,
   `FBX_For_Max_v006/Walls_FlipH_v006.fbx`, `Walls_FlipH_v006_FBX_For_Max.zip`.
@@ -73,7 +73,7 @@
 - Историческая фиксация QA01.10.2026 до пользовательской оценки: отчёты
   прочитаны и хеши принятых файлов пересчитаны. При последующей миграции
   DCC повторён в новых папках; компактный опубликованный результат —
-  [UV_FOUR_STAGES_REPLAY.json](../../technical_library/evidence/UV_FOUR_STAGES_REPLAY.json).
+  [UV_FOUR_STAGES_REPLAY.json](../../../technical_library/evidence/UV_FOUR_STAGES_REPLAY.json).
 - Локальный `jobs/UV-CONTINUOUS/outputs/readback_v006.json`:
   47800вершин/42686квадов, TD550.921–614.890px/м,0вне диапазона/тайла,
   Mesh.validate repairs=false,0loose vertices/рёбер>2faces; packed hash совпал.
@@ -112,9 +112,9 @@
 - Первоначальная фиксация была локальной. По отдельному явному запросу пользователя
   01.10.2026 исходники и компактные доказательства включены в техническую библиотеку;
   это не публикация scenes/outputs и не слияние draft PR.
-- [Команды и алгоритм](../../technical_library/UV_V006.md),
-  [повторный запуск из восстановленных исходников](../../technical_library/evidence/UV_CONTINUOUS_V006_REPLAY.json).
+- [Команды и алгоритм](../../../technical_library/UV_V006.md),
+  [повторный запуск из восстановленных исходников](../../../technical_library/evidence/UV_CONTINUOUS_V006_REPLAY.json).
   Исходные ссылки на outputs выше указывают только на локальные исторические отчёты.
 - По уточнению пользователя десять операций объединены в четыре этапа и общий
-  служебный модуль. [Проверка рефакторинга](../../technical_library/evidence/UV_FOUR_STAGES_REPLAY.json):
+  служебный модуль. [Проверка рефакторинга](../../../technical_library/evidence/UV_FOUR_STAGES_REPLAY.json):
   все численные поля геометрического/UV readback совпали, FBX/ZIP проверены снова.

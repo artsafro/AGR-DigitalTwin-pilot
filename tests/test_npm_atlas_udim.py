@@ -252,6 +252,7 @@ def test_tile_crossing_and_shared_uv_refused(tmp_path):
 
 @pytest.mark.parametrize("kw,needle", [({"pad": 7}, "padding"), ({"size": 4096}, "atlas size"),
                                        ({"target": 41.0}, "target"), ({"target": float("nan")}, "target"),
+                                       ({"mode": "oks", "plug_cell": 0}, "plug_cell"),
                                        ({"unit_m": float("inf")}, "unit_m"), ({"mode": "vpm"}, "mode")])
 def test_bad_parameters_refused(tmp_path, kw, needle):
     with pytest.raises(na.AtlasError, match=needle):
@@ -594,3 +595,35 @@ def test_dissolve_bounds_and_directional_threshold(tmp_path):
         return na.measure(m, uvs, m.face_uvs, {"M": [0, 0, 100, 100]}, 100, mode="ground", pad_min=8)["passed"]
     assert aniso(10.0, 40.0) and aniso(40.0, 10.0)
     assert not aniso(9.99, 40.0) and not aniso(10.0, 40.01)
+
+
+@pytest.mark.parametrize("target", [10.0, 10.25])
+def test_lower_ground_targets_still_pack_within_the_density_band(tmp_path, target):
+    mesh, mats = na.read_obj(write_fixture(tmp_path))
+    result = na.pack(mesh, mats, mode="ground", size=1024, target=target)
+    report = result["report"]
+    assert report["passed"] and report["used"] == target
+    for row in report["materials"].values():
+        assert 10 <= row["texel_min"] <= row["texel_max"] <= 40
+        assert row["padding_px"] >= 8
+
+
+def test_collapsed_texture_uv_reports_material_instead_of_division_error(tmp_path):
+    mesh, mats = na.read_obj(write_fixture(tmp_path))
+    uv = mesh.uvs.copy()
+    for name, face in zip(mesh.face_materials, mesh.face_uvs):
+        if name == "Grass":
+            uv[list(face)] = (0.5, 0.5)
+    collapsed = na.UdimMesh(mesh.vertices, uv, mesh.faces, mesh.face_uvs, mesh.face_materials)
+    with pytest.raises(na.AtlasError, match="Grass.*directional texel"):
+        na.pack(collapsed, mats, mode="ground", size=1024)
+
+
+def test_numpy_layout_parameters_match_python_numbers(tmp_path):
+    mesh, materials = na.read_obj(write_fixture(tmp_path))
+    result = na.pack(mesh, materials, size=np.int64(1024), target=np.float32(35),
+                     plug_px_m=np.float32(12.5), unit_m=np.float32(1.0))
+    expected = na.pack(mesh, materials, size=1024)
+    assert result["report"]["passed"] and result["cells"] == expected["cells"]
+    assert result["face_uvs"] == expected["face_uvs"]
+    np.testing.assert_array_equal(result["uvs"], expected["uvs"])

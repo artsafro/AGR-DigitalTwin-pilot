@@ -116,6 +116,15 @@ def test_cwd_and_interpreter_inside_adapter_are_reported(tmp_path):
         assert code == 1 and "agrcore" in "\n".join(report["findings"]), (name, report)
 
 
+def test_foreign_drive_cannot_hide_local_directory(tmp_path):
+    if sys.platform == "win32":
+        return
+    root = _adapter(tmp_path, {})
+    (root / CORE["cwd"]).mkdir(parents=True)
+    code, report = _check(root)
+    assert code == 1 and "agrcore" in "\n".join(report["findings"])
+
+
 def test_isolated_or_benign_launches_stay_thin(tmp_path):
     benign = {"isolated_no_cwd": {"type": "local", "command": ["python.exe", "-I", "-m", "dt_ai.cli.core_mcp"]},
               "safe_path_cwd_dot": {**CORE, "command": ["python3", "-P", "-B", "-m", "dt_ai.cli.core_mcp"], "cwd": "."},

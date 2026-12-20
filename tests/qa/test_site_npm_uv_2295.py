@@ -180,7 +180,7 @@ def _run_package(pkg, recipe):
 
 
 @pytest.fixture
-def fresh_package(tmp_path, monkeypatch, capsys):
+def fresh_package(tmp_path, monkeypatch, capsys, admitted_writer_fixture):
     from test_scene import mesh, rb
 
     pkg = _package(tmp_path)
@@ -271,6 +271,7 @@ def test_zip_site_layout_rejects_multiple_ground_members(fresh_package):
     assert {(f['status'], f['data']['code']) for f in findings} == {('fail', 'site_layout_ambiguous')}
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_package_writes_member_bound_site_layout(monkeypatch, tmp_path):
     pkg = _package(tmp_path)
     source = tmp_path / 'regions.json'
@@ -288,6 +289,7 @@ def test_package_writes_member_bound_site_layout(monkeypatch, tmp_path):
 
 
 @pytest.mark.parametrize('suffix', ['', '.partial'])
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_package_refuses_site_layout_output_alias(tmp_path, suffix):
     pkg = _package(tmp_path)
     source = tmp_path / (ZIP_SIDE + suffix)
@@ -299,6 +301,7 @@ def test_package_refuses_site_layout_output_alias(tmp_path, suffix):
     assert not (tmp_path / (ZIP + '.partial')).exists()
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_package_refuses_late_site_layout_hardlink(tmp_path, monkeypatch):
     pn = _load(ROOT / 'tools/derive/package_npm.py')
     pkg = _package(tmp_path)
@@ -320,6 +323,7 @@ def test_package_refuses_late_site_layout_hardlink(tmp_path, monkeypatch):
     assert sorted(p.name for p in tmp_path.glob('*.zip*')) == [ZIP_SIDE]
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_package_refuses_changed_ground_after_layout_bound(tmp_path, monkeypatch):
     pn = _load(ROOT / 'tools/derive/package_npm.py')
     pkg = _package(tmp_path)

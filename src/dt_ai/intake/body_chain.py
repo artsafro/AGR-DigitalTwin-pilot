@@ -82,13 +82,33 @@ def _decision(record):
     return record
 
 
+def _project_sheet(job, split, decision, out):
+    from dt_ai.parts import gate1
+
+    # Keep the original stand-alone #2286 layout for archives outside the project store.
+    # A partial or stale project must never fall back to a loose PNG and a second list.
+    jobs = gate1.ROOT / "jobs"
+    if (not job.is_relative_to(jobs)
+            and not any((job / path).exists() or (job / path).is_symlink()
+                        for path in ("parts.json", "gate1/request.json", "stage-sheet.json"))):
+        return None
+    return gate1.require_body_copy(job, split, decision, out, _read(split / "census.json")["source_sha256"])
+
+
 def apply(job, split, decision, out, blender=None):
     from PIL import Image
 
-    parts_file, sheet = job / "PartsList.json", job / "gate1/sheet.png"
+    project = _project_sheet(job, split, decision, out)
+    if project is None:
+        parts_file, sheet = job / "PartsList.json", job / "gate1/sheet.png"
+    else:
+        evidence, sheet = project
+        parts_file = job / "parts.json"
     native, fbx, census_path = [split / name for name in STEP0]
     inputs = _hashes([parts_file, sheet, decision, native, fbx, census_path])
     record = _decision(_read(decision))
+    if project and (inputs[parts_file] != evidence["parts_list_sha256"] or inputs[sheet] != evidence["sheet_sha256"]):
+        raise ValueError("Gate 1: project evidence changed before the copy")
     for key, path in (("parts_list_sha256", parts_file), ("sheet_sha256", sheet)):
         if record[key] != inputs[path]:
             raise ValueError(f"Gate 1: stale {key} ({path})")
@@ -137,6 +157,8 @@ def apply(job, split, decision, out, blender=None):
     _write(assignment, {"inventory": sorted(names), "layers": layers})
     _blender(NATIVE, ["apply", native, assignment, out], blender)
     _unchanged(inputs)
+    if project and _project_sheet(job, split, decision, out) != project:
+        raise ValueError("Gate 1: project evidence changed during the copy")
     report = {"schema": "agr-applied-scene-decision/1", "source_sha256": census["source_sha256"],
               "decision_sha256": inputs[decision], "parts_list_sha256": inputs[parts_file],
               "sheet_sha256": inputs[sheet], "step0_sha256": {p.name: inputs[p] for p in (native, fbx, census_path)},

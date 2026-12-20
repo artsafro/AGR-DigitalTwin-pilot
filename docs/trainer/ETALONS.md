@@ -358,3 +358,22 @@ Read audit: command/tool arguments at start and completion were matched with tra
 ### Итог и рекомендация
 
 Остановки G22 по отсутствию исходных данных: A 3, D 3; остановки KPP1 по сбою инструмента: A 3, D 3. На один прогон 04-A пришлось 837.67 с; разницу общего времени не следует переносить на следующие задачи. Эта серия показывает, где прогоны останавливались, а не качество моделей или причинный эффект D. Перед расширением стоит проверить, что `agr ucx` запускает полный набор проверок в окружении builder, и взять для рабочего сравнения задачу с подтверждённо полными входами. Выбор B/C и запуск holdout — только после отдельного решения; для оценки качества нужна проверенная изоляция.
+
+## Paired development trials for model, reasoning effort or prompt
+
+Use a clean output directory outside the repository for each experiment. The existing `ab` command still compares two harness overlays on one model. The opt-in `compare` command holds the practice snapshot and declared stage checks fixed. It varies one field at a time. The default `run` profile remains `codex:high:full` (requested model gpt-6.1-terra). The experimental `astra` lane requests gpt-6.3-astra. A request name does not verify the provider's serving model.
+
+```sh
+agr trainer compare 63a-stage1 --out ../model-pair --dry-run
+agr trainer compare 63a-stage1 --candidate codex:medium:full --out ../effort-pair --dry-run
+agr trainer compare 63a-stage1 --candidate codex:high:compact --out ../prompt-pair --dry-run
+```
+
+The preview checks the source and key digests locally. It does not submit a prompt or test authentication. Use `--base` and `--candidate` with `lane:effort:prompt`. Effort options are low, medium, high, xhigh and max, subject to provider support. Compact mode retains the task, file hashes, practice-only gates and DWG escalation rules. For individual runs use `run --lane astra --effort high --compact`. Use the same full prompt on both sides of a model trial.
+
+Remove `--dry-run` only on a configured trainer machine with permission to process the selected inputs. Paired builds use Codex workspace-write. The practice tree comes from a single pinned origin/main. The scorer and the builder still share a host account. Prompt filtering and transcript checks are not an OS read barrier. Keep credentials and any unrelated private data out of the practice environment. Require a separate access boundary before working with untrusted inputs. No automatic switch of production defaults or tuning on held-out tasks.
+
+- `--repeats 3` runs three pairs in alternating order. `--repairs 1` permits one extra isolated rebuild per failed stage task. The new builder receives only the failed check name as feedback. The previous model output is not reused. Default is one pair without retries. Limit 10 pairs, two retries and a default 1800 s per builder invocation. Scoring time is separate.
+- `--vlm` additionally requires the existing independent cross-family visual judge in both image orders. It sends renders to the judge and can incur separate costs. Without it only the declared stage checks apply. A stage pass never grants delivery approval.
+- Use `--base-rates IN CACHED OUT` and `--candidate-rates IN CACHED OUT` for estimated USD per million tokens. Input includes cached tokens. The flat rate estimate excludes judge fees, cache writes, tier changes and long-context surcharges. Leave rates unset when unavailable. `metrics --usd-per-mtok IN OUT` retains legacy blended input pricing. Three rates use the separate cache price.
+- Inspect `comparison.json` and per-attempt run and score receipts. Estimated builder cost per stage pass includes failed builds and retries. Missing telemetry or zero successes leaves the corresponding ratio null. An infrastructure error, missing score or isolation violation stops the experiment as inconclusive (exit 1). A completed experiment (exit 0) can have zero passes. Check first-pass quality and failure causes before comparing cost. Run an independent holdout through the established evaluation procedure before changing defaults.

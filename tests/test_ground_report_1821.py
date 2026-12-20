@@ -93,6 +93,7 @@ def test_finalize_status_fail_closed_on_malformed(bad):
         gs.finalize_geometry(bad)
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_cli_built_obj_readback_zero_is_qualified(tmp_path):
     spec, _ = make_spec(tmp_path)
     r = run(SITE, spec, tmp_path / "out")

@@ -1,17 +1,27 @@
-# Self-hosted CI runner (execution PC)
+# Windows CI runners
 
-[D222] — the repository is private (since 2026-11-04), so a self-hosted GitHub Actions runner is allowed.
-A light non-DCC test run runs per pull request; the full suite before merge stays the local `merge_batch`
-receipt (`hermes_kanban/scripts/agr_automerge.py` and `hermes_kanban/skills/agr-kanban-orchestration/scripts/merge_batch.py`).
-Revises [D122] (which said no self-hosted runner on a public repository).
+Public repositories use a standard GitHub-hosted Windows runner [D122].
+Only a private repository can select the AGR execution PC under [D222].
+Keep the execution PC disconnected from public repositories. The workflow
+guard alone cannot protect a registered runner from other workflows.
 
 ## Workflow
 
-`.github/workflows/python-app.yml` runs on `pull_request` (and `workflow_dispatch`) on a self-hosted
-Windows runner with labels `self-hosted, windows, agr`. It runs the non-DCC suite:
+Both `.github/workflows/python-app.yml` and `.github/workflows/build-performance.yml`
+check repository visibility from the event and skip pull requests from forks.
+The public path selects `windows-latest`. The private path requires the labels
+`self-hosted, windows, agr`. Both use read-only repository permissions.
+The performance observer compares builds separately from the light test queue.
+Performance regressions are warnings. Workflow and runner failures remain visible.
+The full suite remains part of the local merge batch.
+
+The light workflow runs on pull requests or manual dispatch. Two required
+synthetic dry passes use Blender 4.4 even with the optional DCC markers excluded.
+The hosted runner verifies the pinned x64 MSI and extracts it under RUNNER_TEMP.
+Private runners need Blender 4.4 installed or AGR_SCENE_BLENDER set.
 
 ```
-uv run pytest -q -m "not blender and not dcc and not acad and not perf and not job and not max and not panel_texture and not native_max"
+uv run pytest -q -n 3 --dist worksteal -m "not blender and not dcc and not acad and not perf and not job and not max and not panel_texture and not native_max"
 ```
 
 The explicit `-m` replaces the `pyproject.toml` `addopts` `-m` (which lacks `not native_max`) and matches
@@ -20,7 +30,7 @@ the merge-gate exclusion. It excludes the DCC / Max / perf markers, serializes r
 `github.event.pull_request.head.repo.full_name == github.repository`, so untrusted fork code never runs on
 the self-hosted runner.
 
-## Runner registration (the orchestrator registers it as a Windows service)
+## Private repositories only — runner registration
 
 1. Get a registration token (requires a token with runner-management scope; the worker `gh` PAT does not
    have it and returns 403):

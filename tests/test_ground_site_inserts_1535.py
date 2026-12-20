@@ -119,6 +119,7 @@ def test_even_odd_retains_every_positive_lobe_and_hole(tiny):
 
 
 @pytest.mark.parametrize('alias', ['resolved_spec', 'hardlink_dxf', 'partial', 'stale'])
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_placed_cli_alias_and_stale_refusals(tmp_path, alias):
     import json, os, subprocess, sys
     from pathlib import Path

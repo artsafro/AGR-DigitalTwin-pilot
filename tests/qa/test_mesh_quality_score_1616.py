@@ -8,13 +8,14 @@ import sys
 from pathlib import Path
 
 import pytest
+from dt_ai.core.blender_runner import blender_executable
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools' / 'qa'))
 import mesh_quality_core as mq  # noqa: E402
 import mesh_quality_score as cli  # noqa: E402
 
-BLENDER = Path('C:/Program Files/Blender Foundation/Blender 5.1/blender.exe')
+BLENDER = Path(blender_executable())
 
 
 def _newell(pts):

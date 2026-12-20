@@ -30,8 +30,8 @@ Alpha после FBX, полный Checker и визуальный QA модел
 
 ## Исполнение и границы переноса
 
-[Общий Python-генератор и A/B конфигурация](../../technical_library/glb_atlas/README.md),
-[свежее доказательство PNG replay](../../technical_library/glb_atlas/QA.json).
+[Общий Python-генератор и A/B конфигурация](../../../technical_library/glb_atlas/README.md),
+[свежее доказательство PNG replay](../../../technical_library/glb_atlas/QA.json).
 Параметры здания отделены от алгоритма, временные версии не публикуются.
 Перенос сценового MAXScript остаётся открытым: нужно параметризовать source/output
 и native fileIn/rollback/readback в отдельной копии; историческая работоспособность

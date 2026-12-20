@@ -8,7 +8,7 @@ import os
 import re
 import stat
 import sys
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
@@ -33,6 +33,8 @@ def _is_link(info):
 
 
 def _no_links(path):
+    if not isinstance(path, Path):
+        raise ValueError("registered path belongs to another operating system")
     for parent in reversed(path.parents):
         if _is_link(parent.lstat()):
             raise ValueError("linked path is outside the search contract")
@@ -43,6 +45,13 @@ def _no_links(path):
 
 
 def _registered_path(base, value):
+    # Keep foreign absolute paths as metadata. Never walk a same-named local path.
+    windows = PureWindowsPath(value)
+    if os.name != "nt" and windows.is_absolute():
+        if (".." in windows.parts or windows.as_posix().startswith(("//?/", "//./"))
+                or any(":" in part for part in windows.parts[1:])):
+            raise ValueError(f"Unsafe registry path: {value}")
+        return windows
     path = Path(value)
     if ".." in path.parts or (path.anchor and not path.is_absolute()) or path.as_posix().startswith(("//?/", "//./")):
         raise ValueError(f"Unsafe registry path: {value}")
@@ -54,6 +63,8 @@ def _registered_path(base, value):
 
 def _norm(path):
     # String-only normalization (Windows: GetFullPathName drops trailing dots/spaces); no source access.
+    if os.name != "nt" and PureWindowsPath(path).is_absolute():
+        return PureWindowsPath(path)
     return Path(os.path.abspath(path))
 
 
@@ -82,7 +93,7 @@ def _protected(repo, job, registry):
 
 
 def _check_root(root, repo, protected):
-    if root == Path(root.anchor) or repo.is_relative_to(root):
+    if root == type(root)(root.anchor) or repo.is_relative_to(root):
         raise ValueError(f"Drawing root is too broad: {root}")
     stores, foreign_roots = protected
     # An explicitly registered per-job folder may be inside a shared asset store.
@@ -217,7 +228,7 @@ def search_job(repo, job, *, subject, detail, dimension_mm, readback=None, inven
               "unavailable": [], "not_checked_rvt": [], "needs_visual_review": [], "skipped": [],
               "unavailable_roots": unchecked_roots, "inventory": inventory,
               "synthetic": registry.get("synthetic") is True}
-    for path, row in sorted(candidates.items()):
+    for path, row in sorted(candidates.items(), key=lambda item: str(item[0])):
         ext = path.suffix.lower()
         inventory.append(str(path))
         if row is not None and row.get("kind") not in SOURCE_KINDS:

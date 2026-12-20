@@ -24,7 +24,7 @@ CASES = {
     "hp_meshes_transforms": ("2.3.18", "rotation-vector squared length <= 0.001 rad²", 0.03162, 0.03163),
     "hp_polycount": ("2.3.9", "VPM hard limit <= 1000000 (target 150000 separate)", 1000000, 1000001),
     "hp_duplicates": ("2.3.11", "isolated vertices == 0", 0, 1),
-    "hp_naming_symbols": ("2.10.1", "non-ASCII mesh-name characters == 0", 0, 1),
+    "hp_naming_symbols": ("2.10.2", "non-ASCII mesh-name characters == 0", 0, 1),
     "hp_naming_masks": ("2.10.4.2", "mesh suffix == Main", "Main", "MainX"),
     "hp_json_properties": ("2.2.6", "developer is mandatory", "SYNTHETIC", ""),
     "hp_pivot": ("2.9.4a", "pivot XY centre offset <= 10%", 0.2, 0.2002),
@@ -76,6 +76,7 @@ def payload(case):
                 topology=dict(tol_m=0.002, duplicates_and_self_intersections=0,
                               isolated_vertices=value if "duplicates" in g else 0,
                               isolated_edges=0, isolated_polygons=0, zero_length_edges=0))
+    mesh["local_bounds_xy"] = [v[:2] for v in mesh["bounds_m"]]
     rb = dict(source="3101_Synthetic_01.fbx" if case["side"] == "lp" else "SM_Synthetic.fbx",
               readback_ok=True, meshes=[mesh], other_objects=[], images=[],
               fbx_units=dict(unit_scale_factor=100, original_unit_scale_factor=100))
@@ -96,9 +97,16 @@ def payload(case):
         props["developer"] = value
     geo = dict(type="FeatureCollection", features=[dict(type="ObjectFeature", properties=props,
                geometry=dict(type="Point", coordinates=[12345.678,6789.012]), Glasses=[])])
+    uv = [[0.1,0.1],[0.9,0.1],[0.1,0.9]] if g != "lp_uv" or value else [[0.1,0.1]]*3
+    if g == "lp_uv":
+        mesh["face_geometry"] = {
+            "vertices": [[-1,-1,120],[1,-1,120],[0,1,120],[0,0,122]],
+            "polygons": [[0,2,1],[0,1,3],[1,2,3],[2,0,3]],
+            "polygon_uv": [[list(point) for point in uv] for _ in range(4)],
+        }
     return dict(readback=rb, images=images, geojson=json.dumps(geo).encode(),
                 header=b"Kaydara FBX Binary  \x00\x1a\x00" + struct.pack("<I", value if g == "lp_fbx_format" else 7400),
-                uv=[[0.1,0.1],[0.9,0.1],[0.1,0.9]] if g != "lp_uv" or value else [[0.1,0.1]]*3)
+                uv=uv)
 
 
 def validate_data(data):
@@ -184,8 +192,23 @@ def evaluate(case, data):
         ok, observed = check_fbx_header(data["header"])
         status = "pass" if ok else "fail"
     elif g == "lp_uv":
-        observed = face_issue(data["uv"], 1001, 2048, 0)
-        status = "fail" if observed else "pass"
+        # 4.1.3 is the production NPM unwrapped-polygon recommendation.
+        # Generic atlas validity on one triangle is a separate observation.
+        rb = data["readback"]
+        mesh = rb["meshes"][0]
+        shape = mesh.get("face_geometry") or {}
+        charts = shape.get("polygon_uv")
+        if (len(rb["meshes"]) != 1 or not isinstance(charts, list) or len(charts) != mesh["triangles"]
+                or charts[0] != data["uv"] or not isinstance(shape.get("polygons"), list)
+                or len(shape["polygons"]) != len(charts)
+                or any(not isinstance(p, list) or len(p) != 3 for p in shape["polygons"])):
+            raise ValueError("incomplete synthetic UV readback")
+        rows = [f for f in scene_findings(rb, kind, "oks", profile)["V004"]
+                if (f.data or {}).get("sintez_req") == case["req_num"]]
+        if len(rows) != 1 or rows[0].status not in ("pass", "review"):
+            raise ValueError("missing or invalid 4.1.3 evidence")
+        status = rows[0].status
+        observed = {"unwrapped": rows[0].observed, "first_face_issue": face_issue(data["uv"], 1001, 2048, 0)}
     elif g == "hp_naming_symbols":
         name = data["readback"]["meshes"][0]["name"]
         observed = mesh_name_violation(name, "vpm", "oks", name[3:-5], 254)
@@ -215,9 +238,6 @@ def evaluate(case, data):
         label = ("applied transforms" if "transforms" in g else "pivot at geometric centre"
                  if "pivot" in g else "triangle count" if "polycount" in g else "topology defects")
         selected = [f for group in found.values() for f in group if f.name == label]
-        if not selected and g == "lp_pivot":
-            return dict(req_num=case["req_num"], status="not_measured",
-                        observed="scene_findings only evaluates geometric-centre pivot for VPM")
         if len(selected) != 1:
             raise ValueError(f"missing or duplicate twinqa finding: {label}")
         status = selected[0].status; observed = selected[0].observed

@@ -5,9 +5,10 @@ import re
 import sys
 from pathlib import Path
 
-from dt_ai.core.build import build
+from dt_ai.core.build import build, build_bundle
+from dt_ai.core.incremental import AttemptsLocked, BuildRun, add_options, attempt_errors, check_bundle_output, require_unlocked
 from dt_ai.core.io import json_bytes, read_json, repo_root, write_json
-from dt_ai.core.models import BuildJob, MaterialRegistry, SCHEMAS
+from dt_ai.core.models import MaterialRegistry, SCHEMAS
 from dt_ai.core.profiles import load_profiles
 from dt_ai.drawing.index import index_pdf
 from dt_ai.materials.registry import merge_proposals
@@ -24,7 +25,7 @@ def _native_path(text, nt=os.name == "nt"):
     if nt:
         m = re.match(r"^[/\x5c]([A-Za-z])(?:[/\x5c](.*))?$", text, re.S)
         if m:
-            return Path(f"{m.group(1).upper()}:/{m.group(2) or ''}")
+            return Path(f"{m.group(1).upper()}:/{m.group(2) or ''}".replace("\\", "/"))
     return Path(text)
 
 
@@ -35,8 +36,9 @@ def parser():
     profiles.add_argument("action", choices=["check"])
     schemas = sub.add_parser("schemas", help="Export or compare versioned JSON Schema contracts")
     schemas.add_argument("--check", action="store_true")
-    inspect = sub.add_parser("inspect", help="Read a job contract without modifying it")
+    inspect = sub.add_parser("inspect", help="Summarize a BuildJob or a proposed Step 0 census")
     inspect.add_argument("--manifest", type=Path, required=True)
+    inspect.add_argument("--source-sha256", help="required for a census, expected source FBX digest")
     index = sub.add_parser("index-pdf", help="Index all pages and embedded images; no OCR inference")
     index.add_argument("--source", type=Path, required=True)
     index.add_argument("--output", type=Path, required=True)
@@ -51,6 +53,8 @@ def parser():
     spec.add_argument("--object", type=Path, help="extract: object.json with id and frame")
     spec.add_argument("--output", type=Path, help="extract: new spec.json; report and questions beside it")
     spec.add_argument("--profile", choices=["npm_min", "mid"], default="npm_min")
+    spec.add_argument("--section-search", choices=["reference", "adaptive"], default="reference",
+                      help="extract: opt in to spatial indexing on large, sparse sections")
     spec.add_argument("--collect-stops", action="store_true",
                       help="extract: list every stop of one pass in <spec>.report.json (no spec written, exit 3); "
                            "nothing is substituted")
@@ -106,28 +110,25 @@ def parser():
     shared_tools.add_parsers(sub)
     for name in ("build", "validate"):
         item = sub.add_parser(name, help="Build/check a labelled development bundle; never certify delivery")
-        item.add_argument("--job" if name == "build" else "--archive", type=Path, required=True)
+        if name == "build":
+            inputs = item.add_mutually_exclusive_group(required=True)
+            inputs.add_argument("--job", type=Path)
+            inputs.add_argument("--model", type=Path, help="assemble a graph of AGR meshes into a new review directory")
+        else:
+            item.add_argument("--archive", type=Path, required=True)
         item.add_argument("--output", type=Path)
-        item.add_argument("--blender", default=os.environ.get("DT_BLENDER"), help="Path to Blender; runs isolated background processes")
+        if name == "build":
+            add_options(item)
+        item.add_argument("--blender", help="Blender for development bundles only, defaults to DT_BLENDER")
     return p
 
 
 def _attempts_gate(root, path):
     """#128: a runner whose path lies inside a locked jobs/<JOB>/ does not start. Prints the blocking reasons
     and returns their number; the rule itself lives in tools/git-hooks/pipeline_gate.py (hooks share it)."""
-    rel = Path(os.path.relpath(os.path.abspath(path), os.path.abspath(root / "jobs"))).parts
-    if not rel or rel[0] in (".", ".."):              # outside jobs/: nothing to gate
-        return 0
-    gate_path = root / "tools" / "git-hooks" / "pipeline_gate.py"
-    if not gate_path.is_file():
-        return 0
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("pipeline_gate", gate_path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    errors = module.run_errors(root, rel[0])
-    for e in errors:
-        print(f"ERROR: pipeline_gate: {e}", file=sys.stderr)
+    errors = attempt_errors(root, path)
+    for error in errors:
+        print(f"ERROR: pipeline_gate: {error}", file=sys.stderr)
     return len(errors)
 
 
@@ -149,9 +150,8 @@ def main(argv=None):
                     path.write_bytes(data)
             print(f"OK: {len(SCHEMAS)} schemas")
         elif args.command == "inspect":
-            job = BuildJob.model_validate(read_json(args.manifest.read_bytes()))
-            print(json_bytes({"project_id": job.project.project_id, "synthetic": job.project.synthetic,
-                              "materials": len(job.registry.materials), "surfaces": len(job.master.surfaces)}).decode())
+            from dt_ai.intake.inspect_manifest import summarize
+            print(json_bytes(summarize(read_json(args.manifest.read_bytes()), args.source_sha256)).decode())
         elif args.command == "index-pdf":
             result = index_pdf(args.source, args.output)
             print(f"Indexed {len(result['pages'])} pages: {args.output / 'index.json'}")
@@ -273,7 +273,7 @@ def main(argv=None):
             thresholds = read_json(args.tolerances.read_bytes()).get("spec_extract") if args.tolerances else None
             try:
                 result, report = extract_spec(dump, read_json(args.object.read_bytes()), args.profile, thresholds,
-                                              collect_stops=args.collect_stops)
+                                              collect_stops=args.collect_stops, section_search=args.section_search)
             except SpecStops as exc:                     # rule 5: every stop listed, no spec written
                 write_json(outputs[1], {**(exc.report or {}), "stops": exc.stops})
                 for s in exc.stops:
@@ -324,18 +324,39 @@ def main(argv=None):
             write_json(args.output, merged.model_dump())
             write_json(args.output.with_suffix(".conflicts.json"), conflicts)
             print(f"Merged; {len(conflicts)} conflicts preserved separately")
+        elif args.command == "build" and args.model:
+            from dt_ai.core.model_graph import assemble
+            if not args.output:
+                raise ValueError("--model requires --output NEW_DIR")
+            if args.blender is not None:
+                raise ValueError("--model produces a review mesh only and cannot export with --blender")
+            count = assemble(root, args.model, args.output, cache_dir=args.cache_dir, profile_run=args.profile_run)
+            print(json.dumps(dict(status="review", meshes=count, delivery_passed=False)))
         else:
-            if _attempts_gate(root, args.job if args.command == "build" else args.archive):   # #128
-                return 2
+            if args.blender is None:
+                args.blender = os.environ.get("DT_BLENDER")
             output = args.output or (args.job.parent / "outputs" if args.command == "build" else args.archive.parent / "validation")
-            archive = build(root, args.job, output, args.blender) if args.command == "build" else args.archive
-            report = validate(root, archive, output, args.blender)
+            source = args.job if args.command == "build" else args.archive
+            require_unlocked(root, source, getattr(args, "cache_dir", None))
+            check_bundle_output(root, output, building=args.command == "build")
+            if args.command == "build" and (args.cache_dir or args.profile_run):
+                run = BuildRun("dt build", output, args.cache_dir, args.profile_run)
+                archive = build_bundle(root, args.job, output, args.blender, run=run)
+                with run.stage("validate"):
+                    report = validate(root, archive, output, args.blender)
+                run.finish(output)
+            else:
+                archive = build(root, args.job, output, args.blender) if args.command == "build" else args.archive
+                report = validate(root, archive, output, args.blender)
             print(f"Report: {output / 'report.json'}; development_checks_passed={report.development_checks_passed}; delivery_passed=False")
             if any(c.status == "fail" for c in report.checks):
                 return 1
             if args.command == "validate" and not report.development_checks_passed:
                 return 2
         return 0
+    except AttemptsLocked as exc:
+        print(exc, file=sys.stderr)
+        return 2
     except (ValueError, OSError, RuntimeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1

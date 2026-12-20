@@ -24,6 +24,13 @@ cad = ["ezdxf==1.4.3"]
 agr-mcp = ["mcp==1.30.0", "anyio==4.16.0"]
 
 [dependency-groups]
+quality = [
+    "coverage==7.18.0",
+    "diff-cover==12.0.0",
+    "import-linter==2.17",
+    "pyinstrument==5.1.4",
+    "trimesh==5.2.5",
+]
 dev = [
     "pytest==9.1.1",
     "ezdxf==1.4.3",
@@ -56,3 +63,12 @@ markers = [
     "panel_texture: opt-in AC04 panel-texture publication evidence; select with -m panel_texture",
     "native_max: opt-in AC08 native xView parity; select with -m native_max",
 ]
+
+[tool.importlinter]
+root_packages = ["dt_ai", "twinqa"]
+
+[[tool.importlinter.contracts]]
+name = "TwinQA can use the specification without loading builders or CLI commands"
+type = "forbidden"
+source_modules = ["twinqa"]
+forbidden_modules = ["dt_ai.geometry", "dt_ai.cli"]

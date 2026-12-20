@@ -14,6 +14,9 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
+if __name__ == "__main__":
+    sys.path.insert(0, str(ROOT / "src"))
+
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
@@ -425,17 +428,16 @@ def _native(stage, packet, blender, name):
 
 
 def _publish(out, hashes, work):
+    from dt_ai.core.publication import rename_new
     out = Path(out).absolute()
     if out.exists() or out.is_symlink() or out.resolve() != out:
         raise ValueError('out must be a new, unaliased version directory')
-    if os.name != 'nt':
-        raise ValueError('atomic no-replace directory publication currently requires Windows')
     out.parent.mkdir(parents=True, exist_ok=True)
     stage = Path(tempfile.mkdtemp(prefix='.window-samples-', dir=out.parent))
     try:
         result = work(stage)
         verify(hashes)
-        os.rename(stage,out)
+        rename_new(stage,out)
     finally:
         if stage.exists():
             shutil.rmtree(stage)

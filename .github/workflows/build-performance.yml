@@ -1,0 +1,28 @@
+# OBSERVE only. Separate from the light test queue and its merge receipt.
+name: Observe AGR build costs
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  observe:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ fromJSON(github.event.repository.private && '["self-hosted","windows","agr"]' || '["windows-latest"]') }}
+    timeout-minutes: 15
+    # check_build_perf emits warnings for regressions. Startup and execution errors must stay visible.
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 2
+        persist-credentials: false
+    - uses: astral-sh/setup-uv@v6
+      with:
+        python-version: "3.13"
+    - name: Observe performance against the first parent
+      run: uv run --frozen python tools/check_build_perf.py

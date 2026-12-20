@@ -15,6 +15,7 @@ Pure logic for `export_batch` (export.batch); no pymxs. Plan mode `file`: previe
   `not_implemented`, or its check fails, NO group is exported: the procedural state is unknown (fail closed).
 """
 import os
+import ntpath
 
 TOOL = 'export.batch'
 KEY = 'AGR_EXPORT_PATH'
@@ -31,7 +32,7 @@ def batch_options(options):
 
 
 def path_key(path):
-    return os.path.normcase(os.path.normpath(str(path)))
+    return ntpath.normcase(ntpath.normpath(str(path)))
 
 
 def side_files(path):
@@ -61,7 +62,7 @@ def group_nodes(rows):
             skipped.append((row['handle'], row['name'], 'нет ' + KEY))
             continue
         path = os.path.normpath(str(path).strip())
-        if not os.path.isabs(path):
+        if not (os.path.isabs(path) or ntpath.isabs(path)):
             skipped.append((row['handle'], row['name'], '{} не абсолютный: {}'.format(KEY, path)))
             continue
         if os.path.splitext(path)[1].lower() != '.fbx':

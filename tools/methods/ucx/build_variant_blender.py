@@ -19,6 +19,10 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from tools.blender.ucx_build import world_arrays  # noqa: E402
 
 
 def _load(name, rel):
@@ -57,22 +61,6 @@ def bm_hull(points):
     if len(tris) < 4:
         raise ValueError("flat hull")
     return verts, tris
-
-
-def world_arrays(objs):
-    import numpy as np
-
-    vs, ts, off = [], [], 0
-    for o in objs:
-        me = o.data
-        me.calc_loop_triangles()
-        mw = o.matrix_world
-        v = np.array([tuple(mw @ x.co) for x in me.vertices], dtype=float).reshape(-1, 3)
-        t = np.array([tuple(x.vertices) for x in me.loop_triangles], dtype=np.int64).reshape(-1, 3)
-        vs.append(v)
-        ts.append(t + off)
-        off += len(v)
-    return np.concatenate(vs), np.concatenate(ts)
 
 
 def _parse(argv):

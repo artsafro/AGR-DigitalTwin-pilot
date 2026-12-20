@@ -242,11 +242,39 @@ def _sf(status, name, observed, expected, pages, src, req, group, severity, data
                    [], numbers.get("measured"), numbers.get("threshold"), numbers.get("margin"), payload)
 
 
+_ALPHA_GROUPS = ("with_alpha", "without_alpha", "unknown")
+
+
+def _alpha_group(uv, material, name, untextured, alpha_of):
+    if not isinstance(material, str) or name.endswith(untextured):
+        return "unknown"
+    try:
+        tile = confined_udim(uv)
+    except ValueError:
+        return "unknown"
+    if any(sintez_tile(u, v) != tile for u, v in uv):
+        return "unknown"
+    flag = alpha_of(tile, material)
+    return "with_alpha" if flag is True else "without_alpha" if flag is False else "unknown"
+
+
+def _local_available(mesh):
+    shape = mesh.get("face_geometry")
+    return (isinstance(shape, dict) and isinstance(shape.get("local_vertices"), list)
+            and isinstance(shape.get("vertices"), list) and len(shape["local_vertices"]) == len(shape["vertices"]))
+
+
 def _scan(meshes: list[dict], want_flipped: bool, side_of: Callable | None, texel: tuple[int, int] | None,
-          untextured: tuple[str, ...] = (), archive_tiles: set[int] | None = None):
+          untextured: tuple[str, ...] = (), archive_tiles: set[int] | None = None, alpha_of=None):
     """One pass over every polygon; counts and sampled indices per mesh and per issue."""
     hits = {key: {} for key in ("mirrored", "uv_zero", "geo_zero", "out_of_tile", "td_less", "td_greater",
                                "diffuse_unbound")}
+    compare_local = alpha_of is not None and bool(meshes) and all(_local_available(m) for m in meshes)
+    if alpha_of is not None:
+        hits.update({k: {} for k in _ALPHA_GROUPS})
+    if compare_local:
+        hits.update({"local_" + k: {} for k in _ALPHA_GROUPS})
+        hits.update(local_only={}, world_only={})
     blocked, polygons, measured, exempt = [], 0, 0, 0
     worst = {"less": None, "greater": None}
 
@@ -261,8 +289,29 @@ def _scan(meshes: list[dict], want_flipped: bool, side_of: Callable | None, texe
         try:
             for index, xyz, uv, material in _polygons(mesh):
                 polygons += 1
-                for issue in polygon_uv_issues(xyz, uv, want_flipped):
+                issues = polygon_uv_issues(xyz, uv, want_flipped)
+                for issue in issues:
                     add(issue, name, index)
+                if alpha_of is not None:
+                    world = "mirrored" in issues
+                    local = False
+                    if compare_local:
+                        shape = mesh["face_geometry"]
+                        coords = [shape["local_vertices"][j] for j in shape["polygons"][index]]
+                        try:
+                            local = "mirrored" in polygon_uv_issues(coords, uv)
+                        except (ValueError, OverflowError):
+                            # Optional mesh-space observations cannot invalidate world-space evidence.
+                            compare_local = False
+                            hits["local_error"] = f"{name} polygon {index}: invalid local coordinates"
+                        if compare_local and local != world:
+                            add("local_only" if local else "world_only", name, index)
+                    if local or world:
+                        group = _alpha_group(uv, material, name, untextured, alpha_of)
+                        if world:
+                            add(group, name, index)
+                        if local:
+                            add("local_" + group, name, index)
                 if not want_flipped or name.endswith(untextured):
                     continue  # NPM (single atlas, no UDIM) or glass (no texture maps)
                 corners = {sintez_tile(u, v) for u, v in uv}
@@ -340,7 +389,8 @@ def _issue_finding(hits, keys, name, expected, pages, src, req, group, severity,
 
 
 def uv_findings(meshes: list[dict], kind: str, src: str, side_of: Callable | None = None,
-                untextured: tuple[str, ...] = (), *, archive_tiles: set[int] | None = None) -> dict[str, list[Finding]]:
+                untextured: tuple[str, ...] = (), *, archive_tiles: set[int] | None = None,
+                alpha_of: Callable | None = None) -> dict[str, list[Finding]]:
     """{stage: findings} for the non-UCX render meshes of one FBX.
 
     VPM: V008 mirrored (fail), out of tile (fail), unwrapped (review); V009 per-polygon density (fail).
@@ -357,7 +407,7 @@ def uv_findings(meshes: list[dict], kind: str, src: str, side_of: Callable | Non
                           "(SINTEZ 4.1.3 recommendation; fix it)")
     try:
         hits, blocked, polygons, measured, exempt, worst = _scan(
-            render, vpm, side_of if vpm else None, VPM_TEXEL_PX_PER_M if vpm else None, tuple(untextured), archive_tiles)
+            render, vpm, side_of if vpm else None, VPM_TEXEL_PX_PER_M if vpm else None, tuple(untextured), archive_tiles, alpha_of)
     except ValueError as exc:
         names = ["unwrapped UV polygons"] + (["mirrored UV polygons", "UV outside UDIM tile"] if vpm else [])
         out = {("V008" if vpm else "V004"): [
@@ -377,6 +427,18 @@ def uv_findings(meshes: list[dict], kind: str, src: str, side_of: Callable | Non
     mirrored = _issue_finding(hits, ("mirrored",), "mirrored UV polygons",
                               "no polygon whose UV winding is opposite to its 3D winding (SINTEZ 2.5.2.1.4)",
                               pages_uv, src, "2.5.2.1.4", "hp_uv", "error", "fail", blocked)
+    if alpha_of is not None:
+        # Diagnostic proxy only. A PNG alpha channel does not prove opacity use.
+        mirrored.data["diffuse_alpha"] = {
+            k: {"counts": _counts(hits[k]), "faces": _faces(hits[k])}
+            for k in _ALPHA_GROUPS}
+        if "local_error" in hits:
+            mirrored.data["local_mirrors_error"] = hits["local_error"]
+        elif "local_only" in hits and not blocked:
+            local = {k: hits["local_" + k] for k in _ALPHA_GROUPS}
+            local.update(local_only=hits["local_only"], world_only=hits["world_only"])
+            mirrored.data["local_mirrors"] = {
+                k: {"counts": _counts(bucket), "faces": _faces(bucket)} for k, bucket in local.items()}
     no_side = blocked + (["no archive Diffuse sides"] if side_of is None else [])
     out_of_tile = _issue_finding(hits, ("out_of_tile",), "UV outside UDIM tile",
                                  "every polygon inside one textured UDIM tile (SINTEZ 2.5.2.1.2)", pages_uv, src,

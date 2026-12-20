@@ -99,10 +99,14 @@ def test_master_qa_mcp_matches_cli(tmp_path, capsys, monkeypatch, case):
     if case != "missing":
         scene.write_bytes(b"synthetic master")
     if case in {"pass", "fail"}:  # the shared core is the only stand-in; both entry points must reach it
-        monkeypatch.setattr(delivery_export, "pre_export_checks", lambda src, digest: (
-            (0, "pass", "both passed", {"master_topology": {"status": "pass"}, "xview": {"status": "pass"}})
-            if case == "pass" else
-            (1, "check_failed", "xview=fail", {"master_topology": {"status": "pass"}, "xview": {"status": "fail"}})))
+        def checks(src, digest, *, profile):
+            assert profile == "VPM-OKS"
+            topology = {"status": "pass"}
+            if case == "pass":
+                return 0, "pass", "both passed", {"master_topology": topology, "xview": {"status": "pass"}}
+            return 1, "check_failed", "xview=fail", {"master_topology": topology, "xview": {"status": "fail"}}
+
+        monkeypatch.setattr(delivery_export, "pre_export_checks", checks)
     code = agr.main(["master-qa", str(scene), "--scope", "oks-vpm"])
     expected = json.loads(capsys.readouterr().out)
     assert code == {"max": 2, "missing": 2, "pass": 0, "fail": 1}[case] == expected["exit_code"]
@@ -573,7 +577,7 @@ def test_two_concurrent_reclaimers_of_one_stale_lock_exactly_one_wins(tmp_path, 
             t.join(20)
         assert sorted(results) == ["acquired", "busy"]
         assert not lock.exists()
-        assert sorted(p.name for p in lock.parent.iterdir() if p.name != f".{lock.name}.reclaim") == [], "reclaim left a temp file"
+        assert sorted(p.name for p in lock.parent.iterdir() if p.name not in (f".{lock.name}.reclaim", f"..{lock.name}.mutex.reclaim")) == [], "reclaim left a temp file"
 
 
 def test_restore_rename_race_cannot_give_two_holders(tmp_path, monkeypatch):
@@ -999,7 +1003,7 @@ def test_stale_mutex_unlink_by_name_cannot_admit_two(tmp_path, monkeypatch):
     assert paused["x"] and y_inside.is_set()
     assert state["max"] == 1
     assert state["current"] == 0
-    assert [p.name for p in path.parent.iterdir() if p.name != f".{path.name}.reclaim"] == []
+    assert [p.name for p in path.parent.iterdir() if p.name not in (f".{path.name}.reclaim", f"..{path.name}.mutex.reclaim")] == []
 
 
 def _clear_lock_dir(path):

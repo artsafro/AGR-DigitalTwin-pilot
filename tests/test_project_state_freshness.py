@@ -786,6 +786,10 @@ def _shim(bin_dir, mode, listing, states, search, view_raw=None):
         "else:\n"
         "    sys.exit(1)\n",
         encoding="utf-8")
+    if os.name != "nt":
+        launcher = bin_dir / "gh"
+        launcher.write_text('#!/bin/sh\nexec "' + sys.executable + '" "' + str(py) + '" "$@"\n', encoding="utf-8")
+        launcher.chmod(0o755)
     cmd = bin_dir / "gh.cmd"
     cmd.write_text(
         f'@echo off\r\n"{sys.executable}" "{py}" %*\r\n',

@@ -46,7 +46,7 @@ def test_catalogue_match_requires_a_real_passing_asset():
     assert rejected['candidates'][0]['reasons'] == ['physical D322 readback']
 
 
-@pytest.mark.skipif(os.name != 'nt', reason='atomic version publication requires Windows')
+@pytest.mark.skipif(sys.platform not in ('win32', 'linux'), reason='requires atomic no-replace rename')
 @pytest.mark.parametrize('root_kind', ['missing', 'directory', 'nonfile', 'empty-catalogue', 'env', 'flag',
                                        'explicit-missing', 'explicit-empty', 'bad-inventory', 'unmapped'])
 def test_catalogue_check_agrees_in_cli_receipt_and_sheet(tmp_path, monkeypatch, capsys, root_kind):
@@ -242,7 +242,7 @@ def test_body_plan_join_uses_observed_width_and_refuses_stale_input(tmp_path):
         app.adapt(body,report,source,sidecar)
 
 
-@pytest.mark.skipif(os.name!='nt',reason='Windows atomic directory publication')
+@pytest.mark.skipif(sys.platform not in ('win32', 'linux'), reason='requires atomic no-replace rename')
 def test_publish_detects_input_mutation_and_ignores_foreign_partial(tmp_path):
     app=samples()
     original=tmp_path/'input.json'
@@ -264,8 +264,8 @@ def test_publish_detects_input_mutation_and_ignores_foreign_partial(tmp_path):
 @pytest.fixture(scope='module')
 def native_packet(tmp_path_factory):
     from dt_ai.core.blender_runner import blender_executable, run_blender
-    if os.name!='nt' or not Path(blender_executable()).is_file():
-        pytest.skip('native Windows Blender needed')
+    if sys.platform not in ('win32', 'linux') or not Path(blender_executable()).is_file():
+        pytest.skip('Blender and atomic no-replace rename required')
     work=tmp_path_factory.mktemp('window-samples')
     script=Path(__file__).with_name('fixtures')/'window_samples_2288_blender.py'
     app=samples()

@@ -7,22 +7,18 @@ adapter never starts Max, guesses a recipe, or writes a delivery without one.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import importlib.util
 import json
 import os
 import tempfile
 from pathlib import Path
 
+from dt_ai.core.io import file_sha256 as _sha256
+
 ROOT = Path(__file__).resolve().parents[3]
 MAX_REQUIRED = ("3ds Max is required for generic OKS VPM export (AGR Tools export.checked). "
                 "Use an authorized copy in the 01:00–09:00 window. No Max session was contacted.")
 CHECKS = ("master_topology", "xview")
-
-
-def _sha256(path: Path) -> str:
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def _master_check(scene: Path, tmp: Path) -> dict:
@@ -35,10 +31,10 @@ def _master_check(scene: Path, tmp: Path) -> dict:
     return module.run(scene, tmp / "master.json")
 
 
-def _xview_check(scene: Path, tmp: Path) -> dict:
+def _xview_check(scene: Path, tmp: Path, *, profile: str) -> dict:
     from dt_ai.ops.xview_gate import run
 
-    return run(scene, tmp / "xview.json", profile="VPM-OKS", timeout=900)
+    return run(scene, tmp / "xview.json", profile=profile, timeout=900)
 
 
 def _check_result(name: str, report: dict, digest: str) -> dict:
@@ -77,16 +73,18 @@ def scene_input(scene: str) -> tuple[Path, str]:
     return src, _sha256(src)
 
 
-def pre_export_checks(src: Path, digest: str) -> tuple[int, str, str, dict]:
+def pre_export_checks(src: Path, digest: str, *, profile: str = "VPM-OKS") -> tuple[int, str, str, dict]:
     """Shared D312 master_topology + D152 xView conjunction on one pinned non-Max scene.
 
     Returns (exit_code, code, reason, checks); exit_code 0 only when both checks pass on unchanged bytes.
     Reports live in a private temp directory; nothing is written next to the scene.
     """
+    from functools import partial
+
     checks = {name: {"status": "not_run"} for name in CHECKS}
     try:
         with tempfile.TemporaryDirectory(prefix="agr-delivery-export-") as work:
-            for name, checker in zip(CHECKS, (_master_check, _xview_check), strict=True):
+            for name, checker in zip(CHECKS, (_master_check, partial(_xview_check, profile=profile)), strict=True):
                 try:
                     report = checker(src, Path(work))
                     checks[name] = _check_result(name, report, digest)

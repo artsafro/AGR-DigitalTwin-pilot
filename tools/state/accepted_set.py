@@ -204,6 +204,18 @@ def check_brief(accepted_set, job, brief):
             ok = version == accepted[name]['version']
             reason = '' if ok else 'later stage must cite the accepted version, not latest'
         results.append({**action, 'status': 'accepted' if ok else 'rejected', 'reason': reason})
+    # The version label alone cannot detect in-place edits to a frozen file.
+    sources = {}
+    for name, _, _ in seen:
+        row = accepted[name]
+        path = manifest.parent / row['path']
+        if path not in sources:
+            sources[path] = _hash(path)
+        if sources[path] != row['sha256']:
+            raise InvalidRecord(f'accepted source changed: {name}')
+    for path, sha in sources.items():
+        if _hash(path) != sha:
+            raise InvalidRecord(f'accepted source changed during check: {path}')
     if manifest.read_bytes() != original or brief_path.read_bytes() != brief_bytes:
         raise InvalidRecord('accepted set or brief changed during check')
     return {'passed': all(row['status'] == 'accepted' for row in results), 'job': job,
@@ -233,6 +245,10 @@ def main(argv=None):
             else:
                 if result['accepted_set_sha256'] != planned['accepted_set_sha256']:
                     raise InvalidRecord('accepted set changed between inputs and brief')
+                selected = {item['part'] for item in result['inputs']}
+                required = {item['part'] for item in planned['actions']}
+                if selected != required:
+                    raise InvalidRecord('input parts differ from brief actions')
                 result['actions'] = planned['actions']
                 result['passed'] = result['passed'] and planned['passed']
     except (OSError, ValueError, TypeError) as error:

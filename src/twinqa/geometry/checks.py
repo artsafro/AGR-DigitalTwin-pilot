@@ -6,14 +6,14 @@ benchmark's tolerances.json; every threshold comes from there. Each check return
 when every check passes (an unmeasured check is an open gate, never a pass). These checks compare
 geometry before UV and textures; they do not replace the delivery validator V001-V017.
 """
+import os
 from pathlib import Path
 
 import numpy as np
 import shapely
 import yaml
 
-from dt_ai.geometry.from_spec import DECOR_INSET_M, SEAT_SHARE
-from dt_ai.spec.model import Spec
+from dt_ai.spec.model import DECOR_INSET_M, SEAT_SHARE, Spec
 from twinqa.clearance import near_parallel_overlaps
 from twinqa.geometry import measure
 from shapely.ops import polygonize
@@ -421,6 +421,13 @@ def check_mesh(model: Soup, tol: dict, ranges: dict, slabs=None, plate=None, str
                "open_parts_allowed": len(open_ok), "ngons": ngons, "collision_meshes_left_out": model.collisions,
                "triangles_in_polygons": None if model.polygon_sizes is None else int((model.polygon_sizes == 3).sum()),
                "overlap_pairs": len(overlaps), "overlaps": overlaps[:20], "decor_triangles_left_out": left_out}
+    # Raw geometry diagnostic only. Short edges may collapse during a UCX weld.
+    if len(model.triangles):
+        from .ucx_seams import sliver_report, EDGE_MIN_M, HEIGHT_MIN_M
+        details["triangle_quality"] = {
+            **sliver_report(model.vertices, model.triangles, weld_first=False),
+            "edge_min_m": EDGE_MIN_M, "height_min_m": HEIGHT_MIN_M, "diagnostic_only": True,
+        }
     if unmeasurable:
         details.update(unmeasurable_overlap_pairs=len(unmeasurable), unmeasurable_overlaps=unmeasurable[:20])
     if unmeasurable_faces:
@@ -927,16 +934,37 @@ def _proj_bins(coord, origin, extent, bins):
     return np.clip(np.floor(x).astype(np.int64), 0, bins - 1)
 
 
-def _enumerate_bins(lo, hi, s, t, origin_s, extent_s, bins, grow_s, grow_t):
+# Optional experiment. Keep the Python path independent of Cargo and the wheel.
+_rust_orientation = None
+if os.environ.get("AGR_RUST_ORIENTATION") == "1" and not os.environ.get("FAST_ANYTHING_DISABLE"):
+    try:
+        import _agr_orientation as _rust_orientation
+    except ImportError:
+        pass
+
+
+def _native_arrays(floats, indices):
+    return (all(type(a) is np.ndarray and a.dtype == np.float64 and a.flags.c_contiguous
+                and a.flags.aligned for a in floats)
+            and all(type(a) is np.ndarray and a.dtype == np.int64 and a.flags.c_contiguous
+                    and a.flags.aligned for a in indices))
+
+
+def _enumerate_bins(lo, hi, s, t, origin_s, extent_s, bins, grow_s, grow_t, occupied):
     """Projected triangle row spans, conservatively padded for the legacy narrow phase.
 
     Return (row, first column, last column, triangle), not every cell of a bbox.
     The caller bounds the number of rows before calling. Horizontal edges and
     vertices in a strip contribute too; padding retains tolerance/roundoff hits.
     """
+    if _rust_orientation is not None and _native_arrays((s, t, grow_s, grow_t), (lo, hi, occupied)):
+        return _rust_orientation.enumerate_bins(lo, hi, s, t, origin_s, extent_s, bins, grow_s, grow_t, occupied)
+    # lo and hi index the occupied rows only. Restore original bin coordinates
+    # before clipping so padding, strip boundaries and triangle order stay exact.
     counts = hi - lo + 1
     chosen = np.repeat(np.arange(len(s)), counts)
-    row = np.repeat(lo, counts) + np.arange(int(counts.sum())) - np.repeat(np.cumsum(counts) - counts, counts)
+    start = np.cumsum(counts) - counts
+    row = occupied[lo[chosen] + np.arange(len(chosen)) - start[chosen]]
     left = origin_s + row / bins * extent_s - grow_s[chosen]
     right = origin_s + (row + 1) / bins * extent_s + grow_s[chosen]
     low = np.full(len(row), np.inf)
@@ -980,6 +1008,8 @@ def _enumerate_cells(lo_s, hi_s, lo_t, hi_t):
 
 def _orientation_pair_hits(s, t, depth, unit_dot, ray_s, ray_t, tri_idx, ray_idx):
     """Unchanged barycentric/depth narrow phase on one bounded pair batch."""
+    if _rust_orientation is not None and _native_arrays((s, t, depth, unit_dot, ray_s, ray_t), (tri_idx, ray_idx)):
+        return _rust_orientation.pair_hits(s, t, depth, unit_dot, ray_s, ray_t, tri_idx, ray_idx, _ORI_BARY)
     ps = ray_s[ray_idx] - s[tri_idx, 0]
     pt = ray_t[ray_idx] - t[tri_idx, 0]
     e1s, e1t = s[tri_idx, 1] - s[tri_idx, 0], t[tri_idx, 1] - t[tri_idx, 0]
@@ -1022,7 +1052,7 @@ def _first_back_hits(s, t, depth, unit_dot, ray_s, ray_t):
     empty = np.zeros(0, dtype=np.int64)
     if n == 0 or nr == 0:
         return empty, empty
-    bins = int(np.clip(np.ceil(4 * np.sqrt(n + nr)), _ORI_BINS, 1024))
+    bins = int(np.clip(np.ceil(3 * np.sqrt(n + nr)), _ORI_BINS, 1024))
     s_min, s_max = s.min(1), s.max(1)
     t_min, t_max = t.min(1), t.max(1)
     lo_s = min(float(s_min.min()), float(ray_s.min()))
@@ -1061,6 +1091,18 @@ def _first_back_hits(s, t, depth, unit_dot, ray_s, ray_t):
     ray_bin = _proj_bins(ray_s, origin_s, extent_s, bins) * bins + _proj_bins(ray_t, origin_t, extent_t, bins)
     order = np.argsort(ray_bin)
     sorted_bin = ray_bin[order]
+    occupied = np.zeros(bins, dtype=bool)
+    occupied[ray_bin // bins] = True
+    occupied = np.flatnonzero(occupied)
+    bs_lo = np.searchsorted(occupied, bs_lo)
+    bs_hi = np.searchsorted(occupied, bs_hi, side="right") - 1
+    # A dense offset table pays off for long spans. Bound it by the same
+    # 1024 x 1024 projection grid and retain binary search for sparse inputs.
+    offsets = None
+    if (bs_hi - bs_lo + 1).sum() > bins * bins:
+        offsets = np.empty(bins * bins + 1, dtype=np.int64)
+        offsets[0] = 0
+        np.cumsum(np.bincount(ray_bin, minlength=bins * bins), out=offsets[1:])
     best_depth = np.full(nr, np.inf)
     best_dot = np.full(nr, np.inf)
     best_tri = np.full(nr, n, dtype=np.int64)
@@ -1071,15 +1113,19 @@ def _first_back_hits(s, t, depth, unit_dot, ray_s, ray_t):
         end = max(begin + 1, int(np.searchsorted(row_end, prior + _ORI_ROWS, side="right")))
         row, low, high, chosen = _enumerate_bins(
             bs_lo[begin:end], bs_hi[begin:end], s[begin:end], t[begin:end],
-            origin_s, extent_s, bins, grow_s[begin:end], grow_t[begin:end])
+            origin_s, extent_s, bins, grow_s[begin:end], grow_t[begin:end], occupied)
         chosen += begin
         fb = fallback[chosen]
         low[fb] = origin_t + old_lo_t[chosen[fb]] / _ORI_BINS * extent_t
         high[fb] = origin_t + (old_hi_t[chosen[fb]] + 1) / _ORI_BINS * extent_t
         valid = low <= high
         row, chosen, low, high = row[valid], chosen[valid], low[valid], high[valid]
-        first = np.searchsorted(sorted_bin, row * bins + _proj_bins(low, origin_t, extent_t, bins))
-        last = np.searchsorted(sorted_bin, row * bins + _proj_bins(high, origin_t, extent_t, bins), side="right")
+        left = row * bins + _proj_bins(low, origin_t, extent_t, bins)
+        right = row * bins + _proj_bins(high, origin_t, extent_t, bins) + 1
+        if offsets is None:
+            first, last = np.searchsorted(sorted_bin, left), np.searchsorted(sorted_bin, right)
+        else:
+            first, last = offsets[left], offsets[right]
         counts = last - first
         valid = counts > 0
         chosen, first, counts = chosen[valid], first[valid], counts[valid]

@@ -251,6 +251,7 @@ def _box(lo, hi):
 
 
 @pytest.mark.blender
+@pytest.mark.usefixtures("staged_writer_root")
 def test_real_blender_cli_places_both_versions_at_the_same_points(tmp_path):
     from dt_ai.core.blender_runner import blender_executable
     if not Path(blender_executable()).is_file():

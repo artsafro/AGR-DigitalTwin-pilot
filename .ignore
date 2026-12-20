@@ -203,6 +203,17 @@
 /jobs/vyatskaya-tow02/scripts/texture_atlas_blender.py
 /jobs/vyatskaya-tow02/scripts/xview_check.ms
 /jobs/vyatskaya-tow02/scripts/xview_review.ms
+# SUPERSEDED drafts: replaced scripts only. The job remains active.
+/jobs/elv-tc-vpm/scripts/package_vpm_v001.py
+/jobs/elv-tc-vpm/scripts/package_vpm_v002.py
+/jobs/elv-tc-vpm/scripts/package_vpm_v003.py
+/jobs/elv-tc-vpm/scripts/package_vpm_v004.py
+/jobs/elv-tc-vpm/scripts/package_vpm_v005.py
+/jobs/elv-tc-vpm/scripts/readback_delivery_v001.py
+/jobs/elv-tc-vpm/scripts/run_agr_checker_v003.py
+/jobs/elv-tc-vpm/scripts/uv_tex_full.py
+/jobs/elv-tc-vpm/scripts/uv_tex_full_v007.py
+/jobs/elv-tc-vpm/scripts/uv_tex_pilot.py
 # END historical-job-scripts
 # BEGIN historical-data (#1614, [D327]) - generated: search_noise.py --write-ignore
 # HISTORICAL [D327] jobs/KPP1: data of a delivered job (#1614); files unchanged, hidden from agent search
@@ -578,6 +589,7 @@
 /docs/research/agent-harness-sources-2026-10-14.md
 /docs/research/agent-step-waste-1273/data/board.csv
 /docs/research/agent-step-waste-1273/data/summary.json
+/docs/research/agr-integrated-performance.md
 /docs/research/agr-mcp-flaky-unhandled-thread-exception.md
 /docs/research/agr-tools-090-base-tests-fragment-brittleness.md
 /docs/research/agr-tools-atlas-npm-fixed-point-probe.py
@@ -803,6 +815,7 @@
 /docs/research/trainer-tower-id-r87/result.json
 /docs/research/trainer-tower-id-r87/score.py
 /docs/research/trainer-tower-id-r87/series.sh
+/docs/research/twin-development-performance.md
 /docs/research/ucx-distance-endpoint-cancellation.md
 /docs/research/ucx-variants-2053.md
 /docs/research/v004-piece-split-2172.md
@@ -918,3 +931,14 @@
 /tests/test_body_training_1619_r7.py
 /tests/test_body_training_1619_stage2.py
 # END historical-data
+
+# Generated route diagrams duplicate the searchable YAML and owner tables.
+# Inspect the exports explicitly with rg --no-ignore-dot docs/architecture.
+/docs/architecture/*-route.svg
+/docs/architecture/*-route.excalidraw
+/docs/architecture/*-route-scheme.svg
+/docs/architecture/*-route-scheme.excalidraw
+/docs/architecture/*-contexts.svg
+/docs/architecture/*-contexts.excalidraw
+/docs/architecture/contexts.svg
+/docs/architecture/contexts.excalidraw

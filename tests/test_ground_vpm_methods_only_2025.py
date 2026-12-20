@@ -66,6 +66,7 @@ def _run(folder, tex, *extra):
 
 # ---- packager refusal ------------------------------------------------------------------------------------------
 @pytest.mark.parametrize('canonical', [False, True], ids=['fbx_sidecar', 'canonical_record'])
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_methods_only_fbx_signed_by_hash_is_refused_before_any_write(tmp_path, canonical):
     folder, tex, record = _package(tmp_path, delivery=False, canonical=canonical)
     meta = em.load_meta(record)
@@ -77,6 +78,7 @@ def test_methods_only_fbx_signed_by_hash_is_refused_before_any_write(tmp_path, c
     assert _tree(tmp_path) == before  # no PNG copy, ZIP, receipt, UDIM table or .partial
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_marker_on_a_second_record_claiming_the_packed_fbx_is_refused(tmp_path):
     """The unmarked address record does not hide a marked record that binds the same FBX bytes."""
     folder, tex, _ = _package(tmp_path, delivery=False)
@@ -90,6 +92,7 @@ def test_marker_on_a_second_record_claiming_the_packed_fbx_is_refused(tmp_path):
 
 
 # ---- helper sidecars outside the ZIP -----------------------------------------------------------------------------
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_ground_package_has_maps_but_not_the_helper_sidecars(tmp_path):
     folder, tex, _ = _package(tmp_path)
     sidecars = {n: (folder / n).read_bytes() for n in HELPER}
@@ -104,6 +107,7 @@ def test_ground_package_has_maps_but_not_the_helper_sidecars(tmp_path):
     assert (tmp_path / 'ground-udim.json').is_file()
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_other_json_and_alternate_names_stay_members(tmp_path):
     """Only the two exact companions of the packed FBX are skipped; other JSON is not silently dropped."""
     folder, tex, _ = _package(tmp_path)
@@ -118,6 +122,7 @@ def test_other_json_and_alternate_names_stay_members(tmp_path):
     assert set(kept) <= names and not set(HELPER) & names
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_case_variant_helper_names_are_the_same_companions(tmp_path):
     folder, tex, _ = _package(tmp_path, helper=False)
     upper = [n.replace('placement', 'PLACEMENT').replace('derivation', 'Derivation') for n in HELPER]
@@ -141,6 +146,7 @@ def test_marker_for_an_fbx_outside_the_archive_does_not_refuse(tmp_path):
     assert em.non_delivery_problems([{'name': 'sm_y_ground.FBX'}], [('other', marked)])  # case alias still refused
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_legitimate_vpm_ground_export_without_sidecars_is_accepted(tmp_path):
     folder, tex, _ = _package(tmp_path, helper=False)
     run = _run(folder, tex)
@@ -216,12 +222,14 @@ def _run_helper(tmp_path, *flags):
     return em.load_meta(str(out) + '.export_meta.json')
 
 
+@pytest.mark.usefixtures("admitted_writer_inprocess_dcc")
 def test_helper_methods_only_flag_writes_the_marker(tmp_path):
     meta = _run_helper(tmp_path, '--methods-only')
     assert meta['delivery'] is False and 'never a delivery' in meta['provenance']['delivery']
     assert meta['profile'] == 'vpm' and 'legacy default' in meta['provenance']['profile']
 
 
+@pytest.mark.usefixtures("admitted_writer_inprocess_dcc")
 def test_helper_without_the_flag_writes_no_marker(tmp_path):
     assert 'delivery' not in _run_helper(tmp_path)
 

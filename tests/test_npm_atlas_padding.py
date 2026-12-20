@@ -28,6 +28,7 @@ def synthetic_master(tmp_path):
     return path
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_export_has_sixteen_pixel_per_side_padding(tmp_path):
     source = synthetic_spec(tmp_path / 'spec.json')
     out = tmp_path / 'v001'
@@ -162,6 +163,7 @@ def test_readback_detects_changed_input(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize('target', ['T_Synthetic_001_Main_d_1.png',
                                     'T_Synthetic_001_Main_o_1.png', 'npm_atlas.json'])
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_generator_rejects_racing_output_hardlink(tmp_path, monkeypatch, target):
     finish_map = atlas.finish_map
     original = finish_map.fresh_out_dir

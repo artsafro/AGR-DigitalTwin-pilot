@@ -5,7 +5,7 @@
 Поздний независимый master имеет статус **TRIAL / QA NOT PASSED**:
 пересечения, частичные наложения, нерешённые material ID и визуальная приёмка
 остаются открытыми. См. `master_trial_status` в
-[манифесте](../../jobs/MASHI-LP/FILE_MANIFEST.json). Успех организации v001
+манифесте (`archive/2026-11:jobs/MASHI-LP/FILE_MANIFEST.json`). Успех организации v001
 и отдельной рабочей v002 не означает успешный QA этого master.
 
 ## Оценка пользователя
@@ -37,7 +37,7 @@
 - source-snapshot.blend и organized-v001.blend находятся в ignored outputs;
   для воспроизведения нужен локальный каталог, Git-клона недостаточно.
 - SHA256 принятых файлов аудита и отдельной рабочей v002:
-  [FILE_MANIFEST.json](../../jobs/MASHI-LP/FILE_MANIFEST.json).
+  FILE_MANIFEST.json (`archive/2026-11:jobs/MASHI-LP/FILE_MANIFEST.json`).
   Визуальная приёмка геометрии v002 остаётся открытой.
 
 ## Проверки и доказательства

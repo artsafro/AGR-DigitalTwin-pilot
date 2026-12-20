@@ -4,14 +4,14 @@ Shared by every agent (Claude Code, Codex, Antigravity). Agent-specific notes:
 `CLAUDE.md`, `docs/agents/codex.md`, `GEMINI.md`. Talk to the user in Russian [D088]; write code,
 commands, identifiers and docs in English.
 
-One door [D324-D327]: `docs/agents/SKELETONS.md` -> your cell's block
+One door for production [D324-D327]: `docs/agents/SKELETONS.md` -> your cell's block
 (`uv run python tools/architecture/skeleton_guard.py --show <cell>`) -> its trail -> rule + command at the step.
 New to `oks-npm`? [First run: OKS NPM](docs/agents/first-run-oks.md) shows the same door with an example.
 Passport first [D397]: `jobs/<ID>/passport.json` (`schemas/ProjectPassport.schema.json`).
 Trails: OKS `routes/npm-oks.md`, site `routes/site.md`.
 OKS VPM pilot: [ICM stage index](docs/scenarios/INDEX.md) (read-only).
 For Revit-source tasks read `routes/revit-intake.md` (read-only intake first, [D237]).
-Read `docs/domain/areas/<area>.md` and the card when the step links them; `agr --help` before any script.
+Read `docs/domain/areas/<area>.md` and the card when linked. Run `agr --help` before any script.
 
 ## Goal
 
@@ -27,28 +27,12 @@ Eval-driven [D432]: a new or changed instruction, skill, tool, memory or archite
 Read on demand. Read the domain file that matches the task before production work. Where sources
 disagree (`docs/domain/conflicts.md`), ask the user; never pick a side silently.
 
-- State: `docs/PROJECT_STATE.md` (generated: `python tools/state/project_state.py`).
-- Dated user decisions (`D<n>`): `docs/decisions.md`.
-- Fact locations: `docs/agents/WORKFLOW.md`, "Memory map".
-- Who owns what (Claude / Codex / Antigravity): `docs/agents/ROLES.md`.
-- Task loop, handoff, experience capture, snags: `docs/agents/WORKFLOW.md`.
-- Before PR `scripts/hygiene.sh`; author receipts `docs/agents/REVIEW_CHECKLIST.md`, `docs/agents/WORKFLOW.md#before-requesting-review-author`.
-- Tools/MCP status: `docs/agents/CAPABILITIES.md`.
-- Production rules with citations (NPM/VPM, geometry, UV, materials, export, validation): `docs/domain/`.
-- Pipeline stages and their status: `docs/pipeline.md`.
-- Unsolved work: `docs/backlog.md`.
-- Archive (tag `archive/2026-11`): `docs/ARCHIVE.md`.
-- Accepted cases and lessons: `docs/cases.md`.
-- Terms: `GLOSSARY.md`.
-- Naming (scripts, jobs, outputs, branches, tags): `docs/agents/NAMING.md`; object ids: `jobs/REGISTRY.md`.
-- Etalons: `benchmark/`; patterns: `docs/domain/patterns/INDEX.md`.
-- Customer sources, outside git: `G:/Мой диск/AGR-assets/<object>/source/` + `SHA256SUMS.txt`; `jobs/<ID>/sources.json`.
-- Machine-readable rules: `standards/` (locked: `standards/README.md`).
-- AGR knowledge base (Russian, read-only): `docs/agr/INDEX.md` only.
-- Code map, checks and plugin configuration: `docs/agents/agents-reference.md`.
-- Production task (NPM / VPM, OKS / Ground / MAF / Flora / UCX): name its cell in `docs/scenarios/scenarios.json` and follow the `scenario` skill.
-- Model work: `docs/procedure/TASK_TO_MODEL.md` (gates); node edits: [R1–R7](docs/procedure/NODE_RECIPES.md).
-- Task skills: load the matching `.agents/skills/*/SKILL.md` and follow it step by step (details: `docs/agents/agents-reference.md#skills`).
+- [Project index](docs/agents/agents-reference.md#project-index) for state, roles, tools, rules and cases. History in `docs/ARCHIVE.md`.
+- Before PR run `scripts/hygiene.sh`. See author receipts in `docs/agents/REVIEW_CHECKLIST.md` and `docs/agents/WORKFLOW.md#before-requesting-review-author`.
+- Customer sources outside git at `G:/Мой диск/AGR-assets/<object>/source/` + `SHA256SUMS.txt`, `jobs/<ID>/sources.json`.
+- Locked standards in `standards/README.md`. Read-only AGR knowledge via `docs/agr/INDEX.md` only.
+- Production only — name the cell in `docs/scenarios/scenarios.json`, follow `scenario` and the gates in `docs/procedure/TASK_TO_MODEL.md`. Node edits use [R1–R7](docs/procedure/NODE_RECIPES.md).
+- Load [skills](docs/agents/agents-reference.md#skills) for the current step. For `implement` and `tdd`, test an established public contract without asking again. This AGR rule overrides generic test boundary prompts.
 
 Rule lookup / new decisions: follow `docs/agents/agents-reference.md#rule-lookup`.
 

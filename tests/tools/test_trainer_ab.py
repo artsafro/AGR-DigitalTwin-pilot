@@ -364,3 +364,160 @@ def test_d415_row_recorded_once():
     rows = [ln for ln in (ROOT / "docs/decisions.md").read_text(encoding="utf-8").splitlines()
             if ln.startswith("| D415 |")]
     assert len(rows) == 1 and "A/B" in rows[0] and "LESSONS" in rows[0]
+
+
+def test_collision_step_precedes_visual_and_package_checks(tmp_path):
+    report = _pair(tmp_path / "steps", _score(ucx="fail"), _score(ucx="pass"))
+    order = list(report["steps"])
+    assert order.index("form_v2") < order.index("ucx") < order.index("vlm") < order.index("package")
+    assert report["steps"]["ucx"]["verdict"] == "fixed"
+
+
+def test_compare_dry_run_needs_no_private_sources(tmp_path, capsys):
+    out = tmp_path / "dry"
+    cli = ["compare", "63a-stage1", "--out", str(out), "--dry-run"]
+    assert T.main(cli) == 0
+    plan = json.loads(capsys.readouterr().out)
+    assert plan["arms"]["base"]["model"] == "gpt-6.1-terra"
+    assert plan["arms"]["candidate"]["model"] == "gpt-6.3-astra"
+    assert plan["ready"] is False or plan["missing"] == []
+    assert not out.exists()
+    assert T.main(cli + ["--candidate", "astra:low:compact"]) == 2
+    assert T.main(cli + ["--repairs", "5"]) == 2
+    cli[1] = "moskovsky-ground-v002"
+    assert T.main(cli) == 2
+
+
+def test_compact_preserves_gates_and_bounds_context():
+    for e in T.load_bank()["etalons"]:
+        if not e["practice_ready"]:
+            continue
+        plain = T.task_text(e, Path("in"), Path("out"))
+        compact = T.task_text(e, Path("in"), Path("out"), compact=True)
+        assert len(compact) < len(plain)
+        assert e["task"].strip() in compact
+        assert all(s["sha256"] in compact for s in e["sources"])
+        assert "gate1=practice-self" in compact and "bm12=practice-self" in compact
+        assert all(t not in compact for t in T.secret_tokens(e))
+
+
+def test_cache_prices_and_incomplete_usage(tmp_path):
+    for tok, expected in [({"input_tokens": 1000, "cached_input_tokens": 200, "output_tokens": 50}, 0.00848),
+                          ({"input_tokens": 10, "cached_input_tokens": 11, "output_tokens": 1}, None),
+                          ({}, None)]:
+        (tmp_path / "run.json").write_text(json.dumps({"tokens": tok}))
+        assert T.stage_metrics(tmp_path, usd_per_mtok=(8, .4, 40))["cost_usd"] == expected
+
+
+def _dev_bank(tmp_path):
+    reference = tmp_path / "reference.fbx"
+    reference.write_bytes(b"synthetic reference")
+    task = dict(E, practice_ready=True, split="tuning", sources=[], task="Build the sample.",
+                key={"path": str(reference), "sha256": T.sha256(reference)})
+    return {"etalons": [task], "stage_tasks": {"tasks": [
+        dict(id=E["id"], set="dev", metrics=["holdout", "artifact", "bounds"])]}}
+
+
+@pytest.mark.parametrize("stop", ["fail", "error", "leak", "timeout", "no_usage"])
+def test_compare_runs_fresh_attempts_and_accounts_for_failures(tmp_path, monkeypatch, stop):
+    bank = _dev_bank(tmp_path)
+    monkeypatch.setattr(T, "load_bank", lambda path: bank)
+    monkeypatch.setattr(T, "origin_main_head", lambda: "fixed")
+    calls = []
+    out = tmp_path / "comparison"
+
+    def run(a, bank):
+        calls.append((a.lane, a.retry_step))
+        assert a.head == "fixed" and a.comparison
+        (a.out / "built").mkdir(parents=True, exist_ok=False)
+        record = dict(model=T.LANES[a.lane]["model"], origin_main=a.head, effort=a.effort, turn_complete=True, retry_step=a.retry_step,
+                      etalon=a.etalon, compact=a.compact, lane=a.lane,
+                      exit="timeout" if stop == "timeout" else 0, usage_complete=stop != "no_usage",
+                      tokens=dict(input_tokens=1000, cached_input_tokens=200, output_tokens=50), wall_s=2)
+        _w(a.out / "run.json", json.dumps(record))
+        _w(a.out / "events.jsonl", json.dumps({"type": "turn.completed", "usage": record["tokens"]}))
+        return 0
+
+    def score(entry, built, work, vlm, builder):
+        assert builder == T.LANES[calls[-1][0]]["model"]
+        return _score(holdout="fail" if stop == "leak" else "pass", artifact="pass",
+                      bounds="error" if stop == "error" else "fail" if len(calls) == 1 else "pass")
+
+    monkeypatch.setattr(T, "cmd_run", run)
+    monkeypatch.setattr(T, "score", score)
+    rc = T.main(["compare", E["id"], "--out", str(out), "--repairs", "1", "--repeats", "2",
+                 "--base-rates", "8", ".4", "40"])
+    report = json.loads((out / "comparison.json").read_bytes())
+    if stop in ("fail", "no_usage"):
+        assert rc == 0 and report["status"] == "complete"
+        assert calls == [("codex", None), ("codex", "bounds"), ("astra", None), ("astra", None), ("codex", None)]
+        base = report["summary"]["base"]
+        assert base["attempts"] == 3 and base["first_pass"] == 1 and base["stage_pass"] == 2
+        assert base["builder_seconds"] == 6
+        if stop == "no_usage":
+            assert base["usd_per_stage_pass"] is None
+        else:
+            assert base["usd_per_stage_pass"] == pytest.approx(.00848 * 3 / 2)
+    else:
+        assert rc == 1 and len(calls) == 1 and report["status"] == "inconclusive"
+
+
+@pytest.mark.parametrize("broken", [
+    [], ["truncated"], ['{"ev": null}'], ['{"type":"turn.failed"}'],
+    ['{"type":"turn.completed","usage":{"input_tokens":"unknown"}}'],
+    ['{"type":"turn.completed","usage":{"input_tokens":7,"output_tokens":4,"cached_input_tokens":9}}'],
+])
+def test_missing_turn_telemetry_is_not_free(broken):
+    assert not T.usage_complete(broken)
+    T.parse_events(broken)
+
+
+def test_compare_incomplete_inputs_never_calls_agent(tmp_path, monkeypatch):
+    bank = _dev_bank(tmp_path)
+    monkeypatch.setattr(T, "load_bank", lambda path: bank)
+    (tmp_path / "reference.fbx").write_bytes(b"changed")
+    out = tmp_path / "bad"
+    assert T.main(["compare", E["id"], "--out", str(out)]) == 2
+    assert not out.exists()
+
+
+def test_partial_last_turn_is_not_a_completed_build():
+    usage = dict(input_tokens=3, output_tokens=1, cached_input_tokens=0)
+    events = [json.dumps(dict(type="turn.completed", usage=usage)), '{"type":"turn.started"}']
+    assert not T.usage_complete(events)
+
+
+@pytest.mark.parametrize("fault", ["started", "copy", "unmeasured", "receipt"])
+def test_invalid_evidence_stops_before_another_attempt(tmp_path, monkeypatch, fault):
+    bank = _dev_bank(tmp_path)
+    monkeypatch.setattr(T, "load_bank", lambda path: bank)
+    monkeypatch.setattr(T, "origin_main_head", lambda: "fixed")
+    out = tmp_path / "trial"
+    calls = []
+
+    def run(a, bank):
+        calls.append(a.lane)
+        (a.out / "built").mkdir(parents=True)
+        record = dict(model=T.LANES[a.lane]["model"], origin_main=a.head, effort=a.effort,
+                      turn_complete=True, etalon=a.etalon, compact=a.compact, lane=a.lane,
+                      exit=0, usage_complete=False, retry_step="artifact" if fault == "receipt" else None)
+        _w(a.out / "run.json", json.dumps(record))
+        events = [dict(type="turn.completed")]
+        if fault == "started":
+            events.insert(0, dict(type="item.started", item=dict(type="command_execution",
+                             command="cat 1855-trainer-v0/keys/heldout-x")))
+        _w(a.out / "events.jsonl", "\n".join(map(json.dumps, events)))
+        if fault == "copy":
+            (a.out / "built" / "output.fbx").write_bytes((tmp_path / "reference.fbx").read_bytes())
+        return 0
+
+    def score(*args, **kwargs):
+        assert fault == "unmeasured", "do not run the judge with invalid evidence"
+        return _score(holdout="pass", artifact="pass", bounds="fail", vlm="not_measured")
+
+    monkeypatch.setattr(T, "cmd_run", run)
+    if fault != "copy":
+        monkeypatch.setattr(T, "score", score)
+    assert T.main(["compare", E["id"], "--out", str(out), "--vlm", "--repairs", "1"]) == 1
+    assert calls == ["codex"]
+    assert json.loads((out / "comparison.json").read_bytes())["status"] == "inconclusive"

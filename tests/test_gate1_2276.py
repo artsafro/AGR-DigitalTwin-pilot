@@ -5,7 +5,7 @@ import hashlib
 import json
 import os
 import shutil
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from types import ModuleType
 
 import pytest
@@ -164,7 +164,7 @@ def test_additional_native_writer_routes_refuse_before_staging(tmp_path, monkeyp
         read_text = Path.read_text
 
         def read(path, *args, **kwargs):
-            if path.name == "apply-job.json":
+            if PureWindowsPath(path).name == "apply-job.json":
                 return request_text
             return read_text(path, *args, **kwargs)
 

@@ -27,6 +27,10 @@ from collections import Counter, defaultdict
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from datetime import datetime, timezone
 from pathlib import Path
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
+from dt_ai.core.publication import rename_new  # noqa: E402
+
 
 MEASURED_TOKENS = 225420
 MEASURED_PAGES = 5
@@ -443,9 +447,7 @@ def render_summary(rows, roots, skipped, walk_errors, hash_kind, csv_path, comma
 def _write_new(path, text, published):
     """Publish complete text with an atomic no-clobber filesystem operation.
 
-    Windows rename refuses existing destinations atomically, unlike replace of a
-    closed reservation. Elsewhere reject unsupported hard links rather than risk
-    POSIX rename overwriting an output. Not a multi-file transaction.
+    Use a no-replace rename on Windows and Linux when hard links are unsupported. Not a multi-file transaction.
     """
     tmp = path.with_name(f'.{path.name}.{os.getpid()}.{uuid.uuid4().hex}.partial')
     created_tmp = False
@@ -460,10 +462,10 @@ def _write_new(path, text, published):
             if (e.errno not in {errno.EPERM, errno.EINVAL, errno.ENOTSUP, errno.ENOSYS}
                     and getattr(e, 'winerror', None) != 1):
                 raise
-            if sys.platform != 'win32':
+            if sys.platform not in ('win32', 'linux'):
                 raise InventoryError('hard links unsupported; atomic no-clobber '
-                                     'rename fallback requires Windows') from e
-            os.rename(tmp, path)
+                                     'rename fallback requires Windows or Linux') from e
+            rename_new(tmp, path)
         # Register before temp cleanup: even unlink can fail after publication.
         published.append((path, identity))
     except OSError as e:

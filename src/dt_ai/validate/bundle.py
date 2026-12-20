@@ -2,6 +2,8 @@ import html
 import math
 import struct
 import tempfile
+from collections import defaultdict
+from itertools import permutations, product
 from io import BytesIO
 from pathlib import Path
 from zipfile import BadZipFile
@@ -9,6 +11,7 @@ from zipfile import BadZipFile
 from PIL import Image
 
 from dt_ai.core.build import run_blender
+from dt_ai.core.incremental import check_bundle_output
 from dt_ai.core.io import digest, read_json, write_json
 from dt_ai.core.models import BuildJob, Finding, ValidationReport
 from dt_ai.core.profiles import load_profiles
@@ -16,11 +19,46 @@ from dt_ai.geometry.uv import edge_densities, validate_uv, signed_area
 from dt_ai.publish.bundle import read_bundle
 
 
-def triangle_signature(vertices, uv):
-    return tuple(sorted(tuple(round(c, 5) for c in xyz + pair) for xyz, pair in zip(vertices, uv)))
+# Synthetic FBX precision in metres and normalized UV units, independent of survey tolerances.
+FBX_XYZ_M = 1e-5
+FBX_UV = 1e-6
 
 
-def validate(root: Path, archive: Path, output: Path, blender: str | None = None):
+def _same_corners(a, b):
+    return all(math.dist(x, y) <= FBX_XYZ_M and math.dist(u, v) <= FBX_UV
+               for (x, u), (y, v) in zip(a, b, strict=True))
+
+
+def _cell(tri):
+    return tuple(math.floor(min(xyz[k] for xyz, _ in tri)/FBX_XYZ_M) for k in range(3))
+
+
+def same_triangles(obj, surfaces, profile):
+    """Match XYZ and UV together. A grid narrows candidates only if Blender reordered faces."""
+    expected = [tuple((s["vertices"][i], s[profile+"_uv"][i]) for i in tri)
+                for s in surfaces for tri in ((0, 1, 2), (0, 2, 3))]
+    actual = [tuple(zip(vertices, coords, strict=True)) for vertices, coords in
+              zip(obj["faces_world"], obj["face_uv"], strict=True)]
+    if len(actual) != len(expected) or any(len(t) != 3 for t in actual):
+        return False
+    if all(_same_corners(a, b) for a, b in zip(actual, expected, strict=True)):
+        return True
+    cells = defaultdict(set)
+    for i, tri in enumerate(expected):
+        cells[_cell(tri)].add(i)
+    for tri in actual:
+        neighbours = product(*(range(c-1, c+2) for c in _cell(tri)))
+        match = next(((cell, i) for cell in neighbours for i in cells.get(cell, ())
+                      if any(_same_corners(order, expected[i]) for order in permutations(tri))), None)
+        if match is None:
+            return False
+        cell, i = match
+        cells[cell].remove(i)
+    return True
+
+
+def validate(root: Path, archive: Path, output: Path, blender: str | None = None, *, bridge=None):
+    check_bundle_output(root, output, building=False)
     profiles = load_profiles(root)
     checks = []
     source_hash = profiles["NPM_STANDARD.yaml"]["source"]["sha256"]
@@ -142,8 +180,9 @@ def validate(root: Path, archive: Path, output: Path, blender: str | None = None
                     work = Path(tmp)
                     fbx = work / "model.fbx"
                     fbx.write_bytes(content)
-                    evidence = run_blender(blender, root, {"operation": "audit", "fbx": str(fbx),
+                    evidence = (bridge or run_blender)(blender, root, {"operation": "audit", "fbx": str(fbx),
                         "result": str(work / "audit.json")}, work)
+                    require(evidence.get("fbx_sha256") == digest(content), "FBX readback checksum mismatch")
                     objects = evidence["objects"]
                     require(len(objects) == 1 and objects[0]["type"] == "MESH", "Unexpected FBX objects")
                     obj = objects[0]
@@ -153,12 +192,8 @@ def validate(root: Path, archive: Path, output: Path, blender: str | None = None
                     require(obj["materials"] == [expected_material], "FBX material name mismatch")
                     require(obj["parent"] is None and all(abs(c) < 1e-5 for c in obj["location"] + obj["rotation"])
                             and all(abs(c - 1) < 1e-5 for c in obj["scale"]), "Nonidentity FBX transform")
-                    actual = sorted(triangle_signature(v, uv) for v, uv in zip(obj["faces_world"], obj["face_uv"]))
-                    expected = []
-                    for s in layout["surfaces"]:
-                        for tri in ((0, 1, 2), (0, 2, 3)):
-                            expected.append(triangle_signature([s["vertices"][i] for i in tri], [s[profile + "_uv"][i] for i in tri]))
-                    require(actual == sorted(expected), "Reimported geometry/UV differs from source")
+                    require(same_triangles(obj, layout["surfaces"], profile),
+                            f"Reimported {profile} geometry/UV differs from source")
                     if profile == "npm":
                         atlas_sha = digest(files[next(p for p in pngs if p.startswith("npm/"))])
                         require(any(im["sha256"] == atlas_sha for im in evidence["images"]), "Embedded atlas absent or changed")

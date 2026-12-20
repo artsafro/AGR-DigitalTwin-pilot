@@ -946,16 +946,35 @@ def _mesh_soup(rb: dict) -> tuple[np.ndarray, np.ndarray]:
     return np.concatenate(vs), np.concatenate(ts)
 
 
+def _nearest_in_candidates(points, candidates):
+    """Bound broadcast temporaries even when many large faces share one cell."""
+    distances = np.full(len(points), np.inf)
+    limit = 400_000
+    for k in range(0, len(candidates), limit):
+        block = candidates[k:k + limit]
+        size = limit // len(block)
+        for start in range(0, len(points), size):
+            batch = slice(start, start + size)
+            d = point_triangle_distance(points[batch, None, :], block[None, :, 0], block[None, :, 1],
+                                        block[None, :, 2]).min(axis=1)
+            np.minimum(distances[batch], d, out=distances[batch])
+    return distances
+
+
 def nearest_triangle_distance(points: np.ndarray, tri: np.ndarray, r0: float = 0.25) -> np.ndarray:
     """Exact distance of every point to the nearest triangle of `tri` (n, 3, 3).
 
-    Uniform grid of cell r: a triangle is registered in every cell its bbox grown by r touches, so every
+    Uniform grid of cell size at least r: a triangle is registered in every cell its bbox grown by r touches, so every
     triangle within r of a point is a candidate of the point's cell; a point whose best candidate is
     farther than r is retried with 4r. Above the scene diagonal all triangles are candidates (brute force)."""
     points = np.asarray(points, float).reshape(-1, 3)
     tri = np.asarray(tri, float).reshape(-1, 3, 3)
     if not len(tri):
         raise MetricError("no triangle to measure against")
+    if not math.isfinite(r0) or r0 <= 0:
+        raise MetricError("the search radius must be finite and positive")
+    if not np.isfinite(points).all() or not np.isfinite(tri).all():
+        raise MetricError("non-finite distance input")
     out = np.full(len(points), np.inf)
     todo = np.arange(len(points))
     lo = np.minimum(points.min(0) if len(points) else tri.min((0, 1)), tri.min((0, 1)))
@@ -964,15 +983,18 @@ def nearest_triangle_distance(points: np.ndarray, tri: np.ndarray, r0: float = 0
     tlo, thi = tri.min(1), tri.max(1)
     r = r0
     while len(todo):
-        if r >= diag:
-            for s in range(0, len(todo), max(1, 400_000 // len(tri))):
-                idx = todo[s:s + max(1, 400_000 // len(tri))]
-                out[idx] = point_triangle_distance(points[idx][:, None, :], tri[None, :, 0], tri[None, :, 1],
-                                                   tri[None, :, 2]).min(axis=1)
+        if r >= diag or len(todo) * len(tri) <= 16_384:
+            out[todo] = _nearest_in_candidates(points[todo], tri)
             break
         cell = max(r, float((hi - lo).max()) / 256)
-        ilo = np.floor((tlo - r - lo) / cell).astype(np.int64)
-        ihi = np.floor((thi + r - lo) / cell).astype(np.int64)
+        # Long oblique faces can each span millions of grid cells. Coarsen
+        # before allocating buckets. The radius and final distance check stay exact.
+        while True:
+            ilo = np.floor((tlo - r - lo) / cell).astype(np.int64)
+            ihi = np.floor((thi + r - lo) / cell).astype(np.int64)
+            if (ihi - ilo + 1).prod(axis=1).sum() <= max(65_536, 32 * len(tri)):
+                break
+            cell *= 2
         buckets: dict = {}
         for k in range(len(tri)):
             for i in range(ilo[k, 0], ihi[k, 0] + 1):
@@ -989,9 +1011,7 @@ def nearest_triangle_distance(points: np.ndarray, tri: np.ndarray, r0: float = 0
             if not cand:
                 retry.append(grp)
                 continue
-            c = tri[cand]
-            d = point_triangle_distance(points[grp][:, None, :], c[None, :, 0], c[None, :, 1],
-                                        c[None, :, 2]).min(axis=1)
+            d = _nearest_in_candidates(points[grp], tri[cand])
             ok = d <= r
             out[grp[ok]] = d[ok]
             retry.append(grp[~ok])

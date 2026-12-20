@@ -32,7 +32,11 @@ _spec = importlib.util.spec_from_file_location("udimtile_core_flora", ROOT / "ad
 assert _spec is not None and _spec.loader is not None
 _udimtile = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_udimtile)
-BLENDER = os.environ.get("BLENDER_EXE", "C:/Program Files/Blender Foundation/Blender 5.1/blender.exe")
+if __name__ == "__main__":
+    sys.path.insert(0, str(ROOT / "src"))
+from dt_ai.core.blender_runner import blender_executable  # noqa: E402
+
+BLENDER = blender_executable(os.environ.get("BLENDER_EXE"))
 PLANES = {"tree": 4, "bush": 3}
 SINK = 0.10
 MARGIN = 0.015

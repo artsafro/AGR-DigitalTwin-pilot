@@ -388,6 +388,7 @@ def test_cli_adapter_shared_builds_xview_zero_and_skirt(tmp_path):
 @pytest.mark.parametrize("case", ["hole", "short", *(
     f"gap-{part}-{side}" for part in ("main", "island") for side in ("west", "east", "south", "north")
 )])
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_cli_export_skirt_measures_only_exteriors(tmp_path, monkeypatch, case):
     import json
     from dataclasses import replace

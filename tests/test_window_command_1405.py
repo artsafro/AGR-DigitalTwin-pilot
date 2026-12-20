@@ -121,13 +121,13 @@ def test_generated_ownership_matrix():
 
 
 def test_publish_race_retains_foreign_output(tmp_path, monkeypatch):
-    real_rename = command.os.rename
+    real_rename = command.rename_new
     out = tmp_path / 'output'
     def race(src, dst):
         Path(dst).mkdir()
         (Path(dst) / 'foreign').write_bytes(b'keep')
         return real_rename(src, dst)
-    monkeypatch.setattr(command.os, 'rename', race)
+    monkeypatch.setattr(command, 'rename_new', race)
     with pytest.raises(OSError):
         command.generate(['KPP1-W01'], ROOT / 'library/windows', out)
     assert [p.name for p in out.iterdir()] == ['foreign']
@@ -149,6 +149,7 @@ def test_input_change_refuses_publication(tmp_path, monkeypatch):
     assert not list(tmp_path.glob('.window-*'))
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_request_cli_fails_closed_then_resets(tmp_path):
     request, out = tmp_path / 'request.json', tmp_path / 'run'
     valid = {'schema': 'window-request/1', 'openings': [{'id':'one', 'w':1.18, 'h':1.8, 'inset_m':.2}]}
@@ -195,6 +196,7 @@ def test_duplicate_guard_refuses_window_implementations_not_calls():
     assert not guard.scan_text('from windowgen_core import build_type\nx = build_type(a, b)', 'jobs/new/wrapper.py')
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_fresh_agent_command_matches_max_builder(tmp_path):
     out = tmp_path / 'generated'
     result = subprocess.run([sys.executable, '-m', 'dt_ai.cli.agr', 'window-generate',

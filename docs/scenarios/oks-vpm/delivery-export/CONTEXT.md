@@ -32,9 +32,8 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 
 ## Steps
 
-- Manual: use the job's existing versioned VPM export route (Max preferred, Blender only where the job route permits). Preserve the non-triangulated work FBX; require both checks on the frozen master before taking the triangulated delivery snapshot. If no authorised host/route is available, stop.
-
-Shared command unavailable: `agr delivery-export` ([#2370](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2370)). Do not call it.
+- `uv run agr delivery-export "$MASTER" --out "$NEW_EXPORT_DIR"` (operator, `human_reply`; not an MCP tool): pins the master SHA-256, reruns master_topology + xView and returns a JSON receipt. It never writes the delivery and never exits 0: `max_required` after green checks means the export itself is the operator's 3ds Max step; a `.max` master or an existing `--out` is refused without contacting Max.
+- Manual: use the job's existing versioned VPM export route (Max preferred, Blender only where the job route permits). Preserve the non-triangulated work FBX; require both checks on the frozen master before taking the triangulated delivery snapshot. If no authorised host/route is available, stop. Answer the stage with the new export directory; only readback can pass the files.
 
 ## Output
 

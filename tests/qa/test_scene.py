@@ -792,7 +792,14 @@ def test_blender_false_negative_crossings(tmp_path, variant):
         assert statuses(found, "V004")["topology defects"] == "pass"
     else:
         assert topo["self_intersections"] >= 101
-        assert statuses(found, "V004")["topology defects"] == "fail"
+        # D443 reports crossings between separate pieces without charging V004.
+        if variant == "subdivided":
+            assert topo["inter_piece_self_intersections"] == topo["self_intersections"]
+            assert topo["intra_piece_self_intersections"] == 0
+            assert statuses(found, "V004")["topology defects"] == "pass"
+        else:
+            assert topo["intra_piece_self_intersections"] >= 101
+            assert statuses(found, "V004")["topology defects"] == "fail"
 
 
 @pytest.mark.blender
@@ -2215,3 +2222,21 @@ def test_blender_npm_uv0_and_embedded_png_control(tmp_path):
 
 
 
+
+
+@pytest.mark.parametrize("role,reference,ignored", [
+    ("oks", "SM_Test_002_Main", "SM_Test_002_MainGlass"),
+    ("ground", "SM_Test_Ground", "SM_Test_GroundEl"),
+])
+def test_npm_pivot_local_all_references(role, reference, ignored):
+    def result(*items):
+        checks = scene_findings(rb(*items), "npm", role, PROFILES.npm)
+        return statuses(checks, "V013")["pivot at geometric centre"]
+
+    good = dict(mesh(reference, loc=(87, 12, 0)), local_bounds_xy=[[-4, -5], [6, 5]])
+    bad = dict(mesh(reference.replace("002", "003")), local_bounds_xy=[[-6.01, -5], [4, 5]])
+    assert result(good, dict(bad, name=ignored)) == "pass"
+    assert result(good, bad) == "review"
+    assert result(dict(good, local_bounds_xy=[[0, -1], [0, 1]])) == "not_run"
+    assert result(dict(good, local_bounds_xy=[[1e308, -1], [1.5e308, 1]])) == "not_run"
+    assert result(mesh(reference)) == "not_run"

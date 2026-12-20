@@ -9,6 +9,7 @@ import hashlib
 import json
 import math
 import os
+import ntpath
 import shutil
 import subprocess
 import sys
@@ -33,7 +34,10 @@ class RebindError(RuntimeError):
 
 
 def _resolved(path) -> str:
-    return os.path.normcase(os.path.normpath(os.path.realpath(os.path.abspath(os.fspath(path)))))
+    raw = os.fspath(path)
+    if os.name != "nt" and ntpath.splitdrive(raw)[0]:
+        return ntpath.normcase(ntpath.normpath(raw)).replace("\\", "/")
+    return os.path.normcase(os.path.realpath(raw)).casefold()
 
 
 def _parts(path) -> list[str]:

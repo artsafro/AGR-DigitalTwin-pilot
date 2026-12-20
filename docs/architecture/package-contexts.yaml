@@ -107,12 +107,11 @@ contexts:
       - name: cross_masters
         contract: "пути пакетов -> находки manifest_cross_master; обязанность ядра, agr validate её не выполняет"
     duplicates:
-      - at: "jobs/TEC26-OKS/scripts/package_vpm.py:50"
-        match: "zipfile.ZipFile(zpath"
-        issue: "#1393"
-        ru: "живой писатель ZIP: AC09/run_building.sh:28 -> scripts/package_vpm.py (не вызов package_core)"
-        status: live-bypass
-        step: "#1377"
+      - at: "jobs/TEC26-OKS/scripts/package_vpm.py:53"
+        match: "package_core.job_vpm_archive("
+        issue: "#1377"
+        ru: "ТЭЦ26 AC09 сохраняет свой состав вложений и GeoJSON. ZIP записывает общий package_core."
+        status: wrapper
       - at: "jobs/VATUTINO-SITE/run_delivery.py::main"
         rule: delivery-zip
         issue: "#1377"

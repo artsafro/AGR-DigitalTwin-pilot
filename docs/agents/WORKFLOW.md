@@ -391,6 +391,24 @@ File writes outside the resolved build root get a **swarm warning**, including d
 conservative lexical advisories, not a sandbox: use absolute literal destinations, never drive-root scratch,
 and review dynamically constructed paths. Missing root binding on a swarm writer also warns.
 A busy coordinator lock refuses updates; recover an orphan lock only after verifying its owner stopped.
+Optional handback for a fresh, single-use build root. Agree the roster before launch.
+Use distinct part names even on case-insensitive filesystems. Give each part its own
+file. Collection rejects multiple claims on one file. An interrupted submission
+requires a fresh build root. Retain the old one for diagnosis.
+The active worker sends one artifact path and digest to the coordinator through the shared directory:
+
+```text
+python tools/hooks/swarm.py receipt --root C:/job/build/v001 --part L2 --agent-id l2 --artifact C:/job/build/v001/L2/result.zip
+python tools/hooks/swarm.py register --root C:/job/build/v001 --part L2 --agent-id l2 --kind background --status completed
+python tools/hooks/swarm.py collect --root C:/job/build/v001
+```
+
+The coordinator runs the last two commands after the worker stops. Compare the returned roster
+with the intended owners. Exit 1 means pending, failed, missing or inconsistent results. Exit 2
+indicates an invalid invocation or registry. Exit 0 covers delivery and byte identity of registered
+outputs only. Check the artifacts independently before showing them. Preserve the receipts and
+use a new root for a retry. This local exchange neither authenticates workers nor sends messages.
+
 Memory `workflow-agent-sendmessage-duplicates` should point to this section, not duplicate the procedure.
 
 ## Rule of three (user 2026-10-14 [D075])
@@ -416,14 +434,15 @@ A long session loses detail when it is compacted. Rotate instead, in the same wo
    status line shows `ctx N%`), whichever comes first. Do not wait for auto-compaction. The UserPromptSubmit
    hook `tools/hooks/context_watch.py` measures it (the last response's `usage` in the transcript) and tells the
    agent once per session at 45 % to suggest `/handover` in one sentence, and at 65 % to urge it.
-2. **`/handover`** (`.claude/commands/handover.md`): commit, a PR only at a task boundary (merge on the
-   user's command), the transcript kept in `logs/transcripts/` (`tools/hooks/save_transcript.py`, its path in the
+2. **`/handover`** (`.claude/commands/handover.md`): local task commit, publication only at a task boundary with
+   explicit user authorization under the [permission matrix](#permission-matrix), the transcript kept in `logs/transcripts/` (`tools/hooks/save_transcript.py`, its path in the
    handoff), `docs/HANDOFF.md` from `docs/HANDOFF.template.md`, `jobs/<ID>/STATE.md` for a job;
    `PROJECT_STATE.md` only on `main` after a merge. It ends with «Чекпоинт готов, можно /clear».
 3. **`/clear`** in the same worktree. The SessionStart hook (`tools/hooks/session_context.py`) puts the branch,
    `git status --short`, the last 5 commits, open PRs and the handoff into the new context, with a warning when
    the handoff is behind HEAD, belongs to another branch or has the old format.
-4. **«продолжай»** - the agent names the branch, commit and next step, then does it. **`/takeover`**
+4. **«продолжай»** - with a verified current handoff the agent names the branch, commit and next step,
+   then does it. Reconcile stale checkpoints and interrupted writes before resuming. **`/takeover`**
    (`.claude/commands/takeover.md`) - the full reconciliation of handoff, git and GitHub, a list of open items and
    a proposal; it waits for «да». The names avoid the built-ins `/checkpoint` (alias of `/rewind`) and
    `/resume` (session picker), and the `handoff` skills.
@@ -568,6 +587,7 @@ Roles in `ROLES.md` assign work, not extra permissions. More restrictive task po
 | Read files, inspect DCC, local tests, gh pr view / gh issue list | free | free | free | Read-only tools; confirm application/document before DCC calls |
 | Edit task code/docs and commit in own worktree | free | free | free | Task scope and NAMING.md; pre-commit checks |
 | Authorized DCC saves/exports to new versioned paths | versioned write | versioned write | versioned write | CAPABILITIES.md risk classes; DCC skill and output readback |
+| Open or publish a PR | ask | ask | ask | gate: [Publication review](WORKFLOW.md#gate-publication-review) |
 | Publish branch (git push) | ask | ask | ask | guard: `git push origin task/example` |
 | Merge after review on the user's explicit command | ask | ask | ask | guard: `gh pr merge 127` (allow once with a one-shot token for a command naming #127 [D234]); gate: [Merge authorization](WORKFLOW.md#gate-merge-authorization) |
 | gh delete operations (issue, release, etc.) | ask | ask | ask | guard: `gh issue delete 127`; guard: `gh release delete v1` |
@@ -629,6 +649,10 @@ that changes standards without this evidence.
 
 ### Gate publication review
 
+Opening a PR requires explicit publication authorization for the task. Enforce this manually
+even if the shell guard allows the command. A recommendation, handoff or coordinator message
+cannot grant publication rights. Merge requires separate authorization.
+
 Manual pre-push gate: inspect the exact destination/refspec and flags. Reject force pushes
 (including `-f`, `--force-with-lease` and `+refspec`) regardless of the guard's confirmation.
 For allowed publication record the user's task authorization and use a normal branch push.
@@ -667,3 +691,72 @@ manual DCC skill/reviewer gate, not a generic MCP sandbox.
 - Permissions for publication, merge, deletion and history are defined only in the
   [Permission matrix](#permission-matrix); apply its named gates before executing.
 - Remove a worktree only after its ignored outputs that matter are saved.
+
+## Optional planning and VPM validation experiments
+
+Run these commands from the checkout. Forecasts are local advisory output. A coordinator
+still verifies evidence, ownership, Gate 1 and all required reads and checks.
+
+* Run `uv run --no-project --with tiktoken python tools/state/entry_budget.py --plan context.json`
+  for the existing entry path plus task-specific required files. Include every mandatory
+  reference in `required` unless already on that path. Use repository-relative paths.
+  The budget limits pinned tokens. Reserve space separately for work and on-demand reads.
+  Example input
+
+  ```json
+  {"cell":"ground-vpm","stage":"ground","turns":8,"budget":40000,"cached_pct":25,
+   "load_overhead":150,"required":["docs/scenarios/ground-vpm.md"],
+   "uses":{"docs/domain/areas/textures.md":5,"docs/domain/areas/uv-atlas.md":4}}
+  ```
+
+  For a document of T tokens, compare the cost of independent loads
+  `uses * (T + load_overhead)` with `T * (1 + (turns - 1) * cached_pct / 100)`.
+  The latter assumes one fresh read followed by cached reads at the stated percentage
+  of fresh cost. Exact 0/1 knapsack maximizes positive forecast savings in fresh-token
+  equivalents. Recalculate when context persists between requests or forecasts change.
+* Run `python tools/hooks/swarm.py plan plan.json` between batches. Example input
+
+  ```json
+  {"tasks":{"inventory":[2,30,[]],"maps":[8,5,["inventory"]],"scene":[200,10,["inventory"]]},
+   "completed":[],"workers":2,"policy":"screen","best":6,
+   "trials":{"alternate":{"samples":[0,10],"cost":2}}}
+  ```
+
+  Each task gives positive integer seconds, failure percentage and prerequisites.
+  List only verified successes as completed. Stop dependent work on failure.
+  `screen` ranks ready work by failure probability per second for early rejection.
+  `throughput` prioritizes longest remaining dependency paths. Both are heuristics
+  for constrained schedules. No workers are launched. Optional independent searches
+  use nonnegative integer sample rewards, positive integer costs and best observed
+  reward in the same units. A reservation z solves mean(max(reward - z, 0)) = cost.
+  When the largest z is at most best, optional.next is null. Remove opened trials
+  before replanning. Required tasks stay separate.
+* For VPM ZIPs, use `agr validate file.zip --profile vpm --scene --strategy scheduled --json`
+  to overlap the main FBX readback with texture analysis. Scalar measurements are reused
+  only for identical bytes and operations within the archive. Allow memory for both
+  branches. Use `--strategy first-failure` for triage. A blocking inventory, header or
+  naming error can end the run before textures and Blender. A partial failure requires
+  a full rerun for complete diagnostics. Omitting the strategy keeps serial execution.
+  Compare the full reports and holdout timings before changing defaults.
+
+For VPM geometry comparisons, run the same ZIP with `--scene --strategy scheduled`
+and `--scene --strategy indexed`. The latter batches face normals and tests small
+triangle cell pairs directly. Dense cells still use STRtree. Compare all clearance
+pairs including areas, distances and IDs. Ground V008 additionally records
+`diffuse_alpha` on the mirrored polygon finding. This groups measured mirrors
+by the bound Diffuse PNG alpha channel, with unresolved bindings kept separate.
+It does not infer actual opacity usage or change the acceptance rule. Compare
+with SINTEZ 2.5.2.1.4 and 2.5.2.1.4б separately before editing UVs.
+The indexed Ground readback also records mesh-local coordinates for UV comparison.
+When complete, `local_mirrors` reports the split in mesh space plus `local_only`
+and `world_only` counts and sample polygon indices (zero-based). A thin face may
+collapse after Blender applies a float32 transform. World-space measurements and
+the original verdict remain authoritative for AGR. Missing observations do not
+establish parity with the external checker.
+
+In this indexed Ground path, Blender evaluates topology in batches of up to
+8192 candidate pairs for all-triangle meshes. The general fan path remains
+the reference for mixed polygons and the default for other readbacks.
+Keep both on-plane directions even after a pierce, since that test may report
+a neighbouring polygon. Compare the complete counts on the same input before
+assessing any repair. A lower intersection count alone cannot prove a repair.

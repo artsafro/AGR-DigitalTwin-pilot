@@ -270,7 +270,7 @@ def test_package_map_council_station3_edits_1673():
     assert "D348" in upload["rules"] and ".delivery.json" in upload["event_ru"]
     assert (hot["customer-line-missing"]["stage"], hot["customer-line-missing"]["status"]) == ("customer", "open")
     assert "в проверенных отчётах сдачи" in hot["customer-line-missing"]["ru"].lower()
-    assert "заморож" not in hot["legacy-packagers"]["ru"] and "2 live-bypass" in hot["legacy-packagers"]["ru"]
+    assert "заморож" not in hot["legacy-packagers"]["ru"] and "2 wrapper" in hot["legacy-packagers"]["ru"]
     assert "диагностический прогон KPP1" in hot["never-passed"]["ru"]
     assert "z_meta_mapping" in hot["meta-v013"]["ru"] and "выход 1" in hot["meta-v013"]["ru"]
     assert "только" not in hot["meta-v013"]["ru"]

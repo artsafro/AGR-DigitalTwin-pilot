@@ -1,6 +1,6 @@
-# Light non-DCC test run per PR on a self-hosted Windows runner [D222] (revises D122).
+# Light non-DCC test run per PR on Windows. Reserve the AGR runner for private repositories [D122, D222].
 
-name: Tests (self-hosted)
+name: Tests (Windows)
 
 on:
   pull_request:
@@ -11,22 +11,45 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-tests
+  group: ci-tests-${{ github.event.repository.visibility }}
   cancel-in-progress: false
 
 jobs:
   test:
     # A self-hosted runner must never run untrusted code: skip PRs from forks.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, windows, agr]
+    runs-on: ${{ fromJSON(github.event.repository.private && '["self-hosted","windows","agr"]' || '["windows-latest"]') }}
     steps:
     - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
     - uses: astral-sh/setup-uv@v6
       with:
         python-version: "3.13"
     - name: Install locked dependencies
       run: uv sync --frozen
+    - name: Prepare Blender 4.4 for the synthetic dry pass
+      if: runner.environment == 'github-hosted'
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $msi = Join-Path $env:RUNNER_TEMP 'blender-4.4.3.msi'
+        $dest = Join-Path $env:RUNNER_TEMP 'agr-blender'
+        # Microsoft winget-pkgs manifests/b/BlenderFoundation/Blender/4.4.3 (x64)
+        $hash = '9EE3AA094CF4789696E914A468B93F431B9409111B1C11D2310844DC7F08157F'
+        curl.exe --fail --location --retry 3 --output $msi https://download.blender.org/release/Blender4.4/blender-4.4.3-windows-x64.msi
+        if ($LASTEXITCODE -ne 0 -or (Get-FileHash $msi -Algorithm SHA256).Hash -ne $hash) { throw 'Blender package verification failed' }
+        $proc = Start-Process msiexec.exe -Wait -PassThru -ArgumentList "/a `"$msi`" /qn TARGETDIR=`"$dest`""
+        if ($proc.ExitCode -ne 0) { throw "Blender extraction failed ($($proc.ExitCode))" }
+        $exe = Get-ChildItem $dest -Recurse -Filter blender.exe -File | Select-Object -First 1
+        if (!$exe) { throw 'Missing Blender executable' }
+        & $exe.FullName --version
+        if ($LASTEXITCODE -ne 0) { throw 'Blender startup failed' }
+        "AGR_SCENE_BLENDER=$($exe.FullName)" >> $env:GITHUB_ENV
+    - name: Report resolved Blender for optional native tests
+      run: |
+        uv run python -c "from pathlib import Path; import subprocess; from dt_ai.core.blender_runner import blender_executable; exe = blender_executable(); print(exe, flush=True); subprocess.run([exe, '--version'], check=True) if Path(exe).is_file() else print('Blender unavailable')"
     - name: Test with pytest (non-DCC suite)
       # A command-line -m replaces the pyproject addopts -m (which lacks `not native_max`);
       # the explicit list below is the same 8-marker exclusion the merge gate uses.
-      run: uv run pytest -q -m "not blender and not dcc and not acad and not perf and not job and not max and not panel_texture and not native_max"
+      run: uv run pytest -q -n 3 --dist worksteal -m "not blender and not dcc and not acad and not perf and not job and not max and not panel_texture and not native_max"

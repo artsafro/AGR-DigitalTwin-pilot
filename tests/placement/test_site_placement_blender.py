@@ -61,6 +61,7 @@ def ground_mesh(n=8, size=40.0, z0=10.0, slope=0.02):
     return vs, fs
 
 
+@pytest.mark.usefixtures("staged_writer")
 def test_blender_scene_equals_engine_output(tmp_path):
     vs, fs = ground_mesh()
     libs = [{"id": "TREE", "mesh": box([-1, -1, 0.5], [1, 1, 5.5]), "base_scale": 1.0},
@@ -197,6 +198,7 @@ TRANSFORMED = [
 ]
 
 
+@pytest.mark.usefixtures("staged_writer")
 def test_ground_height_in_scene_coordinates_for_transformed_fbx(tmp_path):
     """#2094: ground_z_at_pivot is the scene Z of the Ground hit, whatever the imported FBX node transform;
     a pivot outside the footprint stays a miss; Ground geometry and transform are kept."""
@@ -240,6 +242,7 @@ def test_ground_height_in_scene_coordinates_for_transformed_fbx(tmp_path):
         assert len(g["vertices"]) == 4 and all(abs(v[2]) < 1e-5 for v in g["vertices"])
 
 
+@pytest.mark.usefixtures("staged_writer")
 def test_ground_height_inline_identity_unchanged(tmp_path):
     """Control: inline Ground mesh (identity) at a known height keeps its scene z; outside is a miss."""
     vs = [[-5.0, -5.0, 2.0], [5.0, -5.0, 2.0], [5.0, 5.0, 3.0], [-5.0, 5.0, 3.0]]
@@ -250,3 +253,9 @@ def test_ground_height_inline_identity_unchanged(tmp_path):
     got = [row["ground_z_at_pivot"] for row in sorted(rb["instances"], key=lambda r: r["name"])]
     assert got[0] == pytest.approx(2.5, abs=1e-5) and got[1] == pytest.approx(2.1, abs=1e-5) and got[2] is None
     print(f"inline: actual {got} expected [2.5, 2.1, None]")
+
+
+@pytest.fixture
+def staged_writer(native_writer, monkeypatch):
+    import sys
+    monkeypatch.setattr(sys.modules[__name__], "SCRIPT", native_writer / "tools/blender/placement_instance.py")

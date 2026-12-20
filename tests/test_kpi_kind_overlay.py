@@ -183,7 +183,7 @@ def test_cli_positive_fresh_process(tmp_path):
     assert rep["original_totals"] == TOTALS
     assert src.read_bytes() == raw  # input bytes unchanged
     assert list(work.iterdir()) == []  # no implicit output files in cwd
-    assert _snapshot(tmp_path) == sorted(before_dir + [("cwd", 0)])
+    assert _snapshot(tmp_path) == sorted(before_dir + [("cwd", work.stat().st_size)])
 
 
 @pytest.mark.parametrize(

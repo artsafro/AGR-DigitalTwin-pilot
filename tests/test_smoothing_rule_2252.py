@@ -200,6 +200,7 @@ def test_blender_tool_fbx_roundtrip(tmp_path):
 
 
 @pytest.mark.blender
+@pytest.mark.usefixtures("staged_writer_root")
 def test_blender_cli_fail_closed(tmp_path):
     """Existing output, output == input, unknown parameter: nonzero exit and nothing written."""
     import subprocess

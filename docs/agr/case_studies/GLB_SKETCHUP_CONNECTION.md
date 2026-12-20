@@ -19,7 +19,7 @@
 - Официальный облачный коннектор Trimble v1 не заменяет чтение существующего SKP.
 
 ## Воспроизведение
-- [Адаптер](../../adapters/sketchup/README.md), prepare_readonly.py, probe_readonly.py.
+- [Адаптер](../../../adapters/sketchup/README.md), prepare_readonly.py, probe_readonly.py.
 - Upstream zinin/sketchup-mcp2, commit caf3d0b2532d6cf058f94f2ea3904f61257c8e7f.
 - В Ruby: `require File.join(Sketchup.find_support_file('Plugins'), 'mcp_for_sketchup.rb'); MCPforSketchUp::Core::Application.start`.
 - Команда проверки из корня: `adapters/sketchup/.venv/Scripts/python.exe adapters/sketchup/probe_readonly.py`.

@@ -12,6 +12,7 @@ def datum():
                 source={'kind': 'model', 'reference': 'R1.rvt'}, status='proposed')
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_package_uses_project_datum(tmp_path):
     tex = make_tex(tmp_path / 'tex')
     pkg = make_pkg(tmp_path / 'p')
@@ -27,6 +28,7 @@ def test_package_uses_project_datum(tmp_path):
     assert (props['h_relief'], props['h_otn'], props['h_abs']) == (171.05, 8.65, 179.7)
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_legacy_package_names_missing_datum(tmp_path):
     tex = make_tex(tmp_path / 'tex')
     pkg = make_pkg(tmp_path / 'p')
@@ -54,6 +56,7 @@ def test_package_existing_destination_preserved(tmp_path, collision):
     assert {p: p.read_bytes() for p in tmp_path.rglob('*') if p.is_file()} == before
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_package_duplicate_datum_key(tmp_path):
     tex = make_tex(tmp_path / 'tex')
     pkg = make_pkg(tmp_path / 'p')

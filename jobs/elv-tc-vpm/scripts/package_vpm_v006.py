@@ -36,21 +36,18 @@ not derivable from the sources (null, documented TODO).
 import base64
 import hashlib
 import json
-import shutil
 import sys
-import zipfile
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from adapters.max.agr_tools import package_core
 
 ADDRESS = "Elevatornaya_Vl_1_A_001"
 STEM = f"SM_{ADDRESS}"
 out_dir, tex = Path(sys.argv[1]), Path(sys.argv[2])
 pkg = out_dir / "package"
 zpath = out_dir / f"{STEM}.zip"
-gpath = pkg / f"{STEM}.geojson"
 rep_path = out_dir / "package_report_v006.json"
-for p in (zpath, gpath, rep_path):
-    if p.exists():
-        raise SystemExit(f"output exists, refusing to overwrite: {p}")
 if not (pkg / f"{STEM}.fbx").is_file():
     raise SystemExit("run delivery_export_v005.py first")
 
@@ -66,13 +63,14 @@ assert MSK == (9676.419, -7136.278), MSK
 assert all(len(repr(c).split(".")[1]) == 3 for c in MSK)   # SINTEZ hp: exactly 3 decimals in coordinates
 
 pngs = sorted(tex.glob(f"T_{ADDRESS}_*.png"))
+pending = []
 for f in pngs:
     dst = pkg / f.name
     if dst.exists():
-        if dst.read_bytes() == f.read_bytes():
-            continue                 # identical copy from an earlier run of this script (same tex-v004 set)
-        raise SystemExit(f"output exists: {dst}")
-    shutil.copy2(f, dst)
+        if dst.is_symlink() or dst.read_bytes() != f.read_bytes():
+            raise SystemExit(f"output exists: {dst}")
+    else:
+        pending.append(f)
 
 
 def srgb8(lin):
@@ -125,12 +123,6 @@ assert gtxt.count('"spp_gns": 8384.6,') == 1
 gtxt = gtxt.replace('"spp_gns": 8384.6,', '"spp_gns": 8384.60,')
 assert gtxt.count('"s_podz": 0,') == 1
 gtxt = gtxt.replace('"s_podz": 0,', '"s_podz": 0.00,')
-gpath.write_text(gtxt, encoding="utf-8")
-
-files = sorted(p for p in pkg.iterdir() if p.is_file())
-with zipfile.ZipFile(zpath, "x", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
-    for f in files:
-        z.write(f, f.name)
 
 
 def sha(p):
@@ -141,25 +133,27 @@ def sha(p):
     return h.hexdigest()
 
 
-report = {
-    "zip": str(zpath), "zip_bytes": zpath.stat().st_size, "zip_sha256": sha(zpath),
-    "limit_bytes": 500 * 1024 ** 2,
-    "files": [{"name": f.name, "bytes": f.stat().st_size, "sha256": sha(f)} for f in files],
-    "png_count": len(pngs),
-    "geojson_blockers": ["FNO_code - user decision: empty",
-                         "FNO_name - user decision: empty"],
-    "geojson_sources": {"developer": "booklet sheet 2 (raster title page): ЗАСТРОЙЩИК - Генеральный директор "
-                                     "ООО \"ЛОГИСТИК-СЕРВИС\" (sheet 3 text layer: Заказчик, same company)",
-                        "okrug": "the customer's abbreviation «ЮАО» (Южный административный округ, derived from the "
-                                 "address); not stated in the booklet"},
-    "geojson_proposals": ["Glasses values from the MainGlass material (D11 clear)"],
-    "msk77": {"customer_point": list(MSK_THEIRS), "fit_t_theirs_to_ours_m": list(T_FIT), "ours": list(MSK),
-              "rule": "ours = customer - t (their origin sits at their MSK point; p_ours = p_theirs + t)",
-              "axes": "coordinates[0] = Blender X = MSK y (east), [1] = Blender Y = MSK x (north), as the customer file"},
-    "flags": ["address taken from the customer GeoJSON; the TZ (R12) questions it (Yandex: Элеваторная ул., 1)",
-              "okrug written as the customer's abbreviation «ЮАО» (was the full name in v005)",
-              "ZU_area kept in ha per the regulation (1.0386); the customer's ELV file has 10386.0000 (m²) in the "
-              "same field — open conflict, docs/domain/conflicts.md"],
-}
-rep_path.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+with package_core.job_vpm_archive(pkg, STEM, pending, gtxt, rep_path) as (members, stream):
+    files = [pkg / name for name in members]
+    report = {
+        "zip": str(zpath), "zip_bytes": zpath.stat().st_size, "zip_sha256": sha(zpath),
+        "limit_bytes": 500 * 1024 ** 2,
+        "files": [{"name": f.name, "bytes": f.stat().st_size, "sha256": sha(f)} for f in files],
+        "png_count": len(pngs),
+        "geojson_blockers": ["FNO_code - user decision: empty",
+                             "FNO_name - user decision: empty"],
+        "geojson_sources": {"developer": "booklet sheet 2 (raster title page): ЗАСТРОЙЩИК - Генеральный директор "
+                                         "ООО \"ЛОГИСТИК-СЕРВИС\" (sheet 3 text layer: Заказчик, same company)",
+                            "okrug": "the customer's abbreviation «ЮАО» (Южный административный округ, derived from the "
+                                     "address); not stated in the booklet"},
+        "geojson_proposals": ["Glasses values from the MainGlass material (D11 clear)"],
+        "msk77": {"customer_point": list(MSK_THEIRS), "fit_t_theirs_to_ours_m": list(T_FIT), "ours": list(MSK),
+                  "rule": "ours = customer - t (their origin sits at their MSK point; p_ours = p_theirs + t)",
+                  "axes": "coordinates[0] = Blender X = MSK y (east), [1] = Blender Y = MSK x (north), as the customer file"},
+        "flags": ["address taken from the customer GeoJSON; the TZ (R12) questions it (Yandex: Элеваторная ул., 1)",
+                  "okrug written as the customer's abbreviation «ЮАО» (was the full name in v005)",
+                  "ZU_area kept in ha per the regulation (1.0386); the customer's ELV file has 10386.0000 (m²) in the "
+                  "same field — open conflict, docs/domain/conflicts.md"],
+    }
+    json.dump(report, stream, ensure_ascii=False, indent=1)
 print(json.dumps({k: v for k, v in report.items() if k != "files"}, ensure_ascii=False, indent=1))

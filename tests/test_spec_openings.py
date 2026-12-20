@@ -602,3 +602,28 @@ def test_od1_a_measured_reveal_is_kept():
     spec, report = extract_spec(dump_of(b), obj)
     (o,) = spec.expanded_floors()[0].openings
     assert o.depth_m == 0.2 and report["openings"]["openings_depth_by_default"] == 0
+
+
+@pytest.mark.parametrize("pitch,gap", [(6, 1.5), (4, 2), (18, 8), (18, 8.001), (0.25, 0.1)])
+def test_section_search_preserves_order_and_thresholds(pitch, gap):
+    from dt_ai.spec.openings import close_section
+
+    n = 480
+    end = n * pitch + 1
+    lines = [[(0, 0), (0, 12), (end, 12), (end, 0), (end - 1, 0)]]
+    lines.extend([(i * pitch, 0), ((i + 1) * pitch - gap, 0)] for i in range(n))
+
+    def snapshot(mode):
+        poly, mouths, unresolved = close_section(lines, search=mode)
+        return (None if poly is None else poly.wkb,
+                [(tuple(a), tuple(b), d) for a, b, d in mouths],
+                [(tuple(a), tuple(b)) for a, b in unresolved])
+
+    assert snapshot("reference") == snapshot("adaptive") == snapshot("indexed")
+
+
+def test_search_modes_match_full_building_spec_and_report():
+    dump = building()
+    expected = extract_spec(dump, OBJECT)
+    for strategy in ("adaptive", "indexed"):
+        assert extract_spec(dump, OBJECT, section_search=strategy) == expected

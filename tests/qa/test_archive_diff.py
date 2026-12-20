@@ -320,3 +320,86 @@ def test_uv_coordinate_changes(tmp_path):
     p, r = run(tmp_path, fbx(uv=True), fbx(uv=True, mutate=moved_uv))
     assert p.returncode == 1 and r['errors'] == ['Main:uv']
     assert r['objects']['Main']['uv_changed'] is True
+
+@pytest.mark.parametrize('case', ['ok', 'missing', 'extra', 'baseline', 'scope', 'override', 'path', 'broad'])
+def test_task_scope_receipt(tmp_path, case):
+    import hashlib
+
+    old, new = tmp_path / 'v001.fbx', tmp_path / 'v002.fbx'
+    old.write_bytes(fbx())
+    new.write_bytes(fbx(uv=case != 'missing', shift=1 if case == 'extra' else 0))
+    task = tmp_path / 'task.json'
+    spec = dict(schema='archive-task/1', task='UV-1', goal='Change UV on Main only',
+                previous_sha256=hashlib.sha256(old.read_bytes()).hexdigest(), output=new.name,
+                required=['Main:uv'], tolerance=1e-6, budget_minutes=10)
+    if case == 'path':
+        spec['output'] = 'other.fbx'
+    if case == 'broad':
+        spec['required'] = ['Main']
+    task.write_text(json.dumps(spec))
+    pin = hashlib.sha256(task.read_bytes()).hexdigest()
+    if case == 'scope':
+        task.write_text(json.dumps(dict(spec, required=['Main:geometry'])))
+    if case == 'baseline':
+        old.write_bytes(fbx(shift=1))
+    report = tmp_path / 'receipt.json'
+    command = ['--task', task, '--task-sha256', pin, '--report', report]
+    if case == 'override':
+        command.extend(['--expect-changed', 'Main'])
+    result = cli(old, new, *command)
+    if case in ('baseline', 'scope', 'path', 'override', 'broad'):
+        assert result.returncode == 2 and not report.exists()
+        assert json.loads(result.stdout)['status'] == 'error'
+    else:
+        data = json.loads(report.read_bytes())
+        assert data['task']['sha256'] == pin and data['task']['id'] == 'UV-1'
+        assert data['inputs']['new']['path'] == str(new.resolve())
+        assert result.returncode == (0 if case == 'ok' else 1)
+        assert data['errors'] == {'ok': [], 'missing': ['missing:Main:uv'], 'extra': ['Main:geometry']}[case]
+
+def test_zip_object_switch(tmp_path):
+    import zipfile
+
+    old, new = tmp_path / 'before.zip', tmp_path / 'after.zip'
+    roof = fbx().replace(b'Main', b'Roof')
+    for path, a, b in [(old, fbx(), roof), (new, roof, fbx(uv=True))]:
+        with zipfile.ZipFile(path, 'w') as z:
+            z.writestr('A.fbx', a)
+            z.writestr('B.fbx', b)
+    result = cli(old, new, '--expect-changed', 'Main:uv')
+    assert result.returncode == 1
+    assert 'moved:Main' in json.loads(result.stdout)['errors']
+
+
+def _light_file(name="Spot", target=1):
+    def replace(trees):
+        trees[:] = [node("Objects", children=[
+            node("Model", [1, "Root", "Null"]), node("NodeAttribute", [2, "", "Null"]),
+            node("Model", [3, name, "Light"]), node("NodeAttribute", [4, "", "Light"])]),
+            node("Connections", children=[node("C", ["OO", i, p])
+                                           for i, p in [(1, 0), (2, 1), (3, target), (4, 3)]])]
+    return fbx(mutate=replace)
+
+
+@pytest.mark.parametrize("case", ["same", "renamed", "dangling", "collision", "suffix", "missing"])
+def test_zip_light_must_be_identical_and_well_formed(tmp_path, case):
+    import zipfile
+    import archive_diff
+
+    a, b = tmp_path / 'a.zip', tmp_path / 'b.zip'
+    for path in (a, b):
+        with zipfile.ZipFile(path, "w") as z:
+            z.writestr("Main.fbx", fbx())
+            if case == "missing" and path == b:
+                continue
+            name = {"collision": "Main", "suffix": "Light.001"}.get(case, "Spot")
+            if case == "renamed" and path == b:
+                name = "Spot2"
+            z.writestr("Main_Light.fbx", _light_file(name, 8 if case == "dangling" else 1))
+    if case == "same":
+        result = archive_diff.compare_paths(a, b)
+        assert result["status"] == "pass"
+        assert result["unchanged_light_companions"] == {"Main_Light.fbx": ["Root", "Spot"]}
+    else:
+        with pytest.raises(ValueError):
+            archive_diff.compare_paths(a, b)

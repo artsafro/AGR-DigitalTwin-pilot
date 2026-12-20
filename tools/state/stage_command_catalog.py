@@ -50,8 +50,13 @@ def _command(command_id, command):
     check(isinstance(argv, list) and len(argv) > 1 and argv[0] == 'agr'
           and all(isinstance(token, str) and ID.fullmatch(token) for token in argv[1:]), 'argv')
     check(command['access'] in ACCESS, 'access')
+    if argv[1] in {"build-manifest", "package-npm", "validate", "checker"}:
+        check(command["access"] == "operator", "operator access")
     if argv[:2] == ['agr', 'stage-decision']:
         check(command['access'] == 'human_reply', 'stage-decision access')
+    if argv[:2] == ['agr', 'delivery-export']:
+        # #2423: the CLI never exits 0 (export needs 3ds Max), so it is an operator stop, never an MCP tool.
+        check(command['access'] == 'human_reply', 'delivery-export access')
     check(isinstance(command['description'], str) and command['description'].strip(), 'description')
     check(re.fullmatch(r'[a-z][a-z0-9_]*', command['mcp_name']), 'mcp_name')
     schema = command['input_schema']
@@ -90,7 +95,11 @@ def _command(command_id, command):
     check(isinstance(codes, list) and all(type(code) is int and str(code) in exits for code in codes)
           and len(set(codes)) == len(codes) and 0 in codes, 'result codes')
     base_fields = {'channel', 'schema', 'codes'}
-    if result['channel'] == 'stdout':
+    if argv == ["agr", "checker"]:
+        check(result["channel"] == "json_file" and set(result) == base_fields | {"parameter"}
+              and result["parameter"] == "output" and "output" in required
+              and props["output"].get("type") == "string", "checker output")
+    elif result['channel'] == 'stdout':
         check(set(result) == base_fields, 'stdout result fields')
     else:
         path_key = 'relative_path' if 'relative_path' in result else 'suffix'

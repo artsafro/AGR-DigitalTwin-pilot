@@ -1084,3 +1084,37 @@ def test_scrub_hides_the_scorer_that_names_the_keys_dir(tmp_path):
     removed = T.scrub_worktree(wt, _E)
     assert "tools/trainer/" in removed and any(r.startswith("tests/t.py") for r in removed)
     assert sorted(p.name for p in wt.rglob("*") if p.is_file() and ".git" not in p.parts) == ["clean.md"]
+
+
+def test_compare_launch_profile_and_receipt(tmp_path, monkeypatch):
+    src = _repo(tmp_path, {"docs/agents/skeletons.json": '{"cells": {}}'})
+    _git(src, "-c", "user.name=test", "-c", "user.email=t@t", "commit", "-qm", "fixture")
+    monkeypatch.setattr(T, "ROOT", src)
+    monkeypatch.setattr(T, "_windows_profile", lambda: None)
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "no-auth"))
+    real_run = subprocess.run
+
+    def run(cmd, **kwargs):
+        if len(cmd) > 1 and cmd[1] == "exec":
+            assert cmd[cmd.index("-m") + 1] == "gpt-6.3-astra"
+            assert "model_reasoning_effort=medium" in cmd
+            assert cmd[cmd.index("--sandbox") + 1] == "workspace-write"
+            assert "--dangerously-bypass-approvals-and-sandbox" not in cmd
+            assert "--show oks-vpm" in kwargs["input"]
+            assert "Prior check failed at bounds" in kwargs["input"]
+            usage = dict(input_tokens=100, cached_input_tokens=30, output_tokens=8)
+            print(json.dumps(dict(type="turn.completed", usage=usage)), file=kwargs["stdout"])
+            return subprocess.CompletedProcess(cmd, 0)
+        return real_run(cmd, **kwargs)
+
+    monkeypatch.setattr(T.subprocess, "run", run)
+    monkeypatch.setattr(T, "_run_windows_codex", lambda cmd, **kw: run(cmd, **kw).returncode)
+    e = dict(_E, id="synthetic", practice_ready=True, scenario="oks-vpm", sources=[], task="Test launch.")
+    out = tmp_path / "run"
+    args = SimpleNamespace(etalon=e["id"], lane="astra", head="HEAD", dry_run=False, out=out,
+                           comparison=True, timeout_s=30, compact=True, effort="medium", retry_step="bounds")
+    assert T.cmd_run(args, {"etalons": [e]}) == 0
+    rec = json.loads((out / "run.json").read_bytes())
+    assert rec["turn_complete"] and rec["usage_complete"]
+    assert rec["retry_step"] == "bounds" and rec["compact"] and rec["effort"] == "medium"
+    assert rec["tokens"]["cached_input_tokens"] == 30

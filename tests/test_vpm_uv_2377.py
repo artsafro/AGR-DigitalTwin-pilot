@@ -215,6 +215,7 @@ def outs(c, name="out"):
 # --------------------------------------------------------------------- native (real Blender)
 
 @needs_blender
+@pytest.mark.usefixtures("uv_writer")
 def test_pass_projects_only_the_scope_and_keeps_everything_else(tmp_path, scenes, capsys, monkeypatch):
     c = make_case(tmp_path / "case", scenes["separate"].read_bytes())
     rc, out, via_mcp = both(c, capsys, monkeypatch)
@@ -241,6 +242,7 @@ def test_pass_projects_only_the_scope_and_keeps_everything_else(tmp_path, scenes
 
 
 @needs_blender
+@pytest.mark.usefixtures("uv_writer")
 def test_island_crossing_the_scope_is_refused_before_any_write(tmp_path, scenes, capsys, monkeypatch):
     c = make_case(tmp_path / "case", scenes["crossing"].read_bytes())
     rc, out, _ = both(c, capsys, monkeypatch)
@@ -257,6 +259,7 @@ def test_island_crossing_the_scope_is_refused_before_any_write(tmp_path, scenes,
     ("mirror", "object shell: has modifiers ['Mir' (MIRROR)]"),
     ("shapekey", "object shell: has shape keys ['Basis', 'Key 1']"),
 ])
+@pytest.mark.usefixtures("uv_writer")
 def test_scoped_object_with_modifier_or_shape_keys_is_refused_before_any_write(tmp_path, scenes, capsys,
                                                                                 monkeypatch, scene, fragment):
     """#2405 P1: UVs go into the base mesh; evaluated copies/mirrors/keys are outside the ID evidence."""
@@ -270,6 +273,7 @@ def test_scoped_object_with_modifier_or_shape_keys_is_refused_before_any_write(t
 
 
 @needs_blender
+@pytest.mark.usefixtures("uv_writer")
 def test_modifier_on_an_unscoped_object_still_passes(tmp_path, scenes, capsys, monkeypatch):
     c = make_case(tmp_path / "case", scenes["other_array"].read_bytes())
     rc, out, _ = both(c, capsys, monkeypatch)
@@ -277,6 +281,7 @@ def test_modifier_on_an_unscoped_object_still_passes(tmp_path, scenes, capsys, m
 
 
 @needs_blender
+@pytest.mark.usefixtures("uv_writer")
 def test_unmapped_uv_layer_and_object_are_named_errors(tmp_path, scenes, capsys, monkeypatch):
     c = make_case(tmp_path / "case", scenes["separate"].read_bytes())
     put(c["req"], c["request"] | {"uv_layer": "UVChannel_9"})
@@ -299,6 +304,7 @@ def fake_case(tmp_path, **kw):
     ("unscheduled_id", "working ID 23: not in the accepted texture schedule"),
     ("scene_not_blend", "scene: expected a native .blend"),
 ])
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_missing_stale_or_unapproved_evidence_fails_and_writes_nothing(tmp_path, capsys, monkeypatch, name,
                                                                        fragment):
     c = fake_case(tmp_path, approve=name != "approval_pending")
@@ -340,6 +346,7 @@ def test_untextured_working_id_has_no_scale_and_fails(tmp_path, capsys, monkeypa
     assert not (tmp_path / "new").exists()
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_missing_blender_is_fail_never_pass(tmp_path, capsys, monkeypatch):
     c = fake_case(tmp_path)
     monkeypatch.setenv("TWINQA_BLENDER", str(tmp_path / "no-blender.exe"))
@@ -465,6 +472,7 @@ def test_invalid_request_is_exit_2(tmp_path, capsys, patch):
     assert rc == 2 and out["status"] == "fail" and not (tmp_path / "new").exists()
 
 
+@pytest.mark.usefixtures("admitted_writer_fixture")
 def test_duplicate_working_ids_fail(tmp_path, capsys, monkeypatch):
     c = fake_case(tmp_path)
     put(c["req"], c["request"] | {"working_ids": [21, 21]})
@@ -481,3 +489,8 @@ def test_fresh_process_cli(tmp_path):
     out = json.loads(proc.stdout)
     assert out["schema"] == "agr-vpm-uv-result/1" and out["status"] == "fail"
     assert not (tmp_path / "new").exists()
+
+@pytest.fixture
+def uv_writer(native_writer, admitted_writer_fixture, monkeypatch):
+    from dt_ai.intake import vpm_uv_stage
+    monkeypatch.setattr(vpm_uv_stage, "WORKER", native_writer / "tools/blender/vpm_uv_stage_blender.py")

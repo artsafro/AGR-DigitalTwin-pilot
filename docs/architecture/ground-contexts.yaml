@@ -77,19 +77,20 @@ contexts:
     area: docs/domain/areas/uv-atlas.md
     owner: adapters/max/agr_tools/atlas_core.py
     isolated_ru: "цель D293 не подключена: передачи поверхности Ground в атлас НПМ нет (agr vpm-to-npm не конвертирует Ground, ground_site назначает UV сам)"
-    owner_ru: "цель D293: та же поверхность, НПМ на атласе вместо UDIM; agr vpm-to-npm не конвертирует Ground, ground_site назначает UV отдельно. Max atlas_core.pack повторяет алгоритм npm_atlas_udim.py в заявленной области: плоский Kd и изображения map_Kd в памяти (альфа diffuse, dissolve, отдельная плоскость opacity). Job-specific скрипт строит раскладку самостоятельно, без вызова atlas_core; это не доказывает эквивалентность или общий маршрут экспорта Ground НПМ."
+    owner_ru: "цель D293: та же поверхность, НПМ на атласе вместо UDIM; agr vpm-to-npm не конвертирует Ground, ground_site назначает UV отдельно. Для Kd и map_Kd общий алгоритм atlas_core.layout_cells рассчитывает размеры, масштаб и размещение ячеек. Чтение OBJ/MTL и растеризация у job-specific скрипта отдельные. Это не доказывает эквивалентность растеризации или общий маршрут экспорта Ground НПМ."
     functions:
+      - name: layout_cells
+        contract: "границы, плотности, отступ и размер атласа → размеры и позиции ячеек, масштаб ОКС или целевая плотность Ground"
       - name: pack
         contract: "вершины, UV, грани, материалы, режим, размер, отступ -> новые UV, тайлы UDIM, ячейки"
       - name: atlas_png
         contract: "раскладка -> PNG атласа"
     duplicates:
-      - at: "tools/materials/npm_atlas_udim.py:785"
-        match: "def main("
+      - at: "tools/materials/npm_atlas_udim.py:474"
+        match: "atlas_core.layout_cells("
         issue: "#1141"
-        ru: "job-specific инструмент UV / атласа с собственной раскладкой (зарегистрированный обход atlas_core, #1141); подсказка agr unwrap-atlas в src/dt_ai/cli/agr.py:37, не исполняемый алиас"
-        status: live-bypass
-        step: "#1380"
+        ru: "job-specific чтение OBJ/MTL и растеризация. Раскладку рассчитывает atlas_core.layout_cells. подсказка agr unwrap-atlas в src/dt_ai/cli/agr.py:38, не исполняемый алиас"
+        status: wrapper
   - id: validation
     grid: "2/5"
     ru: "Валидатор пакета agr validate и сценовые проверки Ground (отдельно от xView и СИНТЕЗ)"

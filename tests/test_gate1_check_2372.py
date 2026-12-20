@@ -226,30 +226,56 @@ def test_fresh_process_cli_fails_closed_without_evidence(tmp_path):
     assert not (ROOT / "jobs/no-such-job-2372").exists() and not list(tmp_path.iterdir())
 
 
-def test_fresh_process_cli_pass_on_real_stage_sheet(tmp_path):
-    from importlib.util import find_spec
-    if any(find_spec(p) is None for p in ("dt_ai.intake.stage_sheet", "dt_ai.parts.proposal_check")):
-        pytest.xfail("#2283 and #2289 are not both on this checkout")
+def _sheet_fixture(tmp_path, profile, workspace=None):
     from dt_ai.intake import stage_sheet
     from test_modelling_plan_1896 import inputs
 
     sandbox = tmp_path / "wt"
     job = sandbox / "jobs" / "integration"
     job.mkdir(parents=True)
-    scene, split, recipe, _, _, spec = inputs.__wrapped__(job)
-    recipe.write_text(json.dumps(dict(spec, profile="vpm")), encoding="utf-8")
+    scene, split, recipe, _, accepted, spec = inputs.__wrapped__(job)
+    if workspace is not None:
+        # Isolated operator control. Use the actual imported FBX and every row of its Step 0 census.
+        shutil.copyfile(workspace / "inputs/synthetic.fbx", scene)
+        census = json.loads((workspace / "split/census.json").read_bytes())
+        assert hashlib.sha256(scene.read_bytes()).hexdigest() == census["source_sha256"]
+        layers = {row["id"]: row["max_layer"] for row in census["layers"]}
+        objects = [dict(name=o["name"], family=o["family"], layer=layers[o["layer"]]) for o in census["objects"]]
+        accepted.update(scene_sha256=census["source_sha256"], objects=objects,
+                        layers=sorted({obj["layer"] for obj in objects}))
+        split.write_text(json.dumps(accepted), encoding="utf-8")
+        spec.update(split_sha256=hashlib.sha256(split.read_bytes()).hexdigest(),
+                    rows=[dict(layer=layer, family=family, representation="geometry", reason="synthetic control")
+                          for layer, family in sorted({(o["layer"], o["family"]) for o in objects})])
+    recipe.write_text(json.dumps(dict(spec, profile=profile)), encoding="utf-8")
     (job / "gate1").mkdir()
-    payload = json.loads((ROOT / "jobs/4bk-k3/parts/k3_parts_v001.json").read_bytes())
-    for part in payload["parts"]:
-        if part["part_class"] in {"body", "wall", "floor", "roof"}:
-            part["operation"] = "contour_rebuild"
-        elif part["operation"] == "keep" and part["part_class"] == "window":
-            part.update(operation="library_replace", library_ref="windows/F73/type-a")
-        elif part["operation"] == "keep":
-            part["operation"] = "from_face"
+    if workspace is not None:
+        # Model the project record format inside the disposable checkout only. No customer references.
+        files = ("scene_layers.blend", "split_PROPOSED.fbx", "census.json")
+        sources = [dict(kind="model", reference=name,
+                        sha256=hashlib.sha256((workspace / "split" / name).read_bytes()).hexdigest()) for name in files]
+        def objects_for(layer):
+            return [dict(kind="object", reference=o["name"]) for o in census["objects"] if o["layer"] == layer]
+
+        budget = {"npm": 500, "vpm": 500}
+        payload = dict(synthetic=False, object_id="test_only", source_tier="B", sources=sources,
+                       triangle_budget={"npm": 1000, "vpm": 1000},
+                       parts=[dict(id="walls", part_class="wall", operation="contour_rebuild",
+                                   sources=objects_for("BODY"), triangle_budget=budget),
+                              dict(id="windows", part_class="window", operation="library_replace",
+                                   library_ref="fixtures/window", sources=objects_for("WINDOWS"), triangle_budget=budget)])
+    else:
+        payload = json.loads((ROOT / "jobs/4bk-k3/parts/k3_parts_v001.json").read_bytes())
+        for part in payload["parts"]:
+            if part["part_class"] in {"body", "wall", "floor", "roof"}:
+                part["operation"] = "contour_rebuild"
+            elif part["operation"] == "keep" and part["part_class"] == "window":
+                part.update(operation="library_replace", library_ref="windows/F73/type-a")
+            elif part["operation"] == "keep":
+                part["operation"] = "from_face"
     (job / "parts.json").write_text(json.dumps(payload), encoding="utf-8")
     (job / "gate1/request.json").write_text(json.dumps(dict(
-        scenario="oks-vpm", stage="body", goal="model",
+        scenario="oks-" + profile, stage="body", goal="model",
         body=dict(operation="lattice", input="BodyPlan", measurements=["Контуры этажей"],
                   acceptance_material=["Сечения и обзор"]),
         windows=dict(type_determination="Обмерить проёмы", library_match="Проверить профиль",
@@ -263,7 +289,18 @@ def test_fresh_process_cli_pass_on_real_stage_sheet(tmp_path):
         shutil.copytree(ROOT / tree, sandbox / tree, ignore=shutil.ignore_patterns("__pycache__"))
     env = {**os.environ, "PYTHONUTF8": "1", "PYTHONPATH": str(sandbox / "src")}
     env.pop("AGR_JOB", None)
-    command = [sys.executable, "-X", "utf8", "-m", "dt_ai.cli.agr", "gate1-check", "integration", *SCOPE]
+    return sandbox, job, scene, sheet, record, env
+
+
+@pytest.mark.parametrize("profile", ["vpm", "npm"])
+def test_fresh_process_cli_pass_on_real_stage_sheet(tmp_path, profile):
+    from importlib.util import find_spec
+    if any(find_spec(p) is None for p in ("dt_ai.intake.stage_sheet", "dt_ai.parts.proposal_check")):
+        pytest.xfail("#2283 and #2289 are not both on this checkout")
+    sandbox, job, scene, sheet, record, env = _sheet_fixture(tmp_path, profile)
+    command = [sys.executable, "-X", "utf8", "-m", "dt_ai.cli.agr", "gate1-check", "integration",
+               "--scenario", "oks-" + profile, "--stage", "body",
+               "--source-sha256", hashlib.sha256(scene.read_bytes()).hexdigest()]
 
     def run():
         result = subprocess.run(command, cwd=sandbox, env=env, capture_output=True, encoding="utf-8", timeout=300)
@@ -279,6 +316,12 @@ def test_fresh_process_cli_pass_on_real_stage_sheet(tmp_path):
     code, result = run()
     assert code == 0 and result["status"] == "pass", result
     assert result["evidence"]["sheet_sha256"] == sheet["sha256"]
+    assert _tree(job) == before
+    original = command[-1]
+    command[-1] = "1" * 64
+    code, wrong_source = run()
+    assert code == 1 and "source_sha256" in wrong_source["reason"]
+    command[-1] = original
     assert _tree(job) == before
     png = Path(sheet["png"])
     png.write_bytes(png.read_bytes() + b" ")

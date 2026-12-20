@@ -67,15 +67,18 @@ def skip_reason(blender, wheel):
     return None
 
 
-def test_bpy_wheel_matches_blender_exe_on_benchmarks_and_uv(tmp_path):
+def test_bpy_wheel_matches_blender_exe_on_benchmarks_and_uv(tmp_path, request):
     lib = load_lib()
     assert lib.DELIVERY_PASSED is False
     blender, wheel = lib.resolve_lanes()
     reason = skip_reason(blender, wheel)
     if reason:
         pytest.skip(reason)
+    # Both exporters must run the real Gate 1 checks against disposable evidence.
+    lib.EXPORT = request.getfixturevalue("native_writer") / lib.EXPORT.relative_to(ROOT)
     lib.build_dumps(tmp_path / "common")
-    lib.run_matrix(tmp_path, blender, wheel, reps=2)
+    runs = lib.run_matrix(tmp_path, blender, wheel, reps=2)
+    assert runs and all(run["exit"] == 0 for run in runs), [r for r in runs if r["exit"] != 0]
     result = lib.compare(tmp_path)
     assert result["completion_fail"] == []
     assert result["ok"] is True

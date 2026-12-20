@@ -241,14 +241,27 @@ def valid_receipt(sha=SHA, failed="0", result="PASS", pytest_block=True, profile
     return "\n".join(lines)
 
 
-def test_workflow_runs_light_non_dcc_suite_on_self_hosted():
+@pytest.mark.parametrize("filename", ["python-app.yml", "build-performance.yml"])
+def test_public_workflows_use_hosted_windows_and_block_forks(filename):
+    import yaml
+    workflow = yaml.safe_load(WORKFLOW_YML.with_name(filename).read_text(encoding="utf-8"))
+    assert workflow["permissions"] == {"contents": "read"}
+    assert workflow["jobs"]
+    assert all(not job.get("continue-on-error") for job in workflow["jobs"].values())
+    for job in workflow["jobs"].values():
+        assert "github.event.pull_request.head.repo.full_name == github.repository" in job["if"]
+        assert job["runs-on"] == (
+            """${{ fromJSON(github.event.repository.private && '["self-hosted","windows","agr"]' || '["windows-latest"]') }}"""
+        )
+
+
+def test_workflow_runs_light_non_dcc_suite():
     text = WORKFLOW_YML.read_text(encoding="utf-8")
     head, _, tail = text.partition("permissions:")
     assert "pull_request:" in head
     assert "workflow_dispatch:" in head
     assert "push:" not in head
     assert "concurrency:" in tail
-    assert "runs-on: [self-hosted, windows, agr]" in text
     assert "github.event.pull_request.head.repo.full_name == github.repository" in text
     assert "actions/checkout@v4" in text
     assert "astral-sh/setup-uv@" in text and "uv sync --frozen" in text
@@ -683,6 +696,7 @@ def test_receipt_scrubbed_lists_pythonhome(tmp_path, monkeypatch):
 
 def test_windows_default_basetemp_is_unique_under_commit(tmp_path, monkeypatch):
     mod = load()
+    monkeypatch.setattr(mod, "_platform_name", lambda: "nt")
     repo = tmp_path / "repo"
     sha, _branch = init_repo(repo)
     prefix = f"C:/x/ci-receipt-{sha}/"
@@ -1900,3 +1914,29 @@ def test_windows_default_basetemp_is_short_enough_for_path_bearing_messages():
         assert path.startswith(f"C:/x/ci-receipt-{sha}/")
         assert len(path) <= 72, (len(path), path)
         assert re.fullmatch(r"[0-9a-f]{12}", path.rsplit("/", 1)[1])
+
+
+def test_build_performance_gate_uses_medians_and_absolute_noise_floors():
+    from tools.check_build_perf import compare
+
+    base = [{"full_ms": 500, "warm_ms": 20, "rss_bytes": 100_000_000}] * 5
+    ordinary = {"full_ms": 530, "warm_ms": 24, "rss_bytes": 110_000_000}
+    slow = {"full_ms": 720, "warm_ms": 32, "rss_bytes": 200_000_000}
+    assert compare(base, [ordinary] * 4 + [slow])["regressions"] == []
+    assert set(compare(base, [slow] * 3 + [ordinary] * 2)["regressions"]) == {"full_ms", "rss_bytes"}
+    assert compare([{"full_ms": 510}] * 5, [ordinary] * 5)["new_metrics"] == ["rss_bytes", "warm_ms"]
+    with pytest.raises(ValueError):
+        compare(base, [{"full_ms": 500}] * 5)
+    with pytest.raises(ValueError):
+        compare(base, [dict(ordinary, warm_ms=float("nan"))] * 5)
+
+
+def test_performance_observer_requires_all_material_hits():
+    from tools.check_build_perf import check_material_hits
+
+    paths = {"npm/x.png", "vpm/y.png"}
+    rows = [dict(stage="material", item=p, state="hit") for p in paths]
+    check_material_hits(paths, rows)
+    for broken in (rows[:1], [*rows, rows[0]], [rows[0], dict(rows[1], state="miss")]):
+        with pytest.raises(ValueError):
+            check_material_hits(paths, broken)

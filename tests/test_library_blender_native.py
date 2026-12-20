@@ -4,9 +4,10 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from dt_ai.core.blender_runner import blender_executable
 
 ROOT = Path(__file__).resolve().parents[1]
-BLENDER = Path('C:/Program Files/Blender Foundation/Blender 5.1/blender.exe')
+BLENDER = Path(blender_executable())
 pytestmark = pytest.mark.blender
 
 
@@ -170,7 +171,7 @@ def test_real_windows_migration_and_fresh_cli(tmp_path):
     if not BLENDER.is_file():
         pytest.skip('Blender unavailable')
     out = Path(os.environ.get('AGR_LIBRARY_MIGRATION_ROOT', str(tmp_path/'windows-v001')))
-    result = subprocess.run([sys.executable, str(ROOT/'tools/library/migrate_windows.py'), '--output', str(out)],
+    result = subprocess.run([sys.executable, str(ROOT/'tools/library/migrate_windows.py'), '--blender', str(BLENDER), '--output', str(out)],
                             capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=600)
     assert result.returncode == 0, result.stdout[-4000:] + result.stderr[-2000:]
     result = subprocess.run([sys.executable, str(ROOT/'tools/library/check_library.py'), str(out/'catalogue.json'),
@@ -181,6 +182,6 @@ def test_real_windows_migration_and_fresh_cli(tmp_path):
     assert receipt['cleanliness'] == 'pass' and receipt['variants_checked'] == 118
     assert receipt['ready'] == 59 and len(receipt['quarantine']) == 8
     before = (out/'catalogue.json').read_bytes()
-    again = subprocess.run([sys.executable, str(ROOT/'tools/library/migrate_windows.py'), '--output', str(out)],
+    again = subprocess.run([sys.executable, str(ROOT/'tools/library/migrate_windows.py'), '--blender', str(BLENDER), '--output', str(out)],
                             capture_output=True, text=True)
     assert again.returncode != 0 and before == (out/'catalogue.json').read_bytes()

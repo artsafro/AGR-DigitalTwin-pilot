@@ -48,6 +48,9 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "src"))
+from dt_ai.core.publication import rename_new  # noqa: E402
+
 SCHEMA = "agr-library-publish/1"
 CATALOGUE = ROOT / "library/published/catalogue.json"
 KINDS = ("maf", "flora", "windows", "roof_equipment")  # [D372]; materials later
@@ -698,7 +701,7 @@ def write_version(plan, catalogue):
     if final.exists():
         raise PublishError(f"{final} appeared during the run; {partial} kept, nothing overwritten")
     try:
-        os.rename(partial, final)
+        rename_new(partial, final)
     except OSError as exc:
         raise PublishError(f"{final} already exists ({exc}); {partial} kept, nothing overwritten") from exc
     catalogue["records"].append(record)

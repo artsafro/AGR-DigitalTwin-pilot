@@ -793,7 +793,7 @@ def test_cli_rejects_log_equal_to_request_name(tmp_path, monkeypatch):
 
 
 def _casefold_key(path) -> str:
-    text = os.path.normcase(os.path.abspath(str(path))).replace("\\", "/")
+    text = os.path.abspath(Path(str(path).replace("\\", "/"))).replace("\\", "/")
     return text.casefold()
 
 

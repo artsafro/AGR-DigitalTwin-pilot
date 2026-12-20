@@ -371,3 +371,11 @@ def test_prompt_dispatcher_bad_input_is_silent(raw, tmp_path):
     r = subprocess.run([sys.executable, str(PROMPT)], input=raw, capture_output=True, text=True,
                        env=_prompt_env(tmp_path / "u.jsonl"))
     assert r.returncode == 0 and r.stdout == ""
+
+
+@pytest.mark.parametrize("prompt", ["Принимаю рекомендации", "Принимаю план, выполняй", "Принимаю рекомендации. Давай внедрим"])
+def test_approval_of_plan_is_not_acceptance_of_output(tmp_path, prompt):
+    payload = json.dumps({"session_id": "s", "prompt": prompt}, ensure_ascii=False).encode()
+    response = _utf8_call(PROMPT, payload, tmp_path, utf8=False)
+    assert response.returncode == 0
+    assert b'experience-transfer' not in response.stdout

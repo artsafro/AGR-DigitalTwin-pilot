@@ -198,15 +198,22 @@ def validate_stage_report(doc):
     return doc
 
 
+def _report_exists(out):
+    # Preserve the Windows report namespace even on a case-sensitive host.
+    if not out.parent.is_dir():
+        return False
+    names = {out.name.casefold(), out.name.casefold() + '.partial'}
+    return any(entry.name.casefold() in names for entry in out.parent.iterdir())
+
+
 def stage(source, out, cell_m=3.0, params=None, blender=None, *, expected_sha256=None):
     from dt_ai.ops.xview_gate import publish
 
     src, out = Path(source).resolve(), Path(out)
     out = out.parent.resolve() / out.name
-    reserved = Path(str(out) + '.partial')
     if src == out or (out.exists() and src.exists() and src.samefile(out)):
         raise ValueError('report aliases input')
-    if os.path.lexists(out) or os.path.lexists(reserved):
+    if _report_exists(out):
         raise ValueError(f'report {out} exists; use a new versioned path')
     if not out.parent.is_dir():
         raise ValueError(f'output folder {out.parent} does not exist')
@@ -225,7 +232,7 @@ def stage(source, out, cell_m=3.0, params=None, blender=None, *, expected_sha256
     data = json.dumps(doc, ensure_ascii=False, allow_nan=False, indent=1).encode('utf-8')
     if mqs.sha(src) != doc['input']['sha256']:
         raise ValueError('master input changed before report publication')
-    if os.path.lexists(out) or os.path.lexists(reserved):
+    if _report_exists(out):
         raise ValueError(f'report {out} appeared during the measure; not overwritten')
     publish(data, out)
     return doc
