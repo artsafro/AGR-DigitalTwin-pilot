@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from dt_ai.core.build import build, build_bundle
-from dt_ai.core.incremental import BuildRun, add_options
+from dt_ai.core.incremental import AttemptsLocked, BuildRun, add_options, attempt_errors, require_unlocked
 from dt_ai.core.io import json_bytes, read_json, repo_root, write_json
 from dt_ai.core.models import MaterialRegistry, SCHEMAS
 from dt_ai.core.profiles import load_profiles
@@ -126,22 +126,9 @@ def parser():
 def _attempts_gate(root, path):
     """#128: a runner whose path lies inside a locked jobs/<JOB>/ does not start. Prints the blocking reasons
     and returns their number; the rule itself lives in tools/git-hooks/pipeline_gate.py (hooks share it)."""
-    jobs = Path(os.path.abspath(root / "jobs"))
-    supplied = Path(os.path.abspath(path))
-    # A local cache can be on another Windows drive.
-    if not supplied.is_relative_to(jobs) or supplied == jobs:
-        return 0
-    rel = supplied.relative_to(jobs).parts
-    gate_path = root / "tools" / "git-hooks" / "pipeline_gate.py"
-    if not gate_path.is_file():
-        return 0
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("pipeline_gate", gate_path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    errors = module.run_errors(root, rel[0])
-    for e in errors:
-        print(f"ERROR: pipeline_gate: {e}", file=sys.stderr)
+    errors = attempt_errors(root, path)
+    for error in errors:
+        print(f"ERROR: pipeline_gate: {error}", file=sys.stderr)
     return len(errors)
 
 
@@ -343,19 +330,15 @@ def main(argv=None):
                 raise ValueError("--model requires --output NEW_DIR")
             if args.blender is not None:
                 raise ValueError("--model produces a review mesh only and cannot export with --blender")
-            if any(_attempts_gate(root, p.resolve()) for p in (args.model, args.output, args.cache_dir) if p):
-                return 2
             count = assemble(root, args.model, args.output, cache_dir=args.cache_dir, profile_run=args.profile_run)
             print(json.dumps(dict(status="review", meshes=count, delivery_passed=False)))
         else:
             if args.blender is None:
                 args.blender = os.environ.get("DT_BLENDER")
-            if _attempts_gate(root, args.job if args.command == "build" else args.archive):   # #128
-                return 2
             output = args.output or (args.job.parent / "outputs" if args.command == "build" else args.archive.parent / "validation")
+            source = args.job if args.command == "build" else args.archive
+            require_unlocked(root, source, output, getattr(args, "cache_dir", None))
             if args.command == "build" and (args.cache_dir or args.profile_run):
-                if args.cache_dir and _attempts_gate(root, args.cache_dir.resolve()):
-                    return 2
                 run = BuildRun("dt build", output, args.cache_dir, args.profile_run)
                 archive = build_bundle(root, args.job, output, args.blender, run=run)
                 with run.stage("validate"):
@@ -370,6 +353,9 @@ def main(argv=None):
             if args.command == "validate" and not report.development_checks_passed:
                 return 2
         return 0
+    except AttemptsLocked as exc:
+        print(exc, file=sys.stderr)
+        return 2
     except (ValueError, OSError, RuntimeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1

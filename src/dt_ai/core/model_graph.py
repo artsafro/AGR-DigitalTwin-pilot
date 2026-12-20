@@ -14,7 +14,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictFloat
 
-from dt_ai.core.incremental import BuildRun
+from dt_ai.core.incremental import BuildRun, require_unlocked
 from dt_ai.core.io import digest, inside, json_bytes, read_json, write_json
 from dt_ai.core.provenance import Name
 from dt_ai.core.publication import rename_new
@@ -269,6 +269,7 @@ def _assemble(model, order, sources, hashes, run, standard, measured):
 
 def assemble(root: Path, manifest: Path, output: Path, *, cache_dir=None, profile_run=False):
     """Validate the complete DAG before any cache writes. Always publish a fresh review directory."""
+    require_unlocked(root, manifest, output, cache_dir)
     run = BuildRun("dt build --model", output, cache_dir, profile_run)
     require_bound_write(manifest, outputs=run.outputs)
     if output.exists() or output.is_symlink():
@@ -280,6 +281,8 @@ def assemble(root: Path, manifest: Path, output: Path, *, cache_dir=None, profil
         name: inside(manifest.parent, node.source) for name, node in model.nodes.items() if node.source
     }
     paths = set(sources.values())
+    declared = {manifest.parent / model.nodes[name].source for name in sources}
+    require_unlocked(root, *declared, *paths)
     require_bound_write(manifest, *paths, outputs=run.outputs)
     run.check_inputs([manifest, *paths])
     hashes = {path: digest(path.read_bytes()) for path in paths}
@@ -297,6 +300,7 @@ def assemble(root: Path, manifest: Path, output: Path, *, cache_dir=None, profil
         standard = root / "library/windows/standard.json"
         require_bound_write(standard, outputs=run.outputs)
         hashes[standard] = digest(standard.read_bytes())
+    require_unlocked(root, *declared, *hashes, *run.outputs)
     try:
         scene, count, graph = _assemble(model, order, sources, hashes, run, standard, measured)
     except (KeyError, TypeError, AttributeError, IndexError, OverflowError) as exc:
@@ -312,5 +316,6 @@ def assemble(root: Path, manifest: Path, output: Path, *, cache_dir=None, profil
         require_bound_write(*hashes, outputs=run.outputs)
         if any(digest(p.read_bytes()) != h for p, h in hashes.items()):
             raise ValueError("model inputs changed during assembly")
+        require_unlocked(root, *declared, *hashes, *run.outputs)
         rename_new(staging, output)
     return count

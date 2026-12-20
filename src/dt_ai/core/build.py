@@ -7,7 +7,7 @@ from PIL import Image
 from dt_ai import __version__
 from dt_ai.core.blender_runner import run_blender as headless_blender
 from dt_ai.core.io import digest, json_bytes, read_json, write_json
-from dt_ai.core.incremental import BuildRun
+from dt_ai.core.incremental import BuildRun, require_unlocked
 from dt_ai.core.models import BuildJob
 from dt_ai.core.profiles import load_profiles
 from dt_ai.geometry.uv import tile_quad
@@ -125,15 +125,19 @@ def build_bundle(root, job_path, output, blender, *, run):
     job = BuildJob.model_validate(read_json(job_path.read_bytes()))
     # Input hashes are relative to the job file, and must be supplied, not invented.
     from dt_ai.core.io import inside
-    inputs = [job_path]
+    sources = {name: inside(job_path.parent, name) for name in job.project.inputs}
+    inputs = [job_path, *sources.values()]
+    declared = [job_path.parent / name for name in sources]
+    require_unlocked(root, *declared, *inputs, *run.outputs)
     for name, expected in job.project.inputs.items():
-        source = inside(job_path.parent, name)
-        inputs.append(source)
+        source = sources[name]
         if not source.is_file() or digest(source.read_bytes()) != expected:
             raise ValueError(f"Input hash mismatch: {name}")
     run.check_inputs(inputs)
     profiles = load_profiles(root)
+    require_unlocked(root, *declared, *inputs, *run.outputs)
     assets, layout = prepare_assets(job, profiles, run=run)
+    require_unlocked(root, *declared, *inputs, *run.outputs)
     return _write_bundle(root, job, output, blender, run, assets, layout)
 
 

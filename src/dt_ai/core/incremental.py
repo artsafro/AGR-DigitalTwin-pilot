@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections import Counter
 from contextlib import contextmanager
 import hashlib
+import importlib.util
 from importlib import metadata
 import json
 import os
@@ -20,6 +21,35 @@ import time
 
 from dt_ai.core.io import digest, read_json
 from dt_ai.core.run_record import atomic_json
+
+
+class AttemptsLocked(RuntimeError):
+    """A job touched by this build is blocked by the pipeline attempts limit (#128)."""
+
+
+def attempt_errors(root, *paths):
+    """Check each job once, including symlink destinations and manifest dependencies."""
+    jobs = Path(os.path.abspath(root / "jobs"))
+    names = set()
+    for path in paths:
+        if path is None:
+            continue
+        for candidate in (Path(os.path.abspath(path)), Path(path).resolve()):
+            if candidate != jobs and candidate.is_relative_to(jobs):
+                names.add(candidate.relative_to(jobs).parts[0])
+    gate_path = root / "tools" / "git-hooks" / "pipeline_gate.py"
+    if not names or not gate_path.is_file():
+        return []
+    spec = importlib.util.spec_from_file_location("pipeline_gate", gate_path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return [error for name in sorted(names) for error in module.run_errors(root, name)]
+
+
+def require_unlocked(root, *paths):
+    errors = attempt_errors(root, *paths)
+    if errors:
+        raise AttemptsLocked("\n".join(f"ERROR: pipeline_gate: {e}" for e in errors))
 
 
 def add_options(parser):

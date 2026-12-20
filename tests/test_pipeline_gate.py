@@ -962,6 +962,86 @@ def test_dt_build_refuses_to_start_inside_a_locked_job(tmp_path, monkeypatch):
     assert cli.main(argv) == 0 and len(built) == 2
 
 
+@pytest.mark.parametrize("argv", [
+    ["build", "--job", "project.json", "--profile-run"],
+    ["build", "--job", "project.json"],
+    ["validate", "--archive", "archive.zip"],
+])
+def test_dt_refuses_locked_output_before_opening_input(tmp_path, monkeypatch, capsys, argv):
+    from dt_ai.cli.main import main
+
+    root = cli_repo(tmp_path)
+    monkeypatch.chdir(root)
+    (root / STATE_PATH).write_text(attempts(fail("code"), fail("code")), encoding="utf-8")
+    assert main([*argv, "--output", "jobs/J/out"]) == 2
+    assert "module:M01 is locked" in capsys.readouterr().err
+    assert not (root / "jobs/J/out").exists()
+
+
+def test_dt_build_checks_job_inputs_before_caching(tmp_path, monkeypatch, capsys):
+    from dt_ai.cli.main import main
+
+    root = cli_repo(tmp_path)
+    monkeypatch.chdir(root)
+    (root / STATE_PATH).write_text(attempts(fail("code"), fail("code")), encoding="utf-8")
+    fixture = ROOT / "jobs/SYNTH-001"
+    project = json.loads((fixture / "project.json").read_bytes())
+    source = "fixture-definition.json"
+    target = "jobs/J/" + source
+    shutil.copyfile(fixture / source, root / target)
+    inputs = project["project"]["inputs"]
+    inputs[target] = inputs.pop(source)
+    (root / "project.json").write_text(json.dumps(project), encoding="utf-8")
+    assert main(["build", "--job", "project.json", "--cache-dir", "cache"]) == 2
+    assert "module:M01 is locked" in capsys.readouterr().err
+    assert not (root / "outputs").exists() and not (root / "cache").exists()
+
+
+@pytest.mark.parametrize("late_lock", [False, True])
+def test_dt_build_checks_model_source_lock(admitted_writer_fixture, monkeypatch, capsys, late_lock):
+    from dt_ai.cli.main import main
+
+    root = cli_repo(admitted_writer_fixture)
+    monkeypatch.chdir(root)
+    job = root / "jobs" / os.environ["AGR_JOB"]
+    state_path = job / "pipeline/state.json"
+    state_path.parent.mkdir()
+    mesh = dict(name="wall", vertices=[[0, 0, 0], [1, 0, 0], [0, 0, 1]],
+                triangles=[[0, 1, 2]], material_ids=[1])
+    source = job / "mesh.json"
+    source.write_text(json.dumps(dict(units="m", meshes=[mesh])), encoding="utf-8")
+    lock = attempts(fail("code"), fail("code"))
+    if late_lock:
+        # The declared path belongs to the job even if it links to a shared source.
+        shared = source.rename(root / "shared.json")
+        try:
+            source.symlink_to(shared)
+        except OSError as exc:
+            pytest.skip(f"symlinks unavailable: {exc}")
+        read = Path.read_bytes
+
+        def read_then_lock(path):
+            data = read(path)
+            if path == shared and not state_path.exists():
+                state_path.write_text(lock, encoding="utf-8")
+            return data
+
+        monkeypatch.setattr(Path, "read_bytes", read_then_lock)
+    else:
+        state_path.write_text(lock, encoding="utf-8")
+    node = dict(kind="facade", source=source.relative_to(root).as_posix())
+    model = dict(schema="agr-model/1", root="front", nodes={"front": node})
+    (root / "model.json").write_text(json.dumps(model), encoding="utf-8")
+    argv = ["build", "--model", "model.json", "--output", "out", "--cache-dir", "cache"]
+    assert main(argv) == 2
+    assert "module:M01 is locked" in capsys.readouterr().err
+    assert not (root / "out").exists()
+    assert not (root / "cache").exists()
+    state_path.write_text(attempts(fail("code"), fail("code"), stops=[{**STOP, "after": 2}]), encoding="utf-8")
+    assert main(argv) == 0
+    assert (root / "out/mesh.json").is_file()
+
+
 def test_settings_register_the_gate_for_runs_and_writes():
     entries = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))["hooks"]["PreToolUse"]
     matchers = [e["matcher"] for e in entries if any("pretool.py" in h["command"] for h in e["hooks"])]
