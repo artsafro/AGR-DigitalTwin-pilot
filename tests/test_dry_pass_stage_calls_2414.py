@@ -239,3 +239,21 @@ def test_legacy_fixture_without_stage_calls_still_loads(tmp_path):
     legacy = {"schema": dry_pass.FIXTURE_SCHEMA, "scenario": "oks-vpm", "calls": {SHEET_TOOL: STEP0}}
     path.write_text(json.dumps(legacy), encoding="utf-8")
     assert dry_pass.load_fixture(path) == legacy
+
+
+def test_repeated_sheets_do_not_supply_the_delivery_export_reply(tmp_path):
+    """Joint contract for #2414 and #2423, isolated from production jobs and DCC."""
+    catalog = json.loads(dry_pass.CATALOG.read_bytes())
+    scenario = dry_pass._scenario(catalog, "oks-vpm")
+    stages = {s["id"]: s for s in scenario["stages"]}
+    # Exercise only the sheet and reply boundaries, without simulating model approval.
+    subset = [dict(stages[sid], commands=["stage-sheet"]) for sid in ("scene-prepare", "inspect")]
+    subset.append(stages["delivery-export"])
+    fixture = {"calls": {SHEET_TOOL: STEP0}, "stage_calls": {"inspect": {SHEET_TOOL: STEP3}},
+               "answers": ANSWERS}
+    session = _Session(TOOLS, sheet=[SHEET_TOOL])
+    walk = anyio.run(dry_pass._walk, session, catalog, dict(scenario, stages=subset), fixture, tmp_path, tmp_path)
+    assert [args["stage"] for _, args in session.calls] == ["0", "3"]
+    assert walk["failed_stage"] == "delivery-export"
+    assert walk["missing"]["name"] == "answer:delivery-export"
+    assert walk["stages"][-1]["calls"] == []

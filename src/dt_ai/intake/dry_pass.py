@@ -221,6 +221,13 @@ async def _walk(session, catalog: dict, scenario: dict, fixture: dict, workspace
                 missing = {"kind": "input", "name": ", ".join(f"{key}.{item}" for item in absent) or key,
                            "reason": "fixture gives no arguments for this call"}
                 break
+            if name == "stage_sheet" and scenario["id"] in ("oks-vpm", "oks-npm"):
+                # An explicit second call can still copy the first call's stage number.
+                required = {"scene-prepare": "0", "inspect": "3"}.get(stage["id"])
+                if required is not None and arguments.get("stage") != required:
+                    missing = {"kind": "input", "name": f"{key}.stage",
+                               "reason": f"{stage['id']} requires sheet stage {required}"}
+                    break
             if name == "gate1_check" and proposal is not None:
                 pins = {"job": proposal["job"], "scenario": scenario["id"], "stage": "body",
                         "sheet_sha256": sheet, "parts_sha256": proposal["parts"], "source_sha256": proposal["source"]}

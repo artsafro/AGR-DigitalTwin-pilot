@@ -435,3 +435,26 @@ def test_resume_rejects_partial_or_inconsistent_scope(tmp_path, bad):
         fixture["calls"]["body"] = {}
     with pytest.raises(dry_pass.DryPassError):
         dry_pass._resume_gate1(scenario, fixture, tmp_path)
+
+
+@pytest.mark.parametrize("profile", ["oks-vpm", "oks-npm"])
+@pytest.mark.parametrize("stage_id,wrong", [("inspect", "0"), ("scene-prepare", "3")])
+def test_wrong_sheet_request_cannot_satisfy_a_human_stop(tmp_path, profile, stage_id, wrong):
+    """Even an explicitly scoped call may accidentally copy the other stage's sheet."""
+    scenario = dry_pass._scenario(CATALOG, profile)
+    stage = next(s for s in scenario["stages"] if s["id"] == stage_id)
+    fixture = json.loads((FIXTURES / f"{profile}.json").read_bytes())
+    fixture["calls"]["inspect"]["source_sha256"] = "0" * 64
+    fixture["answers"][stage_id] = {"text": "yes"}
+    write(tmp_path/"split/census.json", {})
+    fixture["stage_calls"].setdefault(stage_id, {})["stage_sheet"] = dict(
+        fixture["calls"].pop("stage_sheet"), stage=wrong)
+    tools = {cmd["mcp_name"]: cmd["input_schema"]["required"] for cmd in CATALOG["commands"].values()
+             if cmd["access"] == "agent"}
+    session = _Session(tools, {**dict.fromkeys(tools, OK), "stage_sheet": {"exit_code": 0, "result": dict(
+        SHEET["result"], stage=wrong, requested_stage=wrong)}})
+    walk = anyio.run(dry_pass._walk, session, CATALOG, {**scenario, "stages": [stage]}, fixture, tmp_path, tmp_path)
+    assert walk["failed_stage"] == stage_id
+    assert walk["missing"]["name"] == f"stage_calls.{stage_id}.stage_sheet.stage"
+    assert walk["stages"][0]["answer"] is None
+    assert not {"stage_sheet", "gate1_check"}.intersection(name for name, _ in session.calls)
