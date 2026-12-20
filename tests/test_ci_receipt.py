@@ -241,14 +241,26 @@ def valid_receipt(sha=SHA, failed="0", result="PASS", pytest_block=True, profile
     return "\n".join(lines)
 
 
-def test_workflow_runs_light_non_dcc_suite_on_self_hosted():
+@pytest.mark.parametrize("filename", ["python-app.yml", "build-performance.yml"])
+def test_public_workflows_use_hosted_windows_and_block_forks(filename):
+    import yaml
+    workflow = yaml.safe_load(WORKFLOW_YML.with_name(filename).read_text(encoding="utf-8"))
+    assert workflow["permissions"] == {"contents": "read"}
+    assert workflow["jobs"]
+    for job in workflow["jobs"].values():
+        assert "github.event.pull_request.head.repo.full_name == github.repository" in job["if"]
+        assert job["runs-on"] == (
+            """${{ fromJSON(github.event.repository.private && '["self-hosted","windows","agr"]' || '["windows-latest"]') }}"""
+        )
+
+
+def test_workflow_runs_light_non_dcc_suite():
     text = WORKFLOW_YML.read_text(encoding="utf-8")
     head, _, tail = text.partition("permissions:")
     assert "pull_request:" in head
     assert "workflow_dispatch:" in head
     assert "push:" not in head
     assert "concurrency:" in tail
-    assert "runs-on: [self-hosted, windows, agr]" in text
     assert "github.event.pull_request.head.repo.full_name == github.repository" in text
     assert "actions/checkout@v4" in text
     assert "astral-sh/setup-uv@" in text and "uv sync --frozen" in text
