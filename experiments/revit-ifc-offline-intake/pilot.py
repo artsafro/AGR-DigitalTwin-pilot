@@ -18,6 +18,7 @@ frame.to_object is the map from raw IFC file coordinates (file length unit) into
 import argparse
 import hashlib
 import importlib.util
+from itertools import product
 import json
 import math
 import sys
@@ -905,6 +906,23 @@ def _rectangle(product, frame, scale):
     return lo, hi
 
 
+def _check_placement(item, lo, hi, to_edge, side, span=None):
+    """Compare all corners with the reconstruction in the slab edge's metric frame."""
+    actual = apply_inv(np.array(list(product(*zip(lo, hi)))), to_edge)
+    # The builder seats openings on the exterior, preserving their measured depth.
+    start, end = lo.copy(), hi.copy()
+    outside = lo[1] if side > 0 else hi[1]
+    start[1] -= outside
+    end[1] -= outside
+    if span is not None:
+        start[0] = start[2] = 0.0
+        end[0], end[2] = span
+    expected = np.array(list(product(*zip(start, end))))
+    if not np.all(np.linalg.norm(actual - expected, axis=1) <= WALL_DEV_M):
+        kind = "wall" if span is not None else "opening"
+        raise IntakeError(f"{kind} placement differs from reconstructed edge: #{item.id()}")
+
+
 def _check_structure(model, spec, report, index_of):
     """Reject source facts the envelope generator would silently replace."""
     scale = report["unit_scale"]
@@ -918,22 +936,26 @@ def _check_structure(model, spec, report, index_of):
     heights = {a.name: b.elev_m - a.elev_m for a, b in zip(spec.levels, spec.levels[1:])}
     if set(frames) != set(heights):
         raise IntakeError("expected one slab per occupied storey and a top level")
+    building_inv = np.linalg.inv(matrix_si(model.by_type("IfcBuilding")[0].ObjectPlacement, scale))
+    elevations = {lv.name: lv.elev_m for lv in spec.levels}
     bounds = {}
     for wall in model.by_type("IfcWall"):
         level = storey_of(wall).Name
-        _, _, length, side = frames[level][index_of[wall.GlobalId]]
+        origin, (ux, uy, _), length, side = frames[level][index_of[wall.GlobalId]]
+        edge = np.array([[ux, -uy, 0, origin[0]], [uy, ux, 0, origin[1]],
+                         [0, 0, 1, elevations[level]], [0, 0, 0, 1]])
+        to_edge = np.linalg.inv(edge) @ building_inv @ matrix_si(wall.ObjectPlacement, scale)
         lo, hi = _rectangle(wall, wall.ObjectPlacement, scale)
-        if not np.allclose([lo[0], hi[0], lo[1] if side > 0 else hi[1], lo[2], hi[2]],
-                           [0, length, 0, 0, heights[level]], atol=WALL_DEV_M, rtol=0):
-            raise IntakeError(f"wall does not span its storey edge: #{wall.id()}")
-        bounds[wall.id()] = lo, hi
+        _check_placement(wall, lo, hi, to_edge, side, (length, heights[level]))
+        bounds[wall.id()] = lo, hi, to_edge, side
     for rel in model.by_type("IfcRelVoidsElement"):
         host = rel.RelatingBuildingElement
         lo, hi = _rectangle(rel.RelatedOpeningElement, host.ObjectPlacement, scale)
-        bottom, top = bounds[host.id()]
+        bottom, top, to_edge, side = bounds[host.id()]
         if (not np.all(lo >= bottom - WALL_DEV_M) or not np.all(hi <= top + WALL_DEV_M)
                 or min(abs(lo[1]), abs(hi[1])) > WALL_DEV_M):
             raise IntakeError(f"opening outside host wall: #{rel.id()}")
+        _check_placement(rel.RelatedOpeningElement, lo, hi, to_edge, side)
 
 
 def reconstruct(path, cfg, *, ids_path=None):

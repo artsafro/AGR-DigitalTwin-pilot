@@ -63,18 +63,18 @@ def _pairs(pairs):
 
 def _segments(entity, *, diagonal=False):
     handle, kind = entity.dxf.handle, entity.dxftype()
+    if kind not in ('LINE', 'LWPOLYLINE'):
+        raise ValueError(f'handle {handle}: unsupported {kind}')
     if tuple(entity.dxf.get('extrusion', (0, 0, 1))) != (0, 0, 1):
         raise ValueError(f'handle {handle}: unsupported extrusion')
     if kind == 'LINE':
         points = [tuple(entity.dxf.start), tuple(entity.dxf.end)]
-    elif kind == 'LWPOLYLINE':
+    else:
         if not entity.closed or entity.dxf.elevation != 0 or any(p[4] != 0 for p in entity):
             raise ValueError(f'handle {handle}: open, elevated or curved polyline')
         points = [(p[0], p[1], 0) for p in entity]
         if points:
             points.append(points[0])
-    else:
-        raise ValueError(f'handle {handle}: unsupported {kind}')
     segments = []
     for point in points:
         for coord in point:

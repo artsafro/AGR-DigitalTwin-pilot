@@ -205,6 +205,36 @@ def test_reconstruct_distinct_openings_on_one_storey(tmp_path):
     assert report["readback"]["errors_m"]["opening"] < 1e-6
 
 
+@pytest.mark.parametrize("prefix", [None, "MILLI"], ids=["m", "mm"])
+@pytest.mark.parametrize("slope,offset_m,excess", [
+    (9e-5, 0.0, "wall"),         # 3.6 mm drift at the far end of a 40 m wall
+    (2e-5, 0.00065, "opening"),  # 0.7 mm drift at the jamb plus 0.65 mm seating error
+    (2e-5, 0.0, None),          # 0.8 mm at the far end is within tolerance
+])
+def test_reconstruction_checks_placement_in_building_metres(tmp_path, prefix, slope, offset_m, excess):
+    data = pilot.mini_spec()
+    for floor in data["floors"]:
+        floor["contour"] = [[0, 0], [40, 0], [40, 8], [0, 8]]
+    data["floors"][0]["openings"][0]["x_m"] = 35
+    path = tmp_path / "long-wall.ifc"
+    pilot.generate(Spec.model_validate(data), prefix, path)
+
+    def change(model):
+        opening = model.by_type("IfcOpeningElement")[0]
+        wall = opening.VoidsElements[0].RelatingBuildingElement
+        wall.ObjectPlacement.RelativePlacement.RefDirection.DirectionRatios = (1.0, slope, 0.0)
+        point = opening.ObjectPlacement.RelativePlacement.Location
+        x, _, z = point.Coordinates
+        point.Coordinates = (x, offset_m / pilot.length_scale(model), z)
+
+    _save(path, change)
+    if excess:
+        with pytest.raises(pilot.IntakeError, match=excess):
+            pilot.reconstruct(path, _config())
+    else:
+        pilot.reconstruct(path, _config())
+
+
 @pytest.mark.parametrize("fault", ["short", "detached", "duplicate", "lowered", "missing"])
 def test_reconstruction_refuses_unsupported_source(tmp_path, fault):
     _, path = _generate(tmp_path, None, "bad.ifc")

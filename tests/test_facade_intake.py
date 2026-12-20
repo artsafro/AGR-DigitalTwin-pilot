@@ -794,3 +794,15 @@ def test_model_graph_reuses_the_measured_panels_across_floors(tmp_path):
     rows = json.loads((tmp_path / "changed/build-profile.json").read_bytes())["stages"]
     assert {s["item"]: s["state"] for s in rows if s["stage"] == "panel"} == {
         "south_wall": "hit", "east_wall": "miss"}
+
+
+def test_unrelated_xline_is_reported_without_losing_the_wall(tmp_path):
+    src = drawing(tmp_path / "front.dxf")
+    doc = ezdxf.readfile(src)
+    doc.modelspace().add_xline((0, 0), (1, 0), dxfattribs={"layer": "WINDOW-DETAIL"})
+    doc.saveas(src)
+    out = tmp_path / "auto"
+    assert main(["facade", str(src), str(out), "--recognize"]) == 0
+    assert json.loads((out / "selection.json").read_bytes())["panels"]["WALL"]["layers"]["window"] == "WIN"
+    rejected = json.loads((out / "report.json").read_bytes())["recognition"]["unselected"]
+    assert "unsupported XLINE" in rejected["WINDOW-DETAIL"]
