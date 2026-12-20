@@ -7,7 +7,7 @@ from PIL import Image
 from dt_ai import __version__
 from dt_ai.core.blender_runner import run_blender as headless_blender
 from dt_ai.core.io import digest, json_bytes, read_json, write_json
-from dt_ai.core.incremental import BuildRun, require_unlocked
+from dt_ai.core.incremental import BuildRun, check_bundle_output, require_unlocked
 from dt_ai.core.models import BuildJob
 from dt_ai.core.profiles import load_profiles
 from dt_ai.geometry.uv import tile_quad
@@ -143,6 +143,7 @@ def build_bundle(root, job_path, output, blender, *, run):
 
 def _write_bundle(root, job, output, blender, run, assets, layout, *, reuse_export=None, bridge=None):
     """One writer for both the original development command and the preview coordinator."""
+    check_bundle_output(root, output, building=True)
     output.mkdir(parents=True, exist_ok=True)
     for name, data in assets.items():
         path = output / name

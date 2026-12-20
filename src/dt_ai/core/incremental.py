@@ -52,6 +52,34 @@ def require_unlocked(root, *paths):
         raise AttemptsLocked("\n".join(f"ERROR: pipeline_gate: {e}" for e in errors))
 
 
+def check_bundle_output(root, output, *, building):
+    """Check existing writer destinations, including links inside a reused output."""
+    require_unlocked(root, output)
+    files = ["report.json", "report.html", "dcc-roundtrip.json"]
+    if building:
+        files.extend(["development_bundle.zip", "build-manifest.json", "changes.json",
+                      "layout.json", "build-profile.json"])
+
+    def check(path):
+        if path.is_symlink() or path.is_junction():
+            require_unlocked(root, path)
+            raise ValueError(f"linked output: {path}")
+        if path.is_file() and path.stat().st_nlink > 1:
+            raise ValueError(f"linked output: {path}")
+
+    for name in files:
+        check(output / name)
+    if building:
+        # The Blender bridge, texture writer and logs use these fixed directories.
+        # Check the parent before listing any files and never follow linked children.
+        for name in ("logs", "logs/npm", "logs/vpm", "npm", "vpm"):
+            folder = output / name
+            check(folder)
+            if name != "logs" and folder.is_dir():
+                for member in folder.iterdir():
+                    check(member)
+
+
 def add_options(parser):
     parser.add_argument(
         "--profile-run",

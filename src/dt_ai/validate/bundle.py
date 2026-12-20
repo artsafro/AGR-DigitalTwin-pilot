@@ -11,6 +11,7 @@ from zipfile import BadZipFile
 from PIL import Image
 
 from dt_ai.core.build import run_blender
+from dt_ai.core.incremental import check_bundle_output
 from dt_ai.core.io import digest, read_json, write_json
 from dt_ai.core.models import BuildJob, Finding, ValidationReport
 from dt_ai.core.profiles import load_profiles
@@ -57,6 +58,7 @@ def same_triangles(obj, surfaces, profile):
 
 
 def validate(root: Path, archive: Path, output: Path, blender: str | None = None, *, bridge=None):
+    check_bundle_output(root, output, building=False)
     profiles = load_profiles(root)
     checks = []
     source_hash = profiles["NPM_STANDARD.yaml"]["source"]["sha256"]

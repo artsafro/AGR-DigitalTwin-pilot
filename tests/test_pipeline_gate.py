@@ -1049,3 +1049,46 @@ def test_settings_register_the_gate_for_runs_and_writes():
     assert {"Bash", "PowerShell", "Write", "Edit"} <= set(matchers[0].split("|"))
     pretool = (ROOT / ".claude/hooks/pretool.py").read_text(encoding="utf-8")
     assert '("pipeline_gate.py", {"Bash", "PowerShell", "Write", "Edit"})' in pretool
+
+
+@pytest.mark.parametrize("child, command", [
+    ("npm", "build"), ("logs/vpm", "build"), ("layout.json", "build"),
+    ("report.json", "validate"), ("report.html", "build"), ("dcc-roundtrip.json", "validate"),
+])
+def test_no_writes_through_linked_output_members(tmp_path, monkeypatch, child, command):
+    from dt_ai.cli.main import main
+
+    root = cli_repo(tmp_path)
+    monkeypatch.chdir(root)
+    (root / STATE_PATH).write_text(attempts(fail("code"), fail("code")), encoding="utf-8")
+    target = root / "jobs/J/keep"
+    link = root / "out" / child
+    directory = not link.suffix
+    if directory:
+        target.mkdir()
+    else:
+        target.write_bytes(b"preserve")
+    link.parent.mkdir(parents=True)
+    try:
+        link.symlink_to(target, target_is_directory=directory)
+    except OSError as exc:
+        pytest.skip(f"symlinks unavailable: {exc}")
+    args = ["build", "--job", "missing.json", "--cache-dir", "cache"] if command == "build" else [
+        "validate", "--archive", "missing.zip"]
+    assert main([*args, "--output", "out"]) == 2
+    assert list(target.iterdir()) == [] if directory else target.read_bytes() == b"preserve"
+    assert not (root / "cache").exists()
+
+
+def test_hardlinked_validation_report_is_not_overwritten(tmp_path, monkeypatch, capsys):
+    from dt_ai.cli.main import main
+
+    root = cli_repo(tmp_path)
+    monkeypatch.chdir(root)
+    target = root / "jobs/J/keep"
+    target.write_bytes(b"preserve")
+    (root / "out").mkdir()
+    (root / "out/report.json").hardlink_to(target)
+    assert main(["validate", "--archive", "missing.zip", "--output", "out"]) == 1
+    assert "linked output" in capsys.readouterr().err
+    assert target.read_bytes() == b"preserve"

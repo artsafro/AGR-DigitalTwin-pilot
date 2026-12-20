@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from dt_ai.core.build import build, build_bundle
-from dt_ai.core.incremental import AttemptsLocked, BuildRun, add_options, attempt_errors, require_unlocked
+from dt_ai.core.incremental import AttemptsLocked, BuildRun, add_options, attempt_errors, check_bundle_output, require_unlocked
 from dt_ai.core.io import json_bytes, read_json, repo_root, write_json
 from dt_ai.core.models import MaterialRegistry, SCHEMAS
 from dt_ai.core.profiles import load_profiles
@@ -337,7 +337,8 @@ def main(argv=None):
                 args.blender = os.environ.get("DT_BLENDER")
             output = args.output or (args.job.parent / "outputs" if args.command == "build" else args.archive.parent / "validation")
             source = args.job if args.command == "build" else args.archive
-            require_unlocked(root, source, output, getattr(args, "cache_dir", None))
+            require_unlocked(root, source, getattr(args, "cache_dir", None))
+            check_bundle_output(root, output, building=args.command == "build")
             if args.command == "build" and (args.cache_dir or args.profile_run):
                 run = BuildRun("dt build", output, args.cache_dir, args.profile_run)
                 archive = build_bundle(root, args.job, output, args.blender, run=run)
