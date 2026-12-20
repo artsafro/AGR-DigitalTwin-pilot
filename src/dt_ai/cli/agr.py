@@ -79,7 +79,7 @@ def _dispatch(args: list[str]) -> int:
               "fresh result -> pass (#2378)")
         print("  package triangulate --in ZIP --out NEW_ZIP (optional V003 copy-only step)")
         print("  delivery-export   VPM OKS pre-export checks and JSON receipt (export requires 3ds Max)")
-        print("  master-qa          SCENE --scope oks-vpm: read-only master_topology + xView JSON (#2379)")
+        print("  master-qa          SCENE --scope {oks-vpm,oks-npm}: read-only master_topology + xView JSON (#2379)")
         print("  export-readback    REQUEST.json: OKS VPM readback of the actual delivery FBX (export-meta + UDIM "
               "binding, fresh Blender readback, xView) (#2380)")
         print("  vpm-to-npm         dt derive atlas + dt derive npm (stop on failure)")

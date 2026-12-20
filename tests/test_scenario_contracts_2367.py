@@ -331,3 +331,5 @@ def test_npm_index_and_commands_are_profile_specific():
         assert "--scope oks-vpm" not in text and "--scenario oks-vpm" not in text
     assert "--scope oks-npm" in stages[4]["steps"][0]
     assert "--source-sha256" in stages[2]["steps"][-1]
+    assert "open-review \"$REVIEW_FBX\"" in stages[-1]["steps"][0]
+    assert "--scene" in stages[-2]["steps"][-1] and "--master" in stages[-2]["steps"][-1]

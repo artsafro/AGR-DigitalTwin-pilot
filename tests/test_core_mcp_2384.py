@@ -242,3 +242,13 @@ def test_checked_catalog_bootstrap_over_stdio_matches_direct_cli(tmp_path, stage
     assert second["isError"] and second["structuredContent"]["exit_code"] == 2
     assert second["structuredContent"]["result"] is None and "already exists" in second["structuredContent"]["stdout"]
     assert config.read_bytes() == published
+
+
+def test_mislabeled_validation_stays_operator_owned(tmp_path):
+    doc = json.loads(CATALOG.read_bytes())
+    entry = doc["commands"]["validate-npm"]
+    entry["access"] = "agent"
+    doc["commands"]["renamed"] = dict(entry, mcp_name="renamed")
+    path = tmp_path / "catalog.json"
+    path.write_text(json.dumps(doc))
+    assert not {"validate_npm", "renamed"}.intersection(core_mcp.load_commands(path))

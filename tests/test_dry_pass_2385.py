@@ -327,6 +327,30 @@ def test_fresh_process_cli_exit_codes(tmp_path):
     assert again.returncode == 2 and json.loads(again.stdout)["status"] == "error"
 
 
+@pytest.mark.parametrize("cell,profile,other,other_profile", [
+    ("oks-npm", "NPM-OKS", "oks-vpm", "VPM-OKS"),
+    ("oks-vpm", "VPM-OKS", "oks-npm", "NPM-OKS"),
+])
+@pytest.mark.parametrize("case", ["valid", "request", "cell", "stage", "xview_profile", "missing"])
+def test_master_qa_scope_matches_scenario_and_receipt(tmp_path, cell, profile, other, other_profile, case):
+    scenario = dry_pass._scenario(CATALOG, cell)
+    stage = next(s for s in scenario["stages"] if s["id"] == "master-qa")
+    args = {"scene": "master.fbx", "scope": other if case == "request" else cell}
+    scope = {"cell": cell, "stage": "master-qa", "xview_profile": profile}
+    if case in ("cell", "stage", "xview_profile"):
+        scope[case] = {"cell": other, "stage": "body", "xview_profile": other_profile}[case]
+    result = {"status": "pass", "scope": None if case == "missing" else scope}
+    session = _Session({"master_qa": ["scene", "scope"]}, {"master_qa": {"exit_code": 0, "result": result}})
+    walk = anyio.run(dry_pass._walk, session, CATALOG, {**scenario, "stages": [stage]},
+                     {"calls": {"master_qa": args}}, tmp_path, tmp_path)
+    assert session.calls == ([] if case == "request" else [("master_qa", args)])
+    if case == "valid":
+        assert walk["missing"] is None and walk["stages"][0]["status"] == "pass"
+    else:
+        assert walk["failed_stage"] == "master-qa"
+        assert walk["missing"]["name"] == "master_qa.scope"
+
+
 @pytest.mark.parametrize("case", ["fallback", "unanswered", "refused", "confirmed"])
 def test_inspect_transition_with_scripted_replies(tmp_path, case):
     """Scripted routing only. The real synthetic pass above has no accepted split or Gate 1."""

@@ -8,7 +8,7 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 
 ## Working inputs
 
-- `$JOB/job.yaml` and `$ZIP_FOLDER`, validation report and permission to open a review copy.
+- `$JOB/job.yaml` and `$ZIP_FOLDER`, validation report, job ID and approval to open a verified FBX copy extracted from the validated ZIP.
 
 ## Model-visible working text
 
@@ -27,7 +27,7 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 
 ## Steps
 
-- With approval open only a copy via `uv run agr open-review "$ZIP" --open-approved`. Review the comparison views, materials and open issues.
+- With approval open only a copy via `uv run agr open-review "$REVIEW_FBX" --job "$JOB_ID" --open-approved`. Review the comparison views, materials and open issues.
 - `uv run agr checker "$ZIP_FOLDER" --output "$NEW_SUMMARY"` with the installed checker. Keep raw findings and the versioned decision separately.
 
 ## Output

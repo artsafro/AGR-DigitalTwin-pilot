@@ -296,7 +296,7 @@
           "context": {"$JOB/job.yaml": ["job_id", "run_id"]},
           "rules": ["routes/npm-oks.md::Route by stage: proposal versus today's tool", "routes/npm-oks.md::Definition of done"],
           "avoid": ["Do not substitute previous deliveries, example assets or an unverified revision."],
-          "steps": ["Keep the selected bake or atlas workflow. For the approved VPM-to-NPM branch use `uv run agr vpm-to-npm` with explicit atlas and export arguments. Otherwise use the approved NPM export owner.", "`uv run agr build-manifest record \"$EXPORTED\" --master \"$MASTER\" --role oks --out \"$NEW_RECORD\"` at export time when the owner did not emit the record. Record each independent source separately."],
+          "steps": ["Keep the selected bake or atlas workflow. For the approved VPM-to-NPM branch use `uv run agr vpm-to-npm` with explicit atlas and export arguments. Otherwise use the approved NPM export owner.", "`uv run agr build-manifest record \"$EXPORTED\" --master \"$MASTER\" --role oks --out \"$NEW_RECORD\"` at export time when the owner did not emit the record. Record each independent source separately. For multiple masters of a role add `--source-id` with a stable ID on every producer record and repeat `--master ROLE=PATH` for every master at build and validation."],
           "outputs": ["Versioned FBX with embedded maps, export metadata, per-source derivation records and UV measurements."],
           "check": "Require exact artifact and master digests, applicable budgets, ID coverage and UV readback. Never reconstruct provenance from a later master.",
           "gap": null
@@ -320,7 +320,7 @@
           "context": {"$JOB/job.yaml": ["job_id", "run_id"]},
           "rules": ["routes/npm-oks.md::Route by stage: proposal versus today's tool", "routes/npm-oks.md::Definition of done"],
           "avoid": ["Do not substitute previous deliveries, example assets or an unverified revision."],
-          "steps": ["`uv run agr build-manifest build \"$ZIP\" --master \"oks=$MASTER\" --master \"ground=$GROUND_MASTER\" --derivation \"$OKS_RECORD\" \"$GROUND_RECORD\" --transform-name \"$TRANSFORM\"` with all additional role records, on the final ZIP.", "`uv run agr validate \"$ZIP\" --profile npm --json --build-manifest \"$BUILD_MANIFEST\" --npm-atlas \"$ATLAS\"` with the applicable role and layout inputs from the NPM trail. Recheck closure on delivered FBX and the ZIP against the atlas."],
+          "steps": ["`uv run agr build-manifest build \"$ZIP\" --master \"oks=$MASTER\" --master \"ground=$GROUND_MASTER\" --derivation \"$OKS_RECORD\" \"$GROUND_RECORD\" --transform-name \"$TRANSFORM\"` with all additional role records, on the final ZIP.", "`uv run agr validate \"$ZIP\" --profile npm --json --scene --master \"oks=$MASTER\" --master \"ground=$GROUND_MASTER\" --build-manifest \"$BUILD_MANIFEST\" --npm-atlas \"$OKS_FBX=$ATLAS\"` with the applicable role and layout inputs from the NPM trail. Bind each atlas to its FBX filename and repeat the flag for additional OKS files. Recheck closure on delivered FBX and the ZIP against the atlas."],
           "outputs": ["Independent readback, build manifest, UV and closure results and machine validation report."],
           "check": "Require complete checks on the final bytes, matching transforms, material and texture bindings. Account for all manual reviews before delivery.",
           "gap": null
@@ -328,11 +328,11 @@
         {
           "id": "checker",
           "title": "Visual review and SINTEZ evidence",
-          "working": ["`$JOB/job.yaml` and `$ZIP_FOLDER`, validation report and permission to open a review copy."],
+          "working": ["`$JOB/job.yaml` and `$ZIP_FOLDER`, validation report, job ID and approval to open a verified FBX copy extracted from the validated ZIP."],
           "context": {"$JOB/job.yaml": ["job_id", "run_id"]},
           "rules": ["routes/npm-oks.md::Route by stage: proposal versus today's tool", "routes/npm-oks.md::Definition of done"],
           "avoid": ["Do not substitute previous deliveries, example assets or an unverified revision."],
-          "steps": ["With approval open only a copy via `uv run agr open-review \"$ZIP\" --open-approved`. Review the comparison views, materials and open issues.", "`uv run agr checker \"$ZIP_FOLDER\" --output \"$NEW_SUMMARY\"` with the installed checker. Keep raw findings and the versioned decision separately."],
+          "steps": ["With approval open only a copy via `uv run agr open-review \"$REVIEW_FBX\" --job \"$JOB_ID\" --open-approved`. Review the comparison views, materials and open issues.", "`uv run agr checker \"$ZIP_FOLDER\" --output \"$NEW_SUMMARY\"` with the installed checker. Keep raw findings and the versioned decision separately."],
           "outputs": ["Checked ZIP hashes, checker summary, reviewed views, unresolved findings and the project decision."],
           "check": "Stop on missing native tools, failed checks or pending human acceptance. No automatic result authorizes delivery.",
           "gap": null

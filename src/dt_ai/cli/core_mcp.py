@@ -114,6 +114,10 @@ def load_commands(path: Path) -> dict[str, Command]:
                 raise ValueError(f"Invalid argument binding for {name}")
             if option is not None:
                 seen_options.add(option)
+        # Reserve the NPM stage, while allowing independent read-only validate tools.
+        if argv[1] == "validate" and (ident == "validate-npm" or name == "validate_npm"
+                                      or {"--build-manifest", "--npm-atlas"} <= seen_options):
+            continue
         mapped = [item["parameter"] for item in bindings]
         if len(set(mapped)) != len(mapped) or set(mapped) != set(props):
             raise ValueError(f"Each input field needs exactly one binding for {name}")

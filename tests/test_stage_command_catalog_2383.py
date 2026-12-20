@@ -229,13 +229,14 @@ def test_catalog_cli(tmp_path, case, request):
         source, artifact = tmp_path / 'base.blend', tmp_path / 'model.fbx'
         source.write_bytes(b'synthetic master')
         artifact.write_bytes(b'synthetic export')
-        record = call('derive-npm', artifact=artifact, master=source, role='oks', out=tmp_path / 'record.json')
+        record = call('derive-npm', source_id='Test.oks.001', artifact=artifact, master=source, role='oks', out=tmp_path / 'record.json')
         assert record['master_sha256'] == _digest(source) and record['artifacts'] == [artifact.name]
+        assert read_json(tmp_path / 'record.json')['source_id'] == 'Test.oks.001'
         missing = tmp_path / 'absent'
         # Entries without a JSON result on refusal must report a non-zero exit and never publish.
         assert call('package-npm', code=1, package_dir=missing, meta=missing).stderr
         assert call('validate-npm', code=1, target=missing, profile='npm', json=True,
-                    build_manifest=missing, npm_atlas=missing).stderr
+                    build_manifest=missing, npm_atlas=[str(missing)], master=[str(source)], scene=True).stderr
         assert call('checker', code=2, folder=missing, output=tmp_path / 'checker.json').stderr
         assert not (tmp_path / 'checker.json').exists()
         return
@@ -439,3 +440,13 @@ def test_live_gaps():
     assert proc.returncode == 0, proc.stderr.decode('utf-8', errors='replace')
     data = json.loads(proc.stdout)['data']['repository']
     _verify_gap_state(gaps, data['tracker']['body'], data)
+
+
+def test_required_validation_inputs_enable_manifest_and_atlas_checks():
+    command = read_json(CATALOG)["commands"]["validate-npm"]
+    bindings = {b["parameter"]: b for b in command["bindings"]}
+    assert {"scene", "master", "npm_atlas"} <= set(command["input_schema"]["required"])
+    assert command["input_schema"]["properties"]["scene"] == {"type": "boolean", "const": True}
+    for name, kind in (("scene", "flag"), ("master", "repeat"), ("npm_atlas", "repeat")):
+        assert bindings[name]["option"] == "--" + name.replace("_", "-")
+        assert bindings[name]["kind"] == kind

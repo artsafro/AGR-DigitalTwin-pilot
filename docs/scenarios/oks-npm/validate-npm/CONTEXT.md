@@ -28,7 +28,7 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 ## Steps
 
 - `uv run agr build-manifest build "$ZIP" --master "oks=$MASTER" --master "ground=$GROUND_MASTER" --derivation "$OKS_RECORD" "$GROUND_RECORD" --transform-name "$TRANSFORM"` with all additional role records, on the final ZIP.
-- `uv run agr validate "$ZIP" --profile npm --json --build-manifest "$BUILD_MANIFEST" --npm-atlas "$ATLAS"` with the applicable role and layout inputs from the NPM trail. Recheck closure on delivered FBX and the ZIP against the atlas.
+- `uv run agr validate "$ZIP" --profile npm --json --scene --master "oks=$MASTER" --master "ground=$GROUND_MASTER" --build-manifest "$BUILD_MANIFEST" --npm-atlas "$OKS_FBX=$ATLAS"` with the applicable role and layout inputs from the NPM trail. Bind each atlas to its FBX filename and repeat the flag for additional OKS files. Recheck closure on delivered FBX and the ZIP against the atlas.
 
 ## Output
 

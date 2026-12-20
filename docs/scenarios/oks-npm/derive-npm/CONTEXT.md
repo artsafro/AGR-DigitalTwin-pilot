@@ -28,7 +28,7 @@ Generator source (maintenance only): [scenario registry](../../scenarios.json).
 ## Steps
 
 - Keep the selected bake or atlas workflow. For the approved VPM-to-NPM branch use `uv run agr vpm-to-npm` with explicit atlas and export arguments. Otherwise use the approved NPM export owner.
-- `uv run agr build-manifest record "$EXPORTED" --master "$MASTER" --role oks --out "$NEW_RECORD"` at export time when the owner did not emit the record. Record each independent source separately.
+- `uv run agr build-manifest record "$EXPORTED" --master "$MASTER" --role oks --out "$NEW_RECORD"` at export time when the owner did not emit the record. Record each independent source separately. For multiple masters of a role add `--source-id` with a stable ID on every producer record and repeat `--master ROLE=PATH` for every master at build and validation.
 
 ## Output
 

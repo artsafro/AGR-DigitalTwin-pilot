@@ -35,6 +35,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from dt_ai.cli.master_qa import SCOPES as MASTER_QA_SCOPES
 from dt_ai.core.io import file_sha256 as _sha
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -221,6 +222,11 @@ async def _walk(session, catalog: dict, scenario: dict, fixture: dict, workspace
                 missing = {"kind": "input", "name": ", ".join(f"{key}.{item}" for item in absent) or key,
                            "reason": "fixture gives no arguments for this call"}
                 break
+            qa_profile = MASTER_QA_SCOPES.get(scenario["id"]) if name == "master_qa" else None
+            if qa_profile and arguments.get("scope") != scenario["id"]:
+                missing = {"kind": "input", "name": f"{key}.scope",
+                           "reason": f"master QA requires scope {scenario['id']}"}
+                break
             if name == "stage_sheet" and scenario["id"] in ("oks-vpm", "oks-npm"):
                 # An explicit second call can still copy the first call's stage number.
                 required = {"scene-prepare": "0", "inspect": "3"}.get(stage["id"])
@@ -254,6 +260,13 @@ async def _walk(session, catalog: dict, scenario: dict, fixture: dict, workspace
                 missing = {"kind": "input", "name": name, "reason": f"declared result file is absent: {target}"}
                 break
             call["result_file"], call["result_sha256"] = str(target), _sha(target)
+            if qa_profile:
+                scope = payload["result"].get("scope")
+                if (not isinstance(scope, dict) or scope.get("cell") != scenario["id"]
+                        or scope.get("stage") != stage["id"] or scope.get("xview_profile") != qa_profile):
+                    missing = {"kind": "input", "name": f"{key}.scope",
+                               "reason": f"master QA receipt must match {scenario['id']}/{stage['id']} ({qa_profile})"}
+                    break
             if name == "inspect":
                 inspected_source = payload["result"].get("source_sha256")
             if name == "stage_sheet":
