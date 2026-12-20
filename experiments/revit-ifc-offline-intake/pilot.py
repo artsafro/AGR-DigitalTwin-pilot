@@ -18,7 +18,6 @@ frame.to_object is the map from raw IFC file coordinates (file length unit) into
 import argparse
 import hashlib
 import importlib.util
-from itertools import product
 import json
 import math
 import sys
@@ -908,6 +907,8 @@ def _rectangle(product, frame, scale):
 
 def _check_placement(item, lo, hi, to_edge, side, span=None):
     """Compare all corners with the reconstruction in the slab edge's metric frame."""
+    from itertools import product
+
     actual = apply_inv(np.array(list(product(*zip(lo, hi)))), to_edge)
     # The builder seats openings on the exterior, preserving their measured depth.
     start, end = lo.copy(), hi.copy()
