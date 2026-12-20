@@ -158,3 +158,13 @@ def test_no_foreign_task_or_mixed_revision(tmp_path):
         run(b, tmp_path/"out2", actor="b", revision=plan["revision"], task="textures")
     with pytest.raises(ValueError, match="revision"):
         run(a, tmp_path/"out", actor="a", task="geometry")
+
+
+def test_alias_facade_cannot_silently_select_default_geometry(tmp_path):
+    root = fixture(tmp_path)
+    project = json.loads((root/"project.json").read_bytes())
+    inputs = project["project"]["inputs"]
+    inputs["./facade.json"] = inputs.pop("facade.json")
+    write_json(root/"project.json", project)
+    with pytest.raises(ValueError, match="facade.json"):
+        studio._inputs(root)

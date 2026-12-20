@@ -632,3 +632,11 @@ def test_bake_cache_tracks_finish_bytes(tmp_path, facade):
     assert main(args(tmp_path, plan, "clean")) == 0
     assert (tmp_path / "edit/diffuse.png").read_bytes() == (tmp_path / "clean/diffuse.png").read_bytes()
     assert (tmp_path / "warm/diffuse.png").read_bytes() != (tmp_path / "edit/diffuse.png").read_bytes()
+
+
+@pytest.mark.parametrize("other", [(240, 0), (0, 240), (240, 240)])
+def test_wrap_padding_covers_opposite_edges_and_corners(other):
+    from dt_ai.intake.facade_maps import _layout
+    with pytest.raises(ValueError, match="padding"):
+        _layout({"wall": [0, 0, 16, 16], "edge": [*other, 16, 16]}, 256)
+    _layout({"wall": [0, 0, 16, 16], "edge": [232, 0, 16, 16]}, 256)

@@ -275,3 +275,28 @@ def test_step_boundary_at_pixel_centre(tmp_path, admitted_writer_fixture):
     with Image.open(dest / "0.png") as image:
         assert image.getpixel((120, 76))[-1] == 0
         assert image.getpixel((120, 77))[-1] == 255
+
+
+def test_high_depth_render_cannot_pass_by_truncation(tmp_path):
+    import struct
+    import zlib
+    from dt_ai.intake.transfer_review import compare
+
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
+
+    building, ref, candidate = elevations(tmp_path)
+    render = candidate["views"][0]["render"]
+    path = tmp_path / render["file"]
+    with Image.open(path) as image:
+        width, height = image.size
+        raw = image.tobytes()
+    # Preserve every upper byte. The lower byte changes both colour and alpha.
+    rows = b"".join(b"\0" + b"".join(bytes([v, 1]) for v in raw[i:i+4*width])
+                    for i in range(0, len(raw), 4*width))
+    header = struct.pack(">IIBBBBB", width, height, 16, 6, 0, 0, 0)
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
+                     + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+    render["sha256"] = sha(path)
+    with pytest.raises(ValueError, match="8-bit"):
+        compare(building, ref, write(tmp_path / "candidate.json", candidate))

@@ -190,9 +190,18 @@ class Toolbox:
             choice = self.policy["strategy"]
             workload = choice["workload"]
             mode = choice["selected"]
-            if choice["samples"][mode] < 9:
-                self._save(BUILD, directory=self.root/("build-"+workload), workload=workload,
-                           mode=mode, elapsed_ns=choice["elapsed_ns"])
+            # A paused or concurrent build can fill the remaining slots after selection.
+            guard = self.root / f".sample-{workload}-{mode}"
+            try:
+                guard.mkdir()
+            except FileExistsError:
+                return tool  # Timings are optional. Leave the competing writer alone.
+            try:
+                if len(self.build_timings(workload)[mode]) < 9:
+                    self._save(BUILD, directory=self.root/("build-"+workload), workload=workload,
+                               mode=mode, elapsed_ns=choice["elapsed_ns"])
+            finally:
+                guard.rmdir()
         return tool
 
     def report(self):

@@ -126,3 +126,23 @@ def test_history_overrides_cold_choice_only_with_clear_advantage(tmp_path, direc
     job = schedule(tmp_path, 8, 1)
     choice = select(read_json((job/"facade.json").read_bytes()), History())
     assert choice["source"] == "history" and choice["selected"] == expected
+
+
+def test_resumed_choice_does_not_exceed_history_cap(tmp_path):
+    from dt_ai.continuity import strategy, toolbox
+
+    root = schedule(tmp_path, 4, 2)
+    pins, job, spec, profiles = studio._inputs(root)
+    box = toolbox.Toolbox(tmp_path/"library", pins["version"], root, tmp_path/"preview")
+    box.automatic(job, spec)
+    box.strategy = "adaptive"
+    choice = box.policy["strategy"] = strategy.select(spec, box)
+    choice["elapsed_ns"] = 135
+    mode, workload = choice["selected"], choice["workload"]
+    for i in range(9):
+        box._save(toolbox.BUILD, directory=box.root/("build-"+workload),
+                  workload=workload, mode=mode, elapsed_ns=i+1)
+    maps, _ = studio._maps(job, profiles)
+    box.learn(job, profiles, maps, dict(fbx=True, reused=False,
+              checks=dict.fromkeys(("C001", "C002", "C003", "C004"), "pass")))
+    assert len(box.build_timings(workload)[mode]) == 9

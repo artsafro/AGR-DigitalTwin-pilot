@@ -115,3 +115,22 @@ def test_auto_admission_needs_verified_recurrence(tmp_path):
         if i > 1:
             assert result["export"]["layout_sha256"] == previous
         previous = result["export"]["layout_sha256"]
+
+
+@pytest.mark.parametrize("linked", [False, True])
+def test_unknown_opening_never_becomes_a_void(tmp_path, linked):
+    panels, config, standard = parameters(fixture(tmp_path))
+    panels[0]["openings"][0]["kind"] = "windwo"
+    with pytest.raises(ValueError, match="opening kind"):
+        facade.build(panels, config, standard, instances=linked)
+
+
+@pytest.mark.parametrize("origin,edge", [(35000.00099, 1.50194), (16999.9998, 1.50116)])
+def test_stored_float_transform_preserves_each_occurrence(tmp_path, origin, edge):
+    panels, config, standard = parameters(fixture(tmp_path, count=2))
+    for panel in panels:
+        panel["openings"] = [dict(kind="void", id=str(i), rect_m=[x, .5, y, 1.5])
+                             for i, (x, y) in enumerate([(1, 1.5), (edge, 2)])]
+    panels[1]["origin_m"][0] = origin
+    with pytest.raises(ValueError, match="precision|degenerate"):
+        facade.build(panels, config, standard, instances=True)

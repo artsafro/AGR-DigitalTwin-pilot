@@ -96,6 +96,7 @@ def audit(req):
 def instances(req):
     """Build a linked geometry preview, then reopen it and check every object."""
     from mathutils import Matrix
+    import numpy as np
 
     clear()
     scene = json.loads(Path(req["scene"]).read_bytes())
@@ -149,6 +150,16 @@ def instances(req):
                 abs(obj.matrix_world[r][c] - target[r][c]) > (1e-3 if c == 3 else 1e-6)
                 for r in range(3) for c in range(4)):
             raise ValueError(f"linked instance mismatch on {obj.name}")
+        # The serialized float32 matrix and local coordinates can each pass while
+        # their product collapses a narrow opening at a large world coordinate.
+        source = sources[item["mesh"]]
+        expected = np.asarray(source["vertices"]) @ item["basis"] + item["location"]
+        actual = np.asarray([tuple(obj.matrix_world @ v.co) for v in obj.data.vertices])
+        if not np.isfinite(actual).all() or np.max(abs(expected - actual)) > .001:
+            raise ValueError(f"linked world precision mismatch on {obj.name}")
+        a, b, c = actual[source["triangles"]].transpose(1, 0, 2)
+        if np.any(np.linalg.norm(np.cross(b - a, c - a), axis=1) <= 1e-14):
+            raise ValueError(f"collapsed linked geometry on {obj.name}")
     return dict(operation="instances", blender=bpy.app.version_string, reopened=True,
                 meshes=len(sources), objects=len(scene["objects"]),
                 blend_sha256=hashlib.sha256(Path(req["blend"]).read_bytes()).hexdigest())

@@ -61,6 +61,9 @@ def _png(root, asset, mode, size):
     if hashlib.sha256(raw).hexdigest() != asset["sha256"]:
         raise ValueError(f"changed asset: {path.name}")
     with Image.open(io.BytesIO(raw), formats=["PNG"]) as image:
+        # Pillow decodes 16-bit RGBA as 8-bit, losing the low byte before comparison.
+        if raw[24] != 8:
+            raise ValueError(f"expected 8-bit PNG: {path.name}")
         if image.size != size or image.mode != mode or image.n_frames != 1 or "transparency" in image.info:
             raise ValueError(f"expected one {mode} PNG of size {size}: {path.name}")
         return np.asarray(image)[::-1]

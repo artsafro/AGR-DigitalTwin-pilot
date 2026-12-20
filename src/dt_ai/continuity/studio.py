@@ -57,7 +57,9 @@ def _inputs(root):
         data = registry.local(source.parent, name).read_bytes()
         if digest(data) != checksum:
             raise ValueError(f"input hash mismatch: {name}")
-        if name == "facade.json":
+        if Path(name) == Path("facade.json"):
+            if name != "facade.json":
+                raise ValueError("use the exact facade.json input name")
             spec = read_json(data)
             if not isinstance(spec, dict) or set(spec) != {"panels", "config", "material_map"}:
                 raise ValueError("expected a panel schedule and material mapping")

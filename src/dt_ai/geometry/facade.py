@@ -49,12 +49,15 @@ def _mesh(name, verts, polygons, ids, basis, origin):
     )
 
 
-def _validate_points(points, triangles, name):
+def _validate_points(points, triangles, name, *, stored=None):
     # Blender stores vertex positions as float32. Reject collapsed facets before export.
-    rounded = points.astype(np.float32).astype(float)
-    if not np.isfinite(points).all() or np.max(abs(rounded - points)) > 0.001:
-        raise ValueError("mesh loses over 1 mm of precision, set mesh_origin_m near the building")
-    for positions in (points, rounded):
+    # An expanded FBX rounds final positions. A linked object rounds each operand first.
+    representations = [points, points.astype(np.float32).astype(float)]
+    if stored is not None:
+        representations.append(stored.astype(float))
+    for positions in representations:
+        if not np.isfinite(positions).all() or (positions is not points and np.max(abs(positions - points)) > 0.001):
+            raise ValueError("mesh loses over 1 mm of precision, set mesh_origin_m near the building")
         a, b, c = np.moveaxis(positions[..., triangles, :], -2, 0)
         if np.any(np.linalg.norm(np.cross(b - a, c - a), axis=-1) <= 1e-14):
             raise ValueError(f"degenerate triangle after placement in {name}")
@@ -412,8 +415,10 @@ def build(panels, cfg, standard, *, run=None, instances=False):
                 continue
             if "assembly" in op:
                 raise ValueError("assembly recipe requires kind=assembly")
-            if op["kind"] != "window":
+            if op["kind"] in ("door", "void"):
                 continue
+            if op["kind"] != "window":
+                raise ValueError(f"unknown opening kind: {op['kind']}")
             x, z, right, top = op["rect_m"]
             key = right - x, top - z, cols, rows
             if key not in types:
@@ -623,7 +628,9 @@ def _check_instances(scene, checks):
             pose = np.asarray([obj["basis"] for obj in chunk])
             origin = np.asarray([obj["location"] for obj in chunk])[:, None]
             points = vertices @ pose + origin
-            _validate_points(points, triangles, chunk[0]["name"])
+            # Blender rounds the mesh, rotation and location separately before applying the pose.
+            stored = vertices.astype(np.float32) @ pose.astype(np.float32) + origin.astype(np.float32)
+            _validate_points(points, triangles, chunk[0]["name"], stored=stored)
             if any(obj["name"].startswith("wall_") for obj in chunk):
                 a, b, c = np.moveaxis((points-origin)[:, triangles], -2, 0)
                 volumes = np.einsum("nij,nij->n", a, np.cross(b, c)) / 6

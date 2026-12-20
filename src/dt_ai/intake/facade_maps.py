@@ -46,7 +46,10 @@ def _layout(rects, n):
         if not (0 <= x < x + w <= n and 0 <= y < y + h <= n):
             raise ValueError(f"invalid atlas bounds for {key}")
     for (x, y, w, h), (u, v, a, b) in combinations(rects.values(), 2):
-        if max(x - u - a, u - x - w, y - v - b, v - y - h) < 8:
+        # Repeat sampling also makes the outer edges of the atlas neighbours.
+        dx = min(max(x - u - a, u - x - w), n + min(x - u - a, u - x - w))
+        dy = min(max(y - v - b, v - y - h), n + min(y - v - b, v - y - h))
+        if max(dx, dy) < 8:
             raise ValueError("distinct atlas regions require 8 px padding")
 
 
