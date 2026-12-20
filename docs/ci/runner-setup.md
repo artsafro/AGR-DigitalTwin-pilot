@@ -1,7 +1,7 @@
 # Windows CI runners
 
-Public repositories use a standard GitHub-hosted Windows runner (D122).
-Only a private repository can select the AGR execution PC under D222.
+Public repositories use a standard GitHub-hosted Windows runner [D122].
+Only a private repository can select the AGR execution PC under [D222].
 Keep the execution PC disconnected from public repositories. The workflow
 guard alone cannot protect a registered runner from other workflows.
 

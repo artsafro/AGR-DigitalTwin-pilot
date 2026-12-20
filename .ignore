@@ -931,3 +931,14 @@
 /tests/test_body_training_1619_r7.py
 /tests/test_body_training_1619_stage2.py
 # END historical-data
+
+# Generated route diagrams duplicate the searchable YAML and owner tables.
+# Inspect the exports explicitly with rg --no-ignore-dot docs/architecture.
+/docs/architecture/*-route.svg
+/docs/architecture/*-route.excalidraw
+/docs/architecture/*-route-scheme.svg
+/docs/architecture/*-route-scheme.excalidraw
+/docs/architecture/*-contexts.svg
+/docs/architecture/*-contexts.excalidraw
+/docs/architecture/contexts.svg
+/docs/architecture/contexts.excalidraw

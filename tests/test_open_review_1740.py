@@ -246,7 +246,9 @@ def test_prepare_only(env):
     assert Path(result['path']).read_bytes() == source.read_bytes()
 
 
-def test_cli_fresh_process(env):
+def test_cli_fresh_process(env, monkeypatch):
+    # The subprocess needs the same executable fixture for prepare-only mode.
+    monkeypatch.setenv('TWINQA_BLENDER', str(env.exes['blender']))
     source = stage(env)
     cmd = [sys.executable, '-m', 'dt_ai.cli.agr', 'open-review', str(source), '--prepare-only',
            '--review-root', str(env.root)]

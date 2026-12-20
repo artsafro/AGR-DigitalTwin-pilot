@@ -4,7 +4,7 @@ For a task already identified as `oks-npm`. For another or an unknown profile us
 [scenario index](SKELETONS.md); don't guess the cell. The [NPM stage index](../scenarios/INDEX-npm.md) gives the inputs and checks for each handoff on this route.
 
 1. From the repository root, locate the job's `jobs/<ID>/passport.json` and do the
-   [task intake](task-intake.md#preflight-card-worker). If no job is assigned, use this card only to explore.
+   [task intake](task-intake.md#preflight-card-worker). If no job is assigned, use this card for read-only exploration.
 2. Print the cell's stage owners and commands (no scene or job writes):
 
    ```bash
