@@ -115,7 +115,7 @@ def load_commands(path: Path) -> dict[str, Command]:
             if option is not None:
                 seen_options.add(option)
         # Reserve the NPM stage, while allowing independent read-only validate tools.
-        if argv[1] == "ground-repair-check" and "--out" in seen_options:
+        if argv[1] in {"ground-repair-check", "twin-review", "stage-study"} and "--out" in seen_options:
             continue
         if argv[1] == "validate" and (ident in {"validate-npm", "validate-site-npm"}
                                       or name in {"validate_npm", "validate_site_npm"}

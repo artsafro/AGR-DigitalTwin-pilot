@@ -52,6 +52,90 @@ overrides. The same stage name can require different evidence across routes.
   The Ground validator takes its FBX-bound sidecar and `ground=PATH` master. Keep the OKS atlas
   argument with the building validator.
 
+## Staged geometry and manual decisions
+
+The launcher sets `AGR_INTAKE_ROOT`. Put the request and its dependencies under its ordinary
+`inputs/` directory. Every file descriptor below is a pin of the form
+`{"path":"inputs/a.json","sha256":"<64 lowercase hex digits>"}`. Use operator-staged trusted
+inputs. The commands copy and recheck the pinned bytes, never read paths embedded in checker
+reports, and leave Gate 1 and operator ownership unchanged.
+
+### Twin review
+
+Run `agr twin-review inputs/request.json --sha256 HASH`. An operator can append
+`--out /absolute/staging/previews/review.html` for a new standalone map under the existing
+`previews/` directory. Red is missing area, blue is extra area. Each component uses one scale
+across three views. Exit 0 means within the requested checks, 1 flags differences for review,
+2 refuses incomplete evidence or output conflicts.
+
+```json
+{
+  "frame": "site-local",
+  "tolerance_mm": 10,
+  "reference": {
+    "file": {"path": "inputs/a.dwg", "sha256": "<drawing hash>"},
+    "selection": {"path": "inputs/selection.json", "sha256": "<selection hash>"},
+    "ids": {"south": "wall", "south/2A": "opening"}
+  },
+  "candidate": {
+    "file": {"path": "inputs/b.fbx", "sha256": "<model hash>"},
+    "ids": {"wall_0": "wall", "window_0_0": "opening"},
+    "kinds": {"wall_0": "wall", "window_0_0": "window"}
+  }
+}
+```
+
+- Use one declared metre frame. Align coordinates upstream. No inferred CRS, scale, offset or
+  nearest-neighbour identity. Optional `ids` maps source IDs to common IDs one-to-one. Use the actual
+  measured panel and panel/opening IDs. Unpaired parts stay visible, including occluded parts.
+- DWG, DXF, RVT and IFC use the existing hash-bound `agr facade --measure` selection.
+  CadCraft uses `DT_CADCRAFT`, RVT uses `AGR_RVT_IFC`. Inspect `sources` for converter
+  limitations. Only selected elevations are in scope. Optional wall and reveal material IDs in
+  the selection correspond to FBX labels such as `ID_01`. FBX uses Blender readback
+  (`AGR_SCENE_BLENDER`), excluding UCX. Use one render mesh per logical part.
+- For snapshots supply an `agr-building/1` measurement or JSON with `schema` equal to
+  `agr-review-mesh/1`, `units` equal to `m` and a nonempty `parts` list. Each part has
+  `id`, `kind`, XYZ `vertices`, zero-based triangular or planar quad `faces` and one
+  `materials` label per face. Snapshots carry their own evidence scope. Repeat the native
+  measurement when checking the original drawing.
+- An optional `library` uses the same descriptor as a source. The reference supplies the
+  default inventory. Prototype keys retain local geometry rounded to nine decimal metres,
+  oriented faces, kinds and materials. An undeclared FBX type needs a unique labelled shape
+  in the library. Near dimensions, ambiguous matches and material conflicts remain suggestions.
+  A search never authorizes replacement or publishes a component.
+- Bounds, per-material centroids, closure changes and discrete projected boundary distances
+  supplement area overlays. A change in the square root of material area over twice the
+  linear tolerance also flags review. Projections and aggregate measures can miss internal
+  changes. An opening compared with a model constrains only its outer envelope and host
+  depth. Inspect the frame, glazing, UVs, topology and checker results separately.
+
+### Stage study
+
+Use `agr stage-study inputs/request.json --sha256 HASH` with this envelope.
+
+```json
+{"scenario":"maf-npm-to-vpm","stage":"maf-segments","data":{
+  "radius_mm":100,"deviation_mm":1,"current":8,"triangles_per_segment":2,"copies":3
+}}
+```
+
+Exit 0 returns evidence, including any findings. Exit 2 refuses the request. These stages stay
+blocked for the corresponding human decision. Use the current route prerequisites, including
+explicit activation for SINTEZ. The following fields go inside `data`.
+
+| Scenario and stage | Evidence |
+| --- | --- |
+| Both Ground routes, `quads` | `mesh` pin to Ground arrays with per-triangle level, material and UVs, plus `cell_m`. Returns candidate pairs by original face index. No surface budget saving. |
+| `ground-npm`, `optimise` | `current`, `limit` and two or three named `options`. Each count record has `ground`, `flora`, `maf`. D167 reserves the split decision. |
+| `ground-vpm`, `zero` | `plan` pin with `citation`, `datum` equal to `project-zero`, `units` equal to `m`, `absolute_m` and a `boundary_xy` polygon. Supply `fbx_zero_m`, `tolerance_mm` and `points` rows of X, Y, exported Z, absolute relief Z. Only these controls are measured. |
+| MAF, `maf-segments` | Example above. Full circle sagitta bound and triangle delta before editing. |
+| MAF, `maf-texture-class` | `diffuse` PNG pin. Only uniform RGB8 gives a conditional stub candidate. Retain alpha. |
+| MAF, `maf-atlas-strategy` | Even `padding_px` and `regions` with `id`, `group`, `maf`, `width_px`, `height_px`, `width_m`, `height_m`, boolean `seam` and `repeat`. Compares rectangular fits after scaling. Verify actual UV derivatives and tile allocation. |
+| MAF, `maf-stubs` | `tile` and a `record` pin with matching tile, citation, explicit integer emissive, roughness and metallic levels and `flat_normal` true. Returns RGB and PNG hashes only. |
+| MAF, `maf-sheet` | Triangle counts `before`, `after`, `views` mapping camera names to pairs of PNG pins, measured `min_px_m`, `max_px_m` and raw `checker` pin. Camera alignment and measurements are operator inputs. |
+| SINTEZ, `sintez-recipe` | Raw `checker` pin, `side` (hp or lp), `req` and a complete active finding line in `message`. Unrecognised cases go to the owner. |
+| SINTEZ, `sintez-sheet` | `side`, raw checker report pins `before`, `after` and triangular Blender captures `before_readback`, `after_readback`. Inspect missing rules. Zero drift covers supplied indexed surfaces only. Verify ZIP membership and texture bytes separately. |
+
 ## Resume a confirmed OKS import
 
 After Step 0, keep the original FBX digest separate from the corrected scene digest. Use the

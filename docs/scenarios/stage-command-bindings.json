@@ -29,7 +29,7 @@
       "readback": ["export-readback"]
     }
   },
-  "auxiliary": ["scenario-plan", "ground-repair-check"],
+  "auxiliary": ["scenario-plan", "ground-repair-check", "twin-review", "stage-study"],
   "commands": {
     "scenario-plan": {
       "argv": ["agr", "scenario-plan"],
@@ -40,6 +40,26 @@
       "bindings": [{"parameter": "scenario"}, {"parameter": "stage", "option": "--stage"}, {"parameter": "job", "option": "--job"}, {"parameter": "tags", "option": "--tag", "kind": "repeat"}, {"parameter": "resume", "option": "--resume"}, {"parameter": "sha256", "option": "--sha256"}],
       "result": {"codes": [0], "channel": "stdout", "schema": {"type": "object", "required": ["schema", "scenario", "advisory", "stage", "commands", "stages"], "properties": {"schema": {"const": "agr-scenario-plan/1"}, "advisory": {"const": true}, "scenario": {"type": "string"}, "stage": {"type": "object"}, "commands": {"type": "array"}, "stages": {"type": "array", "minItems": 1}}}},
       "exit_codes": {"0": "Plan only", "2": "Invalid request, stale evidence or unsupported scenario"}
+    },
+    "twin-review": {
+      "argv": ["agr", "twin-review"],
+      "mcp_name": "twin_review",
+      "access": "agent",
+      "description": "Compare staged geometry in one declared frame. Read-only component search and discrepancy report.",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["source", "sha256"], "properties": {"source": {"type": "string", "minLength": 1}, "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}},
+      "bindings": [{"parameter": "source"}, {"parameter": "sha256", "option": "--sha256"}],
+      "result": {"codes": [0, 1], "channel": "stdout", "schema": {"type": "object", "required": ["schema", "status", "advisory", "inputs"], "properties": {"schema": {"const": "agr-twin-review/1"}, "advisory": {"const": true}, "inputs": {"type": "object"}, "status": {"enum": ["review", "within_limits"]}}}},
+      "exit_codes": {"0": "Evidence available", "1": "Review required", "2": "Invalid or changed inputs"}
+    },
+    "stage-study": {
+      "argv": ["agr", "stage-study"],
+      "mcp_name": "stage_study",
+      "access": "agent",
+      "description": "Read-only evidence for manual Ground, MAF and SINTEZ stages. No approval or source edits.",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["source", "sha256"], "properties": {"source": {"type": "string", "minLength": 1}, "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}},
+      "bindings": [{"parameter": "source"}, {"parameter": "sha256", "option": "--sha256"}],
+      "result": {"codes": [0, 1], "channel": "stdout", "schema": {"type": "object", "required": ["schema", "status", "advisory", "inputs"], "properties": {"schema": {"const": "agr-stage-study/1"}, "advisory": {"const": true}, "inputs": {"type": "object"}, "status": {"enum": ["study"]}}}},
+      "exit_codes": {"0": "Evidence available", "1": "Review required", "2": "Invalid or changed inputs"}
     },
     "ground-repair-check": {
       "argv": ["agr", "ground-repair-check"],

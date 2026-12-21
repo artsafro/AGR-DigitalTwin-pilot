@@ -249,11 +249,11 @@ def test_checked_catalog_bootstrap_over_stdio_matches_direct_cli(tmp_path, stage
     assert config.read_bytes() == published
 
 
-@pytest.mark.parametrize("key", ["validate-npm", "validate-site-npm", "npm-ids", "ground-repair-check"])
+@pytest.mark.parametrize("key", ["validate-npm", "validate-site-npm", "npm-ids", "ground-repair-check", "twin-review", "stage-study"])
 def test_mislabeled_validation_stays_operator_owned(tmp_path, key):
     doc = json.loads(CATALOG.read_bytes())
     entry = doc["commands"][key]
-    if key == "ground-repair-check":
+    if key in {"ground-repair-check", "twin-review", "stage-study"}:
         entry["bindings"].append({"parameter": "out", "option": "--out"})
         entry["input_schema"]["properties"]["out"] = {"type": "string"}
     entry["access"] = "agent"

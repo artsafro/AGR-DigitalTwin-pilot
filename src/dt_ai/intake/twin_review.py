@@ -1,0 +1,91 @@
+"""Pattern: new-case. Adapt staged sources to world-space review parts."""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from dt_ai.core.io import read_json
+from dt_ai.geometry import twin_review as twin
+from dt_ai.intake import facade
+
+
+def _fbx(path, kinds, info):
+    from twinqa.scene import readback
+
+    report = readback(path, blender=os.environ.get("AGR_SCENE_BLENDER"))
+    units = report["fbx_units"]
+    scale = units["unit_scale_factor"]
+    if (report["readback_ok"] is not True or report.get("error") or report["source"] != str(path.resolve())
+            or units.get("error") or type(scale) not in (int, float) or scale not in (1., 100.)):
+        raise ValueError("incomplete FBX readback or ambiguous units")
+    info.update(unit_scale_factor=scale, scope="render meshes excluding UCX")
+    for item in report["meshes"]:
+        name = item["name"]
+        if name.upper().startswith("UCX_"):
+            continue
+        g = item["face_geometry"]
+        if len(g["polygons"]) != item["polygons"]:
+            raise ValueError("incomplete FBX face readback")
+        yield name, twin.mesh(kinds.get(name, "unclassified"), g["vertices"], g["polygons"],
+                              [m or "unassigned" for m in g["polygon_material"]])
+
+
+def _parts(spec, files):
+    if not isinstance(spec, dict) or spec.keys() - {"file", "selection", "ids", "kinds"}:
+        raise ValueError("invalid source descriptor")
+    path = files.pin(spec["file"], (".json", ".dwg", ".dxf", ".rvt", ".ifc", ".fbx"))
+    suffix = path.suffix.lower()
+    info = dict(format=suffix[1:], path=spec["file"]["path"])
+    if ("selection" in spec) != (suffix not in (".json", ".fbx")) or ("kinds" in spec and suffix != ".fbx"):
+        raise ValueError("CAD/BIM needs a selection. Only FBX accepts declared kinds")
+    kinds, ids = spec.get("kinds", {}), spec.get("ids", {})
+    if suffix == ".fbx":
+        rows = _fbx(path, kinds, info)
+    elif suffix == ".json":
+        data = read_json(path.read_bytes())
+        info.update(scope=data["schema"])
+        if data["units"] != "m":
+            raise ValueError("expected metres")
+        if data["schema"] == "agr-building/1":
+            rows = twin.panels(data["measurements"], data["parameters"].get("materials"))
+        elif data["schema"] == "agr-review-mesh/1":
+            rows = ((p["id"], twin.mesh(p["kind"], p["vertices"], p["faces"], p["materials"]))
+                    for p in data["parts"])
+        else:
+            raise ValueError("unsupported snapshot schema")
+    else:
+        selection = files.pin(spec["selection"])
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp) / "measurement"
+            report = facade.run(path, out, selection, measure=True)
+            info.update(scope="selected panels only")
+            if "converter" in report:
+                info["converter"] = {k: v for k, v in report["converter"].items() if k != "notes"}
+            rows = twin.panels(read_json((out / "panels.json").read_bytes()), report["parameters"].get("materials"))
+    seen, result = set(), {}
+    for source, part in rows:
+        name = twin.label(ids.get(twin.label(source), source))
+        if source in seen or name in result:
+            raise ValueError("duplicate source or mapped ID")
+        seen.add(source)
+        result[name] = part
+    if not result or (ids.keys() | kinds.keys()) - seen:
+        raise ValueError("empty source or unmapped input label")
+    info["components"] = len(result)
+    return result, info
+
+
+def review(request, files, render):
+    if request.keys() - {"reference", "candidate", "library", "frame", "tolerance_mm"}:
+        raise ValueError("unsupported review parameters")
+    frame = twin.label(request["frame"])
+    sources = {}
+    reference, sources["reference"] = _parts(request["reference"], files)
+    candidate, sources["candidate"] = _parts(request["candidate"], files)
+    library = reference
+    if "library" in request:
+        library, sources["library"] = _parts(request["library"], files)
+    result, html = twin.compare(reference, candidate, library, request["tolerance_mm"], render)
+    result.update(frame=frame, units="m", sources=sources, library="supplied" if "library" in request else "reference")
+    return result, html

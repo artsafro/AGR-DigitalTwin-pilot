@@ -25,6 +25,10 @@ A successful result object carrying `png` and `sha256` is also returned as an in
 item, but only if the file still starts with the PNG signature and hashes to `sha256`; otherwise the
 call becomes an error and no picture is attached. That inline picture is what the user answers.
 
+The read-only tools `twin_review` and `stage_study` accept `source` and `sha256` for a
+[staged JSON request](../scenarios/stage-command-catalog.md#staged-geometry-and-manual-decisions).
+The CLI operator owns HTML publication. Neither tool can accept an output path or advance a gate.
+
 ## OpenCode reply proof (D468)
 
 `agr stage-decision ... --source opencode` records nothing unless the core proves the reply itself

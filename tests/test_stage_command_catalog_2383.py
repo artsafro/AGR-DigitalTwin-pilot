@@ -100,7 +100,7 @@ def test_planned_routes_preserve_gates_and_scope():
             schema = catalog['commands']['validate-site-npm']['input_schema']
             assert 'site_layout' in schema['required'] and 'npm_atlas' not in schema['properties']
     assert routes['npm-to-vpm']['stages'][0]['commands'] == ['npm-ids']
-    assert routes['maf-npm-to-vpm']['stages'][0]['advisories'] == ['maf-plan']
+    assert routes['maf-npm-to-vpm']['stages'][0]['advisories'] == ['maf-plan', 'stage-study']
 
 
 @pytest.mark.parametrize(('fault', 'reason'), [
@@ -244,6 +244,7 @@ CLI_CASES = {
     'checker': 'npm-operator', 'validate-site-npm': 'npm-operator',
     'npm-ids': 'plan-tools', 'maf-plan': 'plan-tools',
     'scenario-plan': 'advisory', 'ground-repair-check': 'advisory',
+    'stage-study': 'advisory', 'twin-review': 'advisory',
     'inspect': 'offline', 'stage-sheet': 'offline', 'stage-decision': 'offline', 'gate1-check': 'offline',
     'scene-prepare': 'source', 'ucx': 'source',
     'scene-apply-decision': 'body-chain', 'body-plan': 'body-chain', 'body': 'body-chain', 'body-sheet': 'body-chain',
@@ -340,6 +341,17 @@ def test_catalog_cli(tmp_path, case, request):
         folder.mkdir()
         mesh = _write(folder / 'mesh.json', patch())
         digest = _digest(mesh)
+        for key in ('twin-review', 'stage-study'):
+            call(key, code=2, source='inputs/absent.json', sha256='0' * 64)
+        study = _write(folder / 'request.json', dict(scenario='maf-npm-to-vpm', stage='maf-segments',
+                       data=dict(radius_mm=100, deviation_mm=1, current=8, triangles_per_segment=2, copies=1)))
+        assert call('stage-study', source='inputs/request.json', sha256=_digest(study))['status'] == 'study'
+        part = dict(id='a', kind='panel', vertices=[[0, 0, 0], [1, 0, 0], [1, 1, 0]],
+                    faces=[[0, 1, 2]], materials=['wall'])
+        scene = _write(folder / 'scene.json', dict(schema='agr-review-mesh/1', units='m', parts=[part]))
+        side = dict(file=dict(path='inputs/scene.json', sha256=_digest(scene)))
+        twin = _write(folder / 'twin.json', dict(frame='site', reference=side, candidate=side, tolerance_mm=0))
+        assert call('twin-review', source='inputs/twin.json', sha256=_digest(twin))['status'] == 'within_limits'
         result = call('ground-repair-check', source='inputs/mesh.json', sha256=digest, tex_px=2048)
         assert result['status'] == 'repaired' and _digest(mesh) == digest
         call('ground-repair-check', code=2, source='inputs/missing.json', sha256='0' * 64, tex_px=512)

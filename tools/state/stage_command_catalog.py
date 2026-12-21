@@ -86,7 +86,7 @@ def _command(command_id, command):
         else:
             check(isinstance(option, str) and option.startswith('--') and ID.fullmatch(option[2:])
                   and option not in {'--help', '--blender'} and option not in options, f'option for {name}')
-            if argv[1] == 'ground-repair-check':
+            if argv[1] in {'ground-repair-check', 'twin-review', 'stage-study'}:
                 check(option != '--out', 'operator-only repair output')
             options.add(option)
         if kind in {'flag', 'repeat'}:
@@ -145,7 +145,7 @@ def _plan(key, skeletons, trees, links, commands):
                     and all(ref in commands and commands[ref]['access'] == access for ref in refs),
                     f'{label}: invalid {access} access or reference in {group}')
         for ref in link.get('advisories', []):
-            require(ref in {'maf-plan', 'ground-repair-check'}, f'{label}: unsafe advisory command')
+            require(ref in {'maf-plan', 'ground-repair-check', 'stage-study'}, f'{label}: unsafe advisory command')
         calls = link.get('commands', [])
         require(not (gap and calls), f'{label}: gap cannot have an operator command')
         row = {'id': sid, 'status': 'blocked' if gap else 'operator', 'commands': calls,
@@ -182,7 +182,7 @@ def build(registry, bindings, *, plans=None, skeletons=None, trees=None):
     auxiliary = bindings.get('auxiliary', [])
     require(isinstance(auxiliary, list) and len(set(auxiliary)) == len(auxiliary), 'invalid auxiliary list')
     for ref in auxiliary:
-        require(ref in {'scenario-plan', 'ground-repair-check'} and ref in bindings['commands']
+        require(ref in {'scenario-plan', 'ground-repair-check', 'stage-study', 'twin-review'} and ref in bindings['commands']
                 and commands[ref]['access'] == 'agent' and commands[ref]['argv'] == ['agr', ref],
                 f'invalid auxiliary command: {ref}')
     scenarios, seen, issues, used = [], set(), set(), set()

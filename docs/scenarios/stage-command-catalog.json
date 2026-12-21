@@ -66,7 +66,10 @@
           "commands": [],
           "optional": false,
           "question": "How is the finding fixed on the copy?",
-          "reason": "one job hook or a manual operation via the current owner; no generic auto-fix"
+          "reason": "one job hook or a manual operation via the current owner; no generic auto-fix",
+          "advisories": [
+            "stage-study"
+          ]
         },
         {
           "id": "sintez-uv-drift",
@@ -94,7 +97,10 @@
           "commands": [],
           "optional": false,
           "question": "Accept the repaired copy?",
-          "reason": "assemble the operator sheet from the two checker reports and the drift receipt"
+          "reason": "assemble the operator sheet from the two checker reports and the drift receipt",
+          "advisories": [
+            "stage-study"
+          ]
         }
       ]
     },
@@ -309,7 +315,8 @@
           "question": "Add segments to round MAF details?",
           "reason": "Manual source-bound edit on a copy; preserve UV seams and interfaces; measure silhouette deviation and instance-weighted triangle delta",
           "advisories": [
-            "maf-plan"
+            "maf-plan",
+            "stage-study"
           ]
         },
         {
@@ -318,7 +325,10 @@
           "commands": [],
           "optional": false,
           "question": "Which finish class per MAF?",
-          "reason": "Manual per-finish evidence: true solid -> 256 stub; non-uniform or cut-out -> full-size candidate; missing or ambiguous finish blocks"
+          "reason": "Manual per-finish evidence: true solid -> 256 stub; non-uniform or cut-out -> full-size candidate; missing or ambiguous finish blocks",
+          "advisories": [
+            "stage-study"
+          ]
         },
         {
           "id": "maf-atlas-strategy",
@@ -326,7 +336,10 @@
           "commands": [],
           "optional": false,
           "question": "One shared 4K tile, grouped tiles or per-MAF tiles?",
-          "reason": "Compare one shared 4K tile, grouped 4K tiles, then per-MAF tiles; compare physical texel fit, seams, repeat and file count. Solids may share 256 tiles by identical triplet. No production choice implied"
+          "reason": "Compare one shared 4K tile, grouped 4K tiles, then per-MAF tiles; compare physical texel fit, seams, repeat and file count. Solids may share 256 tiles by identical triplet. No production choice implied",
+          "advisories": [
+            "stage-study"
+          ]
         },
         {
           "id": "maf-pack",
@@ -343,7 +356,10 @@
           "commands": [],
           "optional": false,
           "question": "Solid Normal/ERM stubs: which triplets?",
-          "reason": "Manual RGB triplets by tile: flat DirectX normal, agreed ERM; keep Diffuse alpha where required; confirm placeholder eligibility"
+          "reason": "Manual RGB triplets by tile: flat DirectX normal, agreed ERM; keep Diffuse alpha where required; confirm placeholder eligibility",
+          "advisories": [
+            "stage-study"
+          ]
         },
         {
           "id": "master-qa",
@@ -380,7 +396,10 @@
           "commands": [],
           "optional": false,
           "question": "Accept the MAF VPM?",
-          "reason": "Before/after matched views, source hashes, triangle delta, pixel and physical texel numbers, checker verdict and missing scope"
+          "reason": "Before/after matched views, source hashes, triangle delta, pixel and physical texel numbers, checker verdict and missing scope",
+          "advisories": [
+            "stage-study"
+          ]
         }
       ]
     },
@@ -680,7 +699,10 @@
           "commands": [],
           "optional": false,
           "question": "How are the Ground triangles paired into quads?",
-          "reason": "new-site cuts/pairing have no command; `dt ground v015` replays Vatutino only"
+          "reason": "new-site cuts/pairing have no command; `dt ground v015` replays Vatutino only",
+          "advisories": [
+            "stage-study"
+          ]
         },
         {
           "id": "library",
@@ -724,7 +746,10 @@
           "commands": [],
           "optional": false,
           "question": "Over the Ground NPM budget: what to cut?",
-          "reason": "no ProOptimizer step (Artem 2026-11-21, #1737); Flora/MAF budget split choices stay with Artem [D167]; OKS tris budget goes by the vpm-to-npm budget-ladder"
+          "reason": "no ProOptimizer step (Artem 2026-11-21, #1737); Flora/MAF budget split choices stay with Artem [D167]; OKS tris budget goes by the vpm-to-npm budget-ladder",
+          "advisories": [
+            "stage-study"
+          ]
         },
         {
           "id": "master-qa",
@@ -937,7 +962,10 @@
           "commands": [],
           "optional": false,
           "question": "Where are the site boundary and the project zero?",
-          "reason": "`agr zero` (tools/ground/project_zero.py) only verifies a supplied zero against the export; the boundary and the zero value come from PZU/vertical planning or are asked [D279]"
+          "reason": "`agr zero` (tools/ground/project_zero.py) only verifies a supplied zero against the export; the boundary and the zero value come from PZU/vertical planning or are asked [D279]",
+          "advisories": [
+            "stage-study"
+          ]
         },
         {
           "id": "surfaces",
@@ -954,7 +982,10 @@
           "commands": [],
           "optional": false,
           "question": "How are the Ground triangles paired into quads?",
-          "reason": "new-site cuts/pairing have no command; `dt ground v015` replays Vatutino only"
+          "reason": "new-site cuts/pairing have no command; `dt ground v015` replays Vatutino only",
+          "advisories": [
+            "stage-study"
+          ]
         },
         {
           "id": "ground-textures",
@@ -1181,7 +1212,9 @@
   ],
   "auxiliary": [
     "scenario-plan",
-    "ground-repair-check"
+    "ground-repair-check",
+    "twin-review",
+    "stage-study"
   ],
   "commands": {
     "scenario-plan": {
@@ -1297,6 +1330,153 @@
       "exit_codes": {
         "0": "Plan only",
         "2": "Invalid request, stale evidence or unsupported scenario"
+      }
+    },
+    "twin-review": {
+      "argv": [
+        "agr",
+        "twin-review"
+      ],
+      "mcp_name": "twin_review",
+      "access": "agent",
+      "description": "Compare staged geometry in one declared frame. Read-only component search and discrepancy report.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "sha256"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      },
+      "bindings": [
+        {
+          "parameter": "source"
+        },
+        {
+          "parameter": "sha256",
+          "option": "--sha256"
+        }
+      ],
+      "result": {
+        "codes": [
+          0,
+          1
+        ],
+        "channel": "stdout",
+        "schema": {
+          "type": "object",
+          "required": [
+            "schema",
+            "status",
+            "advisory",
+            "inputs"
+          ],
+          "properties": {
+            "schema": {
+              "const": "agr-twin-review/1"
+            },
+            "advisory": {
+              "const": true
+            },
+            "inputs": {
+              "type": "object"
+            },
+            "status": {
+              "enum": [
+                "review",
+                "within_limits"
+              ]
+            }
+          }
+        }
+      },
+      "exit_codes": {
+        "0": "Evidence available",
+        "1": "Review required",
+        "2": "Invalid or changed inputs"
+      }
+    },
+    "stage-study": {
+      "argv": [
+        "agr",
+        "stage-study"
+      ],
+      "mcp_name": "stage_study",
+      "access": "agent",
+      "description": "Read-only evidence for manual Ground, MAF and SINTEZ stages. No approval or source edits.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "sha256"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      },
+      "bindings": [
+        {
+          "parameter": "source"
+        },
+        {
+          "parameter": "sha256",
+          "option": "--sha256"
+        }
+      ],
+      "result": {
+        "codes": [
+          0,
+          1
+        ],
+        "channel": "stdout",
+        "schema": {
+          "type": "object",
+          "required": [
+            "schema",
+            "status",
+            "advisory",
+            "inputs"
+          ],
+          "properties": {
+            "schema": {
+              "const": "agr-stage-study/1"
+            },
+            "advisory": {
+              "const": true
+            },
+            "inputs": {
+              "type": "object"
+            },
+            "status": {
+              "enum": [
+                "study"
+              ]
+            }
+          }
+        }
+      },
+      "exit_codes": {
+        "0": "Evidence available",
+        "1": "Review required",
+        "2": "Invalid or changed inputs"
       }
     },
     "ground-repair-check": {

@@ -100,6 +100,8 @@ def _dispatch(args: list[str]) -> int:
         print("  body-plan          measure wall openings on a confirmed single-band copy (#2286)")
         print("  body-sheet         compare the newly built wall band with source and wait for review (#2286)")
         print("  scenario-plan      SCENARIO [--stage STAGE] [--job ID]: inspect a stage or a stopped dry pass")
+        print("  twin-review        inputs/REQUEST.json --sha256 SHA [--out NEW.html]: compare pinned geometry")
+        print("  stage-study        inputs/REQUEST.json --sha256 SHA: read-only stage evidence")
         print("  ground-repair-check inputs/MESH --sha256 SHA --tex-px SIDE: NPM Ground copy preflight")
         print("  stage-bootstrap    create a new Step 0 config from staged inputs; never approve")
         print("  stage-sheet        current review picture and questions (OKS VPM)")
@@ -118,6 +120,9 @@ def _dispatch(args: list[str]) -> int:
     if args[:1] == ["scenario-plan"]:
         from dt_ai.cli.scenario_plan import main as plan_main
         return plan_main(args[1:])
+    if args[:1] in (["twin-review"], ["stage-study"]):
+        from dt_ai.cli.staged_study import main as study_main
+        return study_main(args[0], args[1:])
     if args[:1] == ["ground-repair-check"]:
         from dt_ai.cli.ground_repair_check import main as repair_main
         return repair_main(args[1:])

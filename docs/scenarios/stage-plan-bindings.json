@@ -1,6 +1,8 @@
 {
   "routes": {
     "sintez-fix": {
+      "sintez-sheet": {"advisories": ["stage-study"]},
+      "sintez-recipe": {"advisories": ["stage-study"]},
       "checker": {"commands": ["checker"]},
       "sintez-recheck": {"commands": ["checker"]}
     },
@@ -10,7 +12,11 @@
       "checker": {"commands": ["checker"]}
     },
     "maf-npm-to-vpm": {
-      "maf-segments": {"advisories": ["maf-plan"]},
+      "maf-sheet": {"advisories": ["stage-study"]},
+      "maf-stubs": {"advisories": ["stage-study"]},
+      "maf-atlas-strategy": {"advisories": ["stage-study"]},
+      "maf-texture-class": {"advisories": ["stage-study"]},
+      "maf-segments": {"advisories": ["maf-plan", "stage-study"]},
       "checker": {"commands": ["checker"]}
     },
     "npm-to-vpm": {
@@ -18,11 +24,15 @@
       "checker": {"commands": ["checker"]}
     },
     "ground-npm": {
+      "optimise": {"advisories": ["stage-study"]},
+      "quads": {"advisories": ["stage-study"]},
       "package-npm": {"commands": ["package-npm"]},
       "validate": {"commands": ["validate-site-npm"], "advisories": ["ground-repair-check"]},
       "checker": {"commands": ["checker"]}
     },
     "ground-vpm": {
+      "quads": {"advisories": ["stage-study"]},
+      "zero": {"advisories": ["stage-study"]},
       "checker": {"commands": ["checker"]}
     },
     "library-publish": {}
