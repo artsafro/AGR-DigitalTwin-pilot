@@ -35,7 +35,7 @@ Russian. Keep visual acceptance separate. Preserve [accepted geometry](../proced
 ## Full intake (task from Artem)
 
 **Passport first** [D397]: create or open `jobs/<ID>/passport.json` (K1, `schemas/ProjectPassport.schema.json`):
-object, profile (VPM / NPM / both / lite), scenario cell, stages, sources, similar etalon, «Не трогать».
+object, profile (VPM / NPM / both / lite), scenario cell, stages, sources, similar etalon (`etalons[]` with stage, path, named_by, date), «Не трогать».
 
 1. Read the sources yourself first, read-only. Check the album, etalon maps and report against the checklist.
 2. If production decisions remain open, ask one batch of at most 5 questions, each with the recommendation first and supporting evidence.
