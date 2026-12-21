@@ -156,6 +156,9 @@ def _plan(key, skeletons, trees, links, commands):
         if not gap:
             guidance = step.get('cell_calls', {}).get(key, step['calls'])
             require(isinstance(guidance, str) and guidance.strip(), f'{label}: missing stage guidance')
+            # The review adapter owns the machine-specific scratch location.
+            if sid == 'review-scene':
+                guidance = re.sub(r'[A-Za-z]:/[^/ ]+/review-', '<review-root>/review-', guidance)
             row['guidance'] = guidance
         stages.append(row)
     return {'id': key, 'status': 'planned', 'trail': layout['trail'], 'config_keys': layout['config_keys'],

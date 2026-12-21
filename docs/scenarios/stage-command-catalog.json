@@ -258,7 +258,7 @@
           "optional": false,
           "question": "Is the model visually accepted?",
           "reason": "Follow the trail. No typed stage binding.",
-          "guidance": "agr open-review FILE --open-approved (tools/open_review_scene.py review: copy to C:/x/review-<job>/<stem>_review_vNNN, NEW Max 2026 process; Blender when the max-live lock is held or Max is missing; never the original, lock only read)"
+          "guidance": "agr open-review FILE --open-approved (tools/open_review_scene.py review: copy to <review-root>/review-<job>/<stem>_review_vNNN, NEW Max 2026 process; Blender when the max-live lock is held or Max is missing; never the original, lock only read)"
         }
       ]
     },
