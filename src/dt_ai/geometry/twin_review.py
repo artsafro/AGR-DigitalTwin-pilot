@@ -4,12 +4,14 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from dataclasses import dataclass, replace
 from html import escape
+from itertools import product
+from math import floor
 
 import numpy as np
 import shapely as sh
 
 from dt_ai.core.io import digest, json_bytes
-from dt_ai.geometry import facade, recognition
+from dt_ai.geometry import facade, recognition, spatial_match
 
 
 @dataclass
@@ -116,7 +118,10 @@ def _surface(part):
 
 def _surface_check(a, b, tolerance, flags):
     closed, areas, centres = _surface(a)
-    other_closed, other_areas, other_centres = _surface(b)
+    if a is b:
+        other_closed, other_areas, other_centres = closed, areas, centres
+    else:
+        other_closed, other_areas, other_centres = _surface(b)
     if closed != other_closed:
         flags.append("closure")
     if areas.keys() != other_areas.keys():
@@ -177,41 +182,108 @@ def _diagram(row, views, frame):
     flags = ", ".join(row["flags"]) or "within limits"
     scope = row.get("scope", row["candidate_kind"] or row["source_kind"])
     delta = f' · max bound shift {row["bounds_error_mm"]:.5g} mm' if "bounds_error_mm" in row else ""
-    return (f'<article><h3>{escape(row["id"])} · {escape(flags)}</h3><p>{escape(scope)}{delta}</p>'
+    title = row["id"]
+    if "correspondence" in row:
+        ids = row["correspondence"]
+        title = (ids["reference_id"] or "—") + " → " + (ids["candidate_id"] or "—")
+    return (f'<article><h3>{escape(title)} · {escape(flags)}</h3><p>{escape(scope)}{delta}</p>'
             f'<section>{"".join(svg)}</section></article>')
 
 
-def compare(reference, candidate, library, tolerance_mm, render=False):
+class _LocalLibrary:
+    """Bound the optional analogue search when every part has a distinct recipe."""
+
+    def __init__(self, inventory, tolerance):
+        self.inventory = inventory
+        self.tolerance = tolerance
+        self.side = tolerance / 1000 + 1e-8
+        self.bins = defaultdict(list)
+        for token, entry in inventory.items():
+            recipe = entry["recipe"]
+            self.bins[recipe["kind"], self._cell(recipe)].append(token)
+
+    def _cell(self, recipe):
+        return tuple(floor(recipe[k] / self.side) for k in ("x_m", "y_m", "z_m"))
+
+    def rank(self, token, recipe):
+        if token in self.inventory:
+            nearby = {token: self.inventory[token]}
+        else:
+            nearby = {}
+            x, y, z = self._cell(recipe)
+            for i, j, k in product((-1, 0, 1), repeat=3):
+                keys = self.bins.get((recipe["kind"], (x+i, y+j, z+k)), ())
+                if len(nearby) + len(keys) > spatial_match.MAX_NEIGHBOURS:
+                    return dict(status="crowded", candidates=[])
+                nearby.update((key, self.inventory[key]) for key in keys)
+            nearby = {key: entry for key, entry in nearby.items()
+                      if all(round(abs(entry["recipe"][field] - recipe[field]) * 1000, 5) <= self.tolerance
+                             for field in ("x_m", "y_m", "z_m"))}
+        return recognition.rank(recipe, nearby, token=token, tolerance_mm=self.tolerance)
+
+
+def _prototype(part, cache):
+    # Translation-only cache key uses unrounded coordinates and original face order.
+    if cache is None or part.aperture or len(part.faces) > 64:
+        return part.prototype()
+    key = (part.kind, (part.points - part.points.min(0)).tobytes(),
+           tuple(map(tuple, part.faces)), tuple(part.materials))
+    if key not in cache:
+        if len(cache) >= 256:
+            return part.prototype()
+        cache[key] = part.prototype()
+    return cache[key]
+
+
+def compare(reference, candidate, library, tolerance_mm, render=False, *, matching="id"):
     tolerance = recognition.tolerance(tolerance_mm)
+    metadata = {}
+    if matching == "spatial":
+        pairs, metadata["matching"] = spatial_match.pair(reference, candidate)
+    elif matching == "id":
+        pairs = ((name, name, None) for name in sorted(reference.keys() | candidate.keys()))
+    else:
+        raise ValueError("expected matching id or spatial")
+    cache = {} if matching == "spatial" else None
     inventory, groups = {}, defaultdict(list)
     by_shape, matches = defaultdict(set), {}
     infer = any(part.kind == "unclassified" for part in candidate.values())
     for name, part in sorted(library.items()):
-        token, prototype = part.prototype()
+        token, prototype = _prototype(part, cache)
         inventory[token] = {"recipe": prototype["recipe"]}
         groups[token].append(name)
         if infer and part.kind != "unclassified" and not part.aperture:
             by_shape[digest(json_bytes(prototype["faces"]))].add(part.kind)
+    index = _LocalLibrary(inventory, tolerance) if matching == "spatial" else None
     rows, diagrams = [], []
-    for name in sorted(reference.keys() | candidate.keys()):
-        a, b = reference.get(name), candidate.get(name)
+    used = set(reference)
+    for ref_id, candidate_id, evidence in pairs:
+        a, b = reference.get(ref_id), candidate.get(candidate_id)
+        name = ref_id or candidate_id
+        if ref_id is None:
+            while name in used:
+                name = "extra/" + name
+            used.add(name)
         row = dict(id=name, source_kind=a.kind if a else None, candidate_kind=b.kind if b else None)
         flags = []
+        if evidence:
+            row["correspondence"] = evidence
         if b:
-            token, data = b.prototype()
+            token, data = _prototype(b, cache)
             if b.kind == "unclassified":
                 kinds = by_shape[digest(json_bytes(data["faces"]))]
                 if len(kinds) == 1:
                     b = replace(b, kind=next(iter(kinds)))
-                    token, data = b.prototype()
+                    token, data = _prototype(b, cache)
                     row.update(candidate_kind=b.kind, kind_source="unique_library_shape")
                 else:
                     flags.append("ambiguous_kind" if kinds else "unknown_kind")
             if token not in matches:
-                matches[token] = recognition.rank(data["recipe"], inventory, token=token, tolerance_mm=tolerance)
+                matches[token] = (index.rank(token, data["recipe"]) if index else
+                                  recognition.rank(data["recipe"], inventory, token=token, tolerance_mm=tolerance))
             row.update(type_id=token, origin_m=b.bounds[0].tolist(), recipe=data["recipe"], match=matches[token])
         if not a or not b:
-            flags.append("missing" if a else "extra")
+            flags.append(evidence["status"] if evidence else ("missing" if a else "extra"))
         elif a.kind != b.kind:
             flags.append("kind")
         if a and b and a.aperture and not b.aperture:
@@ -221,6 +293,8 @@ def compare(reference, candidate, library, tolerance_mm, render=False):
                 flags.append("outside_host")
         elif a and b and b.aperture and not a.aperture:
             raise ValueError("use the opening envelope on the reference side")
+        identical = bool(evidence and a and b and a.faces == b.faces and a.materials == b.materials
+                         and np.array_equal(a.points, b.points))
         if a and b:
             error = float(np.abs(a.bounds - b.bounds).max() * 1000)
             row["bounds_error_mm"] = error
@@ -231,10 +305,17 @@ def compare(reference, candidate, library, tolerance_mm, render=False):
                         or not np.allclose(a.aperture[0], b.aperture[0], rtol=0, atol=1e-9)):
                     flags.append("host")
             if not a.aperture:
-                row["surfaces"] = _surface_check(a, b, tolerance, flags)
+                row["surfaces"] = _surface_check(a, a if identical else b, tolerance, flags)
+        # For general quads validation of one dominant plane does not prove
+        # validity in every projection. Keep the checks with or without HTML.
+        trivial = identical and not render and (all(len(face) == 3 for face in a.faces)
+                                               or np.any(np.ptp(a.points, axis=0) == 0))
         row["views"] = {}
         views = []
         for title, axes in [("XZ", (0, 2)), ("YZ", (1, 2)), ("XY", (0, 1))]:
+            if trivial:
+                row["views"][title] = dict(missing_m2=0., extra_m2=0., boundary_mm=0.)
+                continue
             left, right = [_project(part, axes) if part else sh.Polygon() for part in (a, b)]
             minus, plus = left - right, right - left
             distance = None
@@ -266,4 +347,4 @@ def compare(reference, candidate, library, tolerance_mm, render=False):
             '<b style="color:#0284c7">blue = extra</b>. Local scale per part. Advisory only.</p>'
             + "".join(diagrams))
     return dict(status="review" if any(row["flags"] for row in rows) else "within_limits",
-                tolerance_mm=tolerance, components=rows, prototypes=dict(groups), recipes=inventory), html
+                tolerance_mm=tolerance, components=rows, prototypes=dict(groups), recipes=inventory, **metadata), html

@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from dt_ai.core.io import read_json
+from dt_ai.core.io import file_sha256, read_json
 from dt_ai.geometry import twin_review as twin
 from dt_ai.intake import facade
 
@@ -55,10 +55,22 @@ def _parts(spec, files):
         else:
             raise ValueError("unsupported snapshot schema")
     else:
-        selection = files.pin(spec["selection"])
         with TemporaryDirectory() as tmp:
             out = Path(tmp) / "measurement"
+            if spec["selection"] == "auto":
+                if suffix not in (".ifc", ".rvt"):
+                    raise ValueError("automatic exterior selection requires IFC or RVT")
+                proposal = Path(tmp) / "proposal"
+                proposed = facade.run(path, proposal, recognize=True)
+                selection = proposal / "selection.json"
+                if not read_json(selection.read_bytes())["panels"]:
+                    raise ValueError("no closed-plan exterior found. Supply a measured panel selection")
+                info.update(selection_sha256=file_sha256(selection), proposal=proposed["recognition"])
+            else:
+                selection = files.pin(spec["selection"])
             report = facade.run(path, out, selection, measure=True)
+            if info.get("selection_sha256", report["request_sha256"]) != report["request_sha256"]:
+                raise ValueError("selection changed during measurement")
             info.update(scope="selected panels only")
             if "converter" in report:
                 info["converter"] = {k: v for k, v in report["converter"].items() if k != "notes"}
@@ -77,15 +89,20 @@ def _parts(spec, files):
 
 
 def review(request, files, render):
-    if request.keys() - {"reference", "candidate", "library", "frame", "tolerance_mm"}:
+    if request.keys() - {"reference", "candidate", "library", "frame", "tolerance_mm", "matching"}:
         raise ValueError("unsupported review parameters")
     frame = twin.label(request["frame"])
+    matching = request.get("matching", "id")
+    if matching not in ("id", "spatial"):
+        raise ValueError("expected matching id or spatial")
+    if matching == "spatial" and any("ids" in request[k] for k in ("reference", "candidate")):
+        raise ValueError("spatial matching requires original IDs, omit ids on both sides")
     sources = {}
     reference, sources["reference"] = _parts(request["reference"], files)
     candidate, sources["candidate"] = _parts(request["candidate"], files)
     library = reference
     if "library" in request:
         library, sources["library"] = _parts(request["library"], files)
-    result, html = twin.compare(reference, candidate, library, request["tolerance_mm"], render)
+    result, html = twin.compare(reference, candidate, library, request["tolerance_mm"], render, matching=matching)
     result.update(frame=frame, units="m", sources=sources, library="supplied" if "library" in request else "reference")
     return result, html

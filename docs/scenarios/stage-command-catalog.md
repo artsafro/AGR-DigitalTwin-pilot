@@ -86,7 +86,7 @@ across three views. Exit 0 means within the requested checks, 1 flags difference
 ```
 
 - Use one declared metre frame. Align coordinates upstream. No inferred CRS, scale, offset or
-  nearest-neighbour identity. Optional `ids` maps source IDs to common IDs one-to-one. Use the actual
+  automatic alignment. Optional `ids` maps source IDs to common IDs one-to-one. Use the actual
   measured panel and panel/opening IDs. Unpaired parts stay visible, including occluded parts.
 - DWG, DXF, RVT and IFC use the existing hash-bound `agr facade --measure` selection.
   CadCraft uses `DT_CADCRAFT`, RVT uses `AGR_RVT_IFC`. Inspect `sources` for converter
@@ -108,6 +108,67 @@ across three views. Exit 0 means within the requested checks, 1 flags difference
   linear tolerance also flags review. Projections and aggregate measures can miss internal
   changes. An opening compared with a model constrains only its outer envelope and host
   depth. Inspect the frame, glazing, UVs, topology and checker results separately.
+
+#### Spatial pairing without an ID crosswalk
+
+To compare renamed or reordered components, set `matching` to `spatial` and omit `ids` on
+both sides. This opt-in mode ignores all source names during pairing, even identical names.
+With the field omitted or set to `id`, the original ID comparison and full library ranking apply.
+
+```json
+{
+  "frame": "site-local",
+  "tolerance_mm": 10,
+  "matching": "spatial",
+  "reference": {"file": {"path": "inputs/source.rvt", "sha256": "<source hash>"}, "selection": "auto"},
+  "candidate": {"file": {"path": "inputs/export.ifc", "sha256": "<export hash>"}, "selection": "auto"}
+}
+```
+
+`selection: auto` runs the read-only closed-plan exterior proposal on each IFC or RVT
+snapshot before measuring it. Check `sources.*.proposal`, the proposed selection digest,
+omissions and converter limitations. An empty proposal stops the command. Supply pinned
+facade selections for open plans, DWG and DXF. Selection specifies which geometry to measure.
+Pairing then relates the measurements across sources. An FBX mesh with unknown type may
+be located geometrically and still require a type check. No stage decision follows from a pair.
+
+The pilot assumes one shared coordinate frame in metres and one part per component.
+
+- The grid uses 500 mm cells. Search the 27 adjacent and containing cells. More than 256
+  local candidates defers the neighbourhood for review. Incompatible known types, centre
+  distances over 500 mm and dimension changes over 500 mm are excluded. For a measured
+  opening and a mesh, compare the width and height in the host axes and check depth spill.
+- Rank eligible pairs by centre shift plus half the largest dimension change. Require
+  reciprocal first choices with more than 2 mm separation from each runner-up. These search
+  limits are independent of `tolerance_mm`. A paired part can still fail the comparison.
+  Never infer identity from a label, adjust the origin or overwrite a component.
+- Read `components[].correspondence` for original reference and candidate IDs, status
+  and the paired score in mm. Use both IDs for traceability. `id` is a display key.
+  `missing` or `extra` means no eligible local counterpart. `ambiguous`, `conflict`
+  and `crowded` require inspection. The last three describe unresolved endpoints, so both
+  sides can contribute rows. Large moves can appear as a removal plus an addition.
+- The separate `match` field proposes a library analogue. Spatial mode returns a single
+  exact prototype when available, otherwise same-kind dimensions within tolerance.
+  A dense dimensional search neighbourhood returns `crowded`. Library matches neither
+  decide correspondence nor authorize reuse. The geometry comparison always uses the
+  original world coordinates. Only identical coordinates, face order and materials allow
+  skipping redundant projections on triangles or an axis-aligned plane without HTML.
+
+#### Reproduce the spatial benchmark
+
+Run from the checkout with the project dependencies. Each invocation measures a fresh
+process. The benchmark checks the expected correspondence for every renamed part.
+Peak RSS includes both constructed inputs. The elapsed time covers pairing alone for
+`pair` and `crowded`, or geometric comparison including pairing for the other workloads.
+It excludes file conversion, fixture construction, serialization and HTML rendering.
+
+```sh
+uv run python tools/qa/twin_bench.py pair 100000
+uv run python tools/qa/twin_bench.py repeated 10000
+uv run python tools/qa/twin_bench.py unique 5000
+uv run python tools/qa/twin_bench.py noise 1000
+uv run python tools/qa/twin_bench.py crowded 10000
+```
 
 ### Stage study
 
