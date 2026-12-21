@@ -3,27 +3,501 @@
   "scenarios": [
     {
       "id": "sintez-fix",
-      "status": "uncovered",
-      "stages": [],
-      "reason": "No machine-readable stage contracts in scenarios.json."
+      "status": "planned",
+      "trail": "docs/research/sintez-fix-1744.md",
+      "config_keys": [
+        "request_ref",
+        "sources",
+        "profile",
+        "evidence"
+      ],
+      "decisions": "docs/agents/decision-trees/sintez-fix.md",
+      "prerequisites": [
+        {
+          "id": "passport",
+          "question": "Is there a job passport?"
+        },
+        {
+          "id": "intake",
+          "question": "Are sources, scope, budget and acceptance clear?"
+        },
+        {
+          "id": "check-level",
+          "question": "Which check level: fast, standard or full?"
+        },
+        {
+          "id": "dcc",
+          "question": "Blender or Max for this step?"
+        },
+        {
+          "id": "auto-open",
+          "question": "Open each finished stage for acceptance automatically?"
+        },
+        {
+          "id": "request",
+          "question": "Did Artem ask for this SINTEZ fix?"
+        }
+      ],
+      "activation": "artem-request-only",
+      "stages": [
+        {
+          "id": "checker",
+          "status": "operator",
+          "commands": [
+            "checker"
+          ],
+          "optional": false,
+          "question": "Is the baseline pinned?",
+          "reason": "Operator handoff required.",
+          "guidance": "agr checker (tools/qa/sintez_checker.py)"
+        },
+        {
+          "id": "sintez-classify",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Which owner handles each finding?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "agr checker summary rules; manual routing by profile, code and actual message"
+        },
+        {
+          "id": "sintez-recipe",
+          "status": "blocked",
+          "commands": [],
+          "optional": false,
+          "question": "How is the finding fixed on the copy?",
+          "reason": "one job hook or a manual operation via the current owner; no generic auto-fix"
+        },
+        {
+          "id": "sintez-uv-drift",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Did the fix move UV or world registration?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "twinqa.scene.readback -> twinqa.sintez_uv.indexed_uv_drift"
+        },
+        {
+          "id": "sintez-recheck",
+          "status": "operator",
+          "commands": [
+            "checker"
+          ],
+          "optional": false,
+          "question": "Did the fix clear the targeted findings without new ones?",
+          "reason": "Operator handoff required.",
+          "guidance": "agr checker"
+        },
+        {
+          "id": "sintez-sheet",
+          "status": "blocked",
+          "commands": [],
+          "optional": false,
+          "question": "Accept the repaired copy?",
+          "reason": "assemble the operator sheet from the two checker reports and the drift receipt"
+        }
+      ]
     },
     {
       "id": "vpm-to-npm",
-      "status": "uncovered",
-      "stages": [],
-      "reason": "No machine-readable stage contracts in scenarios.json."
+      "status": "planned",
+      "trail": "docs/scenarios/vpm-to-npm.md",
+      "config_keys": [
+        "sources",
+        "vpm",
+        "interiors",
+        "glass",
+        "budget",
+        "atlas",
+        "npm",
+        "etalon",
+        "verifier_mode"
+      ],
+      "decisions": "docs/agents/decision-trees/vpm-to-npm.md",
+      "prerequisites": [
+        {
+          "id": "passport",
+          "question": "Is there a job passport?"
+        },
+        {
+          "id": "intake",
+          "question": "Are sources, scope, budget and acceptance clear?"
+        },
+        {
+          "id": "check-level",
+          "question": "Which check level: fast, standard or full?"
+        },
+        {
+          "id": "dcc",
+          "question": "Blender or Max for this step?"
+        },
+        {
+          "id": "auto-open",
+          "question": "Open each finished stage for acceptance automatically?"
+        }
+      ],
+      "stages": [
+        {
+          "id": "tris-count",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Is the VPM within the NPM triangle budget?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "uv run python tools/derive/vpm_to_npm.py --job jobs/<ID> --out NEW_DIR (vpm_npm_core.count_tris)"
+        },
+        {
+          "id": "remove-interiors",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Which objects are interior?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "tools/derive/vpm_to_npm.py (vpm_npm_core.remove_interiors; config interiors = {udims, objects}, explicit)"
+        },
+        {
+          "id": "atlas",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "How is the NPM atlas built?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "agr vpm-to-npm (dt derive atlas --copied-udims --glass-white, then dt derive npm)"
+        },
+        {
+          "id": "glass-merge",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "How is glass mapped?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "master-copy hook, then export_npm.map_white_glass via agr vpm-to-npm"
+        },
+        {
+          "id": "budget-ladder",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Still over budget: which simplification next?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "tools/derive/vpm_to_npm.py (vpm_npm_core.budget_ladder; reports ran / skipped / missing steps)"
+        },
+        {
+          "id": "master-qa",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Does the master pass topology before export?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "uv run python tools/qa/master_topology.py MASTER.blend --out NEW.json [D312]"
+        },
+        {
+          "id": "readback",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Does the exported file read back clean?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "tools/blender/fbx_readback.py; dt qa xview [D152]; stage-2 review views: blender -b SCENE.blend --python tools/blender/stage2_review.py -- NEW_DIR FRAME_ID [ISO_ORTHO_SCALE]"
+        },
+        {
+          "id": "verifier",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Does the VLM verifier change the model?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "blender tools/blender/verifier_views.py -- --vpm VPM --npm NPM --out NEW_DIR (6 views), then tools/qa/verifier.py --job jobs/<ID> (observe; vlm_checklist.py variant A + material rubric -> verifier.json); sheet line: tools/qa/verifier_summary.py --sheet-line [#1739]"
+        },
+        {
+          "id": "package-npm",
+          "status": "operator",
+          "commands": [
+            "package-npm"
+          ],
+          "optional": false,
+          "question": "What goes with the NPM ZIP and which delivery data are known?",
+          "reason": "Operator handoff required.",
+          "guidance": "agr package-npm (dt derive package-npm -> package_core._write_zip)"
+        },
+        {
+          "id": "package-triangulate",
+          "status": "operator",
+          "commands": [],
+          "optional": true,
+          "question": "Does the derived delivery ZIP need the optional V003 copy step?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "agr package triangulate --in ZIP --out NEW_DIR/SAME_NAME.zip (V003; changed Model names on stdout)"
+        },
+        {
+          "id": "validate",
+          "status": "operator",
+          "commands": [
+            "validate-npm"
+          ],
+          "optional": false,
+          "question": "Is a validator result a pass?",
+          "reason": "Operator handoff required.",
+          "guidance": "agr validate (tools/qa/validate_package.py)"
+        },
+        {
+          "id": "checker",
+          "status": "operator",
+          "commands": [
+            "checker"
+          ],
+          "optional": false,
+          "question": "What happens with SINTEZ findings?",
+          "reason": "Operator handoff required.",
+          "guidance": "agr checker (tools/qa/sintez_checker.py)"
+        },
+        {
+          "id": "review-scene",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Is the model visually accepted?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "agr open-review FILE --open-approved (tools/open_review_scene.py review: copy to C:/x/review-<job>/<stem>_review_vNNN, NEW Max 2026 process; Blender when the max-live lock is held or Max is missing; never the original, lock only read)"
+        }
+      ]
     },
     {
       "id": "maf-npm-to-vpm",
-      "status": "uncovered",
-      "stages": [],
-      "reason": "No machine-readable stage contracts in scenarios.json."
+      "status": "planned",
+      "trail": "docs/research/maf-npm-to-vpm-1745.md",
+      "config_keys": [
+        "sources",
+        "profile",
+        "triangle_budget",
+        "atlas_strategy",
+        "evidence"
+      ],
+      "decisions": "docs/agents/decision-trees/maf-npm-to-vpm.md",
+      "prerequisites": [
+        {
+          "id": "passport",
+          "question": "Is there a job passport?"
+        },
+        {
+          "id": "intake",
+          "question": "Are sources, scope, budget and acceptance clear?"
+        },
+        {
+          "id": "check-level",
+          "question": "Which check level: fast, standard or full?"
+        },
+        {
+          "id": "dcc",
+          "question": "Blender or Max for this step?"
+        },
+        {
+          "id": "auto-open",
+          "question": "Open each finished stage for acceptance automatically?"
+        },
+        {
+          "id": "maf-rules",
+          "question": "Can the MAF be substituted or given collisions?"
+        }
+      ],
+      "stages": [
+        {
+          "id": "maf-segments",
+          "status": "blocked",
+          "commands": [],
+          "optional": false,
+          "question": "Add segments to round MAF details?",
+          "reason": "Manual source-bound edit on a copy; preserve UV seams and interfaces; measure silhouette deviation and instance-weighted triangle delta",
+          "advisories": [
+            "maf-plan"
+          ]
+        },
+        {
+          "id": "maf-texture-class",
+          "status": "blocked",
+          "commands": [],
+          "optional": false,
+          "question": "Which finish class per MAF?",
+          "reason": "Manual per-finish evidence: true solid -> 256 stub; non-uniform or cut-out -> full-size candidate; missing or ambiguous finish blocks"
+        },
+        {
+          "id": "maf-atlas-strategy",
+          "status": "blocked",
+          "commands": [],
+          "optional": false,
+          "question": "One shared 4K tile, grouped tiles or per-MAF tiles?",
+          "reason": "Compare one shared 4K tile, grouped 4K tiles, then per-MAF tiles; compare physical texel fit, seams, repeat and file count. Solids may share 256 tiles by identical triplet. No production choice implied"
+        },
+        {
+          "id": "maf-pack",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Does the packed atlas meet density?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "atlas_maf.plan_atlas / pack_uniform_tiles for pixel-space trial; vpm_uv for applicable charts and udimtile_core for tile addressing"
+        },
+        {
+          "id": "maf-stubs",
+          "status": "blocked",
+          "commands": [],
+          "optional": false,
+          "question": "Solid Normal/ERM stubs: which triplets?",
+          "reason": "Manual RGB triplets by tile: flat DirectX normal, agreed ERM; keep Diffuse alpha where required; confirm placeholder eligibility"
+        },
+        {
+          "id": "master-qa",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Does the master pass topology before export?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "uv run python tools/qa/master_topology.py MASTER.blend --out NEW.json [D312]"
+        },
+        {
+          "id": "readback",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Does the exported file read back clean?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "tools/blender/fbx_readback.py; dt qa xview [D152]; stage-2 review views: blender -b SCENE.blend --python tools/blender/stage2_review.py -- NEW_DIR FRAME_ID [ISO_ORTHO_SCALE]"
+        },
+        {
+          "id": "checker",
+          "status": "operator",
+          "commands": [
+            "checker"
+          ],
+          "optional": false,
+          "question": "What happens with SINTEZ findings?",
+          "reason": "Operator handoff required.",
+          "guidance": "agr checker (tools/qa/sintez_checker.py)"
+        },
+        {
+          "id": "maf-sheet",
+          "status": "blocked",
+          "commands": [],
+          "optional": false,
+          "question": "Accept the MAF VPM?",
+          "reason": "Before/after matched views, source hashes, triangle delta, pixel and physical texel numbers, checker verdict and missing scope"
+        }
+      ]
     },
     {
       "id": "npm-to-vpm",
-      "status": "uncovered",
-      "stages": [],
-      "reason": "No machine-readable stage contracts in scenarios.json."
+      "status": "planned",
+      "trail": "docs/scenarios/npm-to-vpm.md",
+      "config_keys": [
+        "sources",
+        "profile",
+        "atlas",
+        "table",
+        "overflow_policy",
+        "approved_drops",
+        "evidence"
+      ],
+      "decisions": "docs/agents/decision-trees/npm-to-vpm.md",
+      "prerequisites": [
+        {
+          "id": "passport",
+          "question": "Is there a job passport?"
+        },
+        {
+          "id": "intake",
+          "question": "Are sources, scope, budget and acceptance clear?"
+        },
+        {
+          "id": "check-level",
+          "question": "Which check level: fast, standard or full?"
+        },
+        {
+          "id": "dcc",
+          "question": "Blender or Max for this step?"
+        },
+        {
+          "id": "auto-open",
+          "question": "Open each finished stage for acceptance automatically?"
+        }
+      ],
+      "stages": [
+        {
+          "id": "npm-ids",
+          "status": "operator",
+          "commands": [
+            "npm-ids"
+          ],
+          "optional": false,
+          "question": "Where do the material IDs come from?",
+          "reason": "Operator handoff required.",
+          "guidance": "agr npm-ids SOURCE NEW_OUT --profile facade (skip only when npm_table.json exists)"
+        },
+        {
+          "id": "npm-udim-fit",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Does every ID fit one UDIM at 512-1706 px/m?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "npm2vpm_core.udim_fit_gate(mesh, atlas_wh) before any conversion write; non-fit stops for explicit policy"
+        },
+        {
+          "id": "npm-to-vpm",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Which conversion mode?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "AGR Tools npm.to_vpm / npm2vpm_core.plan(mode=regions; mode=table when npm_table.json exists)"
+        },
+        {
+          "id": "readback",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Does the exported file read back clean?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "tools/blender/fbx_readback.py; dt qa xview [D152]; stage-2 review views: blender -b SCENE.blend --python tools/blender/stage2_review.py -- NEW_DIR FRAME_ID [ISO_ORTHO_SCALE]"
+        },
+        {
+          "id": "checker",
+          "status": "operator",
+          "commands": [
+            "checker"
+          ],
+          "optional": false,
+          "question": "Run the checker on this conversion?",
+          "reason": "Operator handoff required.",
+          "guidance": "agr checker (tools/qa/sintez_checker.py)"
+        },
+        {
+          "id": "package-vpm",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Is the VPM ZIP allowed now?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "agr package-vpm (dt derive package -> package_core._write_zip)"
+        },
+        {
+          "id": "package-triangulate",
+          "status": "operator",
+          "commands": [],
+          "optional": true,
+          "question": "Does the derived delivery ZIP need the optional V003 copy step?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "agr package triangulate --in ZIP --out NEW_DIR/SAME_NAME.zip (V003; changed Model names on stdout)"
+        },
+        {
+          "id": "validate",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Is a validator result a pass?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "agr validate (tools/qa/validate_package.py)"
+        }
+      ]
     },
     {
       "id": "oks-vpm",
@@ -146,9 +620,185 @@
     },
     {
       "id": "ground-npm",
-      "status": "uncovered",
-      "stages": [],
-      "reason": "No machine-readable stage contracts in scenarios.json."
+      "status": "planned",
+      "trail": "routes/site.md",
+      "config_keys": [
+        "sources",
+        "budget_split",
+        "master",
+        "verifier_mode"
+      ],
+      "decisions": "docs/agents/decision-trees/ground-npm.md",
+      "prerequisites": [
+        {
+          "id": "passport",
+          "question": "Is there a job passport?"
+        },
+        {
+          "id": "intake",
+          "question": "Are sources, scope, budget and acceptance clear?"
+        },
+        {
+          "id": "check-level",
+          "question": "Which check level: fast, standard or full?"
+        },
+        {
+          "id": "dcc",
+          "question": "Blender or Max for this step?"
+        },
+        {
+          "id": "auto-open",
+          "question": "Open each finished stage for acceptance automatically?"
+        },
+        {
+          "id": "site-gate1",
+          "question": "Is the site PartsList confirmed and the NPM budget split known?"
+        }
+      ],
+      "stages": [
+        {
+          "id": "sources-ground",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Which Ground sources and which wins on conflict?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "uv run python tools/source/inspect_ground_dxf.py"
+        },
+        {
+          "id": "surfaces",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "How are covers split?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "agr ground site SPEC.json NEW_OUT (params.surfaces=shared: one face per XY, topmost cover, one vertex set per boundary; DXF hatches or typed SPOZU adapter JSON)"
+        },
+        {
+          "id": "quads",
+          "status": "blocked",
+          "commands": [],
+          "optional": false,
+          "question": "How are the Ground triangles paired into quads?",
+          "reason": "new-site cuts/pairing have no command; `dt ground v015` replays Vatutino only"
+        },
+        {
+          "id": "library",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Which library MAF / Flora fits each position?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "tools/materials/atlas_maf.py; dt_ai.materials.flora"
+        },
+        {
+          "id": "maf-light",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Lighten a MAF?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "agr npm-light SPEC.json --out NEW_DIR (dt derive maf-npm-light, tools/library/maf_npm_light.py, #1410): NPM-light version + atlas UV, silhouette gate"
+        },
+        {
+          "id": "flora-star",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Accepted bush in the catalogue, or build a star?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "uv run python tools/flora/build_flora_star.py --spec SPEC.json --out NEW_DIR (approved map pair); place with engine.place for NPM-only calculation; agr place via src/dt_ai/placement/site.py wraps it for paired NPM + VPM only"
+        },
+        {
+          "id": "placement",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "How are MAF and Flora placed?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "uv run python -m dt_ai.placement.engine"
+        },
+        {
+          "id": "optimise",
+          "status": "blocked",
+          "commands": [],
+          "optional": false,
+          "question": "Over the Ground NPM budget: what to cut?",
+          "reason": "no ProOptimizer step (Artem 2026-11-21, #1737); Flora/MAF budget split choices stay with Artem [D167]; OKS tris budget goes by the vpm-to-npm budget-ladder"
+        },
+        {
+          "id": "master-qa",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Does the master pass topology before export?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "uv run python tools/qa/master_topology.py MASTER.blend --out NEW.json [D312]"
+        },
+        {
+          "id": "readback",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Does the exported file read back clean?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "tools/blender/fbx_readback.py; dt qa xview [D152]; stage-2 review views: blender -b SCENE.blend --python tools/blender/stage2_review.py -- NEW_DIR FRAME_ID [ISO_ORTHO_SCALE]"
+        },
+        {
+          "id": "verifier",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Does the VLM verifier change the model?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "blender tools/blender/verifier_views.py -- --vpm VPM --npm NPM --out NEW_DIR (6 views), then tools/qa/verifier.py --job jobs/<ID> (observe; vlm_checklist.py variant A + material rubric -> verifier.json); sheet line: tools/qa/verifier_summary.py --sheet-line [#1739]"
+        },
+        {
+          "id": "package-npm",
+          "status": "operator",
+          "commands": [
+            "package-npm"
+          ],
+          "optional": false,
+          "question": "What goes with the NPM ZIP and which delivery data are known?",
+          "reason": "Operator handoff required.",
+          "guidance": "agr package-npm (dt derive package-npm -> package_core._write_zip)"
+        },
+        {
+          "id": "package-triangulate",
+          "status": "operator",
+          "commands": [],
+          "optional": true,
+          "question": "Does the derived delivery ZIP need the optional V003 copy step?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "agr package triangulate --in ZIP --out NEW_DIR/SAME_NAME.zip (V003; changed Model names on stdout)"
+        },
+        {
+          "id": "validate",
+          "status": "operator",
+          "commands": [
+            "validate-site-npm"
+          ],
+          "optional": false,
+          "question": "Is a validator result a pass?",
+          "reason": "Operator handoff required.",
+          "advisories": [
+            "ground-repair-check"
+          ],
+          "guidance": "agr validate (tools/qa/validate_package.py)"
+        },
+        {
+          "id": "checker",
+          "status": "operator",
+          "commands": [
+            "checker"
+          ],
+          "optional": false,
+          "question": "What happens with SINTEZ findings?",
+          "reason": "Operator handoff required.",
+          "guidance": "agr checker (tools/qa/sintez_checker.py)"
+        }
+      ]
     },
     {
       "id": "oks-npm",
@@ -235,18 +885,512 @@
     },
     {
       "id": "ground-vpm",
-      "status": "uncovered",
-      "stages": [],
-      "reason": "No machine-readable stage contracts in scenarios.json."
+      "status": "planned",
+      "trail": "routes/site.md",
+      "config_keys": [
+        "sources",
+        "zero",
+        "ground_area_m2",
+        "master",
+        "verifier_mode"
+      ],
+      "decisions": "docs/agents/decision-trees/ground-vpm.md",
+      "prerequisites": [
+        {
+          "id": "passport",
+          "question": "Is there a job passport?"
+        },
+        {
+          "id": "intake",
+          "question": "Are sources, scope, budget and acceptance clear?"
+        },
+        {
+          "id": "check-level",
+          "question": "Which check level: fast, standard or full?"
+        },
+        {
+          "id": "dcc",
+          "question": "Blender or Max for this step?"
+        },
+        {
+          "id": "auto-open",
+          "question": "Open each finished stage for acceptance automatically?"
+        },
+        {
+          "id": "site-gate1",
+          "question": "Is the site PartsList confirmed?"
+        }
+      ],
+      "stages": [
+        {
+          "id": "sources-ground",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Which Ground sources and which wins on conflict?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "uv run python tools/source/inspect_ground_dxf.py"
+        },
+        {
+          "id": "zero",
+          "status": "blocked",
+          "commands": [],
+          "optional": false,
+          "question": "Where are the site boundary and the project zero?",
+          "reason": "`agr zero` (tools/ground/project_zero.py) only verifies a supplied zero against the export; the boundary and the zero value come from PZU/vertical planning or are asked [D279]"
+        },
+        {
+          "id": "surfaces",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "How are covers split?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "agr ground site SPEC.json NEW_OUT (params.surfaces=shared: one face per XY, topmost cover, one vertex set per boundary; DXF hatches or typed SPOZU adapter JSON)"
+        },
+        {
+          "id": "quads",
+          "status": "blocked",
+          "commands": [],
+          "optional": false,
+          "question": "How are the Ground triangles paired into quads?",
+          "reason": "new-site cuts/pairing have no command; `dt ground v015` replays Vatutino only"
+        },
+        {
+          "id": "ground-textures",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "How are Ground UDIMs numbered?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "agr ground site SPEC.json NEW_OUT (cover ID 1..10 -> UDIM 1001-1010, materials from the spec; flat stage first [D293])"
+        },
+        {
+          "id": "relief",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "When is the relief applied?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "agr ground site SPEC.json NEW_OUT (projection on the relief marks after the flat stage [D293]; SM_<site>_Ground.obj)"
+        },
+        {
+          "id": "skirt",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Where does the skirt go?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "agr ground site (ground_cake.add_skirt along every outer edge, D251) + ground_site.skirt_check_export on the written OBJ (geometry only)"
+        },
+        {
+          "id": "ucx-ground",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Which collisions for Ground?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "agr ucx MODEL OUT Ground [D330]: build ucx_build, fresh FBX readback, ucx10_core gap check + V010"
+        },
+        {
+          "id": "library",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Which library MAF / Flora fits each position?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "tools/materials/atlas_maf.py; dt_ai.materials.flora"
+        },
+        {
+          "id": "placement",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "How are MAF and Flora placed?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "uv run python -m dt_ai.placement.engine"
+        },
+        {
+          "id": "derive-npm",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "How is the site NPM made from the VPM?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "agr vpm-to-npm (dt derive atlas, then dt derive npm)"
+        },
+        {
+          "id": "master-qa",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Does the master pass topology before export?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "uv run python tools/qa/master_topology.py MASTER.blend --out NEW.json [D312]"
+        },
+        {
+          "id": "readback",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Does the exported file read back clean?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "tools/blender/fbx_readback.py; dt qa xview [D152]; stage-2 review views: blender -b SCENE.blend --python tools/blender/stage2_review.py -- NEW_DIR FRAME_ID [ISO_ORTHO_SCALE]"
+        },
+        {
+          "id": "verifier",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Does the VLM verifier change the model?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "blender tools/blender/verifier_views.py -- --vpm VPM --npm NPM --out NEW_DIR (6 views), then tools/qa/verifier.py --job jobs/<ID> (observe; vlm_checklist.py variant A + material rubric -> verifier.json); sheet line: tools/qa/verifier_summary.py --sheet-line [#1739]"
+        },
+        {
+          "id": "package-vpm",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Is the VPM ZIP allowed now?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "agr package-vpm (dt derive package -> package_core._write_zip)"
+        },
+        {
+          "id": "package-triangulate",
+          "status": "operator",
+          "commands": [],
+          "optional": true,
+          "question": "Does the derived delivery ZIP need the optional V003 copy step?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "agr package triangulate --in ZIP --out NEW_DIR/SAME_NAME.zip (V003; changed Model names on stdout)"
+        },
+        {
+          "id": "validate",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Is the site package valid?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "agr validate (tools/qa/validate_package.py)"
+        },
+        {
+          "id": "checker",
+          "status": "operator",
+          "commands": [
+            "checker"
+          ],
+          "optional": false,
+          "question": "What happens with SINTEZ findings?",
+          "reason": "Operator handoff required.",
+          "guidance": "agr checker (tools/qa/sintez_checker.py)"
+        }
+      ]
     },
     {
       "id": "library-publish",
-      "status": "uncovered",
-      "stages": [],
-      "reason": "No machine-readable stage contracts in scenarios.json."
+      "status": "planned",
+      "trail": "docs/scenarios/library-publish.md",
+      "config_keys": [
+        "batch",
+        "kind",
+        "identity",
+        "assets_root",
+        "evidence",
+        "issue"
+      ],
+      "decisions": "docs/agents/decision-trees/library-publish.md",
+      "prerequisites": [
+        {
+          "id": "passport",
+          "question": "Is there a job passport?"
+        },
+        {
+          "id": "intake",
+          "question": "Are sources, scope, budget and acceptance clear?"
+        },
+        {
+          "id": "check-level",
+          "question": "Which check level: fast, standard or full?"
+        },
+        {
+          "id": "dcc",
+          "question": "Blender or Max for this step?"
+        },
+        {
+          "id": "auto-open",
+          "question": "Open each finished stage for acceptance automatically?"
+        }
+      ],
+      "stages": [
+        {
+          "id": "intake",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Is every batch file an object or a reported drop?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "agr library publish BATCH (stage 1: publish.intake_batch; batch copy only, every file an object file or a reported drop)"
+        },
+        {
+          "id": "identify",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Duplicate, variant or new?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "publish.identify_object on library/assets/maf_unified.json (A101 + legacy) via assets_library article/maker keys and intake_identify.dims_check"
+        },
+        {
+          "id": "name",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "What is the library name?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "publish.library_name: Manufacturer_NameLatin_Article (assets_library.propose_maf_name, translit, ё=е); else AGR_<kind>_<Name>_<NNN>"
+        },
+        {
+          "id": "qa",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "What if the object fails QA?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "publish.qa_object on tools/blender/fbx_readback.py reports (blender_runner) + twinqa.maf_checks.maf_findings; pivot/seating per kind"
+        },
+        {
+          "id": "register",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "How is the version stored?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "publish.register_version: AGR-assets/<kind>/<name>/vNNN/ (new version, never overwritten) + draft record in library/published/catalogue.json, visible to agents at once [D421]; publish.rebuild_index rebuilds library/assets/maf_unified.json at the end of every publish|accept|reject"
+        },
+        {
+          "id": "sheet",
+          "status": "operator",
+          "commands": [],
+          "optional": false,
+          "question": "Accept or reject the batch records?",
+          "reason": "Follow the trail. No typed stage binding.",
+          "guidance": "publish.write_sheet per batch; agr library accept NAMES --words | agr library reject NAME --words"
+        }
+      ]
     }
   ],
+  "auxiliary": [
+    "scenario-plan",
+    "ground-repair-check"
+  ],
   "commands": {
+    "scenario-plan": {
+      "argv": [
+        "agr",
+        "scenario-plan"
+      ],
+      "mcp_name": "scenario_plan",
+      "access": "agent",
+      "description": "Read one stage, its required inputs, operator boundaries and optional local analogs. An advisory lookup only. For a fresh FBX confirm the delivery product first. Resume only at a stopped dry pass.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "scenario"
+        ],
+        "properties": {
+          "scenario": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "stage": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "job": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "tags": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          },
+          "resume": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      },
+      "bindings": [
+        {
+          "parameter": "scenario"
+        },
+        {
+          "parameter": "stage",
+          "option": "--stage"
+        },
+        {
+          "parameter": "job",
+          "option": "--job"
+        },
+        {
+          "parameter": "tags",
+          "option": "--tag",
+          "kind": "repeat"
+        },
+        {
+          "parameter": "resume",
+          "option": "--resume"
+        },
+        {
+          "parameter": "sha256",
+          "option": "--sha256"
+        }
+      ],
+      "result": {
+        "codes": [
+          0
+        ],
+        "channel": "stdout",
+        "schema": {
+          "type": "object",
+          "required": [
+            "schema",
+            "scenario",
+            "advisory",
+            "stage",
+            "commands",
+            "stages"
+          ],
+          "properties": {
+            "schema": {
+              "const": "agr-scenario-plan/1"
+            },
+            "advisory": {
+              "const": true
+            },
+            "scenario": {
+              "type": "string"
+            },
+            "stage": {
+              "type": "object"
+            },
+            "commands": {
+              "type": "array"
+            },
+            "stages": {
+              "type": "array",
+              "minItems": 1
+            }
+          }
+        }
+      },
+      "exit_codes": {
+        "0": "Plan only",
+        "2": "Invalid request, stale evidence or unsupported scenario"
+      }
+    },
+    "ground-repair-check": {
+      "argv": [
+        "agr",
+        "ground-repair-check"
+      ],
+      "mcp_name": "ground_repair_check",
+      "access": "agent",
+      "description": "Read-only NPM Ground diagnostic on a staged triangle mesh. JSON previews reversible repairs in memory. FBX requires an explicit relief model and only measures texel density. Never issues approval.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "sha256",
+          "tex_px"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "tex_px": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "bindings": [
+        {
+          "parameter": "source"
+        },
+        {
+          "parameter": "sha256",
+          "option": "--sha256"
+        },
+        {
+          "parameter": "tex_px",
+          "option": "--tex-px"
+        },
+        {
+          "parameter": "model",
+          "option": "--model"
+        }
+      ],
+      "result": {
+        "codes": [
+          0,
+          1
+        ],
+        "channel": "stdout",
+        "schema": {
+          "type": "object",
+          "required": [
+            "schema",
+            "advisory",
+            "source_sha256",
+            "status"
+          ],
+          "properties": {
+            "schema": {
+              "const": "agr-ground-repair-check/1"
+            },
+            "advisory": {
+              "const": true
+            },
+            "source_sha256": {
+              "type": "string"
+            },
+            "status": {
+              "enum": [
+                "clean",
+                "repaired",
+                "review"
+              ]
+            }
+          }
+        }
+      },
+      "exit_codes": {
+        "0": "Clean or repair preview available",
+        "1": "Review required",
+        "2": "Invalid or changed inputs"
+      }
+    },
     "derive-npm": {
       "argv": [
         "agr",
@@ -2623,6 +3767,281 @@
         "0": "UDIM result checked (status=pass)",
         "1": "Fail or needs_human (preview awaiting the AGR Tools apply; missing Max: dcc=unavailable); result on stdout",
         "2": "Invalid request; reason on stdout"
+      }
+    },
+    "validate-site-npm": {
+      "argv": [
+        "agr",
+        "validate"
+      ],
+      "mcp_name": "validate_site_npm",
+      "access": "operator",
+      "description": "Operator validates an NPM Ground ZIP with its FBX-bound site UV sidecar, build manifest and ground work master. The OKS atlas cannot replace the site layout.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "target",
+          "profile",
+          "json",
+          "scene",
+          "build_manifest",
+          "master",
+          "site_layout"
+        ],
+        "properties": {
+          "target": {
+            "type": "string",
+            "minLength": 1
+          },
+          "profile": {
+            "const": "npm"
+          },
+          "json": {
+            "type": "boolean",
+            "const": true
+          },
+          "scene": {
+            "type": "boolean",
+            "const": true
+          },
+          "build_manifest": {
+            "type": "string",
+            "minLength": 1
+          },
+          "master": {
+            "type": "string",
+            "pattern": "^ground=.+"
+          },
+          "site_layout": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "bindings": [
+        {
+          "parameter": "target"
+        },
+        {
+          "parameter": "profile",
+          "option": "--profile"
+        },
+        {
+          "parameter": "json",
+          "option": "--json",
+          "kind": "flag"
+        },
+        {
+          "parameter": "scene",
+          "option": "--scene",
+          "kind": "flag"
+        },
+        {
+          "parameter": "build_manifest",
+          "option": "--build-manifest"
+        },
+        {
+          "parameter": "master",
+          "option": "--master"
+        },
+        {
+          "parameter": "site_layout",
+          "option": "--site-layout"
+        }
+      ],
+      "result": {
+        "channel": "stdout",
+        "codes": [
+          0
+        ],
+        "schema": {
+          "type": "object",
+          "required": [
+            "profile",
+            "exit_code",
+            "stages"
+          ],
+          "properties": {
+            "profile": {
+              "type": "string",
+              "minLength": 1
+            },
+            "exit_code": {
+              "const": 0
+            },
+            "stages": {
+              "type": "array"
+            }
+          }
+        }
+      },
+      "exit_codes": {
+        "0": "Report available for review",
+        "1": "Refused or failed",
+        "2": "Invalid request or unavailable tool"
+      }
+    },
+    "maf-plan": {
+      "argv": [
+        "agr",
+        "maf-npm-to-vpm"
+      ],
+      "mcp_name": "maf_plan",
+      "access": "agent",
+      "description": "Inspect MAF NPM to VPM stages. Read-only, no conversion or QA.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "plan"
+        ],
+        "properties": {
+          "plan": {
+            "type": "boolean",
+            "const": true
+          }
+        }
+      },
+      "bindings": [
+        {
+          "parameter": "plan",
+          "option": "--plan",
+          "kind": "flag"
+        }
+      ],
+      "result": {
+        "channel": "stdout",
+        "codes": [
+          0
+        ],
+        "schema": {
+          "type": "object",
+          "required": [
+            "scenario",
+            "status",
+            "passed",
+            "stages"
+          ],
+          "properties": {
+            "scenario": {
+              "const": "maf-npm-to-vpm"
+            },
+            "status": {
+              "const": "plan_only"
+            },
+            "passed": {
+              "const": false
+            },
+            "stages": {
+              "type": "array",
+              "minItems": 1
+            }
+          }
+        }
+      },
+      "exit_codes": {
+        "0": "Plan only",
+        "2": "Invalid skeleton or arguments"
+      }
+    },
+    "npm-ids": {
+      "argv": [
+        "agr",
+        "npm-ids"
+      ],
+      "mcp_name": "npm_ids",
+      "access": "operator",
+      "description": "Operator recovers provisional facade IDs into a new directory only when the source has no npm_table.json. No converted scene.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "output",
+          "profile",
+          "intake_only"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "output": {
+            "type": "string",
+            "minLength": 1
+          },
+          "profile": {
+            "const": "facade"
+          },
+          "intake_only": {
+            "type": "boolean",
+            "const": true
+          }
+        }
+      },
+      "bindings": [
+        {
+          "parameter": "source"
+        },
+        {
+          "parameter": "output"
+        },
+        {
+          "parameter": "profile",
+          "option": "--profile"
+        },
+        {
+          "parameter": "intake_only",
+          "option": "--intake-only",
+          "kind": "flag"
+        }
+      ],
+      "result": {
+        "channel": "json_file",
+        "parameter": "output",
+        "relative_path": "id_table.json",
+        "codes": [
+          0,
+          1
+        ],
+        "schema": {
+          "type": "object",
+          "required": [
+            "status",
+            "objects",
+            "conversion_written",
+            "diagnostic_only",
+            "inputs_sha256"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "ok",
+                "blocked"
+              ]
+            },
+            "objects": {
+              "type": "array",
+              "minItems": 1
+            },
+            "conversion_written": {
+              "const": false
+            },
+            "diagnostic_only": {
+              "type": "boolean"
+            },
+            "inputs_sha256": {
+              "type": "object",
+              "minProperties": 2
+            }
+          }
+        }
+      },
+      "exit_codes": {
+        "0": "Intake complete",
+        "1": "Diagnostic only",
+        "2": "Invalid source or output"
       }
     }
   }

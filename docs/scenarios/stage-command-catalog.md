@@ -6,7 +6,7 @@ The catalog is an inventory of callable entry points, not an executor, gate verd
 explicit product choice for a fresh FBX. A command can succeed while awaiting a human decision.
 
 - `scenarios` follows [scenarios.json](scenarios.json) order, including its ordered `stage_contracts`. A
-  scenario is `contracted`, `uncovered` (no machine stage source), or `frozen` (OKS NPM-lite, D405).
+  scenario is `contracted` (OKS), `planned` (skeleton route), or `frozen` (OKS NPM-lite, D405).
   An empty `stages` array never indicates passing coverage. Every contracted stage is `available` or
   `missing`. A `missing` stage points to its individual open issue under [#2369](https://github.com/artsafro/AGR-DigitalTwin-pilot/issues/2369)
   and can still list partial calls (e.g. `inspect` cannot clear Gate 1).
@@ -30,6 +30,27 @@ explicit product choice for a fresh FBX. A command can succeed while awaiting a 
   `suffix` to the complete output filename. Consume only a fresh file from the completed invocation,
   never a pre-existing report, and do not infer a pass from schema validity. Refuse unsupported channels
   rather than scraping CLI logs or silently presenting a different output.
+
+## Inspect a planned route
+
+Use `agr scenario-plan ground-npm --stage validate` or MCP `scenario_plan` to look up a step.
+The seven planned routes follow the order in [skeletons.json](../agents/skeletons.json), including
+optional package triangulation. Check `prerequisites`, the route's `trail` and its `decisions` before
+acting. The questions come from [decision-trees.json](../agents/decision-trees.json) with per-route
+overrides. The same stage name can require different evidence across routes.
+
+- An `operator` row requires an external handoff. It may expose a typed operator command. Read
+  `guidance` as descriptive text only. Never execute it or infer arguments from it.
+- A `blocked` row records a gap in the shared tools. Its `reason` explains what is missing.
+- `advisories` lists independent read-only checks. A successful check leaves the stage stopped.
+  The auxiliary tools in `auxiliary` are also available outside a stage.
+- The dry pass executes only contracted scenarios. For Ground, retain the site Gate 1 decision
+  before construction. SINTEZ repairs require an explicit request. The MAF plan cannot pass QA.
+  NPM ID recovery is operator-only and restricted here to facade intake in a fresh directory.
+  Keep an existing ID table as the authority.
+- Include the [site layout source](../../routes/site.md#site-npm-uv-layout) when packaging NPM Ground.
+  The Ground validator takes its FBX-bound sidecar and `ground=PATH` master. Keep the OKS atlas
+  argument with the building validator.
 
 ## Resume a confirmed OKS import
 
@@ -70,6 +91,8 @@ the handoff commands only. The [production trail](../../routes/npm-oks.md) retai
 ## Maintenance
 
 Update the registered stage contract and [explicit bindings](stage-command-bindings.json) as appropriate.
+For planned routes reuse the skeleton, its decision nodes and the [handoff bindings](stage-plan-bindings.json).
+When promoting a route to a full contract, remove its planning entry in the same change.
 Do not duplicate the gap checklist or infer undocumented stages. Give new commands a synthetic CLI test
 and recheck issue state before publication. Generate to stdout and compare with the checked-in file:
 

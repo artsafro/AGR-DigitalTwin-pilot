@@ -99,6 +99,8 @@ def _dispatch(args: list[str]) -> int:
         print("  scene apply-decision  copy Step 0 with the hash-bound floor composition (#2286)")
         print("  body-plan          measure wall openings on a confirmed single-band copy (#2286)")
         print("  body-sheet         compare the newly built wall band with source and wait for review (#2286)")
+        print("  scenario-plan      SCENARIO [--stage STAGE] [--job ID]: inspect a stage or a stopped dry pass")
+        print("  ground-repair-check inputs/MESH --sha256 SHA --tex-px SIDE: NPM Ground copy preflight")
         print("  stage-bootstrap    create a new Step 0 config from staged inputs; never approve")
         print("  stage-sheet        current review picture and questions (OKS VPM)")
         print("  stage-decision     record a reply bound to the current review picture")
@@ -113,6 +115,12 @@ def _dispatch(args: list[str]) -> int:
               "PDF intake: dt index-pdf --help; exported topology: dt qa xview --help.\n"
               "Arguments and relative paths are unchanged; existing tools own validation and writes.")
         return 0
+    if args[:1] == ["scenario-plan"]:
+        from dt_ai.cli.scenario_plan import main as plan_main
+        return plan_main(args[1:])
+    if args[:1] == ["ground-repair-check"]:
+        from dt_ai.cli.ground_repair_check import main as repair_main
+        return repair_main(args[1:])
     if args[:1] == ["maf-npm-to-vpm"]:
         return _maf_plan(args[1:])
     if args[:1] == ["uv-phase"]:

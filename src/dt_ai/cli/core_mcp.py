@@ -91,7 +91,7 @@ def load_commands(path: Path) -> dict[str, Command]:
                 or not all(isinstance(token, str) and re.fullmatch(r"[a-z][a-z0-9-]*", token) for token in argv[1:])):
             raise ValueError(f"Expected a fixed agr command for {ident}")
         # Never bypass operator ownership even if a catalogue accidentally marks this CLI writer as agent-facing.
-        if (argv[1] in {"stage-decision", "delivery-export", "build-manifest", "package-npm", "checker"}
+        if (argv[1] in {"stage-decision", "delivery-export", "build-manifest", "package-npm", "checker", "npm-ids"}
                 or argv[1] == "library" and argv[2:3] != ["check-job"]):
             continue
         name = entry["mcp_name"]
@@ -115,8 +115,12 @@ def load_commands(path: Path) -> dict[str, Command]:
             if option is not None:
                 seen_options.add(option)
         # Reserve the NPM stage, while allowing independent read-only validate tools.
-        if argv[1] == "validate" and (ident == "validate-npm" or name == "validate_npm"
-                                      or {"--build-manifest", "--npm-atlas"} <= seen_options):
+        if argv[1] == "ground-repair-check" and "--out" in seen_options:
+            continue
+        if argv[1] == "validate" and (ident in {"validate-npm", "validate-site-npm"}
+                                      or name in {"validate_npm", "validate_site_npm"}
+                                      or ("--build-manifest" in seen_options
+                                          and seen_options.intersection({"--npm-atlas", "--site-layout"}))):
             continue
         mapped = [item["parameter"] for item in bindings]
         if len(set(mapped)) != len(mapped) or set(mapped) != set(props):

@@ -11,6 +11,7 @@ from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
 
 SCENARIOS = Path(__file__).resolve().parents[2] / 'docs/scenarios'
+AGENTS = SCENARIOS.parent / 'agents'
 REPO = 'artsafro/AGR-DigitalTwin-pilot'
 ISSUES = f'https://github.com/{REPO}/issues/'
 TRACKER = 2369
@@ -50,7 +51,7 @@ def _command(command_id, command):
     check(isinstance(argv, list) and len(argv) > 1 and argv[0] == 'agr'
           and all(isinstance(token, str) and ID.fullmatch(token) for token in argv[1:]), 'argv')
     check(command['access'] in ACCESS, 'access')
-    if argv[1] in {"build-manifest", "package-npm", "validate", "checker"}:
+    if argv[1] in {"build-manifest", "package-npm", "validate", "checker", "npm-ids"}:
         check(command["access"] == "operator", "operator access")
     if argv[:2] == ['agr', 'stage-decision']:
         check(command['access'] == 'human_reply', 'stage-decision access')
@@ -85,6 +86,8 @@ def _command(command_id, command):
         else:
             check(isinstance(option, str) and option.startswith('--') and ID.fullmatch(option[2:])
                   and option not in {'--help', '--blender'} and option not in options, f'option for {name}')
+            if argv[1] == 'ground-repair-check':
+                check(option != '--out', 'operator-only repair output')
             options.add(option)
         if kind in {'flag', 'repeat'}:
             check(props[name].get('type') == {'flag': 'boolean', 'repeat': 'array'}[kind], f'schema for {name}')
@@ -111,12 +114,74 @@ def _command(command_id, command):
         check(re.fullmatch(pattern, result[path_key]), f'result {path_key}')
 
 
-def build(registry, bindings):
+def _plan(key, skeletons, trees, links, commands):
+    """Keep route decisions and ownership separate from executable OKS contracts."""
+    layout = skeletons['cells'][key]
+    tree = trees['cells'][key]
+    order = layout['stages']
+    require(isinstance(order, list) and order and len(set(order)) == len(order)
+            and all(ID.fullmatch(s) for s in order), f'{key}: empty, invalid or duplicate skeleton stage')
+    require(not set(links) - set(order), f'{key}: bindings for unknown skeleton stages')
+    prerequisites = [{'id': item['id'], 'question': item['q']} for item in trees['entry'] + tree['pre']]
+    require(prerequisites and prerequisites[0]['id'] == 'passport', f'{key}: missing passport prerequisite')
+    pre_ids = {item['id'] for item in prerequisites}
+    if key.startswith('ground-'):
+        require('site-gate1' in pre_ids, f'{key}: missing site-gate1')
+    if key == 'sintez-fix':
+        require(layout.get('activation') == 'artem-request-only' and 'request' in pre_ids,
+                'sintez-fix: missing explicit request')
+    stages = []
+    for sid in order:
+        label = f'{key}/{sid}'
+        step = skeletons['stages'][sid]
+        decision = tree.get('overrides', {}).get(sid) or trees['stages'][sid]
+        gap = step['gap']
+        require(bool(gap) == bool(decision.get('gap')) and decision['q'], f'{label}: stale decision node')
+        link = links.get(sid, {})
+        require(set(link) <= {'commands', 'advisories'}, f'{label}: invalid plan binding')
+        for group, access in [('commands', 'operator'), ('advisories', 'agent')]:
+            refs = link.get(group, [])
+            require(isinstance(refs, list) and len(set(refs)) == len(refs)
+                    and all(ref in commands and commands[ref]['access'] == access for ref in refs),
+                    f'{label}: invalid {access} access or reference in {group}')
+        for ref in link.get('advisories', []):
+            require(ref in {'maf-plan', 'ground-repair-check'}, f'{label}: unsafe advisory command')
+        calls = link.get('commands', [])
+        require(not (gap and calls), f'{label}: gap cannot have an operator command')
+        row = {'id': sid, 'status': 'blocked' if gap else 'operator', 'commands': calls,
+               'optional': step.get('optional', False), 'question': decision['q'],
+               'reason': gap or ('Operator handoff required.' if calls else 'Follow the trail. No typed stage binding.')}
+        if link.get('advisories'):
+            row['advisories'] = link['advisories']
+        if not gap:
+            guidance = step.get('cell_calls', {}).get(key, step['calls'])
+            require(isinstance(guidance, str) and guidance.strip(), f'{label}: missing stage guidance')
+            row['guidance'] = guidance
+        stages.append(row)
+    return {'id': key, 'status': 'planned', 'trail': layout['trail'], 'config_keys': layout['config_keys'],
+            'decisions': f'docs/agents/decision-trees/{key}.md', 'prerequisites': prerequisites,
+            **({'activation': layout['activation']} if 'activation' in layout else {}), 'stages': stages}
+
+
+def build(registry, bindings, *, plans=None, skeletons=None, trees=None):
     cells = registry['cells']
     require(type(registry['version']) is int and registry['version'] == 1 and isinstance(cells, list) and cells,
             'unsupported or empty scenario registry')
     stage_bindings = bindings['stages']
-    commands = bindings['commands']
+    if plans is None:
+        plans = read_json(SCENARIOS / 'stage-plan-bindings.json')
+    if skeletons is None:
+        skeletons = read_json(AGENTS / 'skeletons.json')
+    if trees is None:
+        trees = read_json(AGENTS / 'decision-trees.json')
+    require(not set(plans['commands']) & set(bindings['commands']), 'duplicate plan command')
+    commands = {**bindings['commands'], **plans['commands']}
+    auxiliary = bindings.get('auxiliary', [])
+    require(isinstance(auxiliary, list) and len(set(auxiliary)) == len(auxiliary), 'invalid auxiliary list')
+    for ref in auxiliary:
+        require(ref in {'scenario-plan', 'ground-repair-check'} and ref in bindings['commands']
+                and commands[ref]['access'] == 'agent' and commands[ref]['argv'] == ['agr', ref],
+                f'invalid auxiliary command: {ref}')
     scenarios, seen, issues, used = [], set(), set(), set()
     for cell in cells:
         key = cell['id']
@@ -153,11 +218,21 @@ def build(registry, bindings):
                     require(refs, f'{label}: no command binding and no gap issue')
                 stages.append(row)
         require(not set(by_stage) - stage_ids, f'{key}: bindings for unknown stages: {sorted(set(by_stage) - stage_ids)}')
-        scenario = {'id': key, 'status': 'contracted' if stages else 'frozen' if frozen else 'uncovered', 'stages': stages}
-        if not stages:
-            scenario['reason'] = ('Frozen by D405; no executable stages defined.' if frozen
-                                  else 'No machine-readable stage contracts in scenarios.json.')
-        scenarios.append(scenario)
+        if stages:
+            scenarios.append({'id': key, 'status': 'contracted', 'stages': stages})
+        elif frozen:
+            scenarios.append({'id': key, 'status': 'frozen', 'stages': [],
+                              'reason': 'Frozen by D405; no executable stages defined.'})
+        else:
+            require(key in plans['routes'], f'{key}: missing stage plan')
+            scenario = _plan(key, skeletons, trees, plans['routes'][key], commands)
+            for row in scenario['stages']:
+                used.update(row['commands'])
+                used.update(row.get('advisories', []))
+            scenarios.append(scenario)
+    require(set(plans['routes']) == {s['id'] for s in scenarios if s['status'] == 'planned'},
+            'plan for unknown, contracted or frozen scenario')
+    used.update(auxiliary)
     require(not set(stage_bindings) - seen, f'bindings for unknown scenarios: {sorted(set(stage_bindings) - seen)}')
     require(set(commands) == used, f'unreferenced commands: {sorted(set(commands) - used)}')
     mcp_names = set()
@@ -167,7 +242,7 @@ def build(registry, bindings):
         mcp_name = command['mcp_name']
         require(mcp_name not in mcp_names, f'duplicate MCP name: {mcp_name}')
         mcp_names.add(mcp_name)
-    return {'version': 1, 'scenarios': scenarios, 'commands': commands}
+    return {'version': 1, 'scenarios': scenarios, 'auxiliary': auxiliary, 'commands': commands}
 
 
 def main(argv=None):
