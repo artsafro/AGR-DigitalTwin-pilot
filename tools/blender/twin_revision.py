@@ -6,13 +6,13 @@ import math
 import os
 from pathlib import Path
 import sys
-from tempfile import TemporaryDirectory
+from tempfile import mkstemp
 
 import bpy
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
-from dt_ai.geometry import twin_resize
+from dt_ai.geometry import twin_resize, twin_texture
 
 
 def digest(path):
@@ -73,6 +73,44 @@ def locked(obj, protected):
                 or any(obj.lock_location) or obj.rigid_body or obj.is_instancer)
 
 
+def repeat_surface(obj):
+    """Only explicitly declared diffuse repeat tiles on a single isolated quad."""
+    tile = obj.get("agr_repeat_udim")
+    mesh = obj.data
+    if (type(tile) is not int or len(mesh.uv_layers) != 1 or len(mesh.polygons) != 1
+            or len(mesh.loops) != 4 or len(obj.material_slots) != 1):
+        return None
+    mat = obj.material_slots[0].material
+    if not mat or not mat.use_nodes or not mat.node_tree:
+        return None
+    shaders = [n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"]
+    if len(shaders) != 1:
+        return None
+    links = shaders[0].inputs["Base Color"].links
+    if len(links) != 1 or links[0].from_node.type != "TEX_IMAGE":
+        return None
+    tex = links[0].from_node
+    outputs = [n for n in mat.node_tree.nodes if n.type == "OUTPUT_MATERIAL"]
+    if len(outputs) != 1 or not outputs[0].is_active_output or outputs[0].target != "ALL":
+        return None
+    surface = outputs[0].inputs["Surface"].links
+    if (len(surface) != 1 or surface[0].from_node != shaders[0] or len(mat.node_tree.links) != 2
+            or any(n.mute for n in (tex, shaders[0], outputs[0]))
+            or any(not link.is_valid or link.is_muted for link in mat.node_tree.links)):
+        return None
+    image = tex.image
+    if (not image or not image.size[0] or tex.projection != "FLAT" or tex.inputs["Vector"].is_linked
+            or image.size[0] != image.size[1] or links[0].from_socket.name != "Color"):
+        return None
+    if image.source == "TILED":
+        if not image.tiles.active or image.tiles.active.number != tile:
+            return None
+    elif tile != 1001 or image.source not in ("FILE", "GENERATED") or tex.extension != "REPEAT":
+        return None
+    layer = mesh.uv_layers[0]
+    return dict(tile=tile, size=image.size[0], layer=layer.name, uv=[list(p.uv) for p in layer.data])
+
+
 def snapshot(objects, scene_hash):
     edges = {k: set() for k in objects}
     protected = dependent(objects, edges)
@@ -88,6 +126,8 @@ def snapshot(objects, scene_hash):
                           vertices=[list(obj.matrix_world @ v.co) for v in mesh.vertices],
                           faces=[list(p.vertices) for p in mesh.polygons],
                           materials=[slots[p.material_index] if slots else "unassigned" for p in mesh.polygons]))
+        if "agr_repeat_udim" in obj:
+            parts[-1]["repeat_udim"] = repeat_surface(obj)
         if edges[key]:
             parts[-1]["depends_on"] = sorted(edges[key])
     data = dict(schema="agr-review-mesh/1", units="m", scene_sha256=scene_hash, parts=parts)
@@ -169,19 +209,38 @@ def resize(obj, points, spec):
     return after
 
 
+def update_uv(obj, points, after, proposal):
+    face = list(obj.data.polygons[0].vertices)
+    expected = twin_texture.adapt([points[i] for i in face], [after[i] for i in face],
+                                  repeat_surface(obj), proposal["limits"])
+    if expected is None or expected != {k:v for k,v in proposal.items() if k != "preserved_uv_ratio"}:
+        raise ValueError("incompatible UV proposal")
+    for corner, uv in zip(obj.data.uv_layers[0].data, expected["target_uv"], strict=True):
+        corner.uv = uv
+
+
 def apply(args, objects, scene_hash):
     output = args.output
     if output.suffix != ".blend" or output.parent != args.scene.parent:
         raise ValueError("expected fresh sibling .blend")
     changes = changes_for(args, objects, scene_hash)
     expected = {obj.name: [list(r) for r in obj.matrix_world] for obj in bpy.context.scene.objects}
-    world, surfaces, cache = {}, {}, {}
+    world, surfaces, cache, repeats = {}, {}, {}, {}
     for name, row in changes:
         obj = bpy.data.objects[name]
         points = [tuple(obj.matrix_world @ v.co) for v in obj.data.vertices]
         surfaces[name] = appearance(obj, cache)
         if row["action"] == "resize":
-            world[name] = resize(obj, points, row["resize"])
+            spec = row["resize"]
+            if "texture" in row:
+                if spec["uv"] != "vpm-repeat" or spec["edge_density_ratio"] != [1., 1.]:
+                    raise ValueError("inconsistent adaptive texture plan")
+                spec = dict(spec, uv="preserve", edge_density_ratio=row["texture"]["preserved_uv_ratio"])
+            world[name] = resize(obj, points, spec)
+            if "texture" in row:
+                repeats[name] = row["texture"]
+                update_uv(obj, points, world[name], repeats[name])
+                surfaces[name] = appearance(obj, cache)
         else:
             delta = row["translation_m"]
             world[name] = [[x+d for x, d in zip(p, delta)] for p in points]
@@ -189,9 +248,18 @@ def apply(args, objects, scene_hash):
                 expected[name][i][3] += value
                 obj.location[i] += value
     bpy.context.view_layer.update()
-    with TemporaryDirectory(dir=output.parent) as tmp:
-        draft = Path(tmp) / output.name
-        bpy.ops.wm.save_as_mainfile(filepath=str(draft), copy=True, relative_remap=False)
+    # A nested draft changes the meaning of Blender's //relative texture paths.
+    fd, name = mkstemp(dir=output.parent, suffix=".blend", prefix=".agr-")
+    os.close(fd)
+    draft = Path(name)
+    try:
+        prefs = bpy.context.preferences.filepaths
+        backups = prefs.save_version
+        try:
+            prefs.save_version = 0
+            bpy.ops.wm.save_as_mainfile(filepath=str(draft), copy=True, relative_remap=False)
+        finally:
+            prefs.save_version = backups
         cache.clear()
         load(draft)
         actual = {obj.name: obj.matrix_world for obj in bpy.context.scene.objects}
@@ -204,6 +272,12 @@ def apply(args, objects, scene_hash):
             if appearance(obj, cache) != surfaces[name]:
                 raise ValueError("UVs, seams, materials or texture bindings changed")
             vertices = [list(obj.matrix_world @ v.co) for v in obj.data.vertices]
+            if name in repeats:
+                proposal = repeats[name]
+                actual = repeat_surface(obj)
+                poly = [vertices[i] for i in obj.data.polygons[0].vertices]
+                if not actual or not twin_texture.check_readback(poly, actual, proposal):
+                    raise ValueError("reopened UV density or tile differs from the plan")
             if not twin_resize.consistent(targets, vertices, [list(p.vertices) for p in obj.data.polygons]):
                 raise ValueError("collapsed or inverted face after reopening")
             for point, position in zip(targets, vertices, strict=True):
@@ -213,6 +287,8 @@ def apply(args, objects, scene_hash):
         if digest(args.scene) != scene_hash:
             raise ValueError("scene changed during update")
         os.link(draft, output)
+    finally:
+        draft.unlink(missing_ok=True)
 
 
 def main():

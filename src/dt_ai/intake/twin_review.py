@@ -119,6 +119,7 @@ def review(request, files, render):
             raise ValueError("expected parametric rules")
         scene_edges = {p["id"]: p["depends_on"] for p in data["parts"] if "depends_on" in p}
         result, html = plan(reference, candidate, working, request["tolerance_mm"], locks, depth, render,
+                            surfaces={p["id"]: p["repeat_udim"] for p in data["parts"] if "repeat_udim" in p},
                             parametric=request.get("parametric"), dependencies=(scene_edges, request.get("dependencies", {})))
         result.update(frame=frame, units="m", sources=sources, scene_sha256=data.get("scene_sha256"))
         return result, html

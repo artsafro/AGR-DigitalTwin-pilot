@@ -622,6 +622,11 @@ def _assert_visibility_budget(m):
         "tools/blender/twin_revision.py",
         "tools/qa/twin_bench.py",
     ))
+    # Count the opt-in facade planning and repeat UV modules only while present.
+    non_test_growth += sum((ROOT / rel).is_file() for rel in (
+        "src/dt_ai/geometry/twin_texture.py",
+        "src/dt_ai/intake/facade_adaptive.py",
+    ))
     for metric, limit in (
         ("visible_non_test", BEFORE["visible_non_test"] - 400 + non_test_growth),
         ("jobs_visible", BEFORE["jobs_visible"] - 150 + growth),
@@ -637,7 +642,7 @@ def test_real_repo_measure_dropped_against_the_cut():
 
 
 @pytest.mark.parametrize(("metric", "at_limit"), [
-    ("visible_non_test", 2437),
+    ("visible_non_test", 2439),
     ("jobs_visible", 646),
     ("docs_visible", 575),
 ])

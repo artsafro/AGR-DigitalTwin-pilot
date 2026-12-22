@@ -347,6 +347,78 @@ with shared mesh data, UVs, custom properties and a Boolean cutter. The
 `tests/test_twin_parametric_blender.py` example includes an embedded texture,
 two UV layers, a segmented window, a held dependency chain and a precision refusal.
 
+#### Preserve a measured VPM repeat on resize
+
+Use `"uv": "auto"` in a component's parametric rule only for an isolated
+rectangular panel, wall, floor or facade with a dedicated repeatable diffuse
+tile. On the Blender object set the integer `agr_repeat_udim` to the tile number
+before snapshotting. This declares that extending the UV footprint in this
+tile is appropriate. Never declare a shared unique atlas or a baked image
+as a dedicated repeat. For existing artwork leave `"uv": "preserve"`.
+
+The pilot requires one quad, one material slot, one UV layer and a direct
+image-to-Principled Base Color connection. The working snapshot records
+`repeat_udim` with `layer`, `size`, `tile` and four ordered `uv` pairs.
+AGR reads the VPM diffuse density, map sizes and padding from the locked
+profile. It keeps the first UV corner and scales both edge vectors by the
+corresponding measured length changes. The result must stay inside the
+same tile with a conservative border equal to the profile's inter-island
+padding. A mirror, unsupported binding, missing source, out-of-band density
+or insufficient space results in review or refusal. No fallback stretches
+the image or allocates a new UDIM.
+
+Inspect `texture.before_px_m`, `after_px_m`, `target_uv` and
+`preserved_uv_ratio` (the estimate if UVs were left untouched). Blender
+rechecks the edited layer and edge densities after reopening the copy.
+Inspect external images, tile ownership, seams across components, shader
+effects, ERM and Normal separately. This is a geometry and diffuse mapping
+pilot. It cannot certify a VPM package.
+
+#### Prepare adaptive NPM facade textures
+
+Run `agr facade-texture building.json mesh.json recipe.json NEW_FOLDER --cache-dir CACHE`
+on an admitted NPM facade. Use a separate trusted cache and a fresh target.
+Existing explicit `atlas` and `bake` recipes remain available. Example for one
+measured wall with a VPM window projection, using the actual panel and opening IDs:
+
+```json
+{
+  "method": "auto", "size": 512, "px_per_m": 64, "trim": "edge",
+  "panels": {"south": {"wall": "brick", "windows": {"window-1": "pane"}}},
+  "regions": {
+    "brick": {"image": "finish.png", "repeat_m": [0.5, 0.25]},
+    "edge": {"library_id": 57}
+  },
+  "bake": {"building": "vpm/building.json", "views": "views/views.json"}
+}
+```
+
+The panel mapping is explicit. For repeatable finishes AGR derives region
+dimensions from the measured metres and `px_per_m`. It reserves an extra
+partial pixel when necessary and maps only the measured span. The actual
+finish period in metres is the constraint for NPM buildings. Ground relief
+density bands do not apply. A library solid retains its approved swatch.
+A named image needs matching `size_m` and a `glass` mask for a window.
+An unassigned region uses the matching VPM capture supplied under `bake`.
+Captures keep their camera resolution. Missing evidence, conflicting
+assignments and insufficient space stop preparation.
+
+To keep unchanged placements add `"previous_layout": {"path": "old/layout.json",
+"sha256": "<digest>"}`. AGR reserves same-name, same-size rectangles before
+placing changed regions. The square size must match. Supply a new plan
+if the reserved layout cannot accommodate a change. Inspect `adaptive` in
+`layout.json` for strategies, retained placements and measured densities.
+Placement retention alone does not establish texture equivalence.
+
+With caching, inspect `atlas-region` and `texture` stages in `build-profile.json`.
+The first reuses individual RGB regions, including validated wall and
+window crops. A wall-only edit need not invalidate a window bake. The
+second reuses encoded PNGs based on complete channel pixels. Source
+validation, mask preparation, atlas assembly and UV mapping still run.
+This is not a partial rewrite of an existing PNG or a replacement for
+the upstream VPM capture. Use `--blender PATH` for export and isolated
+FBX readback. Review the result before any delivery.
+
 #### Reproduce the spatial benchmark
 
 Run from the checkout with the project dependencies. Each invocation measures a fresh

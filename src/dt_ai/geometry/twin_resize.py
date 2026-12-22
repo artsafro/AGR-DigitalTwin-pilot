@@ -8,8 +8,8 @@ def rules(value, known):
     if not isinstance(value, dict) or value.keys() - known:
         raise ValueError("expected parametric rules keyed by known component IDs")
     for spec in value.values():
-        if (not isinstance(spec, dict) or spec.keys() != {"axes", "uv"} or spec["uv"] != "preserve"):
-            raise ValueError("resize needs explicit axes and UV preservation")
+        if (not isinstance(spec, dict) or spec.keys() != {"axes", "uv"} or spec["uv"] not in ("preserve", "auto")):
+            raise ValueError("resize needs explicit axes and UV preserve or auto")
         axes = spec["axes"]
         if (not isinstance(axes, list) or not axes or any(k not in AXES for k in axes)
                 or len(axes) != len(set(axes))):
