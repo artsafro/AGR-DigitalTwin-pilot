@@ -68,3 +68,9 @@ These are read-only provenance, not a supported route or in-place replay. The or
   103 707 tris (Ground 11 736 / GroundEl 47 344 + Glass 12 / Flora 44 615).
 - Fails: V001 (no OKS), V003 skirt 0.018 m (markings in SM_Ground), V004 topology / MAF smoothing / 220 flipped,
   xview (GroundEl merged instances), 7 Ground PNG > 3 MiB. Open: address token, code 0000, ±0.000 mark. Passport + sources.json written.
+
+## Revision 2026-12-22 (new SPOZU DWG, lighting DWG)
+
+NPM site v007 built (plants clipped, covers re-textured after the first review), building FBX unchanged, SINTEZ 1.6.1: 0 failed automatic rules. Report: [revision-2026-12-22](revision-2026-12-22/report.md).
+**v007 accepted by Artem 2026-12-22 («Принимаю»)**: landscaping only, ZIP `02c14693…af8519`. Case: [v007](../../docs/cases/moskovsky-site-revision-v007.md).
+Next gate: the 28 manual SINTEZ items, the UKEP signature and customer approval. Not a delivery (`passed=false`).
