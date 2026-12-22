@@ -110,18 +110,34 @@ def check_fbx(path: Path, texture_size: int, *, model: str, blender: str | None 
                 raise ValueError("incomplete or non-triangular relief readback")
         # The caller declares one size. Refuse a conflicting or ambiguous map
         # on the selected relief; ignore unrelated materials elsewhere in the FBX.
-        assigned = set(geometry["polygon_material"])
+        slots = geometry["polygon_material"]
+        if not isinstance(slots, list) or len(slots) != measured["triangles"]:
+            raise ValueError("incomplete relief material assignments")
+        assigned = set(slots) - {None}
         materials = [m for m in report["materials"] if m["name"] in assigned]
+        if len(materials) != len(assigned) or {m["name"] for m in materials} != assigned:
+            raise ValueError("unknown or ambiguous relief material")
         side_source = "declared"
         if any(m["maps"] for m in materials):
-            side = _texture_side_px(dict(materials=materials, images=report["images"]))
-            if side != texture_size:
+            if None in slots or any(
+                _texture_side_px(dict(materials=[m], images=report["images"])) != texture_size
+                for m in materials
+            ):
                 raise ValueError("FBX diffuse size missing, ambiguous or different from declared side")
             side_source = "declared and checked against bound diffuse images"
         return dict(measured, source_sha256=before, model=model, blender=report["blender"],
                     texture_size_source=side_source, scope="all triangles in selected mesh")
     except (BlenderRunError, KeyError, TypeError, AttributeError, IndexError) as exc:
         raise ValueError(f"Ground FBX readback failed: {exc}") from exc
+
+
+def require_relief_levels(mesh: dict) -> None:
+    """The level -1 skirt is outside the scope of both relief repair paths."""
+    if "level" in mesh:
+        levels = mesh["level"]
+        if (not isinstance(levels, list) or len(levels) != len(mesh["faces"])
+                or any(type(i) is not int or i < 0 for i in levels)):
+            raise ValueError("expected nonnegative relief levels only")
 
 
 def repair_unpacked_uv(mesh: dict, texture_size: int) -> tuple[dict, dict]:
@@ -134,6 +150,7 @@ def repair_unpacked_uv(mesh: dict, texture_size: int) -> tuple[dict, dict]:
     before = check_mesh(mesh, texture_size)
     if mesh.keys() - {"verts", "faces", "mat", "slots", "level", "report", "uv"}:
         raise ValueError("unsupported metadata for unpacked UV correction")
+    require_relief_levels(mesh)
     clone = deepcopy(mesh)
     receipt = dict(before=before, after=before, changed_faces=[], rolled_back=False)
     if before["ok"]:

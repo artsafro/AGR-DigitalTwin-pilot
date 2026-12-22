@@ -12,6 +12,8 @@ from math import dist, floor, inf
 
 
 RADIUS_M = 0.5
+# Include roundoff at the same boundary in both the spatial index and exact checks.
+_SEARCH_M = RADIUS_M + 1e-12
 MARGIN_M = 0.002
 MAX_NEIGHBOURS = 256
 _OFFSETS = tuple(product((-1, 0, 1), repeat=3))
@@ -43,7 +45,7 @@ class _Choice:
 
 
 def _cell(point):
-    return tuple(floor(x / RADIUS_M) for x in point)
+    return tuple(floor(x / _SEARCH_M) for x in point)
 
 
 def _descriptor(part):
@@ -58,7 +60,7 @@ def _score(a, b, left, right):
         return None
     position, spans = left
     other, sizes = right
-    if dist(position, other) > RADIUS_M:
+    if dist(position, other) > _SEARCH_M:
         return None
     if a.aperture and not b.aperture:
         # An opening constrains the outer width and height. A model has physical depth.
@@ -72,7 +74,7 @@ def _score(a, b, left, right):
         spans, sizes = (expected[0], expected[2]), (high[0] - low[0], high[2] - low[2])
     shift = dist(position, other)
     change = max(abs(x - y) for x, y in zip(spans, sizes, strict=True))
-    if shift > RADIUS_M or change > RADIUS_M:
+    if shift > _SEARCH_M or change > _SEARCH_M:
         return None
     return shift + .5 * change
 

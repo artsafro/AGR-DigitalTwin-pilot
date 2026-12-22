@@ -13,7 +13,7 @@ import math
 import numpy as np
 
 from dt_ai.geometry.ground_cake import texel_density
-from dt_ai.geometry.ground_texel import check_mesh, ground_arrays
+from dt_ai.geometry.ground_texel import check_mesh, ground_arrays, require_relief_levels
 from dt_ai.geometry.uv_phase import edge_uses
 from dt_ai.ops.texel_density_readout import density_bands
 
@@ -127,6 +127,7 @@ def repair_ground(mesh: dict, *, tex_px: int) -> dict:
     level. A later invocation on a clean proposal is a no-op.
     """
     v, f, uv = _arrays(mesh, tex_px)
+    require_relief_levels(mesh)
     mat, level = mesh["mat"], mesh.get("level", [0] * len(f))
     uses, invalid = _adjacency(f)
     before = _measure(v, f, uv, tex_px)

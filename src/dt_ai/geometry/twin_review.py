@@ -65,7 +65,7 @@ def mesh(kind, vertices, faces, materials):
         used.update(f)
         coords = points[f] - points[f[0]]
         normal = np.cross(coords[1], coords[2])
-        if np.linalg.norm(normal) <= 1e-14:
+        if len(set(map(tuple, points[f]))) != len(f) or np.linalg.norm(normal) <= 1e-14:
             raise ValueError("degenerate mesh face")
         if len(f) == 4:
             flat = np.delete(coords, np.abs(normal).argmax(), axis=1)

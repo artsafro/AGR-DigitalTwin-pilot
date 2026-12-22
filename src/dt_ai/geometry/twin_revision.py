@@ -42,6 +42,9 @@ def _decide(row, old, new, local, tolerance, locked, rule):
         return "conflict"
     if remote != ["vertices"] or new.points.shape != old.points.shape:
         return "review"
+    # Even sub-nanometre residuals can invert a nearly collinear face.
+    if not twin_resize.consistent(old.points.tolist(), new.points.tolist(), old.faces):
+        return "deformation"
     delta = new.points - old.points
     error = float(np.linalg.norm(delta, axis=1).max() * 1000)
     row["max_displacement_mm"] = error

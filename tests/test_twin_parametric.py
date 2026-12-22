@@ -132,3 +132,35 @@ def test_subnanometre_face_inversion_is_not_a_resize(lab):
     a = [old, plate("stay", 10)]
     result = run(revision(pin, a, [new, a[1]], a, parametric={"w": RULE}), 1)
     assert actions(result)["w"] == "deformation"
+
+
+@pytest.mark.parametrize("case", ["removed_host", "painted_child", "small_child"])
+def test_partial_chain_cannot_authorize_geometry_writes(lab, case):
+    pin, run = lab
+    a = [plate("host"), plate("child", 3), plate("stay", 10)]
+    b, c = deepcopy(a), deepcopy(a)
+    if case == "removed_host":
+        b[1] = plate("child", 3.3)
+        b.pop(0)
+        c.pop(0)
+    else:
+        b[0] = plate("host", .3)
+        if case == "painted_child":
+            b[1]["materials"] = c[1]["materials"] = ["paint"]
+        else:
+            b[1] = plate("child", 3.0001)
+    result = run(revision(pin, a, b, c, dependencies={"child": ["host"]}), 1)
+    assert result["graph"]["held"] == ["child", "host"]
+    assert result["graph"]["order"] == []
+    assert "translate" not in result["counts"]
+
+
+@pytest.mark.parametrize("shift", [0, .1])
+def test_inverted_face_is_not_a_translation(lab, shift):
+    pin, run = lab
+    old = dict(id="w", kind="panel", materials=["finish"], faces=[[0, 1, 2]],
+               vertices=[[0, 0, 0], [1, 0, 1.0000000002], [2, 0, 2]])
+    new = dict(old, vertices=[[shift, 0, 0], [1+shift, 0, .9999999998], [2+shift, 0, 2]])
+    a = [old, plate("stay", 10)]
+    result = run(revision(pin, a, [new, a[1]], a), 1)
+    assert actions(result)["w"] == "deformation"

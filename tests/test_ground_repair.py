@@ -128,3 +128,18 @@ def test_recheck_catches_accidental_uv_shift_and_withholds_copy(monkeypatch):
     result = repair_ground(patch(), tex_px=2048)
     assert result["after"]["texel_recheck"] and not result["after"]["boundary_recheck"]
     assert result["status"] == "review" and result["rolled_back"] and result["mesh"] is None
+
+
+@pytest.mark.parametrize("levels", [[-1, -1], [0, -1]])
+def test_ground_repairs_exclude_skirts(levels):
+    from dt_ai.geometry.ground_texel import repair_unpacked_uv
+
+    mesh = patch(origin=(0., 0., 0.))
+    mesh["level"] = levels
+    mesh["verts"] = [[x, z, y] for x, y, z in mesh["verts"]]
+    original = deepcopy(mesh)
+    with pytest.raises(ValueError, match="relief"):
+        repair_ground(mesh, tex_px=2048)
+    with pytest.raises(ValueError, match="relief"):
+        repair_unpacked_uv(mesh, 2048)
+    assert mesh == original
