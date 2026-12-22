@@ -51,8 +51,13 @@ def prepare(building, mesh, recipe, target, blender=None, *, cache_dir=None, pro
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         folder = Path(tmp) / "result"
         folder.mkdir()
+        resolved, previous, adaptive = plan, {}, None
+        if plan["method"] == "auto":
+            from dt_ai.intake import facade_adaptive
+            resolved, previous, adaptive = facade_adaptive.resolve(plan, panels, source)
         with run.stage("map-facade"):
-            rects, paths, library, baked = map_facade(model, panels, data, plan, source, folder, run=run)
+            rects, paths, library, baked = map_facade(
+                model, panels, data, resolved, source, folder, run=run, previous=previous)
         maps = {k: dict(file=p.name, sha256=_digest(p)) for k, p in paths.items()}
         _write(folder / "mesh.json", data)
         frames = {}
@@ -82,6 +87,9 @@ def prepare(building, mesh, recipe, target, blender=None, *, cache_dir=None, pro
             assets=[v for k, v in inputs.items() if k not in (building, mesh, recipe, standard)],
             delivery_passed=False,
         )
+        if adaptive:
+            facade_adaptive.describe(adaptive, previous, rects)
+            layout["adaptive"] = adaptive
         if baked:
             layout["baked_regions"] = baked
         if library:

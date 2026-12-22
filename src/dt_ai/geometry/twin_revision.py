@@ -60,7 +60,7 @@ def _decide(row, old, new, local, tolerance, locked, rule):
 
 
 def plan(reference, candidate, working, tolerance_mm, locks, facade_depth_mm, render, *,
-         parametric=None, dependencies=()):
+         parametric=None, dependencies=(), surfaces=None):
     tolerance = recognition.tolerance(tolerance_mm)
     depth = recognition.tolerance(facade_depth_mm)
     if depth > 250:
@@ -81,6 +81,16 @@ def plan(reference, candidate, working, tolerance_mm, locks, facade_depth_mm, re
         if name in contacts:
             row["possible_attachment"] = True
         row["action"] = _decide(row, old, new, local, tolerance, protected, rules.get(name))
+        if row["action"] == "resize" and rules[name]["uv"] == "auto":
+            from dt_ai.geometry.twin_texture import propose
+            proposal = propose(old, new, (surfaces or {}).get(name))
+            if proposal is None:
+                row["action"] = "texture_review"
+            else:
+                row["texture"] = proposal
+                resize = row["resize"]
+                proposal["preserved_uv_ratio"] = resize["edge_density_ratio"]
+                resize.update(uv="vpm-repeat", edge_density_ratio=[1., 1.])
         rows.append(row)
     # Without a stationary source component a global frame shift is plausible.
     if not any(r["id"] in reference and not set(r["source_changes"]) - {"materials"} for r in rows):
@@ -111,7 +121,13 @@ def _html(rows, counts):
             low, high = spec["edge_density_ratio"]
             detail = ", ".join(f"{k} {v[-1][0]-v[0][0]:.5g} → {v[-1][1]-v[0][1]:.5g} m"
                                for k, v in spec["axes"].items())
-            detail += f" · UV preserved · edge density ×{low:.3g}–{high:.3g}"
+            if "texture" in row:
+                data = row["texture"]
+                detail += f' · UDIM {data["tile"]} · repeat {min(data["after_px_m"]):.3g} px/m minimum'
+            elif row["action"] == "texture_review":
+                detail += " · check texture assignment and tile capacity"
+            else:
+                detail += f" · UV preserved · edge density ×{low:.3g}–{high:.3g}"
         fields = [row["id"], row["action"], ", ".join(row["source_changes"]),
                   ", ".join(row["local_changes"]), ", ".join(members), ", ".join(row.get("depends_on", [])), detail]
         body.append("<tr>" + "".join(f"<td>{escape(v)}</td>" for v in fields) + "</tr>")

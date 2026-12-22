@@ -58,32 +58,42 @@ def _region(a, r):
     return a[y : y + h, x : x + w]
 
 
-def _pack(patches, n):
+def _pack(patches, n, previous=None):
     # Work in pixel-edge coordinates. Each placed image owns four extra texels on every side.
     rects = {}
+    if previous:
+        _layout(previous, n)
+        for key, (x, y, w, h) in previous.items():
+            if min(x, y, n-x-w, n-y-h) < 4:
+                raise ValueError("pinned layout lacks four-pixel border")
+            if key in patches and patches[key][1].shape == (h, w):
+                rects[key] = previous[key]
     canvas = np.zeros((n, n, 3), np.uint8)
     labels = np.zeros((n, n), np.uint8)
     for key, (rgb, mask) in sorted(
         patches.items(), key=lambda row: (-row[1][0].shape[0], -row[1][0].shape[1], row[0])
     ):
         h, w = mask.shape
-        xs = sorted({4} | {x + dx + 8 for x, y, dx, dy in rects.values()})
-        ys = sorted({4} | {y + dy + 8 for x, y, dx, dy in rects.values()})
-        place = next(
-            (
-                (x, y)
-                for y in ys
-                if y + h + 4 <= n
-                for x in xs
-                if x + w + 4 <= n
-                and all(max(x - u - a, u - x - w, y - v - b, v - y - h) >= 8 for u, v, a, b in rects.values())
-            ),
-            None,
-        )
-        if place is None:
-            raise ValueError("packing failed at this resolution with 8 px padding")
-        x, y = place
-        rects[key] = [x, y, w, h]
+        if key in rects:
+            x, y = rects[key][:2]
+        else:
+            xs = sorted({4} | {x + dx + 8 for x, y, dx, dy in rects.values()})
+            ys = sorted({4} | {y + dy + 8 for x, y, dx, dy in rects.values()})
+            place = next(
+                (
+                    (x, y)
+                    for y in ys
+                    if y + h + 4 <= n
+                    for x in xs
+                    if x + w + 4 <= n
+                    and all(max(x - u - a, u - x - w, y - v - b, v - y - h) >= 8 for u, v, a, b in rects.values())
+                ),
+                None,
+            )
+            if place is None:
+                raise ValueError("packing failed at this resolution with 8 px padding")
+            x, y = place
+            rects[key] = [x, y, w, h]
         region = np.s_[y - 4 : y + h + 4, x - 4 : x + w + 4]
         canvas[region] = np.pad(rgb, ((4, 4), (4, 4), (0, 0)), mode="edge")
         labels[region] = np.pad(mask, 4, mode="edge")
@@ -147,11 +157,29 @@ def _pixels(values, ppm):
     return tuple(map(int, np.rint(px)))
 
 
-def _patches(plan, source, entries, library, scales, panels, baked):
+def _region_pixels(run, key, kind, inputs, produce):
+    """Cache RGB only. Always reconstruct glass labels and verify current sources."""
+    if run is None:
+        return produce()
+    if run.cache is None:
+        with run.stage("atlas-region", key):
+            return produce()
+
+    def encode():
+        rgb = produce()
+        h, w, _ = rgb.shape
+        return w.to_bytes(2, "big") + h.to_bytes(2, "big") + rgb.tobytes()
+
+    raw = run.cached("atlas-region", key, [kind, inputs()], (__file__,), encode, binary=True)
+    w, h = int.from_bytes(raw[:2], "big"), int.from_bytes(raw[2:4], "big")
+    return np.frombuffer(raw[4:], dtype=np.uint8).reshape(h, w, 3).copy()
+
+
+def _patches(plan, source, entries, library, scales, panels, baked, run=None):
     if bool(baked) != ("bake" in plan) or plan["trim"] in baked:
         raise ValueError("supply a bake source only for baked walls or windows")
     if baked:
-        yield from _crops(plan, source, panels, baked)
+        yield from _crops(plan, source, panels, baked, run)
     for key, entry in entries.items():
         if key in baked:
             continue
@@ -169,12 +197,21 @@ def _patches(plan, source, entries, library, scales, panels, baked):
             rgb = np.full((8, 8, 3), library["swatches"][key]["rgb"], np.uint8)
         elif "repeat_m" in entry:
             ppm = number(entry.pop("px_per_m"))
-            w, h = _pixels(scales[key], ppm)
+            if plan["method"] == "auto":
+                # Reserve the last partial pixel, then map only the measured extent.
+                w, h = (int(np.ceil(length * ppm)) for length in scales[key])
+            else:
+                w, h = _pixels(scales[key], ppm)
             if min(w, h) < 1 or max(w, h) > plan["size"]:
                 raise ValueError("invalid metric region size")
-            rgb = _finish(entry, source, w, h, ppm)
+            if set(entry) != {"image", "repeat_m"}:
+                raise ValueError("expected only finish image and repeat_m")
+            rgb = _region_pixels(run, key, "repeat",
+                                 lambda: [_digest(source(entry["image"])), entry["repeat_m"], w, h, ppm],
+                                 lambda: _finish(entry, source, w, h, ppm))
         elif set(entry) in ({"image"}, {"image", "glass"}):
-            rgb = _image(source(entry["image"]), "RGB")
+            rgb = _region_pixels(run, key, "image", lambda: _digest(source(entry["image"])),
+                                 lambda: _image(source(entry["image"]), "RGB"))
         else:
             raise ValueError("expected named image and optional mask")
         h, w = rgb.shape[:2]
@@ -183,7 +220,7 @@ def _patches(plan, source, entries, library, scales, panels, baked):
         yield key, rgb, mask
 
 
-def _compose(plan, source, panels):
+def _compose(plan, source, panels, run=None, previous=None):
     entries = _components(plan, source)
     library = _swatches(entries, source)
     baked = {
@@ -191,7 +228,7 @@ def _compose(plan, source, panels):
     }
     patches, scales = {}, {}
     area = 0
-    for key, rgb, mask in _patches(plan, source, entries, library, scales, panels, baked):
+    for key, rgb, mask in _patches(plan, source, entries, library, scales, panels, baked, run):
         if key in patches:
             color, labels = patches[key]
             if not np.array_equal(mask, labels) or not np.array_equal(rgb, color):
@@ -204,7 +241,7 @@ def _compose(plan, source, panels):
         patches[key] = (rgb, mask)
     if patches.keys() != entries.keys():
         raise ValueError("unused baked regions")
-    return _pack(patches, plan["size"]), scales, library, baked
+    return _pack(patches, plan["size"], previous), scales, library, baked
 
 
 def _atlas(plan, source):
@@ -237,6 +274,10 @@ def _assign(panels, plan, rects, rgb, mask, scales, swatches):
         if key not in swatches and not np.allclose(scales.setdefault(key, (w, h)), (w, h), rtol=0, atol=1e-6):
             raise ValueError(f"reused region {key} would stretch across unequal physical sizes")
         used.add(key)
+        if plan["method"] == "auto" and "repeat_m" in plan["regions"][key]:
+            ppm = plan["regions"][key]["px_per_m"]
+            x, y, _, height = r
+            return [x, y + height - h*ppm, w*ppm, h*ppm]
         return r
 
     slots = {}
@@ -358,7 +399,7 @@ def _wall_color(rgb, valid):
     return color
 
 
-def _crops(plan, source, panels, baked):
+def _crops(plan, source, panels, baked, run):
     """Derive each patch from its actual targets, comparing repeats before sharing UVs."""
     ref = plan["bake"]
     if set(ref) != {"building", "views"}:
@@ -375,14 +416,21 @@ def _crops(plan, source, panels, baked):
             dx, dz = _pixels([w, h], ppm)
             if min(dx, dz) < 1 or max(dx, dz) > plan["size"]:
                 raise ValueError("invalid baked wall size")
-            rgb = _wall_color(rgba[:dz, :dx, :3], (support & ~holes)[:dz, :dx])
+            samples, valid = rgba[:dz, :dx, :3], (support & ~holes)[:dz, :dx]
+            rgb = _region_pixels(run, wall, "baked-wall",
+                                 lambda: [dx, dz, hashlib.sha256(samples[valid]).hexdigest(),
+                                          hashlib.sha256(valid.tobytes()).hexdigest()],
+                                 lambda: _wall_color(samples, valid))
             yield wall, rgb[::-1], np.zeros((dz, dx), np.uint8)
         for op in panel["openings"]:
             if op["kind"] == "window" and (key := windows[op["id"]]) in baked:
                 x, z, b, t = _pixels(op["rect_m"], ppm)
-                rgb = rgba[z:t, x:b, :3][::-1].copy()
+                samples = rgba[z:t, x:b, :3][::-1]
                 mask = glass[z:t, x:b][::-1].astype(np.uint8) * 255
-                rgb[mask > 0] = 255
+                rgb = _region_pixels(run, key, "baked-window",
+                                     lambda: [samples.shape, hashlib.sha256(samples.tobytes()).hexdigest(),
+                                              hashlib.sha256(mask.tobytes()).hexdigest()],
+                                     lambda: np.where(mask[:, :, None], np.uint8(255), samples))
                 yield key, rgb, mask
 
 
@@ -487,12 +535,12 @@ def _channel_png(name, values, run):
     return run.cached("texture", name, key, (__file__,), encode, binary=True)
 
 
-def map_facade(model, panels, mesh, plan, source, folder, *, run=None):
+def map_facade(model, panels, mesh, plan, source, folder, *, run=None, previous=None):
     n = plan["size"]
     if type(n) != int or n not in (256, 512, 1024, 2048):
         raise ValueError("unsupported square atlas size")
     scales, library, baked = {}, {}, set()
-    if plan["method"] == "atlas" and set(plan) - {"diffuse", "glass", "bake"} == {
+    if plan["method"] in ("atlas", "auto") and set(plan) - {"diffuse", "glass", "bake"} == {
         "method",
         "size",
         "panels",
@@ -504,7 +552,7 @@ def map_facade(model, panels, mesh, plan, source, folder, *, run=None):
                 raise ValueError("prebuilt atlas cannot include baked regions")
             rgb, mask, rects, original = _atlas(plan, source)
         else:
-            packed, scales, library, baked = _compose(plan, source, panels)
+            packed, scales, library, baked = _compose(plan, source, panels, run, previous)
             rgb, mask, rects, original = packed
         slots = _assign(
             panels, plan, rects, rgb, mask, scales, library.get("swatches", {})
@@ -514,7 +562,7 @@ def map_facade(model, panels, mesh, plan, source, folder, *, run=None):
         rgb, mask, rects, slots, trim = _bake(plan, source, panels, run)
         original = None
     else:
-        raise ValueError("choose method bake or atlas with its own recipe")
+        raise ValueError("choose method bake, atlas or auto with its own recipe")
     offset = np.asarray(model["parameters"].get("mesh_origin_m", [0, 0, 0]))
     _apply(mesh, panels, offset, slots, trim, n)
     swatches = library.get("swatches", {})
