@@ -137,16 +137,54 @@ def _surface_check(a, b, tolerance, flags):
                 centroid_delta_mm=deltas)
 
 
-def _project(part, axes):
+def _project(part, axes, *, splits=None):
     xy = part.points[:, axes]
     polygons = []
-    for face in part.faces:
-        poly = sh.Polygon(xy[face])
-        if poly.area > 1e-14:
+    for index, face in enumerate(part.faces):
+        points = xy[face]
+        poly = sh.Polygon(points)
+        if splits is not None and len(face) == 4 and not poly.is_valid and poly.convex_hull.area > 1e-14:
+            # A valid face viewed nearly edge-on can fold in 2D after an FBX
+            # round trip and rotation. Only tessellate a narrow, convex 3D quad.
+            xyz = part.points[face]
+            normal = np.cross(xyz[1] - xyz[0], xyz[2] - xyz[0])
+            dominant = sh.Polygon(np.delete(xyz, abs(normal).argmax(), axis=1))
+            width_bound = 2 * poly.convex_hull.area / np.ptp(points, axis=0).max()
+            if (width_bound > 1e-5 or not dominant.is_valid or not dominant.equals(dominant.convex_hull)):
+                raise ValueError("invalid projection, triangulate the mesh")
+            for tri in ([0, 1, 2], [0, 2, 3]):
+                triangle = sh.Polygon(points[tri])
+                if triangle.area > 1e-14:
+                    polygons.append(triangle)
+            splits.append(index)
+        elif poly.area > 1e-14:
             if not poly.is_valid:
                 raise ValueError("invalid projection, triangulate the mesh")
             polygons.append(poly)
     return sh.union_all(polygons)
+
+
+def _view_key(a, b):
+    """Two exact local meshes, retaining their displacement, face order and winding.
+
+    Only reuse metrics on rectilinear geometry. Intersections of sloping edges
+    may round differently after translation. No snap to the QA tolerance.
+    """
+    if max(len(a.faces), len(b.faces)) > 128:
+        return None
+    origin = np.floor(a.points[0])
+    key = []
+    for part in (a, b):
+        local = part.points - origin
+        if not np.array_equal(local + origin, part.points):
+            return None
+        # A diagonal or an inclined face takes the full projection path.
+        for face in part.faces:
+            xyz = local[face]
+            if np.any(np.count_nonzero(xyz - xyz[[-1, *range(len(face)-1)]], axis=1) > 1):
+                return None
+        key.append((local.tobytes(), tuple(map(tuple, part.faces))))
+    return tuple(key)
 
 
 def _envelope(ref, other):
@@ -185,7 +223,8 @@ def _diagram(row, views, frame):
     title = row["id"]
     if "correspondence" in row:
         ids = row["correspondence"]
-        title = (ids["reference_id"] or "—") + " → " + (ids["candidate_id"] or "—")
+        target = " + ".join(ids["candidate_ids"]) if "candidate_ids" in ids else ids["candidate_id"]
+        title = (ids["reference_id"] or "—") + " → " + (target or "—")
     return (f'<article><h3>{escape(title)} · {escape(flags)}</h3><p>{escape(scope)}{delta}</p>'
             f'<section>{"".join(svg)}</section></article>')
 
@@ -235,11 +274,30 @@ def _prototype(part, cache):
     return cache[key]
 
 
-def compare(reference, candidate, library, tolerance_mm, render=False, *, matching="id"):
+def compare(reference, candidate, library, tolerance_mm, render=False, *, matching="id",
+            alignment="none", assemblies=False):
     tolerance = recognition.tolerance(tolerance_mm)
-    metadata = {}
+    metadata, assembled = {}, {}
+    if type(assemblies) is not bool or alignment not in ("none", "auto"):
+        raise ValueError("expected boolean assemblies and alignment none or auto")
+    if (assemblies or alignment == "auto") and matching != "spatial":
+        raise ValueError("alignment and assemblies require spatial matching")
+    if alignment == "auto":
+        from dt_ai.geometry.twin_alignment import register
+        candidate, metadata["alignment"] = register(reference, candidate)
+    if assemblies:
+        from dt_ai.geometry.twin_assemblies import collect
+        original = candidate
+        candidate, assembled, metadata["assembly_search"] = collect(reference, candidate, tolerance)
     if matching == "spatial":
         pairs, metadata["matching"] = spatial_match.pair(reference, candidate)
+        if assemblies:
+            if any(k in assembled and ref != assembled[k]["reference_id"] for ref, k, _ in pairs):
+                # Never hide a member inside a contested group.
+                candidate, assembled = original, {}
+                metadata["assembly_search"] = "conflict"
+                pairs, metadata["matching"] = spatial_match.pair(reference, candidate)
+            metadata["assemblies"] = assembled
     elif matching == "id":
         pairs = ((name, name, None) for name in sorted(reference.keys() | candidate.keys()))
     else:
@@ -256,6 +314,7 @@ def compare(reference, candidate, library, tolerance_mm, render=False, *, matchi
             by_shape[digest(json_bytes(prototype["faces"]))].add(part.kind)
     index = _LocalLibrary(inventory, tolerance) if matching == "spatial" else None
     rows, diagrams = [], []
+    view_cache = {}
     used = set(reference)
     for ref_id, candidate_id, evidence in pairs:
         a, b = reference.get(ref_id), candidate.get(candidate_id)
@@ -268,9 +327,17 @@ def compare(reference, candidate, library, tolerance_mm, render=False, *, matchi
         flags = []
         if evidence:
             row["correspondence"] = evidence
+        if candidate_id in assembled:
+            group = assembled[candidate_id]
+            evidence.update(candidate_ids=group["member_ids"], assembly_method=group["method"])
+            row["kind_source"] = "assembly_members"
+            if any(kind not in (a.kind, "unclassified") for kind in group["member_kinds"]):
+                flags.append("assembly_type")
+            if group["method"] not in ("same-faces", "planar-diagonal"):
+                flags.append("assembly_review")
         if b:
             token, data = _prototype(b, cache)
-            if b.kind == "unclassified":
+            if b.kind == "unclassified" and not flags:
                 kinds = by_shape[digest(json_bytes(data["faces"]))]
                 if len(kinds) == 1:
                     b = replace(b, kind=next(iter(kinds)))
@@ -278,10 +345,14 @@ def compare(reference, candidate, library, tolerance_mm, render=False, *, matchi
                     row.update(candidate_kind=b.kind, kind_source="unique_library_shape")
                 else:
                     flags.append("ambiguous_kind" if kinds else "unknown_kind")
-            if token not in matches:
-                matches[token] = (index.rank(token, data["recipe"]) if index else
-                                  recognition.rank(data["recipe"], inventory, token=token, tolerance_mm=tolerance))
-            row.update(type_id=token, origin_m=b.bounds[0].tolist(), recipe=data["recipe"], match=matches[token])
+            if candidate_id in assembled and flags:
+                match = dict(status="unverified", candidates=[])
+            else:
+                if token not in matches:
+                    matches[token] = (index.rank(token, data["recipe"]) if index else
+                                      recognition.rank(data["recipe"], inventory, token=token, tolerance_mm=tolerance))
+                match = matches[token]
+            row.update(type_id=token, origin_m=b.bounds[0].tolist(), recipe=data["recipe"], match=match)
         if not a or not b:
             flags.append(evidence["status"] if evidence else ("missing" if a else "extra"))
         elif a.kind != b.kind:
@@ -310,13 +381,28 @@ def compare(reference, candidate, library, tolerance_mm, render=False, *, matchi
         # validity in every projection. Keep the checks with or without HTML.
         trivial = identical and not render and (all(len(face) == 3 for face in a.faces)
                                                or np.any(np.ptp(a.points, axis=0) == 0))
+        key = _view_key(a, b) if evidence and a and b and not trivial and not render else None
+        cached = view_cache.get(key)
         row["views"] = {}
         views = []
         for title, axes in [("XZ", (0, 2)), ("YZ", (1, 2)), ("XY", (0, 1))]:
+            if cached:
+                metrics = cached[title]
+                row["views"][title] = metrics.copy()
+                if metrics["boundary_mm"] > tolerance + 1e-8:
+                    flags.append(title)
+                continue
             if trivial:
                 row["views"][title] = dict(missing_m2=0., extra_m2=0., boundary_mm=0.)
                 continue
-            left, right = [_project(part, axes) if part else sh.Polygon() for part in (a, b)]
+            left = _project(a, axes) if a else sh.Polygon()
+            if alignment == "auto" and b:
+                splits = []
+                right = _project(b, axes, splits=splits)
+                if splits:
+                    row.setdefault("triangulated_views", {})[title] = splits
+            else:
+                right = _project(b, axes) if b else sh.Polygon()
             minus, plus = left - right, right - left
             distance = None
             if a and b:
@@ -329,11 +415,25 @@ def compare(reference, candidate, library, tolerance_mm, render=False, *, matchi
             row["views"][title] = dict(missing_m2=minus.area, extra_m2=plus.area, boundary_mm=distance)
             if render:
                 views.append((title, axes, (left & right, minus, plus)))
+        if key is not None and not cached and len(view_cache) < 256:
+            view_cache[key] = row["views"]
         row["flags"] = flags
         rows.append(row)
         if render:
             frame = np.vstack([part.points for part in (a, b) if part])
             diagrams.append(_diagram(row, views, (frame.min(0), frame.max(0))))
+    note = ""
+    confirm = metadata.get("assembly_search") in ("crowded", "conflict")
+    if "alignment" in metadata:
+        fit = metadata["alignment"]
+        confirm = confirm or fit["requires_confirmation"]
+        xyz = ", ".join(f"{v:.8g}" for v in fit["translation_m"])
+        note = (f'<p>Candidate → reference · yaw {fit["yaw_deg"]:.8g}° · translation ({xyz}) m · '
+                f'{fit["support"]} landmarks · residual ≤ {fit["max_residual_mm"]:.5g} mm</p>')
+        if fit["requires_confirmation"]:
+            note += "<strong>Confirm the proposed transform before interpreting aligned differences.</strong>"
+    if metadata.get("assembly_search") in ("crowded", "conflict"):
+        note += "<strong>Assembly search inconclusive. Showing individual parts.</strong>"
     html = ('<!doctype html><meta charset="utf-8"><title>AGR · Twin review</title>'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
             '<style>body{font:16px system-ui;margin:auto;padding:4%;max-width:1060px;color:#152838;background:#f4f7fa}'
@@ -345,6 +445,6 @@ def compare(reference, candidate, library, tolerance_mm, render=False, *, matchi
             f'tolerance {tolerance:g} mm</p>'
             '<p>Grey = shared · <b style="color:#dc2626">red = missing</b> · '
             '<b style="color:#0284c7">blue = extra</b>. Local scale per part. Advisory only.</p>'
-            + "".join(diagrams))
-    return dict(status="review" if any(row["flags"] for row in rows) else "within_limits",
+            + note + "".join(diagrams))
+    return dict(status="review" if confirm or any(row["flags"] for row in rows) else "within_limits",
                 tolerance_mm=tolerance, components=rows, prototypes=dict(groups), recipes=inventory, **metadata), html

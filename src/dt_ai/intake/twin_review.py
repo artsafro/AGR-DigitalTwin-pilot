@@ -89,7 +89,7 @@ def _parts(spec, files):
 
 
 def review(request, files, render):
-    if request.keys() - {"reference", "candidate", "library", "frame", "tolerance_mm", "matching"}:
+    if request.keys() - {"reference", "candidate", "library", "frame", "tolerance_mm", "matching", "alignment", "assemblies"}:
         raise ValueError("unsupported review parameters")
     frame = twin.label(request["frame"])
     matching = request.get("matching", "id")
@@ -103,6 +103,8 @@ def review(request, files, render):
     library = reference
     if "library" in request:
         library, sources["library"] = _parts(request["library"], files)
-    result, html = twin.compare(reference, candidate, library, request["tolerance_mm"], render, matching=matching)
+    result, html = twin.compare(reference, candidate, library, request["tolerance_mm"], render,
+                                matching=matching, alignment=request.get("alignment", "none"),
+                                assemblies=request.get("assemblies", False))
     result.update(frame=frame, units="m", sources=sources, library="supplied" if "library" in request else "reference")
     return result, html

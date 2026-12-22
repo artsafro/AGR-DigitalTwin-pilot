@@ -85,14 +85,14 @@ across three views. Exit 0 means within the requested checks, 1 flags difference
 }
 ```
 
-- Use one declared metre frame. Align coordinates upstream. No inferred CRS, scale, offset or
-  automatic alignment. Optional `ids` maps source IDs to common IDs one-to-one. Use the actual
+- Use one declared metre frame. Align coordinates upstream unless explicitly requesting
+  a rigid alignment proposal. Optional `ids` maps source IDs to common IDs one-to-one. Use the actual
   measured panel and panel/opening IDs. Unpaired parts stay visible, including occluded parts.
 - DWG, DXF, RVT and IFC use the existing hash-bound `agr facade --measure` selection.
   CadCraft uses `DT_CADCRAFT`, RVT uses `AGR_RVT_IFC`. Inspect `sources` for converter
   limitations. Only selected elevations are in scope. Optional wall and reveal material IDs in
   the selection correspond to FBX labels such as `ID_01`. FBX uses Blender readback
-  (`AGR_SCENE_BLENDER`), excluding UCX. Use one render mesh per logical part.
+  (`AGR_SCENE_BLENDER`), excluding UCX. Use one render mesh per logical part by default.
 - For snapshots supply an `agr-building/1` measurement or JSON with `schema` equal to
   `agr-review-mesh/1`, `units` equal to `m` and a nonempty `parts` list. Each part has
   `id`, `kind`, XYZ `vertices`, zero-based triangular or planar quad `faces` and one
@@ -150,9 +150,66 @@ The pilot assumes one shared coordinate frame in metres and one part per compone
 - The separate `match` field proposes a library analogue. Spatial mode returns a single
   exact prototype when available, otherwise same-kind dimensions within tolerance.
   A dense dimensional search neighbourhood returns `crowded`. Library matches neither
-  decide correspondence nor authorize reuse. The geometry comparison always uses the
-  original world coordinates. Only identical coordinates, face order and materials allow
-  skipping redundant projections on triangles or an axis-aligned plane without HTML.
+  decide correspondence nor authorize reuse. The comparison uses the declared target frame. Identical
+  coordinates, face order and materials allow skipping redundant projections on triangles
+  or an axis-aligned plane without HTML.
+
+#### Propose a common frame and assemble split parts
+
+The following optional request fields apply to spatial mode. They can be used separately
+or together. Omission preserves the existing shared-frame and one-mesh behaviour.
+
+```json
+{
+  "frame": "site",
+  "matching": "spatial",
+  "alignment": "auto",
+  "assemblies": true,
+  "tolerance_mm": 10,
+  "reference": {"file": {"path": "inputs/design.rvt", "sha256": "<hash>"}, "selection": "auto"},
+  "candidate": {"file": {"path": "inputs/render.fbx", "sha256": "<hash>"}}
+}
+```
+
+- `alignment` defaults to `none`. With `auto`, frame names the target metre frame.
+  The pilot estimates one translation and a rotation around Z. Units and vertical direction
+  must already agree. There is no CRS conversion, scale fitting, reflection or deformation.
+  Registration uses minimum-area horizontal rectangles and heights. Physical landmarks
+  require compatible types and unique dimensions in both directions within 2 mm. The
+  pilot tests pairs from up to 32 seeds against all eligible landmarks. At least three
+  non-collinear XY landmarks and two-thirds support are required. A 250 mm minimum
+  baseline and a minimum second singular value of 250 mm exclude poorly constrained fits.
+  Ambiguous, unstable or unsupported frames stop with exit 2.
+- Inspect `alignment.candidate_to_reference` (4×4 matrix applied to column vectors),
+  `landmarks`, raw centre offsets and residuals in the report. The fit limit is 2 mm,
+  independent of `tolerance_mm`. All parts use one transform, including excluded landmarks
+  and opening bases. Any nonidentity proposal keeps exit 1 even when geometry agrees.
+  Confirm it against independent survey controls. Geometry alone cannot distinguish a
+  changed coordinate frame from displacement of the entire building.
+- `assemblies` defaults to false. Enable it to compare a single reference with two to
+  64 candidate meshes whose vertices fit its extent (padding capped at 10 mm). An opening
+  takes priority over the containing wall. Competing owners, partial extents and complete
+  existing copies are left separate. Dense or contested searches fall back to ordinary
+  matching with an explicit review. `correspondence.candidate_ids` preserves original member
+  names. The synthetic assembly ID is local to the report.
+- `same-faces` checks a one-to-one match of oriented faces with material labels. Coordinates
+  for this proof allow at most 0.01 mm of export noise per axis, also bounded by the
+  requested tolerance apart from floating point slack. `planar-diagonal` accepts a change
+  of one triangulation diagonal on a convex planar patch with the same directed perimeter
+  and material. Measurements always use the actual vertices. An unproved surface,
+  conflicting type or aperture-only comparison needs operator review. Distinct component
+  shapes can share an envelope. Inspect internal faces, textures and UVs separately.
+- After alignment a previously validated convex quad may appear folded when projected
+  nearly edge-on. Only such candidate projections with a width bound up to 0.01 mm use
+  two triangles for that view. `triangulated_views` gives the affected face indices.
+  The mesh and original face checks remain unchanged.
+
+In spatial JSON comparisons repeated rectilinear pairs reuse projected metrics in memory.
+The cache retains up to 256 pairs of at most 128 faces per side. Keys include both sets
+of vertices under the same integral translation and preserve displacement, order and
+winding. No tolerance-based rounding is used. Each component retains its own type,
+placement, material and surface checks. HTML always rebuilds the actual view overlays.
+No cached decision or measurement is transferred to another request.
 
 #### Reproduce the spatial benchmark
 
