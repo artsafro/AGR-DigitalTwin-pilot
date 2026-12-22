@@ -1,0 +1,172 @@
+{
+ "schema_version": "1.0.0",
+ "synthetic": false,
+ "object_id": "MoskovskySosh1200",
+ "source_tier": "D",
+ "status": "draft",
+ "triangle_budget": {
+  "npm": 180000,
+  "vpm": 0
+ },
+ "sources": [
+  {
+   "kind": "model",
+   "reference": "C:/Users/artsa/Downloads/PERSP_3_NEW.max (открытая сцена, первый источник)"
+  },
+  {
+   "kind": "drawing",
+   "reference": "C:/Users/artsa/Downloads/_борта_покрытия_маф.dwg",
+   "sha256": "1df6f439ce8010ffb8777161ee80637a6382804a3fee449f75634b427983b2ed"
+  },
+  {
+   "kind": "drawing",
+   "reference": "_расстановка опор.dwg",
+   "sha256": "a078ced52c5835b62d1f393acc2e8cf98ad5a8d9e70bc0eff9b5fb79a02b2aae"
+  },
+  {
+   "kind": "model",
+   "reference": "npm/itog/scene.max (сданный NPM)",
+   "sha256": "7fe1f9570e65a7e3dd81ef13db7ecbf92e7a1106d6ec0188ee3eb572256efec4"
+  }
+ ],
+ "parts": [
+  {
+   "id": "Ground_Covers",
+   "part_class": "slab",
+   "operation": "contour_rebuild",
+   "triangle_budget": {
+    "npm": 20000,
+    "vpm": 0
+   },
+   "sources": [
+    {
+     "kind": "layer",
+     "reference": "DWG 230_Покрытие тротуара / 230_Покрытие_асфальт / _ГП_Газон / _Резиновое покрытие_*"
+    },
+    {
+     "kind": "object",
+     "reference": "PERSP_3_NEW: _Резиновое покрытие, GP_PLITKA, GP_АСФАЛЬТ, GAZON"
+    }
+   ]
+  },
+  {
+   "id": "Ground_FirePads",
+   "part_class": "slab",
+   "operation": "primitive",
+   "triangle_budget": {
+    "npm": 3000,
+    "vpm": 0
+   },
+   "sources": [
+    {
+     "kind": "object",
+     "reference": "PERSP_3_NEW: разметка_пожар"
+    },
+    {
+     "kind": "layer",
+     "reference": "DWG 242_Площадки ПППМ"
+    }
+   ],
+   "build_as": "box"
+  },
+  {
+   "id": "Ground_Markings",
+   "part_class": "decor",
+   "operation": "contour_rebuild",
+   "triangle_budget": {
+    "npm": 20000,
+    "vpm": 0
+   },
+   "sources": [
+    {
+     "kind": "object",
+     "reference": "PERSP_3_NEW: Разметка_Интерактив_лабиринт (запад и юг)"
+    },
+    {
+     "kind": "object",
+     "reference": "scene.max: спортивная разметка без изменений"
+    }
+   ]
+  },
+  {
+   "id": "GroundEl_MAF",
+   "part_class": "other",
+   "operation": "keep",
+   "triangle_budget": {
+    "npm": 52000,
+    "vpm": 0
+   },
+   "sources": [
+    {
+     "kind": "object",
+     "reference": "scene.max: SM_77_17_0000000_12991_GroundEl, перестановка"
+    },
+    {
+     "kind": "layer",
+     "reference": "DWG ГП_МАФ, блок A$C87510347"
+    }
+   ]
+  },
+  {
+   "id": "GroundEl_Lighting",
+   "part_class": "other",
+   "operation": "keep",
+   "triangle_budget": {
+    "npm": 5000,
+    "vpm": 0
+   },
+   "sources": [
+    {
+     "kind": "object",
+     "reference": "scene.max: опоры освещения, перестановка"
+    },
+    {
+     "kind": "layer",
+     "reference": "DWG _расстановка опор: 6_ЭС_Светильники"
+    }
+   ]
+  },
+  {
+   "id": "GroundEl_FenceGate",
+   "part_class": "fence",
+   "operation": "primitive",
+   "triangle_budget": {
+    "npm": 500,
+    "vpm": 0
+   },
+   "sources": [
+    {
+     "kind": "layer",
+     "reference": "DWG 7--ГП--ОГРАЖДЕНИЕ проектируемое, блок Ворота 4.5"
+    },
+    {
+     "kind": "object",
+     "reference": "scene.max: западный забор"
+    }
+   ],
+   "build_as": "box"
+  },
+  {
+   "id": "Flora_Plants",
+   "part_class": "other",
+   "operation": "library_replace",
+   "triangle_budget": {
+    "npm": 70000,
+    "vpm": 0
+   },
+   "sources": [
+    {
+     "kind": "object",
+     "reference": "scene.max: SM_77_17_0000000_12991_Flora, те же растения"
+    },
+    {
+     "kind": "layer",
+     "reference": "DWG ГП_Деревья, блок A$Cd5164c4f"
+    }
+   ],
+   "library_ref": "A101 low species already placed in scene.max"
+  }
+ ],
+ "joints": [],
+ "questions": []
+}

@@ -1,0 +1,39 @@
+{
+ "scenario": "ground-npm",
+ "config": {
+  "sources": "jobs/moskovsky-sosh1200/sources.json",
+  "budget_split": {
+   "ground": 43000,
+   "groundel": 57500,
+   "flora": 70000
+  },
+  "verifier_mode": "observe"
+ },
+ "hooks": [
+  {
+   "script": "hooks/ground_atlas.py",
+   "stage": "surfaces",
+   "point": "after"
+  },
+  {
+   "script": "hooks/move_elements.py",
+   "stage": "placement",
+   "point": "before"
+  },
+  {
+   "script": "hooks/replant.py",
+   "stage": "placement",
+   "point": "after"
+  },
+  {
+   "script": "hooks/compose.py",
+   "stage": "master-qa",
+   "point": "before"
+  },
+  {
+   "script": "hooks/export_fbx.py",
+   "stage": "readback",
+   "point": "before"
+  }
+ ]
+}

@@ -1,0 +1,151 @@
+{
+ "note": "Revision 2026-12-22: covers from new DWG 1df6f439 with rubber colours from PERSP_3_NEW (user: visualization first, DWG second). Same rules as accepted v003: capped building = paving, one lawn cover, no curbs, flat Z 0.",
+ "site": "MoskovskySosh1200",
+ "adapter": {
+  "path": "C:/x/moskovsky-rev/data/adapter_rev.json",
+  "sha256": "48e4f3d4d297c2e3452f39a48f7d2eb031098cfd8f1111f8bb0e38d7d0fc59cb"
+ },
+ "zero": {
+  "project_zero_m": 0.0,
+  "source": "±0.000 of the school building (DWG layer 'Высотные отметки': 4 x '+0,000'; no absolute Baltic mark found in the DWG). Flat Ground at local Z 0 = ±0.000; skipped relief: flat, confirmed by user 2026-11-26"
+ },
+ "covers": [
+  {
+   "id": 1,
+   "name": "Asphalt",
+   "adapter_keys": [
+    "1"
+   ],
+   "colour": [
+    163,
+    163,
+    163
+   ],
+   "colour_reason": "hatch bgcolor (main DWG)"
+  },
+  {
+   "id": 2,
+   "name": "Paving",
+   "adapter_keys": [
+    "2"
+   ],
+   "colour": [
+    163,
+    163,
+    163
+   ],
+   "colour_reason": "hatch bgcolor (main DWG); also base: building cap + unhatched (user 2026-11-26)"
+  },
+  {
+   "id": 5,
+   "name": "Lawn",
+   "adapter_keys": [
+    "5"
+   ],
+   "colour": [
+    201,
+    208,
+    159
+   ],
+   "colour_reason": "_ГП_Газон bgcolor; v001 IDs 5-12 merged (user 2026-11-26)"
+  },
+  {
+   "id": 13,
+   "name": "Rubber_RAL3018",
+   "adapter_keys": [
+    "13"
+   ],
+   "colour": [
+    199,
+    63,
+    74
+   ],
+   "colour_reason": "layer true colour of _Резиновое покрытие_RAL3018 (rubber DWG, RAL in the layer name)"
+  },
+  {
+   "id": 14,
+   "name": "Rubber_RAL820_2",
+   "adapter_keys": [
+    "14"
+   ],
+   "colour": [
+    169,
+    174,
+    178
+   ],
+   "colour_reason": "layer true colour of _Резиновое покрытие_RAL820-2 (rubber DWG, RAL in the layer name)"
+  },
+  {
+   "id": 15,
+   "name": "Rubber_RAL820_3",
+   "adapter_keys": [
+    "15"
+   ],
+   "colour": [
+    141,
+    147,
+    149
+   ],
+   "colour_reason": "layer true colour of _Резиновое покрытие_RAL820-3 (rubber DWG, RAL in the layer name)"
+  },
+  {
+   "id": 16,
+   "name": "Rubber_RAL820_5",
+   "adapter_keys": [
+    "16"
+   ],
+   "colour": [
+    80,
+    85,
+    92
+   ],
+   "colour_reason": "layer true colour of _Резиновое покрытие_RAL820-5 (rubber DWG, RAL in the layer name)"
+  },
+  {
+   "id": 17,
+   "name": "Rubber_RAL860_1",
+   "adapter_keys": [
+    "17"
+   ],
+   "colour": [
+    216,
+    218,
+    219
+   ],
+   "colour_reason": "layer true colour of _Резиновое покрытие_RAL860-1 (rubber DWG, RAL in the layer name)"
+  },
+  {
+   "id": 18,
+   "name": "CompactedSoil",
+   "adapter_keys": [
+    "18"
+   ],
+   "colour": [
+    150,
+    135,
+    110
+   ],
+   "colour_reason": "no hatch: 8 shade-canopy spots (TEP 'уплотнённое грунтовое покрытие под теневыми навесами' 217 m2), stated soil colour; geometry = v002 ID03 remainder (adapter key 3 unchanged)"
+  }
+ ],
+ "base_id": 2,
+ "unhatched": {
+  "cover_id": 2,
+  "reason": "building footprint cap + entrances (user 2026-11-26: no hole, cap = Paving ID) and sub-m2 slivers between hatches (user fixes slivers by hand)"
+ },
+ "params": {
+  "cell": 16.0,
+  "chord": 0.02,
+  "step": 0.006,
+  "snap": 0.003,
+  "relief_tol": 0.01,
+  "skirt_m": 1.0,
+  "tex_px": 2048,
+  "origin_xy": [
+   -9840,
+   -7150
+  ],
+  "surfaces": "shared",
+  "footprint_min_area": 1000000000.0
+ }
+}

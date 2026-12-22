@@ -1,0 +1,3 @@
+# Gate 1 hashes bind the exact bytes the user confirmed
+parts.json -text
+gate1/* -text
