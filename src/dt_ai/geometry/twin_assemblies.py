@@ -9,6 +9,7 @@ import numpy as np
 import shapely as sh
 
 from dt_ai.core.io import digest, json_bytes
+from dt_ai.geometry import facade_system
 from dt_ai.geometry.spatial_match import MAX_NEIGHBOURS
 
 MAX_MEMBERS = 64
@@ -134,11 +135,12 @@ def _proof(ref, part, epsilon):
     return None
 
 
-def collect(reference, candidate, tolerance):
+def collect(reference, candidate, tolerance, facade_depth_mm=0, *, contacts=None):
     """Only propose groups with unique ownership and a complete outer extent."""
     names = sorted(candidate)
     tree = sh.STRtree([sh.Point(candidate[k].bounds.mean(0)[:2]) for k in names])
-    headers = {key: _frame(part) for key, part in reference.items()}
+    systems = {k: h for k, p in reference.items() if (h := facade_system.frame(p, facade_depth_mm / 1000))}
+    headers = {k: systems.get(k) or _frame(p) for k, p in reference.items()}
     owners = defaultdict(list)
     pad = min(.01, tolerance / 1000) + 1e-9
     budget = 32 * (len(names) + len(reference))
@@ -154,8 +156,14 @@ def collect(reference, candidate, tolerance):
             if part.aperture:
                 continue
             local = (part.points - origin) @ basis.T
+            if key in systems and (local[:, 1].min() < -1e-9 or local[:, 1].max() > high[1]+1e-9):
+                continue
             if (local >= -pad).all() and (local <= high + pad).all():
                 owners[name].append(key)
+                # Revision safety must include ambiguous and over-limit sets even
+                # if no group can be proven or one complete mesh is present.
+                if contacts is not None and name != key:
+                    contacts.update((name, key))
 
     buckets = defaultdict(list)
     disputed = set()
@@ -175,10 +183,11 @@ def collect(reference, candidate, tolerance):
             continue
         ref = reference[key]
         ids.sort()
-        merged = _merge(ref, [candidate[name] for name in ids])
+        members = [candidate[name] for name in ids]
+        merged = _merge(ref, members)
         origin, basis, high, _, _ = headers[key]
         local = (merged.points - origin) @ basis.T
-        axes = [0, 2] if ref.aperture else [0, 1, 2]
+        axes = [0, 2] if ref.aperture or key in systems else [0, 1, 2]
         if (np.max(abs(local.min(0)[axes])) > pad or np.max(abs((local.max(0)-high)[axes])) > pad):
             continue
         group_id = "assembly-" + digest(json_bytes(ids))
@@ -192,9 +201,18 @@ def collect(reference, candidate, tolerance):
                 # Retain an existing whole part and show the additional meshes independently.
                 continue
             method = _proof(ref, merged, epsilon) or "unverified-faces"
+        evidence = {}
+        if key in systems and method == "unverified-faces":
+            metrics = facade_system.elevation(ref, members, systems[key])
+            if not metrics:
+                continue
+            evidence["elevation"] = metrics
+            # Pair the host for review only. Keep the original member types.
+            method = "facade-elevation"
+            merged = replace(merged, kind=ref.kind)
         for name in ids:
             del result[name]
         result[group_id] = merged
         groups[group_id] = dict(reference_id=key, member_ids=ids, method=method,
-                                member_kinds=[candidate[name].kind for name in ids])
+                                member_kinds=[candidate[name].kind for name in ids], **evidence)
     return result, groups, "examined"

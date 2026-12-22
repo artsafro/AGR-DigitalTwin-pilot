@@ -89,7 +89,10 @@ def _parts(spec, files):
 
 
 def review(request, files, render):
-    if request.keys() - {"reference", "candidate", "library", "frame", "tolerance_mm", "matching", "alignment", "assemblies"}:
+    common = {"reference", "candidate", "frame", "tolerance_mm", "matching", "facade_depth_mm"}
+    revision = "working" in request
+    allowed = {"working"} if revision else {"library", "alignment", "assemblies"}
+    if request.keys() - (common | allowed):
         raise ValueError("unsupported review parameters")
     frame = twin.label(request["frame"])
     matching = request.get("matching", "id")
@@ -97,14 +100,29 @@ def review(request, files, render):
         raise ValueError("expected matching id or spatial")
     if matching == "spatial" and any("ids" in request[k] for k in ("reference", "candidate")):
         raise ValueError("spatial matching requires original IDs, omit ids on both sides")
+    if revision and (matching != "id" or any("ids" in request[k] for k in ("reference", "candidate", "working"))):
+        raise ValueError("revision requires stable original IDs in one shared frame")
     sources = {}
     reference, sources["reference"] = _parts(request["reference"], files)
     candidate, sources["candidate"] = _parts(request["candidate"], files)
+    depth = request.get("facade_depth_mm", 0)
+    if revision:
+        from dt_ai.geometry.twin_revision import plan
+        working, sources["working"] = _parts(request["working"], files)
+        data = read_json(files.pin(request["working"]["file"]).read_bytes())
+        if data["schema"] != "agr-review-mesh/1":
+            raise ValueError("working must be a review mesh snapshot")
+        if any(type(p.get("locked", False)) is not bool for p in data["parts"]):
+            raise ValueError("expected boolean locked")
+        locks = {p["id"] for p in data["parts"] if p.get("locked")}
+        result, html = plan(reference, candidate, working, request["tolerance_mm"], locks, depth, render)
+        result.update(frame=frame, units="m", sources=sources, scene_sha256=data.get("scene_sha256"))
+        return result, html
     library = reference
     if "library" in request:
         library, sources["library"] = _parts(request["library"], files)
     result, html = twin.compare(reference, candidate, library, request["tolerance_mm"], render,
                                 matching=matching, alignment=request.get("alignment", "none"),
-                                assemblies=request.get("assemblies", False))
+                                assemblies=request.get("assemblies", False), facade_depth_mm=depth)
     result.update(frame=frame, units="m", sources=sources, library="supplied" if "library" in request else "reference")
     return result, html

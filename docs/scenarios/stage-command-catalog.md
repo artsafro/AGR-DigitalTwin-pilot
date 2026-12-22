@@ -211,6 +211,93 @@ winding. No tolerance-based rounding is used. Each component retains its own typ
 placement, material and surface checks. HTML always rebuilds the actual view overlays.
 No cached decision or measurement is transferred to another request.
 
+#### Compare facade systems at different levels of detail
+
+For spatial matching with `assemblies: true`, optionally set `facade_depth_mm` to a
+positive distance up to 250 mm on **each** side of a flat vertical wall, panel,
+window or facade. Zero disables this search. This is a search distance, independent
+of the survey tolerance. AGR projects the members onto the host elevation, including
+oblique facades. It requires unique ownership and matching outer width and height.
+The existing 2–64 member limit and crowded-search fallback still apply.
+
+A `facade-elevation` group is a review proposal. Inspect its original member IDs,
+types, maximum plane offset, missing and extra area. Covered area counts glass
+behind rails only once. Overlap is the sum of member silhouettes minus their union
+and can include intentional layering. Even full coverage cannot prove internal
+construction, depth, materials or UVs. Ambiguous parts remain separate.
+
+#### Compare revisions and protect a working scene
+
+Add a third source to the same pinned request. Supply three snapshots in one
+metre frame, with stable original IDs and vertex order. The two source revisions
+also accept the standard CAD, BIM and FBX descriptors above. Use a separate
+spatial study first if names or coordinates changed. Revision mode rejects
+ID remapping, automatic alignment, library matching and the spatial assemblies flag.
+
+```json
+{
+  "frame": "local",
+  "tolerance_mm": 10,
+  "facade_depth_mm": 120,
+  "reference": {"file": {"path": "inputs/base.json", "sha256": "<previous design>"}},
+  "candidate": {"file": {"path": "inputs/new.json", "sha256": "<new design>"}},
+  "working": {"file": {"path": "inputs/working.json", "sha256": "<working snapshot>"}}
+}
+```
+
+Run `agr twin-review inputs/request.json --sha256 HASH` and retain its stdout as
+a JSON report. Use `--out` for a separate HTML decision table. Both CLI and MCP
+review only. Exit 1 includes proposed moves as well as unresolved items.
+Inspect `components`, `counts`, `unresolved` and the source hashes. A component's
+`source_changes` and `local_changes` compare it with the previous design.
+Only geometry, face order, kind, host data and material labels are compared.
+Unchanged source components retain all local work, including local deletions.
+
+- A rigid translation larger than tolerance can produce `translate` when current
+  geometry is exactly the old geometry and only local material labels differ or
+  nothing changed locally. Smaller translations remain visible in the report.
+  Without a stationary source component, inspect the frame before proceeding.
+- Local vertex edits, additions, removals, deformation, source material changes,
+  locked parts and uncertain kinds require review. No automatic deletion, rebuild,
+  rescaling, retopology or material transfer occurs. A hand-edited part already at
+  the new coordinates is left alone.
+- Setting `facade_depth_mm` also searches the original design against the working
+  snapshot. Potential host/member contacts are protected, even if no full group
+  is proven. This search only sees tagged parts contained in the search envelope.
+  Lock any other dependent details explicitly. Review decisions concern incoming
+  edits only. They do not certify a scene or advance a gate.
+
+**Operator-only Blender pilot** (tested with 4.4.3). Use a trusted, local, single
+metre scene. Set custom properties `agr_id` and `agr_kind` on managed meshes.
+Use `agr_lock` for manual protection. Untagged objects are outside the comparison.
+Keep original masters and dependencies. Use isolated copies and absolute paths.
+Call the repository runner from an AGR Python environment, first to snapshot,
+then separately after reviewing the report and its SHA-256.
+
+```python
+from pathlib import Path
+from dt_ai.core.blender_runner import run_blender
+
+tool = Path("tools/blender/twin_revision.py").resolve()
+# src, snapshot, report, dest and blender are absolute paths.
+run_blender(tool, [src, snapshot], executable=blender, outputs=[snapshot])
+# Run twin-review with this snapshot and review every proposed translation.
+run_blender(tool, [src, dest, "--report", report, "--sha256", reviewed_sha256],
+            executable=blender, outputs=[dest])
+```
+
+The second call applies **all** proposed translations to a fresh sibling
+`.blend`, leaving conflicts in place. Use only a trusted, unmodified report.
+The digest pins reviewed bytes and does not establish authorship. Blender
+checks the source file and snapshot, rejects stale plans and reopens the draft
+before publishing. It checks object transforms and moved world vertices within
+0.001 mm. The operation changes object location only, never mesh vertices,
+materials or UVs. Parents, children, modifiers, animation, constraints, shape
+keys and detected object dependencies lock affected parts. External libraries
+are unsupported. Review indirect rendering effects, connections and collisions
+separately. See `tests/test_twin_revision_blender.py` for a complete smoke test
+with shared mesh data, UVs, custom properties and a Boolean cutter.
+
 #### Reproduce the spatial benchmark
 
 Run from the checkout with the project dependencies. Each invocation measures a fresh

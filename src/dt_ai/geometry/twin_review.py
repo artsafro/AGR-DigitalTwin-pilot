@@ -220,6 +220,10 @@ def _diagram(row, views, frame):
     flags = ", ".join(row["flags"]) or "within limits"
     scope = row.get("scope", row["candidate_kind"] or row["source_kind"])
     delta = f' · max bound shift {row["bounds_error_mm"]:.5g} mm' if "bounds_error_mm" in row else ""
+    if "elevation" in row:
+        elevation = row["elevation"]
+        delta += (f' · elevation missing {elevation["missing_m2"]:.6g} m²'
+                  f' · overlap {elevation["overlap_m2"]:.6g} m²')
     title = row["id"]
     if "correspondence" in row:
         ids = row["correspondence"]
@@ -275,20 +279,23 @@ def _prototype(part, cache):
 
 
 def compare(reference, candidate, library, tolerance_mm, render=False, *, matching="id",
-            alignment="none", assemblies=False):
+            alignment="none", assemblies=False, facade_depth_mm=0):
     tolerance = recognition.tolerance(tolerance_mm)
     metadata, assembled = {}, {}
     if type(assemblies) is not bool or alignment not in ("none", "auto"):
         raise ValueError("expected boolean assemblies and alignment none or auto")
     if (assemblies or alignment == "auto") and matching != "spatial":
         raise ValueError("alignment and assemblies require spatial matching")
+    depth = recognition.tolerance(facade_depth_mm)
+    if depth > 250 or (depth and not assemblies):
+        raise ValueError("facade depth requires assemblies and at most 250 mm")
     if alignment == "auto":
         from dt_ai.geometry.twin_alignment import register
         candidate, metadata["alignment"] = register(reference, candidate)
     if assemblies:
         from dt_ai.geometry.twin_assemblies import collect
         original = candidate
-        candidate, assembled, metadata["assembly_search"] = collect(reference, candidate, tolerance)
+        candidate, assembled, metadata["assembly_search"] = collect(reference, candidate, tolerance, depth)
     if matching == "spatial":
         pairs, metadata["matching"] = spatial_match.pair(reference, candidate)
         if assemblies:
@@ -331,6 +338,8 @@ def compare(reference, candidate, library, tolerance_mm, render=False, *, matchi
             group = assembled[candidate_id]
             evidence.update(candidate_ids=group["member_ids"], assembly_method=group["method"])
             row["kind_source"] = "assembly_members"
+            if "elevation" in group:
+                row.update(scope="facade-elevation", elevation=group["elevation"], kind_source="reference_host")
             if any(kind not in (a.kind, "unclassified") for kind in group["member_kinds"]):
                 flags.append("assembly_type")
             if group["method"] not in ("same-faces", "planar-diagonal"):
