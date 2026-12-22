@@ -59,8 +59,16 @@ def graph(rows, declarations, protected):
                 queue.append(child)
     blocked = cyclic | (unsafe & impacted)
     for k in impacted:
-        if index[k]["action"] not in WRITES | {"already_current", "within_tolerance"}:
+        row = index[k]
+        if row["action"] not in WRITES | {"already_current", "within_tolerance"}:
             blocked.add(k)
+        # A missing prerequisite can already match the candidate. A repaint
+        # or an ignored delta does not coordinate a child with a moved parent.
+        if "removed" in row["source_changes"] and children[k]:
+            blocked.add(k)
+        if any(index[parent]["action"] in WRITES for parent in parents[k]):
+            if row["action"] == "within_tolerance" or "vertices" not in row["source_changes"]:
+                blocked.add(k)
     queue = deque(blocked)
     while queue:
         k = queue.popleft()

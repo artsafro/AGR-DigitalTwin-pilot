@@ -179,3 +179,13 @@ def test_declared_side_must_match_assigned_diffuse_not_other_meshes(tmp_path, mo
     images[0]['size'] = [2048, 1024]
     with pytest.raises(ValueError, match='diffuse'):
         check_fbx(path, 2048, model='relief')
+    images[0]['size'] = [2048, 2048]
+    slots[1]['maps'][0]['socket'] = 'Roughness'
+    for assigned in (['Relief', 'Flora'], ['Relief'], ['Relief', None], ['Relief', 'missing']):
+        row['face_geometry']['polygon_material'] = assigned
+        with pytest.raises(ValueError):
+            check_fbx(path, 2048, model='relief')
+    row['face_geometry']['polygon_material'] = ['Relief', 'Flora']
+    slots[1]['maps'][0]['socket'] = 'Base Color'
+    images[1]['size'] = [2048, 2048]
+    assert check_fbx(path, 2048, model='relief')['ok']

@@ -187,3 +187,19 @@ def test_bench_checks_the_expected_correspondences(workload):
     report = measure(workload, n)
     assert report["paired"] == (0 if workload == "crowded" else n)
     assert report["n"] == n and report["cpu_s"] >= 0
+
+
+@pytest.mark.parametrize("start,end,paired", [(.16, .66, 1), (.16, .66000001, 0), (-.5000000000000001, 0, 1)])
+def test_inclusive_search_radius_with_roundoff(start, end, paired):
+    _, stats = spatial_match.pair({"a": _part(start)}, {"b": _part(end)})
+    assert stats["paired"] == paired
+
+
+def test_reject_coincident_corners_with_distinct_indices():
+    with pytest.raises(ValueError, match="degenerate"):
+        mesh("panel", [[0,0,0], [1,0,0], [1,0,1], [1,0,1]], [[0,1,2,3]], ["finish"])
+
+
+def test_radius_at_index_cell_boundary():
+    _, stats = spatial_match.pair({"a": _part(.35, .3)}, {"b": _part(.85, .3)})
+    assert stats["paired"] == 1

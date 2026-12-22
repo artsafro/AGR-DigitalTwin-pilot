@@ -240,3 +240,13 @@ def test_automatic_alignment_rotates_opening_basis():
     data, _ = twin_review.compare(rows, rotated, rows, 10, matching="spatial", alignment="auto")
     assert data["matching"]["paired"] == 5 and not any(r["flags"] for r in data["components"])
     np.testing.assert_array_equal(source_before, rotated["pane"].points)
+
+
+def test_exact_two_mm_alternative_is_not_a_unique_landmark():
+    def part(x, y, width):
+        item = plate("p", x, y, width)
+        return twin_review.mesh("panel", item["vertices"], item["faces"], item["materials"])
+
+    ref = dict(a=part(0, 0, 1), b=part(5, 0, 2), c=part(0, 5, 3))
+    with pytest.raises(ValueError, match="three or more unique"):
+        twin_alignment.register(ref, dict(ref, d=part(0, 3, 1.002)))

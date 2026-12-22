@@ -599,6 +599,29 @@ def _assert_visibility_budget(m):
         "src/dt_ai/intake/facade_maps.py", "src/dt_ai/intake/facade_texture.py",
         "src/dt_ai/intake/facade_readback.py", "tools/blender/facade_materials.py",
     ))
+    # #2435: account only for the active stage, Ground and twin modules that exist.
+    # The original cut, allowance for unrelated files and jobs/docs limits are unchanged.
+    non_test_growth += sum((ROOT / rel).is_file() for rel in (
+        "src/dt_ai/cli/ground_repair_check.py",
+        "src/dt_ai/cli/scenario_plan.py",
+        "src/dt_ai/cli/staged_study.py",
+        "src/dt_ai/continuity/experience.py",
+        "src/dt_ai/geometry/facade_system.py",
+        "src/dt_ai/geometry/ground_repair.py",
+        "src/dt_ai/geometry/ground_texel.py",
+        "src/dt_ai/geometry/spatial_match.py",
+        "src/dt_ai/geometry/twin_alignment.py",
+        "src/dt_ai/geometry/twin_assemblies.py",
+        "src/dt_ai/geometry/twin_impact.py",
+        "src/dt_ai/geometry/twin_resize.py",
+        "src/dt_ai/geometry/twin_review.py",
+        "src/dt_ai/geometry/twin_revision.py",
+        "src/dt_ai/intake/stage_study.py",
+        "src/dt_ai/intake/staged_review.py",
+        "src/dt_ai/intake/twin_review.py",
+        "tools/blender/twin_revision.py",
+        "tools/qa/twin_bench.py",
+    ))
     for metric, limit in (
         ("visible_non_test", BEFORE["visible_non_test"] - 400 + non_test_growth),
         ("jobs_visible", BEFORE["jobs_visible"] - 150 + growth),
@@ -614,7 +637,7 @@ def test_real_repo_measure_dropped_against_the_cut():
 
 
 @pytest.mark.parametrize(("metric", "at_limit"), [
-    ("visible_non_test", 2418),
+    ("visible_non_test", 2437),
     ("jobs_visible", 646),
     ("docs_visible", 575),
 ])

@@ -11,6 +11,8 @@ import shapely as sh
 
 # Registration evidence must be tighter than the usual review tolerance.
 FIT_M = .002
+# Include roundoff at the same boundary in both the spatial index and exact checks.
+_FIT_BOUND_M = FIT_M + 1e-12
 MIN_BASE_M = .25
 MAX_SEEDS = 32
 
@@ -36,7 +38,7 @@ def _proposals(reference, candidate):
         landmark = _landmark(part)
         if landmark is not None:
             centre, size = landmark
-            bins[tuple(floor(v / FIT_M) for v in size)].append((name, centre, size))
+            bins[tuple(floor(v / _FIT_BOUND_M) for v in size)].append((name, centre, size))
     proposals = defaultdict(list)
     for source, part in reference.items():
         if part.aperture:
@@ -45,7 +47,7 @@ def _proposals(reference, candidate):
         if landmark is None:
             continue
         point, dims = landmark
-        x, y, z = (floor(v / FIT_M) for v in dims)
+        x, y, z = (floor(v / _FIT_BOUND_M) for v in dims)
         hits = []
         for i, j, k in product((-1, 0, 1), repeat=3):
             bucket = bins.get((x+i, y+j, z+k), ())
@@ -56,7 +58,7 @@ def _proposals(reference, candidate):
                 kinds = {part.kind, candidate[target].kind}
                 if len(kinds) > 1 and "unclassified" not in kinds:
                     continue
-                if max(abs(a-b) for a, b in zip(size, dims, strict=True)) <= FIT_M:
+                if max(abs(a-b) for a, b in zip(size, dims, strict=True)) <= _FIT_BOUND_M:
                     hits.append((target, centre))
             if len(hits) > 1:
                 break
@@ -95,7 +97,7 @@ def register(reference, candidate):
         if np.linalg.norm(a[i, :2] - a[j, :2]) < MIN_BASE_M:
             continue
         rot, offset, _ = _fit(a[[i, j]], b[[i, j]])
-        mask = np.linalg.norm(b @ rot + offset - a, axis=1) <= FIT_M
+        mask = np.linalg.norm(b @ rot + offset - a, axis=1) <= _FIT_BOUND_M
         count = int(mask.sum())
         if count > support:
             best, support, tie = mask, count, False
@@ -109,7 +111,7 @@ def register(reference, candidate):
             raise ValueError("alignment needs well separated non-collinear XY landmarks")
     rotation, shift, angle = _fit(a[best], b[best])
     errors = np.linalg.norm(b @ rotation + shift - a, axis=1)
-    if not np.array_equal(errors <= FIT_M, best):
+    if not np.array_equal(errors <= _FIT_BOUND_M, best):
         raise ValueError("unstable alignment inlier set")
     matrix = np.eye(4)
     matrix[:3, :3], matrix[:3, 3] = rotation.T, shift
