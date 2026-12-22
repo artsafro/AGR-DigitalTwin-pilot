@@ -58,6 +58,19 @@ Keys: `reg p.N` = `Rasporyajenies19012026trebovaniya(2).pdf` page N. `local:` re
 - Maps using alpha: prefer higher density in range. reg p.32 §6.2.
 - More than 100 UDIM maps on Main -> extra material slots (up to 7), SlotNumber from 1 sequential; do not split Main by slots below 100. reg p.30 §4.3-4.4.
 
+K3 typical-floor copy only [D486]: after the accepted v012 schedule, trial the approved v013 opening supports,
+Bricks1 phase through corners and floor cuts, and architect-marked ACP joints without a floor-level joint.
+Start at 1001/1002/1003, retain frozen geometry and stop at the visual sheet; this is not export approval.
+[D487] accepts the v014 trial with the K3-only exception of brick tile 1004 for 36 guarded-wrap faces:
+circularly shift all three Bricks1 maps 2048 px in U and preserve repeat phase and scale. Do not retain the
+demonstration shift at edge 1699 / face 1359. [D488] accepts the v015 ACP stations, including both close
+vertical pairs, without a fold or floor-line seam. [D489] accepts the appearance of the 124 baked 10 mm joints
+in v016, not the ACP colour or export. [D490] accepts the flat ID3 reveal Diffuse on v017; ERM/Normal stay open and a
+separate assembly/export-readiness sheet precedes any export. [D491] accepts that v018 list and order 1–5; step 2
+makes ID2/ID3 ERM and DirectX Normal on a copy for a visual stop; [D492] accepts the v019 values (ACP roughness
+0.40/0.90 with a 4 mm groove at the 10 mm joint, reveals 0.70 flat, metallic 0). The exact stations and visual gates are in the
+[K3 state](../../jobs/4bk-k3/STATE.md#typical-floor-111-m--working-id-review-2302).
+
 ## Project UV rules (user decisions)
 - Group faces by finish/texture ID first, then lay out UVs; stack identical/similar islands of one finish in a shared region; keep physical scale, proportions, pattern direction and joint phase; no stretching of "similar" sizes. local: docs/agr/UV_RULES.md#Раскладка (project decision).
 - NPM: one atlas with regions per texture type (3 tile types -> 3 regions reused). VPM target: one UDIM per texture ID (4 IDs -> 4 UDIMs, not 19 from unique packing). local: docs/agr/UV_RULES.md; local: docs/agr/case_studies/OBR22_ACCEPTED_WORKFLOW.md (project decision; lesson: unique packing bloated VPM to 19 UDIMs).

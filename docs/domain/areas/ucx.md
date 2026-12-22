@@ -39,6 +39,17 @@ exposed UCX farther from the model is not a tolerance failure. Reverse distance 
 overhang remain diagnostics, not pass/fail gates. This does not waive R01/R02 target coverage
 or preservation of arches, courtyards and functional voids.
 
+K3's +11.1 m typical-floor collision v004 is accepted [D478] (three pieces, 416 triangles).
+The decision does not extend to V016 or the rest of the building.
+
+For a typical OKS floor band [D477] refines [D440]: propose one closed convex hull first, and split only
+to preserve functional voids or to keep the hull within the floor envelope's zone limit, using as few
+pieces as possible. This is not a default-method change for arbitrary `Main` buildings. On the FBX
+readback, report uncovered render-surface area, overshoot p95 and maximum per piece, the differences
+against the scene, and all [D339] gap bands. Overshoot guides the design but does not turn [D134]
+into a two-sided delivery rule. Check every `UCX_<name>_<index>` against the exact render object
+name in the readback. These collision pieces are not the render capsules behind glass.
+
 The sampled OKS scorer drops only points strictly below the local facade ground [D444]. It
 applies the existing 6 m pedestrian proxy relative to that ground, not the project zero or the
 model bottom [D445]. Supply `facade_ground_z_m=<world metres>` to `agr ucx … Main` for a verified
