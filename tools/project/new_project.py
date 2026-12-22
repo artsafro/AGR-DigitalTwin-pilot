@@ -1,7 +1,7 @@
 """new-case: «завести проект» (contract K1, #1024, branch F): jobs/<ID>/passport.json + PASSPORT.md by the schema.
 
     python tools/project/new_project.py KPP1 [--root .] [--title T] [--address A] [--source path]
-    python tools/project/new_project.py --check jobs/KPP1/passport.json
+    python tools/project/new_project.py --check jobs/KPP1/passport.json [--stage body]
 
 Create: a NEW folder jobs/<ID>/ (refuses an existing passport or a non-empty folder; never overwrites) with a valid
 passport (11 stages todo, metres, Z up, source level C until source.intake) and its PASSPORT.md. The scene is
@@ -63,7 +63,10 @@ def main(argv=None):
     ap.add_argument('--address')
     ap.add_argument('--source')
     ap.add_argument('--check', metavar='PASSPORT')
+    ap.add_argument('--stage', help='with --check, look up related local stage evidence (advisory)')
     a = ap.parse_args(argv)
+    if a.stage and not a.check:
+        ap.error('--stage requires --check')
     pc = core()
     try:
         if a.check:
@@ -71,6 +74,19 @@ def main(argv=None):
             print('OK {} {} stages {}'.format(passport['project_id'], sha,
                                               ' '.join('{}:{}'.format(s['id'], s['status'])
                                                        for s in passport['stages'])))
+            if a.stage:
+                if Path(a.check).name != pc.PASSPORT_FILE:
+                    print('Advisory: stage lookup requires jobs/<ID>/passport.json', file=sys.stderr)
+                    return 0
+                if __package__ in (None, ''):
+                    sys.path[:0] = [str(ROOT), str(ROOT / 'src')]
+                from dt_ai.continuity.experience import related_jobs
+                result = related_jobs(Path(a.check).parent, a.stage)
+                for match in result['matches']:
+                    for item in match['evidence']:
+                        print('Review {}:{} ({})'.format(item['path'], item['line'], item['excerpt']))
+                for warning in result['warnings']:
+                    print('Advisory: ' + warning, file=sys.stderr)
             return 0
         if not a.project_id:
             ap.error('project_id is required (or --check PASSPORT)')

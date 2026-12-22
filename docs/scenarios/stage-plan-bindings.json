@@ -1,0 +1,124 @@
+{
+  "routes": {
+    "sintez-fix": {
+      "sintez-sheet": {"advisories": ["stage-study"]},
+      "sintez-recipe": {"advisories": ["stage-study"]},
+      "checker": {"commands": ["checker"]},
+      "sintez-recheck": {"commands": ["checker"]}
+    },
+    "vpm-to-npm": {
+      "package-npm": {"commands": ["package-npm"]},
+      "validate": {"commands": ["validate-npm"]},
+      "checker": {"commands": ["checker"]}
+    },
+    "maf-npm-to-vpm": {
+      "maf-sheet": {"advisories": ["stage-study"]},
+      "maf-stubs": {"advisories": ["stage-study"]},
+      "maf-atlas-strategy": {"advisories": ["stage-study"]},
+      "maf-texture-class": {"advisories": ["stage-study"]},
+      "maf-segments": {"advisories": ["maf-plan", "stage-study"]},
+      "checker": {"commands": ["checker"]}
+    },
+    "npm-to-vpm": {
+      "npm-ids": {"commands": ["npm-ids"]},
+      "checker": {"commands": ["checker"]}
+    },
+    "ground-npm": {
+      "optimise": {"advisories": ["stage-study"]},
+      "quads": {"advisories": ["stage-study"]},
+      "package-npm": {"commands": ["package-npm"]},
+      "validate": {"commands": ["validate-site-npm"], "advisories": ["ground-repair-check"]},
+      "checker": {"commands": ["checker"]}
+    },
+    "ground-vpm": {
+      "quads": {"advisories": ["stage-study"]},
+      "zero": {"advisories": ["stage-study"]},
+      "checker": {"commands": ["checker"]}
+    },
+    "library-publish": {}
+  },
+  "commands": {
+    "validate-site-npm": {
+      "argv": ["agr", "validate"],
+      "mcp_name": "validate_site_npm",
+      "access": "operator",
+      "description": "Operator validates an NPM Ground ZIP with its FBX-bound site UV sidecar, build manifest and ground work master. The OKS atlas cannot replace the site layout.",
+      "input_schema": {
+        "type": "object", "additionalProperties": false,
+        "required": ["target", "profile", "json", "scene", "build_manifest", "master", "site_layout"],
+        "properties": {
+          "target": {"type": "string", "minLength": 1}, "profile": {"const": "npm"},
+          "json": {"type": "boolean", "const": true}, "scene": {"type": "boolean", "const": true},
+          "build_manifest": {"type": "string", "minLength": 1}, "master": {"type": "string", "pattern": "^ground=.+"},
+          "site_layout": {"type": "string", "minLength": 1}
+        }
+      },
+      "bindings": [
+        {"parameter": "target"}, {"parameter": "profile", "option": "--profile"},
+        {"parameter": "json", "option": "--json", "kind": "flag"},
+        {"parameter": "scene", "option": "--scene", "kind": "flag"},
+        {"parameter": "build_manifest", "option": "--build-manifest"},
+        {"parameter": "master", "option": "--master"}, {"parameter": "site_layout", "option": "--site-layout"}
+      ],
+      "result": {
+        "channel": "stdout", "codes": [0],
+        "schema": {
+          "type": "object", "required": ["profile", "exit_code", "stages"],
+          "properties": {"profile": {"type": "string", "minLength": 1}, "exit_code": {"const": 0}, "stages": {"type": "array"}}
+        }
+      },
+      "exit_codes": {"0": "Report available for review", "1": "Refused or failed", "2": "Invalid request or unavailable tool"}
+    },
+    "maf-plan": {
+      "argv": ["agr", "maf-npm-to-vpm"],
+      "mcp_name": "maf_plan",
+      "access": "agent",
+      "description": "Inspect MAF NPM to VPM stages. Read-only, no conversion or QA.",
+      "input_schema": {
+        "type": "object", "additionalProperties": false, "required": ["plan"],
+        "properties": {"plan": {"type": "boolean", "const": true}}
+      },
+      "bindings": [{"parameter": "plan", "option": "--plan", "kind": "flag"}],
+      "result": {
+        "channel": "stdout", "codes": [0],
+        "schema": {
+          "type": "object", "required": ["scenario", "status", "passed", "stages"],
+          "properties": {
+            "scenario": {"const": "maf-npm-to-vpm"}, "status": {"const": "plan_only"},
+            "passed": {"const": false}, "stages": {"type": "array", "minItems": 1}
+          }
+        }
+      },
+      "exit_codes": {"0": "Plan only", "2": "Invalid skeleton or arguments"}
+    },
+    "npm-ids": {
+      "argv": ["agr", "npm-ids"],
+      "mcp_name": "npm_ids",
+      "access": "operator",
+      "description": "Operator recovers provisional facade IDs into a new directory only when the source has no npm_table.json. No converted scene.",
+      "input_schema": {
+        "type": "object", "additionalProperties": false, "required": ["source", "output", "profile", "intake_only"],
+        "properties": {
+          "source": {"type": "string", "minLength": 1}, "output": {"type": "string", "minLength": 1},
+          "profile": {"const": "facade"}, "intake_only": {"type": "boolean", "const": true}
+        }
+      },
+      "bindings": [
+        {"parameter": "source"}, {"parameter": "output"}, {"parameter": "profile", "option": "--profile"},
+        {"parameter": "intake_only", "option": "--intake-only", "kind": "flag"}
+      ],
+      "result": {
+        "channel": "json_file", "parameter": "output", "relative_path": "id_table.json", "codes": [0, 1],
+        "schema": {
+          "type": "object", "required": ["status", "objects", "conversion_written", "diagnostic_only", "inputs_sha256"],
+          "properties": {
+            "status": {"enum": ["ok", "blocked"]}, "objects": {"type": "array", "minItems": 1},
+            "conversion_written": {"const": false}, "diagnostic_only": {"type": "boolean"},
+            "inputs_sha256": {"type": "object", "minProperties": 2}
+          }
+        }
+      },
+      "exit_codes": {"0": "Intake complete", "1": "Diagnostic only", "2": "Invalid source or output"}
+    }
+  }
+}

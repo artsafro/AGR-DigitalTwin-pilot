@@ -25,6 +25,10 @@ A successful result object carrying `png` and `sha256` is also returned as an in
 item, but only if the file still starts with the PNG signature and hashes to `sha256`; otherwise the
 call becomes an error and no picture is attached. That inline picture is what the user answers.
 
+The read-only tools `twin_review` and `stage_study` accept `source` and `sha256` for a
+[staged JSON request](../scenarios/stage-command-catalog.md#staged-geometry-and-manual-decisions).
+The CLI operator owns HTML publication. Neither tool can accept an output path or advance a gate.
+
 ## OpenCode reply proof (D468)
 
 `agr stage-decision ... --source opencode` records nothing unless the core proves the reply itself
@@ -82,3 +86,60 @@ unlisted tool), `input` (absent fixture argument/answer or a CLI refusal with it
 (no contracted stages). Exit 0 = gate green, 1 = stopped, 2 = cannot run. Return to G22/K3 cold runs
 only on exit 0. `tests/test_dry_pass_2385.py` runs it in the default suite on a Blender-built 14-box
 FBX (`tests/fixtures/dry_pass_2385/`); it needs Blender 4.4 (`AGR_SCENE_BLENDER`).
+
+## Read one stage, reopen a stop and look up previous work
+
+Use the checkout's catalogue for discovery. Confirm the product with the operator before selecting a
+route for a new FBX. The following examples are independent local queries. The launcher controls
+`AGR_INTAKE_ROOT`, an absolute trusted staging directory. Use ordinary files without links. Keep
+only shareable job metadata inside the staged `jobs/` directory.
+
+```bash
+agr scenario-plan ground-npm --stage validate
+agr scenario-plan oks-vpm --stage body --job west-a --tag "typical floors"
+agr scenario-plan oks-vpm --resume inputs/stopped.json --sha256 "$REPORT_SHA"
+```
+
+MCP `scenario_plan` accepts the same fields with repeated `--tag` values in `tags`. Without a stage
+or a saved stop it selects the first stage. Inspect `stage`, `commands[].required` and the named trail.
+An advisory tool can help evaluate an input. It cannot complete an operator step. Only the original
+contracted OKS routes participate in the dry pass. See the [inventory](../scenarios/stage-command-catalog.md).
+
+Save a plan's JSON stdout in a new file. To reopen the same stage, stage those bytes under `inputs/`
+and pass their SHA-256, the original scenario and any original job and tags. Changed catalogue,
+registry or passport bytes require a fresh lookup. This re-queries local references. For an interrupted
+dry pass with a failure report, use the report instead, without a job or tags. This selects the reported
+failed stage and exposes the stop. Never infer prior progress from a plan or resume a production build
+from synthetic answers. No tool calls, answers or prior completions are replayed.
+
+With `--job ID`, a stage-specific reference in `jobs/ID/passport.json` takes priority. Each optional
+`etalons` entry records `stage`, `path`, `named_by` and an ISO calendar `date`. The result points to its
+passport row. Otherwise search sibling STATE.md files for the stage or supplied phrases, then rank
+related projects by job prefix, profile, source class and matched terms. Review the named source
+line and checksum before using a suggestion. Search results never authorize reuse of a decision,
+model or client file. No external memory server is required.
+
+## Check NPM Ground relief on a copy
+
+MCP `ground_repair_check` is read-only. Supply operator-staged `source`, `sha256`, `tex_px` and, for
+FBX, the exact relief mesh `model`. The square map side is in pixels. Never combine unrelated maps,
+skirt faces, Flora or collisions in the selected mesh.
+
+```bash
+agr ground-repair-check inputs/ground.fbx --sha256 "$FBX_SHA" --tex-px 2048 --model SM_Test_Ground
+agr ground-repair-check inputs/relief.json --sha256 "$MESH_SHA" --tex-px 2048
+```
+
+FBX uses Blender readback and measures texel density only. JSON takes the shared Ground mesh
+arrays `verts` in world metres, triangular `faces`, per-corner `uv`, per-face `mat`, material `slots`
+and optional `level`. The 10–40 px/m NPM band includes 40. The preview separately flags exactly
+40 for roundoff risk. For slivers and needles the repair tries a planar diagonal flip and withholds
+the entire candidate on unsafe topology, a UV seam, a material or level change, or a failed recheck.
+Exit 0 returns a clean result or an in-memory preview. Exit 1 requires review. Exit 2 refuses the request.
+
+Only an operator using the CLI may add `--out "$AGR_INTAKE_ROOT/previews/check.json"` to the JSON
+command. Prepare the ordinary `previews/` directory first. The command reopens and rechecks the
+candidate and creates a new file without overwriting. Compare its SHA-256 with `candidate_sha256`.
+This isolated preview does not touch project files, replace Gate 1, call SINTEZ or certify delivery.
+For pre-packing trials only, the Python function `dt_ai.geometry.ground_texel.repair_unpacked_uv`
+returns a separate chart-scale proposal and recheck. Never use it on assigned atlas cells or baked UVs.

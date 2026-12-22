@@ -29,7 +29,48 @@
       "readback": ["export-readback"]
     }
   },
+  "auxiliary": ["scenario-plan", "ground-repair-check", "twin-review", "stage-study"],
   "commands": {
+    "scenario-plan": {
+      "argv": ["agr", "scenario-plan"],
+      "mcp_name": "scenario_plan",
+      "access": "agent",
+      "description": "Read one stage, its required inputs, operator boundaries and optional local analogs. An advisory lookup only. For a fresh FBX confirm the delivery product first. Resume only at a stopped dry pass.",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["scenario"], "properties": {"scenario": {"type": "string", "pattern": "^[a-z0-9-]+$"}, "stage": {"type": "string", "pattern": "^[a-z0-9-]+$"}, "job": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"}, "tags": {"type": "array", "maxItems": 8, "items": {"type": "string", "minLength": 1, "maxLength": 80}}, "resume": {"type": "string", "minLength": 1}, "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}},
+      "bindings": [{"parameter": "scenario"}, {"parameter": "stage", "option": "--stage"}, {"parameter": "job", "option": "--job"}, {"parameter": "tags", "option": "--tag", "kind": "repeat"}, {"parameter": "resume", "option": "--resume"}, {"parameter": "sha256", "option": "--sha256"}],
+      "result": {"codes": [0], "channel": "stdout", "schema": {"type": "object", "required": ["schema", "scenario", "advisory", "stage", "commands", "stages"], "properties": {"schema": {"const": "agr-scenario-plan/1"}, "advisory": {"const": true}, "scenario": {"type": "string"}, "stage": {"type": "object"}, "commands": {"type": "array"}, "stages": {"type": "array", "minItems": 1}}}},
+      "exit_codes": {"0": "Plan only", "2": "Invalid request, stale evidence or unsupported scenario"}
+    },
+    "twin-review": {
+      "argv": ["agr", "twin-review"],
+      "mcp_name": "twin_review",
+      "access": "agent",
+      "description": "Compare staged geometry in one declared frame. Read-only component search and discrepancy report.",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["source", "sha256"], "properties": {"source": {"type": "string", "minLength": 1}, "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}},
+      "bindings": [{"parameter": "source"}, {"parameter": "sha256", "option": "--sha256"}],
+      "result": {"codes": [0, 1], "channel": "stdout", "schema": {"type": "object", "required": ["schema", "status", "advisory", "inputs"], "properties": {"schema": {"const": "agr-twin-review/1"}, "advisory": {"const": true}, "inputs": {"type": "object"}, "status": {"enum": ["review", "within_limits"]}}}},
+      "exit_codes": {"0": "Evidence available", "1": "Review required", "2": "Invalid or changed inputs"}
+    },
+    "stage-study": {
+      "argv": ["agr", "stage-study"],
+      "mcp_name": "stage_study",
+      "access": "agent",
+      "description": "Read-only evidence for manual Ground, MAF and SINTEZ stages. No approval or source edits.",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["source", "sha256"], "properties": {"source": {"type": "string", "minLength": 1}, "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}},
+      "bindings": [{"parameter": "source"}, {"parameter": "sha256", "option": "--sha256"}],
+      "result": {"codes": [0, 1], "channel": "stdout", "schema": {"type": "object", "required": ["schema", "status", "advisory", "inputs"], "properties": {"schema": {"const": "agr-stage-study/1"}, "advisory": {"const": true}, "inputs": {"type": "object"}, "status": {"enum": ["study"]}}}},
+      "exit_codes": {"0": "Evidence available", "1": "Review required", "2": "Invalid or changed inputs"}
+    },
+    "ground-repair-check": {
+      "argv": ["agr", "ground-repair-check"],
+      "mcp_name": "ground_repair_check",
+      "access": "agent",
+      "description": "Read-only NPM Ground diagnostic on a staged triangle mesh. JSON previews reversible repairs in memory. FBX requires an explicit relief model and only measures texel density. Never issues approval.",
+      "input_schema": {"type": "object", "additionalProperties": false, "required": ["source", "sha256", "tex_px"], "properties": {"source": {"type": "string", "minLength": 1}, "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "tex_px": {"type": "integer", "minimum": 1}, "model": {"type": "string", "minLength": 1}}},
+      "bindings": [{"parameter": "source"}, {"parameter": "sha256", "option": "--sha256"}, {"parameter": "tex_px", "option": "--tex-px"}, {"parameter": "model", "option": "--model"}],
+      "result": {"codes": [0, 1], "channel": "stdout", "schema": {"type": "object", "required": ["schema", "advisory", "source_sha256", "status"], "properties": {"schema": {"const": "agr-ground-repair-check/1"}, "advisory": {"const": true}, "source_sha256": {"type": "string"}, "status": {"enum": ["clean", "repaired", "review"]}}}},
+      "exit_codes": {"0": "Clean or repair preview available", "1": "Review required", "2": "Invalid or changed inputs"}
+    },
     "derive-npm": {
       "argv": ["agr", "build-manifest", "record"],
       "mcp_name": "derive_npm",

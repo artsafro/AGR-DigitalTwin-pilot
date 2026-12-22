@@ -379,6 +379,40 @@
         }
       }
     },
+    "etalons": {
+      "type": "array",
+      "maxItems": 64,
+      "description": "Earlier builds named for a stage. References only, never an approval.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "stage",
+          "path",
+          "named_by",
+          "date"
+        ],
+        "properties": {
+          "stage": {
+            "type": "string",
+            "pattern": "\\w"
+          },
+          "path": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "named_by": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          }
+        }
+      }
+    },
     "questions": {
       "type": "array",
       "items": {

@@ -171,6 +171,20 @@ SCHEMA = {
                 },
             },
         },
+        'etalons': {
+            'type': 'array', 'maxItems': 64,
+            'description': 'Earlier builds named for a stage. References only, never an approval.',
+            'items': {
+                'type': 'object', 'additionalProperties': False,
+                'required': ['stage', 'path', 'named_by', 'date'],
+                'properties': {
+                    'stage': {'type': 'string', 'pattern': r'\w'},
+                    'path': {'type': 'string', 'pattern': r'\S'},
+                    'named_by': {'type': 'string', 'pattern': r'\S'},
+                    'date': {'type': 'string', 'format': 'date', 'pattern': r'^[0-9]{4}-[0-9]{2}-[0-9]{2}$'},
+                },
+            },
+        },
         'questions': {'type': 'array', 'items': {'type': 'string', 'minLength': 1}},
         'gaps': {'type': 'array', 'items': {'type': 'string', 'minLength': 1},
                  'description': ('Known gaps, e.g. the spec still says window_type: int while the marker stores '
@@ -223,6 +237,11 @@ def _errors(value, schema, where):
             out.append('{}: shorter than {}'.format(where, schema['minLength']))
         if 'pattern' in schema and not re.search(schema['pattern'], value):
             out.append('{}: {!r} does not match {}'.format(where, value, schema['pattern']))
+        if schema.get('format') == 'date':
+            try:
+                datetime.date.fromisoformat(value)
+            except ValueError:
+                out.append('{}: {!r} is not a calendar date'.format(where, value))
         if schema.get('format') == 'date-time' and not _is_datetime(value):
             out.append('{}: {!r} is not an RFC 3339 date-time'.format(where, value))
     if _TYPES['number'](value):
@@ -388,7 +407,7 @@ def new_passport(project_id, source_path='untitled', scene=None, title=None, add
          'stages': [{'id': sid, 'status': 'todo'} for sid in STAGE_IDS],
          'parts': [], 'openings': [], 'materials': [],
          'journal': {'path': JOURNAL_FILE, 'lines': 0, 'tail': []},
-         'agent_requests': [],
+         'agent_requests': [], 'etalons': [],
          'questions': ['Source level A/B/C is not defined in #1024; default rule: A shell, B panelised, '
                        'C ambiguous/unclassified (scene10_core.LEVEL_RULE).'],
          'gaps': [SPEC_GAP]}

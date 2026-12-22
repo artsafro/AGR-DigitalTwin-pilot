@@ -39,7 +39,26 @@ def test_checked_catalog(tmp_path):
     catalog = json.loads(first.stdout)
     assert catalog['version'] == 1
     assert [s['id'] for s in catalog['scenarios']] == [s['id'] for s in registry]
+    skeletons = read_json(SKELETONS)
     for entry, source in zip(catalog['scenarios'], registry, strict=True):
+        if 'stage_contracts' not in source and source['id'] != 'oks-npm-lite':
+            layout = skeletons['cells'][entry['id']]
+            assert entry['status'] == 'planned'
+            assert [s['id'] for s in entry['stages']] == layout['stages']
+            assert entry['trail'] == layout['trail'] and (ROOT / entry['trail']).is_file()
+            assert entry['config_keys'] == layout['config_keys']
+            assert entry['prerequisites'][0]['id'] == 'passport'
+            assert (ROOT / entry['decisions']).is_file()
+            for row in entry['stages']:
+                spec = skeletons['stages'][row['id']]
+                assert row['status'] == ('blocked' if spec['gap'] else 'operator')
+                assert row['reason'] and row['question']
+                assert row['optional'] == spec.get('optional', False)
+                assert all(catalog['commands'][cmd]['access'] == 'operator' for cmd in row['commands'])
+                assert all(catalog['commands'][cmd]['access'] == 'agent' for cmd in row.get('advisories', []))
+                if spec['gap']:
+                    assert not row['commands'] and row['reason'] == spec['gap']
+            continue
         assert [s['id'] for s in entry['stages']] == [s['id'] for s in source.get('stage_contracts', [])]
         if entry['stages']:
             assert entry['status'] == 'contracted'
@@ -51,11 +70,76 @@ def test_checked_catalog(tmp_path):
                     assert row['status'] == 'missing' and row['missing_command'] == command
                     assert row['issue_url'] == ISSUES + issue.removesuffix(')')
         else:
-            assert entry['status'] == ('frozen' if entry['id'] == 'oks-npm-lite' else 'uncovered')
+            assert entry['status'] == 'frozen' and entry['id'] == 'oks-npm-lite'
     assert set(catalog['commands']) == set(CLI_CASES)
 
 
 BINDINGS = CATALOG.with_name('stage-command-bindings.json')
+PLANS = CATALOG.with_name('stage-plan-bindings.json')
+SKELETONS = ROOT / 'docs/agents/skeletons.json'
+TREES = SKELETONS.with_name('decision-trees.json')
+
+
+def test_planned_routes_preserve_gates_and_scope():
+    catalog = read_json(CATALOG)
+    routes = {s['id']: s for s in catalog['scenarios'] if s['status'] == 'planned'}
+    assert len(routes) == 7
+    assert routes['sintez-fix']['activation'] == 'artem-request-only'
+    assert routes['sintez-fix']['prerequisites'][-1]['id'] == 'request'
+    for key in ('ground-npm', 'ground-vpm'):
+        assert routes[key]['prerequisites'][-1]['id'] == 'site-gate1'
+        rows = {row['id']: row for row in routes[key]['stages']}
+        assert not rows['master-qa']['commands']  # OKS only
+        assert 'guidance' not in rows['quads']  # legacy replay is not a new-site command
+        if key == 'ground-vpm':
+            assert not rows['ucx-ground']['commands'] and not rows['validate']['commands']
+            assert rows['validate']['question'] == 'Is the site package valid?'
+        else:
+            assert rows['validate']['advisories'] == ['ground-repair-check']
+            assert rows['validate']['commands'] == ['validate-site-npm']
+            schema = catalog['commands']['validate-site-npm']['input_schema']
+            assert 'site_layout' in schema['required'] and 'npm_atlas' not in schema['properties']
+    assert routes['npm-to-vpm']['stages'][0]['commands'] == ['npm-ids']
+    assert routes['maf-npm-to-vpm']['stages'][0]['advisories'] == ['maf-plan', 'stage-study']
+
+
+@pytest.mark.parametrize(('fault', 'reason'), [
+    ('duplicate', 'duplicate skeleton stage'), ('missing-plan', 'missing stage plan'),
+    ('stale', 'unknown skeleton stages'), ('human-stop', 'gap cannot have an operator command'),
+    ('advisory-writer', 'unsafe advisory command'), ('agent', 'invalid operator access'),
+    ('auxiliary', 'invalid auxiliary command'), ('site-gate', 'missing site-gate1'),
+    ('activation', 'missing explicit request'), ('decision', 'stale decision node'),
+    ('repair-write', 'operator-only repair output'),
+])
+def test_unsafe_plan_refused(fault, reason):
+    plans, skeletons, trees = read_json(PLANS), read_json(SKELETONS), read_json(TREES)
+    bindings = read_json(BINDINGS)
+    route = plans['routes']['ground-npm']
+    match fault:
+        case 'duplicate':
+            skeletons['cells']['ground-npm']['stages'].append('quads')
+        case 'missing-plan':
+            del plans['routes']['library-publish']
+        case 'stale':
+            route['master'] = {'commands': ['checker']}
+        case 'human-stop':
+            route['quads'] = {'commands': ['checker']}
+        case 'advisory-writer':
+            route['validate']['advisories'] = ['ucx']
+        case 'agent':
+            route['validate']['commands'] = ['ucx']
+        case 'auxiliary':
+            bindings['auxiliary'].append('stage-decision')
+        case 'site-gate':
+            trees['cells']['ground-vpm']['pre'].clear()
+        case 'activation':
+            del skeletons['cells']['sintez-fix']['activation']
+        case 'repair-write':
+            bindings['commands']['ground-repair-check']['bindings'][-1]['option'] = '--out'
+        case 'decision':
+            trees['stages']['quads']['gap'] = False
+    with pytest.raises(ValueError, match=reason):
+        build(read_json(REGISTRY), bindings, plans=plans, skeletons=skeletons, trees=trees)
 
 
 def test_check_refuses_stale_catalog(tmp_path):
@@ -64,8 +148,11 @@ def test_check_refuses_stale_catalog(tmp_path):
     shutil.copyfile(TOOL, tool)
     docs = tmp_path / 'docs/scenarios'
     docs.mkdir(parents=True)
-    for path in (REGISTRY, BINDINGS):
+    for path in (REGISTRY, BINDINGS, PLANS):
         shutil.copyfile(path, docs / path.name)
+    (docs.parent / 'agents').mkdir()
+    for path in (SKELETONS, TREES):
+        shutil.copyfile(path, docs.parent / 'agents' / path.name)
     target = docs / CATALOG.name
     original = CATALOG.read_bytes()
     for contents, exit_code in [(original, 0), (original + b'\n', 1), (original, 0)]:
@@ -154,7 +241,10 @@ def _digest(path):
 
 CLI_CASES = {
     'derive-npm': 'npm-operator', 'package-npm': 'npm-operator', 'validate-npm': 'npm-operator',
-    'checker': 'npm-operator',
+    'checker': 'npm-operator', 'validate-site-npm': 'npm-operator',
+    'npm-ids': 'plan-tools', 'maf-plan': 'plan-tools',
+    'scenario-plan': 'advisory', 'ground-repair-check': 'advisory',
+    'stage-study': 'advisory', 'twin-review': 'advisory',
     'inspect': 'offline', 'stage-sheet': 'offline', 'stage-decision': 'offline', 'gate1-check': 'offline',
     'scene-prepare': 'source', 'ucx': 'source',
     'scene-apply-decision': 'body-chain', 'body-plan': 'body-chain', 'body': 'body-chain', 'body-sheet': 'body-chain',
@@ -237,10 +327,47 @@ def test_catalog_cli(tmp_path, case, request):
         assert call('package-npm', code=1, package_dir=missing, meta=missing).stderr
         assert call('validate-npm', code=1, target=missing, profile='npm', json=True,
                     build_manifest=missing, npm_atlas=[str(missing)], master=[str(source)], scene=True).stderr
+        assert call('validate-site-npm', code=1, target=missing, profile='npm', json=True, scene=True,
+                    build_manifest=missing, master=f'ground={source}', site_layout=missing).stderr
         assert call('checker', code=2, folder=missing, output=tmp_path / 'checker.json').stderr
         assert not (tmp_path / 'checker.json').exists()
         return
-    if case == 'offline':
+    if case == 'advisory':
+        from test_ground_repair import patch
+
+        env['AGR_INTAKE_ROOT'] = str(tmp_path)
+        assert call('scenario-plan', scenario='oks-vpm', stage='inspect')['advisory'] is True
+        folder = tmp_path / 'inputs'
+        folder.mkdir()
+        mesh = _write(folder / 'mesh.json', patch())
+        digest = _digest(mesh)
+        for key in ('twin-review', 'stage-study'):
+            call(key, code=2, source='inputs/absent.json', sha256='0' * 64)
+        study = _write(folder / 'request.json', dict(scenario='maf-npm-to-vpm', stage='maf-segments',
+                       data=dict(radius_mm=100, deviation_mm=1, current=8, triangles_per_segment=2, copies=1)))
+        assert call('stage-study', source='inputs/request.json', sha256=_digest(study))['status'] == 'study'
+        part = dict(id='a', kind='panel', vertices=[[0, 0, 0], [1, 0, 0], [1, 1, 0]],
+                    faces=[[0, 1, 2]], materials=['wall'])
+        scene = _write(folder / 'scene.json', dict(schema='agr-review-mesh/1', units='m', parts=[part]))
+        side = dict(file=dict(path='inputs/scene.json', sha256=_digest(scene)))
+        twin = _write(folder / 'twin.json', dict(frame='site', reference=side, candidate=side, tolerance_mm=0))
+        assert call('twin-review', source='inputs/twin.json', sha256=_digest(twin))['status'] == 'within_limits'
+        result = call('ground-repair-check', source='inputs/mesh.json', sha256=digest, tex_px=2048)
+        assert result['status'] == 'repaired' and _digest(mesh) == digest
+        call('ground-repair-check', code=2, source='inputs/missing.json', sha256='0' * 64, tex_px=512)
+    elif case == 'plan-tools':
+        from PIL import Image
+        from test_npm_ids_1630 import synthetic_document
+
+        assert call('maf-plan', plan=True)['passed'] is False
+        atlas = tmp_path / 'atlas.png'
+        Image.new('RGB', (64, 64), 'red').save(atlas)
+        document = _write(tmp_path / 'input.json', synthetic_document(atlas))
+        dest = tmp_path / 'fresh'
+        result = call('npm-ids', source=document, output=dest, profile='facade', intake_only=True)
+        assert result['inputs_sha256'][str(document.resolve())] == _digest(document)
+        assert result['conversion_written'] is False and not (dest / 'npm_ids.blend').exists()
+    elif case == 'offline':
         manifest = tmp_path / 'manifest.json'
         _write(manifest, {})
         assert call('inspect', code=1, manifest=manifest).stderr

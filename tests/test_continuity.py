@@ -125,6 +125,8 @@ def test_real_mcp_between_models_and_jobs(tmp_path):
     a = advance(job, actor="model-A", memory=memory)
     b = advance(job, actor="model-B", memory=memory)
     c = advance(fixture(tmp_path, "South", 33), actor="model-B", memory=memory)
+    for response in (a, b, c):
+        assert response["memory"]["status"] == "available", response["memory"]
     assert a["memory"]["saved"] and not a["memory"]["known_method"]
     assert b["memory"]["matched"] and b["executed"] == "scene-plan"
     assert c["memory"]["known_method"] and not c["memory"]["matched"] and c["executed"] == "placement"

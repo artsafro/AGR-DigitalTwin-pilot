@@ -53,6 +53,8 @@ def _refusal_request(schema: dict, missing: Path) -> dict:
             request[name] = "inputs/absent.fbx"
         elif "pattern" in prop:
             request[name] = "absentjob"
+        elif prop.get("type") == "array":
+            request[name] = ["absent"]
         elif name == "floor":
             request[name] = "1.0..2.0"
         else:
@@ -82,6 +84,9 @@ def test_every_agent_command_of_the_checked_catalog_is_listed_and_answers(tmp_pa
         return answers
 
     answers = _session(CATALOG, env, body)
+    # The read-only MAF plan takes no paths, so no missing input can fail this query.
+    maf = answers.pop("maf_plan")
+    assert maf["exit_code"] == 0 and maf["result"]["status"] == "plan_only" and not maf["result"]["passed"]
     assert all(answer["exit_code"] != 0 for answer in answers.values()), answers
     assert _snapshot(tmp_path) == before
 
@@ -244,11 +249,15 @@ def test_checked_catalog_bootstrap_over_stdio_matches_direct_cli(tmp_path, stage
     assert config.read_bytes() == published
 
 
-def test_mislabeled_validation_stays_operator_owned(tmp_path):
+@pytest.mark.parametrize("key", ["validate-npm", "validate-site-npm", "npm-ids", "ground-repair-check", "twin-review", "stage-study"])
+def test_mislabeled_validation_stays_operator_owned(tmp_path, key):
     doc = json.loads(CATALOG.read_bytes())
-    entry = doc["commands"]["validate-npm"]
+    entry = doc["commands"][key]
+    if key in {"ground-repair-check", "twin-review", "stage-study"}:
+        entry["bindings"].append({"parameter": "out", "option": "--out"})
+        entry["input_schema"]["properties"]["out"] = {"type": "string"}
     entry["access"] = "agent"
     doc["commands"]["renamed"] = dict(entry, mcp_name="renamed")
     path = tmp_path / "catalog.json"
     path.write_text(json.dumps(doc))
-    assert not {"validate_npm", "renamed"}.intersection(core_mcp.load_commands(path))
+    assert not {entry["mcp_name"], "renamed"}.intersection(core_mcp.load_commands(path))
