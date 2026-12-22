@@ -70,12 +70,12 @@ def test_repo_every_row_has_a_status_and_agrees_with_call_chains():
     assert len(rows) == sum(len(c.get("duplicates", [])) for m in maps.values()
                             for c in [m["shared_kernel"]] + m["contexts"])
     assert {r.status for r in rows} <= set(guard.STATUSES)
-    contexts = maps["contexts"]
-    roots, chains = guard.live_chains(ROOT)
-    assert guard.status_problems(ROOT, rows, chains, roots, guard.finished_jobs(ROOT, contexts)) == []
+    # agreement with the call chains: `status_problems(...) == []` is part of the exit-0 verdict below
+    # (main() runs it with the same arguments; R260, docs/research/autoresearch-guard-test-scans.md).
 
 
 def test_repo_guard_cli_fresh_process_exit_0_and_prints_the_russian_table():
+    # the only real-repo green verdict of the guard tests: same check path as the default CLI and main([])
     r = subprocess.run([sys.executable, str(ROOT / "tools/architecture/duplicate_guard.py"), "--table"],
                        capture_output=True, text=True, encoding="utf-8", cwd=ROOT)
     assert r.returncode == 0, r.stdout + r.stderr
