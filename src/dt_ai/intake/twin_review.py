@@ -91,7 +91,7 @@ def _parts(spec, files):
 def review(request, files, render):
     common = {"reference", "candidate", "frame", "tolerance_mm", "matching", "facade_depth_mm"}
     revision = "working" in request
-    allowed = {"working"} if revision else {"library", "alignment", "assemblies"}
+    allowed = {"working", "parametric", "dependencies"} if revision else {"library", "alignment", "assemblies"}
     if request.keys() - (common | allowed):
         raise ValueError("unsupported review parameters")
     frame = twin.label(request["frame"])
@@ -115,7 +115,11 @@ def review(request, files, render):
         if any(type(p.get("locked", False)) is not bool for p in data["parts"]):
             raise ValueError("expected boolean locked")
         locks = {p["id"] for p in data["parts"] if p.get("locked")}
-        result, html = plan(reference, candidate, working, request["tolerance_mm"], locks, depth, render)
+        if request.get("parametric", {}) is None:
+            raise ValueError("expected parametric rules")
+        scene_edges = {p["id"]: p["depends_on"] for p in data["parts"] if "depends_on" in p}
+        result, html = plan(reference, candidate, working, request["tolerance_mm"], locks, depth, render,
+                            parametric=request.get("parametric"), dependencies=(scene_edges, request.get("dependencies", {})))
         result.update(frame=frame, units="m", sources=sources, scene_sha256=data.get("scene_sha256"))
         return result, html
     library = reference

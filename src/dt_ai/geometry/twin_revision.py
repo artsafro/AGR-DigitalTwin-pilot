@@ -4,7 +4,7 @@ from html import escape
 
 import numpy as np
 
-from dt_ai.geometry import recognition
+from dt_ai.geometry import recognition, twin_impact, twin_resize
 from dt_ai.geometry.twin_assemblies import collect
 
 
@@ -21,7 +21,7 @@ def _changes(old, new):
     return fields
 
 
-def _decide(row, old, new, local, tolerance, locked):
+def _decide(row, old, new, local, tolerance, locked, rule):
     remote, edits = row["source_changes"], row["local_changes"]
     if "assembly" in row:
         return "locked"
@@ -45,17 +45,22 @@ def _decide(row, old, new, local, tolerance, locked):
     delta = new.points - old.points
     error = float(np.linalg.norm(delta, axis=1).max() * 1000)
     row["max_displacement_mm"] = error
-    # The working mesh may have independent UVs and hand-painted materials.
-    # Permit translations only. Deformation needs fresh UV and shading checks.
     if not np.allclose(delta, delta[0], rtol=0, atol=1e-9):
-        return "deformation"
+        spec = rule and twin_resize.describe(old.points.tolist(), new.points.tolist(), old.faces, rule["axes"])
+        if not spec:
+            return "deformation"
+        if error <= tolerance + 1e-8:
+            return "within_tolerance"
+        row["resize"] = spec
+        return "resize"
     if error <= tolerance + 1e-8:
         return "within_tolerance"
     row["translation_m"] = delta[0].tolist()
     return "translate"
 
 
-def plan(reference, candidate, working, tolerance_mm, locks, facade_depth_mm, render):
+def plan(reference, candidate, working, tolerance_mm, locks, facade_depth_mm, render, *,
+         parametric=None, dependencies=()):
     tolerance = recognition.tolerance(tolerance_mm)
     depth = recognition.tolerance(facade_depth_mm)
     if depth > 250:
@@ -65,7 +70,9 @@ def plan(reference, candidate, working, tolerance_mm, locks, facade_depth_mm, re
         _, groups, search = collect(reference, working, tolerance, depth, contacts=contacts)
         systems = {v["reference_id"]: v for v in groups.values()}
     rows = []
-    for name in sorted(reference.keys() | candidate.keys() | working.keys()):
+    names = reference.keys() | candidate.keys() | working.keys()
+    rules = twin_resize.rules({} if parametric is None else parametric, names)
+    for name in sorted(names):
         old, new, local = reference.get(name), candidate.get(name), working.get(name)
         row = dict(id=name, source_changes=_changes(old, new), local_changes=_changes(old, local))
         if name in systems:
@@ -73,19 +80,22 @@ def plan(reference, candidate, working, tolerance_mm, locks, facade_depth_mm, re
         protected = name in locks or name in contacts or search == "crowded"
         if name in contacts:
             row["possible_attachment"] = True
-        row["action"] = _decide(row, old, new, local, tolerance, protected)
+        row["action"] = _decide(row, old, new, local, tolerance, protected, rules.get(name))
         rows.append(row)
     # Without a stationary source component a global frame shift is plausible.
     if not any(r["id"] in reference and not set(r["source_changes"]) - {"materials"} for r in rows):
         for row in rows:
-            if row["action"] == "translate":
+            if row["action"] in twin_impact.WRITES:
                 row["action"] = "check_frame"
+    impact = twin_impact.graph(rows, dependencies, locks | contacts)
     counts = Counter(r["action"] for r in rows)
     unresolved = sum(v for k, v in counts.items() if k not in
-                     ("unchanged", "already_current", "preserve", "within_tolerance", "translate"))
+                     ("unchanged", "already_current", "preserve", "within_tolerance", "translate", "resize"))
     report = dict(mode="revision", components=rows, counts=dict(counts), unresolved=unresolved,
                   assembly_search=search, tolerance_mm=tolerance,
-                  status="review" if unresolved or counts["translate"] or search == "crowded" else "within_limits")
+                  status="review" if unresolved or counts["translate"] or counts["resize"] or search == "crowded" else "within_limits")
+    if impact:
+        report["graph"] = impact
     return report, _html(rows, counts) if render else ""
 
 
@@ -95,14 +105,21 @@ def _html(rows, counts):
         if row["action"] == "unchanged":
             continue
         members = row.get("assembly", {}).get("member_ids", [])
+        detail = ""
+        if "resize" in row:
+            spec = row["resize"]
+            low, high = spec["edge_density_ratio"]
+            detail = ", ".join(f"{k} {v[-1][0]-v[0][0]:.5g} → {v[-1][1]-v[0][1]:.5g} m"
+                               for k, v in spec["axes"].items())
+            detail += f" · UV preserved · edge density ×{low:.3g}–{high:.3g}"
         fields = [row["id"], row["action"], ", ".join(row["source_changes"]),
-                  ", ".join(row["local_changes"]), ", ".join(members)]
+                  ", ".join(row["local_changes"]), ", ".join(members), ", ".join(row.get("depends_on", [])), detail]
         body.append("<tr>" + "".join(f"<td>{escape(v)}</td>" for v in fields) + "</tr>")
     return ('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
             '<title>AGR · Revision</title><style>body{font:16px system-ui;color:#143345;margin:4%}'
             'table{border-collapse:collapse}th,td{padding:.6em;text-align:left;border-bottom:1px solid #ddd}'
             'th{background:#d9f1ec}</style><h1>AGR · Revision</h1>'
-            f'<p>{len(rows)} components · {counts["unchanged"]} unchanged · {counts["translate"]} proposed moves</p>'
-            '<p>Advisory only. Only translations can be applied to a new copy.</p>'
-            '<table><tr><th>ID</th><th>Action</th><th>Source</th><th>Working</th><th>Members</th></tr>'
+            f'<p>{len(rows)} components · {counts["unchanged"]} unchanged · {counts["translate"]} moves · {counts["resize"]} resizes</p>'
+            '<p>Advisory only. Review UV stretch, baked lighting and dependent parts before updating a copy.</p>'
+            '<table><tr><th>ID</th><th>Action</th><th>Source</th><th>Working</th><th>Members</th><th>Depends on</th><th>Dimensions</th></tr>'
             + "".join(body) + "</table>")

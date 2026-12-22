@@ -247,7 +247,7 @@ ID remapping, automatic alignment, library matching and the spatial assemblies f
 
 Run `agr twin-review inputs/request.json --sha256 HASH` and retain its stdout as
 a JSON report. Use `--out` for a separate HTML decision table. Both CLI and MCP
-review only. Exit 1 includes proposed moves as well as unresolved items.
+review only. Exit 1 includes proposed changes as well as unresolved items.
 Inspect `components`, `counts`, `unresolved` and the source hashes. A component's
 `source_changes` and `local_changes` compare it with the previous design.
 Only geometry, face order, kind, host data and material labels are compared.
@@ -257,15 +257,58 @@ Unchanged source components retain all local work, including local deletions.
   geometry is exactly the old geometry and only local material labels differ or
   nothing changed locally. Smaller translations remain visible in the report.
   Without a stationary source component, inspect the frame before proceeding.
-- Local vertex edits, additions, removals, deformation, source material changes,
+- Local vertex edits, additions, removals, unsupported deformation, source material changes,
   locked parts and uncertain kinds require review. No automatic deletion, rebuild,
-  rescaling, retopology or material transfer occurs. A hand-edited part already at
+  retopology or source material transfer occurs. A hand-edited part already at
   the new coordinates is left alone.
 - Setting `facade_depth_mm` also searches the original design against the working
   snapshot. Potential host/member contacts are protected, even if no full group
   is proven. This search only sees tagged parts contained in the search envelope.
   Lock any other dependent details explicitly. Review decisions concern incoming
   edits only. They do not certify a scene or advance a gate.
+
+**Optional dimensional changes and dependencies.** Add these fields alongside
+`working` for a level, facade panel and window with stable IDs. Omit `parametric`
+to keep the translation-only policy.
+
+```json
+{
+  "parametric": {
+    "level": {"axes": ["z"], "uv": "preserve"},
+    "wall": {"axes": ["x", "z"], "uv": "preserve"},
+    "window": {"axes": ["x"], "uv": "preserve"}
+  },
+  "dependencies": {"wall": ["level"], "window": ["wall"]}
+}
+```
+
+- The new design supplies the vertex positions. `axes` authorises changes along
+  the named world axes in that component only. The old and working geometry must
+  agree exactly. Each old coordinate must map to one new coordinate, in strictly
+  increasing order. Uniform stretches along each axis may be combined. Segmented
+  stretches require rectangular, axis-aligned quads throughout the mesh. E.g. a
+  1 m window with stations 0, 0.125, 0.875, 1 m can grow to 1.5 m with stations
+  0, 0.125, 1.375, 1.5 m. Both frame strips retain their original width.
+  Mirrors, shear, topology changes and arbitrary replacements remain for review.
+- `uv: "preserve"` keeps loop coordinates and the working material assignments.
+  This applies to existing atlas and baked UV layouts. The operation neither
+  repacks nor rebakes. `edge_density_ratio` gives the minimum and maximum old
+  edge length divided by new length. At fixed UV length a ratio of 0.6 implies
+  40% lower linear texel density along that edge. Review stretched textures and
+  any baked lighting separately. External image contents, nested node groups,
+  procedural mapping and rendered appearance are outside this check.
+- Each dependent lists its prerequisites. The graph merges request edges with
+  `depends_on` lists from the working snapshot. In Blender set `agr_depends_on`
+  to a JSON string such as `["level"]`. Snapshotting also records dependencies
+  between managed objects found through Blender's data users, including Boolean
+  operands. Untagged dependencies can still lock an object. Model conceptual
+  relationships explicitly. Geometric proximity alone does not establish them.
+- Inspect `graph.edges` (prerequisite first), `impacted`, `local_risks`, `held`,
+  `cycle_blocked` and `order`. Incoming changes propagate to descendants. If a
+  descendant lacks a coordinated change, a prerequisite was moved locally or a
+  cycle prevents ordering, the affected chain stays on hold. Independent changes
+  remain eligible. No movement is inferred from a dependency alone. Without a
+  graph, the normal per-component rules apply.
 
 **Operator-only Blender pilot** (tested with 4.4.3). Use a trusted, local, single
 metre scene. Set custom properties `agr_id` and `agr_kind` on managed meshes.
@@ -281,22 +324,28 @@ from dt_ai.core.blender_runner import run_blender
 tool = Path("tools/blender/twin_revision.py").resolve()
 # src, snapshot, report, dest and blender are absolute paths.
 run_blender(tool, [src, snapshot], executable=blender, outputs=[snapshot])
-# Run twin-review with this snapshot and review every proposed translation.
+# Run twin-review with this snapshot and review every proposed translation and resize.
 run_blender(tool, [src, dest, "--report", report, "--sha256", reviewed_sha256],
             executable=blender, outputs=[dest])
 ```
 
-The second call applies **all** proposed translations to a fresh sibling
+The second call applies **all** eligible translations and resizes to a fresh sibling
 `.blend`, leaving conflicts in place. Use only a trusted, unmodified report.
 The digest pins reviewed bytes and does not establish authorship. Blender
 checks the source file and snapshot, rejects stale plans and reopens the draft
 before publishing. It checks object transforms and moved world vertices within
-0.001 mm. The operation changes object location only, never mesh vertices,
-materials or UVs. Parents, children, modifiers, animation, constraints, shape
+0.001 mm. Translation changes object location. Resize edits vertex coordinates
+after detaching a shared mesh from other instances. Custom split normals and
+scale locks stop the resize batch. Reopening checks face orientation, UV layers,
+seams, slots, direct texture links and packed image bytes on edited objects.
+A failed check prevents publication of the entire copy. Float rounding may
+produce a conflict on a later revision. Re-snapshot the reviewed baseline. Parents, children, modifiers, animation, constraints, shape
 keys and detected object dependencies lock affected parts. External libraries
 are unsupported. Review indirect rendering effects, connections and collisions
 separately. See `tests/test_twin_revision_blender.py` for a complete smoke test
-with shared mesh data, UVs, custom properties and a Boolean cutter.
+with shared mesh data, UVs, custom properties and a Boolean cutter. The
+`tests/test_twin_parametric_blender.py` example includes an embedded texture,
+two UV layers, a segmented window, a held dependency chain and a precision refusal.
 
 #### Reproduce the spatial benchmark
 
