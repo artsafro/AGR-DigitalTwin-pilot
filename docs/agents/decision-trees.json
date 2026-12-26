@@ -303,6 +303,8 @@
       "q": "How is glass mapped?",
       "q_ru": "Как кладётся стекло?",
       "branches": [
+        {"when": "no glass answer recorded for the project", "when_ru": "ответа о стекле по проекту нет", "then": "list the glass by kind and ask: atlas or a separate 50 % object", "then_ru": "перечислить стекло по видам и спросить: на атлас или отдельным объектом 50 %", "decider": "ARTEM", "rule": ["D493"], "quote": "list the glass found by kind and ask Artem how glass is done on this project", "sheet": "glass groups (windows, canopies, railings, other) highlighted, with the proposed method for each", "sheet_ru": "группы стекла (окна, козырьки, ограждения, другое) с выделением и предложенным способом", "next": "stop"},
+        {"when": "window and curtain-wall glass", "when_ru": "стекло окон и витражей", "then": "always on the atlas", "then_ru": "всегда на атлас", "decider": "AGENT", "rule": ["D493"], "quote": "window and curtain-wall (витраж) glass always lies on the atlas"},
         {"when": "glass objects", "when_ru": "объекты стекла", "then": "one object, UV on pure white atlas pixels", "then_ru": "один объект, UV на чисто белых пикселях атласа", "decider": "AGENT", "rule": ["fact:docs/scenarios/vpm-to-npm.md"], "quote": "Стекло — одним объектом, его UV на чисто белых пикселях атласа"}
       ]
     },

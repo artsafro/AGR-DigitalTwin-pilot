@@ -11,6 +11,7 @@ Keys: `reg p.N` = `Rasporyajenies19012026trebovaniya(2).pdf` page N. `local:` re
 - Opaque material count = texture set count. reg p.9 §4.5.
 - Translucent materials <= 7, named `M_Glass_01..07` project-wide. reg p.9 §4.6, p.13 §3.5.
 - Glass display mandatory when present; two methods, can be combined in one project: (1) opaque glass in atlas (not a separate object) using roughness+metallic maps; (2) translucent glass as separate object with special material. reg p.10 §7.
+- Which method for which glass [D493]: window and curtain-wall (витраж) glass always uses method 1, on the atlas with the atlas material; method 2 (separate object, 50 %) is mostly for glass railings, canopies and decorative parts. Before mapping, list the glass found by kind (windows, canopies, railings, other) and ask Artem how glass is done on this project; record the answer in the job. No interior in the sources -> do not invent one.
 - NPM translucent glass needs simplified interior (walls/floor/ceiling) where visible through it. reg p.8 §3.12, p.13 fig.1a.
 
 ## VPM

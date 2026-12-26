@@ -18,6 +18,7 @@ Keys: `reg p.N` = `Rasporyajenies19012026trebovaniya(2).pdf` page N. `local:` re
 - All maps in one set same size, except placeholders. reg p.9 §5.9.
 - Placeholder (NPM): PNG 128x128, 8 bit/channel, filled with one averaged color of replaced texture; exempt from density. reg p.3-4. (VPM placeholder = 256x256 - see conflicts.md.)
 - Opaque glass in atlas: glass areas white on diffuse and metallic maps, black on roughness; no opacity map, or opacity UV region filled white. reg p.9 §5.10.
+- Building NPM maps with glass on the atlas [D493]: Metallic is black everywhere except the glass area (white); Roughness is white everywhere except the glass area (black); the Diffuse glass area is pure white.
 - GroundEl: one set for all elements, <= 512x512. reg p.10 §5.12.
 - Flora: one set for all vegetation, <= 2048x2048; only diffuse and (if needed) opacity. reg p.10 §5.13.
 - Density applies ONLY to Ground relief surface within site: >= 10 and <= 40 "px per sq.m" (text example: 2048 px texture <-> 204x204 m square, i.e. ~10 px/m linear). Not applied to perimeter extrusion, Flora, OKS, GroundEl. reg p.10 §6.1-6.2. (Unit conflict - conflicts.md.)
