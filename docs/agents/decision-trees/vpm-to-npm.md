@@ -80,9 +80,15 @@ flowchart TD
   N7 -->|"transparency"| N7B1("AGENT (D020)")
   class N7B1 agent
   N7B1 --> N8
-  N8 -->|"glass objects"| N8B0("AGENT (fact)")
-  class N8B0 agent
-  N8B0 --> N9
+  N8 -->|"no glass answer recorded for the project"| N8B0("ARTEM (D493)")
+  class N8B0 artem
+  N8B0 -.-> STOP
+  N8 -->|"window and curtain-wall glass"| N8B1("AGENT (D493)")
+  class N8B1 agent
+  N8B1 --> N9
+  N8 -->|"glass objects"| N8B2("AGENT (fact)")
+  class N8B2 agent
+  N8B2 --> N9
   N9 -->|"over budget"| N9B0("AGENT (fact)")
   class N9B0 agent
   N9B0 --> N10
@@ -178,7 +184,9 @@ flowchart TD
 |  |  |  | the list -> explicit in config.interiors, shown on the Gate 1 sheet | ARTEM (sheet: Gate 1 sheet with the interior UDIMs/objects highlighted) | `docs/scenarios/vpm-to-npm.md`: «список задаётся явно в `config.interiors` и показывается на Gate 1 листом» | stop |
 | 8 | `atlas` | How is the NPM atlas built? | all geometry -> on the atlas via agr vpm-to-npm | AGENT | `docs/scenarios/vpm-to-npm.md`: «Атлас НПМ, вся геометрия на атлас» | glass-merge |
 |  |  |  | transparency -> separate opacity map, no alpha | AGENT | [D020]: «no alpha in any NPM image; opacity as a separate `_o_` map» | glass-merge |
-| 9 | `glass-merge` | How is glass mapped? | glass objects -> one object, UV on pure white atlas pixels | AGENT | `docs/scenarios/vpm-to-npm.md`: «Стекло — одним объектом, его UV на чисто белых пикселях атласа» | budget-ladder |
+| 9 | `glass-merge` | How is glass mapped? | no glass answer recorded for the project -> list the glass by kind and ask: atlas or a separate 50 % object | ARTEM (sheet: glass groups (windows, canopies, railings, other) highlighted, with the proposed method for each) | [D493]: «list the glass found by kind and ask Artem how glass is done on this project» | stop |
+|  |  |  | window and curtain-wall glass -> always on the atlas | AGENT | [D493]: «window and curtain-wall (витраж) glass always lies on the atlas» | budget-ladder |
+|  |  |  | glass objects -> one object, UV on pure white atlas pixels | AGENT | `docs/scenarios/vpm-to-npm.md`: «Стекло — одним объектом, его UV на чисто белых пикселях атласа» | budget-ladder |
 | 10 | `budget-ladder` | Still over budget: which simplification next? | over budget -> cylinders -> opacity planes -> window planes, in order | AGENT | `docs/scenarios/vpm-to-npm.md`: «меньше сегментов у цилиндров → ограждения и кондиционеры одной плоскостью с opacity» | master-qa |
 |  |  |  | a needed step has no hook -> report missing, not done (exit 1) | AGENT | `docs/agents/SKELETONS-stages.md`: «шаг лестницы, нужный при превышении, но не поданный хуком, — `missing`, а не «сделано»» | stop |
 |  |  |  | over budget after the whole ladder -> ask for a decision | ARTEM (sheet: triangle table by group and 2-3 options with savings) | no rule | stop |
