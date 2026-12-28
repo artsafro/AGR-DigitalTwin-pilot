@@ -25,7 +25,7 @@ from itertools import chain
 
 import numpy as np
 
-from dt_ai.ops.inv_xview import AREA_EPS_M2, XviewTolerance, _dot, _polygon_triangles, vertex_pairs
+from dt_ai.ops.xview_geometry import AREA_EPS_M2, XviewTolerance, _dot, _polygon_triangles, vertex_pairs
 
 _CHUNK = 4_000_000          # (triangle, vertex) candidates per numpy block
 _CELL_FACTOR = 0.5         # vertex grid cell = this x median padded polygon box extent (bench-tuned, #553)
