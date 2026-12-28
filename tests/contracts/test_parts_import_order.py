@@ -52,6 +52,21 @@ assert hashlib.sha256(json.dumps(schemas, sort_keys=True).encode()).hexdigest() 
 """)
 
 
+def test_schema_consumers_load_other_domains_only_on_registry_access():
+    run_fresh("""
+import sys
+from dt_ai.materials.registry import merge_proposals
+from dt_ai.core import models
+assert 'dt_ai.parts.model' not in sys.modules
+from dt_ai.parts.readers.fbx import SourceRef
+assert SourceRef is models.SourceRef
+assert not {'dt_ai.intake.model', 'dt_ai.spec.mesh'} & set(sys.modules)
+from dt_ai.core.models import PartsList, SCHEMAS
+assert SCHEMAS is models.SCHEMAS
+assert SCHEMAS['PartsList'] is PartsList
+""")
+
+
 def test_provenance_is_leaf_and_reexports_are_identical():
     run_fresh("""
 import sys

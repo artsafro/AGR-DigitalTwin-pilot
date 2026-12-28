@@ -339,7 +339,7 @@ def _gate(root, gate, entry, job):
     elif gate == "parts":
         # Use the public contract facade; importing parts first hits its legacy
         # cycle through core.models in a fresh CLI process (owned separately by #354).
-        from dt_ai.core.models import PartsList
+        from dt_ai.parts.model import PartsList
         parts = PartsList.model_validate(_read(_verify(root, entry.evidence[0], "parts", generated=True)))
         if parts.synthetic != job.synthetic or parts.status != "confirmed":
             raise ValueError("parts require matching scope and Gate 1 confirmation")
