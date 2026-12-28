@@ -4,7 +4,8 @@ from __future__ import annotations
 from PIL import Image, ImageDraw, ImageFont
 
 from dt_ai.intake import scene_prepare as sp
-from dt_ai.intake.stage_sheet import ROOT, StageSheetError, _json, _read, _require
+from dt_ai.drawing.plan import plan_image
+from dt_ai.intake.sheet_io import ROOT, StageSheetError, encode_sheet, read_sheet, require_roles
 
 WIDTH = 2400
 PANEL_SIZE = (1600, 860)
@@ -26,7 +27,7 @@ def _plan_panel(census, names, *, box=None, size=PANEL_SIZE):
     marked = dict(census, objects=[dict(o, flag="active" if o["name"] in names else None)
                                   for o in census["objects"]])
     coverage = {"highlighted": [], "context": [], "small": []}
-    image = sp._plan_image(marked, size, box=box, highlight="active", coverage=coverage)
+    image = plan_image(marked, size, box=box, highlight="active", coverage=coverage)
     return image, coverage
 
 
@@ -43,19 +44,19 @@ def _verified(coverage, names, inventory):
 
 def _native_groups(paths, groups, inventory, run, blender):
     data = run / "render-questions.json"
-    data.write_bytes(_json(dict(inventory=sorted(inventory), groups=[sorted(names) for names in groups])))
+    data.write_bytes(encode_sheet(dict(inventory=sorted(inventory), groups=[sorted(names) for names in groups])))
     try:
         sp._blender(sp.BLENDER_SCRIPT, ["--question-panels", paths["source"], data, run], blender)
     except (OSError, sp.ScenePrepareError) as exc:
         inventory_path = run / "question-inventory.json"
         if inventory_path.is_file():
-            native = _read(inventory_path)
+            native = read_sheet(inventory_path)
             if native["missing"] or native["no_faces"]:
                 raise StageSheetError(f"Рендер не нашёл геометрию группы: {native}") from exc
         # A broken native render is not accepted as evidence. The existing, independently
         # checked plan projection is the only fallback, and is labelled as such in the PNG.
         return None, str(exc)
-    report = _read(run / "question-renders.json")
+    report = read_sheet(run / "question-renders.json")
     if not isinstance(report, list) or len(report) != len(groups):
         raise StageSheetError("Рендер не подтвердил панель для каждого вопроса.")
     panels = []
@@ -213,7 +214,7 @@ def compose(base, stage, judge, options, questions, census, paths, run, *, blend
 
 
 def readback(paths, frame, run, blender):
-    _require(paths, "review_scene")
+    require_roles(paths, "review_scene")
     if not frame or paths["review_scene"].suffix.lower() != ".blend":
         raise StageSheetError("Для обзора нужны сцена Блендера и номер оконной рамы.")
     directory = run / "review"

@@ -17,11 +17,11 @@ from collections import defaultdict
 from dataclasses import dataclass
 import heapq
 
-from dt_ai.ops.inv_quads import PLANAR_DEG, PolyMesh, _mergeable
+from dt_ai.ops.inv_quads import PLANAR_DEG, PolyMesh, can_merge_triangles
 
 import numpy as np
 
-from dt_ai.geometry.ground_cake import Mesh
+from dt_ai.geometry.ground_cake import Mesh, validate_seed
 
 
 @dataclass
@@ -44,7 +44,7 @@ def _pair(mesh, a, b, edge):
     f, g = tuple(mesh.faces[a]), tuple(mesh.faces[b])
     if mesh.slot[a] != mesh.slot[b] or mesh.level[a] != mesh.level[b]:
         return None
-    if not _mergeable(mesh.verts, f, g, edge, 0.001):
+    if not can_merge_triangles(mesh.verts, f, g, edge, 0.001):
         return None
     p = mesh.verts[list(f)]
     normal = np.cross(p[1] - p[0], p[2] - p[0])
@@ -205,7 +205,7 @@ def pair_triangles(mesh: Mesh, *, excluded_pairs=(), improve_matching: bool = Fa
     every resulting/exported face still requires checks. This primitive neither
     relaxes D129 nor claims xView acceptance.
     """
-    _validate_seed(mesh)
+    validate_seed(mesh)
     if not isinstance(improve_matching,bool):
         raise ValueError('improve_matching must be bool')
     excluded = set()
@@ -226,7 +226,7 @@ def pair_triangles(mesh: Mesh, *, excluded_pairs=(), improve_matching: bool = Fa
         f, g = tuple(m.faces[a]), tuple(m.faces[b])
         if m.slot[a] != m.slot[b] or m.level[a] != m.level[b]:
             return None
-        if not _mergeable(m.verts, f, g, edge, PLANAR_DEG):
+        if not can_merge_triangles(m.verts, f, g, edge, PLANAR_DEG):
             return None
         # Start at the shared diagonal: the exporter must keep this tessellation.
         start = edge[0]
@@ -316,35 +316,9 @@ def detail_polygon_uv(mesh: QuadMesh, profile: str) -> QuadMesh:
                     tuple(uvs),mesh.source_faces,mesh.cell)
 
 
-def _validate_seed(mesh: Mesh):
-    """Reject malformed or ambiguous triangle seeds before either conversion."""
-    checked = PolyMesh(mesh.verts, tuple(map(tuple, mesh.faces)))
-    if not checked.faces or any(len(f) != 3 for f in checked.faces):
-        raise ValueError('nonempty triangle seed required')
-    n = len(checked.faces)
-    if len(mesh.slot) != n or any(not isinstance(s, str) or not s.strip() for s in mesh.slot):
-        raise ValueError('every seed face requires a nonblank texture slot')
-    if np.shape(mesh.level) != (n,) or not np.isfinite(mesh.level).all():
-        raise ValueError('every seed face requires a finite level')
-    if np.shape(mesh.uv) != (n, 3, 2) or not np.isfinite(mesh.uv).all():
-        raise ValueError('every seed corner requires finite UV coordinates')
-    if not np.isfinite(mesh.cell) or mesh.cell <= 0:
-        raise ValueError('cell must be positive and finite')
-    seen = set()
-    for k, f in enumerate(checked.faces):
-        p = checked.vertices[list(f)]
-        area = np.linalg.norm(np.cross(p[1] - p[0], p[2] - p[0])) / 2
-        if not np.isfinite(area) or area <= 1e-12:
-            raise ValueError(f'seed face {k}: degenerate or nonfinite area')
-        key = tuple(sorted(f))
-        if key in seen:
-            raise ValueError(f'seed face {k}: duplicate face {key}')
-        seen.add(key)
-
-
 def remesh(mesh: Mesh) -> QuadMesh:
     """Conforming all-quad remesh; shared vertices and per-corner UV seams persist."""
-    _validate_seed(mesh)
+    validate_seed(mesh)
     patches = _patches(mesh)
     vertices = mesh.verts.tolist()
     midpoints = {}

@@ -80,25 +80,25 @@ def test_crop_rejects_unknown_and_outside_names():
 
 
 def test_plan_fallback_draws_locator_and_ghosted_source_walls():
-    from dt_ai.intake.scene_prepare import _plan_image
+    from dt_ai.drawing.plan import plan_image
 
     census = {"layers": [{"id": "wall", "color": [20, 30, 40]}], "objects": [
         {"layer": "wall", "bbox": [0, 0, 0, 1, 1, 3], "hull": [[0, 0], [1, 0], [1, 1]]},
         {"layer": "wall", "bbox": [9, 0, 0, 10, 1, 3], "hull": [[9, 0], [10, 0], [10, 1], [9, 1]]},
     ]}
-    image = _plan_image(census, (120, 120), box=[0, -2, 10, 8], locator=[2, 2, 4, 4], ghost=True)
+    image = plan_image(census, (120, 120), box=[0, -2, 10, 8], locator=[2, 2, 4, 4], ghost=True)
     assert image.getpixel((30, 70)) == (230, 0, 0)  # crop corner on the overview
     assert image.getpixel((105, 90)) == (200, 200, 200)  # the second wall, outside the crop
     assert image.getpixel((10, 80)) == (255, 255, 255)  # no bounding box drawn over the triangular wall
 
 
 def test_source_comparison_clips_to_the_same_world_crop_not_the_canvas():
-    from dt_ai.intake.scene_prepare import _plan_image
+    from dt_ai.drawing.plan import plan_image
 
     census = {"layers": [{"id": "wall", "color": [20, 30, 40]}], "objects": [
         {"layer": "wall", "bbox": [0, -10, 0, 10, 10, 3], "hull": [[0, -10], [10, -10], [10, 10], [0, 10]]},
     ]}
-    image = _plan_image(census, (120, 120), box=[0, 0, 10, 2], clip=True)
+    image = plan_image(census, (120, 120), box=[0, 0, 10, 2], clip=True)
     assert image.getpixel((60, 100)) == (20, 30, 40)
     assert image.getpixel((60, 70)) == (255, 255, 255)
     assert image.getpixel((60, 115)) == (255, 255, 255)

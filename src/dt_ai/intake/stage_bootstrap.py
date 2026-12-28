@@ -16,6 +16,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, StringConstraints
 
 from dt_ai.core.io import read_json
+from dt_ai.intake.sheet_io import encode_sheet
 from dt_ai.intake import stage_sheet as owner
 
 SCHEMA = "agr-stage-bootstrap/1"
@@ -90,7 +91,7 @@ def bootstrap(job_id: str, source_arg: str) -> dict:
     canonical = owner.Config.model_validate(config)
     paths = {"source": source, "dump": dump, "rules": owner.sp.DEFAULT_RULES}
     owner._census(canonical, paths, {"source": scope.source_sha256}, job, None)
-    data = owner._json(config)
+    data = encode_sheet(config)
     for path, digest in expected.items():
         if owner.sp._sha(_file(path)) != digest:
             raise ValueError(f"Staged input changed during bootstrap: {path.name}")

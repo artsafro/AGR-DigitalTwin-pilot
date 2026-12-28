@@ -11,6 +11,19 @@ def mesh(verts, faces):
     return Mesh(v, f, ['TileLight'] * len(f), np.zeros(len(f), int), v[f, :2], 4.)
 
 
+def test_seed_and_quad_predicate_preserve_distinct_planarity_limits():
+    from dt_ai.geometry.ground_cake import validate_seed
+    from dt_ai.ops.inv_quads import can_merge_triangles
+
+    seed = mesh([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, .001)], [(0, 1, 2), (0, 2, 3)])
+    validate_seed(seed)
+    assert can_merge_triangles(seed.verts, *seed.faces, (0, 2), 1.)
+    assert not can_merge_triangles(seed.verts, *seed.faces, (0, 2), .001)
+    seed.slot[0] = ''
+    with pytest.raises(ValueError, match='texture slot'):
+        validate_seed(seed)
+
+
 def test_grid_square_stays_one_quad_without_steiner_cuts():
     from dt_ai.geometry.ground_quads import remesh
     src = mesh([(0, 0, 0), (4, 0, 0), (4, 4, 0), (0, 4, 0)], [(0, 1, 2), (0, 2, 3)])
