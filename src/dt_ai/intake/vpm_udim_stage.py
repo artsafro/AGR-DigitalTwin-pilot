@@ -37,7 +37,9 @@ from typing import Annotated
 
 from pydantic import Field
 
-from dt_ai.intake.material_ids import MaterialIDScope, Text, _one_line, _snapshot, _Strict
+from dt_ai.core.io import one_line_error, snapshot_inputs
+from dt_ai.core.provenance import StrictEvidence, Text
+from dt_ai.intake.material_ids import MaterialIDScope
 from dt_ai.intake.texture_schedule import run_texture_schedule
 from dt_ai.intake.vpm_uv_stage import ScheduleEvidence
 
@@ -53,14 +55,14 @@ COMPARED = ("grid_zero_m", "step_m", "tile_px", "projected_ids", "glass_ids", "u
             "texel_px_per_m")
 
 
-class MaxTarget(_Strict):
+class MaxTarget(StrictEvidence):
     """The exact saved working copy open in the pinned Max and the node handles of the scoped meshes."""
 
     scene: Text
     handles: list[Handle] = Field(min_length=1)
 
 
-class ResultEvidence(_Strict):
+class ResultEvidence(StrictEvidence):
     """The fresh output of the vpm.build button apply and the V009 report of its scoped export."""
 
     table: Text
@@ -69,7 +71,7 @@ class ResultEvidence(_Strict):
     derivation: Text
 
 
-class VpmUdimRequest(_Strict):
+class VpmUdimRequest(StrictEvidence):
     scope: MaterialIDScope
     schedule: ScheduleEvidence
     uv_report: Text
@@ -139,7 +141,7 @@ def _check_maps(table_path: Path, rows: list, opts: dict, errors: list) -> dict[
                 try:
                     name = vm.map_name(mesh, kind, udim)
                 except ValueError as exc:
-                    errors.append(_one_line(f"map {row.get('object')} {udim} {kind}", exc))
+                    errors.append(one_line_error(f"map {row.get('object')} {udim} {kind}", exc))
                     continue
                 if name in want:
                     errors.append(f"map {name}: body meshes {want[name][0]!r} and {row.get('object')!r} need one file")
@@ -168,7 +170,7 @@ def _check_derivation(rec, paths: dict, digests: dict, uv_master: dict, parts: s
     try:
         bm.check_derivation(rec)
     except (ValueError, TypeError, KeyError, AttributeError) as exc:
-        errors.append(_one_line("derivation", exc))
+        errors.append(one_line_error("derivation", exc))
         return
     if rec["master_name"] != paths["max scene"].name or rec["master_sha256"] != digests["max scene"]:
         errors.append(f"derivation: export derived from {rec['master_name']} {rec['master_sha256'][:12]}, not from "
@@ -290,7 +292,7 @@ def _check_v009(report: dict, export_sha: str, errors: list) -> dict:
     try:
         old = read_stored_report(json.dumps(report).encode("utf-8"))
     except ValueError as exc:
-        errors.append(_one_line("v009 report", exc))
+        errors.append(one_line_error("v009 report", exc))
         return {}
     if old.get("profile") != "vpm":
         errors.append(f"v009 report: profile {old.get('profile')} is not vpm")
@@ -344,7 +346,7 @@ def build_vpm_udim(request: VpmUdimRequest, *, verify_schedule: ScheduleVerifier
             errors.append(f"schedule: no approved texture schedule for this scope ({status})")
             return result
         uv_path = Path(request.uv_report).absolute()
-        uv_digest = _snapshot({"uv report": uv_path})[0]["uv report"]
+        uv_digest = snapshot_inputs({"uv report": uv_path})[0]["uv report"]
         uv = _read(uv_path, uv_digest, "uv report")
         master = uv.get("master") if isinstance(uv, dict) else None
         working = uv.get("working_ids") if isinstance(uv, dict) else None
@@ -374,7 +376,7 @@ def build_vpm_udim(request: VpmUdimRequest, *, verify_schedule: ScheduleVerifier
                       "v009 report": Path(request.result.v009).absolute(),
                       "derivation": Path(request.result.derivation).absolute()}
         paths |= {k: p.absolute() for k, p in (pinned or {}).items()}
-        digests, _, identities = _snapshot(paths)
+        digests, _, identities = snapshot_inputs(paths)
         if digests["uv master"] != master.get("sha256"):
             errors.append("uv master: bytes are not the accepted #2377 master (stale or replaced)")
             return result
@@ -399,7 +401,7 @@ def build_vpm_udim(request: VpmUdimRequest, *, verify_schedule: ScheduleVerifier
                                                                  "period_by_id")})
             except MaxUnavailable as exc:
                 result["dcc"] = "unavailable"
-                errors.append(_one_line("max unavailable", exc) + "; nothing was previewed, this is no result")
+                errors.append(one_line_error("max unavailable", exc) + "; nothing was previewed, this is no result")
                 return result
             except ValueError as exc:
                 if str(exc).startswith("max refused"):
@@ -436,7 +438,7 @@ def build_vpm_udim(request: VpmUdimRequest, *, verify_schedule: ScheduleVerifier
             _udim_rows(rows, set(request.glass_ids), set(working), errors, "result table")
             _check_sources(rows, scoped, errors)
             maps = _check_maps(paths["result table"], rows, opts, errors)
-            map_digests = _snapshot(maps)[0] if maps else {}
+            map_digests = snapshot_inputs(maps)[0] if maps else {}
             parts = {_vpm_core().map_mesh_name(opts, r.get("object"), r.get("part")) for r in rows
                      if isinstance(r, dict)}
             _check_derivation(_read(paths["derivation"], digests["derivation"], "derivation"), paths, digests,
@@ -447,11 +449,11 @@ def build_vpm_udim(request: VpmUdimRequest, *, verify_schedule: ScheduleVerifier
                                     derivation_sha256=digests["derivation"], meshes=len(rows),
                                     maps={k[4:]: v for k, v in sorted(map_digests.items())}, **v009)
 
-        after, _, after_ids = _snapshot(paths)
+        after, _, after_ids = snapshot_inputs(paths)
         for label, digest in digests.items():
             if after[label] != digest or after_ids[label] != identities[label]:
                 errors.append(f"{label}: input changed during the run")
-        if maps and _snapshot(maps)[0] != map_digests:
+        if maps and snapshot_inputs(maps)[0] != map_digests:
             errors.append("maps: changed during the run")
         if verify_schedule(sched_req, sched_app) != schedule:
             errors.append("schedule: approved texture schedule changed during the run")
@@ -469,7 +471,7 @@ def build_vpm_udim(request: VpmUdimRequest, *, verify_schedule: ScheduleVerifier
         else:
             result["status"] = "pass"
     except (OSError, ValueError, TypeError, KeyError) as exc:
-        errors.append(_one_line("error", exc))
+        errors.append(one_line_error("error", exc))
     finally:
         if errors and result["status"] != "fail":
             result["status"] = "fail"
@@ -479,7 +481,7 @@ def build_vpm_udim(request: VpmUdimRequest, *, verify_schedule: ScheduleVerifier
 def _run(request: str, *, preview: Preview | None = None) -> tuple[int, dict]:
     try:
         request_path = Path(request).absolute()
-        _, payloads, _ = _snapshot({"request": request_path}, load=True)
+        _, payloads, _ = snapshot_inputs({"request": request_path}, load=True)
         raw = _json(payloads["request"], "request")
         if not isinstance(raw, dict):
             raise ValueError("expected a JSON object")
@@ -495,7 +497,7 @@ def _run(request: str, *, preview: Preview | None = None) -> tuple[int, dict]:
         parsed = VpmUdimRequest.model_validate(raw)
     except (OSError, ValueError, TypeError) as exc:
         failure = _base(None)
-        failure["errors"].append(_one_line("request", exc))
+        failure["errors"].append(one_line_error("request", exc))
         return 2, failure
     result = build_vpm_udim(parsed, pinned={"request": request_path}, preview=preview)
     return (0 if result["status"] == "pass" else 1), result

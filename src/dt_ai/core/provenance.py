@@ -4,9 +4,14 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+Text = Annotated[str, Field(min_length=1, pattern=r"^\S(?:[^\r\n]*\S)?$")]
 Finite = Annotated[float, Field(allow_inf_nan=False)]
 Hash = Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
 Name = Annotated[str, Field(pattern=r"^[A-Za-z][A-Za-z0-9_]*$", max_length=120)]
+
+
+class StrictEvidence(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
 
 
 class Contract(BaseModel):

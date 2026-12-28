@@ -444,3 +444,12 @@ def test_fresh_process_cli(tmp_path):
     assert run.returncode == 2 and json.loads(run.stdout)["status"] == "fail"
     assert "export-readback" in subprocess.run([sys.executable, "-m", "dt_ai.cli.agr", "--help"], capture_output=True,
                                                text=True, env=env, timeout=120).stdout
+
+
+def test_pinned_job_yaml_keeps_strict_keys_and_finite_values():
+    from dt_ai.procedure import read_evidence_yaml
+
+    assert read_evidence_yaml(b"job_id: scope") == {"job_id": "scope"}
+    for data in (b"a: 1\na: 2", b"1: foo", b"a: .inf", b"a: .nan"):
+        with pytest.raises(ValueError):
+            read_evidence_yaml(data)

@@ -421,3 +421,18 @@ def test_receipt_changed_during_review_fails(bundle, tmp_path, capsys, monkeypat
     rc, result = run_cli(args, capsys)
     assert rc == 1 and result["status"] == "fail" and result["material_table"] == []
     assert any("receipt" in e and "changed" in e for e in result["errors"]), result
+
+
+def test_snapshot_inputs_streams_selected_files_and_rejects_aliases(tmp_path):
+    from dt_ai.core.io import snapshot_inputs
+
+    scene, note = tmp_path / "big", tmp_path / "note"
+    scene.write_bytes(b"abc")
+    note.write_bytes(b"xyz")
+    paths = {"large": scene, "note": note}
+    sums, payloads, ids = snapshot_inputs(paths, load=True, stream_only={"large"})
+    assert sums["large"] == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    assert payloads == {"note": b"xyz"}
+    assert snapshot_inputs(paths) == (sums, {}, ids)
+    with pytest.raises(ValueError, match="aliases large"):
+        snapshot_inputs({**paths, "duplicate": scene})
