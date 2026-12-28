@@ -49,24 +49,24 @@ from xml.sax.saxutils import escape
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    import duplicate_guard, mini_yaml  # noqa: E402
+    import duplicate_guard, mini_yaml, route_sources  # noqa: E402
 else:
-    from . import duplicate_guard, mini_yaml
+    from . import duplicate_guard, mini_yaml, route_sources
 
 ROOT = Path(__file__).resolve().parents[2]
-ARCH = Path("docs/architecture")
-EVENTS = ARCH / "npm-oks-route.events.yaml"
-VPM_EVENTS = ARCH / "vpm-oks-route.events.yaml"
-GROUND_EVENTS = ARCH / "ground-route.events.yaml"
-CONTEXTS = ARCH / "contexts.yaml"
-VPM_CONTEXTS = ARCH / "vpm-oks-contexts.yaml"
-GROUND_CONTEXTS = ARCH / "ground-contexts.yaml"
-MAF_EVENTS = ARCH / "maf-route.events.yaml"            # #1393
-FLORA_EVENTS = ARCH / "flora-route.events.yaml"
-PACKAGE_EVENTS = ARCH / "package-route.events.yaml"
-MAF_CONTEXTS = ARCH / "maf-contexts.yaml"
-FLORA_CONTEXTS = ARCH / "flora-contexts.yaml"
-PACKAGE_CONTEXTS = ARCH / "package-contexts.yaml"
+ARCH = route_sources.ARCH
+EVENTS = route_sources.EVENTS
+VPM_EVENTS = route_sources.VPM_EVENTS
+GROUND_EVENTS = route_sources.GROUND_EVENTS
+CONTEXTS = route_sources.CONTEXTS
+VPM_CONTEXTS = route_sources.VPM_CONTEXTS
+GROUND_CONTEXTS = route_sources.GROUND_CONTEXTS
+MAF_EVENTS = route_sources.MAF_EVENTS
+FLORA_EVENTS = route_sources.FLORA_EVENTS
+PACKAGE_EVENTS = route_sources.PACKAGE_EVENTS
+MAF_CONTEXTS = route_sources.MAF_CONTEXTS
+FLORA_CONTEXTS = route_sources.FLORA_CONTEXTS
+PACKAGE_CONTEXTS = route_sources.PACKAGE_CONTEXTS
 OUTPUTS = {"route": ARCH / "npm-oks-route", "vpm-route": ARCH / "vpm-oks-route",
            "ground-route": ARCH / "ground-route", "contexts": ARCH / "contexts",
            "vpm-contexts": ARCH / "vpm-oks-contexts", "ground-contexts": ARCH / "ground-contexts",
@@ -79,15 +79,12 @@ ROUTE_MAP_OF = {"vpm-route": "vpm-contexts", "ground-route": "ground-contexts", 
 
 
 def route_events():
-    """Route name -> events YAML (read at call time so a monkeypatched path is honoured)."""
-    return {"route": EVENTS, "vpm-route": VPM_EVENTS, "ground-route": GROUND_EVENTS,
-            "maf-route": MAF_EVENTS, "flora-route": FLORA_EVENTS, "package-route": PACKAGE_EVENTS}
+    return route_sources.route_events(globals())
 
 
 def context_maps():
-    """Context map name -> YAML (#1392; read at call time like route_events)."""
-    return {"contexts": CONTEXTS, "vpm-contexts": VPM_CONTEXTS, "ground-contexts": GROUND_CONTEXTS,
-            "maf-contexts": MAF_CONTEXTS, "flora-contexts": FLORA_CONTEXTS, "package-contexts": PACKAGE_CONTEXTS}
+    return route_sources.context_maps(globals())
+
 
 COLORS = {  # Event Storming sticky colours
     "actor": "#fff3bf", "event": "#ffc078", "command": "#a5d8ff", "rule": "#d0bfff",
