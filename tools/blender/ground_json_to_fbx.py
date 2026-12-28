@@ -151,7 +151,7 @@ def build(src, out, address, crs=None, source_id=None, *, profile=None, methods_
 def _readback_profile(fbx, sidecar):
     """Use only an explicit export profile bound to the imported FBX, never the filename grammar."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-    from adapters.max.agr_tools.export_meta import _sha256, load_meta
+    from adapters.max.agr_tools.export_meta import file_sha256, load_meta
 
     try:
         meta = load_meta(sidecar)
@@ -160,7 +160,7 @@ def _readback_profile(fbx, sidecar):
     if (meta.get('profile') not in ('npm', 'vpm') or
             ': explicit exporter profile argument' not in meta.get('provenance', {}).get('profile', '')):
         return {}, 'no explicit FBX export profile'
-    if meta.get('exported_sha256', {}).get(Path(fbx).name) != _sha256(fbx):
+    if meta.get('exported_sha256', {}).get(Path(fbx).name) != file_sha256(fbx):
         return {}, 'export profile record does not match the FBX bytes'
     return meta, None
 
@@ -288,13 +288,13 @@ def _readback_facts(fbx, src, pl, meta_path, tex):
     clean()
     meta, profile_reason = _readback_profile(fbx, meta_path)
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-    from adapters.max.agr_tools.export_meta import _sha256
-    imported_sha = _sha256(fbx)  # #1931: the report is bound to the bytes it imports (placement checks this hash)
+    from adapters.max.agr_tools.export_meta import file_sha256
+    imported_sha = file_sha256(fbx)  # #1931: the report is bound to the bytes it imports (placement checks this hash)
     # #1921: a missing or invalid placement record is reported, never replaced by a zero offset; #1931: recorded only
     # when the receipt passes the #1922 receipt checks against this FBX (ground_fbx_provenance.verify_receipt).
     placement = _match.load_placement(pl, imported_sha, fbx)
     bpy.ops.import_scene.fbx(filepath=fbx)
-    if _sha256(fbx) != imported_sha or (meta and meta['exported_sha256'][Path(fbx).name] != imported_sha):
+    if file_sha256(fbx) != imported_sha or (meta and meta['exported_sha256'][Path(fbx).name] != imported_sha):
         raise ValueError(f'FBX changed during Ground readback: {fbx}')
     scene = list(bpy.context.scene.objects)
     obs = [o for o in scene if o.type == "MESH"]

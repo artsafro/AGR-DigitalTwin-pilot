@@ -158,7 +158,7 @@ def bind(fbx, spec_path, out_fbx):
     evidence = prov.GroundEvidence(fbx)
     profile, _ = evidence.check_binder_profile(spec.get('profile'), out_fbx, spec_path)
     thumbnail = evidence.supplied_thumbnail(spec_path, spec['thumbnail']) if 'thumbnail' in spec else None
-    thumbnail_digest = prov.export_meta._sha256(thumbnail) if thumbnail is not None else None
+    thumbnail_digest = prov.export_meta.file_sha256(thumbnail) if thumbnail is not None else None
     root = Path(spec['texture_root'])
     bindings = {}
     for binding in spec['bindings']:
@@ -203,7 +203,7 @@ def bind(fbx, spec_path, out_fbx):
         _, profile_why = evidence.check_binder_profile(profile, out_fbx, spec_path)
         if plan_bytes != spec_path.read_bytes():
             raise ValueError(f'binding plan changed during export: {spec_path}')
-        if thumbnail is not None and prov.export_meta._sha256(thumbnail) != thumbnail_digest:
+        if thumbnail is not None and prov.export_meta.file_sha256(thumbnail) != thumbnail_digest:
             raise ValueError(f'supplied thumbnail changed during export: {thumbnail}')
         meta = prov.export_meta.record_export(staged, source=f'{fbx}; binding plan {spec_path}', top=top,
                                              address=address,

@@ -681,13 +681,10 @@ def _read_props(data, start, end, count):
     return props
 
 
-def _walk(data, start, end, version):
-    from twinqa import fbx_header as header
-    nodes = []
-    for node in header._iter_nodes(data, start, end, version):
-        nodes.append(node)
-        nodes.extend(_walk(data, node['props_end'], node['end_offset'], version))
-    return nodes
+def _walk(nodes):
+    for node in nodes:
+        yield node
+        yield from _walk(node.children())
 
 
 def _triangles_of(values):
@@ -713,7 +710,7 @@ def readback(data):
     Reports object names/counts, triangle/material counts, unit scale and axis;
     does not reconstruct or validate geometry, topology, UVs or transforms.
     """
-    from twinqa.fbx_header import check_fbx_header, fbx_header, fbx_units
+    from twinqa.fbx_header import binary_nodes, check_fbx_header, fbx_units
     if not isinstance(data, (bytes, bytearray)):
         raise ValueError('partial FBX')
     ok, reason = check_fbx_header(bytes(data))
@@ -734,28 +731,27 @@ def readback(data):
         result['error'] = 'non-finite UnitScaleFactor'
         return result
     try:
-        _kind, version = fbx_header(bytes(data))
-        nodes = _walk(bytes(data), 27, len(data), version)
+        nodes = _walk(binary_nodes(bytes(data)))
         objects = materials = 0
         triangles = 0
         axis = None
         model_names = []
         for node in nodes:
-            props = _read_props(data, node['props_at'], node['props_end'], node['num_props'])
-            if node['name'] == 'Model' and 'Mesh' in props:
+            props = node.decode(_read_props)
+            if node.name == 'Model' and 'Mesh' in props:
                 objects += 1
                 label = mesh_model_name(props)
                 if not label:
                     raise ValueError('partial model name')
                 model_names.append(label)
-            elif node['name'] == 'Material':
+            elif node.name == 'Material':
                 materials += 1
-            elif node['name'] == 'PolygonVertexIndex':
+            elif node.name == 'PolygonVertexIndex':
                 arrays = [item for item in props if isinstance(item, list)]
                 if len(arrays) != 1:
                     raise ValueError('partial PolygonVertexIndex')
                 triangles += _triangles_of(arrays[0])
-            elif node['name'] == 'P' and props and props[0] == 'UpAxis':
+            elif node.name == 'P' and props and props[0] == 'UpAxis':
                 ints = [item for item in props if type(item) is int]
                 if len(ints) != 1:
                     raise ValueError('partial UpAxis')
@@ -771,10 +767,10 @@ def readback(data):
     return result
 
 
-def _array(data, node):
+def _array(data, offset, end, count):
     """Decoded numeric arrays ('d', 'f', 'i', 'l') of one binary node, in property order."""
-    out, offset, end = [], node['props_at'], node['props_end']
-    for _ in range(node['num_props']):
+    out = []
+    for _ in range(count):
         code = chr(data[offset])
         offset += 1
         if code in ('d', 'f', 'i', 'l', 'b'):
@@ -811,30 +807,27 @@ def _polygons(index):
 
 
 def _binary_meshes(data):
-    from twinqa import fbx_header as header
-    _kind, version = header.fbx_header(data)
-    top = {n['name']: n for n in header._iter_nodes(data, 27, len(data), version)}
+    from twinqa.fbx_header import binary_nodes
+
+    top = {node.name: node for node in binary_nodes(data)}
     geoms, models, links = {}, {}, []
-    for node in header._iter_nodes(data, top['Objects']['props_end'], top['Objects']['end_offset'], version) \
-            if 'Objects' in top else []:
-        props = [v for _c, v in header._parse_props(data, node['props_at'], node['props_end'], node['num_props'])]
-        if node['name'] == 'Geometry' and 'Mesh' in props:
+    for node in top['Objects'].children() if 'Objects' in top else ():
+        props = node.values()
+        if node.name == 'Geometry' and 'Mesh' in props:
             verts = index = None
-            for child in header._iter_nodes(data, node['props_end'], node['end_offset'], version):
-                if child['name'] == 'Vertices':
-                    verts = _array(data, child)[0]
-                elif child['name'] == 'PolygonVertexIndex':
-                    index = _array(data, child)[0]
+            for child in node.children():
+                if child.name == 'Vertices':
+                    verts = child.decode(_array)[0]
+                elif child.name == 'PolygonVertexIndex':
+                    index = child.decode(_array)[0]
             if verts is None or index is None:
                 raise ValueError('geometry without Vertices/PolygonVertexIndex')
             geoms[props[0]] = (verts, index)
-        elif node['name'] == 'Model' and 'Mesh' in props:
+        elif node.name == 'Model' and 'Mesh' in props:
             models[props[0]] = mesh_model_name(props)
     if 'Connections' in top:
-        for node in header._iter_nodes(data, top['Connections']['props_end'], top['Connections']['end_offset'],
-                                       version):
-            props = [v for _c, v in header._parse_props(data, node['props_at'], node['props_end'],
-                                                         node['num_props'])]
+        for node in top['Connections'].children():
+            props = node.values()
             if len(props) >= 3 and props[0] == 'OO':
                 links.append((props[1], props[2]))
     return geoms, models, links
@@ -862,11 +855,6 @@ def _ascii_meshes(text):
     return geoms, models, links
 
 
-def header_error():
-    from twinqa.fbx_header import _FbxError
-    return _FbxError
-
-
 def fbx_meshes(data):
     """[{'name', 'verts': [(x, y, z)], 'polygons': [[i, ...]]}] of every mesh Model of a binary (7.4/7.5) or ASCII
     FBX, by object NAME (Geometry -> Model through the OO connections). Stdlib only, no Max, no Blender.
@@ -883,7 +871,7 @@ def fbx_meshes(data):
             geoms, models, links = _ascii_meshes(bytes(data).decode('utf-8', errors='replace'))
         else:
             raise ValueError('not an FBX')
-    except (KeyError, IndexError, struct.error, zlib.error, header_error()) as exc:
+    except (KeyError, IndexError, struct.error, zlib.error, ValueError) as exc:
         raise ValueError('unreadable FBX: {}'.format(exc)) from exc
     out = []
     for child, parent in links:

@@ -128,7 +128,7 @@ def _json(raw):
 class GroundEvidence:
     def __init__(self, source):
         self.source = source
-        self.digest = export_meta._sha256(source)
+        self.digest = export_meta.file_sha256(source)
         self.paths = [sidecar(source, EXPORT), sidecar(source, PLACEMENT)]
         self.snapshots = [_load_snapshot(p) for p in self.paths]
         self.legacy = None
@@ -142,12 +142,12 @@ class GroundEvidence:
                 pass  # Historical/malformed export records are not evidence for this FBX.
 
     def assert_unchanged(self):
-        if (export_meta._sha256(self.source) != self.digest
+        if (export_meta.file_sha256(self.source) != self.digest
                 or [_load_snapshot(p) for p in self.paths] != self.snapshots):
             raise ValueError(f'Ground source FBX or sidecars changed during export: {self.source}')
         if self.legacy is not None:
             derivation, raw, master, digest = self.legacy
-            if _load_snapshot(derivation) != raw or export_meta._sha256(master) != digest:
+            if _load_snapshot(derivation) != raw or export_meta.file_sha256(master) != digest:
                 raise ValueError(f'legacy Ground derivation or master changed during export: {self.source}')
 
     def _verify_legacy_origin(self, origin):
@@ -247,7 +247,7 @@ class GroundEvidence:
         if (not _close(transform, frame[0]) or not _close(location, frame[1])
                 or len(points) != len(frame[2]) or not all(_close(a, b) for a, b in zip(points, frame[2]))):
             return 'output Ground frame differs from the input', top
-        placement = dict(place, fbx=str(out.resolve()), fbx_sha256=export_meta._sha256(staged))
+        placement = dict(place, fbx=str(out.resolve()), fbx_sha256=export_meta.file_sha256(staged))
         with sidecar(staged, PLACEMENT).open('x', encoding='utf-8') as fh:
             json.dump(placement, fh, indent=2, allow_nan=False)
         return None, top

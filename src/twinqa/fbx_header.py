@@ -140,6 +140,52 @@ def _iter_nodes(data: bytes, start: int, end: int, version: int):
         offset = node["end_offset"]
 
 
+class BinaryNode:
+    """Lazy view of one node. The backing buffer is shared with all child views."""
+
+    __slots__ = ("_data", "_version", "_header")
+
+    def __init__(self, data, version, header):
+        self._data = data
+        self._version = version
+        self._header = header
+
+    @property
+    def name(self) -> str:
+        return self._header["name"]
+
+    def children(self):
+        return _views(self._data, self._version, self._header["props_end"], self._header["end_offset"])
+
+    def decode(self, decoder):
+        """Supply the property block to a specialised decoder, e.g. for compressed mesh arrays."""
+        h = self._header
+        try:
+            return decoder(self._data, h["props_at"], h["props_end"], h["num_props"])
+        except _FbxError as exc:
+            raise ValueError(str(exc)) from exc
+
+    def values(self) -> list:
+        """Read scalar values in order with the header reader's array skipping rules."""
+        return [value for _, value in self.decode(_parse_props)]
+
+
+def _views(data, version, start, end):
+    try:
+        for header in _iter_nodes(data, start, end, version):
+            yield BinaryNode(data, version, header)
+    except _FbxError as exc:
+        raise ValueError(str(exc)) from exc
+
+
+def binary_nodes(data: bytes):
+    """Iterate top-level nodes in binary FBX files. Malformed records raise ValueError."""
+    kind, version = fbx_header(data)
+    if kind != "binary":
+        raise ValueError("not a binary FBX")
+    return _views(data, version, len(MAGIC) + 4, len(data))
+
+
 def _double_prop(props: list[tuple[str, object]], name: str) -> float | None:
     label = next((value for code, value in props if code == "S"), None)
     if label != name:
