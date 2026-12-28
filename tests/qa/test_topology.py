@@ -2,8 +2,7 @@
 import numpy as np
 import pytest
 
-from twinqa.geometry.mesh import vertex_cluster_ids
-from twinqa.geometry.topology import TOL_M, count_defects
+from twinqa.geometry.topology import TOL_M, count_defects, vertex_cluster_ids
 from twinqa.scene import _topology_finding
 
 _KEYS = (
@@ -518,3 +517,20 @@ def test_vertex_clusters_match_independent_distance_components():
     for tol, expected in [(0, [0, 1, 2, 3, 4]), (.002, [0, 0, 0, 1, 1]), (.0019, [0, 0, 0, 1, 2])]:
         assert vertex_cluster_ids(points, tol).tolist() == expected
     assert vertex_cluster_ids(points[:0], .002).size == 0
+
+
+def test_topology_runs_by_path_without_the_package(tmp_path):
+    """FBX readback loads just this file in Blender, with NumPy but no repository imports."""
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    module = Path(__file__).resolve().parents[2] / "src/twinqa/geometry/topology.py"
+    program = """
+import runpy, sys
+sys.modules["twinqa"] = None
+counter = runpy.run_path(sys.argv[1])["count_defects"]
+result = counter([[0,0,0], [1,0,0], [0,1,0], [0.001,0,0]], [[0,1,2]])
+assert result["duplicate_vertices"] == 1, result
+"""
+    subprocess.run([sys.executable, "-I", "-c", program, str(module)], cwd=tmp_path, check=True)

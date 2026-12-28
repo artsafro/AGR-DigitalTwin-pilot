@@ -9,8 +9,7 @@ import math
 import numpy as np
 import pytest
 
-from twinqa.geometry.mesh import vertex_cluster_ids
-from twinqa.geometry.topology import TOL_M, count_defects
+from twinqa.geometry.topology import TOL_M, count_defects, vertex_cluster_ids
 from twinqa.scene import _topology_finding
 
 from test_topology import _copies, _grid_box, _cat, _rigid_motion, _axis_cuts, two_cubes

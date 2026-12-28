@@ -1017,7 +1017,7 @@ def clean_topology(mesh: Mesh, weld_m: float = 0.0021) -> Mesh:
     surface/UV, shared edge), never bridged to another covering or silently deleted.
     """
 
-    from twinqa.geometry.mesh import vertex_cluster_ids
+    from twinqa.geometry.topology import vertex_cluster_ids
 
     if not np.isfinite(mesh.verts).all() or not math.isfinite(weld_m) or weld_m <= 0:
         raise ValueError("cleanup requires finite geometry and positive finite weld_m")
@@ -1121,7 +1121,7 @@ def weld_base_boundary(mesh: Mesh, weld_m: float = .0041,
     Never split/displace disconnected fans. Recheck all geometry gates after
     cleanup; neither bounded vertex motion nor this primitive is delivery acceptance.
     """
-    from twinqa.geometry.mesh import vertex_cluster_ids
+    from twinqa.geometry.topology import vertex_cluster_ids
     from dt_ai.ops.inv_quads import PolyMesh
     from shapely.geometry import LineString
 
