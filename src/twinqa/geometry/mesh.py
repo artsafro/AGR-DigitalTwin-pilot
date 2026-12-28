@@ -204,3 +204,78 @@ def _subset(mesh: dict, rows: list, name: str, mid) -> dict:
     if mid is not None:
         out["material_ids"] = [mid] * len(tris)
     return out
+
+
+_LINK_EPS = 1e-9
+
+
+def vertex_cluster_ids(vertices: np.ndarray, tol: float) -> np.ndarray:
+    """Dense IDs for connected components of points linked within tol metres. No vertex moves."""
+    n = len(vertices)
+    parent = np.arange(n, dtype=np.int64)
+    if n == 0 or tol <= 0:
+        return parent
+    eps2 = (tol + _LINK_EPS) ** 2
+    cell = np.floor(vertices / tol).astype(np.int64)
+    buckets: dict[tuple[int, int, int], list[int]] = {}
+    for i in range(n):
+        key = (int(cell[i, 0]), int(cell[i, 1]), int(cell[i, 2]))
+        buckets.setdefault(key, []).append(i)
+
+    def find(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = int(parent[i])
+        return i
+
+    def union(a: int, b: int) -> None:
+        ra, rb = find(a), find(b)
+        if ra == rb:
+            return
+        if ra < rb:
+            parent[rb] = ra
+        else:
+            parent[ra] = rb
+
+    offsets = [
+        (dx, dy, dz)
+        for dx in (-1, 0, 1)
+        for dy in (-1, 0, 1)
+        for dz in (-1, 0, 1)
+        if (dx, dy, dz) > (0, 0, 0)
+    ]
+    for key, idxs in buckets.items():
+        _link_close(idxs, vertices, idxs, vertices, eps2, union, intra=True)
+        for dx, dy, dz in offsets:
+            nb = buckets.get((key[0] + dx, key[1] + dy, key[2] + dz))
+            if nb:
+                _link_close(idxs, vertices, nb, vertices, eps2, union, intra=False)
+    for i in range(n):
+        find(i)
+    _, inverse = np.unique(parent, return_inverse=True)
+    return inverse.astype(np.int64, copy=False)
+
+
+def _link_close(ia, pa, ib, pb, eps2, union, intra: bool) -> None:
+    ia = np.asarray(ia, dtype=np.int64)
+    ib = np.asarray(ib, dtype=np.int64)
+    block = 96
+    n_a, n_b = len(ia), len(ib)
+    for i0 in range(0, n_a, block):
+        aa = pa[ia[i0:i0 + block]]
+        i_slice = ia[i0:i0 + block]
+        j_from = i0 if intra else 0
+        for j0 in range(j_from, n_b, block):
+            bb = pb[ib[j0:j0 + block]]
+            j_slice = ib[j0:j0 + block]
+            dist2 = np.sum((aa[:, None, :] - bb[None, :, :]) ** 2, axis=-1)
+            if intra and i0 == j0:
+                close = dist2 <= eps2
+                close = np.triu(close, 1) if close.shape[0] == close.shape[1] else close
+                ii, jj = np.nonzero(close)
+            else:
+                ii, jj = np.nonzero(dist2 <= eps2)
+            if len(ii) == 0:
+                continue
+            for a, b in zip(i_slice[ii].tolist(), j_slice[jj].tolist()):
+                union(a, b)

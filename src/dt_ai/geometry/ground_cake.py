@@ -1017,11 +1017,11 @@ def clean_topology(mesh: Mesh, weld_m: float = 0.0021) -> Mesh:
     surface/UV, shared edge), never bridged to another covering or silently deleted.
     """
 
-    from twinqa.geometry.topology import _cluster_ids
+    from twinqa.geometry.mesh import vertex_cluster_ids
 
     if not np.isfinite(mesh.verts).all() or not math.isfinite(weld_m) or weld_m <= 0:
         raise ValueError("cleanup requires finite geometry and positive finite weld_m")
-    clusters = _cluster_ids(mesh.verts, weld_m)
+    clusters = vertex_cluster_ids(mesh.verts, weld_m)
     first = {}
     for i, c in enumerate(clusters):
         first.setdefault(int(c), i)
@@ -1121,7 +1121,7 @@ def weld_base_boundary(mesh: Mesh, weld_m: float = .0041,
     Never split/displace disconnected fans. Recheck all geometry gates after
     cleanup; neither bounded vertex motion nor this primitive is delivery acceptance.
     """
-    from twinqa.geometry.topology import _cluster_ids
+    from twinqa.geometry.mesh import vertex_cluster_ids
     from dt_ai.ops.inv_quads import PolyMesh
     from shapely.geometry import LineString
 
@@ -1187,7 +1187,7 @@ def weld_base_boundary(mesh: Mesh, weld_m: float = .0041,
     before = part_report('base_curtains', PolyMesh(curtain.verts, quads), XviewTolerance())
     implicated = {v for fi in before.faces for v in quads[fi-1] if v < len(mesh.verts)}
     boundary = np.array(sorted(set(corners) & implicated), int)
-    clusters = _cluster_ids(mesh.verts[boundary], weld_m) if len(boundary) else np.empty(0, int)
+    clusters = vertex_cluster_ids(mesh.verts[boundary], weld_m) if len(boundary) else np.empty(0, int)
     v = mesh.verts.copy()
     groups = []
     retained = []

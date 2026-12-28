@@ -157,6 +157,25 @@ def _profile_sections(panel):
     return net, net, depth * net.area
 
 
+def profile_volume(*, profiles_m, openings, size_m):
+    """Analytic net volume in cubic metres, including the effect of declared openings."""
+    return _profile_sections(dict(profiles_m=profiles_m, openings=openings, size_m=size_m))[2]
+
+
+def check_loft_points(*, skins, depth_m, vertices, tolerance_m):
+    """Reject points beyond a supporting plane of two convex wall skins."""
+    import shapely
+
+    rings = [list(shapely.orient_polygons(p).exterior.coords[:-1]) for p in skins]
+    if max(map(len, rings)) > 100:
+        raise ValueError("too many loft vertices")
+    for face in _loft_sides(rings):
+        a, b, c = [np.array([x, depth_m * side, z]) for (x, z), side in face[:3]]
+        normal = np.cross(b - a, c - a)
+        if np.any((vertices - a) @ normal > tolerance_m * np.linalg.norm(normal)):
+            raise ValueError("point outside wall profile")
+
+
 def _loft_sides(rings):
     """Match each directed edge to the supporting point or edge on the opposite face."""
     for side in (0, 1):

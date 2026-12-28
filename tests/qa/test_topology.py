@@ -2,6 +2,7 @@
 import numpy as np
 import pytest
 
+from twinqa.geometry.mesh import vertex_cluster_ids
 from twinqa.geometry.topology import TOL_M, count_defects
 from twinqa.scene import _topology_finding
 
@@ -492,7 +493,7 @@ def test_triangle_batch_matches_fan_intersections(seed):
     polys = [np.asarray(face) for face in faces]
     candidates = top._aabb_pairs(v, polys)
     candidates += [(j, i) for i, j in candidates] + [(0, 0)]
-    clusters = top._cluster_ids(v, TOL_M)
+    clusters = vertex_cluster_ids(v, TOL_M)
     reference = top._self_intersections(v, polys, clusters, candidates, TOL_M)
     assert reference
     assert reference == top._self_intersections(
@@ -509,3 +510,11 @@ def test_triangle_batch_multi_chunk_and_mixed_fallback():
     for mesh in (faces, faces + [[0, 3, 6, 9]]):
         assert count_defects(v, mesh, candidate_pairs=candidates, batch_triangles=True) == (
             count_defects(v, mesh, candidate_pairs=candidates))
+
+
+def test_vertex_clusters_match_independent_distance_components():
+    # Millimetres expressed in metres. Endpoints are 3 mm apart but connected via the middle.
+    points = np.array([[-1.5, 0, 0], [0, 0, 0], [1.5, 0, 0], [1.5, 0, 6], [1.5, 2, 6]]) / 1000
+    for tol, expected in [(0, [0, 1, 2, 3, 4]), (.002, [0, 0, 0, 1, 1]), (.0019, [0, 0, 0, 1, 2])]:
+        assert vertex_cluster_ids(points, tol).tolist() == expected
+    assert vertex_cluster_ids(points[:0], .002).size == 0

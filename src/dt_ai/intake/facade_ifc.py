@@ -10,7 +10,7 @@ from ifcopenshell.util import shape, unit
 import numpy as np
 import shapely
 
-from dt_ai.geometry.facade import axes, grid
+from dt_ai.geometry.facade import axes, check_loft_points, grid, profile_volume
 
 TOL = 1e-5  # metres, tessellation and coordinate roundoff only
 
@@ -113,8 +113,6 @@ def _panel(settings, wall, scale, config):
 
 def _profiles(vertices, triangles, size, holes, volume):
     """Measure both elevation contours. Never substitute the bounding box for sloping ends."""
-    from dt_ai.geometry.facade import _profile_sections
-
     width, depth, height = size
     interior = np.minimum(abs(vertices[:, 1]), abs(vertices[:, 1] - depth)) > TOL
     skins = []
@@ -160,20 +158,10 @@ def _profiles(vertices, triangles, size, holes, volume):
         if np.any(z > expected_top + TOL):
             raise ValueError("wall exceeds valley profile")
     elif interior.any():
-        from dt_ai.geometry.facade import _loft_sides
-
         if holes or any(not p.equals(p.convex_hull) for p in skins):
             raise ValueError("ambiguous wall depth")
-        rings = [list(shapely.orient_polygons(p).exterior.coords[:-1]) for p in skins]
-        if max(map(len, rings)) > 100:
-            raise ValueError("too many loft vertices")
-        for face in _loft_sides(rings):
-            a, b, c = [np.array([x, depth * side, z]) for (x, z), side in face[:3]]
-            normal = np.cross(b - a, c - a)
-            if np.any((vertices - a) @ normal > TOL * np.linalg.norm(normal)):
-                raise ValueError("point outside wall profile")
-    probe = dict(profiles_m=profiles, openings=holes, size_m=size)
-    _, _, expected = _profile_sections(probe)
+        check_loft_points(skins=skins, depth_m=depth, vertices=vertices, tolerance_m=TOL)
+    expected = profile_volume(profiles_m=profiles, openings=holes, size_m=size)
     if not math.isclose(volume, expected + cuts.area * depth, rel_tol=1e-6, abs_tol=1e-9):
         raise ValueError("profile differs from source volume")
     return dict(profiles_m=profiles)
