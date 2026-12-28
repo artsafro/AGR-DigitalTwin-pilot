@@ -4,7 +4,32 @@ from dataclasses import replace
 import numpy as np
 import shapely as sh
 
-from dt_ai.geometry.twin_review import _project
+
+def project(part, axes, *, splits=None):
+    xy = part.points[:, axes]
+    polygons = []
+    for index, face in enumerate(part.faces):
+        points = xy[face]
+        poly = sh.Polygon(points)
+        if splits is not None and len(face) == 4 and not poly.is_valid and poly.convex_hull.area > 1e-14:
+            # A valid face viewed nearly edge-on can fold in 2D after an FBX
+            # round trip and rotation. Only tessellate a narrow, convex 3D quad.
+            xyz = part.points[face]
+            normal = np.cross(xyz[1] - xyz[0], xyz[2] - xyz[0])
+            dominant = sh.Polygon(np.delete(xyz, abs(normal).argmax(), axis=1))
+            width_bound = 2 * poly.convex_hull.area / np.ptp(points, axis=0).max()
+            if (width_bound > 1e-5 or not dominant.is_valid or not dominant.equals(dominant.convex_hull)):
+                raise ValueError("invalid projection, triangulate the mesh")
+            for tri in ([0, 1, 2], [0, 2, 3]):
+                triangle = sh.Polygon(points[tri])
+                if triangle.area > 1e-14:
+                    polygons.append(triangle)
+            splits.append(index)
+        elif poly.area > 1e-14:
+            if not poly.is_valid:
+                raise ValueError("invalid projection, triangulate the mesh")
+            polygons.append(poly)
+    return sh.union_all(polygons)
 
 
 def frame(part, depth):
@@ -35,7 +60,7 @@ def elevation(host, members, header):
 
     def outline(part):
         local = (part.points - origin) @ basis.T
-        return _project(replace(part, points=local), (0, 2), splits=[])
+        return project(replace(part, points=local), (0, 2), splits=[])
 
     expected = outline(host)
     regions = [outline(p) for p in members]

@@ -684,11 +684,10 @@ def _measurement_walls(contour, section):
     """
     ring = LineString(orient(section, sign=1.0).exterior.coords)
     if any(len(p) == 3 for p in contour):
-        # Local import: mesh orchestrates assemble and uses this module for section closure.
-        from .mesh import SIMPLIFY_M, _rounded_corners
+        from .corners import SIMPLIFY_M, rounded_corners
 
         poly = orient(section.simplify(SIMPLIFY_M, preserve_topology=True), sign=1.0)
-        corners = _rounded_corners(np.array(poly.exterior.coords)[:-1])
+        corners = rounded_corners(np.array(poly.exterior.coords)[:-1])
         coords = [p.tolist() for p, _ in corners]
         ring = LineString(coords + coords[:1])
     points, owners = [], []

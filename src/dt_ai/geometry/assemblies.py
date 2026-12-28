@@ -1,13 +1,31 @@
 """Explicit diagnostic facade assemblies in the measured opening's local frame."""
 from __future__ import annotations
 
+import math
+
 KINDS = ("balcony", "loggia", "curtain_wall", "decor")
+
+
+def number(value):
+    if type(value) not in (float, int) or not math.isfinite(value):
+        raise ValueError(f"expected finite number, got {value!r}")
+    return float(value)
+
+
+def projection_box(rect, depth, mid, y=0):
+    """Closed cuboid extending out from a facade, in panel coordinates."""
+    a, b, c, d = rect
+    ring = [(a, b), (c, b), (c, d), (a, d)]
+    vertices = [(x, offset, z) for offset in (y - depth, y) for x, z in ring]
+    faces = [[0, 1, 2, 3], [7, 6, 5, 4]]
+    for k in range(4):
+        nxt = (k + 1) % 4
+        faces.append([k, k + 4, nxt + 4, nxt])
+    return dict(verts=vertices, faces=faces, mat_ids=[mid] * len(faces))
 
 
 def generate(recipe, width, height, reveal):
     """One multi-material mesh per exact recipe. Positive Y points into the building."""
-    from dt_ai.geometry.facade import number, projection_box
-
     fields = {"kind", "depth_m", "section_m", "frame", "glass", "columns", "rows"}
     if not isinstance(recipe, dict) or recipe.get("kind") not in KINDS:
         raise ValueError("unknown facade assembly")

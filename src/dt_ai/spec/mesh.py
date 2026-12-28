@@ -22,6 +22,7 @@ from dt_ai.spec import decor as dc
 from dt_ai.spec import floors as fl
 from dt_ai.spec.markup import MarkupError, revit_level_helpers
 from dt_ai.spec import openings as op
+from dt_ai.spec.corners import SIMPLIFY_M, _line_distance, _turns, rounded_corners
 from dt_ai.spec.model import OPENING_DEPTH_DEFAULT_M, Spec
 
 LEVEL_PREFIX = "LEVEL_"
@@ -33,14 +34,7 @@ LEVEL_AGREE_M = 0.03      # generated Revit level helpers and object.json levels
 LEVEL_SAME_M = 0.001      # two level helpers closer than this in height are one level given twice
 SAME_CONTOUR_M = 0.005    # sections closer than this (Hausdorff) are one contour; < the 1 cm acceptance
 WELD_M = 1e-4             # vertices closer than WELD_M / 2 on every axis are always welded
-SIMPLIFY_M = 0.0005       # numeric noise only; kinks and arcs are decided by angle below
 KINK_DEG = 5.0            # a facade kink is a turn over 5 degrees (archive/2026-11:docs/HARNESS_PLAN.md §3 (historical))
-ARC_TURN_MAX_DEG = 22.0   # arc tessellation turns at most this per vertex (a quarter in >= 5 chords);
-                          # the circle fit and wall tangency below decide, not this gate
-ARC_MIN_VERTICES = 3
-ARC_MIN_TURN_DEG = 20.0
-ARC_FIT_M = 0.005         # arc points and both walls must fit one circle within 5 mm + 0.5 % of r
-ARC_FIT_SHARE = 0.005
 EVENT_MIN_M = 0.001       # vertex heights closer than this share one interval
 BIN_M = 0.05              # height bins of storey triangles, so each cut reads only nearby triangles
 SLAB_EDGE_BAND_M = 0.3    # a section change only this far under the next level is the slab edge (rule 3, user
@@ -267,80 +261,6 @@ def _section(v, tris, z, p=None):
     return segments
 
 
-def _turns(pts):
-    """Signed turn in degrees (left positive) at every vertex of a closed ring."""
-    d1 = pts - np.roll(pts, 1, axis=0)
-    d2 = np.roll(pts, -1, axis=0) - pts
-    return np.degrees(np.arctan2(d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0], (d1 * d2).sum(axis=1)))
-
-
-def _line_cross(p1, p2, q1, q2):
-    d, e = p2 - p1, q2 - q1
-    den = d[0] * e[1] - d[1] * e[0]
-    if abs(den) < 1e-12:
-        return None
-    t = ((q1[0] - p1[0]) * e[1] - (q1[1] - p1[1]) * e[0]) / den
-    return p1 + t * d
-
-
-def _line_distance(c, p1, p2):
-    d = p2 - p1
-    return abs(d[0] * (c[1] - p1[1]) - d[1] * (c[0] - p1[0])) / float(np.linalg.norm(d))
-
-
-def _circle(pts):
-    """Least-squares (Kasa) circle through the points: centre and radius."""
-    a = np.column_stack([2 * pts[:, 0], 2 * pts[:, 1], np.ones(len(pts))])
-    cx, cy, c = np.linalg.lstsq(a, (pts ** 2).sum(axis=1), rcond=None)[0]
-    return np.array([cx, cy]), float(np.sqrt(c + cx * cx + cy * cy))
-
-
-def _arc_corner(pts, run, before, after):
-    """Corner point and radius when the run is a circular arc tangent to both neighbouring walls."""
-    corner = _line_cross(pts[before], pts[run[0]], pts[run[-1]], pts[after])
-    if corner is None:
-        return None
-    centre, r = _circle(pts[run])
-    tol = ARC_FIT_M + ARC_FIT_SHARE * r
-    off_circle = np.abs(np.linalg.norm(pts[run] - centre, axis=1) - r).max()
-    tangent = (abs(_line_distance(centre, pts[before], pts[run[0]]) - r) <= tol and
-               abs(_line_distance(centre, pts[run[-1]], pts[after]) - r) <= tol)
-    return (corner, r) if off_circle <= tol and tangent else None
-
-
-def _rounded_corners(pts):
-    """Replace a tessellated arc between two straight walls by the corner point with its radius,
-    only when the points fit a circle tangent to both walls (faceted corners stay facets).
-    Returns a list of (xy, r or None)."""
-    pts = pts[np.abs(_turns(pts)) >= 0.05]   # collinear section points (triangle diagonals) split arcs
-    n = len(pts)
-    turn = _turns(pts)
-    arc = np.abs(turn) <= ARC_TURN_MAX_DEG
-    if arc.all() or not arc.any():
-        return [(p, None) for p in pts]
-    start = int(np.flatnonzero(~arc)[0])
-    order = [(start + k) % n for k in range(n)]
-    out, k = [], 0
-    while k < n:
-        i = order[k]
-        if not arc[i]:
-            out.append((pts[i], None))
-            k += 1
-            continue
-        run = [i]
-        while k + len(run) < n and arc[order[k + len(run)]] and np.sign(turn[order[k + len(run)]]) == np.sign(turn[i]):
-            run.append(order[k + len(run)])
-        found = None
-        if len(run) >= ARC_MIN_VERTICES and abs(turn[run].sum()) >= ARC_MIN_TURN_DEG:
-            found = _arc_corner(pts, run, (run[0] - 1) % n, (run[-1] + 1) % n)
-        if found is None:
-            out.extend((pts[j], None) for j in run)
-        else:
-            out.append(found)
-        k += len(run)
-    return out
-
-
 def _drop_small_kinks(points):
     """Keep vertices turning over KINK_DEG in the section itself, and rounded corners; drop the rest.
     Deciding on the original angles keeps a 7 degree kink next to a 4.5 degree one (PR #19 review)."""
@@ -357,7 +277,7 @@ def _contour_points(poly, weld=WELD_DEFAULT_M):
         raise SpecError("a level contour vanished (its parts are all relief, <= 0.10 m): the source is too small - "
                         "check its units (pattern markup-helpers: scene Unit Scale 1.0, metres)")
     poly = orient(poly.simplify(SIMPLIFY_M, preserve_topology=True), sign=1.0)
-    pts = _drop_small_kinks(_rounded_corners(np.array(poly.exterior.coords)[:-1]))
+    pts = _drop_small_kinks(rounded_corners(np.array(poly.exterior.coords)[:-1]))
     out = [[round(float(x), 3) + 0.0, round(float(y), 3) + 0.0] + ([{"r": round(r, 3)}] if r else [])
            for (x, y), r in pts]
     if not Polygon([p[:2] for p in out]).is_valid:

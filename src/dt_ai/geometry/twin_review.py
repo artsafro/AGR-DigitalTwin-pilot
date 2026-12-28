@@ -12,6 +12,7 @@ import shapely as sh
 
 from dt_ai.core.io import digest, json_bytes
 from dt_ai.geometry import facade, recognition, spatial_match
+from dt_ai.geometry.facade_system import project as _project
 
 
 @dataclass
@@ -135,33 +136,6 @@ def _surface_check(a, b, tolerance, flags):
             flags.append("surface:" + key)
     return dict(closed=[closed, other_closed], reference_m2=areas, candidate_m2=other_areas,
                 centroid_delta_mm=deltas)
-
-
-def _project(part, axes, *, splits=None):
-    xy = part.points[:, axes]
-    polygons = []
-    for index, face in enumerate(part.faces):
-        points = xy[face]
-        poly = sh.Polygon(points)
-        if splits is not None and len(face) == 4 and not poly.is_valid and poly.convex_hull.area > 1e-14:
-            # A valid face viewed nearly edge-on can fold in 2D after an FBX
-            # round trip and rotation. Only tessellate a narrow, convex 3D quad.
-            xyz = part.points[face]
-            normal = np.cross(xyz[1] - xyz[0], xyz[2] - xyz[0])
-            dominant = sh.Polygon(np.delete(xyz, abs(normal).argmax(), axis=1))
-            width_bound = 2 * poly.convex_hull.area / np.ptp(points, axis=0).max()
-            if (width_bound > 1e-5 or not dominant.is_valid or not dominant.equals(dominant.convex_hull)):
-                raise ValueError("invalid projection, triangulate the mesh")
-            for tri in ([0, 1, 2], [0, 2, 3]):
-                triangle = sh.Polygon(points[tri])
-                if triangle.area > 1e-14:
-                    polygons.append(triangle)
-            splits.append(index)
-        elif poly.area > 1e-14:
-            if not poly.is_valid:
-                raise ValueError("invalid projection, triangulate the mesh")
-            polygons.append(poly)
-    return sh.union_all(polygons)
 
 
 def _view_key(a, b):

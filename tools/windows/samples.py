@@ -3,9 +3,8 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
-from hashlib import file_digest, sha256
 import json
-from math import hypot, isfinite
+from math import hypot
 import os
 from pathlib import Path
 import re
@@ -20,19 +19,14 @@ if __name__ == "__main__":
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from tools.windows.samples_state import FORMAT, number, read_bound, sha
+
 ID = re.compile(r'[A-Za-z0-9_-]{1,60}\Z')
-FORMAT = 'agr-window-samples/1'
 DEFAULT_CATALOGUE = Path('G:/Мой диск/AGR-evidence/k3-e2e/windows/2288-library-v004')
 SIZE_TOL = .001  # Reject exactly on the bound, do not rescale native assets.
 FORM_TOL = .020  # D140, relative to the first member, not transitive.
 PROFILE_TOL = .002
 REQUEST = 'Нужен чертёж: узел примыкания окна к низу проёма, лист АР (отлив, подставочный элемент и откос в разрезе).'
-
-
-def number(value, key):
-    if type(value) not in (float, int) or not isfinite(value):
-        raise ValueError(f'invalid {key}: {value!r}')
-    return value
 
 
 def distance(a, b):
@@ -232,21 +226,8 @@ def reseat_pane(points, light, face, depth):
              z0-.0175 if c<(z0+z1)/2 else z1+.0175) for a,_,c in xyz]
 
 
-def sha(path):
-    with Path(path).open('rb') as stream:
-        return file_digest(stream, 'sha256').hexdigest()
-
-
 def read(path):
     return read_bound(path)[0]
-
-
-def read_bound(path):
-    from tools.windows.generate import unique_object
-    data=Path(path).read_bytes()
-    payload=json.loads(data.decode('utf-8-sig'), object_pairs_hook=unique_object,
-                       parse_constant=lambda token: number(token, 'JSON numeric constant'))
-    return payload,sha256(data).hexdigest()
 
 
 def write(path, record):

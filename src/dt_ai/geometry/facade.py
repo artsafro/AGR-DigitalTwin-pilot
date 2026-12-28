@@ -14,12 +14,7 @@ import math
 import numpy as np
 
 from dt_ai.geometry import assemblies
-
-
-def number(value):
-    if type(value) not in (float, int) or not math.isfinite(value):
-        raise ValueError(f"expected finite number, got {value!r}")
-    return float(value)
+from dt_ai.geometry.assemblies import number, projection_box
 
 
 def axes(outward):
@@ -325,18 +320,6 @@ def projection_slots(items, panel, *, kinds=('balcony_slab', 'cornice')):
             raise ValueError("projection outside wall or overlaps an opening or another projection")
         available = available.difference(patch)
         yield j, kind, (a, b, c, d), depth, mid
-
-
-def projection_box(rect, depth, mid, y=0):
-    """Closed cuboid extending out from a facade, in panel coordinates."""
-    a, b, c, d = rect
-    ring = [(a, b), (c, b), (c, d), (a, d)]
-    vertices = [(x, offset, z) for offset in (y - depth, y) for x, z in ring]
-    faces = [[0, 1, 2, 3], [7, 6, 5, 4]]
-    for k in range(4):
-        nxt = (k + 1) % 4
-        faces.append([k, k + 4, nxt + 4, nxt])
-    return dict(verts=vertices, faces=faces, mat_ids=[mid] * len(faces))
 
 
 def _projections(items, panel, index, basis, pos):

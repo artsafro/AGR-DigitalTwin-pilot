@@ -10,6 +10,8 @@ HEAD is reported as `scenario_drift`, never as a model change and never as an ap
 from __future__ import annotations
 
 import json
+from hashlib import file_digest, sha256
+from math import isfinite
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -33,14 +35,34 @@ def scenario_file(path):
     return None
 
 
+FORMAT = 'agr-window-samples/1'
+
+
+def sha(path):
+    with Path(path).open('rb') as stream:
+        return file_digest(stream, 'sha256').hexdigest()
+
+
+def number(value, key):
+    if type(value) not in (float, int) or not isfinite(value):
+        raise ValueError(f'invalid {key}: {value!r}')
+    return value
+
+
+def read_bound(path):
+    from tools.windows.generate import unique_object
+    data=Path(path).read_bytes()
+    payload=json.loads(data.decode('utf-8-sig'), object_pairs_hook=unique_object,
+                       parse_constant=lambda token: number(token, 'JSON numeric constant'))
+    return payload,sha256(data).hexdigest()
+
+
 def _actual(path):
-    from tools.windows.samples import sha
     p = Path(path)
     return sha(p) if p.is_file() else 'missing'
 
 
 def _record(version):
-    from tools.windows.samples import FORMAT, read_bound
     path = Path(version)/'decision.json'
     if not path.is_file():
         raise ResumeRefused('no pending version receipt', [dict(path=str(path), expected='decision.json',
@@ -111,7 +133,6 @@ def state(version, *, expect_sha256=None):
 
 def pending_versions(folder, job):
     """Pending receipts of `job` among the sibling versions in `folder` (the job's version store)."""
-    from tools.windows.samples import FORMAT, read_bound
     found = {}
     folder = Path(folder)
     if not folder.is_dir():
