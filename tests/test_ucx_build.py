@@ -964,3 +964,15 @@ def test_variant_and_production_share_world_triangles(monkeypatch):
     verts, indices = world_arrays([NS(data=data, matrix_world=np.eye(3) * k) for k in (1, 2)])
     np.testing.assert_array_equal(verts, np.vstack([np.eye(3), 2 * np.eye(3)]))
     np.testing.assert_array_equal(indices, [[2, 0, 1], [5, 3, 4]])
+
+
+def test_external_void_is_six_connected_and_not_diagonal():
+    from dt_ai.geometry.ucx_build import exterior_cells
+
+    grid = np.zeros((5, 5, 5), dtype=bool)
+    grid[1:4, 1:4, 1:4] = True
+    grid[2, 2, 2] = grid[1, 1, 1] = False
+    exterior = exterior_cells(grid)
+    assert exterior[1, 1, 1] and not exterior[2, 2, 2]
+    grid[2, 2, 1] = False
+    assert exterior_cells(grid)[2, 2, 2]

@@ -266,8 +266,10 @@ def sample_surface(verts, tris, spacing: float) -> np.ndarray:
     return np.concatenate(out)
 
 
-def _flood_exterior(surface: np.ndarray) -> np.ndarray:
-    """6-connected flood fill of empty cells from the grid border (the grid is padded by one empty cell)."""
+def exterior_cells(surface: np.ndarray) -> np.ndarray:
+    """Return the 6-connected exterior of a 3D boolean surface with one empty border layer."""
+    if surface.ndim != 3 or surface.dtype != np.bool_ or not surface.size:
+        raise ValueError("expected a nonempty 3D boolean surface")
     free = ~surface
     ext = np.zeros_like(surface)
     ext[0, :, :] = ext[-1, :, :] = True
@@ -325,7 +327,7 @@ def _main_boxes(v_frame: np.ndarray, t: np.ndarray, cell: float):
     idx = np.clip(np.floor((pts - origin) / cell).astype(np.int64), 0, dims - 1)
     surface = np.zeros(tuple(dims), dtype=bool)
     surface[idx[:, 0], idx[:, 1], idx[:, 2]] = True
-    solid = ~_flood_exterior(surface)
+    solid = ~exterior_cells(surface)
     best = None
     for order in ((2, 0, 1), (0, 1, 2), (1, 0, 2)):
         b = greedy_boxes(solid, order)

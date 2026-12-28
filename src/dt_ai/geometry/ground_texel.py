@@ -75,7 +75,7 @@ def check_mesh(mesh: dict, texture_size: int) -> dict:
 def check_fbx(path: Path, texture_size: int, *, model: str, blender: str | None = None) -> dict:
     """Reopen a named triangular relief mesh in factory Blender. Never mutate the FBX."""
     from dt_ai.core.blender_runner import BlenderRunError
-    from twinqa.scene import _texture_side_px, readback
+    from twinqa.scene import diffuse_side_px, readback
 
     _check_side(texture_size)
     path = Path(path).absolute()
@@ -120,7 +120,7 @@ def check_fbx(path: Path, texture_size: int, *, model: str, blender: str | None 
         side_source = "declared"
         if any(m["maps"] for m in materials):
             if None in slots or any(
-                _texture_side_px(dict(materials=[m], images=report["images"])) != texture_size
+                diffuse_side_px(materials=[m], images=report["images"]) != texture_size
                 for m in materials
             ):
                 raise ValueError("FBX diffuse size missing, ambiguous or different from declared side")

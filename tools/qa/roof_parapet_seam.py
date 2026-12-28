@@ -48,7 +48,7 @@ FLAT_M = 1e-4          # horizontal triangle: z spread within 0.1 mm (FBX readba
 def measure(dump, roof_z):
     """Counts of one mesh dump (engine dump or readback): body quads/polygons/triangles, roof-band triangles,
     T-junctions. Fail closed: no `body` mesh, an empty one or a non-finite coordinate is a ValueError."""
-    from twinqa.look import _t_junction_count
+    from twinqa.look import t_junction_count
     if not (isinstance(roof_z, (int, float)) and math.isfinite(roof_z)):
         raise ValueError(f"roof level {roof_z!r} is not a finite number")
     bodies = [m for m in dump.get("meshes", []) if m.get("name") == "body"]
@@ -68,7 +68,7 @@ def measure(dump, roof_z):
             band += 1
     return {"quads": sum(1 for s in sizes if s == 4), "polygons": len(sizes), "ngons": sum(1 for s in sizes if s > 4),
             "triangles": len(tris), "roof_band_triangles": band,
-            "t_junctions": _t_junction_count([list(v) for v in verts], [list(t) for t in tris], T_TOL_M)}
+            "t_junctions": t_junction_count([list(v) for v in verts], [list(t) for t in tris], T_TOL_M)}
 
 
 def _count(key, value):

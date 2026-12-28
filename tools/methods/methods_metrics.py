@@ -15,11 +15,11 @@ import statistics
 
 import numpy as np
 
-from dt_ai.geometry.ucx_build import _flood_exterior, sample_surface
+from dt_ai.geometry.ucx_build import exterior_cells, sample_surface
 from dt_ai.ops.inv_xview import tolerance_for
 from dt_ai.ops.inv_xview import mesh_report as xview_mesh_report
 from twinqa.geometry.ucx_audit import hull_unmeasurable_reason, weld
-from twinqa.scene import PROJECT_TRIANGLE_TARGET, _texture_side_px, _ucx_piece, scene_findings, ucx_triangle_limit
+from twinqa.scene import PROJECT_TRIANGLE_TARGET, diffuse_side_px, scene_findings, ucx_piece_reason, ucx_triangle_limit
 from twinqa.uv import edge_densities
 
 SCHEMA = "methods-row/1"
@@ -149,7 +149,7 @@ def ucx_check(rb: dict, profile: dict, *, etalon_id: str | None = None, fbx_sha2
     ucx = ucx_meshes(rb)
     reasons = {}
     for m in ucx:
-        r = _ucx_piece(m)["reason"] or "ok"
+        r = ucx_piece_reason(m) or "ok"
         reasons[r] = reasons.get(r, 0) + 1
     model_tris, _ = counts(rb)
     return {"status": status, "checks": checks, "pieces": len(ucx), "closed_convex": reasons.get("ok", 0),
@@ -171,7 +171,7 @@ def texel(rb: dict, tile_sides: dict | None = None) -> dict:
     PNGs, applied per polygon by the UDIM tile of its UV centre (the package's files win over the readback:
     one bound image must not stand for every tile); else the readback's single square diffuse size
     (twinqa.scene rule). A polygon on a tile without a diffuse PNG gives null naming the tile."""
-    side = None if tile_sides else _texture_side_px(rb)
+    side = None if tile_sides else diffuse_side_px(materials=rb.get("materials"), images=rb.get("images"))
     source = "readback"
     if tile_sides:
         source = "package diffuse PNG"
@@ -352,7 +352,7 @@ def _dilate(mask: np.ndarray, r: int) -> np.ndarray:
 def _envelope(surface: np.ndarray, r: int) -> np.ndarray:
     """Model envelope: closing of the surface cells by r, then the cells the exterior flood cannot reach."""
     pad = np.pad(surface, r + 1)
-    ext = _flood_exterior(_dilate(pad, r))
+    ext = exterior_cells(_dilate(pad, r))
     solid = ~_dilate(ext, r)
     return solid[(slice(r + 1, -(r + 1)),) * 3] | surface
 

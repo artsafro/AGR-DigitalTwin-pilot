@@ -173,3 +173,12 @@ def test_cli_never_writes_into_or_over_the_etalon(seam, tmp_path):
     assert seam.main(["--etalon", str(tmp_path / "missing.fbx"), "--output", str(tmp_path / "new")]) == 2
     assert sorted(p.name for p in tmp_path.rglob("*")) == before
     assert etalon.read_bytes() == b"fbx"
+
+
+def test_t_junction_count_respects_the_callers_tolerance():
+    from twinqa.look import t_junction_count
+
+    verts = [[0., 0., 0.], [2., 0., 0.], [0., 1., 0.], [1., -0.00005, 0.], [1., -1., 0.], [2., -1., 0.]]
+    faces = [[0, 1, 2], [3, 4, 5]]
+    assert t_junction_count(verts, faces, tol=1e-4) == 1
+    assert t_junction_count(verts, faces, tol=2e-5) == 0
