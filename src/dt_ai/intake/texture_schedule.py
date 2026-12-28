@@ -24,7 +24,9 @@ from typing import Annotated, Literal
 from PIL import Image
 from pydantic import Field
 
-from dt_ai.intake.material_ids import Digest, MaterialIDScope, Text, _one_line, _snapshot, _Strict, _tools
+from dt_ai.core.io import one_line_error, snapshot_inputs
+from dt_ai.core.provenance import StrictEvidence, Text
+from dt_ai.intake.material_ids import Digest, MaterialIDScope, _tools
 from dt_ai.intake.material_ids import run_material_ids
 
 MAP_ROLES = ("Diffuse", "ERM", "Normal")  # VPM mandatory set, reg p.30 §5.1.4
@@ -34,7 +36,7 @@ Count = Annotated[int, Field(gt=0)]
 ID = Annotated[int, Field(ge=1)]
 
 
-class CourseTile(_Strict):
+class CourseTile(StrictEvidence):
     """v012 brick scale: every number is an explicit, sourced input (no K3 default)."""
 
     kind: Literal["course"]
@@ -47,7 +49,7 @@ class CourseTile(_Strict):
     joint_px: Count
 
 
-class RepeatTile(_Strict):
+class RepeatTile(StrictEvidence):
     kind: Literal["repeat"]
     basis: Literal["approved", "local_trial"]
     source: Text
@@ -55,7 +57,7 @@ class RepeatTile(_Strict):
     joint_mm: Positive | None
 
 
-class Maps(_Strict):
+class Maps(StrictEvidence):
     """Exact `files[].path` strings of `$JOB/sources.json`; null = missing (to prepare)."""
 
     Diffuse: Text | None
@@ -63,7 +65,7 @@ class Maps(_Strict):
     Normal: Text | None
 
 
-class ScheduleRow(_Strict):
+class ScheduleRow(StrictEvidence):
     working_id: ID
     library_id: ID
     finish: Text
@@ -73,19 +75,19 @@ class ScheduleRow(_Strict):
     phase: Text | None
 
 
-class IDEvidence(_Strict):
+class IDEvidence(StrictEvidence):
     request: Text
     receipt: Text
 
 
-class TextureScheduleRequest(_Strict):
+class TextureScheduleRequest(StrictEvidence):
     scope: MaterialIDScope
     ids: IDEvidence
     sources: Text
     rows: list[ScheduleRow] = Field(min_length=1)
 
 
-class ScheduleReview(_Strict):
+class ScheduleReview(StrictEvidence):
     """Accepted schedule receipt, written from the recorded project decision, never by the command."""
 
     schema_: Literal["agr-texture-schedule-project-review/1"] = Field(alias="schema")
@@ -199,7 +201,7 @@ def build_texture_schedule(request: TextureScheduleRequest, *, approval: str | N
         if approval is not None:
             paths["approval"] = Path(approval).absolute()
         paths |= {label: Path(path) for label, path in listed_maps.items()}
-        digests, payloads, identities = _snapshot(paths, load=True)  # raises on alias / unreadable
+        digests, payloads, identities = snapshot_inputs(paths, load=True, stream_only={"scene"})  # raises on alias / unreadable
         owners = {digest: f"ID evidence {role}" for role, digest in ids["hashes"].items()}
         for label, digest in digests.items():
             if digest in owners:
@@ -280,7 +282,7 @@ def build_texture_schedule(request: TextureScheduleRequest, *, approval: str | N
             review = ScheduleReview.model_validate(_tools()[0].parse(payloads["approval"].decode("utf-8")))
         if verify_ids(request.ids.request, request.ids.receipt) != ids:
             errors.append("ids: accepted working ID evidence changed during the schedule")
-        after, _, after_identities = _snapshot(paths)
+        after, _, after_identities = snapshot_inputs(paths)
         for label, digest in digests.items():
             if after[label] != digest or after_identities[label] != identities[label]:
                 errors.append(f"{label}: input changed during the schedule")
@@ -296,7 +298,7 @@ def build_texture_schedule(request: TextureScheduleRequest, *, approval: str | N
         else:
             result.update(status="pass", approval_ref=review.approval_ref, uv_allowed=True)
     except (OSError, ValueError, TypeError, KeyError) as exc:  # ValidationError, UnicodeError are ValueErrors
-        errors.append(_one_line("error", exc))
+        errors.append(one_line_error("error", exc))
     if errors and result["status"] == "pass":
         result.update(status="fail", approval_ref=None, uv_allowed=False)
     return result
@@ -310,7 +312,7 @@ def _failure(errors) -> dict:
 def _run(request: str, approval: str | None) -> tuple[int, dict]:
     try:
         request_path = Path(request).absolute()
-        _, payloads, _ = _snapshot({"request": request_path}, load=True)
+        _, payloads, _ = snapshot_inputs({"request": request_path}, load=True)
         raw = _tools()[0].parse(payloads["request"].decode("utf-8"))
         if not isinstance(raw, dict):
             raise ValueError("expected a JSON object")
@@ -322,7 +324,7 @@ def _run(request: str, approval: str | None) -> tuple[int, dict]:
             raw["ids"] = {k: str(base / v) if isinstance(v, str) and v.strip() else v for k, v in raw["ids"].items()}
         parsed = TextureScheduleRequest.model_validate(raw)
     except (OSError, ValueError, TypeError) as exc:
-        return 2, _failure([_one_line("request", exc)])
+        return 2, _failure([one_line_error("request", exc)])
     result = build_texture_schedule(parsed, approval=approval, pinned={"request": request_path})
     return (0 if result["status"] == "pass" else 1), result
 

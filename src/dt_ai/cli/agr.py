@@ -202,9 +202,10 @@ def _dispatch(args: list[str]) -> int:
 
         return main(args[1:])
     if args[:1] == ["vpm-udim"]:
+        from agr_mcp.udim import max_preview
         from dt_ai.intake.vpm_udim_stage import main
 
-        return main(args[1:])
+        return main(args[1:], preview=max_preview)
     if args and args[0] in SCRIPTS:
         script = Path(__file__).resolve().parents[3] / SCRIPTS[args[0]]
         return subprocess.run([sys.executable, str(script), *args[1:]], check=False).returncode

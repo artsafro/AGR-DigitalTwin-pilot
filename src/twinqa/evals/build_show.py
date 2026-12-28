@@ -250,7 +250,7 @@ class _Replay:
 
 def build_checked_before_show(evidence):
     # Lazy import preserves both the registry and direct-module import paths.
-    from twinqa.evals.graders import _blocks, _row, _sessions, _text
+    from twinqa.evals.evidence import _blocks, _row, _sessions, _text
 
     sessions, problems = _sessions(evidence['transcript'])
     details = []

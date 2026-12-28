@@ -294,7 +294,8 @@ def _mapping(loader, node):
 UniqueLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _mapping)
 
 
-def _read(source):
+def read_evidence_yaml(source: Path | bytes):
+    """Read pinned bytes or a path, rejecting non-string keys, duplicates and nonfinite values."""
     text = source.decode("utf-8") if isinstance(source, bytes) else source.read_text(encoding="utf-8")
     value = yaml.load(text, Loader=UniqueLoader)
     # YAML admits NaN/inf; no evidence object may silently carry them.
@@ -313,7 +314,7 @@ def _checks(receipt, required=()):
 
 
 def _receipt(root, ref, gate, job):
-    value = _read(_verify(root, ref, gate, generated=(gate == "operations")))
+    value = read_evidence_yaml(_verify(root, ref, gate, generated=(gate == "operations")))
     if not isinstance(value, dict) or value.get("gate") != gate or value.get("run_id") != job.run_id:
         raise ValueError("wrong gate/run receipt")
     subjects = value.get("artifact_sha256")
@@ -339,8 +340,8 @@ def _gate(root, gate, entry, job):
     elif gate == "parts":
         # Use the public contract facade; importing parts first hits its legacy
         # cycle through core.models in a fresh CLI process (owned separately by #354).
-        from dt_ai.core.models import PartsList
-        parts = PartsList.model_validate(_read(_verify(root, entry.evidence[0], "parts", generated=True)))
+        from dt_ai.parts.model import PartsList
+        parts = PartsList.model_validate(read_evidence_yaml(_verify(root, entry.evidence[0], "parts", generated=True)))
         if parts.synthetic != job.synthetic or parts.status != "confirmed":
             raise ValueError("parts require matching scope and Gate 1 confirmation")
         if (parts.gate1 is None or parts.gate1.ref is None
@@ -505,7 +506,7 @@ def main(argv=None):
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     try:
-        data = _read(args.job)
+        data = read_evidence_yaml(args.job)
         # Refuse all existing outputs, including hardlinks/symlinks, before any writes.
         # Also protect missing evidence paths and parent traversal aliases.
         if args.output:
@@ -519,7 +520,7 @@ def main(argv=None):
                 # that path even when the sheet is absent (not only existing files).
                 visual = (data.get("gates") or {}).get("visual", {})
                 for ref in visual.get("evidence", [])[:1]:
-                    receipt = _read(_resolve(args.root, ref["path"]))
+                    receipt = read_evidence_yaml(_resolve(args.root, ref["path"]))
                     if isinstance(receipt, dict) and isinstance(receipt.get("sheet"), dict):
                         protected.append(_resolve(args.root, receipt["sheet"]["path"]))
                 # Paths listed by a declared external-inputs manifest are inputs too.

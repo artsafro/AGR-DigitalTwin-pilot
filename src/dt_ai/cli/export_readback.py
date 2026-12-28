@@ -35,7 +35,9 @@ import tempfile
 from fractions import Fraction
 from pathlib import Path
 
-from dt_ai.intake.material_ids import MaterialIDScope, Text, _one_line, _snapshot, _Strict
+from dt_ai.core.io import one_line_error, snapshot_inputs
+from dt_ai.core.provenance import StrictEvidence, Text
+from dt_ai.intake.material_ids import MaterialIDScope
 from twinqa.profiles import load_profiles
 from twinqa.scene import find_blender, readback, scene_findings
 
@@ -65,7 +67,7 @@ TRANSFORM_TOL_M = Fraction(1, 1000)
 READBACK_TIMEOUT = 900
 
 
-class ExportReadbackRequest(_Strict):
+class ExportReadbackRequest(StrictEvidence):
     """Explicit scope plus the exact files of this run (paths relative to the request file)."""
 
     scope: MaterialIDScope
@@ -126,9 +128,9 @@ def _base(request: ExportReadbackRequest | None) -> dict:
 
 
 def _check_job(data: bytes, scope: MaterialIDScope, errors: list) -> None:
-    from dt_ai.procedure import _read
+    from dt_ai.procedure import read_evidence_yaml
 
-    job = _read(data)
+    job = read_evidence_yaml(data)
     if not isinstance(job, dict) or job.get("job_id") != scope.job_id or job.get("run_id") != scope.run_id:
         got = (job.get("job_id"), job.get("run_id")) if isinstance(job, dict) else None
         errors.append(f"job: job.yaml job_id/run_id {got} are not the scope ({scope.job_id}, {scope.run_id})")
@@ -141,7 +143,7 @@ def _check_meta(path: Path, data: bytes, paths: dict, digests: dict, result: dic
         meta = owner.validate_meta(json.loads(data.decode("utf-8"), object_pairs_hook=owner.unique_object,
                                               parse_constant=_non_finite))
     except (ValueError, UnicodeDecodeError) as exc:
-        errors.append(_one_line(f"export meta: `agr export-meta check {path}` refused", exc))
+        errors.append(one_line_error(f"export meta: `agr export-meta check {path}` refused", exc))
         return None
     before = len(errors)
     if meta.get("profile") != "vpm":
@@ -227,7 +229,7 @@ def _check_xview(report: dict, digest: str, errors: list) -> dict | None:
     try:
         checked = _check_result("xview", report, digest)
     except (ValueError, TypeError, KeyError) as exc:
-        errors.append(_one_line("xview", exc))
+        errors.append(one_line_error("xview", exc))
         return None
     if checked["status"] != "pass":
         bad = [p["part"] for p in checked["parts"] if not p["passed"]]
@@ -265,9 +267,9 @@ def build_export_readback(request: ExportReadbackRequest, *, pinned: dict) -> di
     paths = dict(zip(ROLES, (Path(p).resolve() for p in (request.job, request.export_meta, request.delivery_fbx,
                                                          request.work_fbx, request.udim_report))))
     try:
-        digests, payloads, identities = _snapshot({**pinned, **paths}, load=True)
+        digests, payloads, identities = snapshot_inputs({**pinned, **paths}, load=True)
     except ValueError as exc:
-        errors.append(_one_line("input", exc))
+        errors.append(one_line_error("input", exc))
         return result
     result["inputs"] = {role: dict(path=str(paths[role]), sha256=digests[role]) for role in ROLES}
     review = False
@@ -320,15 +322,15 @@ def build_export_readback(request: ExportReadbackRequest, *, pinned: dict) -> di
         result["xview"] = _check_xview(_xview(delivery, blender), digests["delivery fbx"], errors)
         result["checks"]["xview"] = "fail" if len(errors) > before else "pass"
     except Exception as exc:  # noqa: BLE001 - any checker crash is a fail with one JSON result, never a traceback
-        errors.append(_one_line(f"error {type(exc).__name__}", exc))
+        errors.append(one_line_error(f"error {type(exc).__name__}", exc))
     finally:
         try:
-            after, _, after_ids = _snapshot({**pinned, **paths})
+            after, _, after_ids = snapshot_inputs({**pinned, **paths})
             for label, digest in digests.items():
                 if after[label] != digest or after_ids[label] != identities[label]:
                     errors.append(f"{label}: input changed during the run")
         except ValueError as exc:
-            errors.append(_one_line("input changed during the run", exc))
+            errors.append(one_line_error("input changed during the run", exc))
         if errors:
             result["status"] = "fail"
         elif review:
@@ -341,7 +343,7 @@ def build_export_readback(request: ExportReadbackRequest, *, pinned: dict) -> di
 def _run(request: str) -> tuple[int, dict]:
     try:
         request_path = Path(request).absolute()
-        _, payloads, _ = _snapshot({"request": request_path}, load=True)
+        _, payloads, _ = snapshot_inputs({"request": request_path}, load=True)
         raw = _json(payloads["request"], "request")
         if not isinstance(raw, dict):
             raise ValueError("expected a JSON object")
@@ -350,7 +352,7 @@ def _run(request: str) -> tuple[int, dict]:
         parsed = ExportReadbackRequest.model_validate(raw)
     except (OSError, ValueError, TypeError) as exc:
         failure = _base(None)
-        failure["errors"].append(_one_line("request", exc))
+        failure["errors"].append(one_line_error("request", exc))
         return 2, failure
     result = build_export_readback(parsed, pinned={"request": request_path})
     return (0 if result["status"] == "pass" else 1), result

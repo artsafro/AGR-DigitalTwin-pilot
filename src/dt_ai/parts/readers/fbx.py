@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 from dt_ai.core.io import json_bytes, read_json
-from dt_ai.core.models import SourceRef
+from dt_ai.core.provenance import SourceRef
 from dt_ai.parts.model import PartEntry, PartSource, PartsList, Question, TriangleBudget
 from dt_ai.parts.readers.geometry import contacts
 from dt_ai.parts.readers.publish import publish

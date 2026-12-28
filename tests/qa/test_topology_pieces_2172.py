@@ -9,7 +9,7 @@ import math
 import numpy as np
 import pytest
 
-from twinqa.geometry.topology import TOL_M, _cluster_ids, count_defects
+from twinqa.geometry.topology import TOL_M, count_defects, vertex_cluster_ids
 from twinqa.scene import _topology_finding
 
 from test_topology import _copies, _grid_box, _cat, _rigid_motion, _axis_cuts, two_cubes
@@ -161,7 +161,7 @@ def test_valid_and_malformed_meshes_mixed():
 
 def _pieces_by_bfs(verts, faces):
     """Independent piece labelling (BFS over a cluster adjacency) for the probe."""
-    cl = _cluster_ids(np.asarray(verts, dtype=np.float64), TOL_M)
+    cl = vertex_cluster_ids(np.asarray(verts, dtype=np.float64), TOL_M)
     by_cluster = {}
     for p, f in enumerate(faces):
         for v in f:

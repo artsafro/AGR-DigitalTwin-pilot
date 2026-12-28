@@ -146,7 +146,7 @@ def _newell(points: np.ndarray) -> np.ndarray:
         return np.cross(local[1:-1], local[2:]).sum(axis=0)
 
 
-def _mergeable(vx, tri_t, tri_u, edge, planar_deg) -> bool:
+def can_merge_triangles(vx, tri_t, tri_u, edge, planar_deg) -> bool:
     """Do two triangles sharing `edge` form a convex planar quad?"""
     a, b = edge
     c = next(i for i in tri_t if i not in edge)
@@ -293,7 +293,7 @@ def classify_faces(mesh: PolyMesh, allowed: bool = False, planar_deg: float = PL
             if len(fs) != 2 or e in spokes:
                 continue
             g = fs[0] if fs[1] == f else fs[1]
-            if len(faces[g]) == 3 and good[g] and _mergeable(vx, face, faces[g], e, planar_deg):
+            if len(faces[g]) == 3 and good[g] and can_merge_triangles(vx, face, faces[g], e, planar_deg):
                 partner = g
                 break
         if partner is not None:

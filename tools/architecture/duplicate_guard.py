@@ -62,7 +62,7 @@ fewer -> the row is STALE. Two copies on one line are two findings (`col`).
 Usage: python tools/architecture/duplicate_guard.py [--root REPO] [--json] [--table] [--copies-only]; exit 0 clean,
 1 violations, 2 unreadable input (a file that does not parse is an error naming it, never skipped).
 
-Status (#1424): every `duplicates` row of every context map (route_map.context_maps) carries `status`
+Status (#1424): every `duplicates` row of every context map (route_sources.context_maps) carries `status`
 live-bypass | wrapper | historical | own-duty, checked against the real call chains (call_chains.py): a live-bypass
 must be reached by a live command/route, must not call its owner and must be in LIVE_BYPASS_BASELINE (a NEW one
 fails, a fixed one must leave the baseline); a wrapper must call its owner (for a rule in POLICY_NAMES: one of
@@ -1027,12 +1027,12 @@ def status_problems(root, rows, chains, roots, finished, baseline=LIVE_BYPASS_BA
 
 
 def load_maps(root):
-    """Every context map of route_map (contexts.yaml first)."""
+    """Every context map of route_sources (contexts.yaml first)."""
     if __package__ in (None, ""):
-        import route_map  # noqa: E402
+        import route_sources  # noqa: E402
     else:
-        from . import route_map
-    return {n: mini_yaml.load(Path(root) / p) for n, p in route_map.context_maps().items()}
+        from . import route_sources
+    return {n: mini_yaml.load(Path(root) / p) for n, p in route_sources.context_maps().items()}
 
 
 def live_chains(root):

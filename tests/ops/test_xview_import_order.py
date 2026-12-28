@@ -13,11 +13,7 @@ from pathlib import Path
 import pytest
 
 _TARGETS = ("dt_ai.ops.inv_xview", "dt_ai.ops.inv_xview_fast", "dt_ai.ops.xview_gate")
-_LAZY_IMPORT = (
-    "    from dt_ai.ops.inv_xview_fast import contact_tri_pairs"
-    "   # lazy: inv_xview_fast imports this module"
-)
-_HOIST = "from dt_ai.ops.inv_xview_fast import contact_tri_pairs\n"
+_SHARED_IMPORT = "from dt_ai.ops.xview_geometry import "
 # Synthetic coplanar triangles: the second overlaps the first, then sits 10 m away on X.
 _DIRTY_VERTICES = (
     (0, 0, 0), (2, 0, 0), (0, 2, 0),
@@ -198,8 +194,8 @@ def _emit_order(src, order):
     }, sys.stdout)
 
 
-class _HoistLoader:
-    """Exec inv_xview from memory with the lazy contact import hoisted to module scope."""
+class _BackEdgeLoader:
+    """Restore the old fast-to-report dependency in memory to test cycle detection."""
 
     def __init__(self, origin, sink):
         self.origin = origin
@@ -210,31 +206,21 @@ class _HoistLoader:
 
     def exec_module(self, module):
         text = Path(self.origin).read_text(encoding="utf-8")
-        count = text.count(_LAZY_IMPORT)
+        count = text.count(_SHARED_IMPORT)
         self.sink["replacements"] = count
         if count != 1:
             raise ImportError(f"mutation replacement count {count}")
-        mutated = text.replace(_LAZY_IMPORT, "", 1)
-        if "\nimport math\r\n" in mutated:
-            at = mutated.find("\nimport math\r\n") + 1
-        elif "\nimport math\n" in mutated:
-            at = mutated.find("\nimport math\n") + 1
-        else:
-            raise ImportError("mutation found no module-scope anchor for the hoisted import")
-        mutated = mutated[:at] + _HOIST + mutated[at:]
-        short = "from dt_ai.ops.inv_xview_fast import contact_tri_pairs"
-        if mutated.count(short) != 1 or _LAZY_IMPORT in mutated:
-            raise ImportError("mutation did not move the lazy import to module scope")
+        mutated = text.replace(_SHARED_IMPORT, "from dt_ai.ops.inv_xview import ", 1)
         module.__dict__.setdefault("__builtins__", __builtins__)
         exec(compile(mutated, self.origin, "exec"), module.__dict__)
 
 
-class _HoistFinder:
+class _BackEdgeFinder:
     def __init__(self, sink):
         self.sink = sink
 
     def find_spec(self, fullname, path, target=None):
-        if fullname != "dt_ai.ops.inv_xview":
+        if fullname != "dt_ai.ops.inv_xview_fast":
             return None
         found = importlib.machinery.PathFinder.find_spec(fullname, path)
         if found is None or not found.origin:
@@ -244,14 +230,14 @@ class _HoistFinder:
         if not Path(origin).is_relative_to(src):
             raise ImportError(f"mutation resolved {origin} outside {src}")
         return importlib.util.spec_from_loader(
-            fullname, _HoistLoader(origin, self.sink), origin=origin,
+            fullname, _BackEdgeLoader(origin, self.sink), origin=origin,
         )
 
 
 def _emit_mutation(src):
-    order = ("dt_ai.ops.inv_xview_fast", "dt_ai.ops.inv_xview", "dt_ai.ops.xview_gate")
+    order = _TARGETS
     sink = {"replacements": None, "src": str(src)}
-    sys.meta_path.insert(0, _HoistFinder(sink))
+    sys.meta_path.insert(0, _BackEdgeFinder(sink))
     caught = None
     try:
         for name in order:
@@ -316,15 +302,15 @@ def test_fresh_process_import_order(order):
             _check(got[key] == literal, stderr, f"{label}.{key} {got[key]!r} != {literal!r}")
 
 
-def test_fast_first_hoisted_import_is_circular():
+def test_report_first_back_edge_is_circular():
     data, stderr = _run(("mutate",))
     _check(data["replacements"] == 1, stderr, f"replacements {data['replacements']!r}")
     _check(data["error_type"] == "ImportError", stderr, f"error_type {data['error_type']!r}")
-    _check(data["order"][0] == "dt_ai.ops.inv_xview_fast", stderr, f"order {data['order']!r}")
+    _check(data["order"][0] == "dt_ai.ops.inv_xview", stderr, f"order {data['order']!r}")
     blob = f"{data['error']}\n{data['traceback']}\n{stderr}"
     _check("partially initialized module" in blob, stderr, f"diagnostic {data['error']!r}")
     _check("circular import" in blob, stderr, f"diagnostic {data['error']!r}")
     _check("No module named" not in data["error"], stderr, f"dependency error {data['error']!r}")
     _check("ModuleNotFoundError" not in data["error_type"], stderr, f"error_type {data['error_type']!r}")
-    disk = (SRC / "dt_ai" / "ops" / "inv_xview.py").read_text(encoding="utf-8")
-    _check(disk.count(_LAZY_IMPORT) == 1, stderr, "lazy import line on disk changed")
+    disk = (SRC / "dt_ai" / "ops" / "inv_xview_fast.py").read_text(encoding="utf-8")
+    _check(disk.count(_SHARED_IMPORT) == 1, stderr, "shared import line on disk changed")

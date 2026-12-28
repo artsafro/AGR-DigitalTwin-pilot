@@ -378,6 +378,11 @@ def _ucx_piece(mesh: dict) -> dict:
     return {"name": mesh["name"], "hull": welded, "reason": reason}
 
 
+def ucx_piece_reason(mesh: dict) -> str | None:
+    """Return the reason a UCX hull cannot be measured, or None for a supported hull."""
+    return _ucx_piece(mesh)["reason"]
+
+
 def _from_max(rb: dict) -> bool:
     """FBX written by 3ds Max (SceneInfo ApplicationName, twinqa.fbx_header.fbx_application)."""
     return "3ds max" in str(rb.get("fbx_application") or "").lower()
@@ -705,21 +710,20 @@ def _square_side(size):
     return int(width)
 
 
-def _texture_side_px(rb: dict) -> int | None:
+def diffuse_side_px(*, materials, images) -> int | None:
     """Diffuse side in px for rho = texture_side_px / polygon_length_m.
 
     VPM_STANDARD allows more than one square (2048 and 4096; the regulation also lists
     256, 512 and 1024) and the diffuse map is an external PNG, so the readback has no
     single production side. Use a side only when every diffuse image — or, when the
-    readback has no material maps, every image — reports that same positive square size.
+    readback has no materials, every image — reports that same positive square size.
     Anything else stays None and the density findings are not_run, not a guessed number.
     """
     by_name = {}
-    for image in rb.get("images") or []:
+    for image in images or []:
         if not isinstance(image, dict) or "name" not in image:
             return None
         by_name[image["name"]] = image.get("size")
-    materials = rb.get("materials")
     if materials:
         sides = []
         for material in materials:
@@ -778,7 +782,7 @@ def _texel_density_findings(rb: dict, meshes: list[dict], ucx: list[dict], src: 
         return _tile_density_findings(geometry, src, side_of, placeholder_px, ground=ground)
     if ground:
         return _density_bounds(src, "not_run", "no archive Diffuse inventory bound to this Ground FBX")
-    side = _texture_side_px(rb)
+    side = diffuse_side_px(materials=rb.get("materials"), images=rb.get("images"))
     missing = [mesh["name"] for mesh in geometry if "uv" not in mesh.get("face_geometry", {})]
     if side is None or missing:
         reasons = []

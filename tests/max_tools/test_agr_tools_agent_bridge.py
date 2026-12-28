@@ -383,6 +383,26 @@ def test_d6_green_profiles_never_expose_exec(profile, monkeypatch):
     assert "agr_check_run" in names and "agr_agent_context" in names
 
 
+def test_server_catalogues_are_instance_local():
+    from concurrent.futures import ThreadPoolExecutor
+    from agr_mcp import server
+
+    barrier = threading.Barrier(2, timeout=10)
+
+    def build(profile):
+        barrier.wait()
+        return server.build_server(env={"AGR_MCP_UNSAFE": "1"}, profile=profile)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        observer, dev = pool.map(build, ("observer", "dev"))
+    names = {t.name for t in asyncio.run(_list(observer))}
+    assert "agr_exec_unsafe" not in names and "agr_op_apply" not in names
+    assert "agr_check_run" in names
+    assert "agr_exec_unsafe" in {t.name for t in asyncio.run(_list(dev))}
+    with pytest.raises(ValueError):
+        server.build_server(profile="invalid")
+
+
 def test_profiles_dev_has_exec_and_unknown_profile_fails():
     names = {t.name for t in asyncio.run(_list(agr_profiles.build_server("dev")))}
     assert "agr_exec_unsafe" in names
@@ -730,4 +750,8 @@ def test_lost_answer_while_idle_ends_the_wait():
             cl.call("gate_read", {}, 0.05)
     finally:
         stop.set()
+        t.join(timeout=2)
         srv.close()
+        for connection in held:
+            connection.close()
+        assert not t.is_alive()

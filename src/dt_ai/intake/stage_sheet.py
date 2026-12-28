@@ -23,8 +23,8 @@ from typing import Annotated, Any, Literal
 from dt_ai.core.io import read_json
 from dt_ai.intake import scene_prepare as sp
 from dt_ai.intake import stage_sheet_selection as selection_input
+from dt_ai.intake.sheet_io import ROOT, StageSheetError, encode_sheet, read_sheet, require_roles
 
-ROOT = Path(__file__).resolve().parents[3]
 STAGES = ("0", "3", "readback")
 SOURCES = ("board", "telegram", "dsh", "opencode", "chat")
 OPTIONS = ["Принимаю", "Правки: номер — что изменить", "Отклоняю"]
@@ -44,10 +44,6 @@ PNG = "stage-sheet.png"
 HASH = re.compile(r"[a-f0-9]{64}")
 RUSSIAN = re.compile(r"[А-Яа-яЁё]")
 Text = Annotated[str, StringConstraints(min_length=1, max_length=260)]
-
-
-class StageSheetError(ValueError):
-    """An input or a review receipt is not admissible."""
 
 
 class Question(BaseModel):
@@ -131,14 +127,6 @@ class PartialReview(BaseModel):
     assembled_ids: list[Text]
     serial_placement_allowed: Literal[False]
     independent_steps: list[IndependentStep]
-
-
-def _json(doc):
-    return json.dumps(doc, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
-
-
-def _read(path):
-    return read_json(path.read_bytes())
 
 
 def _job(job):
@@ -284,7 +272,7 @@ def _stage(requested, paths, hashes):
         return requested
     if hashes.get("split") is None:
         return "0"
-    split = _modelling_plan().Split.model_validate(_read(paths["split"]))
+    split = _modelling_plan().Split.model_validate(read_sheet(paths["split"]))
     if split.status == "proposed" and split.approval_ref is None:
         return "0"
     if split.status != "accepted" or not split.approval_ref:
@@ -317,7 +305,7 @@ def _census(config, paths, hashes, run, blender):
     dump_path = paths.get("dump", run / "dump.json")
     if "dump" not in paths:
         sp._blender(sp.DUMP_SCRIPT, [paths["source"], dump_path], blender)
-    dump = _read(dump_path)
+    dump = read_sheet(dump_path)
     if (not isinstance(dump, dict) or dump.get("schema") != "revit-fbx-dump/1"
             or dump.get("sha256") != hashes["source"] or not isinstance(dump.get("objects"), list)):
         raise StageSheetError("Дамп неполон или устарел относительно исходника.")
@@ -384,11 +372,11 @@ def _check_proposal(paths, hashes, plan_dir):
     owner = _optional_module("dt_ai.parts.proposal_check")
     if owner is None:
         raise StageSheetError("Проверка предложения #2280 недоступна; лист плана не публикуется.")
-    request = _read(paths["request"])
+    request = read_sheet(paths["request"])
     if not isinstance(request, dict) or "step3_plan_sha256" in request:
         raise StageSheetError("Запрос должен быть объектом без заранее заданного хеша плана.")
     bound_request = plan_dir.parent / "bound-request.json"
-    bound_request.write_bytes(_json(dict(request, step3_plan_sha256=sp._sha(plan_dir / "modelling_plan.json"))))
+    bound_request.write_bytes(encode_sheet(dict(request, step3_plan_sha256=sp._sha(plan_dir / "modelling_plan.json"))))
     result = owner.check_proposal(bound_request, paths["parts"], plan_dir)
     proof = result.get("plan")
     if (result.get("status") != "pass" or result.get("parts_sha256") != hashes["parts"]
@@ -400,18 +388,12 @@ def _check_proposal(paths, hashes, plan_dir):
 
 
 def _plan(paths, hashes, run):
-    _require(paths, "recipe", "parts", "request")
+    require_roles(paths, "recipe", "parts", "request")
     target = run / "plan"
     _modelling_plan().generate(paths["split"], paths.get("scene", paths["source"]), paths["recipe"], target,
                                font=paths["font"])
     receipt = _check_proposal(paths, hashes, target)
     return target / "modelling_plan.png", receipt
-
-
-def _require(paths, *roles):
-    for role in roles:
-        if role not in paths:
-            raise StageSheetError(f"В настройках листа не задан вход: {role}")
 
 
 def _new_output(out, job, paths):
@@ -478,7 +460,7 @@ def stage_sheet(job, stage, *, out=None, blender=None, plan_only=False) -> dict[
                                                   inventory_only=config.inventory_only, floor=floor,
                                                   scope_lines=selection_input.captions(coverage) if coverage else ())
         payload = dict(schema="agr-stage-sheet/1", run=uuid4().hex, job=str(job), stage=actual,
-                       requested_stage=stage, inputs=hashes, inputs_sha256=sha256(_json(hashes)).hexdigest(),
+                       requested_stage=stage, inputs=hashes, inputs_sha256=sha256(encode_sheet(hashes)).hexdigest(),
                        status="proposed", judge=judge, reply_options=options, questions=panels,
                        scope_z_m=config.floor_z_m, objects=len(census["objects"]) if census else None,
                        dropped=census["dropped"] if census else [], proposal_check=proof)
@@ -491,7 +473,7 @@ def stage_sheet(job, stage, *, out=None, blender=None, plan_only=False) -> dict[
         prepared = run / PNG
         metadata = PngInfo()
         metadata.add_itxt("review_caption", caption)
-        metadata.add_text("review_binding", sha256(_json(payload)).hexdigest())
+        metadata.add_text("review_binding", sha256(encode_sheet(payload)).hexdigest())
         image.save(prepared, pnginfo=metadata)
         receipt = dict(payload, sha256=sp._sha(prepared))
         if _inputs(job)[2] != hashes:
@@ -503,7 +485,7 @@ def stage_sheet(job, stage, *, out=None, blender=None, plan_only=False) -> dict[
             with (output / name).open("xb") as stream:
                 stream.write(source.read_bytes())
         with (output / RECEIPT).open("xb") as stream:
-            stream.write(_json(receipt))
+            stream.write(encode_sheet(receipt))
     return dict(receipt, png=str(output / PNG), receipt=str(output / RECEIPT))
 
 
@@ -516,7 +498,7 @@ def validate_sheet(job, stage, sheet, *, receipt=None) -> dict[str, Any]:
         matches = []
         for path in (job / "stage-sheets").glob(f"*/{RECEIPT}"):
             try:
-                data = _read(path)
+                data = read_sheet(path)
                 if isinstance(data, dict) and data.get("sha256") == sheet:
                     matches.append(path)
             except (OSError, ValueError):
@@ -527,11 +509,11 @@ def validate_sheet(job, stage, sheet, *, receipt=None) -> dict[str, Any]:
     receipt = Path(receipt).absolute()
     image_path = receipt.parent / PNG
     try:
-        payload = _read(receipt)
+        payload = read_sheet(receipt)
         if not isinstance(payload, dict) or payload.pop("sha256", None) != sheet or sp._sha(image_path) != sheet:
             raise ValueError("picture digest")
         with Image.open(image_path) as image:
-            if image.info.get("review_binding") != sha256(_json(payload)).hexdigest():
+            if image.info.get("review_binding") != sha256(encode_sheet(payload)).hexdigest():
                 raise ValueError("receipt binding")
         config, _, hashes = _inputs(job)
         if (payload["schema"] != "agr-stage-sheet/1" or payload["job"] != str(job)
@@ -581,7 +563,7 @@ def _write_decision(job, path, record, data, session, *, immutable=False):
 
     def check_existing():
         if path.exists():
-            existing = _read(path)
+            existing = read_sheet(path)
             if isinstance(existing, dict) and existing.get("status") == "project":
                 raise StageSheetError("Локальный ответ не заменяет проектное подтверждение.")
             if (not isinstance(existing, dict) or existing.get("schema") != record["schema"]
@@ -591,7 +573,7 @@ def _write_decision(job, path, record, data, session, *, immutable=False):
     check_existing()
     path.parent.mkdir(exist_ok=True)
     temp = None
-    encoded = _json(record) + b"\n"
+    encoded = encode_sheet(record) + b"\n"
     try:
         with NamedTemporaryFile(dir=path.parent, delete=False) as stream:
             temp = Path(stream.name)
@@ -605,7 +587,7 @@ def _write_decision(job, path, record, data, session, *, immutable=False):
             if any(provenance.resolve() == p.resolve() for p in protected):
                 raise StageSheetError("Путь записи сессии совпадает со входом.")
             with provenance.open("xb") as stream:
-                stream.write(_json(dict(confirmation_sha256=digest, sheet_sha256=data["sha256"],
+                stream.write(encode_sheet(dict(confirmation_sha256=digest, sheet_sha256=data["sha256"],
                                         stage=data["stage"], session=session)) + b"\n")
         if immutable:
             try:
@@ -650,11 +632,11 @@ def _read_partial(job, data):
         raise StageSheetError("Недопустимый путь записи решения.")
     if not path.is_file():
         raise StageSheetError("Нет локального решения для точной версии листа.")
-    record = _read(path)
+    record = read_sheet(path)
     binding = _partial_binding(data)
     metadata = {"who", "session", "source", "text", "when", "decision"}
     if (not isinstance(record, dict) or record.keys() != binding.keys() | metadata
-            or _json({key: record[key] for key in binding}) != _json(binding)
+            or encode_sheet({key: record[key] for key in binding}) != encode_sheet(binding)
             or any(not isinstance(record[key], str) or not record[key].strip() for key in metadata)
             or record["source"] not in SOURCES or record["decision"] != _partial_intent(record["text"])):
         raise StageSheetError("Запись решения не соответствует листу и исходной реплике.")
@@ -713,7 +695,7 @@ def current_gate1(job, sheet, *, receipt=None) -> bool:
     if reader is None:
         return False
     try:
-        record = _read(job / "gate1" / "confirmation.json")
+        record = read_sheet(job / "gate1" / "confirmation.json")
         if (record["sheet_sha256"] != sheet or record["parts_list_sha256"] != data["inputs"]["parts"]
                 or record["stage"] != "gate1"):
             return False

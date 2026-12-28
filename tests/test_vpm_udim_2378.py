@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from agr_mcp import tools
+from agr_mcp import tools, udim
 from agr_mcp.max_pipe import MaxError
 from dt_ai.cli import agr
 from dt_ai.intake import vpm_udim_stage as stage
@@ -96,8 +96,8 @@ def case(tmp_path, monkeypatch):
             raise state["report"]
         return json.dumps(dict(ok=True, result=state["report"], doc=state["doc"], runtime_version="1.1.0"))
     state["transport"] = transport
-    real = stage.max_preview
-    monkeypatch.setattr(stage, "max_preview",
+    real = udim.max_preview
+    monkeypatch.setattr(udim, "max_preview",
                         lambda s, h, o, **k: real(s, h, o, transport=k.get("transport") or state["transport"]))
     request = dict(scope=SCOPE, schedule=dict(request="evidence/sched.json", approval="evidence/approval.json"),
                    uv_report="evidence/uv_report.json", max=dict(scene="work.max", handles=[7]), address="Fixture",
@@ -166,6 +166,12 @@ def inputs(case):
 
 
 # ---- phase preview -----------------------------------------------------------------------------------------------
+def test_stage_without_adapter_cannot_contact_max(case):
+    out = stage.run_vpm_udim(str(write_request(case)), preview=None)
+    assert out["status"] == "fail" and out["dcc"] == "unavailable"
+    assert case["calls"] == []
+
+
 def test_preview_cli_and_mcp_answer_needs_human_with_the_same_core(case, capsys):
     path = write_request(case)
     before = inputs(case)

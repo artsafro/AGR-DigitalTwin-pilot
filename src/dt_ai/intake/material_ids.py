@@ -10,8 +10,6 @@ import hashlib
 import importlib.util
 import io
 import json
-import os
-import stat
 from collections import Counter, defaultdict
 from collections.abc import Callable
 from functools import cache
@@ -19,20 +17,18 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from PIL import Image
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import Field
+
+from dt_ai.core.io import one_line_error, snapshot_inputs
+from dt_ai.core.provenance import StrictEvidence, Text
 
 
-Text = Annotated[str, Field(min_length=1, pattern=r"^\S(?:[^\r\n]*\S)?$")]
 Digest = Annotated[str, Field(min_length=64, max_length=64, pattern=r"^[a-f0-9]{64}$")]
 WorkingID = Annotated[int, Field(ge=0)]
 Role = Literal["main", "glass", "frame", "capsule"]
 
 
-class _Strict(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
-
-
-class MaterialIDScope(_Strict):
+class MaterialIDScope(StrictEvidence):
     job_id: Text
     run_id: Text
     object_id: Text
@@ -40,7 +36,7 @@ class MaterialIDScope(_Strict):
     version: Text
 
 
-class MaterialIDsRequest(_Strict):
+class MaterialIDsRequest(StrictEvidence):
     scope: MaterialIDScope
     scene: Text
     inventory: Text
@@ -49,7 +45,7 @@ class MaterialIDsRequest(_Strict):
     library: Text
 
 
-class EvidenceHashes(_Strict):
+class EvidenceHashes(StrictEvidence):
     scene: Digest
     inventory: Digest
     table: Digest
@@ -57,7 +53,7 @@ class EvidenceHashes(_Strict):
     library: Digest
 
 
-class ProjectReview(_Strict):
+class ProjectReview(StrictEvidence):
     """Normalized read result from a trusted project adapter, never a request argument."""
 
     schema_: Literal["agr-material-id-project-review/1"] = Field(alias="schema")
@@ -74,7 +70,7 @@ class ProjectReview(_Strict):
 ReviewResolver = Callable[[MaterialIDScope], ProjectReview | None]
 
 
-class _NativeFace(_Strict):
+class _NativeFace(StrictEvidence):
     face_id: Text
     mesh: Text
     index: Annotated[int, Field(ge=0)]
@@ -82,7 +78,7 @@ class _NativeFace(_Strict):
     working_id: WorkingID | None
 
 
-class _IDReview(_Strict):
+class _IDReview(StrictEvidence):
     face_id: Text
     disposition: Literal["matched", "unresolved"]
     source: Text | None
@@ -91,7 +87,7 @@ class _IDReview(_Strict):
     reason: Text | None = None
 
 
-class _Evidence(_Strict):
+class _Evidence(StrictEvidence):
     scope: MaterialIDScope
     scene_sha256: Digest
 
@@ -120,31 +116,6 @@ def _tools():
         spec.loader.exec_module(module)
         modules.append(module)
     return tuple(modules)
-
-
-def _snapshot(paths, *, load=False):
-    identities, seen, payloads, digests = {}, {}, {}, {}
-    for role, path in paths.items():
-        try:
-            if not stat.S_ISREG(path.stat().st_mode):
-                raise ValueError("expected a regular file")
-            with path.open("rb") as stream:
-                info = os.fstat(stream.fileno())
-                if not stat.S_ISREG(info.st_mode) or not info.st_size:
-                    raise ValueError("expected a nonempty regular file")
-                key = (info.st_dev, info.st_ino)
-                if key in seen:
-                    raise ValueError(f"file aliases {seen[key]}")
-                seen[key] = role
-                identities[role] = key
-                if load and role != "scene":
-                    payloads[role] = stream.read()
-                    digests[role] = hashlib.sha256(payloads[role]).hexdigest()
-                else:
-                    digests[role] = hashlib.file_digest(stream, "sha256").hexdigest()
-        except (OSError, ValueError) as exc:
-            raise ValueError(f"{role}: {exc}") from exc
-    return digests, payloads, identities
 
 
 def _unresolved(record, reason, errors):
@@ -254,7 +225,7 @@ def review_material_ids(request: MaterialIDsRequest, *, resolve_review: ReviewRe
                   errors=errors, faces=[], material_table=[], hashes=None, approval_ref=None)
     try:
         paths = {role: Path(getattr(request, role)).absolute() for role in EvidenceHashes.model_fields}
-        hashes, data, original_identities = _snapshot(paths, load=True)
+        hashes, data, original_identities = snapshot_inputs(paths, load=True, stream_only={"scene"})
         result["hashes"] = hashes
         matlib, edit = _tools()
         native = _Inventory.model_validate(matlib.parse(data["inventory"].decode("utf-8")))
@@ -285,7 +256,7 @@ def review_material_ids(request: MaterialIDsRequest, *, resolve_review: ReviewRe
         if review.scope != request.scope or review.hashes.model_dump() != hashes:
             errors.append("project approval: stale evidence digest or mismatched scope/version")
             return result
-        after, _, identities = _snapshot(paths)
+        after, _, identities = snapshot_inputs(paths)
         for role, digest in hashes.items():
             if after[role] != digest or identities[role] != original_identities[role]:
                 errors.append(f"{role}: input changed during review")
@@ -301,10 +272,6 @@ def _failure(errors, scope=None) -> dict:
                 material_table=[], hashes=None, approval_ref=None)
 
 
-def _one_line(prefix, exc) -> str:
-    return f"{prefix}: {exc}".replace("\n", "; ")
-
-
 def _receipt_resolver(path: Path, others: dict) -> tuple[ReviewResolver, tuple]:
     """Thin loader of an accepted ID receipt; it adds no review semantics.
 
@@ -313,7 +280,7 @@ def _receipt_resolver(path: Path, others: dict) -> tuple[ReviewResolver, tuple]:
     records). This command never writes it. Only `status: project`, `decision: accept`,
     `coverage: whole` with the exact scope and five digests can pass in the core.
     """
-    digests, payloads, identities = _snapshot({"receipt": path}, load=True)
+    digests, payloads, identities = snapshot_inputs({"receipt": path}, load=True)
     for role, identity in others.items():
         if identity == identities["receipt"]:
             raise ValueError(f"file aliases {role}")
@@ -326,7 +293,7 @@ def _run(request: str, receipt: str | None) -> tuple[int, dict]:
     errors: list[str] = []
     try:
         request_path = Path(request).absolute()
-        _, payloads, identities = _snapshot({"request": request_path}, load=True)
+        _, payloads, identities = snapshot_inputs({"request": request_path}, load=True)
         matlib, _ = _tools()
         raw = matlib.parse(payloads["request"].decode("utf-8"))
         if not isinstance(raw, dict):
@@ -337,7 +304,7 @@ def _run(request: str, receipt: str | None) -> tuple[int, dict]:
                 raw[role] = str(request_path.parent / raw[role])  # absolute paths stay absolute
         parsed = MaterialIDsRequest.model_validate(raw)
     except (OSError, ValueError, TypeError) as exc:  # ValidationError and UnicodeError are ValueErrors
-        return 2, _failure([_one_line("request", exc)])
+        return 2, _failure([one_line_error("request", exc)])
     resolver, bound, receipt_path = None, None, None
     if receipt is None:
         errors.append("receipt: no accepted ID receipt given; IDs are never filled by default")
@@ -353,16 +320,16 @@ def _run(request: str, receipt: str | None) -> tuple[int, dict]:
                     continue  # the core reports the missing input by role
             resolver, bound = _receipt_resolver(receipt_path, others)
         except (OSError, ValueError, TypeError) as exc:
-            errors.append(_one_line("receipt", exc))
+            errors.append(one_line_error("receipt", exc))
     result = review_material_ids(parsed, resolve_review=resolver)
     result["errors"] = errors + result["errors"]
     if result["status"] == "pass" and receipt_path is not None and bound is not None:
         try:
-            after, _, identity = _snapshot({"receipt": receipt_path})
+            after, _, identity = snapshot_inputs({"receipt": receipt_path})
             if (after["receipt"], identity["receipt"]) != bound:
                 result["errors"].append("receipt: changed during review")
         except ValueError as exc:
-            result["errors"].append(_one_line("receipt changed during review", exc))
+            result["errors"].append(one_line_error("receipt changed during review", exc))
     if result["errors"]:
         result.update(status="fail", material_table=[], approval_ref=None)
     return (0 if result["status"] == "pass" else 1), result

@@ -151,7 +151,7 @@ def _edge_cell_size(vertices, edge_polys) -> float:
     return max(lengths[len(lengths) // 2], 1e-6)
 
 
-def _t_junction_count(vertices, polygons, tol: float) -> int:
+def t_junction_count(vertices, polygons, tol: float) -> int:
     """Number of vertices lying strictly on an edge of a *different* polygon (T-junctions).
 
     O(V + E) via a uniform spatial hash: each edge is bucketed into the grid cells its
@@ -218,7 +218,7 @@ def edge_loop_findings(meshes: list[dict], src: str) -> list[Finding]:
         verts, polys = _vertices(mesh), _polygons(mesh)
         if not verts or not polys:
             continue
-        n = _t_junction_count(verts, polys, TJUNCTION_TOL_M)
+        n = t_junction_count(verts, polys, TJUNCTION_TOL_M)
         total += n
         if n:
             per_mesh.append(f"{mesh['name']}={n}")

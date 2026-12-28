@@ -179,20 +179,18 @@ class ValidationReport(Contract):
     limitations: list[str] = Field(min_length=1)
 
 
-SCHEMAS = {c.__name__: c for c in [ProjectManifest, MaterialRegistry, WindowType,
-                                   Placement, BuildJob, ValidationReport, MasterBuilding]}
+_BASE_MODELS = (ProjectManifest, MaterialRegistry, WindowType, Placement, BuildJob,
+                ValidationReport, MasterBuilding)
 
 
-from dt_ai.core.adapter_report import AdapterReport
-SCHEMAS["AdapterReport"] = AdapterReport
+def __getattr__(name):
+    """Preserve the public registry and historical re-exports without eager domain imports."""
+    if name not in {"SCHEMAS", "AdapterReport", "Spec", "SourcesFile", "SpecDraft", "PartsList"}:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    from dt_ai.schema_registry import DOMAIN_SCHEMAS
 
-from dt_ai.spec.model import Spec
-SCHEMAS["Spec"] = Spec
-
-from dt_ai.intake.model import SourcesFile, SpecDraft
-SCHEMAS["IntakeSources"] = SourcesFile
-SCHEMAS["IntakeSpecDraft"] = SpecDraft
-
-
-from dt_ai.parts.model import PartsList
-SCHEMAS["PartsList"] = PartsList
+    schemas = {model.__name__: model for model in _BASE_MODELS}
+    schemas.update(DOMAIN_SCHEMAS)
+    globals().update({model.__name__: model for model in DOMAIN_SCHEMAS.values()})
+    globals().setdefault("SCHEMAS", schemas)
+    return globals()[name]

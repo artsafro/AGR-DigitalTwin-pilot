@@ -105,3 +105,11 @@ def test_separated_pair_at_stress_translation_is_measured():
     assert st["UCX intersections"] == "pass"
     assert st["UCX intersections coverage"] == "pass"
     assert st["UCX piece gap (advisory)"] == "pass"
+
+
+def test_piece_reason_reports_missing_and_open_hulls():
+    from twinqa.scene import ucx_piece_reason
+
+    assert ucx_piece_reason({"name": "UCX_A"}) == "no hull"
+    hull = {"verts": list(UNIT_CUBE_VERTS), "tris": list(UNIT_CUBE_TRIS[:-2])}
+    assert ucx_piece_reason({"name": "UCX_B", "hull": hull}) == "open"

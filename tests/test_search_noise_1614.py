@@ -622,6 +622,21 @@ def _assert_visibility_budget(m):
         "tools/blender/twin_revision.py",
         "tools/qa/twin_bench.py",
     ))
+    # Count the extracted dependency boundaries only while those files exist.
+    non_test_growth += sum((ROOT / rel).is_file() for rel in (
+        "adapters/max/agr_tools/course_grid_core.py",
+        "src/dt_ai/ops/xview_geometry.py",
+        "src/dt_ai/spec/corners.py",
+        "src/twinqa/evals/evidence.py",
+        "tools/architecture/route_sources.py",
+        "src/agr_mcp/profiles.py",
+        "src/agr_mcp/serialization.py",
+        "src/agr_mcp/udim.py",
+        "src/dt_ai/drawing/plan.py",
+        "src/dt_ai/intake/sheet_io.py",
+        "src/dt_ai/schema_registry.py",
+        "tools/architecture/import_graph.py",
+    ))
     for metric, limit in (
         ("visible_non_test", BEFORE["visible_non_test"] - 400 + non_test_growth),
         ("jobs_visible", BEFORE["jobs_visible"] - 150 + growth),
@@ -637,7 +652,7 @@ def test_real_repo_measure_dropped_against_the_cut():
 
 
 @pytest.mark.parametrize(("metric", "at_limit"), [
-    ("visible_non_test", 2437),
+    ("visible_non_test", 2449),
     ("jobs_visible", 646),
     ("docs_visible", 575),
 ])

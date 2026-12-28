@@ -233,7 +233,7 @@ def floor_plan_panels(source_rows, *, wall_names, crop, shown_names, window_name
     publication or pretext of an opaque geometry render. Both close-ups use the
     same world box, scale and plotting area.
     """
-    from dt_ai.intake.scene_prepare import _plan_image
+    from dt_ai.drawing.plan import plan_image
 
     if len(size) != 2 or any(type(n) is not int or n <= 20 for n in size):
         raise ValueError("panel size must exceed the plot margins")
@@ -260,7 +260,7 @@ def floor_plan_panels(source_rows, *, wall_names, crop, shown_names, window_name
     x0, y0, x1, y1 = crop
     overview_box = [min(x0, min(b[0] for b in bounds)), min(y0, min(b[1] for b in bounds)),
                     max(x1, max(b[3] for b in bounds)), max(y1, max(b[4] for b in bounds))]
-    images = {"overview": _plan_image(whole, size, box=overview_box, locator=crop, ghost=True)}
+    images = {"overview": plan_image(whole, size, box=overview_box, locator=crop, ghost=True)}
     for kind in ("shown", "source"):
-        images[kind] = _plan_image(census(facts["closeup"][kind + "_names"]), size, box=crop, clip=True)
+        images[kind] = plan_image(census(facts["closeup"][kind + "_names"]), size, box=crop, clip=True)
     return facts, images

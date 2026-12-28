@@ -146,3 +146,13 @@ def test_metadata_unknown_key_is_named():
 def test_metadata_missing_field_is_named():
     with pytest.raises(ValueError, match='address'):
         tool().validate_meta({'h_otn_model_max_z_m': 3.5, 'thumbnail': 'unknown'})
+
+
+def test_export_digest_accepts_host_paths_and_hashes_all_blocks(tmp_path):
+    import hashlib
+    from adapters.max.agr_tools.export_meta import file_sha256
+
+    path = tmp_path / "asset.fbx"
+    data = b"0" * (1 << 20) + b"end"
+    path.write_bytes(data)
+    assert file_sha256(path) == file_sha256(str(path)) == hashlib.sha256(data).hexdigest()

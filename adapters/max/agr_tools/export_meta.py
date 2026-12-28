@@ -20,12 +20,16 @@ FBX_NAME = re.compile(r'[A-Za-z0-9_]+\.fbx')
 SHA256 = re.compile(r'[0-9a-f]{64}')
 
 
-def _sha256(path):
+def file_sha256(path):
+    """Stream a host file using only the Python standard library available in both DCCs."""
     value = hashlib.sha256()
     with open(path, 'rb') as fh:
         for block in iter(lambda: fh.read(1 << 20), b''):
             value.update(block)
     return value.hexdigest()
+
+
+_sha256 = file_sha256  # Compatibility with deployed scripts using the original name.
 
 
 def _sidecars(pkg, excluded_files=(), profile=None, *, include_lights=False):
@@ -132,7 +136,7 @@ def export_binding(pkg, members, records, *, excluded_files=(), include_file=Non
         return ({'records': labels, 'members': []},
                 [f'{names}: export_meta records no exported FBX (no fbx_records / exported_files in {labels}): the ZIP cannot '
                  'be bound to the export; re-export with a current exporter or pass --meta'])
-    fbx = {m['name']: _sha256(Path(pkg) / m['name']) for m in members if m['name'].lower().endswith('.fbx')}
+    fbx = {m['name']: file_sha256(Path(pkg) / m['name']) for m in members if m['name'].lower().endswith('.fbx')}
     rows, problems = [], []
     for name in [m['name'] for m in members if m['name'] in fbx] + sorted(set(claims) - set(fbx)):
         have = fbx.get(name)

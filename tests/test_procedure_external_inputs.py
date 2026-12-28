@@ -271,14 +271,14 @@ def test_kpp1_source_registry_matches_cold_run_manifest():
 
 
 def test_kpp1_job_declares_its_manifest():
-    job = p._read(ROOT / "jobs/KPP1/job.yaml")
+    job = p.read_evidence_yaml(ROOT / "jobs/KPP1/job.yaml")
     declared = [ref for ref in job["inputs"] if ref.get("manifest") == TAG]
     assert [ref["path"] for ref in declared] == ["jobs/KPP1/sources.json"]
 
 
 def test_every_manifest_shaped_kpp1_input_is_declared():
     """#1240: each inputs-role file that is an external-inputs/1 manifest carries ``manifest:``."""
-    job = p._read(ROOT / "jobs/KPP1/job.yaml")
+    job = p.read_evidence_yaml(ROOT / "jobs/KPP1/job.yaml")
     refs = [*job["inputs"], *job["gates"]["inputs"]["evidence"]]
     shaped = {ref["path"] for ref in refs if p._is_manifest((ROOT / ref["path"]).read_bytes())}
     assert shaped == {"jobs/KPP1/sources.json"}

@@ -806,3 +806,17 @@ def test_unrelated_xline_is_reported_without_losing_the_wall(tmp_path):
     assert json.loads((out / "selection.json").read_bytes())["panels"]["WALL"]["layers"]["window"] == "WIN"
     rejected = json.loads((out / "report.json").read_bytes())["recognition"]["unselected"]
     assert "unsupported XLINE" in rejected["WINDOW-DETAIL"]
+
+
+def test_loft_profile_volume_and_containment_in_metres():
+    import numpy as np
+    import shapely
+    from dt_ai.geometry.facade import check_loft_points, profile_volume
+
+    rings = [[(0, 0), (4, 0), (4, 2), (0, 2)], [(0, 0), (2, 0), (2, 2), (0, 2)]]
+    # At half depth the sloping side is at x=3. Average width 3 m, depth 1 m, height 2 m.
+    assert profile_volume(profiles_m=rings, size_m=[4, 1, 2], openings=[]) == pytest.approx(6)
+    args = dict(skins=[shapely.Polygon(r) for r in rings], depth_m=1, tolerance_m=1e-5)
+    check_loft_points(vertices=np.array([[3., .5, 1.]]), **args)
+    with pytest.raises(ValueError, match="point outside wall profile"):
+        check_loft_points(vertices=np.array([[3.1, .5, 1.]]), **args)

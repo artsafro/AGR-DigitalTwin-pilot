@@ -177,24 +177,14 @@ LIGHT_NUMBER_MAX = 50
 LIGHT_TYPES = {0: "Omni", 1: "Directional", 2: "Spot", 3: "Area", 4: "Volume"}
 
 
-def _fbx_props(data: bytes, node: dict) -> list:
-    from twinqa.fbx_header import _parse_props
-    return [v for _code, v in _parse_props(data, node["props_at"], node["props_end"], node["num_props"])]
-
-
-def _fbx_children(data: bytes, node: dict, version: int) -> list[dict]:
-    from twinqa.fbx_header import _iter_nodes
-    return list(_iter_nodes(data, node["props_end"], node["end_offset"], version))
-
-
-def _p70(data: bytes, node: dict, version: int) -> dict:
+def _p70(node) -> dict:
     out = {}
-    for child in _fbx_children(data, node, version):
-        if child["name"] != "Properties70":
+    for child in node.children():
+        if child.name != "Properties70":
             continue
-        for p in _fbx_children(data, child, version):
-            if p["name"] == "P":
-                vals = _fbx_props(data, p)
+        for p in child.children():
+            if p.name == "P":
+                vals = p.values()
                 if vals and isinstance(vals[0], str):
                     out[vals[0]] = vals[4:]
     return out
@@ -202,33 +192,31 @@ def _p70(data: bytes, node: dict, version: int) -> dict:
 
 def light_scene(data: bytes) -> dict:
     """Models of a binary FBX: {id: {name, kind, parent, light, t, r, s}} (stdlib walk; ValueError if unreadable)."""
-    from twinqa.fbx_header import _FbxError, _iter_nodes, fbx_header
-    kind, version = fbx_header(data)
-    if kind != "binary":
-        raise ValueError("not a binary FBX")
+    from twinqa.fbx_header import binary_nodes
+    roots = binary_nodes(data)
     try:
-        top = {n["name"]: n for n in _iter_nodes(data, 27, len(data), version)}
+        top = {n.name: n for n in roots}
         models, attrs, links = {}, {}, []
-        for node in _fbx_children(data, top["Objects"], version) if "Objects" in top else []:
-            vals = _fbx_props(data, node)
-            if node["name"] == "Model":
+        for node in top["Objects"].children() if "Objects" in top else []:
+            vals = node.values()
+            if node.name == "Model":
                 if len(vals) < 3 or type(vals[0]) is not int or vals[0] == 0 or vals[0] in models or vals[0] in attrs:
                     raise ValueError(f"invalid or duplicate Model record: {vals[:3]}")
-                p = _p70(data, node, version)
+                p = _p70(node)
                 models[vals[0]] = {"name": str(vals[1]).split("\x00", 1)[0], "kind": vals[2], "parent": 0,
                                    "light": None, "t": tuple(p.get("Lcl Translation", (0.0, 0.0, 0.0))),
                                    "r": tuple(p.get("Lcl Rotation", (0.0, 0.0, 0.0))),
                                    "s": tuple(p.get("Lcl Scaling", (1.0, 1.0, 1.0)))}
-            elif node["name"] == "NodeAttribute" and len(vals) >= 3 and vals[2] == "Light":
+            elif node.name == "NodeAttribute" and len(vals) >= 3 and vals[2] == "Light":
                 if type(vals[0]) is not int or vals[0] == 0 or vals[0] in models or vals[0] in attrs:
                     raise ValueError(f"invalid or duplicate Light attribute: {vals[:3]}")
-                lt = _p70(data, node, version).get("LightType", [0])
+                lt = _p70(node).get("LightType", [0])
                 attrs[vals[0]] = LIGHT_TYPES.get(lt[0], "Other") if len(lt) == 1 and type(lt[0]) is int else "Other"
-        for node in _fbx_children(data, top["Connections"], version) if "Connections" in top else []:
-            vals = _fbx_props(data, node)
+        for node in top["Connections"].children() if "Connections" in top else []:
+            vals = node.values()
             if len(vals) >= 3 and vals[0] == "OO":
                 links.append((vals[1], vals[2]))
-    except (_FbxError, KeyError, IndexError, TypeError, ValueError) as exc:
+    except (KeyError, IndexError, TypeError, ValueError) as exc:
         raise ValueError(f"unreadable FBX scene: {exc}") from exc
     linked_models, linked_attrs = set(), set()
     for child, parent in links:

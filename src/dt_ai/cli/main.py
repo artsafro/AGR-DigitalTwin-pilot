@@ -8,7 +8,7 @@ from pathlib import Path
 from dt_ai.core.build import build, build_bundle
 from dt_ai.core.incremental import AttemptsLocked, BuildRun, add_options, attempt_errors, check_bundle_output, require_unlocked
 from dt_ai.core.io import json_bytes, read_json, repo_root, write_json
-from dt_ai.core.models import MaterialRegistry, SCHEMAS
+from dt_ai.core.models import MaterialRegistry
 from dt_ai.core.profiles import load_profiles
 from dt_ai.drawing.index import index_pdf
 from dt_ai.materials.registry import merge_proposals
@@ -140,6 +140,8 @@ def main(argv=None):
             data = load_profiles(root)
             print(f"OK: {len(data)} profiles, source hash, traceability pages")
         elif args.command == "schemas":
+            from dt_ai.core.models import SCHEMAS
+
             for name, model in SCHEMAS.items():
                 path = root / "schemas" / (name + ".schema.json")
                 data = json_bytes(model.model_json_schema())

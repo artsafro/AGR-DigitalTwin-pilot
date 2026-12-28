@@ -12,7 +12,7 @@ BOX = re.compile(r'time[ -]?box\s*:\s*(\S+)\s*(min(?:utes?)?)\b', re.I)
 
 def subagent_timebox(evidence):
     """Fail on any unattended interval >= the brief's time box; incomplete evidence never passes."""
-    from twinqa.evals.graders import _blocks, _row, _sessions, _text
+    from twinqa.evals.evidence import _blocks, _row, _sessions, _text
 
     sessions, problems = _sessions(evidence['transcript'])
     if not sessions:

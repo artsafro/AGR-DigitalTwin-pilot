@@ -106,3 +106,21 @@ def test_valid_7400_header_with_arbitrary_trailing_bytes(trailing_payload: bytes
     assert len(data) > 27
     assert fbx_header(data) == ("binary", 7400)
     assert check_fbx_header(data) == (True, "binary FBX version 7400")
+
+
+@pytest.mark.parametrize("version, layout", [(7400, "<IIIB"), (7500, "<QQQB")])
+def test_binary_nodes_cover_children_properties_and_truncation(version, layout):
+    from twinqa.fbx_header import binary_nodes
+
+    header = MAGIC + struct.pack("<I", version)
+    size = struct.calcsize(layout)
+    end = len(header) + 2 * size + len(b"RootChild") + 5
+    child = struct.pack(layout, end, 1, 5, 5) + b"ChildI" + struct.pack("<i", 23)
+    data = header + struct.pack(layout, end, 0, 0, 4) + b"Root" + child
+    root, = binary_nodes(data)
+    assert root.name == "Root" and root.values() == []
+    leaf, = root.children()
+    assert leaf.name == "Child" and leaf.values() == [23]
+    assert list(leaf.children()) == []
+    with pytest.raises(ValueError, match="truncated"):
+        list(binary_nodes(data[:-1]))

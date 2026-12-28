@@ -128,7 +128,7 @@ def count_defects(vertices, polygons, edges=None, tol=TOL_M, candidate_pairs=Non
         verts = verts.reshape(-1, 3)
     polys = [np.asarray(poly, dtype=np.int64).reshape(-1) for poly in polygons]
     tol = float(tol)
-    clusters = _cluster_ids(verts, tol)
+    clusters = vertex_cluster_ids(verts, tol)
     side_set = _polygon_sides(polys)
     given_set = None if edges is None else _edge_set(edges)
     all_edges = set(side_set)
@@ -197,7 +197,12 @@ def _piece_ids(polys: list[np.ndarray], clusters: np.ndarray) -> np.ndarray:
     return np.asarray([find(i) for i in range(n)], dtype=np.int64)
 
 
-def _cluster_ids(vertices: np.ndarray, tol: float) -> np.ndarray:
+def vertex_cluster_ids(vertices: np.ndarray, tol: float) -> np.ndarray:
+    """Dense connected-component IDs under a link tolerance in metres, without moving points.
+
+    Both Ground construction and defect counts use transitive links, unlike the
+    representative-based mesh weld. Keep this primitive standalone for Blender's path loader.
+    """
     n = len(vertices)
     parent = np.arange(n, dtype=np.int64)
     if n == 0 or tol <= 0:

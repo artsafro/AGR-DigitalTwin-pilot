@@ -169,3 +169,11 @@ def test_almost_coincident_traces_remain_subpixel(delta):
     assert before["status"] == "pass"
     after, _ = gc.fix_density(V, F, original, 2048, 512, 1706, 1638.4)
     assert diagnostic(F, after, 2048)["max_gap_px"] <= before["max_gap_px"] + 1e-9
+
+
+def test_diagnostic_json_duplicate_names_and_unused_nonfinite_fields():
+    from dt_ai.core.io import read_diagnostic_json
+
+    assert np.isnan(read_diagnostic_json(b'{"unused": NaN}', "probe.json")["unused"])
+    with pytest.raises(ValueError, match="duplicate JSON key in probe.json"):
+        read_diagnostic_json(b'{"a":{"b": 1, "b": 2}}', "probe.json")

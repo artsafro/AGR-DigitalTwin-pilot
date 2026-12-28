@@ -53,7 +53,7 @@ _MARKDOWN = set("#*_> \t")
 
 
 def _raise(message):
-    from twinqa.evals.graders import EvidenceError
+    from twinqa.evals.evidence import EvidenceError
     raise EvidenceError(message)
 
 
@@ -224,7 +224,7 @@ def _trace_of(view):
 def pr_agent_trace(evidence):
     """The PR body carries `## Agent trace` with every field filled (`evidence["pr"]`, every file)."""
     check, expected = "Agent trace block in the PR body", "present, 10 fields"
-    from twinqa.evals.graders import EvidenceError  # graders.py imports this module at its end
+    from twinqa.evals.evidence import EvidenceError
     problems, states = [], []
     for path in evidence.get("pr") or evidence.get("body") or []:
         try:
@@ -582,7 +582,7 @@ def pr_numeric_literals(evidence):
     A failure found in a readable diff wins over a missing body.
     """
     check = "new numeric literals in the engine / checker without a reference"
-    from twinqa.evals.graders import EvidenceError
+    from twinqa.evals.evidence import EvidenceError
     problems, parsed, bodies = [], [], []
     for path in evidence.get("diff") or []:
         try:
@@ -657,7 +657,7 @@ def _comment_marker(comment):
 def pr_review_rounds(evidence):
     """Review rounds marked on PR comments, ceiling 3 (`evidence["pr"]`, every file)."""
     check, expected = "review rounds", "<= 3"
-    from twinqa.evals.graders import EvidenceError
+    from twinqa.evals.evidence import EvidenceError
     problems, markers, unrecognized = [], [], []
     readable = False
     for path in evidence.get("pr") or evidence.get("body") or []:

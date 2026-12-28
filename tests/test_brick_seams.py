@@ -156,6 +156,22 @@ def test_generated_one_tile_course_phase_and_input_preservation():
         assert config == frozen
 
 
+def test_mesh_calculation_only_needs_the_adapter_package(tmp_path):
+    from pathlib import Path
+    adapter = Path(__file__).resolve().parents[1] / 'adapters' / 'max'
+    script = """import sys, json
+sys.path.insert(0, sys.argv[1])
+from agr_tools.seams_core import calculate
+print(json.dumps(calculate(json.load(sys.stdin))))
+"""
+    result = subprocess.run([sys.executable, '-I', '-S', '-c', script, str(adapter)],
+                            cwd=tmp_path, input=json.dumps(mesh_config()), capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    plan = json.loads(result.stdout)
+    assert len(plan['faces']) == 4 and plan['dropped_faces'] == []
+    assert plan['max_course_residual'] < 1e-10
+
+
 def test_core_works_without_site_packages():
     result = subprocess.run([sys.executable, '-S', '-c',
                             'from adapters.max.agr_tools.seams_core import calculate; import json; '

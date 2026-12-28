@@ -168,6 +168,34 @@ class Mesh:
     report: dict = field(default_factory=dict)
 
 
+def validate_seed(mesh: Mesh):
+    """Reject malformed or ambiguous triangle seeds before either conversion."""
+    from dt_ai.ops.inv_quads import PolyMesh
+
+    checked = PolyMesh(mesh.verts, tuple(map(tuple, mesh.faces)))
+    if not checked.faces or any(len(f) != 3 for f in checked.faces):
+        raise ValueError('nonempty triangle seed required')
+    n = len(checked.faces)
+    if len(mesh.slot) != n or any(not isinstance(s, str) or not s.strip() for s in mesh.slot):
+        raise ValueError('every seed face requires a nonblank texture slot')
+    if np.shape(mesh.level) != (n,) or not np.isfinite(mesh.level).all():
+        raise ValueError('every seed face requires a finite level')
+    if np.shape(mesh.uv) != (n, 3, 2) or not np.isfinite(mesh.uv).all():
+        raise ValueError('every seed corner requires finite UV coordinates')
+    if not np.isfinite(mesh.cell) or mesh.cell <= 0:
+        raise ValueError('cell must be positive and finite')
+    seen = set()
+    for k, f in enumerate(checked.faces):
+        p = checked.vertices[list(f)]
+        area = np.linalg.norm(np.cross(p[1] - p[0], p[2] - p[0])) / 2
+        if not np.isfinite(area) or area <= 1e-12:
+            raise ValueError(f'seed face {k}: degenerate or nonfinite area')
+        key = tuple(sorted(f))
+        if key in seen:
+            raise ValueError(f'seed face {k}: duplicate face {key}')
+        seen.add(key)
+
+
 def _cut(geom: MultiPolygon, cell: float, origin: tuple[float, float], grid: float = GRID):
     """Yield (ix, iy, piece) of ``geom`` cut by the cell grid anchored at ``origin``."""
     x0, y0 = origin
@@ -989,11 +1017,11 @@ def clean_topology(mesh: Mesh, weld_m: float = 0.0021) -> Mesh:
     surface/UV, shared edge), never bridged to another covering or silently deleted.
     """
 
-    from twinqa.geometry.topology import _cluster_ids
+    from twinqa.geometry.topology import vertex_cluster_ids
 
     if not np.isfinite(mesh.verts).all() or not math.isfinite(weld_m) or weld_m <= 0:
         raise ValueError("cleanup requires finite geometry and positive finite weld_m")
-    clusters = _cluster_ids(mesh.verts, weld_m)
+    clusters = vertex_cluster_ids(mesh.verts, weld_m)
     first = {}
     for i, c in enumerate(clusters):
         first.setdefault(int(c), i)
@@ -1093,7 +1121,7 @@ def weld_base_boundary(mesh: Mesh, weld_m: float = .0041,
     Never split/displace disconnected fans. Recheck all geometry gates after
     cleanup; neither bounded vertex motion nor this primitive is delivery acceptance.
     """
-    from twinqa.geometry.topology import _cluster_ids
+    from twinqa.geometry.topology import vertex_cluster_ids
     from dt_ai.ops.inv_quads import PolyMesh
     from shapely.geometry import LineString
 
@@ -1159,7 +1187,7 @@ def weld_base_boundary(mesh: Mesh, weld_m: float = .0041,
     before = part_report('base_curtains', PolyMesh(curtain.verts, quads), XviewTolerance())
     implicated = {v for fi in before.faces for v in quads[fi-1] if v < len(mesh.verts)}
     boundary = np.array(sorted(set(corners) & implicated), int)
-    clusters = _cluster_ids(mesh.verts[boundary], weld_m) if len(boundary) else np.empty(0, int)
+    clusters = vertex_cluster_ids(mesh.verts[boundary], weld_m) if len(boundary) else np.empty(0, int)
     v = mesh.verts.copy()
     groups = []
     retained = []
@@ -1322,8 +1350,7 @@ def dissolve_base_vertex(mesh: Mesh, vertex: int) -> Mesh:
     Does not move boundary vertices, split fans, approve source changes or certify
     the altered triangulation. Unsupported/ambiguous ownership is refused.
     """
-    from dt_ai.geometry.ground_quads import _validate_seed
-    _validate_seed(mesh)
+    validate_seed(mesh)
     if (isinstance(vertex, (bool, np.bool_)) or not isinstance(vertex, (int, np.integer))
             or not 0 <= vertex < len(mesh.verts)):
         raise ValueError('base dissolve requires a valid vertex index')
@@ -1370,9 +1397,8 @@ def cut_base_void(mesh: Mesh, void: Polygon, depth: float = 1.0) -> Mesh:
     to invent holes. Original triangle planes, corner UVs, slots and source IDs
     survive clipping. Only the new void gets a skirt, not existing boundaries.
     """
-    from dt_ai.geometry.ground_quads import _validate_seed
     from shapely.geometry import LineString
-    _validate_seed(mesh)
+    validate_seed(mesh)
     if (not isinstance(void, Polygon) or void.is_empty or not void.is_valid
             or void.interiors or not np.isfinite(shapely.get_coordinates(void)).all()
             or not math.isfinite(depth) or depth < 1.):
@@ -1584,8 +1610,7 @@ def measure_stack_gaps(mesh: Mesh, step: float, offsets=None, band: tuple[float,
     if not isinstance(include_under_band_samples, bool):
         raise ValueError('include_under_band_samples must be bool')
     if include_under_band_samples:
-        from dt_ai.geometry.ground_quads import _validate_seed
-        _validate_seed(mesh)
+        validate_seed(mesh)
     surf = np.nonzero(mesh.level >= 0)[0]
     polys = shapely.polygons(mesh.verts[mesh.faces[surf], :2])
     P = mesh.verts[mesh.faces[surf]]

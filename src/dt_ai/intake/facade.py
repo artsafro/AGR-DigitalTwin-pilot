@@ -13,7 +13,7 @@ import sys
 import tempfile
 
 from dt_ai.core.incremental import BuildRun, add_options
-from dt_ai.core.io import file_sha256 as _digest
+from dt_ai.core.io import file_sha256 as _digest, read_diagnostic_json
 from dt_ai.core.publication import rename_new
 from dt_ai.parts.gate1 import require_bound_write
 
@@ -21,12 +21,7 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 def _read(path):
-    def unique(pairs):
-        if len(dict(pairs)) != len(pairs):
-            raise ValueError(f"duplicate JSON key in {path.name}")
-        return dict(pairs)
-
-    return json.loads(path.read_bytes(), object_pairs_hook=unique)
+    return read_diagnostic_json(path.read_bytes(), path.name)
 
 
 def _convert(path, temp, report):

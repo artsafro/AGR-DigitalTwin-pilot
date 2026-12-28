@@ -6,8 +6,8 @@ import math
 import sys
 from pathlib import Path
 
+from dt_ai.core.io import digest, file_sha256, read_diagnostic_json
 from dt_ai.geometry.uv_phase import phase_report
-from dt_ai.intake.facade import _digest, _read
 
 
 def main(argv):
@@ -20,8 +20,10 @@ def main(argv):
     parser.add_argument("--tolerance-px", type=float, default=0.5)
     args = parser.parse_args(argv)
     try:
-        sha = _digest(args.readback)
-        data = _read(args.readback)
+        payload = args.readback.read_bytes()
+        sha = digest(payload)
+        data = read_diagnostic_json(payload, args.readback.name)
+        del payload
         if data["readback_ok"] is not True:
             raise ValueError("unsuccessful FBX readback")
         matches = [m for m in data["meshes"] if m["name"] == args.mesh]
@@ -55,7 +57,7 @@ def main(argv):
             period=args.period,
             tolerance_px=args.tolerance_px,
         )
-        if _digest(args.readback) != sha:
+        if file_sha256(args.readback) != sha:
             raise ValueError("readback changed during inspection")
         report.update(
             readback_sha256=sha,

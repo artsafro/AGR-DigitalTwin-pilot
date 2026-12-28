@@ -27,7 +27,9 @@ from typing import Annotated
 from pydantic import Field
 
 from dt_ai.core.blender_runner import BlenderRunError, blender_executable, run_blender
-from dt_ai.intake.material_ids import MaterialIDScope, Text, _one_line, _snapshot, _Strict, _tools
+from dt_ai.core.io import one_line_error, snapshot_inputs
+from dt_ai.core.provenance import StrictEvidence, Text
+from dt_ai.intake.material_ids import MaterialIDScope, _tools
 from dt_ai.intake.material_ids import run_material_ids
 from dt_ai.intake.texture_schedule import run_texture_schedule
 
@@ -37,12 +39,12 @@ SCALE_TOL = 1e-4
 ID = Annotated[int, Field(ge=1)]
 
 
-class ScheduleEvidence(_Strict):
+class ScheduleEvidence(StrictEvidence):
     request: Text
     approval: Text
 
 
-class VpmUvRequest(_Strict):
+class VpmUvRequest(StrictEvidence):
     """Typed explicit scope: the exact accepted ID scene, its UV layer and the working IDs to project."""
 
     scope: MaterialIDScope
@@ -142,7 +144,7 @@ def build_vpm_uv(request: VpmUvRequest, out: str, *, blender: str | None = None,
         paths = {"scene": scene, "schedule request": Path(sched_req).absolute(),
                  "schedule approval": Path(sched_app).absolute()}
         paths |= {k: p.absolute() for k, p in (pinned or {}).items()}
-        digests, _, identities = _snapshot(paths)
+        digests, _, identities = snapshot_inputs(paths)
         result["scene_sha256"] = digests["scene"]
         if digests["scene"] != ids["hashes"]["scene"]:
             errors.append("scene: bytes are not the accepted ID scene (stale or different version)")
@@ -168,7 +170,7 @@ def build_vpm_uv(request: VpmUvRequest, out: str, *, blender: str | None = None,
             report = native(scene, plan_path, out_dir, blender=blender)
         except BlenderRunError as exc:
             envelope = getattr(exc, "envelope", None)
-            errors.append(_one_line("blender", envelope.get("message") if isinstance(envelope, dict) else exc))
+            errors.append(one_line_error("blender", envelope.get("message") if isinstance(envelope, dict) else exc))
             return result
         if not isinstance(report, dict) or report.get("schema") != "agr-vpm-uv-native/1":
             errors.append("native: missing or malformed readback report")
@@ -190,7 +192,7 @@ def build_vpm_uv(request: VpmUvRequest, out: str, *, blender: str | None = None,
         if report.get("status") != "pass" or not result["out_of_scope_unchanged"]:
             errors.append("native: readback did not prove the scoped write and unchanged out-of-scope parts")
 
-        after, _, after_ids = _snapshot(paths)
+        after, _, after_ids = snapshot_inputs(paths)
         for label, digest in digests.items():
             if after[label] != digest or after_ids[label] != identities[label]:
                 errors.append(f"{label}: input changed during the UV run")
@@ -201,10 +203,10 @@ def build_vpm_uv(request: VpmUvRequest, out: str, *, blender: str | None = None,
             return result
         master = out_dir / "uv_master.blend"
         partial.rename(master)
-        master_sha = _snapshot({"master": master})[0]["master"]
+        master_sha = snapshot_inputs({"master": master})[0]["master"]
         result.update(status="pass", master=dict(path=str(master), sha256=master_sha))
     except (OSError, ValueError, TypeError, KeyError) as exc:
-        errors.append(_one_line("error", exc))
+        errors.append(one_line_error("error", exc))
     finally:
         if errors and result["status"] == "pass":
             result.update(status="fail", master=None)
@@ -217,7 +219,7 @@ def build_vpm_uv(request: VpmUvRequest, out: str, *, blender: str | None = None,
 def _run(request: str, out: str, blender: str | None = None) -> tuple[int, dict]:
     try:
         request_path = Path(request).absolute()
-        _, payloads, _ = _snapshot({"request": request_path}, load=True)
+        _, payloads, _ = snapshot_inputs({"request": request_path}, load=True)
         raw = _tools()[0].parse(payloads["request"].decode("utf-8"))
         if not isinstance(raw, dict):
             raise ValueError("expected a JSON object")
@@ -231,7 +233,7 @@ def _run(request: str, out: str, blender: str | None = None) -> tuple[int, dict]
         parsed = VpmUvRequest.model_validate(raw)
     except (OSError, ValueError, TypeError) as exc:
         failure = _base(None)
-        failure["errors"].append(_one_line("request", exc))
+        failure["errors"].append(one_line_error("request", exc))
         return 2, failure
     result = build_vpm_uv(parsed, out, blender=blender, pinned={"request": request_path})
     return (0 if result["status"] == "pass" else 1), result

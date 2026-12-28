@@ -23,7 +23,7 @@ from mcp.types import LATEST_PROTOCOL_VERSION
 
 from dt_ai.parts.gate1 import Gate1Refused, JOB_ENV, STOP, require_write
 
-from . import SERVER_NAME, SERVER_VERSION, TOOL_SCHEMA_VERSION, audit, envelope, journal, locks, tools
+from . import SERVER_NAME, SERVER_VERSION, TOOL_SCHEMA_VERSION, audit, envelope, journal, locks, profiles, tools
 from .max_side import max_bridge
 from .preview_store import PreviewStore, current_instance
 from .spec import Outcome
@@ -97,10 +97,16 @@ def _admit_write(job: str | None, args: dict, store: PreviewStore) -> None:
     require_write(job, *inputs, outputs=tuple(outputs), allow_replay=False)
 
 
-def build_server(env=None, max_transport=None, lock_timeout: float = 900, store: PreviewStore | None = None) -> Server:
+def build_server(env=None, max_transport=None, lock_timeout: float = 900, store: PreviewStore | None = None,
+                 *, profile: str | None = None) -> Server:
     store = store or PreviewStore()
     gate_job = (os.environ if env is None else env).get(JOB_ENV)
-    catalog = tools.catalog(unsafe=unsafe_enabled(env), max_transport=max_transport, store=store, gate_job=gate_job)
+    if profile is not None:
+        profile = profiles.profile_of(env, profile)
+    unsafe = unsafe_enabled(env) and profile in (None, "dev")
+    catalog = tools.catalog(unsafe=unsafe, max_transport=max_transport, store=store, gate_job=gate_job)
+    if profile is not None:
+        catalog = profiles.filter_catalog(catalog, profile)
     server = Server(SERVER_NAME, version=SERVER_VERSION, instructions=INSTRUCTIONS)
 
     @server.list_tools()

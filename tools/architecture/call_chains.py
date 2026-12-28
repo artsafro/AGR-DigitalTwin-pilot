@@ -351,16 +351,16 @@ def reach(root, roots):
 
 
 def load_live(root, routes=None, context_maps=None):
-    """(roots, chains) for the repo at root, reading the route and context maps of route_map when not given."""
+    """(roots, chains) for the repo at root, reading the route and context maps of route_sources when not given."""
     root = Path(root)
     if routes is None or context_maps is None:
         if __package__ in (None, ""):
-            import route_map  # noqa: E402
+            import route_sources  # noqa: E402
         else:
-            from . import route_map
+            from . import route_sources
         routes = routes if routes is not None else {
-            n: mini_yaml.load(root / p) for n, p in route_map.route_events().items()}
+            n: mini_yaml.load(root / p) for n, p in route_sources.route_events().items()}
         context_maps = context_maps if context_maps is not None else {
-            n: mini_yaml.load(root / p) for n, p in route_map.context_maps().items()}
+            n: mini_yaml.load(root / p) for n, p in route_sources.context_maps().items()}
     roots = live_roots(root, routes, context_maps)
     return roots, reach(root, roots)

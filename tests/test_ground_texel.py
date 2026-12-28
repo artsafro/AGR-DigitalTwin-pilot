@@ -189,3 +189,17 @@ def test_declared_side_must_match_assigned_diffuse_not_other_meshes(tmp_path, mo
     slots[1]['maps'][0]['socket'] = 'Base Color'
     images[1]['size'] = [2048, 2048]
     assert check_fbx(path, 2048, model='relief')['ok']
+
+
+def test_diffuse_side_requires_consistent_bound_square_images():
+    from twinqa.scene import diffuse_side_px
+
+    images = [{"name": "a", "size": [2048, 2048]}, {"name": "b", "size": [4096, 4096]}]
+    maps = [{"socket": "Base Color", "image": "a"}, {"socket": "Normal", "image": "b"}]
+    assert diffuse_side_px(materials=[{"maps": maps}], images=images) == 2048
+    assert diffuse_side_px(materials=[], images=images) is None
+    assert diffuse_side_px(materials=[], images=images[:1]) == 2048
+    for other in ("b", "missing"):
+        second = {"maps": [{"socket": "Diffuse", "image": other}]}
+        assert diffuse_side_px(materials=[{"maps": maps}, second], images=images) is None
+    assert diffuse_side_px(materials=[], images=[{"name": "a", "size": [1024, 512]}]) is None

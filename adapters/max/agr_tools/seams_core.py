@@ -35,8 +35,7 @@ def calculate(config):
             raise ValueError('unmapped/partial pages data')
         plan = assemble_support_pages(**data, **common)
     elif config['mode'] == 'mesh':
-        from tools.materials.course_grid_chart import build_chart
-        from tools.materials.course_grid_fit import fold_chart
+        from .course_grid_core import build_chart, fold_chart
         if not isinstance(data, dict) or set(data) != {'rows', 'seam_edges', 'z0_m', 'border_px', 'udim_tile'}:
             raise ValueError('unmapped/partial mesh data')
         if type(common['tile_budget']) is not int or not 1 <= common['tile_budget'] <= 10:

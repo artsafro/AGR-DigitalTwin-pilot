@@ -1,5 +1,7 @@
 import hashlib
 import json
+import os
+import stat
 from pathlib import Path
 
 import yaml
@@ -9,6 +11,39 @@ def file_sha256(path: Path) -> str:
     """Hash large inputs in a stream without retaining a second copy."""
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def snapshot_inputs(paths, *, load=False, stream_only=()):
+    """Hash distinct nonempty regular files and retain identities for a later comparison.
+
+    With load=True return the hashed bytes too, except for roles in stream_only.
+    """
+    identities, seen, payloads, digests = {}, {}, {}, {}
+    for role, path in paths.items():
+        try:
+            if not stat.S_ISREG(path.stat().st_mode):
+                raise ValueError("expected a regular file")
+            with path.open("rb") as stream:
+                info = os.fstat(stream.fileno())
+                if not stat.S_ISREG(info.st_mode) or not info.st_size:
+                    raise ValueError("expected a nonempty regular file")
+                key = (info.st_dev, info.st_ino)
+                if key in seen:
+                    raise ValueError(f"file aliases {seen[key]}")
+                seen[key] = role
+                identities[role] = key
+                if load and role not in stream_only:
+                    payloads[role] = stream.read()
+                    digests[role] = hashlib.sha256(payloads[role]).hexdigest()
+                else:
+                    digests[role] = hashlib.file_digest(stream, "sha256").hexdigest()
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"{role}: {exc}") from exc
+    return digests, payloads, identities
+
+
+def one_line_error(prefix, exc) -> str:
+    return f"{prefix}: {exc}".replace("\n", "; ")
 
 
 def digest(data: bytes) -> str:
@@ -31,6 +66,17 @@ def unique_pairs(pairs):
             raise ValueError(f"Duplicate key: {key}")
         result[key] = value
     return result
+
+
+def read_diagnostic_json(data: bytes, name: str):
+    """Reject duplicate keys. Diagnostic readers validate finiteness on the fields they use."""
+    def unique(pairs):
+        try:
+            return unique_pairs(pairs)
+        except ValueError:
+            raise ValueError(f"duplicate JSON key in {name}") from None
+
+    return json.loads(data, object_pairs_hook=unique)
 
 
 def read_json(data: bytes | str):
