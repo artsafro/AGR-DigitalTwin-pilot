@@ -20,7 +20,7 @@ The existing AGR Tools stage 5-6 route, kept as is (D213, Artem 2026-12-09 «П�
    review or missing is fail). Only then `pass`.
 
 Everything is read-only: inputs are hashed before and after, two roles may not be one file, nothing is written.
-Public entry points: `agr vpm-udim REQUEST.json` and the MCP tool `agr_oks_vpm_udim`; both call `run_vpm_udim`.
+Public entry points: `agr vpm-udim REQUEST.json` and the MCP tool `agr_oks_vpm_udim`; both use the same request runner.
 """
 from __future__ import annotations
 
@@ -183,22 +183,6 @@ def _check_derivation(rec, paths: dict, digests: dict, uv_master: dict, parts: s
                       f"{Path(uv_master['path']).name} {uv_master['sha256'][:12]}")
 
 
-def max_preview(scene: str, handles: list[int], options: dict, *, transport=None, store=None) -> tuple[dict, dict]:
-    """The existing MCP v2 preview of vpm.build in the pinned open Max (same call as `agr_op_preview`)."""
-    from agr_mcp import catalog as v2
-    from agr_mcp.max_pipe import MaxError
-    from agr_mcp.preview_store import PreviewStore
-
-    cat = v2.Catalogue(v2.load_plan(), store or PreviewStore(), transport)
-    try:
-        out = cat.preview(OP, {"scene": scene, "handles": list(handles), "options": options})
-    except MaxError as exc:
-        if exc.payload:  # the bridge answered: Max ran and refused (scene_mismatch, stale, error)
-            raise ValueError(f"max refused: {exc.args[0]}") from None
-        raise MaxUnavailable(str(exc)) from None
-    return out.result, out.meta
-
-
 def _base(request: VpmUdimRequest | None) -> dict:
     return dict(schema=SCHEMA, status="fail", phase=None if request is None else (
         "result" if request.result else "preview"), scope=request.scope.model_dump() if request else None,
@@ -349,7 +333,6 @@ def build_vpm_udim(request: VpmUdimRequest, *, verify_schedule: ScheduleVerifier
                    preview: Preview | None = None, pinned: dict[str, Path] | None = None) -> dict:
     """Preview (needs_human) or fresh-result check (pass) of the OKS VPM UDIM stage; writes nothing."""
     verify_schedule = verify_schedule or run_texture_schedule
-    preview = preview or max_preview
     result = _base(request)
     errors: list = result["errors"]
     try:
@@ -409,6 +392,8 @@ def build_vpm_udim(request: VpmUdimRequest, *, verify_schedule: ScheduleVerifier
 
         if request.result is None:
             try:
+                if preview is None:
+                    raise MaxUnavailable("no preview adapter supplied")
                 report, meta = preview(str(paths["max scene"]), request.max.handles,
                                        {k: expected[k] for k in ("address", "projected_ids", "glass_ids",
                                                                  "period_by_id")})
@@ -516,14 +501,12 @@ def _run(request: str, *, preview: Preview | None = None) -> tuple[int, dict]:
     return (0 if result["status"] == "pass" else 1), result
 
 
-def run_vpm_udim(request: str, *, transport=None, store=None) -> dict:
-    """The one shared call behind `agr vpm-udim` and MCP `agr_oks_vpm_udim`."""
-    def preview(scene, handles, options):
-        return max_preview(scene, handles, options, transport=transport, store=store)
+def run_vpm_udim(request: str, *, preview: Preview | None = None) -> dict:
+    """Check a saved result or request a preview using the caller's adapter."""
     return _run(request, preview=preview)[1]
 
 
-def main(argv: list[str]) -> int:
+def main(argv: list[str], *, preview: Preview | None = None) -> int:
     parser = argparse.ArgumentParser(prog="agr vpm-udim", description=(
         "OKS VPM UDIM layout/maps over the accepted #2377 UV master (AGR Tools vpm.build, keep UV). Without "
         "`result` in the request: Max preview -> needs_human (apply = the button in AGR Tools, D213). With "
@@ -534,6 +517,6 @@ def main(argv: list[str]) -> int:
                                         "max {scene, handles}, address, glass_ids, optional result {table, export, "
                                         "v009, derivation} (paths relative to the request file)")
     args = parser.parse_args(argv)
-    code, result = _run(args.request)
+    code, result = _run(args.request, preview=preview)
     print(json.dumps(result, ensure_ascii=True, allow_nan=False))
     return code

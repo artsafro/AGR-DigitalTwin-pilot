@@ -379,7 +379,7 @@ def h_context(args: dict) -> Outcome:
 
 
 def h_preview(args: dict) -> Outcome:
-    from .tools import jsonable
+    from .serialization import jsonable
     req, folder = load_request(args["request"])
     plan, answer = plan_op(req, args)
     answer = jsonable(answer)

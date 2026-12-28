@@ -11,52 +11,38 @@ from __future__ import annotations
 
 import dataclasses
 import importlib.util
-import json
 import math
 import os
 import sys
+import threading
 from pathlib import Path
 from typing import Any, Callable
 
 from . import max_pipe
+from .serialization import jsonable
 from .spec import Outcome, Spec
 
 ROOT = Path(__file__).resolve().parents[2]
 MAX_TIMEOUT = float(os.environ.get("AGR_MCP_MAX_TIMEOUT", "600"))
+_IMPORT_LOCK = threading.RLock()
 
 
 def _load(name: str, rel: str):
     """Import a repo script module (tools/qa/*.py) once, by file path."""
     key = f"agr_mcp_wrapped_{name}"
-    if key not in sys.modules:
-        spec = importlib.util.spec_from_file_location(key, ROOT / rel)
-        mod = importlib.util.module_from_spec(spec)
-        sys.modules[key] = mod
-        spec.loader.exec_module(mod)
-    return sys.modules[key]
-
-
-def jsonable(value: Any) -> Any:
-    """Dataclasses -> dicts, then a strict JSON round trip; NaN/inf is an error, never a silent null."""
-    def default(o):
-        if hasattr(o, "to_dict") and not isinstance(o, type):
-            return o.to_dict()
-        if dataclasses.is_dataclass(o) and not isinstance(o, type):
-            return dataclasses.asdict(o)
-        if hasattr(o, "item"):  # numpy scalar
-            return o.item()
-        if hasattr(o, "tolist"):
-            return o.tolist()
-        if isinstance(o, (set, frozenset)):
-            return sorted(o)
-        if isinstance(o, Path):
-            return str(o)
-        raise TypeError(f"not JSON-serializable: {type(o).__name__}")
-    if hasattr(value, "to_dict") and not isinstance(value, type):
-        value = value.to_dict()
-    elif dataclasses.is_dataclass(value) and not isinstance(value, type):
-        value = dataclasses.asdict(value)
-    return json.loads(json.dumps(value, default=default, allow_nan=False))
+    # Dataclasses need the module registered during execution. Other builders
+    # must wait for its schemas and handlers to finish initializing.
+    with _IMPORT_LOCK:
+        if key not in sys.modules:
+            spec = importlib.util.spec_from_file_location(key, ROOT / rel)
+            mod = importlib.util.module_from_spec(spec)
+            sys.modules[key] = mod
+            try:
+                spec.loader.exec_module(mod)
+            except BaseException:
+                del sys.modules[key]
+                raise
+        return sys.modules[key]
 
 
 def _file(path: str, what: str, suffixes: tuple[str, ...] = ()) -> Path:
@@ -499,9 +485,12 @@ def export_readback_spec() -> Spec:
 def vpm_udim_spec(max_transport=None, store=None) -> Spec:
     """#2378: the same core call as `agr vpm-udim`; Max preview only, writes nothing."""
     def handler(args: dict) -> dict:
+        from functools import partial
         from dt_ai.intake.vpm_udim_stage import run_vpm_udim
+        from .udim import max_preview
 
-        return run_vpm_udim(args["request"], transport=max_transport, store=store)
+        preview = partial(max_preview, transport=max_transport, store=store)
+        return run_vpm_udim(args["request"], preview=preview)
     return Spec("agr_oks_vpm_udim", "OKS VPM UDIM layout/maps over the accepted #2377 UV master (same core as `agr "
                 "vpm-udim`): request = VpmUdimRequest JSON path. Without request.result: the existing AGR Tools "
                 "vpm.build preview in the pinned open 3ds Max keeping the UV (projected_ids=[]) -> needs_human; the "
