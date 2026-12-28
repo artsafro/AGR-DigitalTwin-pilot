@@ -18,38 +18,9 @@ def test_cycles_include_local_relative_imports_and_skip_typing_only(tmp_path):
     assert 'pkg.c' not in graph['pkg.a']
 
 
-# Existing local import cycles in c6084464, excluding the three removed in this change.
-# List directed edges so a new dependency inside a known group also fails.
-KNOWN = {
-    ("dt_ai.geometry.assemblies", "dt_ai.geometry.facade"),
-    ("dt_ai.geometry.facade", "dt_ai.geometry.assemblies"),
-    ("dt_ai.geometry.facade_system", "dt_ai.geometry.twin_review"),
-    ("dt_ai.geometry.twin_assemblies", "dt_ai.geometry.facade_system"),
-    ("dt_ai.geometry.twin_review", "dt_ai.geometry.twin_assemblies"),
-    ("dt_ai.ops.inv_xview", "dt_ai.ops.inv_xview_fast"),
-    ("dt_ai.ops.inv_xview_fast", "dt_ai.ops.inv_xview"),
-    ("dt_ai.spec.mesh", "dt_ai.spec.openings"),
-    ("dt_ai.spec.openings", "dt_ai.spec.mesh"),
-    ("tools.architecture.call_chains", "tools.architecture.route_map"),
-    ("tools.architecture.duplicate_guard", "tools.architecture.call_chains"),
-    ("tools.architecture.duplicate_guard", "tools.architecture.route_map"),
-    ("tools.architecture.route_map", "tools.architecture.duplicate_guard"),
-    ("tools.windows.samples", "tools.windows.samples_state"),
-    ("tools.windows.samples_state", "tools.windows.samples"),
-    ("twinqa.evals.build_show", "twinqa.evals.graders"),
-    ("twinqa.evals.capability", "twinqa.evals.pr_graders"),
-    ("twinqa.evals.graders", "twinqa.evals.build_show"),
-    ("twinqa.evals.graders", "twinqa.evals.capability"),
-    ("twinqa.evals.graders", "twinqa.evals.pr_graders"),
-    ("twinqa.evals.graders", "twinqa.evals.subagent_timebox"),
-    ("twinqa.evals.pr_graders", "twinqa.evals.graders"),
-    ("twinqa.evals.subagent_timebox", "twinqa.evals.graders"),
-}
-
-
-def test_repository_imports_have_no_new_cycles_or_reversed_boundaries():
+def test_repository_imports_have_no_cycles_or_reversed_boundaries():
     graph = dependencies(ROOT)
-    assert not (cyclic_edges(graph) - KNOWN)
+    assert not cyclic_edges(graph)
     for source, prefix in (
         ("dt_ai.intake.vpm_udim_stage", "agr_mcp"),
         ("dt_ai.core.models", "dt_ai.intake"),
